@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 159/2015, anexo II (Estatuto da Ordem dos Biólogos): discipline, record, preventive suspension, appeal
@@ -22,7 +23,10 @@ import Law.Prazos.Counting
   24 months; we keep both bands inclusive as written.
 * Periods in years/months are counted in months (`Nat`); calendar periods (88 n.º 2, 106 n.º 2) on day numbers
   (`Law.Date.toDays`). How the last day is counted (CC art. 279, suspension in judicial holidays) is not in these
-  articles: the end day is `start + n` and the act is timely on or before it.
+  articles: the end day is `start + n` and the act is timely on or before it, except in 106 n.º 2.
+* 106 n.º 2: the appeal is an act in court, so the end of the 30 days passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * 89 n.º 4 "após o decurso do prazo de cinco anos a contar do seu cumprimento": eliminated once ≥ 60 months have
   elapsed since the suspension was served.
 * 91 n.º 7 a) "no prazo de 10 dias úteis": counted with `Law.Prazos.addC` over a working-day predicate given as a
@@ -274,6 +278,11 @@ theorem preventive_can_absorb_c :
 /-- Source: Lei 159/2015 [anexo2] art. 106 n.º 2 (vigor 1900-01-01). Appeal to the administrative courts against
 disciplinary sanctions and coimas of the Order: within 30 days of notification of the decision. -/
 def appealTimely (notifiedDay filedDay : Nat) : Bool :=
-  notifiedDay ≤ filedDay && filedDay ≤ notifiedDay + 30
+  notifiedDay ≤ filedDay && filedDay ≤ Prazos.ccEndJuizo Prazos.calendario notifiedDay 30
+
+/-- The 30 days end on 6 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [Date.toDays ⟨2025, 9, 1⟩, Date.toDays ⟨2025, 9, 2⟩].map
+    (appealTimely (Date.toDays ⟨2025, 7, 7⟩)) = [true, false] := by
+  decide +kernel
 
 end Law.Acts.Lei_159_2015.P015

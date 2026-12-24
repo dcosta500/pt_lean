@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 147/1999 — Lei de proteção de crianças e jovens em perigo (LPCJP), batch 013
@@ -21,8 +22,13 @@ Triaged: art. 14, 29 (organisational).
 
 ## Modelling choices and readings
 * Ages are completed years (`Nat`). Durations of measures are whole months (input); the statute does not
-  say how months are counted. Art. 76's 15 days are counted as calendar days with `Date.addDays`; the
-  suspension rules of procedural law are not in the article and are not modelled.
+  say how months are counted.
+* Art. 76 n.º 4: the request is an act in court, before the judicial process starts, so the end of
+  the 15 days passes from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e)
+  and 296). The other reading: the judicial holidays do not move the end, because the process is
+  urgent (art. 102 n.º 1) or because the application may be filed during them.
+* Art. 76 n.º 4: the "15 dias" are kept as 15 days, because the text gives a number. The other
+  reading: they are the two weeks of Código Civil, art. 279 d).
 * "até aos 25 anos" (art. 5 a), 63 n.º 2, 63-A) is read as "before the 25th birthday" (`age < 25`), which
   matches art. 60 n.º 3 "até que aqueles perfaçam os 25 anos". Art. 5 a) and 63-A do not say whether the
   25-year limb also needs the intervention to have started before 18; we encode the text as written
@@ -403,7 +409,11 @@ theorem max_prorogued_triggers_comm (b e : Date) :
 /-- Source: Lei 147/1999 [anexo] art. 76 n.º 1 e 4 (vigor 1900-01-01). The MP files the request (when it finds the
 measures illegal or inadequate) within 15 days of receiving the commission's decision. -/
 def mpRequestTimely (received filed : Date) : Bool :=
-  decide (received ≤ filed) && decide (filed ≤ received.addDays 15)
+  decide (received ≤ filed) && Prazos.ateFimEmJuizo (received.addDays 15) filed
+
+/-- The 15 days end on 22 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (mpRequestTimely ⟨2025, 7, 7⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 79 — territorial competence -/
 

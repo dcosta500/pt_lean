@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 7/1992, batch 007: conscientious objection (civic service, procedure, discipline, penalties)
@@ -28,6 +29,10 @@ import Law.Common
 * Day periods are counts on an abstract day index (`Nat`) from their trigger; the entry-into-force date of the law is
   a parameter (the act has no entry-into-force article in the DB). Durations of service and prison are in whole
   months; the SMO duration is a parameter (it is set by other legislation, not read here).
+* Art. 27 n.º 1: here the days are the numbers of `Date.toDays`. The appeal is an act in court, so
+  the end of the 20 days passes from a Sunday, a holiday or the judicial holidays (Código Civil,
+  arts. 279 e) and 296). The other reading: the judicial holidays do not move the end, because the
+  process is urgent (n.º 2) or because the application may be filed during them.
 * Art. 25 n.º 3 "três meses" is checked with a local `addMonths` (same day number, clamped to the month's last day);
   the general counting rules are not modelled.
 * Art. 9 n.º 2 "10 interpolados" is read as 10 unjustified absences in total (consecutive ones included).
@@ -57,6 +62,9 @@ None.
 * Art. 31 n.º 1 points to the Estatuto Disciplinar and to art. 4 n.º 3 (labour regime of the host sector); the
   disciplinary procedure itself is not modelled. Art. 29 leaves the members' rights to a special diploma.
 * Art. 34 and 35 are transitional / spent obligations; encoded relative to the (parameter) entry-into-force date.
+
+## Left out
+The disciplinary procedure to which art. 31 n.º 1 points, and the special diploma of art. 29.
 -/
 
 namespace Law.Acts.Lei_7_1992.P007
@@ -217,7 +225,10 @@ def decisionRecipients (recognition definitive : Bool) : List Body :=
 
 /-- Source: Lei 7/1992 [corpo] art. 27 n.º 1 (vigor 1999-09-02). Contentious appeal to the tribunal administrativo de
 círculo within 20 days; it suspends military obligations. -/
-def appealDeadline (notifiedDay : Nat) : Nat := notifiedDay + 20
+def appealDeadline (notifiedDay : Nat) : Nat := Prazos.ccEndJuizo Prazos.calendario notifiedDay 20
+
+/-- The 20 days end on 27 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : appealDeadline (Date.toDays ⟨2025, 7, 7⟩) = Date.toDays ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-- Source: Lei 7/1992 [corpo] art. 27 n.º 1 (vigor 1999-09-02). An appeal lodged in time suspends military
 obligations. -/

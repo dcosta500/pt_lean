@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 37/2015 (identificação criminal), arts. 7, 11, 13, 18, 23, 27, 32, 36, 42, 45
@@ -34,6 +35,10 @@ import Law.Common
   portuguesa", "permitam a identificação", reciprocity) are `Bool` inputs.
 * Working days (art. 32) are counted abstractly as working-day indices; calendar days (arts. 42, 45) use
   `Date.addDays`.
+* Art. 42 n.º 3: the appeal is an act in court, so the end of the 30 days passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays. The
+  process is urgent only if the judge says so (Lei 115/2009 [anexo] art. 151 n.º 2).
 
 ## Notes (not findings)
 * Art. 13 n.º 3 says "O cancelamento previsto no n.º 1", but n.º 1 provides for non-transcription, not a
@@ -46,9 +51,13 @@ import Law.Common
   it then fixes the start date itself.
 * Art. 23 keeps fingerprint data up to 5 years after the record ceases, while art. 11 n.º 6 keeps the record itself
   only up to 3 years (`fingerprints_outlive_record_backup`): a deliberate difference (investigative access).
-* Art. 42: a reclamation (60 days from the act) can still be open after the 30-day appeal of n.º 3 on the
-  certificate's content has lapsed (`reclamation_window_outlasts_appeal`); they are distinct remedies.
+* Art. 42: a reclamation (60 days from the act) can still be open after the 30-day appeal of n.º 3
+  on the certificate's content has lapsed (`reclamacao_depois_do_fim_do_recurso`), except when the
+  judicial holidays carry the end of the appeal beyond the 60 days; they are distinct remedies.
 * Art. 45's deadline is spent (it ended on 2015-08-03), but it is a dated rule and is encoded.
+
+## Findings
+None.
 
 ## Left out
 Effects of cessation on definitive losses and third-party rights (11 n.º 5) are encoded only as a statement that
@@ -414,14 +423,31 @@ def reclamationDecisionDue (filed : Date) : Date := filed.addDays 30
 
 /-- Source: Lei 37/2015 [corpo] art. 42 n.º 3 (vigor 2022-10-31). The appeal on the legality of a certificate's
 content is lodged by the interested party within 30 days of issue, before the tribunal de execução das penas. -/
-def appealTimely (issued filed : Date) : Bool := decide (filed.toDays ≤ issued.toDays + 30)
+def appealTimely (issued filed : Date) : Bool :=
+  decide (filed.toDays ≤ Prazos.ccEndJuizo Prazos.calendario issued.toDays 30)
 
-/-- A reclamation filed 31 – 60 days after a certificate is issued is timely, while the appeal of n.º 3 against
-that certificate's content has lapsed. -/
-theorem reclamation_window_outlasts_appeal (t f : Date) (k : Nat) (h1 : 30 < k) (h2 : k ≤ 60)
-    (hf : f.toDays = t.toDays + k) :
+/-- The 30 days end on 6 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (appealTimely ⟨2025, 7, 7⟩) = [true, false] := by
+  decide +kernel
+
+/-- A reclamation filed within the 60 days, but after the passed end of the 30, is timely, while the
+appeal of n.º 3 against that certificate's content has lapsed. -/
+theorem reclamacao_depois_do_fim_do_recurso (t f : Date)
+    (h1 : Prazos.ccEndJuizo Prazos.calendario t.toDays 30 < f.toDays)
+    (h2 : f.toDays ≤ t.toDays + 60) :
     reclamationTimely t f = true ∧ appealTimely t f = false := by
-  simp [reclamationTimely, appealTimely, hf]; constructor <;> omega
+  simp only [reclamationTimely, appealTimely, decide_eq_true_eq, decide_eq_false_iff_not]
+  omega
+
+/-- For a certificate issued on 1 September 2025, on 2 October the reclamation is timely and the
+appeal has lapsed. -/
+example : reclamationTimely ⟨2025, 9, 1⟩ ⟨2025, 10, 2⟩ = true ∧
+    appealTimely ⟨2025, 9, 1⟩ ⟨2025, 10, 2⟩ = false := by decide +kernel
+
+/-- For a certificate issued on 1 July 2025 it is the appeal that ends last: 1 September, against
+30 August. -/
+example : reclamationTimely ⟨2025, 7, 1⟩ ⟨2025, 9, 1⟩ = false ∧
+    appealTimely ⟨2025, 7, 1⟩ ⟨2025, 9, 1⟩ = true := by decide +kernel
 
 /-! ## Art. 45: regulation -/
 

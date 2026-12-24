@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Processo.Administrativo
+import Law.Prazos.Auxiliares
 
 /-!
 # CPTA (Lei 15/2002 [anexo]), articles 87-B to 121: hearing, judgment, urgent actions, injunctions
@@ -21,6 +22,11 @@ Nothing is triaged.
   itself (97 n.º 1 refers residually to the chapter that contains 58).
 * Judgment-laden facts ("manifesta", "complexidade", "desculpável", "especial urgência", balancing of
   interests) are `Bool` inputs, or amounts already weighed by the court in 103-A n.º 4.
+* 58 n.º 3 b) and c): these periods end as those of 58 n.º 1, so an end in the judicial holidays or
+  on a day on which the courts are closed is transferred (58 n.º 2; `fimAtraso58`). Public holidays
+  count here. In 101 only the reading `n2Contagem` transfers the end. The other reading: n.º 2
+  speaks only of the periods «estabelecidos no número anterior», and the application may be filed
+  during the judicial holidays.
 * 93 n.º 2 does not say how "dois terços" is rounded: `interv` takes the rounding as a parameter.
 * 102 n.º 4: two readings of "requerida ou produzida prova com a contestação" (`Leitura102`).
 * 117 n.º 7: whether the 30 days of 82 (through 81 n.º 7) or the 10 days of 117 n.º 1 apply to
@@ -605,10 +611,25 @@ def fimComSuspensao101 (inicio : Date) (suspensos : Nat) : Nat := rollUtil (toDa
 ceased), c) excusable delay (with the date of the act or publication; the year is over after its last day, as in CC 279 c)). -/
 inductive Atraso58 | justoImpedimento | erroInduzido (cessacao : Date) | desculpavel (ato : Date)
 
+/-- Source: Lei 15/2002 [anexo] art. 58 n.º 2 (vigor 2019-11-16). The end `fim`, transferred from
+the judicial holidays and from a day on which the courts are closed to the next working day. -/
+def fimAtraso58 (fim : Date) : Nat :=
+  Prazos.roll (fun n => Prazos.calendario.opn n && !Prazos.calendario.fer n) (toDays fim)
+
+/-- Source: Lei 15/2002 [anexo] art. 58 n.º 3 (vigor 2019-11-16). Whether an action filed on day `d`
+is admitted after the period. -/
 def Atraso58.admite : Atraso58 → Nat → Bool
   | .justoImpedimento, _ => true
-  | .erroInduzido c, d => decide (d ≤ rollUtil (toDays (addMonths c 3)))
-  | .desculpavel a, d => decide (d ≤ toDays (addMonths a 12))
+  | .erroInduzido c, d => decide (d ≤ fimAtraso58 (addMonths c 3))
+  | .desculpavel a, d => decide (d ≤ fimAtraso58 (addMonths a 12))
+
+/-- The three months end on 12 August 2025 and the year on the 5th, in the judicial holidays: the
+last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun d =>
+      ((Atraso58.erroInduzido ⟨2025, 5, 12⟩).admite (toDays d),
+        (Atraso58.desculpavel ⟨2024, 8, 5⟩).admite (toDays d))) =
+    [(true, true), (false, false)] := by
+  decide +kernel
 
 /-- What "à contagem do prazo o disposto no n.º 3 do artigo 58.º" brings in. -/
 inductive Leitura101

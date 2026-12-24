@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Majorias.Votes
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 77/2013 (Comissão para o Acompanhamento dos Auxiliares da Justiça, CAAJ), batch 007
@@ -24,9 +25,11 @@ import Law.Majorias.Votes
 ## Modelling choices and readings
 * Pay levels of the public-administration grades (direção superior 1.º/2.º grau, direção intermédia 1.º grau)
   are parameters (`PayScale`, monthly cents); the act only equiparates.
-* Art. 8 n.º 2 and art. 34 n.º 2 do not state a counting rule; days are counted as plain calendar days from the
-  trigger (`Date.toDays`). The judicial-procedure counting rules are not stated in these articles and are not
-  applied.
+* Art. 34 n.º 2 does not state a counting rule; days are counted as plain calendar days from the
+  trigger (`Date.toDays`).
+* Art. 8 n.º 2: the appeal is an act in court, so the end of the 20 days passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * Art. 9 n.º 1 «renovável por uma vez»: at most one earlier term in the órgão de gestão (two terms, 10 years).
   Art. 21 n.º 3: at most two *successive* three-year terms (a break resets the count).
 * Art. 13 «maioria dos votos dos membros presentes» = more than half of the voting members present
@@ -52,7 +55,7 @@ import Law.Majorias.Votes
 * Art. 27 n.º 5 requires an outsider with experience in agentes de execução in every disciplinary team, although
   the commission disciplines all auxiliares da justiça; a policy choice, not an inconsistency.
 
-## FINDINGS
+## Findings
 None.
 
 ## Left out
@@ -90,12 +93,19 @@ def appealDays : Nat := 20
 CAAJ disciplinary sanction or contraordenação applied to an auxiliar, filed within 20 days of notification. -/
 def appealAdmissible (d : Decision) (toAuxiliar : Bool) (notified filed : Date) : Bool :=
   (d == .disciplinarySanction || d == .contraordenacao) && toAuxiliar &&
-  decide (notified.toDays ≤ filed.toDays) && decide (filed.toDays ≤ notified.toDays + appealDays)
+  decide (notified.toDays ≤ filed.toDays) &&
+  decide (filed.toDays ≤ Prazos.ccEndJuizo Prazos.calendario notified.toDays appealDays)
 
-/-- For a sanction or contraordenação, the appeal window is exactly the 21 day numbers from notification
-(day 0) to day 20 inclusive. -/
+/-- The 20 days end on 27 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+    (appealAdmissible .disciplinarySanction true ⟨2025, 7, 7⟩) = [true, false] := by
+  decide +kernel
+
+/-- For a sanction or contraordenação, the appeal window runs from the notification to the passed
+end of the 20 days. -/
 theorem appeal_window (d : Decision) (h : d ≠ .other) (n f : Date) :
-    appealAdmissible d true n f = true ↔ n.toDays ≤ f.toDays ∧ f.toDays ≤ n.toDays + 20 := by
+    appealAdmissible d true n f = true ↔
+      n.toDays ≤ f.toDays ∧ f.toDays ≤ Prazos.ccEndJuizo Prazos.calendario n.toDays 20 := by
   cases d <;> simp_all [appealAdmissible, appealDays]
 
 /-! ## Art. 9 — órgão de gestão -/

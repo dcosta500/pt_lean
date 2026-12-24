@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 107/2001 (Lei do Património Cultural) — procedure, transfers, movable goods, import/export, archives,
@@ -25,14 +26,13 @@ Context: `corpo` (the act itself).
   - the administrative procedure (arts. 24 n.º 5, 62 n.º 2 and 94 n.º 3) counts working days (DL
     4/2015 [anexo] art. 87 c), `cpaEnd`). The dilação of art. 88, for a denunciation (art. 24 n.º 5)
     by an interested party who lives outside the mainland, is not modelled;
-  - the year of art. 38 n.º 2 to ask for the annulment ends on the corresponding day, and passes
-    from a day on which the service is closed to the next working day (art. 87 f)). Art. 23 applies
-    the Código do Procedimento Administrativo to the «procedimentos administrativos previstos na
-    legislação do património cultural», and the initiative is of the administration. The other
-    reading: the annulment is asked in court, outside that procedure, and the year follows the
-    Código Civil (DL 47344/1966 [anexo] arts. 279 e) and 296). An end on a Sunday, a holiday or in
-    the judicial holidays passes: known on 8 August 2024, the year ends on 1 September 2025, and
-    not on 8 August;
+  - the year of art. 38 n.º 2 to ask for the annulment ends on the corresponding day. It is asked in
+    court, so an end on a Sunday, a holiday or in the judicial holidays passes (Código Civil, DL
+    47344/1966 [anexo] arts. 279 e) and 296). Two other readings: the application may be filed
+    during the judicial holidays, so they are not equated to Sundays; or the initiative is of the
+    administration and art. 23 applies the Código do Procedimento Administrativo, so the end passes
+    only from a day on which the service is closed (art. 87 f)): known on 8 August 2024, the year
+    ends on 8 August 2025, and not on 1 September;
   - the year and the 18 months of art. 24 and the communications of arts. 36 n.º 2 and 54 n.º 2
     follow the Código Civil, art. 279: an end on a Sunday or holiday passes to the next working day
     (al. e)), and "15 dias" are two weeks (al. d));
@@ -344,12 +344,13 @@ def impedeEscrituraERegisto38 (comunicacaoExigida comunicacaoFeita : Bool) : Boo
 
 /-- Source: Lei 107/2001 [corpo] art. 38 n.º 2 (vigor 1900-01-01). Last day to have the act
 annulled: one year from the day the competent member of the central, regional or municipal
-administration learns of it, or the first day after that on which the service is open. -/
+administration learns of it, passed from Sundays, holidays and the judicial holidays. -/
 def fimPrazoAnulacao38 (conhecimento : Date) : Date :=
-  Date.ofDays (roll calendario.opn (addMonths conhecimento 12).toDays)
+  passaFimEmJuizo (addMonths conhecimento 12)
 
-/-- Known on 9 August 2024: the year ends on Saturday, 9 August 2025, and passes to Monday. -/
-example : fimPrazoAnulacao38 ⟨2024, 8, 9⟩ = ⟨2025, 8, 11⟩ := by decide +kernel
+/-- Known on 8 August 2024: the year ends on 8 August 2025, in the judicial holidays, and passes to
+1 September. -/
+example : fimPrazoAnulacao38 ⟨2024, 8, 8⟩ = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-- Source: Lei 107/2001 [corpo] art. 38 n.º 2 (vigor 1900-01-01). An alienation, creation of another right in rem of enjoyment or giving in payment made against art. 35 or art. 36 n.º 1 may be annulled by the courts, on the initiative of the competent member of the administration, within one year of knowing it. -/
 def podeAnular38 (ato : Ato36) (violouArt35 violouArt36n1 iniciativaDoMembroCompetente : Bool)

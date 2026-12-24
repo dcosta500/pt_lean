@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 503/99 (acidentes em serviço e doenças profissionais na Administração Pública) — batch 007
@@ -28,6 +29,10 @@ Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22,
   spell net of holidays ("excluindo o período de férias"); a gap over 30 days restarts the count for n.º 7.
 * Art. 41 n.º 1: the three cases of non-accumulation are decided from inputs; n.º 2 (loss of the periodic
   benefits for the period of activity) zeroes the payable benefit for that period.
+* Art. 48 n.º 1: the action is an act in court, so the end of the year passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
+  judicial holidays do not move the end, because the process is urgent (the same n.º 1) or because
+  the application may be filed during them.
 * Art. 52: the five years run from the later of the due date and the notification of the fixing of the benefits.
 
 ## Findings
@@ -672,7 +677,11 @@ theorem deduction_shared_le_full (fd3 cga ss : Int) (hf : 0 ≤ fd3) (hs : 0 ≤
 
 /-- Source: DL 503/1999 [decreto] art. 48 n.º 1 (vigor 1900-01-01). One year to sue, counted from notification of an
 express act or from the formation of a tacit refusal (n.º 3). -/
-def actionDeadline (trigger : Date) : Date := addYears trigger 1
+def actionDeadline (trigger : Date) : Date := Prazos.passaFimEmJuizo (addYears trigger 1)
+
+/-- The year ends on 5 August 2025, in the judicial holidays, or on 25 April 2025, a holiday. -/
+example : actionDeadline ⟨2024, 8, 5⟩ = ⟨2025, 9, 1⟩ ∧
+    actionDeadline ⟨2024, 4, 25⟩ = ⟨2025, 4, 26⟩ := by decide +kernel
 
 /-- Source: DL 503/1999 [decreto] art. 48 n.º 2 (vigor 1900-01-01). The claimant is exempt from costs and gets an
 official defender unless they have their own lawyer. -/

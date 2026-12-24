@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.Processo.Penal
 
 /-!
@@ -27,7 +28,10 @@ The decree and the Code it approves share the labels of their first articles in 
   "risco", …) are `Bool` inputs. UC and alçada are parameters, in cents.
 * CPP 7 n.º 4: "prorrogado até um ano" is read as a cap on the whole suspension or on the extension
   (`Leitura7`). The month to bring the action is counted from the start of the suspension; the text
-  does not say from when.
+  does not say from when. The action is an act in court, so the end of the month passes from a
+  Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other
+  reading: the application may be filed during the judicial holidays, so they are not equated to
+  Sundays.
 * CPP 13 n.º 2: "não devendo ser julgados pelo Tribunal singular" uses `Penal.singular16`.
 * CPP 13 n.º 3: once there is instrução, the eight-day period replaces the earlier one for the arguido and
   the assistente who did not accuse.
@@ -249,11 +253,15 @@ def termoSuspensao (l : Leitura7) (s : Suspensao) : Date :=
 /-- Source: DL 78/1987 [corpo] art. 7 n.º 4 (vigor 1900-01-01). CPP: on day `hoje` the question goes back to the criminal court: the period is over and it is unresolved, or the action was not brought within one month. -/
 def decideNoProcessoPenal (l : Leitura7) (s : Suspensao) (resolvida : Bool)
     (acaoProposta : Option Date) (hoje : Date) : Bool :=
-  let mes := addMonths s.inicio 1
   (!resolvida && decide (termoSuspensao l s < hoje)) ||
-    (decide (mes < hoje) && match acaoProposta with
-      | none => true
-      | some p => decide (mes < p))
+    emFalta (passaFimEmJuizo (addMonths s.inicio 1)) hoje acaoProposta
+
+/-- The month ends on 7 August 2025, in the judicial holidays: the action may be brought until
+1 September. -/
+example : [(⟨2025, 9, 1⟩, none), (⟨2025, 9, 2⟩, none), (⟨2025, 9, 2⟩, some ⟨2025, 9, 1⟩)].map
+    (fun (hoje, acao) => decideNoProcessoPenal .duracaoTotal
+      ⟨⟨2025, 7, 7⟩, ⟨2026, 1, 7⟩, false, none⟩ false acao hoje) = [false, true, false] := by
+  decide +kernel
 
 /-- The cap on the whole duration is never later than the cap on the extension. -/
 theorem prorrogacao_total_le (s : Suspensao) (hi : s.inicio.valid = true) (ht : s.termoFixado.valid = true)

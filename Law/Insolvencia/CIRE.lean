@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Processo.Administrativo
+import Law.Prazos.Auxiliares
 
 /-!
 # CIRE — Código da Insolvência e da Recuperação de Empresas (DL 53/2004, anexo)
@@ -124,6 +126,7 @@ periods as day numbers (`Date.toDays`). IAS/RMMG are parameters.
 
 ## Left out
 * Business-day counting and judicial holidays (CPC art. 138) — business-day periods are parameters.
+  Only the action of art. 125 passes the judicial holidays (`impugnEnd`).
 * Qualitative conditions (prejudice, bad faith, dolo/culpa grave, causation, "interesses comuns",
   viability) — Boolean inputs.
 * The complete procedure of claims verification (128–140), liquidation (149–171), administration by
@@ -1400,12 +1403,37 @@ theorem related49_window_eq_120 (s dv : Date) (h : inWin s 24 dv) :
 
 /-- Impugnation of the resolution: three months.
 Source: DL 53/2004 [anexo] art. 125 (vigor 2012-05-20) "O direito de impugnar a resolução caduca no
-prazo de três meses …" -/
-def impugnEnd (notice : Date) : Date := addMonths notice 3
+prazo de três meses …" Last day, as a day number. The action is an act in court, so the end passes
+from a Sunday, a holiday or the judicial holidays (Código Civil, art. 279 e)). The other reading:
+they do not move it, because the insolvency process and its apensos are urgent (art. 9 n.º 1). -/
+def impugnEnd (notice : Date) : Nat :=
+  Prazos.ccEndJuizo Prazos.calendario (addMonths notice 3).toDays 0
 
-/-- The impugnation period always ends before the administrator's own 6-month resolution period counted
-from the same date would (∀ dates). -/
-theorem impugn_shorter (t : Date) : (impugnEnd t).key ≤ (addMonths t 6).key :=
-  addMonths_le_len t (by decide)
+/-- The three months end on 12 August 2025, in the judicial holidays: the last day is 1 September.
+-/
+example : impugnEnd ⟨2025, 5, 12⟩ = Date.toDays ⟨2025, 9, 1⟩ := by decide +kernel
+
+theorem addMonths_eq_administrativo (t : Date) (k : Nat) :
+    addMonths t k = Processo.Administrativo.addMonths t k := by
+  have q : (t.y * 12 + (t.m - 1) + k) / 12 = t.y + (t.m - 1 + k) / 12 := by omega
+  have r : (t.y * 12 + (t.m - 1) + k) % 12 = (t.m - 1 + k) % 12 := by omega
+  simp only [addMonths, ofMonthIndex, monthIndex, Processo.Administrativo.addMonths, q, r]
+
+/-- Even passed, the end of the period to challenge comes before the administrator's own 6-month
+resolution period counted from the same valid date would end. -/
+theorem impugnEnd_antes_dos_seis_meses (t : Date) (h : Processo.Administrativo.VDate t) :
+    impugnEnd t < (addMonths t 6).toDays := by
+  have hr : impugnEnd t ≤ (addMonths t 3).toDays + 64 := Prazos.roll_le _ _
+  rw [addMonths_eq_administrativo t 3] at hr
+  rw [addMonths_eq_administrativo t 6,
+    Processo.Administrativo.toDays_addMonths t 6 h.y h.m1 h.m12]
+  rw [Processo.Administrativo.toDays_addMonths t 3 h.y h.m1 h.m12] at hr
+  have hf : Processo.Administrativo.F (12 * t.y + t.m - 3 + 3) + 89 ≤
+      Processo.Administrativo.F (12 * t.y + t.m - 3 + 6) :=
+    (Processo.Administrativo.F_add3 (12 * t.y + t.m - 3 + 3)).1
+  have h3 := Processo.Administrativo.dim_bounds (t.y + (t.m - 1 + 3) / 12) ((t.m - 1 + 3) % 12 + 1)
+  have h6 := Processo.Administrativo.dim_bounds (t.y + (t.m - 1 + 6) / 12) ((t.m - 1 + 6) % 12 + 1)
+  have := h.d1
+  omega
 
 end Law.Insolvencia.CIRE

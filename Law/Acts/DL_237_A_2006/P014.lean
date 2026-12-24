@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL n.º 237-A/2006 (Regulamento da Nacionalidade Portuguesa), batch 014
@@ -22,6 +23,10 @@ Unqualified article numbers are those of the Regulamento (ctx `anexo`).
 * Days are day numbers (`Date.toDays`). By art. 41 n.º 9 the counting of periods in these procedures follows the CPA,
   so "N dias" is `Law.Prazos.cpaEnd C false s N` (business days, start day excluded, end moved to an open day) for a
   calendar `C`; periods in years use `addMonths` (CC 279 c)), CPA 87 d) excluding them from the suspension.
+* Arts. 56 n.º 1 and 61 n.º 1: the action is an act in court, outside these procedures, so the end
+  of the year passes from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e)
+  and 296). The other reading: the application may be filed during the judicial holidays, so they
+  are not equated to Sundays.
 * "dia útil" in art. 41 n.º 7 and 43-A n.º 6 is a business day of the calendar (`Cal.biz`). Reading A
   (`presuncaoCarta`): count 3 (5) business days, then apply the "primeiro dia útil seguinte" clause. Reading B
   (`presuncaoCartaB`): count 3 calendar days and move to a business day (the classic CPC formula).
@@ -196,8 +201,12 @@ def atoNulo (via : Via) (excecaoN6 : Bool) (cs : List Condenacao) (dataAto : Dat
 
 /-- Source: DL 237-A/2006 [anexo] art. 56 n.º 1 (vigor 2022-04-15) and art. 42 n.º 5 (vigor 2022-04-15). Last day for
 the MP's opposition action: one year from the registration of the acquisition, extended by the days during which the
-count was suspended under art. 42 n.ºs 3 and 4. -/
-def fimOposicao (registo : Date) (diasSuspensos : Nat) : Nat := (addMonths registo 12).toDays + diasSuspensos
+count was suspended under art. 42 n.ºs 3 and 4. An end in the judicial holidays passes. -/
+def fimOposicao (registo : Date) (diasSuspensos : Nat) : Nat :=
+  ccEndJuizo calendario ((addMonths registo 12).toDays + diasSuspensos) 0
+
+/-- The year ends on 5 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : Date.ofDays (fimOposicao ⟨2024, 8, 5⟩ 0) = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-! ## Art. 43-A — electronic processing -/
 
@@ -358,7 +367,12 @@ def regime61 (indeferimentoLiminar : Bool) : Via61 := if indeferimentoLiminar th
 
 /-- Source: DL 237-A/2006 [anexo] art. 61 n.º 1 (vigor 2022-04-15). Admissible reaction (art. 61 regime) on `t`. -/
 def reacaoAdmissivel61 (interesse mp : Bool) (inicio t : Date) : Bool :=
-  legitimidade61 interesse mp && decide (t ≤ addMonths inicio 12)
+  legitimidade61 interesse mp && ateFimEmJuizo (addMonths inicio 12) t
+
+/-- The year ends on 5 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (reacaoAdmissivel61 true false ⟨2024, 8, 5⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 69 — change of nationality under the former law -/
 

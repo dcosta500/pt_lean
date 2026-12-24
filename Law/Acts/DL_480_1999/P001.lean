@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Código de Processo do Trabalho (DL 480/1999, anexo), batch 001
@@ -15,7 +16,17 @@ personality rights), 186-K to 186-O (recognition of the existence of an employme
 ## Modelling choices and readings
 * Periods in days are nominal: the last day is the trigger day plus n. Days are `Nat` day numbers (`Date.toDays` where
   the text speaks of years). The general rules of counting (suspension in holidays, transfer of the end to a business
-  day) are in `Law.Prazos.Counting` and are not applied here. Each "within n days" is the test `day ≤ start + n`.
+  day) are in `Law.Prazos.Counting` and are not applied here, except to bring an action. Each
+  "within n days" is the test `day ≤ start + n`.
+* Arts. 164 n.º 2, 164-B, 170 n.º 1 and 186-K n.º 1: to bring the action is an act in court, before
+  any procedural period runs, so the end passes from a Sunday, a holiday or the judicial holidays
+  (Código Civil, arts. 279 e) and 296; `dentroEmJuizo`). The other reading: the application may be
+  filed during the judicial holidays, so they are not equated to Sundays. The action of
+  art. 186-K is urgent too (art. 26 n.º 1 i)).
+* Arts. 164 n.º 2 and 170 n.º 1: the "15 dias" are kept as 15 days, because the text gives a number.
+  The other reading: they are the two weeks of Código Civil, art. 279 d).
+* Art. 164 n.º 2: "antes de passados 5 anos" includes the corresponding day, because the years pass
+  at the end of it (Código Civil, art. 279 c)).
 * Facts left to judgment ("fundamento", "manifestamente", "se tal se mostrar compatível") are `Bool` inputs.
   Lengths of extensions the statute leaves to the judge (art. 90 n.º 1) are parameters.
 * Art. 2 n.º 1 "Os menores com 16 anos": read as 16 years or more (`capacidade_leitura_literal`: read literally, a
@@ -51,6 +62,11 @@ open Law
 
 /-- `d` is within `n` days after `start` (nominal counting). -/
 def within (start n d : Nat) : Bool := start ≤ d && d ≤ start + n
+
+/-- As `within`, for an act in court: the end passes from a Sunday, a holiday or the judicial
+holidays. -/
+def dentroEmJuizo (start n d : Nat) : Bool :=
+  start ≤ d && d ≤ Prazos.ccEndJuizo Prazos.calendario (start + n) 0
 
 /-! ## Art. 2 — capacity of minors -/
 
@@ -498,10 +514,18 @@ da sessão em que tenham sido tomadas essas deliberações." `eleicao`: the reso
 bodies. -/
 def accaoTempestiva164 (eleicao : Bool) (sessao conhecimento propositura : Date) : Bool :=
   if eleicao then
-    sessao.toDays ≤ propositura.toDays && propositura.toDays ≤ sessao.toDays + 15
+    dentroEmJuizo sessao.toDays 15 propositura.toDays
   else
-    conhecimento.toDays ≤ propositura.toDays && propositura.toDays ≤ conhecimento.toDays + 20 &&
-      propositura < Prazos.addMonths sessao 60
+    dentroEmJuizo conhecimento.toDays 20 propositura.toDays &&
+      Prazos.ateFimEmJuizo (Prazos.addMonths sessao 60) propositura
+
+/-- The 20 days end on 27 July 2025, in the judicial holidays: the last day is 1 September. The five
+years of the second case end on 1 August 2025, and pass in the same way. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (accaoTempestiva164 false ⟨2025, 7, 1⟩ ⟨2025, 7, 7⟩) =
+      [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (accaoTempestiva164 false ⟨2020, 8, 1⟩ ⟨2025, 8, 20⟩) =
+      [true, false] := by
+  decide +kernel
 
 /-- Source: DL 480/1999 [anexo] art. 164 n.º 3 (vigor 2010-01-01) "A petição inicial da acção deve ser acompanhada de documento comprovativo do teor da
 deliberação ou, não sendo possível, do oferecimento da prova que o requerente possuir a esse respeito." -/
@@ -513,28 +537,35 @@ na sua ilegalidade por quem tenha ficado vencido na respectiva eleição, no pra
 conhecimento da irregularidade, se posterior." -/
 def impugnacaoEleitoral164B (vencido ilegalidade : Bool) (eleicao conhecimentoIrregularidade propositura : Date) : Bool :=
   let inicio := max eleicao.toDays conhecimentoIrregularidade.toDays
-  vencido && ilegalidade && inicio ≤ propositura.toDays && propositura.toDays ≤ inicio + 10
+  vencido && ilegalidade && dentroEmJuizo inicio 10 propositura.toDays
+
+/-- The 10 days end on 24 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+    (impugnacaoEleitoral164B true true ⟨2025, 7, 14⟩ ⟨2025, 7, 14⟩) = [true, false] := by
+  decide +kernel
 
 /-- Example: the 5-year cap bites: known and sued within 20 days, but more than five years after the resolution. -/
 theorem cap_cinco_anos :
     accaoTempestiva164 false ⟨2015, 3, 1⟩ ⟨2020, 3, 10⟩ ⟨2020, 3, 20⟩ = false ∧
-    accaoTempestiva164 false ⟨2015, 3, 1⟩ ⟨2020, 2, 10⟩ ⟨2020, 2, 20⟩ = true := by decide
+    accaoTempestiva164 false ⟨2015, 3, 1⟩ ⟨2020, 2, 10⟩ ⟨2020, 2, 20⟩ = true := by decide +kernel
 
 /-- For an election the period starts at the session, whatever the date of knowledge: a member who only learns of it on day 16 is out of time. -/
 theorem eleicao_conta_da_sessao :
     accaoTempestiva164 true ⟨2024, 5, 1⟩ ⟨2024, 5, 16⟩ ⟨2024, 5, 17⟩ = false ∧
-    accaoTempestiva164 false ⟨2024, 5, 1⟩ ⟨2024, 5, 16⟩ ⟨2024, 5, 17⟩ = true := by decide
+    accaoTempestiva164 false ⟨2024, 5, 1⟩ ⟨2024, 5, 16⟩ ⟨2024, 5, 17⟩ = true := by decide +kernel
 
 /-- Same election, session and knowledge on 1 May: art. 164 allows an action on 14 May, art. 164-B does not (10 days). On the
 reading that one election falls under both articles they disagree for days 11 to 15. -/
 theorem eleicao_164_164B :
     accaoTempestiva164 true ⟨2024, 5, 1⟩ ⟨2024, 5, 1⟩ ⟨2024, 5, 14⟩ = true ∧
     impugnacaoEleitoral164B true true ⟨2024, 5, 1⟩ ⟨2024, 5, 1⟩ ⟨2024, 5, 14⟩ = false ∧
-    impugnacaoEleitoral164B true true ⟨2024, 5, 1⟩ ⟨2024, 5, 1⟩ ⟨2024, 5, 10⟩ = true := by decide
+    impugnacaoEleitoral164B true true ⟨2024, 5, 1⟩ ⟨2024, 5, 1⟩ ⟨2024, 5, 10⟩ = true := by
+  decide +kernel
 
 /-- Art. 164-B: knowledge of the irregularity after the election moves the start. -/
 theorem irregularidade_posterior :
-    impugnacaoEleitoral164B true true ⟨2024, 5, 1⟩ ⟨2024, 5, 20⟩ ⟨2024, 5, 28⟩ = true := by decide
+    impugnacaoEleitoral164B true true ⟨2024, 5, 1⟩ ⟨2024, 5, 20⟩ ⟨2024, 5, 28⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 165, 170, 171 — service, defence, disciplinary appeal -/
 
@@ -548,7 +579,13 @@ def deveEnviarDocumentos165 (_contestou : Bool) (documentosAindaNaoJuntos : Bool
 
 /-- Source: DL 480/1999 [anexo] art. 170 n.º 1 (vigor 2019-10-09) "O arguido em processo disciplinar que pretenda impugnar a respetiva decisão deve apresentar no juízo do
 trabalho competente o seu requerimento no prazo de 15 dias, contados da notificação da decisão." -/
-def impugnacaoDisciplinarTempestiva170 (notifDecisao d : Nat) : Bool := within notifDecisao 15 d
+def impugnacaoDisciplinarTempestiva170 (notifDecisao d : Nat) : Bool :=
+  dentroEmJuizo notifDecisao 15 d
+
+/-- The 15 days end on 22 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [Date.toDays ⟨2025, 9, 1⟩, Date.toDays ⟨2025, 9, 2⟩].map
+    (impugnacaoDisciplinarTempestiva170 (Date.toDays ⟨2025, 7, 7⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 480/1999 [anexo] art. 170 n.º 2 (vigor 2019-10-09) "O requerimento é instruído com a notificação da decisão e os documentos que o requerente entenda dever
 juntar; no requerimento são requeridas todas as diligências de prova." -/
@@ -616,7 +653,13 @@ theorem ouvido_sem_contestacao_posterior (n d : Nat) : contestacaoPosProvisoria1
 /-! ## Art. 186-K to 186-O — recognition of the existence of an employment contract -/
 
 /-- Source: DL 480/1999 [anexo] art. 186-K n.º 1 (vigor 2019-10-09) "o Ministério Público dispõe de 20 dias para propor ação de reconhecimento da existência de contrato de trabalho." -/
-def accaoRecon186KTempestiva (recepcaoParticipacao d : Nat) : Bool := within recepcaoParticipacao 20 d
+def accaoRecon186KTempestiva (recepcaoParticipacao d : Nat) : Bool :=
+  dentroEmJuizo recepcaoParticipacao 20 d
+
+/-- The 20 days end on 27 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [Date.toDays ⟨2025, 9, 1⟩, Date.toDays ⟨2025, 9, 2⟩].map
+    (accaoRecon186KTempestiva (Date.toDays ⟨2025, 7, 7⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 480/1999 [anexo] art. 186-K n.º 2 (vigor 2019-10-09) "Caso o Ministério Público tenha conhecimento, por qualquer meio, da existência de uma situação análoga ..., comunica-a à
 Autoridade para as Condições do Trabalho (ACT), no prazo de 20 dias". Communication on day `d`, knowledge on day `conhecimento`. -/
