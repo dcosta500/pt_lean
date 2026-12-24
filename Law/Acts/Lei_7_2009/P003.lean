@@ -18,10 +18,18 @@ import Law.Trabalho.Tempo
 
 ## Modelling choices
 * A `Dia` is a day number (`Date.toDays`). "Dias úteis" are counted with `Law.Prazos.addC` over a calendar `Cal`.
-  Periods in months or years use `Law.Prazos.addMonths`. Except where a theorem says otherwise, periods are counted
-  continuously, without the transfer of an end that falls on a Sunday or holiday (CC art. 279 e)); that simplification
-  matters for the finding on arts. 190 and 191. "Oito dias" is taken as eight days, not as CC art. 279 d)'s "uma
-  semana".
+  Periods in months or years use `Law.Prazos.addMonths`.
+* The Code has no general rule on how to count, so a period for an act between private parties
+  follows the Código Civil (arts. 279 and 296, `ccEnd`): arts. 191 n.ºs 1 and 2 (employer), 202
+  n.º 3 and 254 n.º 1. "15 dias" are then two weeks (art. 279 d)), and an end on a Sunday or
+  holiday moves to the next open day (art. 279 e)).
+* Periods before the labour inspectorate or the public employment service count in working days
+  (CPA art. 87, `cpaEnd`): art. 191 n.ºs 2 (inspectorate), 4 and 5. Reading: the Code does not
+  call these steps an administrative procedure. In the other reading they too follow the Código
+  Civil; the observations on art. 191 give both counts.
+* Notices in advance and durations (arts. 188, 196, 217) and time in arrears (arts. 190 n.º 1 and
+  191 n.º 2, "período superior a") are counted continuously and their end does not move. The "oito
+  dias" of notice in art. 196 are taken as eight days, not as the "uma semana" of CC art. 279 d).
 * Judgments ("prejuízo sério", "adequada", "motivo atendível", "exigências imperiosas") are `Bool` inputs.
 * Severity is `Contraordenacoes.Grav`; `none` means that the article itself attaches no coima to that number.
 * Art. 194 n.º 6 (derogation by collective instrument) is applied to n.º 1 in `admissivel194`; the definitions for
@@ -48,36 +56,36 @@ import Law.Trabalho.Tempo
 * Art. 252-B n.º 1: one block of at most three days in each month of work; the looser reading (three days in all,
   consecutive or not) is `art252B_total`.
 
+## Observations on arts. 190 and 191
+They depend on how the 30 days of art. 191 n.º 4 are counted, so none is claimed as a finding.
+* Art. 190 n.º 1 b) guarantees social security contributions "em mora por período superior a 30
+  dias", and art. 191 n.º 4 lets the creditor "dos demais encargos previstos no artigo anterior"
+  ask for payment "nos 30 dias seguintes à data do seu vencimento". In working days the two rules
+  always meet (`art190_191_contribuicoes_com_janela`). By the Código Civil they meet only when the
+  30th day is a Sunday or holiday (`art190_191_contribuicoes_279e`). Reading: "seu" refers to the
+  credit and mora runs from the due date.
+* The declaration that the worker must attach may come as late as the end of three periods in a
+  row: arrears over 15 days, five days for the employer, ten for the inspectorate. In working days
+  it is always in time for the request (`art191_declaracao_a_tempo`). By the Código Civil it comes
+  too late whenever the 30th day is open (`art191_declaracao_tardia_279e`), unless the ten days
+  run from the worker's request and not from the refusal, which the article does not settle
+  (`art191_declaracao_desde_o_pedido`).
+
 ## Findings
-Both depend on how the periods are counted and are not claimed for every case.
-* `art190_191_contribuicoes_sem_janela`: art. 190 n.º 1 b) guarantees social security contributions
-  "em mora por período superior a 30 dias", but art. 191 n.º 4 lets the creditor "dos demais
-  encargos previstos no artigo anterior" ask for payment only "nos 30 dias seguintes à data do seu
-  vencimento". Counted continuously, the guarantee starts when the window has closed. Reading: "seu"
-  refers to the credit and mora runs from the due date. Not a finding if the end of the window moves
-  under CC art. 279 e) (through CC art. 296) when the 30th day is a Sunday or holiday
-  (`art190_191_contribuicoes_279e`: the window then reaches day 31), nor if the 30 days are an
-  administrative period (CPA art. 87 c), `art190_191_contribuicoes_contagem_cpa`). It remains for
-  every due date whose 30th day is open. DL 260/2009 arts. 5 to 10 have no rule that resolves it.
-* `art191_declaracao_tardia` (depends on the reading): the declaration the worker must attach can
-  lawfully come as late as day 31 after the due date (arrears over 15 days, five days for the
-  employer, then ten for the inspectorate), one day after the 30-day window. A worst case, not the
-  usual one. Reading: the ten days follow the employer's refusal (the article does not say when they
-  start) and all the periods are counted continuously. If the ten days run from the worker's
-  request, the declaration comes by day 26 and fits (`art191_declaracao_desde_o_pedido`). Counting
-  the 30-day window in working days (CPA art. 87) or moving its end under CC art. 279 e) can also
-  remove it.
+None.
 
 ## Left out
-* Art. 190 n.º 1 and art. 192 n.º 4, "legislação específica" (the amount of the bond is in DL 260/2009 art. 7);
-  art. 221 n.º 2 (preferences of the workers, "na medida do possível"); art. 225 n.º 4 (reference to art. 222);
-  art. 230 n.º 4 (pharmacies, specific legislation); art. 207 n.º 3, final part (reference to art. 205 n.º 3);
-  art. 217 n.º 1 (reference to the rules on drawing up the schedule).
+* Art. 190 n.º 1 and art. 192 n.º 4, "legislação específica" (the amount of the bond is in DL
+  260/2009 art. 7); art. 221 n.º 2 (preferences of the workers, "na medida do possível"); art. 225
+  n.º 4 (reference to art. 222); art. 230 n.º 4 (pharmacies, specific legislation); art. 207 n.º
+  3, final part (reference to art. 205 n.º 3); art. 217 n.º 1 (reference to the rules on drawing
+  up the schedule); art. 252-B n.º 3 (reference to art. 254); art. 254 n.º 3, "legislação
+  específica" (how a doctor checks the illness).
 -/
 
 namespace Law.Acts.Lei_7_2009.P003
 
-open Law.Prazos (Cal addC addMonths)
+open Law.Prazos (Cal addC addMonths ccEnd cpaEnd)
 open Law.Trabalho.Contraordenacoes (Grav)
 
 /- A day number, as given by `Date.toDays`. -/
@@ -240,40 +248,50 @@ def garantido190 (novoContrato : Bool) (c : Credito190) (mora : Nat) : Bool :=
 definitive decision imposing a coima for the non-payment or by a final judgment. -/
 def moraVerificada190 (coimaDefinitiva sentencaTransitada : Bool) : Bool := coimaDefinitiva || sentencaTransitada
 
-/-- Source: Lei 7/2009 [anexo] art. 191 n.º 1 (vigor 2023-05-01). To be paid from the bond the worker claims the credits
-within 30 days of the end of the contract and tells the public employment service. -/
-def reclamacao191Ok (termoDoContrato reclamacao : Dia) (comunicouServicoEmprego : Bool) : Bool :=
-  decide (reclamacao ≤ termoDoContrato + 30) && comunicouServicoEmprego
+/-- Source: Lei 7/2009 [anexo] art. 191 n.º 1 (vigor 2023-05-01). To be paid from the bond the
+worker claims the credits within 30 days of the end of the contract and tells the public
+employment service.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01): the end of the period. -/
+def reclamacao191Ok (C : Cal) (termoDoContrato reclamacao : Dia) (comunicouServicoEmprego : Bool) :
+    Bool :=
+  decide (reclamacao ≤ ccEnd C termoDoContrato 30) && comunicouServicoEmprego
 
 /-- Source: Lei 7/2009 [anexo] art. 191 n.º 2 (vigor 2023-05-01). First day on which the declaration can be asked for:
 the failure to pay has lasted more than 15 days. -/
 def primeiroDiaPedido191 (vencimento : Dia) : Dia := vencimento + 16
 
 /-- Source: Lei 7/2009 [anexo] art. 191 n.º 2 (vigor 2023-05-01). Last day for the employer to issue the declaration:
-five days after the worker's request. -/
-def limiteEmpregador191 (pedido : Dia) : Dia := pedido + 5
+five days after the worker's request.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01): the end of the period. -/
+def limiteEmpregador191 (C : Cal) (pedido : Dia) : Dia := ccEnd C pedido 5
 
-/-- Source: Lei 7/2009 [anexo] art. 191 n.º 2 (vigor 2023-05-01). Last day for the labour inspectorate to issue it: ten
-days after the employer's refusal. -/
-def limiteInspecao191 (recusa : Dia) : Dia := recusa + 10
+/-- Source: Lei 7/2009 [anexo] art. 191 n.º 2 (vigor 2023-05-01). Last day for the labour
+inspectorate to issue it: ten working days after the employer's refusal.
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count. -/
+def limiteInspecao191 (C : Cal) (recusa : Dia) : Dia := cpaEnd C false recusa 10
 
 /-- Source: Lei 7/2009 [anexo] art. 191 n.º 3 (vigor 2023-05-01). Required contents of the declaration. -/
 def declaracao191Ok (natureza montante periodo : Bool) : Bool := natureza && montante && periodo
 
 /-- Source: Lei 7/2009 [anexo] art. 191 n.º 4 (vigor 2023-05-01). The worker, or the creditor of the other charges of
-art. 190, may ask for payment from the bond in the 30 days after the credit falls due. -/
-def janela191 (vencimento pedido : Dia) : Bool := decide (vencimento < pedido) && decide (pedido ≤ vencimento + 30)
+art. 190, may ask for payment from the bond in the 30 working days after the credit falls due.
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count. -/
+def janela191 (C : Cal) (vencimento pedido : Dia) : Bool :=
+  decide (vencimento < pedido) && decide (pedido ≤ cpaEnd C false vencimento 30)
 
 /-- Source: Lei 7/2009 [anexo] art. 191 n.º 4 (vigor 2023-05-01). A request within the window, with the declaration of
 n.º 2 already issued on day `declaracao`. -/
-def pedido191Ok (vencimento pedido declaracao : Dia) : Bool :=
-  janela191 vencimento pedido && decide (declaracao ≤ pedido)
+def pedido191Ok (C : Cal) (vencimento pedido declaracao : Dia) : Bool :=
+  janela191 C vencimento pedido && decide (declaracao ≤ pedido)
 
-/-- Source: Lei 7/2009 [anexo] art. 191 n.º 5 (vigor 2023-05-01). When the declaration came from the inspectorate, the
-credit is paid unless the agency proves payment within eight days of being notified (`prova`: day of the proof). -/
-def pagaPelaCaucao191 (declaracaoDaInspecao : Bool) (notificacao : Dia) (prova : Option Dia) : Bool :=
+/-- Source: Lei 7/2009 [anexo] art. 191 n.º 5 (vigor 2023-05-01). When the declaration came from
+the inspectorate, the credit is paid unless the agency proves payment within eight working days of
+being notified (`prova`: day of the proof).
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count. -/
+def pagaPelaCaucao191 (C : Cal) (declaracaoDaInspecao : Bool) (notificacao : Dia)
+    (prova : Option Dia) : Bool :=
   !declaracaoDaInspecao || match prova with
-    | some d => decide (notificacao + 8 < d)
+    | some d => decide (cpaEnd C false notificacao 8 < d)
     | none => true
 
 /-- Source: Lei 7/2009 [anexo] art. 191 n.º 8 (vigor 2023-05-01). -/
@@ -281,16 +299,19 @@ def grav191 : Nat → Option Grav
   | 2 | 3 => some .leve
   | _ => none
 
-/-- **Finding** (depends on the count). Contributions are guaranteed only after more than 30 days of arrears (art. 190
-n.º 1 b)), but payment can be requested only in the 30 days after they fall due (art. 191 n.º 4): counted
-continuously, no day satisfies both. -/
-theorem art190_191_contribuicoes_sem_janela (novo : Bool) (vencimento pedido : Dia) :
-    ¬ (janela191 vencimento pedido = true ∧
-       garantido190 novo .contribuicaoSegSocial (pedido - vencimento) = true) := by
-  simp only [janela191, garantido190, moraMinima190, Bool.and_eq_true, decide_eq_true_eq]; omega
+/-- Contributions are guaranteed only after more than 30 days of arrears (art. 190 n.º 1 b)) and
+payment is requested in the 30 working days after they fall due (art. 191 n.º 4): day 31 always
+satisfies both. -/
+theorem art190_191_contribuicoes_com_janela (C : Cal) (novo : Bool) (vencimento : Dia) :
+    janela191 C vencimento (vencimento + 31) = true ∧
+      garantido190 novo .contribuicaoSegSocial 31 = true := by
+  have := Law.Prazos.cpa_weekend_floor C vencimento 30 (by omega)
+  refine ⟨?_, by cases novo <;> decide⟩
+  simp only [janela191, Bool.and_eq_true, decide_eq_true_eq]
+  omega
 
-/-- If the end of the 30 days of art. 191 n.º 4 moves to the next day that is not a Sunday or holiday (CC art. 279 e)),
-the finding disappears exactly for the due dates whose 30th day is a Sunday or holiday, and remains for all others. -/
+/-- The other count of art. 191 n.º 4, by the Código Civil (CC art. 279 e)): some day satisfies
+both rules exactly when the 30th day after the due date is a Sunday or holiday. -/
 theorem art190_191_contribuicoes_279e (C : Cal) (novo : Bool) (vencimento : Dia) :
     (∃ pedido, vencimento < pedido ∧ pedido ≤ Law.Prazos.ccEnd C vencimento 30 ∧
         garantido190 novo .contribuicaoSegSocial (pedido - vencimento) = true) ↔
@@ -316,48 +337,109 @@ theorem art190_191_contribuicoes_279e (C : Cal) (novo : Bool) (vencimento : Dia)
     have := Law.Prazos.firstFrom_ge (Law.Prazos.ccOpen C) (Law.Prazos.W - 1) (vencimento + 30 + 1)
     omega
 
-/-- If the 30 days of art. 191 n.º 4 were counted as an administrative
-period, without Saturdays, Sundays and holidays (DL 4/2015 [anexo] art. 87 c)), day 31 would satisfy both rules. -/
-theorem art190_191_contribuicoes_contagem_cpa (C : Cal) (novo : Bool) (vencimento : Dia) :
-    vencimento + 31 ≤ Law.Prazos.cpaEnd C false vencimento 30 ∧
-    garantido190 novo .contribuicaoSegSocial 31 = true := by
-  refine ⟨?_, by cases novo <;> decide⟩
-  have := Law.Prazos.cpa_weekend_floor C vencimento 30 (by omega)
+/-- For a worker's wages the same two rules leave the days from day 16 after the due date to
+the end of the window. -/
+theorem art190_191_janela_retribuicao (C : Cal) (novo : Bool) (vencimento pedido : Dia) :
+    (janela191 C vencimento pedido = true ∧
+        garantido190 novo .retribuicao (pedido - vencimento) = true) ↔
+      vencimento + 16 ≤ pedido ∧ pedido ≤ cpaEnd C false vencimento 30 := by
+  have h : (Credito190.retribuicao == Credito190.compensacao366) = false := by decide
+  simp only [janela191, garantido190, moraMinima190, h, Bool.and_false, Bool.not_false,
+    Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
   omega
 
-/-- For a worker's wages the same two rules leave days 16 to 30 after the due date. -/
-theorem art190_191_janela_retribuicao (novo : Bool) (vencimento pedido : Dia) :
-    (janela191 vencimento pedido = true ∧ garantido190 novo .retribuicao (pedido - vencimento) = true) ↔
-      vencimento + 16 ≤ pedido ∧ pedido ≤ vencimento + 30 := by
-  have h : (Credito190.retribuicao == Credito190.compensacao366) = false := by decide
-  simp only [janela191, garantido190, moraMinima190, h, Bool.and_false, Bool.not_false, Bool.and_true,
-    Bool.and_eq_true, decide_eq_true_eq]; omega
+/-- A working day is never closed for CC art. 279 e). -/
+theorem ccOpen_of_biz (C : Cal) (z : Nat) (h : C.biz z = true) : Law.Prazos.ccOpen C z = true := by
+  simp only [Cal.biz, Bool.and_eq_true, decide_eq_true_eq] at h
+  have hs : Law.Prazos.isSun z = false := by
+    simp only [Law.Prazos.isSun, beq_eq_false_iff_ne]
+    omega
+  simpa [Law.Prazos.ccOpen, hs] using h.2
 
-/-- **Finding** (worst case; depends on the ten days running from the refusal and on a continuous
-count). The worker asks on the first possible day, the employer refuses on its last day and the
-inspectorate issues the declaration on its last day (day 31): no request with that declaration falls
-inside the 30-day window. -/
-theorem art191_declaracao_tardia (vencimento pedido : Dia) :
-    pedido191Ok vencimento pedido
-      (limiteInspecao191 (limiteEmpregador191 (primeiroDiaPedido191 vencimento))) = false := by
-  simp only [pedido191Ok, janela191, limiteInspecao191, limiteEmpregador191, primeiroDiaPedido191,
-    Bool.and_eq_false_iff, decide_eq_false_iff_not]; omega
+/-- A period of the Código Civil whose nominal end is not after the `k`th working day ends by that
+day. -/
+theorem ccEnd_le_addC (C : Cal) (hA : Law.Prazos.Adequate C.biz) (s n v k : Nat)
+    (h : s + Law.Prazos.ccEff n ≤ v + (k + 1) + 2 * (k / 5)) :
+    ccEnd C s n ≤ addC C.biz v (k + 1) := by
+  have h1 := (Law.Prazos.bizW_bounds v (k + 1) (by omega)).1
+  have h2 := Law.Prazos.addC_sub C.biz Law.Prazos.bizW (Law.Prazos.biz_sub_bizW C) v (k + 1)
+  rw [Nat.add_sub_cancel] at h1
+  exact Law.Prazos.firstFrom_le_of _ _ _ _ (by omega)
+    (ccOpen_of_biz C _ (Law.Prazos.addC_hit C.biz hA v k))
+
+/-- Worst case of art. 191 n.º 2: the worker asks on the first possible day, the employer refuses
+on its last day and the inspectorate issues the declaration on its last day. A request made that
+day is still in the window. -/
+theorem art191_declaracao_a_tempo (C : Cal) (hA : Law.Prazos.Adequate C.biz) (vencimento : Dia) :
+    let declaracao := limiteInspecao191 C (limiteEmpregador191 C (primeiroDiaPedido191 vencimento))
+    pedido191Ok C vencimento declaracao declaracao = true := by
+  have h1 : limiteEmpregador191 C (primeiroDiaPedido191 vencimento) ≤ addC C.biz vencimento 20 :=
+    ccEnd_le_addC C hA _ 5 vencimento 19 (by
+      rw [show Law.Prazos.ccEff 5 = 5 from rfl]
+      unfold primeiroDiaPedido191
+      omega)
+  have h2 := Law.Prazos.addC_mono_s C.biz h1 10
+  rw [← Law.Prazos.addC_add] at h2
+  have h3 : limiteInspecao191 C (limiteEmpregador191 C (primeiroDiaPedido191 vencimento)) ≤
+      cpaEnd C false vencimento 30 := by
+    simpa [limiteInspecao191, cpaEnd] using Law.Prazos.roll_mono C.opn h2
+  have h4 := Law.Prazos.cpa_ge_cont C (limiteEmpregador191 C (primeiroDiaPedido191 vencimento)) 10
+  have h5 := Law.Prazos.ccEnd_ge C (primeiroDiaPedido191 vencimento) 5
+  simp only [pedido191Ok, janela191, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [limiteInspecao191, limiteEmpregador191, primeiroDiaPedido191] at *
+  omega
+
+/-- The same worst case with every period counted by the Código Civil: the declaration comes after
+the window whenever the 30th day after the due date is not a Sunday or holiday. -/
+theorem art191_declaracao_tardia_279e (C : Cal) (vencimento : Dia)
+    (h : Law.Prazos.ccOpen C (vencimento + 30) = true) :
+    ccEnd C vencimento 30 <
+      ccEnd C (limiteEmpregador191 C (primeiroDiaPedido191 vencimento)) 10 := by
+  have e30 : ccEnd C vencimento 30 = vencimento + 30 := Law.Prazos.roll_self _ _ h
+  have h1 := Law.Prazos.ccEnd_ge C (primeiroDiaPedido191 vencimento) 5
+  have h2 := Law.Prazos.ccEnd_ge C (limiteEmpregador191 C (primeiroDiaPedido191 vencimento)) 10
+  rw [show Law.Prazos.ccEff 5 = 5 from rfl] at h1
+  rw [show Law.Prazos.ccEff 10 = 10 from rfl] at h2
+  simp only [limiteEmpregador191, primeiroDiaPedido191] at *
+  omega
 
 /-- The other reading of art. 191 n.º 2: if the ten days of the inspectorate run from the worker's
-request and not from the employer's refusal, a worker who asks on the first possible day still has
-days 26 to 30. -/
-theorem art191_declaracao_desde_o_pedido (vencimento pedido : Dia) (h1 : vencimento + 26 ≤ pedido)
-    (h2 : pedido ≤ vencimento + 30) :
-    pedido191Ok vencimento pedido (primeiroDiaPedido191 vencimento + 10) = true := by
-  simp only [pedido191Ok, janela191, primeiroDiaPedido191, Bool.and_eq_true, decide_eq_true_eq]
+request and not from the refusal, the declaration is in time also by the Código Civil. -/
+theorem art191_declaracao_desde_o_pedido (C : Cal) (vencimento : Dia) :
+    ccEnd C (primeiroDiaPedido191 vencimento) 10 ≤ ccEnd C vencimento 30 :=
+  Law.Prazos.roll_mono _ (by
+    rw [show Law.Prazos.ccEff 10 = 10 from rfl, show Law.Prazos.ccEff 30 = 30 from rfl]
+    unfold primeiroDiaPedido191
+    omega)
+
+/-- If the employer itself issues the declaration in time, a worker who asked by day 35 still has
+the window open. -/
+theorem art191_declaracao_do_empregador (C : Cal) (hA : Law.Prazos.Adequate C.biz)
+    (vencimento p : Dia) (h1 : primeiroDiaPedido191 vencimento ≤ p) (h2 : p ≤ vencimento + 35) :
+    pedido191Ok C vencimento (limiteEmpregador191 C p) (limiteEmpregador191 C p) = true := by
+  have h3 := ccEnd_le_addC C hA p 5 vencimento 29 (by
+    rw [show Law.Prazos.ccEff 5 = 5 from rfl]
+    omega)
+  have h4 : addC C.biz vencimento (29 + 1) ≤ cpaEnd C false vencimento 30 := by
+    simpa [cpaEnd] using Law.Prazos.roll_ge C.opn (addC C.biz vencimento (29 + 1))
+  have h5 := Law.Prazos.ccEnd_ge C p 5
+  rw [show Law.Prazos.ccEff 5 = 5 from rfl] at h5
+  simp only [pedido191Ok, janela191, limiteEmpregador191, primeiroDiaPedido191, Bool.and_eq_true,
+    decide_eq_true_eq] at *
   omega
 
-/-- If the employer itself issues the declaration in time, a worker who asked by day 25 still has the window open. -/
-theorem art191_declaracao_do_empregador (vencimento p : Dia) (h1 : primeiroDiaPedido191 vencimento ≤ p)
-    (h2 : p ≤ vencimento + 25) :
-    pedido191Ok vencimento (limiteEmpregador191 p) (limiteEmpregador191 p) = true := by
-  simp only [pedido191Ok, janela191, limiteEmpregador191, primeiroDiaPedido191, Bool.and_eq_true,
-    decide_eq_true_eq] at *; omega
+/-- 2026: a claim on Monday 1 June for a contract that ended on 1 May; the employer's five days
+end after Easter Sunday; the inspectorate has until 20 April for a refusal of 6 April; the window
+for a credit due on 1 May ends on 16 June; and the proof is in time on 12 March for a notice
+of 2 March. -/
+example :
+    let D := Law.Prazos.D
+    reclamacao191Ok Law.Prazos.pt (D 2026 5 1) (D 2026 6 1) true = true ∧
+    limiteEmpregador191 Law.Prazos.pt (D 2026 3 31) = D 2026 4 6 ∧
+    limiteInspecao191 Law.Prazos.pt (D 2026 4 6) = D 2026 4 20 ∧
+    cpaEnd Law.Prazos.pt false (D 2026 5 1) 30 = D 2026 6 16 ∧
+    pagaPelaCaucao191 Law.Prazos.pt true (D 2026 3 2) (some (D 2026 3 12)) = false := by
+  decide +kernel
 
 /-- What one creditor asks to be paid from the bond, in cents. -/
 structure Pedido191 where
@@ -562,9 +644,11 @@ inductive Visto202
   deriving DecidableEq, Repr
 
 /-- Source: Lei 7/2009 [anexo] art. 202 n.º 3 (vigor 1900-01-01). By either route the undertaking must have the endorsed
-record within 15 days of the work. -/
-def registoExterno202Ok (prestacao : Dia) : Visto202 → Bool
-  | .imediatamenteAposRegresso d | .enviadoVisado d => decide (d ≤ prestacao + 15)
+record within 15 days of the work.
+Source: DL 47344/1966 [anexo] art. 279 d) and e) (vigor 1900-01-01): two weeks, and the end of the
+period. -/
+def registoExterno202Ok (C : Cal) (prestacao : Dia) : Visto202 → Bool
+  | .imediatamenteAposRegresso d | .enviadoVisado d => decide (d ≤ ccEnd C prestacao 15)
   | .nenhum => false
 
 /-- Source: Lei 7/2009 [anexo] art. 202 n.º 4 (vigor 1900-01-01). Last day on which the record, the declaration of
@@ -814,15 +898,18 @@ theorem art221_blocos_12 : ∃ d : Nat → Bool, descanso221Blocos d ∧ ∀ i, 
 
 /-! ## Art. 225 — night workers -/
 
-/-- Source: Lei 7/2009 [anexo] art. 225 n.º 1 (vigor 1900-01-01). Free and confidential health examinations: one before
-the assignment to night work and, at every later date, one in the preceding year. -/
+/-- Source: Lei 7/2009 [anexo] art. 225 n.º 1 (vigor 1900-01-01). Free and confidential health
+examinations: one before the assignment to night work and, at every later date, one in the
+preceding year. Reading: the year also counts on the day of the assignment, so an older first
+examination has to be repeated by then; the text only says "antes". -/
 def exames225Ok (colocacao hoje : Date) (exames : List Date) (gratuitosESigilosos : Bool) : Bool :=
   gratuitosESigilosos && exames.any (fun e => decide (e ≤ colocacao)) &&
     exames.any (fun e => decide (e ≤ hoje) && decide (hoje ≤ addMonths e 12))
 
-/-- Source: Lei 7/2009 [anexo] art. 225 n.ºs 2 e 3 (vigor 1900-01-01). Risk assessment, kept on record: before the activity
-starts, every six months after that, and before each change in working conditions (`alteracoes`: date of the change and
-whether it was preceded by its own assessment). -/
+/-- Source: Lei 7/2009 [anexo] art. 225 n.ºs 2 e 3 (vigor 1900-01-01). Risk assessment, kept on
+record: before the activity starts, every six months after that, and before each change in working
+conditions (`alteracoes`: date of the change and whether it was preceded by its own assessment).
+Reading: the first assessment is at most six months old at the start; the text only says "antes". -/
 def riscos225Ok (inicio hoje : Date) (avaliacoes : List Date) (alteracoes : List (Date × Bool)) (registoConservado : Bool) :
     Bool :=
   avaliacoes.any (fun a => decide (a ≤ inicio)) &&
@@ -1110,9 +1197,11 @@ def provaDoenca254Ok : ProvaDoenca → Bool
   | .outra => false
 
 /-- Source: Lei 7/2009 [anexo] art. 254 n.º 1 (vigor 1900-01-01). The employer may demand proof in the 15 days after the
-notice of absence. -/
-def exigencia254Ok (comunicacao exigencia : Dia) : Bool :=
-  decide (comunicacao ≤ exigencia) && decide (exigencia ≤ comunicacao + 15)
+notice of absence.
+Source: DL 47344/1966 [anexo] art. 279 d) and e) (vigor 1900-01-01): two weeks, and the end of the
+period. -/
+def exigencia254Ok (C : Cal) (comunicacao exigencia : Dia) : Bool :=
+  decide (comunicacao ≤ exigencia) && decide (exigencia ≤ ccEnd C comunicacao 15)
 
 /-- What happened after the absence was notified. -/
 structure Ausencia254 where
@@ -1128,8 +1217,8 @@ structure Ausencia254 where
 /-- Source: Lei 7/2009 [anexo] art. 254 n.ºs 1, 2 e 6 (vigor 1900-01-01). The absence is treated as unjustified if proof
 demanded in time is not given or, for illness, is not of an accepted kind, or if the worker opposes the medical check
 without an acceptable reason. -/
-def injustificada254 (a : Ausencia254) : Bool :=
-  ((match a.exigencia with | some e => exigencia254Ok a.comunicacao e | none => false) &&
+def injustificada254 (C : Cal) (a : Ausencia254) : Bool :=
+  ((match a.exigencia with | some e => exigencia254Ok C a.comunicacao e | none => false) &&
     match a.prova with
     | none => true
     | some none => false
@@ -1142,9 +1231,10 @@ def falsaDeclaracao254 (declaracaoMedicaEntregue intuitoFraudulento : Bool) : Bo
   declaracaoMedicaEntregue && intuitoFraudulento
 
 /-- A demand made after the 15 days has no effect: missing proof does not make the absence unjustified. -/
-theorem art254_exigencia_tardia (a : Ausencia254) (e : Dia) (he : a.exigencia = some e) (h : a.comunicacao + 15 < e)
-    (hv : a.oposVerificacao = false) : injustificada254 a = false := by
-  have h0 : exigencia254Ok a.comunicacao e = false := by
+theorem art254_exigencia_tardia (C : Cal) (a : Ausencia254) (e : Dia) (he : a.exigencia = some e)
+    (h : ccEnd C a.comunicacao 15 < e) (hv : a.oposVerificacao = false) :
+    injustificada254 C a = false := by
+  have h0 : exigencia254Ok C a.comunicacao e = false := by
     simp only [exigencia254Ok, Bool.and_eq_false_iff, decide_eq_false_iff_not]; omega
   simp [injustificada254, he, h0, hv]
 
