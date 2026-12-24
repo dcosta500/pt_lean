@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Publico.Contratos
-import Law.Processo.Administrativo
+import Law.Prazos.Suspensos
+import Law.Fiscal.CPPT
 
 /-!
 # Código dos Contratos Públicos (DL n.º 18/2008, anexo) — batch 002: arts. 54-A to 127-B
@@ -15,14 +16,13 @@ import Law.Processo.Administrativo
 
 ## Modelling choices
 * Money is in cents (`Nat`). EU thresholds and contract types come from `Law.Publico.Contratos` (art. 474).
-* Days are day numbers (`Date.toDays`). Art. 470 n.º 1 sends the deadlines of contract formation to art. 87 of the CPA:
-  the day of the event is excluded and the count stops on Saturdays, Sundays and holidays. `addUtil s k` of
-  `Law.Processo.Administrativo` is the last day of such a deadline. Public holidays are not modelled, so a real
-  deadline can end later. For a minimum notice counted back from an act (arts. 104 n.º 3 and 120
-  n.º 1) the effect is the opposite, and the real last day for the notice is earlier: for a
-  signature on Wednesday 2026-06-17, a communication of 2026-06-10, a holiday, is accepted here,
-  although only four working days are left before the signature. Art. 470 n.º 3 makes only the
-  deadlines to submit bids, applications and solutions continuous.
+* Days are day numbers (`Date.toDays`). Art. 470 n.º 1 sends the deadlines of contract formation to
+  art. 87 of the CPA: the day of the event is excluded and the count stops on Saturdays, Sundays and
+  holidays. `cpaEnd calendario false s k` is the last day of such a deadline, with the national
+  calendar (`Law.Prazos.calendario`). Municipal holidays and tolerância de ponto are left out, so a
+  real deadline can end later. For a minimum notice counted back from an act (arts. 104 n.º 3 and
+  120 n.º 1) the effect of a day left out is the opposite: the last day for the notice is earlier.
+  Art. 470 n.º 3 makes only the deadlines to submit bids, applications and solutions continuous.
 * Periods in months or years end on the corresponding day, or on the last day of a shorter month (`addMeses`). The CPA
   has no rule for this, and its art. 87 c) cannot be applied to a period counted in months.
 * "Há menos de três anos" is strict: the third anniversary is already outside.
@@ -34,8 +34,12 @@ import Law.Processo.Administrativo
 * Art. 55 n.º 3 a) "A dívida não exceda 10 000 €": one ceiling for tax and social security together, or one for each
   creditor. This is the parameter `LeituraDivida`; they differ only if both debts exist (`leituras_divida_coincidem`).
 * Art. 54-A n.º 1 c): "de uso corrente" is applied to goods as well as services.
-* Art. 78 n.º 1: "30 dias após a celebração" may be working days (art. 470 n.º 1) or calendar days (if the notice is no
-  longer part of the formation of the contract). This is the parameter `Contagem`.
+* Art. 78 n.º 1: "30 dias após a celebração" may be working days (art. 470 n.º 1) or calendar days
+  (if the notice is no longer part of the formation of the contract). This is the parameter
+  `Contagem`. In calendar days the Code's rule for the execution phase is followed (art. 471 n.º 1
+  a), b) and d)): an end on a Saturday, Sunday or holiday «transfere-se para o 1.º dia útil
+  seguinte». The other reading, for a contract that art. 471 does not cover, is Código Civil
+  art. 279 e), where a Saturday does not move.
 * Art. 65: the 66 days count in working days, by art. 470 n.º 1 (CPA art. 87). Art. 470 n.º 3 makes
   continuous only the deadlines to submit bids, applications and solutions.
 * Art. 78 n.º 4: the words "quando o anúncio ... desse sistema tenha sido publicado" qualify only the dynamic
@@ -96,7 +100,10 @@ import Law.Processo.Administrativo
 namespace Law.Acts.DL_18_2008.P002
 
 open Law.Publico.Contratos (Entidade Tipo euThr cpThr euThrConcessao euThrSocial euThrSectorBens)
-open Law.Processo.Administrativo (addUtil nextUtil addUtil_bounds addUtil_mono_s addUtil_le_iff addUtil_lt_iff)
+open Law.Prazos (calendario cpaEnd roll addC W Adequate opn_sub_biz biz_sub_bizW bizW bizW_bounds
+  cpa_transfer_idle cpa_weekend_floor addC_hit addC_add addC_mono_k addC_mono_s addC_strict addC_sub
+  roll_ge roll_mono firstFrom_le_of)
+open Law.Fiscal.CPPT (open_within_ten)
 
 /-! ## Dates -/
 
@@ -110,6 +117,27 @@ def addMeses (t : Date) (k : Nat) : Date :=
 /-- "Há menos de `anos` anos": `facto` is not after `hoje`, and its anniversary number `anos` has not been reached. -/
 def haMenosDe (anos : Nat) (facto hoje : Date) : Bool :=
   decide (facto ≤ hoje) && decide (hoje < addMeses facto (12 * anos))
+
+/-! ## Working days (art. 470 n.º 1) -/
+
+/-- There is a working day within every ten days, so the search for the next one finds it. -/
+theorem biz_adequado : Adequate calendario.biz := fun d =>
+  let ⟨z, h1, h2, h3⟩ := open_within_ten (d + 1)
+  ⟨z, by omega, by unfold W; omega, opn_sub_biz _ _ h3⟩
+
+/-- The transfer of art. 87 f) is idle: a period of working days ends on the last day counted. -/
+theorem prazo_uteis_eq (s : Nat) {k : Nat} (hk : 1 ≤ k) :
+    cpaEnd calendario false s k = addC calendario.biz s k := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  exact cpa_transfer_idle calendario (fun _ => rfl) biz_adequado s j
+
+theorem prazo_uteis_mono (s : Nat) {j k : Nat} (h : j ≤ k) :
+    cpaEnd calendario false s j ≤ cpaEnd calendario false s k :=
+  roll_mono _ (addC_mono_k _ _ h)
+
+theorem prazo_uteis_mono_dia {s t : Nat} (h : s ≤ t) (k : Nat) :
+    cpaEnd calendario false s k ≤ cpaEnd calendario false t k :=
+  roll_mono _ (addC_mono_s _ h k)
 
 /-! ## Art. 54-A: reserved contracts -/
 
@@ -376,17 +404,21 @@ theorem alineaB_esgotada (c : Condenacao) (h : addMeses c.cometido 36 ≤ c.tran
 
 /-- Source: DL 18/2008 [anexo] art. 65 (vigor 1900-01-01). Last day on which bidders are bound: 66 days from the end of the deadline to submit bids, or the longer period fixed in the programme or invitation (a shorter one has no effect). -/
 def fimManutencaoProposta (termoApresentacao : Nat) (fixado : Option Nat) : Nat :=
-  addUtil termoApresentacao (max 66 (fixado.getD 66))
+  cpaEnd calendario false termoApresentacao (max 66 (fixado.getD 66))
 
-/-- Counted in working days, the 66 days are at least 92 calendar days. They are at most 94, before public holidays. -/
-theorem manutencao_dias_corridos (t : Nat) :
-    t + 92 ≤ fimManutencaoProposta t none ∧ fimManutencaoProposta t none ≤ t + 94 := by
-  have := addUtil_bounds t 66 (by omega)
-  simp only [fimManutencaoProposta, Option.getD, Nat.max_self]
-  omega
+/-- Counted in working days, the 66 days are at least 92 calendar days, and holidays add to them. -/
+theorem manutencao_min_dias_corridos (t : Nat) : t + 92 ≤ fimManutencaoProposta t none := by
+  have h := cpa_weekend_floor calendario t 66 (by omega)
+  simpa [fimManutencaoProposta] using h
+
+/-- Bids due on 31 March 2026: with Good Friday, 1 May, Corpo de Deus and 10 June, the bidders are
+bound until 7 July, 98 days later. -/
+example : fimManutencaoProposta (Date.toDays ⟨2026, 3, 31⟩) none = Date.toDays ⟨2026, 7, 7⟩ := by
+  decide +kernel
 
 /-- Source: DL 18/2008 [anexo] art. 68 n.º 1 (vigor 1900-01-01). The jury takes office on the working day after the notice is sent for publication or the invitation is sent. -/
-def inicioFuncoesJuri (envioAnuncioOuConvite : Nat) : Nat := nextUtil envioAnuncioOuConvite
+def inicioFuncoesJuri (envioAnuncioOuConvite : Nat) : Nat :=
+  cpaEnd calendario false envioAnuncioOuConvite 1
 
 /-- A vote of the jury. Experts may attend, but have no vote (n.º 6). -/
 structure Deliberacao where
@@ -444,7 +476,7 @@ def deveSolicitarSuprimento (i : Irregularidade) (careceDeSuprimento podeModific
 /-- Source: DL 18/2008 [anexo] art. 72 n.º 3 (vigor 2026-10-01). The cure is in time if made within the period the jury fixed, which cannot exceed five days. A signature is cured by a signed ratification limited to documents already submitted (c)). -/
 def suprimentoRegular (i : Irregularidade) (pedido prazoFixado entrega : Nat)
     (ratificacaoAssinadaELimitada : Bool) : Bool :=
-  decide (prazoFixado ≤ 5) && decide (entrega ≤ addUtil pedido prazoFixado) &&
+  decide (prazoFixado ≤ 5) && decide (entrega ≤ cpaEnd calendario false pedido prazoFixado) &&
     (i != .assinaturaEmFaltaOuInsuficiente || ratificacaoAssinadaELimitada)
 
 /-- Source: DL 18/2008 [anexo] art. 72 n.º 4 (vigor 2026-10-01). The jury corrects slips of writing or calculation on its own motion when both the error and its correction are evident to anyone. -/
@@ -511,18 +543,21 @@ def anuncioAdjudicacaoObrigatorio (f : Formacao) (t : Tipo) (setorEspecial : Boo
 inductive Contagem | uteis | corridos
   deriving DecidableEq, Repr
 
-def Contagem.fim (c : Contagem) (s k : Nat) : Nat :=
+/-- Source: DL 18/2008 [anexo] art. 470 n.º 1 (vigor 2018-01-01) and art. 471 n.º 1 a), b) and d)
+(vigor 1900-01-01). Working days, or continuous days whose end passes a Saturday, Sunday or
+holiday. -/
+def Contagem.fimPrazo (c : Contagem) (s k : Nat) : Nat :=
   match c with
-  | .uteis => addUtil s k
-  | .corridos => s + k
+  | .uteis => cpaEnd calendario false s k
+  | .corridos => roll calendario.opn (s + k)
 
 /-- Source: DL 18/2008 [anexo] art. 78 n.º 1 (vigor 2026-10-01). Last day to publish the award notice: 30 days after the contract is signed. -/
-def fimAnuncioAdjudicacao (c : Contagem) (celebracao : Nat) : Nat := c.fim celebracao 30
+def fimAnuncioAdjudicacao (c : Contagem) (celebracao : Nat) : Nat := c.fimPrazo celebracao 30
 
 /-- Source: DL 18/2008 [anexo] art. 78 n.º 5 (vigor 2026-10-01). Contracts under a framework agreement or dynamic system: if the prices of a quarter add up to more than the threshold of n.º 2, a notice is due within 30 days after the end of the quarter. `none` if no notice is due. -/
 def anuncioTrimestral (c : Contagem) (t : Tipo) (precosDoTrimestre : List Nat) (fimDoTrimestre : Nat) : Option Nat :=
   match limiar78N2 t with
-  | some l => if l < precosDoTrimestre.sum then some (c.fim fimDoTrimestre 30) else none
+  | some l => if l < precosDoTrimestre.sum then some (c.fimPrazo fimDoTrimestre 30) else none
   | none => none
 
 /-- Source: DL 18/2008 [anexo] art. 78 n.ºs 6 and 7 (vigor 2026-10-01). Extra content: concessions also need the notices of arts. 32 and 33 of Directive 2014/23/UE; after a prior or periodic notice, if no more contracts will be signed in its period, the award notice must say so. -/
@@ -565,13 +600,33 @@ theorem limiar_exato_78 (c : Contagem) (t : Tipo) (l q : Nat) (h : limiar78N2 t 
     anuncioAdjudicacaoObrigatorio (.ajusteDireto .art24c) t false l = true ∧ anuncioTrimestral c t [l] q = none := by
   simp [anuncioAdjudicacaoObrigatorio, limiar78, h, Fundamento.abrangidoN2, anuncioTrimestral]
 
-/-- The reading of the 30 days matters by 10 to 12 calendar days, before public holidays. -/
+/-- The reading of the 30 days matters by at least 10 calendar days, with holidays too: 22 working
+days already reach day 30, and 8 more take 10 days or more. -/
 theorem contagem_78 (s : Nat) :
-    fimAnuncioAdjudicacao .corridos s + 10 ≤ fimAnuncioAdjudicacao .uteis s ∧
-    fimAnuncioAdjudicacao .uteis s ≤ fimAnuncioAdjudicacao .corridos s + 12 := by
-  have := addUtil_bounds s 30 (by omega)
-  simp only [fimAnuncioAdjudicacao, Contagem.fim]
+    fimAnuncioAdjudicacao .corridos s + 10 ≤ fimAnuncioAdjudicacao .uteis s := by
+  have h22 : s + 30 ≤ addC calendario.biz s 22 := by
+    have := (bizW_bounds s 22 (by omega)).1
+    have := addC_sub calendario.biz bizW (biz_sub_bizW calendario) s 22
+    omega
+  have hopn : calendario.opn (addC calendario.biz s 22) = true :=
+    (Bool.and_true _).trans (addC_hit _ biz_adequado s 21)
+  have hfim : roll calendario.opn (s + 30) ≤ addC calendario.biz s 22 :=
+    firstFrom_le_of _ _ _ _ h22 hopn
+  have h8 := (bizW_bounds (roll calendario.opn (s + 30)) 8 (by omega)).1
+  have := addC_sub calendario.biz bizW (biz_sub_bizW calendario)
+    (roll calendario.opn (s + 30)) 8
+  have := addC_mono_s calendario.biz hfim 8
+  rw [← addC_add, show (22 + 8 : Nat) = 30 from rfl] at this
+  have := roll_ge calendario.opn (addC calendario.biz s 30)
+  simp only [fimAnuncioAdjudicacao, Contagem.fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
   omega
+
+/-- Signed on 11 May 2026, day 30 is 10 June, a holiday: in calendar days the notice is due on the
+11th, in working days on 24 June. -/
+example : [Contagem.corridos, .uteis].map
+      (fimAnuncioAdjudicacao · (Date.toDays ⟨2026, 5, 11⟩)) =
+    [Date.toDays ⟨2026, 6, 11⟩, Date.toDays ⟨2026, 6, 24⟩] := by
+  decide +kernel
 
 /-! ## Art. 79: grounds for not awarding -/
 
@@ -629,8 +684,9 @@ def indemnizacaoNaoAdjudicacao (causa : CausaNaoAdjudicacao) (propostaExcluida :
 
 /-- Source: DL 18/2008 [anexo] art. 85 n.º 2 (vigor 2026-10-01). Last day to present the qualification documents: the period fixed, plus an extension granted at the awardee's request, of at most five days. `none` if the extension is not lawful. -/
 def fimPrazoHabilitacao (notificacao prazoFixado prorrogacao : Nat) (pedidaPeloAdjudicatario : Bool) : Option Nat :=
-  if prorrogacao = 0 then some (addUtil notificacao prazoFixado)
-  else if prorrogacao ≤ 5 ∧ pedidaPeloAdjudicatario = true then some (addUtil notificacao (prazoFixado + prorrogacao))
+  if prorrogacao = 0 then some (cpaEnd calendario false notificacao prazoFixado)
+  else if prorrogacao ≤ 5 ∧ pedidaPeloAdjudicatario = true then
+    some (cpaEnd calendario false notificacao (prazoFixado + prorrogacao))
   else none
 
 /-- Source: DL 18/2008 [anexo] art. 85 n.ºs 1 and 3 (vigor 2026-10-01). Which bidders are notified of the awardee's qualification (all at the same time) and can consult the documents on the platform: those whose bids were not excluded. Each bidder comes with `true` if its bid was excluded. -/
@@ -732,7 +788,7 @@ Source: DL 18/2008 [anexo] art. 93 n.º 2 (vigor 2026-10-01). The same for commi
 The period cannot exceed five days; the lapse can be declared on `dia` once the awardee has answered or the period ended. -/
 def caducidadeDeclaravel (a : Audiencia) (dia : Nat) : Bool :=
   decide (1 ≤ a.prazo) && decide (a.prazo ≤ 5) &&
-    (a.resposta.any (· ≤ dia) || decide (addUtil a.notificacao a.prazo < dia))
+    (a.resposta.any (· ≤ dia) || decide (cpaEnd calendario false a.notificacao a.prazo < dia))
 
 /-- Finding: when the failure is not attributable to the awardee and the additional period is also missed, art. 86 orders
 the award to the next bid and art. 91 does not. In every other case the two articles have the same effect. -/
@@ -751,7 +807,8 @@ theorem compromissos_sem_prazo_adicional (c : Cumprimento) (h : c.falhou = true)
 
 /-- Source: DL 18/2008 [anexo] art. 90 n.º 1 (vigor 1900-01-01). The caução is provided within 10 days of the notification of art. 77 n.º 2, and proved to the contracting entity by the following (working) day. -/
 def caucaoTempestiva (notificacao prestacao comprovacao : Nat) : Bool :=
-  decide (prestacao ≤ addUtil notificacao 10) && decide (comprovacao ≤ nextUtil prestacao)
+  decide (prestacao ≤ cpaEnd calendario false notificacao 10) &&
+    decide (comprovacao ≤ cpaEnd calendario false prestacao 1)
 
 structure Deposito where
   emPortugalEmInstituicaoDeCredito : Bool
@@ -894,7 +951,7 @@ def diasReclamacao : Procedimento → Nat
 
 /-- Source: DL 18/2008 [anexo] art. 101 (vigor 2018-01-01). Day on which the draft and the proposed adjustments are accepted: the day of express acceptance, or the end of the period if there was no complaint in time. `none` if there was. -/
 def aceitacaoMinuta (p : Procedimento) (notificacao : Nat) (aceitacaoExpressa reclamacao : Option Nat) : Option Nat :=
-  let fim := addUtil notificacao (diasReclamacao p)
+  let fim := cpaEnd calendario false notificacao (diasReclamacao p)
   match aceitacaoExpressa, reclamacao with
   | some d, _ => some d
   | none, some r => if r ≤ fim then none else some fim
@@ -917,8 +974,10 @@ def FundamentoReclamacao.admissivel : FundamentoReclamacao → Bool
 /-- Source: DL 18/2008 [anexo] art. 102 n.º 2 (vigor 2026-10-01). Day and result (`true` = granted) of a complaint received on day `r`: the decision notified within 10 days, or else rejection by silence at the end of them. A decision after the 10 days is ignored, because silence has already rejected the complaint (a modelling choice). -/
 def decisaoReclamacao (r : Nat) (resposta : Option (Nat × Bool)) : Nat × Bool :=
   match resposta with
-  | some (dia, deferida) => if dia ≤ addUtil r 10 then (dia, deferida) else (addUtil r 10, false)
-  | none => (addUtil r 10, false)
+  | some (dia, deferida) =>
+    if dia ≤ cpaEnd calendario false r 10 then (dia, deferida)
+    else (cpaEnd calendario false r 10, false)
+  | none => (cpaEnd calendario false r 10, false)
 
 /-! ## Art. 104: signature -/
 
@@ -954,8 +1013,9 @@ def FactosOutorga.condicoes (f : FactosOutorga) (dia : Nat) : Bool :=
 
 /-- Source: DL 18/2008 [anexo] art. 104 n.ºs 1 and 2 (vigor 2021-06-20). The contract is signed within 30 days of the acceptance of the draft or the decision on the complaint, never before the conditions of b) to d), nor before 10 days have passed since the award was notified to all bidders, when that standstill applies. -/
 def outorgaRegular (x : ContextoOutorga) (f : FactosOutorga) (dia : Nat) : Bool :=
-  decide (dia ≤ addUtil f.aceitacaoOuDecisao 30) &&
-    (!aplicaStandstill x || decide (addUtil f.notificacaoAdjudicacao 10 < dia)) && f.condicoes dia
+  decide (dia ≤ cpaEnd calendario false f.aceitacaoOuDecisao 30) &&
+    (!aplicaStandstill x || decide (cpaEnd calendario false f.notificacaoAdjudicacao 10 < dia)) &&
+    f.condicoes dia
 
 /-- Source: DL 18/2008 [anexo] art. 104 n.º 3 (vigor 2021-06-20). Communication to the awardee: in person, at least five days before the signature; by electronic means, a period to sign and send of at least three days. -/
 inductive ComunicacaoOutorga
@@ -969,7 +1029,7 @@ the signature; by electronic means, a period of three days to sign.
 Source: DL 18/2008 [anexo] arts. 104 n.º 3 (vigor 2021-06-20) and 470 n.º 1; DL 4/2015 [anexo]
 art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def ComunicacaoOutorga.regular : ComunicacaoOutorga → Bool
-  | .presencial c o => decide (addUtil (c - 1) 5 < o)
+  | .presencial c o => decide (cpaEnd calendario false (c - 1) 5 < o)
   | .eletronica p => decide (3 ≤ p)
 
 /-- For a signature on Friday 20 March 2026, a communication on Sunday the 15th is too late and one
@@ -979,23 +1039,33 @@ example :
       (ComunicacaoOutorga.presencial dia.toDays (Date.toDays ⟨2026, 3, 20⟩)).regular
     comunicada ⟨2026, 3, 15⟩ = false ∧ comunicada ⟨2026, 3, 13⟩ = true := by decide +kernel
 
+/-- 10 June 2026 is a holiday: for a signature on Wednesday the 17th, a communication of that day
+leaves only four working days, and the last day that serves is Tuesday the 9th. -/
+example :
+    let comunicada := fun dia : Date =>
+      (ComunicacaoOutorga.presencial dia.toDays (Date.toDays ⟨2026, 6, 17⟩)).regular
+    comunicada ⟨2026, 6, 10⟩ = false ∧ comunicada ⟨2026, 6, 9⟩ = true := by decide +kernel
+
 /-- Source: DL 18/2008 [anexo] art. 104 n.º 4 (vigor 2021-06-20). If the procedure followed an urgency criterion, or there is compelling unforeseeable urgency, and the contract must start at once, performance may start before the written contract, which must be signed within 30 days of that start. -/
 def outorgaPosteriorRegular (criterioDeUrgencia urgenciaImperiosaImprevisivel necessariaExecucaoImediata : Bool)
     (inicioPrestacoes outorga : Nat) : Bool :=
   (criterioDeUrgencia || urgenciaImperiosaImprevisivel) && necessariaExecucaoImediata
-    && decide (outorga ≤ addUtil inicioPrestacoes 30)
+    && decide (outorga ≤ cpaEnd calendario false inicioPrestacoes 30)
 
 /-- The standstill never closes the 30-day window. If the draft is accepted (or the complaint decided) no earlier than the
 award is notified, days 11 to 30 counted from the acceptance are always open, once b) to d) are met. -/
 theorem janela_outorga_aberta (x : ContextoOutorga) (f : FactosOutorga) (k : Nat) (hk : 11 ≤ k ∧ k ≤ 30)
     (hn : f.notificacaoAdjudicacao ≤ f.aceitacaoOuDecisao)
-    (hc : f.condicoes (addUtil f.aceitacaoOuDecisao k) = true) :
-    outorgaRegular x f (addUtil f.aceitacaoOuDecisao k) = true := by
-  have h1 := (addUtil_le_iff f.aceitacaoOuDecisao k 30).2 hk.2
-  have h2 := (addUtil_lt_iff f.aceitacaoOuDecisao 10 k).2 (by omega)
-  have h3 := addUtil_mono_s hn 10
-  simp [outorgaRegular, hc, h1]
-  right; omega
+    (hc : f.condicoes (cpaEnd calendario false f.aceitacaoOuDecisao k) = true) :
+    outorgaRegular x f (cpaEnd calendario false f.aceitacaoOuDecisao k) = true := by
+  have h1 := prazo_uteis_mono f.aceitacaoOuDecisao hk.2
+  have h2 : cpaEnd calendario false f.notificacaoAdjudicacao 10 <
+      cpaEnd calendario false f.aceitacaoOuDecisao k := by
+    have h3 := prazo_uteis_mono_dia hn 10
+    have h4 := addC_strict calendario.biz f.aceitacaoOuDecisao (show 10 < k by omega)
+    rw [← prazo_uteis_eq _ (by omega), ← prazo_uteis_eq _ (by omega)] at h4
+    omega
+  simp [outorgaRegular, hc, h1, h2]
 
 /-! ## Art. 107: archive -/
 
@@ -1063,11 +1133,11 @@ def conviteRegular (x : ContextoConvite) (contem : ElementoConvite → Bool) (di
 
 /-- With the extension of art. 85 n.º 2, the qualification documents in these procedures are due within 10 days at most. -/
 theorem habilitacao_convite_max_10 (n p e fim : Nat) (pedida : Bool) (hp : p ≤ 5)
-    (h : fimPrazoHabilitacao n p e pedida = some fim) : fim ≤ addUtil n 10 := by
+    (h : fimPrazoHabilitacao n p e pedida = some fim) : fim ≤ cpaEnd calendario false n 10 := by
   unfold fimPrazoHabilitacao at h
   repeat' split at h
-  · cases h; exact (addUtil_le_iff n p 10).2 (by omega)
-  · rename_i h2; cases h; exact (addUtil_le_iff n (p + e) 10).2 (by omega)
+  · cases h; exact prazo_uteis_mono n (by omega)
+  · rename_i h2; cases h; exact prazo_uteis_mono n (by omega)
   · cases h
 
 /-- Source: DL 18/2008 [anexo] art. 116 (vigor 1900-01-01). May clarifications be given or documents corrected on day `d` of a period of `p` days to submit the bid? If `p` is below six, until the day before the last; otherwise the general rule of art. 50 n.º 5, until the end of the second third (or the limit fixed in the invitation, not modelled). -/
@@ -1087,7 +1157,8 @@ three working days ahead, counted back from the session, and the format.
 Source: DL 18/2008 [anexo] arts. 120 n.ºs 1 and 2 (vigor 1900-01-01) and 470 n.º 1; DL 4/2015
 [anexo] art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def convocatoriaRegular (notificacao sessao : Nat) (indicaDataHoraLocal indicaFormato : Bool) : Bool :=
-  decide (addUtil (notificacao - 1) 3 < sessao) && indicaDataHoraLocal && indicaFormato
+  decide (cpaEnd calendario false (notificacao - 1) 3 < sessao) && indicaDataHoraLocal &&
+    indicaFormato
 
 /-- For a session on Wednesday 18 March 2026, a notice on Sunday the 15th is too late and one on
 Friday the 13th is in time. -/
@@ -1095,6 +1166,13 @@ example :
     let notificada := fun dia : Date =>
       convocatoriaRegular dia.toDays (Date.toDays ⟨2026, 3, 18⟩) true true
     notificada ⟨2026, 3, 15⟩ = false ∧ notificada ⟨2026, 3, 13⟩ = true := by decide +kernel
+
+/-- For a session on Friday 12 June 2026, a notice on Tuesday the 9th is too late, because the 10th
+is a holiday, and one on Monday the 8th is in time. -/
+example :
+    let notificada := fun dia : Date =>
+      convocatoriaRegular dia.toDays (Date.toDays ⟨2026, 6, 12⟩) true true
+    notificada ⟨2026, 6, 9⟩ = false ∧ notificada ⟨2026, 6, 8⟩ = true := by decide +kernel
 
 /-- Source: DL 18/2008 [anexo] art. 120 n.ºs 2, 3 and 4 (vigor 1900-01-01). Conduct of the sessions: a change of format is announced beforehand; the minutes are signed by those present, or record the refusal to sign; all bidders have the same opportunities. -/
 def sessaoRegular (mudouFormato informouPreviamente ataAssinadaPorTodos recusaMencionada oportunidadesIguais : Bool) : Bool :=
@@ -1111,7 +1189,8 @@ def acessoAAtasEComunicacoes : FaseNegocial → Bool
   | .audienciaPrevia => true
 
 /-- Source: DL 18/2008 [anexo] art. 122 n.º 1 (vigor 1900-01-01). Last day for the reasoned preliminary report: three days after the bids are analysed and the criterion applied. -/
-def fimRelatorioPreliminar (aplicacaoDoCriterio : Nat) : Nat := addUtil aplicacaoDoCriterio 3
+def fimRelatorioPreliminar (aplicacaoDoCriterio : Nat) : Nat :=
+  cpaEnd calendario false aplicacaoDoCriterio 3
 
 /-- Source: DL 18/2008 [anexo] art. 122 n.º 1 (vigor 1900-01-01). The report must propose the ranking of the bids, except when the jury was dispensed because there is a single bid (art. 67 n.º 4). The "salvo" is read as qualifying the ranking ("no qual deve propor a ordenação das mesmas, salvo ..."), not the duty to make the report or its deadline. -/
 def deveProporOrdenacao (juriDispensadoPropostaUnica : Bool) : Bool := !juriDispensadoPropostaUnica
