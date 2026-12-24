@@ -42,8 +42,11 @@ All text read from `data/dre.sqlite3`, acts `DL 48-A/2010` and, for art. 30, `DL
   medicines it covers.
 * Judgment facts (proof accepted, abuse proven, conduct facts) are `Bool` inputs.
 * The day given to `provisionInForce` is the one whose law applies; the module does not choose
-  between the day of the facts and a later one. `none` means that the DB has no rule in force, not
-  that there is none: DL 118/2026 may have one.
+  between the day of the facts and a later one. `none` means that the DB has no special rule in
+  force, not that there is none: DL 118/2026 may have one. The general rules stay in force
+  (DL 433/1982 [corpo]): art. 8 n.º 1, «Só é punível o facto praticado com dolo ou, nos casos
+  especialmente previstos na lei, com negligência», and art. 13 n.º 1, «A tentativa só pode ser
+  punida quando a lei expressamente o determinar».
 * DL 97/2015 is read in the only wording that the DB has, the last before its revocation.
 
 ## Findings
@@ -79,7 +82,10 @@ All text read from `data/dre.sqlite3`, acts `DL 48-A/2010` and, for art. 30, `DL
 
 ## Left out
 Art. 19 n.º 3 portaria details; art. 30 n.ºs 3 and 5 (competence, autos de notícia), revoked from
-2015-07-01 like n.ºs 2 and 4; DL 97/2015 art. 33 n.º 4 (attempt: coima «especialmente atenuada»).
+2015-07-01 like n.ºs 2 and 4; DL 97/2015 art. 33 n.º 4 (attempt: coima «especialmente atenuada»);
+the general rule gives its frame, DL 433/1982 art. 18 n.º 3: «Quando houver lugar à atenuação
+especial da punição por contra-ordenação, os limites máximo e mínimo da coima são reduzidos para
+metade».
 -/
 
 namespace Law.Acts.DL_48_A_2010.P007
@@ -205,9 +211,12 @@ def coimaCap : Cents := 18000000
 /-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). Turnover share for the maximum, 15 %. -/
 def turnoverShare : Rate := 15000
 
-/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). The offence: effective
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). The conduct only: effective
 marketing of some presentation not started on the date notified under art. 13 n.º 1, or any other
-breach of art. 13. -/
+breach of art. 13.
+
+Intent and negligence are governed by art. 30 n.º 2, then by DL 97/2015 art. 32 n.º 3, and by
+DL 433/1982 art. 8 n.º 1. -/
 def offence (notStartedOnNotifiedDate otherArt13Breach : Bool) : Bool :=
   notStartedOnNotifiedDate || otherArt13Breach
 
@@ -228,8 +237,8 @@ def provisionInForce (day : Date) : Option Provision :=
   else none
 
 /-- Source: DL 48-A/2010 [anexo] art. 30 n.º 2 (vigor 2014-08-26). Revoked from 2015-07-01; then
-DL 97/2015 art. 32 n.º 3. Whether attempt and negligence are punishable; `none`: no rule in the
-DB. -/
+DL 97/2015 art. 32 n.º 3. Whether attempt and negligence are punishable; `none`: no special rule in
+the DB. -/
 def attemptAndNegligencePunishable (day : Date) : Option Bool :=
   (provisionInForce day).map fun _ => true
 
@@ -284,7 +293,7 @@ def inFrameNegligenceDL97 (t : Turnover) (c : Cents) : Prop := inFrame t (2 * c)
 
 /-- Source: DL 48-A/2010 [anexo] art. 30 n.º 4 (vigor 2014-08-26). Revoked from 2015-07-01; then
 DL 97/2015 art. 33 n.º 7. Split of the proceeds (exact, in units of 10⁻⁵ cent): 60 % State, 40 %
-INFARMED; `none`: no rule in the DB. -/
+INFARMED; `none`: no special rule in the DB. -/
 def proceedsSplit (day : Date) (c : Cents) : Option (Int × Int) :=
   (provisionInForce day).map fun _ => (scaled c 60000, scaled c 40000)
 
@@ -340,7 +349,7 @@ theorem art30_split_total (day : Date) (c : Cents) (state infarmed : Int)
   simp only [scaled, Cents, Rate] at *
   omega
 
-/-- From 2026-07-01 the DB has no rule in force on attempt, negligence or the proceeds. -/
+/-- From 2026-07-01 the DB has no special rule in force on attempt, negligence or the proceeds. -/
 theorem no_rule_from_july_2026 (day : Date) (c : Cents) (h : ⟨2026, 7, 1⟩ ≤ day) :
     attemptAndNegligencePunishable day = none ∧ proceedsSplit day c = none := by
   have h1 : ¬ day < ⟨2026, 7, 1⟩ := Nat.not_lt.mpr h
