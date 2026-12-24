@@ -45,6 +45,10 @@ import Law.Prazos.Counting
 * Art. 332 n.º 2: "nesse último caso" is read as the case where termination gravely harms the public interest.
 * Art. 354 n.º 2: the text gives two triggers (event, knowledge) joined by "ou"; `leituras354` gives
   the exact cases where they differ. In both a claim made before the event does not count.
+* Art. 378 n.º 4: the 60 days to claim are «contados da data da consignação». A claim made before
+  the handover does not count (`quotaPorDetecao`), so the contractor who made only that one bears
+  half. Other reading: errors already pointed out to the owner need no second claim, and he bears
+  nothing.
 * Art. 361 n.º 4: "para além do que seja estritamente necessário" qualifies only the partial deadlines; price and total
   period cannot change at all.
 * Art. 373 n.º 3: in design-and-build contracts the contractor always makes a proposal, whatever the kind of works.
@@ -702,7 +706,7 @@ def pagamentoDireto (emDivida vencidosNaoPagos futurosReconhecidos : Nat) : Nat 
   (min emDivida limite, limite - min emDivida limite)
 
 /-- However good the reason, the contractor's objection cannot hold direct payment beyond the 30
-days after his reply. -/
+days after his reply, plus the transfer of their end if the 30th day is closed. -/
 theorem justificacao_so_adia_30 (C : Cal) (j : Justificacao) (d : Nat)
     (h : fimPrazo471 C j.dia 30 < d) : devePagarDiretamente C .outro false (some j) d = true := by
   simp only [devePagarDiretamente, aplicavel321A, justificacaoValida]
@@ -775,11 +779,13 @@ theorem oposicao_tardia_face_a_aviso_curto (C : Cal) (n a : Nat) :
     · simp [recusaLicita, oposicaoEficaz]
       omega
 
-/-- The legal notice of 15 days too, when its last day is closed: the notice ends that day and the
-opposition may still come on the next working day. -/
+/-- The legal notice of 15 days (no contractual one) too, when its last day is closed: there is a
+day on which the refusal is lawful and an opposition still to come in time will stop it. -/
 theorem oposicao_apos_aviso_legal (C : Cal) (n : Nat) (h : C.opn (n + 15) = false) :
-    n + 15 < fimPrazo471 C n 15 :=
-  fimPrazo471_gt_of_closed C n 15 h
+    ∃ r : ResolucaoFundamentada, oposicaoEficaz C n r = true ∧ ∃ d, d < r.dia ∧
+      recusaLicita C true true true n none (some r) d = true ∧
+      recusaLicita C true true true n none (some r) (max r.dia d) = false :=
+  (oposicao_tardia_face_a_aviso_curto C n 15).mpr (fimPrazo471_gt_of_closed C n 15 h)
 
 /-! ## Art. 332 — termination by the contractor -/
 
@@ -928,7 +934,9 @@ statement of reasons counts if delivered within 15 days, counted from the signat
 def exposicaoAtendivel (C : Cal) (assinatura exposicao : Nat) : Bool :=
   decide (assinatura ≤ exposicao ∧ exposicao ≤ fimPrazo471 C assinatura 15)
 
-/-- Day on which the claim was made: from then on the owner can answer it. -/
+/-- Source: DL 18/2008 [anexo] art. 345 n.º 5 (vigor 1900-01-01). Day on which the claim was made.
+By the reading chosen, the owner can answer it from then on, even if his period is counted from
+the later statement of reasons. -/
 def inicioReclamacao345 : Reclamacao345 → Nat
   | .noAuto assinatura _ => assinatura
   | .separada _ entrega => entrega
