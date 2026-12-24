@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 82-B/2014 (Orçamento do Estado para 2015), ctx `corpo` — batch 009
@@ -26,7 +27,7 @@ Arts. 55, 57, 61, 63, 64, 66, 70, 74, 75, 78, 79, 80, 83, 84 and 85.
 * art. 80: means-tested subvenções vitalícias (limit of 2 000 €, deadline of the IRS declaration, advance, settlement).
 * art. 83 n.º 2: the sustainability factor for requests received up to 2013-12-31.
 * art. 84: relevance for retirement of the pré-reforma period.
-* art. 85: the right to have the 2010-12-31 remuneration used, with the 90-day deadline.
+* art. 85: the right to have the 2010-12-31 remuneration used, with the deadline of 90 working days.
 
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`); a rate times money is in units of 10⁻⁵ cent (`scaled`).
@@ -36,22 +37,54 @@ Arts. 55, 57, 61, 63, 64, 66, 70, 74, 75, 78, 79, 80, 83, 84 and 85.
   after the last day for the new contract (`art55_pagamento_depois_do_prazo`). If the first reading were applied to both
   ("ano letivo seguinte" = calendar year `Y+1` for both), the payment of n.º 2 (1 January `Y+1`) would come before the end
   of the window of n.º 1 (31 December `Y+1`); that reading is incoherent and is not used.
-* Months: "seis meses" ends on the same day of the sixth following month, or on its last day if it has no such day.
-* Art. 63: the required reduction is the number of workers rounded up (`ceil`), as one cannot dismiss a fraction; "dívida
-  total ultrapasse" 2,25 times the average is strict (exactly 2,25 gives 2 %). The remuneration cut of n.º 2/5 is the sum of
-  the lowest annual remunerations, as many as the missing workers; the list is sorted inside the definition.
+* Fixed dates for an act (art. 64 n.º 7, art. 70 n.º 2, art. 79 n.os 7 and 8, art. 80 n.º 3): one
+  that falls on a Sunday or holiday passes to the next working day (Código Civil, art. 279 e)).
+  The 31 December of art. 55 is a condition of the right, not a period for an act, and does not
+  move.
+* Art. 64 n.º 3: the "seis meses" end on the same day of the sixth following month, or on its last
+  day if it has no such day. It is a period of an administrative procedure, so an end on a closed
+  day passes to the next working day (CPA, art. 87 f)).
+  The six months are counted without a stop on weekends and holidays. To the letter, CPA art. 87 c)
+  and d) only leave out that stop above six months, but the CPA does not say how to suspend a period
+  in months, and the reading followed gives the earliest end.
+* Corpo de Deus, 5 October, 1 November and 1 December were not holidays from 2013 to 2015 (Lei
+  23/2012 art. 10 n.º 1), so the periods are counted with `calendario`.
+* Art. 63: the required reduction is the number of workers rounded up (`ceil`), as one cannot
+  dismiss a fraction; "dívida total ultrapasse" 2,25 times the average is strict (exactly 2,25
+  gives 2 %). The remuneration cut of n.º 2/5 is the sum of the lowest annual remunerations, as
+  many as the missing workers; the list is sorted inside the definition. To the letter, n.º 2
+  takes the saving of the whole reduction "prevista", even if part of it was made
+  (`art63CorteLiteral`); the two can differ when part was made (`art63_leituras_diferem`).
+* Art. 61 n.º 1 a): "EBITDA nulo" is read as at least zero: it asks for a balanced budget, and a
+  profit meets it. The hospitals E. P. E. are excepted only from n.º 1, where the exception is
+  written; n.os 4 and 5 speak of "empresas públicas", and n.º 3 names no one. In the other reading
+  the exception covers the whole article, and n.os 3 to 5 do not apply to them.
 * Art. 61 n.º 1 b): "redução do peso" is read as strictly smaller opex/volume ratio than in the reference year the
   caller gives (the article does not fix it); compared by cross-multiplication.
+* Art. 75 n.º 1: the reduction is only for contracts of the entities of n.º 3 that are renewed in
+  2015, or concluded in 2015 with the same object or counterparty as one in force in 2014. A new
+  contract with no such antecedent is out.
 * Art. 75: facts left to judgment (scope, "serviços essenciais", framework agreement, ...) are `Bool` inputs. The
   percentage of the reduction of n.º 1 is in Lei 75/2014 and is not in this text, so only its base is encoded.
   N.º 20 is read as not dispensing the opinion for tarefa/avença contracts for which the check of n.º 6 a) is required.
 * Art. 78: "resultados líquidos negativos nos três últimos exercícios" is all three negative; after three consecutive
   positive years the cap no longer applies (n.º 6). The result is `none` when the payment is not limited.
-* Art. 79: the 14th month and the Christmas subsidy are payments of their own (n.º 6), so the function takes one payment.
-  In 2016 the percentages are halved and from 2017 they are zero (n.º 10); 2015 and before use the full rates.
-* Art. 84: the day on which the subscriber "completa 55 anos" is the 55th birthday (29 February birthdays are not
-  treated). The date of entry into force of the law is not in the DB text, so it is a parameter.
-* Art. 85: the statute does not say what starts the 90 days; the starting date is a parameter.
+* Art. 79: the 14th month and the Christmas subsidy are payments of their own (n.º 6), so the
+  function takes one payment. In 2016 the percentages are halved and from 2017 they are zero (n.º
+  10). The article sets no rate for the years before 2015, which had their own budgets.
+* Art. 84: the day on which the subscriber "completa 55 anos" is the 55th birthday (29 February
+  birthdays are not treated). The law entered into force on 1 January 2015 (art. 261 n.º 1), and
+  that day already counts.
+* Art. 85: the statute does not say what starts the 90 days; the starting date is a parameter. It
+  is a request to the CGA, an administrative procedure, so the days are working days (CPA, art. 87
+  c)); art. 72 of the CPA of 1991, in force until April 2015, counted them in the same way. From
+  the entry into force, the last day is 11 May 2015.
+
+## Observation: art. 80 was declared unconstitutional
+The DB says of art. 80: "Declarada Inconstitucionalidade pelo/a Acórdão do Tribunal Constitucional
+n.º 3/2016 - Diário da República n.º 22/2016, Série I de 2016-02-02, produz efeitos a partir de
+2016-01-13". The definitions formalize the text of the article, and do not say what was due after
+the decision.
 
 ## Findings
 None. (Observations proved as theorems, which are consequences of the text and not defects: `ces_n5_nunca_aplica`,
@@ -68,15 +101,26 @@ n.º 7 and 8, art. 79 n.º 2, 3, 9, 11, art. 80 n.º 1 (means-test regime of DL 
 namespace Law.Acts.Lei_82_B_2014.P009
 
 open Law
+open Law.Prazos (addMonths ccOpen cpaEnd pt roll)
 
 /-! ## Date helpers -/
 
-/-- Add `k` calendar months; the day is clamped to the last day of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let tot := t.m - 1 + k
-  let y := t.y + tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
+
+/-- A fixed date for an act: a Sunday or holiday passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def dataParaAto (d : Date) : Date := Date.ofDays (roll (ccOpen calendario) d.toDays)
 
 /-- Day `d` (clamped) of the month following the end of quarter `q` (1 to 4) of year `y`. -/
 def dayOfMonthAfterQuarter (y q d : Nat) : Date :=
@@ -159,10 +203,16 @@ payments are not personnel costs (n.º 2). -/
 def art61CustosRelevantes (cmvmc fse pessoal indemnizacoesRescisao : Cents) : Cents :=
   cmvmc + fse + (pessoal - indemnizacoesRescisao)
 
-/-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 1 a) (vigor 1900-01-01). A loss-making public company (not a hospital EPE)
-complies if its 2015 EBITDA is zero and its relevant costs are at least 15 % below those of 2010. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 1 a) (vigor 1900-01-01). A loss-making public
+company (not a hospital EPE) complies if its 2015 EBITDA is not negative and its relevant costs
+are at least 15 % below those of 2010. -/
 def art61DeficitariaCumpre (hospitalEPE : Bool) (ebitda2015 custos2010 custos2015 : Cents) : Bool :=
-  hospitalEPE || (ebitda2015 == 0 && custos2015 * 100 ≤ custos2010 * 85)
+  hospitalEPE || (decide (0 ≤ ebitda2015) && custos2015 * 100 ≤ custos2010 * 85)
+
+/-- A company that turns its loss into a profit of one cent complies as one that reaches zero. -/
+theorem art61_lucro_cumpre (c2010 c2015 : Cents) :
+    art61DeficitariaCumpre false 1 c2010 c2015 = art61DeficitariaCumpre false 0 c2010 c2015 := by
+  simp [art61DeficitariaCumpre]
 
 /-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 1 b) (vigor 1900-01-01). A company with positive EBITDA complies if the
 weight of operating costs in turnover (net of operating subsidies and compensatory payments) falls: strictly smaller
@@ -173,18 +223,18 @@ def art61EbitdaPositivoCumpre (hospitalEPE : Bool) (gastosRef volumeRef gastos20
 /-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 3 (vigor 1900-01-01). Communications, travel, allowances and lodging costs
 must stay at the level of 31 December 2014, unless the increase comes from internationalization or activity growth duly
 justified and accepted by the supervisory entities. -/
-def art61DeslocacoesCumpre (hospitalEPE : Bool) (gastos2014 gastos2015 : Cents) (aumentoJustificadoEAceite : Bool) : Bool :=
-  hospitalEPE || gastos2015 ≤ gastos2014 || aumentoJustificadoEAceite
+def art61DeslocacoesCumpre (gastos2014 gastos2015 : Cents)
+    (aumentoJustificadoEAceite : Bool) : Bool :=
+  gastos2015 ≤ gastos2014 || aumentoJustificadoEAceite
 
 /-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 4 (vigor 1900-01-01). The fleet costs in 2015 must be lower than at
 31 December 2014. -/
-def art61FrotaCumpre (hospitalEPE : Bool) (gastos2014 gastos2015 : Cents) : Bool :=
-  hospitalEPE || gastos2015 < gastos2014
+def art61FrotaCumpre (gastos2014 gastos2015 : Cents) : Bool := gastos2015 < gastos2014
 
 /-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 5 (vigor 1900-01-01). Debt growth (remunerated financing corrected by paid-up
 capital) is limited to 3 %. -/
-def art61EndividamentoCumpre (hospitalEPE : Bool) (divida2014 divida2015 : Cents) : Bool :=
-  hospitalEPE || scaled divida2015 100000 ≤ scaled divida2014 (100000 + 3000)
+def art61EndividamentoCumpre (divida2014 divida2015 : Cents) : Bool :=
+  scaled divida2015 100000 ≤ scaled divida2014 (100000 + 3000)
 
 /-! ## Art. 63 -/
 
@@ -209,6 +259,21 @@ missing reduction: the sum of the lowest annual remunerations, as many as the wo
 def art63CorteTransferencias (reducaoMinima reducaoEfetiva : Nat) (remuneracoesAnuais : List Cents) : Cents :=
   ((remuneracoesAnuais.mergeSort (· ≤ ·)).take (reducaoMinima - reducaoEfetiva)).foldl (· + ·) 0
 
+/-- Source: Lei 82-B/2014 [corpo] art. 63 n.º 2, 5 (vigor 1900-01-01). The literal reading of the
+same cut: the saving of the whole reduction required, unless it was made. -/
+def art63CorteLiteral (reducaoMinima reducaoEfetiva : Nat)
+    (remuneracoesAnuais : List Cents) : Cents :=
+  if reducaoMinima ≤ reducaoEfetiva then 0
+  else art63CorteTransferencias reducaoMinima 0 remuneracoesAnuais
+
+/-- One worker short of a reduction of two: the cut is one annual pay, or both to the letter. -/
+theorem art63_leituras_diferem :
+    art63CorteTransferencias 2 1 [1000000, 1200000] = 1000000 ∧
+    art63CorteLiteral 2 1 [1000000, 1200000] = 2200000 := by
+  constructor <;>
+    simp [art63CorteLiteral, art63CorteTransferencias, List.mergeSort,
+      List.MergeSort.Internal.splitInTwo]
+
 /-- "Ultrapasse" is strict: a debt of exactly 2,25 times the average gives the 2 % rate. -/
 theorem art63_limiar_estrito (d m : Int) (h : d * 100 = m * 225) : art63TaxaReducao d m = 2000 := by
   unfold art63TaxaReducao
@@ -229,11 +294,22 @@ recruitment is indispensable (a) and its cost is in the budget (b). -/
 def art64PodeAutorizar (requisitosOutrosArtigos imprescindivel encargosOrcamentados : Bool) : Bool :=
   requisitosOutrosArtigos && imprescindivel && encargosOrcamentados
 
-/-- Source: Lei 82-B/2014 [corpo] art. 64 n.º 3 (vigor 1900-01-01). Last day to homologate the final classification list:
-six months from the authorizing deliberation (renewal, if duly justified, is not modelled). -/
-def art64PrazoHomologacao (deliberacao : Date) : Date := addMonths deliberacao 6
+/-- Last day to homologate the final classification list: six months from the authorizing
+deliberation, passed from a closed day to the next working day (renewal, if duly justified, is not
+modelled). Source: Lei 82-B/2014 [corpo] art. 64 n.º 3 (vigor 1900-01-01); DL 4/2015 [anexo] art.
+87 f) (vigor 1900-01-01). -/
+def art64PrazoHomologacao (deliberacao : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths deliberacao 6).toDays)
 
-example : art64PrazoHomologacao ⟨2015, 8, 31⟩ = ⟨2016, 2, 29⟩ := by decide
+/-- Authorised on 11 April 2015: the end falls on Sunday, 11 October, and passes to Monday. -/
+example : art64PrazoHomologacao ⟨2015, 4, 11⟩ = ⟨2015, 10, 12⟩ := by decide +kernel
+
+example : art64PrazoHomologacao ⟨2015, 8, 31⟩ = ⟨2016, 2, 29⟩ := by decide +kernel
+
+/-- 5 October and 1 December 2015 were working days. -/
+example :
+    art64PrazoHomologacao ⟨2015, 4, 5⟩ = ⟨2015, 10, 5⟩ ∧
+    art64PrazoHomologacao ⟨2015, 6, 1⟩ = ⟨2015, 12, 1⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 64 n.º 3 (vigor 1900-01-01). The homologation is on time if by the deadline. -/
 def art64HomologacaoEmPrazo (deliberacao homologacao : Date) : Bool :=
@@ -249,8 +325,11 @@ def art64CorteTransferencias (despesasContratacoesEmViolacao : List Cents) : Cen
   despesasContratacoesEmViolacao.foldl (· + ·) 0
 
 /-- Source: Lei 82-B/2014 [corpo] art. 64 n.º 7 (vigor 1900-01-01). Last day to inform the DGAL of the workers recruited
-in quarter `q` of year `y`: the end of the following month. -/
-def art64PrazoInformacaoDGAL (y q : Nat) : Date := endOfMonthAfterQuarter y q
+in quarter `q` of year `y`: the end of the following month, or the next working day. -/
+def art64PrazoInformacaoDGAL (y q : Nat) : Date := dataParaAto (endOfMonthAfterQuarter y q)
+
+/-- 31 January 2016 is a Sunday. -/
+example : art64PrazoInformacaoDGAL 2015 4 = ⟨2016, 2, 1⟩ := by decide +kernel
 
 /-! ## Art. 66 -/
 
@@ -266,10 +345,10 @@ def art66IncumprimentoObjetivos (cumpriuObjetivos violouDeverInformarAteT3 : Boo
 /-! ## Art. 70 -/
 
 /-- Source: Lei 82-B/2014 [corpo] art. 70 n.º 2 (vigor 1900-01-01). Deadline for the quarterly information of the armed
-forces branches: day 15 of the month following the quarter. -/
-def art70PrazoInformacao (y q : Nat) : Date := dayOfMonthAfterQuarter y q 15
+forces branches: day 15 of the month following the quarter, or the next working day. -/
+def art70PrazoInformacao (y q : Nat) : Date := dataParaAto (dayOfMonthAfterQuarter y q 15)
 
-example : art70PrazoInformacao 2015 4 = ⟨2016, 1, 15⟩ := by decide
+example : art70PrazoInformacao 2015 4 = ⟨2016, 1, 15⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 70 n.º 4 (vigor 1900-01-01). A military personnel process that depends on a
 parecer of the finance and defence members of the Government is processed only if the branch complied with the
@@ -290,6 +369,11 @@ def art74Permitida (total : Cents) : Bool := total ≤ art74Teto
 
 /-- Facts about a services-acquisition contract for art. 75. -/
 structure Contrato75 where
+  /-- n.º 3: the buyer is one of the entities listed there. -/
+  entidadeN3 : Bool
+  /-- n.º 1: renewed in 2015, or concluded in 2015 with the same object or counterparty as one in
+  force in 2014. -/
+  sucedeContratoDe2014 : Bool
   valor : Cents
   tarefaOuAvenca : Bool
   avenca : Bool
@@ -321,10 +405,12 @@ def art75BaseReducao (c : Contrato75) (valorMensal : Cents) : Cents :=
 to the same buyer in 2015, the aggregate total value is considered. -/
 def art75ValorAgregado (valores : List Cents) : Cents := valores.foldl (· + ·) 0
 
-/-- Source: Lei 82-B/2014 [corpo] art. 75 n.º 1, 8, 9, 10, 15 (vigor 1900-01-01). The reduction of n.º 1 applies unless
-one of the exemptions of n.º 8, 9, 10 or 15 holds. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 75 n.º 1, 3, 8, 9, 10, 15 (vigor 1900-01-01). The reduction
+of n.º 1 applies to a contract of an entity of n.º 3 that succeeds one in force in 2014, unless an
+exemption of n.º 8, 9, 10 or 15 holds. -/
 def art75SujeitoReducao (c : Contrato75) : Bool :=
-  !(c.isencaoN8 || c.isencaoN15 || c.renovacaoJaReduzidaN9 || c.terceiroContratoN10)
+  c.entidadeN3 && c.sucedeContratoDe2014 &&
+    !(c.isencaoN8 || c.isencaoN15 || c.renovacaoJaReduzidaN9 || c.terceiroContratoN10)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 75 n.º 5, 8, 14, 15, 16, 17, 18, 20 (vigor 1900-01-01). The prior binding opinion
 of the finance member is needed for an entity within `LTFP`/DL 47/2013 (`noAmbito`), except higher-education/Camões, the
@@ -337,15 +423,20 @@ def art75ParecerNecessario (noAmbito : Bool) (c : Contrato75) : Bool :=
 
 /-- Source: Lei 82-B/2014 [corpo] art. 75 n.º 6, 9, 10 (vigor 1900-01-01). The opinion can be given only if the n.º 2 of
 art. 32 LTFP check and absence of requalification staff (a), the budget commitment declaration (b) and the compliance
-with the reduction (c; waived in the cases of n.º 9 and 10) hold. -/
+with the reduction (c; nothing to check where n.º 1 does not apply, as in n.º 9 and 10) hold. -/
 def art75ParecerPodeSerDado (c : Contrato75) (verificacaoA declaracaoCabimentoB reducaoCumpridaC : Bool) : Bool :=
-  verificacaoA && declaracaoCabimentoB &&
-    (reducaoCumpridaC || c.renovacaoJaReduzidaN9 || c.terceiroContratoN10)
+  verificacaoA && declaracaoCabimentoB && (reducaoCumpridaC || !art75SujeitoReducao c)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 75 n.º 21 (vigor 1900-01-01). A contract is null if concluded or renewed without
 a required opinion or without applying a due reduction. -/
 def art75Nulo (noAmbito : Bool) (c : Contrato75) (parecerObtido reducaoAplicada : Bool) : Bool :=
   (art75ParecerNecessario noAmbito c && !parecerObtido) || (art75SujeitoReducao c && !reducaoAplicada)
+
+/-- A new contract, with no antecedent in 2014, is not null for lack of a reduction. -/
+theorem art75_contrato_novo_sem_reducao (n : Bool) (c : Contrato75)
+    (h : c.sucedeContratoDe2014 = false) :
+    art75Nulo n c true false = false := by
+  simp [art75Nulo, art75SujeitoReducao, h]
 
 /-- Source: Lei 82-B/2014 [corpo] art. 75 n.º 14 (vigor 1900-01-01). Up to 5 000 € (inclusive) a contract that is not a
 tarefa/avença is excepted from the opinion. -/
@@ -385,10 +476,12 @@ theorem art78_n4_fronteira_vazia (paid : Int) :
 
 /-! ## Art. 79 -/
 
-/-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 1, 10 (vigor 1900-01-01). Rates of the CES (milli-percent) of the 11-to-17 IAS
-bracket and the above-17 IAS bracket in `ano`: 15 % and 40 % up to 2015, halved in 2016, zero from 2017. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 1, 10 (vigor 1900-01-01). Rates of the CES
+(milli-percent) of the 11-to-17 IAS bracket and the above-17 IAS bracket in `ano`: 15 % and 40 %
+in 2015, halved in 2016, zero from 2017. The article sets none for the years before 2015, given
+here as zero. -/
 def cesTaxas (ano : Nat) : Rate × Rate :=
-  if ano ≤ 2015 then (15000, 40000) else if ano = 2016 then (7500, 20000) else (0, 0)
+  if ano = 2015 then (15000, 40000) else if ano = 2016 then (7500, 20000) else (0, 0)
 
 /-- Raw CES on one monthly payment `p` with the two rates (units of 10⁻⁵ cent): `r1` on the part above 11 IAS up to
 17 IAS, `r2` on the part above 17 IAS. -/
@@ -414,13 +507,20 @@ def cesSomaPrestacoes (prestacoes : List Cents) : Cents := prestacoes.foldl (· 
 pensions, and to the CGA otherwise; `true` = IGFSS. -/
 def cesRevertePara (pensaoSegurancaSocialOuCPAS : Bool) : Bool := pensaoSegurancaSocialOuCPAS
 
-/-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 7 (vigor 1900-01-01). The paying entities must deduct and deliver the CES
-by day 15 of the month following the one in which the benefits fall due (`devido` = a date in that month). -/
-def cesPrazoEntrega (devido : Date) : Date := dayOfNextMonth devido 15
+/-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 7 (vigor 1900-01-01). The paying entities must
+deduct and deliver the CES by day 15 of the month following the one in which the benefits fall due
+(`devido` = a date in that month), or on the next working day. -/
+def cesPrazoEntrega (devido : Date) : Date := dataParaAto (dayOfNextMonth devido 15)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 8 (vigor 1900-01-01). The entities must report to the CGA by day 20 of each
-month the amounts paid in that month. -/
-def cesPrazoComunicacao (mes : Date) : Date := ⟨mes.y, mes.m, 20⟩
+month the amounts paid in that month, or on the next working day. -/
+def cesPrazoComunicacao (mes : Date) : Date := dataParaAto ⟨mes.y, mes.m, 20⟩
+
+/-- 15 February and 20 December 2015 are Sundays. -/
+example :
+    cesPrazoEntrega ⟨2015, 1, 1⟩ = ⟨2015, 2, 16⟩ ∧
+    cesPrazoComunicacao ⟨2015, 12, 1⟩ = ⟨2015, 12, 21⟩ := by
+  decide +kernel
 
 theorem cesTaxas_casos (ano : Nat) :
     cesTaxas ano = (15000, 40000) ∨ cesTaxas ano = (7500, 20000) ∨ cesTaxas ano = (0, 0) := by
@@ -431,17 +531,12 @@ theorem cesTaxas_casos (ano : Nat) :
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr rfl)
 
-theorem cesTaxas_2015 (ano : Nat) (h : ano ≤ 2015) : cesTaxas ano = (15000, 40000) := by
-  simp [cesTaxas, h]
-
-/-- The n.º 5 floor never changes the result with the rates of n.º 1 (2015 and earlier): the bracket amount always leaves
-the gross payment above 11 IAS. -/
-theorem ces_n5_nunca_aplica (ias p : Int) (hi : 0 ≤ ias) (ano : Nat) (h : ano ≤ 2015) :
-    cesDevida ias ano p = cesBruta ias 15000 40000 p := by
-  unfold cesDevida
-  rw [cesTaxas_2015 ano h]
+/-- The n.º 5 floor never changes the result with the rates of n.º 1 (2015): the bracket amount
+always leaves the gross payment above 11 IAS. -/
+theorem ces_n5_nunca_aplica (ias p : Int) (hi : 0 ≤ ias) :
+    cesDevida ias 2015 p = cesBruta ias 15000 40000 p := by
+  rw [show cesDevida ias 2015 p = cesDevidaCom ias 15000 40000 p from by simp [cesDevida, cesTaxas]]
   unfold cesDevidaCom cesBruta
-  simp only []
   omega
 
 /-- No CES up to 11 IAS. -/
@@ -468,7 +563,10 @@ theorem ces_extinta_2017 (ias p : Int) (ano : Nat) (h : 2017 ≤ ano) : cesDevid
   simp only [cesDevida, e, cesDevidaCom, cesBruta]
   omega
 
-/-! ## Art. 80 -/
+/-! ## Art. 80
+
+Declared unconstitutional by Acórdão do Tribunal Constitucional n.º 3/2016, with effects from
+2016-01-13. The definitions formalize the text. -/
 
 /-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 2 (vigor 1900-01-01). Reference value: 2 000 €. -/
 def art80Referencia : Cents := 200000
@@ -480,9 +578,10 @@ Lei 26/84 (`excecaoLei26_84`) are outside. -/
 def art80Subvencao (excecaoLei26_84 : Bool) (s r : Cents) : Cents :=
   if excecaoLei26_84 then s else if r > art80Referencia then 0 else min s (art80Referencia - r)
 
-/-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 3 (vigor 1900-01-01). Last day to hand in the IRS declaration (or certificate)
-for the previous year: 31 May. -/
-def art80PrazoDeclaracao (ano : Nat) : Date := ⟨ano, 5, 31⟩
+/-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 3 (vigor 1900-01-01). Last day to hand in the IRS
+declaration (or certificate) for the previous year: 31 May, or the next working day. Art. 80 was
+declared unconstitutional (see the section). -/
+def art80PrazoDeclaracao (ano : Nat) : Date := dataParaAto ⟨ano, 5, 31⟩
 
 /-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 4 (vigor 1900-01-01). The payment is suspended at once if the declaration was
 not delivered by the deadline of the year `ano`, and is again due from the first day of the month after delivery; `entrega =
@@ -492,6 +591,12 @@ def art80Suspensa (ano : Nat) (entrega : Option Date) (hoje : Date) : Bool :=
   | none => decide (art80PrazoDeclaracao ano < hoje)
   | some e => decide (art80PrazoDeclaracao ano < hoje) && decide (hoje < dayOfNextMonth e 1)
     && decide (art80PrazoDeclaracao ano < e)
+
+/-- 31 May 2015 is a Sunday: on 1 June the payment is not yet suspended, on 2 June it is. -/
+example :
+    art80Suspensa 2015 none ⟨2015, 6, 1⟩ = false ∧
+    art80Suspensa 2015 none ⟨2015, 6, 2⟩ = true := by
+  decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 5, 6 (vigor 1900-01-01). An advance request received on `pedido` produces
 effects from the month after it is received up to May of the following year. -/
@@ -527,18 +632,32 @@ def art83Fator (recebido despachado : Date) (fator2013 fator2014 : Rate) (fatorN
 
 /-! ## Art. 84 -/
 
-/-- Source: Lei 82-B/2014 [corpo] art. 84 n.º 1, 2, 3 (vigor 1900-01-01). A day of reduced or suspended contract in
-pré-reforma counts for retirement if it is after the law's entry into force (`vigor`), contributions to the CGA are kept by
-subscriber and employer, and, when before the 55th birthday of the subscriber, only if the CGA does not bear the cost. -/
-def art84DiaRelevante (vigor nascimento dia : Date) (contribuicoesMantidas cgaResponsavel : Bool) : Bool :=
-  decide (vigor < dia) && contribuicoesMantidas &&
+/-- Source: Lei 82-B/2014 [corpo] art. 261 n.º 1 (vigor 1900-01-01). The law enters into force on
+1 January 2015. -/
+def entradaEmVigor : Date := ⟨2015, 1, 1⟩
+
+/-- Source: Lei 82-B/2014 [corpo] art. 84 n.º 1, 2, 3 (vigor 1900-01-01). A day of reduced or
+suspended contract in pré-reforma counts for retirement if the law was already in force,
+contributions to the CGA are kept by subscriber and employer, and, when before the 55th birthday
+of the subscriber, only if the CGA does not bear the cost. -/
+def art84DiaRelevante (nascimento dia : Date)
+    (contribuicoesMantidas cgaResponsavel : Bool) : Bool :=
+  decide (entradaEmVigor ≤ dia) && contribuicoesMantidas &&
     (decide (⟨nascimento.y + 55, nascimento.m, nascimento.d⟩ ≤ dia) || !cgaResponsavel)
 
 /-! ## Art. 85 -/
 
 /-- Source: Lei 82-B/2014 [corpo] art. 85 n.º 1 (vigor 1900-01-01). Last day to ask the CGA to use the remuneration in force
-at 2010-12-31: 90 days from `inicio` (not fixed by the text, so an input). -/
-def art85Prazo (inicio : Date) : Date := inicio.addDays 90
+at 2010-12-31: 90 working days from `inicio` (not fixed by the text, so an input).
+Source: DL 4/2015 [anexo] art. 87 b), c) and f) (vigor 1900-01-01). -/
+def art85Prazo (inicio : Date) : Date := Date.ofDays (cpaEnd calendario false inicio.toDays 90)
+
+/-- Counted from the entry into force. -/
+theorem art85_prazo_desde_entrada_em_vigor : art85Prazo entradaEmVigor = ⟨2015, 5, 11⟩ := by
+  decide +kernel
+
+/-- Counted from 4 May 2015, across 4 June (Corpo de Deus), a working day in 2015. -/
+example : art85Prazo ⟨2015, 5, 4⟩ = ⟨2015, 9, 8⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 85 n.º 1 (vigor 1900-01-01). The remuneration used in the pension: that of
 31 December 2010 if the subscriber already met the conditions then, the regime uses the remuneration at retirement, and
