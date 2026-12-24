@@ -17,8 +17,9 @@ are formalized as the conditions of the duty / of the authorised content.
 ## Modelling choices and readings
 * A period or a fixed date for an act that ends on a Sunday or holiday passes to the next working
   day (Código Civil, art. 279 e), `passaFim`): arts. 51 n.º 2, 58 n.º 1, 64, 65 n.os 3 and 5,
-  and 66 n.º 6. A date fixed by despacho (art. 51 n.º 3) does not move. The other fixed dates
-  (arts. 54, 56, 88, 92 and 127) are not Sundays or holidays.
+  and 66 n.º 6. The other fixed dates (arts. 54, 56, 88, 92 and 127) are not Sundays or holidays.
+  A date fixed by despacho (art. 51 n.º 3) is taken as the last day already worked out, because
+  art. 296 of the Código Civil applies art. 279 also to the terms fixed by any other authority.
 * Money is `Cents` (1 € = 100). Rates are `Rate` in milli-percent. Per-litre amounts are in milli-cents (1/1000 cent).
 * Quarters are calendar quarters (the text says only "trimestre"). Art. 51 n.º 2 and art. 66 n.º 6:
   the deadline is day 15 of the month after the quarter ends, or the next working day; reporting on
@@ -139,7 +140,7 @@ def art51ProcessBlocked (complied militaryPersonnelProcess sentByThatBranch
 example : art51ProcessBlocked false true true true = true ∧
     art51ProcessBlocked false true false true = false := by decide
 
-/-- A date set by despacho stays, even on a Sunday. -/
+/-- A date set by despacho is the last day already worked out, and is not passed again. -/
 example : art51Deadline 2012 1 (some ⟨2012, 4, 15⟩) = ⟨2012, 4, 15⟩ := by decide
 
 theorem art51_day15_after_quarter_end (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :

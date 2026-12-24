@@ -51,7 +51,9 @@ rest); art. 45 (regional recruitment control, 2 % reduction); art. 46 (local-aut
   the same annual value (given as input), taking 14 payments a year, rounded down to a milli-percent.
 * Art. 33: only the entitlement, the 1-to-3 working days window and who sets the day are modelled
   (n.º 6, 8 not: the rest cannot be paid with surcharge instead, except the n.º 4 choice; the regime
-  is imperative). The exceptions of RCTFP art. 138 are a flag that takes away the rest of n.º 2.
+  is imperative). Of the exceptions of RCTFP art. 138 (`Art138Exception`), n.os 2 and 3 take away
+  the rest of n.º 2; n.os 4 and 5 only hold if a collective instrument secures «os correspondentes
+  descansos compensatórios», and it is that rest that is due.
   "Num dos três dias úteis seguintes" means 1 to 3 working days after. When n.º 5 applies (at most
   two hours, unforeseen absence) it is read as the specific rule that wins over the full day of
   n.º 3. Outside the PAEF, for persons not covered by n.º 1 and for health careers (n.º 9) the
@@ -517,6 +519,19 @@ inductive Compensation
   | restHours (hours : Nat)
   | restDay
   | holidayRestOrSurcharge (hours : Nat)
+  /-- The rest secured by the collective instrument (RCTFP art. 138 n.os 4 and 5). -/
+  | collectiveInstrumentRest
+  deriving DecidableEq
+
+/-- Source: Lei 59/2008 [anexo] art. 138 n.os 2 a 5 (vigor 2014-08-01). The cases in which the daily
+rest of 11 hours does not apply. An activity of n.º 4 or 5 without rest secured by a collective
+instrument is `none`. -/
+inductive Art138Exception
+  | none
+  /-- n.os 2 and 3: force majeure or serious harm, or a working period split over the day. -/
+  | forcaMaiorOuFraccionado
+  /-- n.os 4 and 5: continuous service or tourism, with rest secured by a collective instrument. -/
+  | descansoPorInstrumentoColectivo
   deriving DecidableEq
 
 /-- Facts of a work episode (art. 33). -/
@@ -528,9 +543,8 @@ structure Art33Facts where
   healthCareer : Bool
   /-- Overtime that prevents the daily rest: hours of rest missing (0 if none). -/
   missingDailyRestHours : Nat
-  /-- One of the cases of RCTFP art. 138 n.os 2 to 5, in which the daily rest of 11 hours does not
-  apply («salvaguardadas as excepções» of n.º 2). -/
-  art138Exception : Bool
+  /-- The exception of RCTFP art. 138 that applies («salvaguardadas as excepções» of n.º 2). -/
+  art138Exception : Art138Exception
   /-- Work on the mandatory weekly rest day. -/
   weeklyRestDayWork : Bool
   /-- Overtime on the weekly rest day of at most two hours because of an unforeseen absence in the next shift (hours). -/
@@ -538,12 +552,20 @@ structure Art33Facts where
   /-- Work on a holiday in a body legally exempt from suspending work (hours). -/
   holidayHours : Nat
 
+/-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 2 (vigor 1900-01-01). The rest for the daily rest
+missed: the hours missing, save the exceptions of RCTFP art. 138. -/
+def art33n2Rest (f : Art33Facts) : List Compensation :=
+  if f.missingDailyRestHours = 0 then []
+  else match f.art138Exception with
+    | .none => [.restHours f.missingDailyRestHours]
+    | .forcaMaiorOuFraccionado => []
+    | .descansoPorInstrumentoColectivo => [.collectiveInstrumentRest]
+
 /-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 1 a 5 (vigor 1900-01-01). The rest the article
-keeps: n.º 2 the hours missing (save RCTFP art. 138), n.º 3 a day, n.º 5 the hours (at most 2)
+keeps: that of n.º 2, n.º 3 a day, n.º 5 the hours (at most 2)
 instead of the day, n.º 4 equal duration or 50 % more. -/
 def art33Rest (f : Art33Facts) : List Compensation :=
-  (if 0 < f.missingDailyRestHours && !f.art138Exception
-    then [Compensation.restHours f.missingDailyRestHours] else []) ++
+  art33n2Rest f ++
   (if f.weeklyRestDayWork then
      (if 0 < f.unforeseenAbsenceHours ∧ f.unforeseenAbsenceHours ≤ 2
       then [Compensation.restHours f.unforeseenAbsenceHours] else [Compensation.restDay])
@@ -557,10 +579,15 @@ def art33Entitlement (f : Art33Facts) : Option (List Compensation) :=
   if !f.paefInForce || !f.coveredPerson || f.healthCareer then none else some (art33Rest f)
 
 /-- A nurse who worked on the weekly rest day keeps the health regime; a covered worker has the
-day; in a case of art. 138 the missing hours give nothing. -/
-example : art33Entitlement ⟨true, true, true, 0, false, true, 0, 0⟩ = none ∧
-    art33Entitlement ⟨true, true, false, 0, false, true, 0, 0⟩ = some [.restDay] ∧
-    art33Entitlement ⟨true, true, false, 3, true, false, 0, 0⟩ = some [] := by decide
+day. -/
+example : art33Entitlement ⟨true, true, true, 0, .none, true, 0, 0⟩ = none ∧
+    art33Entitlement ⟨true, true, false, 0, .none, true, 0, 0⟩ = some [.restDay] := by decide
+
+/-- Three hours of daily rest missing: three hours of rest; nothing in case of force majeure; in a
+continuous service, the rest of the collective instrument. -/
+example : [Art138Exception.none, .forcaMaiorOuFraccionado, .descansoPorInstrumentoColectivo].map
+      (fun e => art33Entitlement ⟨true, true, false, 3, e, false, 0, 0⟩) =
+    [some [.restHours 3], some [], some [.collectiveInstrumentRest]] := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 2 a 5 (vigor 1900-01-01). The rest must be taken in
 one of the three working days after (1 to 3). -/
@@ -576,8 +603,8 @@ theorem art33_health_not_applicable (f : Art33Facts) (h : f.healthCareer = true)
 
 /-- A short unforeseen-absence overtime on the weekly rest day yields hours, never the full day. -/
 theorem art33_short_weekly_no_day (h : Nat) (hh : 0 < h) (h2 : h ≤ 2) :
-    art33Entitlement ⟨true, true, false, 0, false, true, h, 0⟩ = some [.restHours h] := by
-  simp [art33Entitlement, art33Rest, hh, h2]
+    art33Entitlement ⟨true, true, false, 0, .none, true, h, 0⟩ = some [.restHours h] := by
+  simp [art33Entitlement, art33Rest, art33n2Rest, hh, h2]
 
 /-! ## Article 45 -/
 
