@@ -70,6 +70,7 @@ import Law.Penal.RegulamentoPrisional
 import Law.Prazos.Calendario
 import Law.Prazos.Corpus
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Processo.Administrativo
 import Law.Processo.Civil
 import Law.Processo.Declarativo

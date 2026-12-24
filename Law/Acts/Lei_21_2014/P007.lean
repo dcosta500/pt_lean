@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 21/2014 (Lei da investigação clínica), articles 7, 12, 16, 17, 18, 19, 21, 22, 26, 27, 30, 33, 34, 39, 45,
@@ -95,7 +96,8 @@ GMO regimes (27 n.º 7) and to DL 145/2009 conditions (33 n.º 1).
 namespace Law.Acts.Lei_21_2014.P007
 
 open Law
-open Law.Prazos (Cal addC_mono_k addMonths cpaEnd cpa_ge_cont pt roll roll_ge roll_mono roll_self)
+open Law.Prazos (Cal addC_mono_k addMonths calendario cpaEnd cpa_ge_cont pt roll roll_ge
+  roll_mono roll_self)
 
 /-! ## Article 52 — counting of periods -/
 
@@ -661,17 +663,10 @@ def regulationDeadline (C : Cal) : Nat := cpaEnd C false entryIntoForce.toDays 1
 
 example : entryIntoForce = ⟨2014, 6, 15⟩ := by decide +kernel
 
-/-- Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01). The holidays of 2014: Corpo de
-Deus and 1 December did not count from 2013. The other two dates that the law removed, 5 October
-and 1 November, fell on a weekend in 2014. -/
-def calendario2014 : Cal :=
-  { pt with
-    hol := fun z => pt.hol z && z != Date.toDays ⟨2014, 6, 19⟩ && z != Date.toDays ⟨2014, 12, 1⟩ }
-
 /-- The regulation is due by 1 December 2014 with the holidays of that year; with the present ones,
 of `pt`, the end would be 3 December. -/
 theorem regulation_due_1_december :
-    regulationDeadline calendario2014 = Date.toDays ⟨2014, 12, 1⟩ ∧
+    regulationDeadline calendario = Date.toDays ⟨2014, 12, 1⟩ ∧
       regulationDeadline pt = Date.toDays ⟨2014, 12, 3⟩ := by
   decide +kernel
 

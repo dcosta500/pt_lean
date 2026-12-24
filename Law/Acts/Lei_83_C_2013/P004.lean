@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 83-C/2013 (Orçamento do Estado para 2014), arts. 117 to 196 (selected)
@@ -60,20 +61,7 @@ procedure); art. 163 n.º 1 (authorization itself); art. 176 n.º 3, 4, 6, 8 (re
 namespace Law.Acts.Lei_83_C_2013.P004
 
 open Law
-open Law.Prazos (pt cpaEnd)
-
-/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
-December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
-[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
-def feriadoSuspenso (n : Nat) : Bool :=
-  let d := Date.ofDays n
-  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
-    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
-      (d.m == 12 && d.d == 1))
-
-/-- The national calendar, without those holidays in 2013 to 2015. -/
-def calendario : Law.Prazos.Cal :=
-  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
+open Law.Prazos (calendario cpaEnd)
 
 /-- Whole euros as cents. -/
 def eur (n : Int) : Cents := n * 100

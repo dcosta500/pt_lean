@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 82-B/2014 (Orçamento do Estado para 2015), ctx `corpo`, batch 001
@@ -80,20 +81,7 @@ the definition of "transferência" (art. 22 n.os 6-7) beyond the PAC exclusion c
 
 namespace Law.Acts.Lei_82_B_2014.P001
 open Law
-open Law.Prazos (addMonths ccEnd pt roll)
-
-/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
-December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
-[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
-def feriadoSuspenso (n : Nat) : Bool :=
-  let d := Date.ofDays n
-  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
-    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
-      (d.m == 12 && d.d == 1))
-
-/-- The national calendar, without those holidays in 2013 to 2015. -/
-def calendario : Law.Prazos.Cal :=
-  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
+open Law.Prazos (addMonths calendario ccEnd roll)
 
 /-- 60 days before a date (art. 11). -/
 def subDays (t : Date) (k : Nat) : Date := Date.ofDays (t.toDays - k)
