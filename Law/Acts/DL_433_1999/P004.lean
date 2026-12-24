@@ -66,7 +66,8 @@ internal procedure.
 
 namespace Law.Acts.DL_433_1999.P004
 open Law Law.Date
-open Law.Fiscal.CPPT (addMonths shiftW cpcEnd shiftW_mono shiftW_ge cpcEnd_ge guaranteeLapseRG)
+open Law.Fiscal.CPPT (addMonths shiftService cpcEnd shiftService_mono shiftService_ge cpcEnd_ge
+  guaranteeLapseRG)
 
 /-! ## Counting -/
 
@@ -75,10 +76,10 @@ abbrev Contagem := Nat → Nat → Nat
 
 /-- Running days, without moving the end. -/
 def corrida : Contagem := fun s k => s + k
-/-- Continuous count moved to the next working day (art. 20 n.º 1), as in `Law.Fiscal.CPPT.shiftW`. -/
-def continua : Contagem := fun s k => shiftW (s + k)
+/-- Continuous count, passed from a weekend or public holiday (art. 20 n.º 1; `shiftService`). -/
+def continua : Contagem := fun s k => shiftService (s + k)
 /-- Count of the Código de Processo Civil (art. 20 n.º 2): suspended in judicial holidays. -/
-def processual : Contagem := fun s k => shiftW (cpcEnd s k)
+def processual : Contagem := fun s k => shiftService (cpcEnd s k)
 
 /-- A longer period from the same day never ends earlier, and no period ends before its length. -/
 structure Contagem.Regular (c : Contagem) : Prop where
@@ -89,7 +90,7 @@ theorem corrida_regular : Contagem.Regular corrida :=
   ⟨fun s _ _ h => Nat.add_le_add_left h s, fun _ _ => Nat.le_refl _⟩
 
 theorem continua_regular : Contagem.Regular continua :=
-  ⟨fun _ _ _ h => shiftW_mono _ _ (Nat.add_le_add_left h _), fun _ _ => shiftW_ge _⟩
+  ⟨fun _ _ _ h => shiftService_mono (Nat.add_le_add_left h _), fun _ _ => shiftService_ge _⟩
 
 theorem cpcEnd_mono (s : Nat) {k l : Nat} (h : k ≤ l) : cpcEnd s k ≤ cpcEnd s l := by
   induction h with
@@ -99,8 +100,8 @@ theorem cpcEnd_mono (s : Nat) {k l : Nat} (h : k ≤ l) : cpcEnd s k ≤ cpcEnd 
     simp only [cpcEnd]; omega
 
 theorem processual_regular : Contagem.Regular processual :=
-  ⟨fun s _ _ h => shiftW_mono _ _ (cpcEnd_mono s h),
-   fun s k => Nat.le_trans (cpcEnd_ge s k) (shiftW_ge _)⟩
+  ⟨fun s _ _ h => shiftService_mono (cpcEnd_mono s h),
+   fun s k => Nat.le_trans (cpcEnd_ge s k) (shiftService_ge _)⟩
 
 /-- The act of day `dia` is within `k` days from `inicio`. -/
 def emPrazo (c : Contagem) (inicio k dia : Nat) : Bool := inicio ≤ dia && dia ≤ c inicio k

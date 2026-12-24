@@ -14,8 +14,8 @@ court decision), 89-A (execution), 101 (entry into force).
 
 ## Modelling choices
 * "Dias úteis" are counted with `Law.Prazos.addC Law.Prazos.pt.biz` (Monday to Friday, not a compulsory holiday); the
-  day on which the count starts is excluded, as in CC art. 279 b). Periods in plain "dias" (arts. 80-C n.º 1, 80-E n.º 3,
-  87 n.º 2) are read as calendar days added to the start (`Law.Date.addDays`).
+  day on which the count starts is excluded, as in CC art. 279 b). Periods in plain "dias" (arts.
+  80-C n.º 1, 80-E n.º 3) are read as calendar days added to the start (`Law.Date.addDays`).
 * Instants (receipt of an application "data e hora") are `Nat` timestamps, only compared.
 * Facts the text leaves to judgment ("casos especiais", "motivos decorrentes da proteção da investigação", "estritamente
   necessário", "valor adicional significativo") are `Bool` inputs.
@@ -42,6 +42,10 @@ court decision), 89-A (execution), 101 (entry into force).
   administrative authority on Saturdays, Sundays and holidays, so the 60 days are working days. The
   other reading: arts. 85 and 86-A say "dias úteis" and art. 87 does not, so they are continuous
   (Código Civil, art. 279).
+* Art. 87 n.º 2: the 60 days run after the appeal is in, and the same regime sends their count to
+  the processo penal and the processo civil, as in art. 89 (`cpcEnd`). Two other readings: working
+  days, as art. 85 n.º 2 says for the interlocutory decisions; or continuous (Código Civil, art.
+  279).
 * Art. 89: the same regime sends the appeal from a court decision to the processo penal (its arts.
   41 n.º 1 and 74 n.º 4), and that to the processo civil (Código de Processo Penal, art. 104 n.º 1),
   so the period is suspended during the judicial holidays and ends on a working day (`cpcEnd`).
@@ -659,10 +663,17 @@ day is Thursday, 22 May. -/
 example : [⟨2025, 5, 22⟩, ⟨2025, 5, 23⟩].map (fun d : Date =>
     impugnacaoTempestiva ⟨2025, 2, 24⟩ d.toDays) = [true, false] := by decide +kernel
 
-/-- Source: Lei 19/2012 [corpo] art. 87 n.º 2 (vigor 2022-09-16). The AdC sends the file to the Ministério Público within 60
-days of the appeal, not extendable. -/
+/-- Source: Lei 19/2012 [corpo] art. 87 n.º 2 (vigor 2022-09-16). The AdC sends the file to the
+Ministério Público within 60 days of the appeal, not extendable.
+Source: Lei 41/2013 [anexo] art. 138 n.os 1-2 (vigor 1900-01-01), through art. 83. -/
 def remessaDosAutosTempestiva (interposicao : Date) (remessa : Nat) : Bool :=
-  decide (remessa ≤ corridos interposicao 60)
+  decide (remessa ≤ cpcEnd calendario false interposicao.toDays 60)
+
+/-- Lodged on 1 July 2026, the 60 days stop from 16 July to 31 August: the last day is 16 October.
+-/
+example : [16, 17].map (fun d =>
+    remessaDosAutosTempestiva ⟨2026, 7, 1⟩ (toDays ⟨2026, 10, d⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 19/2012 [corpo] art. 87 n.º 5 (vigor 2022-09-16). The court may decide by despacho without a hearing unless
 the AdC, the Ministério Público or the visado object. -/

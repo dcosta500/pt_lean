@@ -29,7 +29,7 @@ import Law.Prazos.Auxiliares
 * Art. 25 n.º 1: the 30 days are continuous; the 8-B suspension is added; a closing day moves the end to the next open
   day (`fechado` is an input calendar). A decision made on the last day is in time; the tacit act exists from the next
   day if no decision was made by then.
-* "Dias" with no further qualification (art. 8-B n.º 3, art. 24 n.º 3, art. 27 n.º 3, art. 34 n.º 4,
+* "Dias" with no further qualification (art. 8-B n.º 3, art. 24 n.º 3, art. 34 n.º 4,
   art. 42 n.º 2,
   art. 45 n.º 1 h)) are plain day counts; the day of the triggering event is day 0 and the period ends that many days
   later. Days are plain naturals, not calendar dates, except where years or months are counted.
@@ -37,6 +37,8 @@ import Law.Prazos.Auxiliares
   Código do Procedimento Administrativo, so the 15 days are working days (its art. 87; `cpaEnd`).
   The other reading: they are a procedural period, which art. 38 sends to the lei processual civil,
   so they are continuous and suspended during the judicial holidays (`cpcEnd`).
+* Art. 27 n.º 3: the 10 days are the service's, still in its procedure, so they are working days too
+  (`cpaEnd`), with the same other reading.
 * Art. 33 n.º 1: the patrono brings the action in court, so the end passes from a Sunday, a holiday
   or the judicial holidays (Código Civil, arts. 279 e) and 296; `ccEndJuizo`). Two other readings:
   the application may be filed during the judicial holidays, so they are not equated to Sundays; or
@@ -73,7 +75,7 @@ input of the length of the extension; art. 34 n.º 6 (same rules for supervening
 namespace Law.Acts.Lei_34_2004.P001
 
 open Law
-open Law.Prazos (calendario cpaEnd ccEndJuizo)
+open Law.Prazos (calendario cpaEnd ccEndJuizo addC_mono_s roll_mono)
 
 
 /-- `t` plus `n` years: same day and month; 29 February in a non-leap target year becomes 28 February. -/
@@ -514,18 +516,37 @@ inductive Resposta
   | enviaAoTribunal (dia : Nat)
   deriving Repr
 
-/-- Source: Lei 34/2004 [decreto] art. 27 n.º 3 (vigor 2008-01-01). The service has 10 days from receipt to revoke, or to send the challenge and an authenticated copy of the file to the court. -/
+/-- Source: Lei 34/2004 [decreto] art. 27 n.º 3 (vigor 2008-01-01). The service has 10 days from
+receipt to revoke, or to send the challenge and an authenticated copy of the file to the court.
+Source: DL 4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01), through art. 37. Working days. -/
 def servicoCumpre (recebida : Nat) : Resposta → Bool
-  | .revoga d | .enviaAoTribunal d => decide (d ≤ recebida + 10)
+  | .revoga d | .enviaAoTribunal d => decide (d ≤ cpaEnd calendario false recebida 10)
 
-/-- Even filing on the last day, the service must have acted within 10 days of the end of the period
-to challenge. -/
+/-- Received on 10 April 2025, the 10 working days leave out Good Friday and 25 April: the last day
+is Monday, 28 April. -/
+example : [28, 29].map (fun d => servicoCumpre (Date.toDays ⟨2025, 4, 10⟩)
+      (.enviaAoTribunal (Date.toDays ⟨2025, 4, d⟩))) = [true, false] := by
+  decide +kernel
+
+/-- Even filing on the last day, the service must have acted within 10 working days of the end of
+the period to challenge. -/
 theorem resposta_ate_dez_dias_do_fim (c e : Nat) (r : Resposta)
     (h1 : impugnacaoTempestiva c e = true)
     (h2 : servicoCumpre e r = true) :
-    (match r with | .revoga d | .enviaAoTribunal d => d) ≤ prazoImpugnacao c + 10 := by
-  unfold impugnacaoTempestiva at h1
-  cases r <;> simp [servicoCumpre] at h2 <;> simp at h1 <;> simp <;> omega
+    (match r with | .revoga d | .enviaAoTribunal d => d) ≤
+      cpaEnd calendario false (prazoImpugnacao c) 10 := by
+  have hEnd : cpaEnd calendario false e 10 ≤ cpaEnd calendario false (prazoImpugnacao c) 10 := by
+    have hFiled : e ≤ prazoImpugnacao c := by
+      simpa [impugnacaoTempestiva] using h1
+    simp only [cpaEnd, Bool.false_eq_true, if_false]
+    exact roll_mono _ (addC_mono_s _ hFiled 10)
+  cases r with
+  | revoga d =>
+    simp only [servicoCumpre, decide_eq_true_eq] at h2
+    exact Nat.le_trans h2 hEnd
+  | enviaAoTribunal d =>
+    simp only [servicoCumpre, decide_eq_true_eq] at h2
+    exact Nat.le_trans h2 hEnd
 
 /-! ## Art. 29: scope of the final decision -/
 

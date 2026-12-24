@@ -22,9 +22,11 @@ import Law.Financeiro.CVM
   and the notice of 303 n.º 2, a step of the cancellation procedure. It is `.civil` for the duties
   outside a procedure: 294-B n.º 7 and 304-B. "Dias úteis" are Monday to Friday, not a holiday.
 * 238 n.º 3 b): the two years are an outer limit ("cessa, em qualquer caso"), like a prescription,
-  and do not move off a Sunday or holiday; the six months do. The arts. 79 n.º 3 and 153 are read
-  alike (batches 002 and 003). The other reading moves both. If the right is exercised in court,
-  the end of the six months also moves out of the judicial holidays, which is not computed.
+  and do not move off a Sunday or holiday; the other reading moves them, as the three years of art.
+  79 n.º 3 move (batch 002), because they limit an action. The six months are for an act in court,
+  so their end passes from a Sunday, a holiday or the judicial holidays (Código Civil, artigo 279.º
+  e)). The other reading: the right may be exercised out of court, and then the judicial holidays do
+  not count. Art. 153 is read alike (batch 003).
 * 251-F n.º 3: "no prazo de três meses após o deferimento" fixes the last day of the purchase; an
   earlier purchase, before the CMVM grants the delisting, is not excluded. It cannot come before
   the general meeting, because the shares are those held "à data da assembleia geral".
@@ -343,12 +345,19 @@ def aplicaveis238 : List String :=
 
 /-- Damages can be claimed on day `x` only within six months after the defect of the prospectus or
 amendment is known and, in any case, within two years from the disclosure of the one that contains
-the wrong information; the end of the two years does not move (see the header).
+the wrong information. The six months pass as for an act in court; the two years do not move.
 
 Source: DL 486/1999 [anexo] art. 238 n.º 3 b) (vigor 2026-09-01); DL 47344/1966 [anexo] art. 279
 c), e) (vigor 1900-01-01). -/
 def indemnizacaoEmPrazo (C : Cal) (conhecimento divulgacao : Date) (x : Nat) : Prop :=
-  x ≤ fimMeses C conhecimento 6 ∧ x ≤ (addMonths divulgacao 24).toDays
+  x ≤ ccEndJuizo C (addMonths conhecimento 6).toDays 0 ∧ x ≤ (addMonths divulgacao 24).toDays
+
+/-- Known on 2 February 2026, the six months end in the judicial holidays: the last day is 1
+September. -/
+example : indemnizacaoEmPrazo pt ⟨2026, 2, 2⟩ ⟨2026, 1, 1⟩ (toDays ⟨2026, 9, 1⟩) ∧
+    ¬ indemnizacaoEmPrazo pt ⟨2026, 2, 2⟩ ⟨2026, 1, 1⟩ (toDays ⟨2026, 9, 2⟩) := by
+  unfold indemnizacaoEmPrazo
+  decide +kernel
 
 /-- Whoever learns of the defect after the two years never has the six months. -/
 theorem conhecimento_tardio (C : Cal) (con div : Date)

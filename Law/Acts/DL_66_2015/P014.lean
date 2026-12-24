@@ -18,8 +18,12 @@ jurisdiction: the court may reduce or increase the coima; the decision must say 
 ## Modelling choices and readings
 * Days are day numbers (`Date.toDays`) and working days come from a calendar `Law.Prazos.Cal` (`Cal.biz`), so every
   theorem holds for every holiday calendar. Periods in years use `Law.Prazos.addMonths` (12 months a year).
-* 71 n.º 1: the 10 working days run from the day after the triggering notification (`addC`). The 30
-  days of 81 n.º 2 are kept as a number of days and their counting is not done here.
+* 71 n.º 1: the 10 working days run from the day after the triggering notification (`addC`).
+* 81 n.º 2: the 30 days run after the appeal is in. The general regime (art. 86) sends their count
+  to the processo penal and from it to the processo civil (DL 433/82, art. 41 n.º 1; Código de
+  Processo Penal, art. 104 n.º 1), so they are suspended during the judicial holidays (`cpcEnd`), as
+  in batch 001 of DL 433/82. Two other readings: working days, as in 81 n.º 1; or continuous (Código
+  Civil, art. 279).
 * 81 n.º 1: the general regime of the contraordenações applies subsidiarily (art. 86), and its art.
   60 n.º 1 suspends the period to challenge the decision of the administrative authority on
   Saturdays, Sundays and holidays, so the 30 days are working days (`appealLastDay`). The other
@@ -312,6 +316,17 @@ example : appealLastDay calendario (Date.toDays ⟨2025, 3, 26⟩) ⟨true, true
 /-- Source: DL 66/2015 [anexo] art. 81 n.º 2 (vigor 1900-01-01). Remittance of the file to the Ministério Público:
 30 days, not extendable. -/
 def remittanceDays (r : ExtensionRequest) : Nat := effectiveLength 30 false r
+
+/-- Last day of the remittance, for an appeal received on day `received`.
+Source: DL 66/2015 [anexo] art. 81 n.º 2 (vigor 1900-01-01).
+Source: Lei 41/2013 [anexo] art. 138 n.os 1-2 (vigor 1900-01-01), through art. 86. -/
+def remittanceLastDay (C : Cal) (received : Nat) (r : ExtensionRequest) : Nat :=
+  cpcEnd C false received (remittanceDays r)
+
+/-- Received on 1 July 2026, the 30 days stop from 16 July to 31 August: the last day is 16
+September. -/
+example : remittanceLastDay calendario (Date.toDays ⟨2026, 7, 1⟩) ⟨true, true, false⟩ =
+    Date.toDays ⟨2026, 9, 16⟩ := by decide +kernel
 
 /-- Art. 81 "não prorrogável" overrides the general extension of 71 n.º 2. -/
 theorem appeal_not_extendable (r : ExtensionRequest) : appealDays r = 30 ∧ remittanceDays r = 30 := by
