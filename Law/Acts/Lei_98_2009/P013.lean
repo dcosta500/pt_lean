@@ -36,8 +36,12 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
 * Art. 35 n.º 5: the delivery of the bulletins is not an act of a case, and it can be argued that
   the suspension in the judicial holidays does not fit it. The letter of art. 180 makes no
   exception.
-* Arts. 82 n.º 4 and 158 n.º 6 (notices N days before) are counted back in continuous days. If
-  art. 180 also covers them, the days are those of the CPC or of the CPA.
+* Arts. 82 n.º 4 and 158 n.º 6 are notices: at least N days between two facts of the relation
+  between the company and the Fundo or the worker, with no act in a case. They are read as
+  continuous days, counted back. Other reading: art. 180 covers them too, and the days are those
+  of the CPC (82) or of the code of the situation (158), as `antecedenciaArt180` counts them.
+* The year of art. 17 n.º 4 is a period to sue, and the 3rd day of the month of art. 72 n.º 1 a
+  date to pay: both pass from a closed day to the next working day (CPC art. 138 n.º 2).
 * Periods in years run to the anniversary (`oneYearAfter`; 29 February maps to an invalid 29 Feb,
   whose key still orders correctly between 28 Feb and 1 Mar).
 * Money in cents; rates and degrees in milli-percent (100 % = 100000). Products of cents and rates are kept
@@ -77,7 +81,7 @@ judgment ("prudente arbítrio", "razões ponderosas") taken as inputs where they
 namespace Law.Acts.Lei_98_2009.P013
 
 open Law
-open Law.Prazos (cpaEnd cpcEnd pt)
+open Law.Prazos (addMonths cpaEnd cpcEnd pt roll)
 open Law.SegSocial.AcidentesTrabalho (ipaRate itaRate tiMaxMonths)
 
 /-- The two situations art. 180 tells apart to count periods. -/
@@ -96,6 +100,16 @@ def fimPrazo (s : Situacao) (inicio n : Nat) : Nat :=
   match s with
   | .acidente => cpcEnd pt false inicio n
   | .doencaProfissional => cpaEnd pt false inicio n
+
+/-- At least `n` counted days from the day of the notice, included, to the eve of the event: the
+reading in which art. 180 also governs notices.
+
+Source: Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01). -/
+def antecedenciaArt180 (s : Situacao) (aviso evento n : Nat) : Bool :=
+  let conta := match s with
+    | .acidente => fun d => !pt.fer d
+    | .doencaProfissional => pt.biz
+  decide (n ≤ ((List.range (evento - aviso)).filter fun k => conta (aviso + k)).length)
 
 /-- The anniversary one year after `d` (end of a period "de um ano a contar" from `d`). -/
 def oneYearAfter (d : Date) : Date := ⟨d.y + 1, d.m, d.d⟩
@@ -123,29 +137,38 @@ theorem thirdParty_total (due third paid : Int) :
   · rw [if_pos h]; show third + 0 = max due third; rw [Int.max_def]; split <;> omega
   · rw [if_neg h]; show third + (due - third) = max due third; rw [Int.max_def]; split <;> omega
 
+/-- Last day for the victim to sue the responsible third party: one year from the accident.
+
+Source: Lei 98/2009 [corpo] art. 17 n.º 4 (vigor 1900-01-01);
+Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). -/
+def fimDoAnoParaDemandar (accident : Date) : Nat := roll pt.opn (addMonths accident 12).toDays
+
 /-- Source: Lei 98/2009 [corpo] art. 17 n.º 4 (vigor 1900-01-01). The employer or insurer that paid may be
 subrogated against the responsible third party if the victim did not sue it within one year of the accident.
 `suit` = date the victim sued (if ever); `today` = date subrogation is invoked. -/
 def subrogationAllowed (employerPaid : Bool) (accident : Date) (suit : Option Date) (today : Date) : Bool :=
-  let limit := oneYearAfter accident
-  employerPaid && decide (limit < today) &&
+  let limit := fimDoAnoParaDemandar accident
+  employerPaid && decide (limit < today.toDays) &&
     (match suit with
      | none => true
-     | some s => decide (limit < s))
+     | some s => decide (limit < s.toDays))
+
+/-- Accident on 15 March 2025: the year ends on Sunday, 15 March 2026, and a suit of Monday the 16th
+still blocks the subrogation. -/
+example :
+    subrogationAllowed true ⟨2025, 3, 15⟩ (some ⟨2026, 3, 16⟩) ⟨2026, 5, 4⟩ = false ∧
+    subrogationAllowed true ⟨2025, 3, 15⟩ (some ⟨2026, 3, 17⟩) ⟨2026, 5, 4⟩ = true := by
+  decide +kernel
 
 /-- A suit by the victim within the year blocks subrogation at any later date. -/
-theorem subrogation_blocked_by_timely_suit (p : Bool) (a s t : Date) (h : s ≤ oneYearAfter a) :
-    subrogationAllowed p a (some s) t = false := by
-  have : ¬ (oneYearAfter a < s) := by
-    intro h'; change (oneYearAfter a).key < s.key at h'; change s.key ≤ (oneYearAfter a).key at h; omega
-  simp [subrogationAllowed, this]
+theorem subrogation_blocked_by_timely_suit (p : Bool) (a s t : Date)
+    (h : s.toDays ≤ fimDoAnoParaDemandar a) : subrogationAllowed p a (some s) t = false := by
+  simp [subrogationAllowed, Nat.not_lt.mpr h]
 
 /-- No subrogation before the year has run, whatever the victim did. -/
-theorem subrogation_not_before_year (p : Bool) (a t : Date) (o : Option Date) (h : t ≤ oneYearAfter a) :
-    subrogationAllowed p a o t = false := by
-  have : ¬ (oneYearAfter a < t) := by
-    intro h'; change (oneYearAfter a).key < t.key at h'; change t.key ≤ (oneYearAfter a).key at h; omega
-  simp [subrogationAllowed, this]
+theorem subrogation_not_before_year (p : Bool) (a t : Date) (o : Option Date)
+    (h : t.toDays ≤ fimDoAnoParaDemandar a) : subrogationAllowed p a o t = false := by
+  simp [subrogationAllowed, Nat.not_lt.mpr h]
 
 /-! ## Art. 35: exam and discharge bulletins -/
 
@@ -314,9 +337,18 @@ theorem base71_ge_min (o c f : Pay71) (t p : Bool) (m : Cents) : m ≤ base71 o 
 month `m` (1–12): one monthly instalment, plus a holiday subsidy in June and a Christmas subsidy in November. -/
 def fourteenthsIn (m : Nat) : Nat := if m = 6 ∨ m = 11 then 2 else 1
 
-/-- Source: Lei 98/2009 [corpo] art. 72 n.ºs 1, 5 (vigor 1900-01-01). Instalment paid in advance by the 3rd
-day of the month, unless the parties agreed another periodicity. -/
-def instalmentOnTime (agreedOther : Bool) (payDayOfMonth : Nat) : Bool := agreedOther || decide (payDayOfMonth ≤ 3)
+/-- Instalment of month `mes` paid in advance by its 3rd day, unless the parties agreed another
+periodicity.
+
+Source: Lei 98/2009 [corpo] art. 72 n.ºs 1, 5 (vigor 1900-01-01);
+Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). -/
+def instalmentOnTime (agreedOther : Bool) (y mes : Nat) (paid : Date) : Bool :=
+  agreedOther || decide (paid.toDays ≤ roll pt.opn (Date.toDays ⟨y, mes, 3⟩))
+
+/-- 3 May 2026 is a Sunday. -/
+example :
+    instalmentOnTime false 2026 5 ⟨2026, 5, 4⟩ = true ∧
+    instalmentOnTime false 2026 5 ⟨2026, 5, 5⟩ = false := by decide +kernel
 
 theorem instalments_sum_14 : ((List.range 12).map (fun i => fourteenthsIn (i + 1))).sum = 14 := by decide
 
@@ -329,6 +361,16 @@ def fatUpdates (g : Rate) (death : Bool) : Bool := death || decide (30000 ≤ g)
 /-- Source: Lei 98/2009 [corpo] art. 82 n.º 4 (vigor 1900-01-01). A company in recovery unable to pay the
 premiums must tell the FAT 60 days before the contract's maturity (day numbers). -/
 def fatNoticeOnTime (noticeDay maturityDay : Nat) : Bool := noticeDay + 60 ≤ maturityDay
+
+/-- For a contract that matures on 1 October 2026, notice is due by 2 August in continuous days
+and by 16 June if the days of the judicial holidays do not count. -/
+example :
+    let vencimento := Date.toDays ⟨2026, 10, 1⟩
+    fatNoticeOnTime (Date.toDays ⟨2026, 8, 2⟩) vencimento = true ∧
+    fatNoticeOnTime (Date.toDays ⟨2026, 8, 3⟩) vencimento = false ∧
+    antecedenciaArt180 .acidente (Date.toDays ⟨2026, 6, 16⟩) vencimento 60 = true ∧
+    antecedenciaArt180 .acidente (Date.toDays ⟨2026, 6, 17⟩) vencimento 60 = false := by
+  decide +kernel
 
 /-! ## Arts. 84–85: caução -/
 
