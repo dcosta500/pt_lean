@@ -18,19 +18,18 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
   not counted.
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in the
-  periods to go to court without a reference to the Código de Processo Civil (129-G n.º 1 and 6,
-  129-H, 140-J).
+  period to bring an action (140-J n.º 4).
+* 129-G n.º 1 and 6, 129-H n.º 1, 140-I n.º 5 and 140-J n.º 1: the request is an act in court, so
+  the judicial holidays count as Sundays and the end passes them (Código Civil, art. 279 e), second
+  part; `ateFimEmJuizo`). A Saturday does not move it.
 * "Oito" and "quinze" days, where the Code has them, are one and two weeks for the Código Civil,
   art. 279 d). No period of this module has that length.
-* 129-I and 140-K: the period of the registry is one of an administrative service, and its end
-  passes a Saturday too (DL 4/2015 art. 87 f)). The months are counted by the dates. The other
-  reading applies art. 87 c) as well: the period would stop on Saturdays, Sundays and holidays.
-* 140-K n.º 11: the company's own period to ask for the registration follows the Código Civil, as
-  the other periods for an act of its own. Under the CPA an end on a Saturday would pass too.
-* 140-I n.º 5 sends to arts. 1068 and 1069 of the Código de Processo Civil. It is read as a period
-  of that Code: the end passes a Saturday, Sunday or holiday, and six months do not stop in the
-  judicial holidays (art. 138 n.º 1 and 2). The other reading keeps the reference to those two
-  articles only, and the end does not pass.
+* 129-I and 140-K: the periods of the commercial registry, and those to ask it for an act, are
+  continuous, and an end on a Saturday passes too (Código do Registo Predial, art. 155 n.º 2 and 3,
+  through the Código do Registo Comercial, art. 115; `fimNoRegisto`).
+* 140-I n.º 5 sends to arts. 1068 and 1069 of the Código de Processo Civil. It is read as a
+  reference to those two articles only. The other reading makes it a period of that Code (art. 138):
+  the six months would not stop in the judicial holidays, and the end would pass a Saturday too.
 * 129-H n.º 1 and 140-J n.º 1: a request made before the publication is accepted, because the text
   does not exclude it. The other reading takes "a contar da publicação" as the start of the right.
 * Any other right "no prazo de ... a contar de" an event is open from the day of the event to the
@@ -100,12 +99,21 @@ day. -/
 def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
   decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
 
-/-- Length in months of a control by the registry: three, plus an extension of up to three. -/
+/-- Length in months of a control by the registry: three, plus an extension of up to three. Source:
+DL 262/1986 [anexo] art. 129-I n.ºs 2, 6 and art. 140-K n.ºs 5, 8 (vigor 1900-01-01). -/
 def mesesDeControlo (informacoesOuInvestigacao : Bool) (mesesDeProrrogacao : Nat) : Nat :=
   if informacoesOuInvestigacao then 3 + min mesesDeProrrogacao 3 else 3
 
-/-- Last day of a period of an administrative service, passed to the next working day. -/
-def fimAdministrativo (d : Date) (n : Nat) : Date :=
+/-- `x` is not later than the end `fim` of a period for a request to the court. The end passes
+from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def ateFimEmJuizo (fim x : Date) : Bool :=
+  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
+
+/-- Last day of a period of `n` months for an act of the commercial registry or before it, passed to
+the next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
+403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
+def fimNoRegisto (d : Date) (n : Nat) : Date :=
   Date.ofDays (roll calendario.opn (addMonths d n).toDays)
 
 /-- Every item of `l` that is required is present. -/
@@ -377,7 +385,11 @@ structure Socio129G where
 price within six months from the resolution; not in a division by separation. -/
 def fixacaoJudicial129G (m : Modalidade129A) (s : Socio129G) (deliberacao pedido : Date) : Bool :=
   decide (m ≠ .separacao) && s.sociedadeComSedeEmPortugal && s.consideraContrapartidaInadequada &&
-    noPrazoMeses deliberacao 6 pedido
+    decide (deliberacao ≤ pedido) && ateFimEmJuizo (addMonths deliberacao 6) pedido
+
+/-- Resolution of 26 January 2026: 26 July is in the judicial holidays, which end on 31 August. -/
+example : [1, 2].map (fun d => fixacaoJudicial129G .total ⟨true, false, false, true⟩
+    ⟨2026, 1, 26⟩ ⟨2026, 9, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 129-G n.ºs 2, 4, 7 (vigor 1900-01-01). Right to have the shares acquired for an adequate price: vote
 against, shares now ruled by the law of another Member State, request within one month from the resolution. It adds to the cases of
@@ -395,7 +407,8 @@ def termoDoPagamento129G (m : Modalidade129A) (inscricao : Date) : Option Date :
 price within six months from the resolution. -/
 def contrapartidaSuplementar129G (m : Modalidade129A) (s : Socio129G) (exerceuDireitoDeAlienar : Bool)
     (deliberacao pedido : Date) : Bool :=
-  decide (m ≠ .separacao) && exerceuDireitoDeAlienar && s.consideraContrapartidaInadequada && noPrazoMeses deliberacao 6 pedido
+  decide (m ≠ .separacao) && exerceuDireitoDeAlienar && s.consideraContrapartidaInadequada &&
+    decide (deliberacao ≤ pedido) && ateFimEmJuizo (addMonths deliberacao 6) pedido
 
 /-! ## CSC 129-H — protection of the creditors -/
 
@@ -403,10 +416,13 @@ def contrapartidaSuplementar129G (m : Modalidade129A) (s : Socio129G) (exerceuDi
 from the publication of the draft, if he shows that the division endangers his claim and that the company did not offer them. -/
 def pedidoDeGarantias129H (demonstraPerigoParaOCredito garantiasAdequadasOferecidas : Bool) (publicacao pedido : Date) : Bool :=
   demonstraPerigoParaOCredito && !garantiasAdequadasOferecidas &&
-    decide (pedido ≤ addMonths publicacao 3)
+    ateFimEmJuizo (addMonths publicacao 3) pedido
 
-/-- Draft published on 10 March 2027: a request of the 9th is accepted. -/
-example : pedidoDeGarantias129H true false ⟨2027, 3, 10⟩ ⟨2027, 3, 9⟩ = true := by decide
+/-- Draft published on 10 March 2027: a request of the 9th is accepted. Published on 20 April 2026:
+20 July is in the judicial holidays, and the end passes to 1 September. -/
+example : pedidoDeGarantias129H true false ⟨2027, 3, 10⟩ ⟨2027, 3, 9⟩ = true ∧
+    pedidoDeGarantias129H true false ⟨2026, 4, 20⟩ ⟨2026, 9, 1⟩ = true ∧
+    pedidoDeGarantias129H true false ⟨2026, 4, 20⟩ ⟨2026, 9, 2⟩ = false := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 129-H n.º 2 (vigor 1900-01-01). The guarantees are due only once the division takes effect. -/
 def garantiasDevidas129H (reconhecidas cisaoProduziuEfeitos : Bool) : Bool := reconhecidas && cisaoProduziuEfeitos
@@ -454,11 +470,10 @@ theorem letra129H_nao_protege_credor (m : Modalidade129A) (devedora : Sociedade1
 
 /-- Last day for the registry to control the legality: three months from the receipt of the
 documents on the approval, extended by at most three more if further information or enquiries are
-needed. Source: DL 262/1986 [anexo] art. 129-I n.ºs 2, 6 (vigor 1900-01-01); DL 4/2015 [anexo] art.
-87 f) (vigor 1900-01-01). -/
+needed. Source: DL 262/1986 [anexo] art. 129-I n.ºs 2, 6 (vigor 1900-01-01). -/
 def termoDoControlo129I (recepcao : Date) (informacoesOuInvestigacao : Bool)
     (mesesDeProrrogacao : Nat) : Date :=
-  fimAdministrativo recepcao (mesesDeControlo informacoesOuInvestigacao mesesDeProrrogacao)
+  fimNoRegisto recepcao (mesesDeControlo informacoesOuInvestigacao mesesDeProrrogacao)
 
 /-- Received on 12 January 2027. One more month ends on Wednesday, 12 May; three end on 12 July. -/
 example : termoDoControlo129I ⟨2027, 1, 12⟩ true 1 = ⟨2027, 5, 12⟩ ∧
@@ -740,13 +755,12 @@ transformation. -/
 def termoDoPagamento140I (inscricao : Date) : Date := passaFim (addMonths inscricao 2)
 
 /-- The member who gave up his shares and finds the compensation inadequate may ask the court for a
-supplement within six months from the resolution, passed to the next working day. Source: DL
-262/1986 [anexo] art. 140-I n.º 5 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138 n.º 1 and 2
-(vigor 1900-01-01). -/
+supplement within six months from the resolution.
+Source: DL 262/1986 [anexo] art. 140-I n.º 5 (vigor 1900-01-01). -/
 def contrapartidaSuplementar140I (exerceuODireito consideraInadequada : Bool)
     (deliberacao pedido : Date) : Bool :=
   exerceuODireito && consideraInadequada && decide (deliberacao ≤ pedido) &&
-    decide (pedido.toDays ≤ roll calendario.opn (addMonths deliberacao 6).toDays)
+    ateFimEmJuizo (addMonths deliberacao 6) pedido
 
 /-- Resolution of 14 August 2026: 14 February 2027 is a Sunday, and the request of Monday is in
 time. -/
@@ -773,7 +787,8 @@ older and not yet due on that day may ask the court for adequate guarantees, if 
 transformation harms the satisfaction of their rights. -/
 def pedidoDeGarantias140J (c : Credito140J) (consideraInsuficientes prejuizoDaTransformacao : Bool) (publicacao pedido : Date) : Bool :=
   decide (c.constituicao < publicacao) && c.vencimento.all (fun v => decide (publicacao < v)) &&
-    consideraInsuficientes && prejuizoDaTransformacao && decide (pedido ≤ addMonths publicacao 3)
+    consideraInsuficientes && prejuizoDaTransformacao &&
+    ateFimEmJuizo (addMonths publicacao 3) pedido
 
 /-- Source: DL 262/1986 [anexo] art. 140-J n.ºs 2, 3 (vigor 1900-01-01). Guarantees of the draft or ordered by the court depend on the
 transformation taking effect. -/
@@ -817,11 +832,10 @@ def verificacao140K (formalidadesPrevias elementosConformes participacaoAplicave
 
 /-- Last day of the control for the certificate: three months from the receipt of the request with
 all its documents, extended by at most three more if further information or enquiries are needed.
-Source: DL 262/1986 [anexo] art. 140-K n.ºs 5, 8 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 f)
-(vigor 1900-01-01). -/
+Source: DL 262/1986 [anexo] art. 140-K n.ºs 5, 8 (vigor 1900-01-01). -/
 def termoDoControlo140K (recepcaoDoPedidoCompleto : Date) (informacoesOuInvestigacao : Bool)
     (mesesDeProrrogacao : Nat) : Date :=
-  fimAdministrativo recepcaoDoPedidoCompleto
+  fimNoRegisto recepcaoDoPedidoCompleto
     (mesesDeControlo informacoesOuInvestigacao mesesDeProrrogacao)
 
 /-- Source: DL 262/1986 [anexo] art. 140-K n.ºs 6, 7 (vigor 1900-01-01). The certificate is issued if all acts and formalities were fulfilled and the
@@ -857,7 +871,7 @@ by the Portuguese registry, counts. -/
 def pedidoDeRegisto140K (aLetra : Bool) (emissor : Emissor) (apresentadoPelaSociedade projectoAprovadoJunto : Bool)
     (emissaoDoCertificado pedido : Date) : Bool :=
   apresentadoPelaSociedade && projectoAprovadoJunto && (!aLetra || decide (emissor = .registoPortugues)) &&
-    atoEmMeses emissaoDoCertificado 6 pedido
+    decide (emissaoDoCertificado ≤ pedido) && decide (pedido ≤ fimNoRegisto emissaoDoCertificado 6)
 
 /-- **Finding (depends on the literal reading).** N.º 11 asks for the "certificado referido na alínea a) do mesmo número". If that means the
 certificate issued by the Portuguese registry as State of departure (`aLetra`), a company that comes from another Member State cannot have it
