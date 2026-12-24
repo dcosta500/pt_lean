@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 152-D/2017 (fluxos específicos de resíduos): VFV, mobílias, autocuidados, proibições, contraordenações, transitórias
@@ -50,6 +51,7 @@ art. 88 n.º 7 (AT competence). Arts. 92 and 98 are in the triage file.
 namespace Law.Acts.DL_152_D_2017.P005
 
 open Law
+open Law.Prazos (dentroDeDiasUteis mais_cedo_tambem_dentro semFeriados)
 
 /-! ### Calendar helpers -/
 
@@ -60,35 +62,15 @@ def addMonths (d : Date) (n : Nat) : Date :=
   let m := t % 12 + 1
   ⟨y, m, min d.d (Date.daysInMonth y m)⟩
 
-/-- A business day: Monday to Friday and not a holiday. -/
-def isBusinessDay (hol : Date → Bool) (d : Date) : Bool := d.weekday < 5 && !hol d
-
-/-- Number of business days among the `k` days following `start` (`start` itself not counted). -/
-def bizDaysAfter (hol : Date → Bool) (start : Date) : Nat → Nat
-  | 0 => 0
-  | k + 1 => bizDaysAfter hol start k + (if isBusinessDay hol (start.addDays (k + 1)) then 1 else 0)
-
-/-- `due` is reached within `n` business days of `start`: not before `start` and at most `n` business days after it. -/
+/-- `due` is not before `start`, nor after the last of the `n` business days that follow it. -/
 def withinBusinessDays (hol : Date → Bool) (start due : Date) (n : Nat) : Prop :=
-  start.toDays ≤ due.toDays ∧ bizDaysAfter hol start (due.toDays - start.toDays) ≤ n
-
-theorem bizDaysAfter_mono (hol : Date → Bool) (s : Date) (k j : Nat) :
-    bizDaysAfter hol s k ≤ bizDaysAfter hol s (k + j) := by
-  induction j with
-  | zero => exact Nat.le_refl _
-  | succ j ih =>
-    show _ ≤ bizDaysAfter hol s (k + j) + _
-    omega
+  start.toDays ≤ due.toDays ∧ dentroDeDiasUteis (semFeriados hol) start n due = true
 
 /-- A later dispatch date can only use up more business days: meeting a business-day deadline is monotone. -/
 theorem withinBusinessDays_mono (hol : Date → Bool) (s d d' : Date) (n : Nat)
     (h : withinBusinessDays hol s d n) (hd : d'.toDays ≤ d.toDays) (hs : s.toDays ≤ d'.toDays) :
     withinBusinessDays hol s d' n := by
-  obtain ⟨_, h2⟩ := h
-  refine ⟨hs, Nat.le_trans ?_ h2⟩
-  have : d.toDays - s.toDays = (d'.toDays - s.toDays) + (d.toDays - d'.toDays) := by omega
-  rw [this]
-  exact bizDaysAfter_mono hol s _ _
+  exact ⟨hs, mais_cedo_tambem_dentro _ _ _ hd h.2⟩
 
 /-! ### Art. 85: cancelamento da matrícula -/
 
@@ -146,6 +128,10 @@ def retentionCompliant (retainedYears : Nat) : Prop := 5 ≤ retainedYears
 
 instance (hol : Date → Bool) (s d : Date) (n : Nat) : Decidable (withinBusinessDays hol s d n) := by
   unfold withinBusinessDays; infer_instance
+
+/-- From Friday, 9 January 2026, the five business days end on Friday the 16th: Saturday is late. -/
+example : withinBusinessDays (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 1, 16⟩ 5 ∧
+    ¬ withinBusinessDays (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 1, 17⟩ 5 := by decide +kernel
 
 /-- With no holidays, a vehicle received on Friday 2024-01-05 may be dispatched until Friday 2024-01-12 (seven calendar days)
 but not on Monday 2024-01-15. -/

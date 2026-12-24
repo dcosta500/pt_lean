@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Trabalho.Contraordenacoes
 
@@ -73,6 +74,7 @@ referendum). Art. 1 (object) is triaged as reference-only.
 namespace Law.Acts.Lei_105_2009.P007
 
 open Law
+open Law.Prazos (bizW dentroDeUteis)
 open Law.Trabalho.Contraordenacoes (Grav)
 
 /-- Business days in the interval (a, b], for a calendar predicate `util`. -/
@@ -622,7 +624,7 @@ business days of the information appoint a committee of at most 3 members (regim
 def maxMembrosComissao (trabalhadores : Nat) : Nat := if trabalhadores ≤ 5 then 3 else 5
 
 def comissaoValida (util : Nat → Bool) (informacao designacao trabalhadores membros : Nat) : Bool :=
-  decide (diasUteis util informacao designacao ≤ 5) && decide (1 ≤ membros) &&
+  dentroDeUteis util informacao 5 designacao && decide (1 ≤ membros) &&
   decide (membros ≤ maxMembrosComissao trabalhadores)
 
 /-- Source: Lei 105/2009 [corpo] art. 32-B n.º 1 (vigor 2019-10-01). Special procedure: micro-enterprise or fewer than 10
@@ -633,7 +635,14 @@ def procedimentoMicro (microempresa : Bool) (abrangidos : Nat) (haRepresentantes
 /-- Source: Lei 105/2009 [corpo] art. 32-B n.ºs 2-3 (vigor 2019-10-01). The inspectorate sets the date within 10 business
 days of the request; if no date is set within 90 days, the employer may set it itself. -/
 def inspecaoNoPrazo (util : Nat → Bool) (requerimento notificacao : Nat) : Bool :=
-  decide (diasUteis util requerimento notificacao ≤ 10)
+  dentroDeUteis util requerimento 10 notificacao
+
+/-- From Friday, 9 January 2026: five business days end on Friday the 16th, and ten on the 23rd. -/
+example :
+    [16, 17].map (fun d => comissaoValida bizW (Date.toDays ⟨2026, 1, 9⟩)
+      (Date.toDays ⟨2026, 1, d⟩) 5 1) = [true, false] ∧
+    [23, 24].map (fun d => inspecaoNoPrazo bizW (Date.toDays ⟨2026, 1, 9⟩)
+      (Date.toDays ⟨2026, 1, d⟩)) = [true, false] := by decide +kernel
 
 def empregadorPodeMarcar (requerimento hoje : Nat) (dataMarcada : Bool) : Bool :=
   !dataMarcada && decide (requerimento + 90 ≤ hoje)

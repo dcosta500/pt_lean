@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 75/2000 — immigrant associations: recognition of representativeness and financial support, batch 007
@@ -56,26 +57,21 @@ art. 16 n.º 1 a)–b) (cooperation duties, judgment), civil/criminal liability 
 namespace Law.Acts.DL_75_2000.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Working days -/
 
-/-- A working day: Monday–Friday and not a holiday. -/
-def isWorkingDay (holiday : Date → Bool) (t : Date) : Bool :=
-  decide (Date.weekday t < 5) && !holiday t
-
-/-- Working days in the half-open interval (a, b]. -/
-def workingDaysAfter (holiday : Date → Bool) (a b : Date) : Nat :=
-  (List.range (b.toDays - a.toDays)).countP fun i => isWorkingDay holiday (Date.ofDays (a.toDays + 1 + i))
-
-/-- `b` is within `n` working days of `a` (not before `a`). -/
+/-- `b` is not before `a`, nor after the last of the `n` working days that follow it. -/
 def withinWorkingDays (holiday : Date → Bool) (n : Nat) (a b : Date) : Bool :=
-  decide (a.toDays ≤ b.toDays) && decide (workingDaysAfter holiday a b ≤ n)
+  decide (a.toDays ≤ b.toDays) && dentroDeDiasUteis (semFeriados holiday) a n b
 
 /-- `b` is within `n` calendar days of `a` (not before `a`). -/
 def withinDays (n : Nat) (a b : Date) : Bool :=
   decide (a.toDays ≤ b.toDays) && decide (b.toDays ≤ a.toDays + n)
 
-example : workingDaysAfter (fun _ => false) ⟨2026, 12, 4⟩ ⟨2026, 12, 18⟩ = 10 := by decide
+/-- From Friday, 9 January 2026, ten working days end on Friday the 23rd: Saturday is late. -/
+example : [23, 24].map (fun d => withinWorkingDays (fun _ => false) 10 ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) =
+    [true, false] := by decide +kernel
 
 /-! ## Art. 3 — recognition -/
 

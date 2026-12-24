@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -408,15 +409,19 @@ def seizedSentOk (seizureDay sentDay : Nat) : Bool := decide (seizureDay ≤ sen
 of the educando nor anyone involved in the occurrence. -/
 def instructorEligible (isResponsibleTechnician involved : Bool) : Bool := !isResponsibleTechnician && !involved
 
-/-- Working days in `(s, e]`. -/
-def bizBetween (C : Cal) (s e : Nat) : Nat :=
-  ((List.range (e - s)).filter (fun i => C.biz (s + 1 + i))).length
-
 /-- Source: DL 323-D/2000 [anexo] art. 114 n.º 4-5 (vigor 1900-01-01). A disciplinary procedure is timely when the
 procedimento comum was communicated to the court within 48 hours (hours from instauração) and it was concluded
 within 10 working days (days from instauração). -/
 def procedureTimely (C : Cal) (common : Bool) (communicationHours : Nat) (startDay endDay : Nat) : Prop :=
-  (common = false ∨ communicationHours ≤ 48) ∧ startDay ≤ endDay ∧ bizBetween C startDay endDay ≤ 10
+  (common = false ∨ communicationHours ≤ 48) ∧ startDay ≤ endDay ∧
+    dentroDeUteis C.biz startDay 10 endDay = true
+
+/-- From Friday, 9 January 2026, the ten working days end on Friday the 23rd: Saturday is late. -/
+example :
+    procedureTimely pt false 0 (Date.toDays ⟨2026, 1, 9⟩) (Date.toDays ⟨2026, 1, 23⟩) ∧
+    ¬ procedureTimely pt false 0 (Date.toDays ⟨2026, 1, 9⟩) (Date.toDays ⟨2026, 1, 24⟩) := by
+  unfold procedureTimely
+  decide +kernel
 
 theorem common_procedure_consistent : reportHours .commonProcedure = 48 := rfl
 

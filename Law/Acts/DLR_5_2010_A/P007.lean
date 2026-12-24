@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 5/2010/A (Azores): PROENERGIA incentive scheme, articles 3 to 13-A (batch 007)
@@ -76,17 +77,12 @@ import Law.Common
 namespace Law.Acts.DLR_5_2010_A.P007
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis semFeriados)
 
 /-! ## Dates and working days -/
 
 /-- Same calendar day `n` years later. -/
 def plusYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
-
-/-- Working days in `(a, b]` (Monday–Friday, not a holiday). -/
-def workingDaysAfter (holiday : Date → Bool) (a b : Date) : Nat :=
-  (List.range (b.toDays - a.toDays)).countP fun i =>
-    let t := Date.ofDays (a.toDays + 1 + i)
-    decide (Date.weekday t < 5) && !holiday t
 
 /-! ## Art. 3 — promoters -/
 
@@ -312,7 +308,7 @@ theorem art8A_worse_for_ipss_above_16000 :
 /-- Source: DLR 5/2010/A [corpo] art. 9 n.º 3 (vigor 1900-01-01). Applications only up to 90 working days after
 conclusion (date of the receipt of the last expense). -/
 def applicationInTime (holiday : Date → Bool) (conclusion filed : Date) : Bool :=
-  decide (conclusion ≤ filed) && decide (workingDaysAfter holiday conclusion filed ≤ 90)
+  decide (conclusion ≤ filed) && dentroDeDiasUteis (semFeriados holiday) conclusion 90 filed
 
 /-- Source: DLR 5/2010/A [corpo] art. 9 n.º 4 (vigor 1900-01-01). The seller may file, cumulatively: authorised in
 the form, no surcharge over the cash price, buyer's share fully paid. -/
@@ -340,7 +336,7 @@ def paymentProcessable (electricity licenceRequired licencePresented : Bool) : B
 /-- Source: DLR 5/2010/A [corpo] art. 12 n.º 3 (vigor 1900-01-01). Payment by transfer within 60 working days of
 notification of approval. -/
 def paidInTime (holiday : Date → Bool) (notified paid : Date) : Bool :=
-  decide (workingDaysAfter holiday notified paid ≤ 60)
+  dentroDeDiasUteis (semFeriados holiday) notified 60 paid
 
 /-- Source: DLR 5/2010/A [corpo] art. 12 n.º 4 (vigor 1900-01-01). The grant lapses if, for reasons imputable to
 the beneficiary, payment has not occurred 20 working days after notification. -/
@@ -366,7 +362,15 @@ def applicationBarred (breached : Bool) (conclusion t : Date) : Bool :=
 /-- Source: DLR 5/2010/A [corpo] art. 13-A n.º 2 (vigor 1900-01-01). Refund within 30 working days of receipt of
 the notification. -/
 def refundInTime (holiday : Date → Bool) (notified refunded : Date) : Bool :=
-  decide (workingDaysAfter holiday notified refunded ≤ 30)
+  dentroDeDiasUteis (semFeriados holiday) notified 30 refunded
+
+/-- With the national holidays, each of the three periods ends on a Friday, and Saturday is late. -/
+example :
+    let nacionais := fun t : Date => calendario.hol t.toDays
+    [⟨2026, 5, 15⟩, ⟨2026, 5, 16⟩].map (applicationInTime nacionais ⟨2026, 1, 7⟩) = [true, false] ∧
+    [⟨2026, 4, 10⟩, ⟨2026, 4, 11⟩].map (paidInTime nacionais ⟨2026, 1, 15⟩) = [true, false] ∧
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (refundInTime nacionais ⟨2026, 1, 9⟩) = [true, false] := by
+  decide +kernel
 
 /-- Finding (depends on the reading): if the three years of art. 13-A n.º 1 run from the conclusion
 of the project, a breach at or after three years from it triggers no ban at any later date. It is

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 40/2013 (Lei de organização e funcionamento do conselho de fiscalização da base de dados de perfis de ADN),
@@ -21,7 +22,8 @@ Triaged: none.
 
 ## Modelling choices and readings
 * Money in cents. Periods in calendar days use `Date.toDays`; working days use an input calendar `isWorkingDay`.
-* "No prazo máximo de três dias úteis" (4 n.º 6): at most 3 working days `t` with `request < t ≤ communication`.
+* "No prazo máximo de três dias úteis" (4 n.º 6): the communication comes no later than the third
+  working day after the request.
   The trigger is read as the date the request reaches the INMLCF ("pedidos formulados").
 * "Antecedência mínima de n dias úteis relativamente à data" (14): at least `n` working days strictly between the
   act and the meeting date.
@@ -66,13 +68,9 @@ Art. 4 n.º 4-5 (promotion of a code of conduct; reporting to the CNPD: no decid
 
 namespace Law.Acts.Lei_40_2013.P007
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Calendar helpers -/
-
-/-- Working days `t` with `a < t ≤ b` (calendar given as input). -/
-def wdAfter (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun k => isWorkingDay (Date.ofDays (a.toDays + k + 1)))).length
 
 /-- Working days `t` with `a < t < b`. -/
 def wdStrictlyBetween (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
@@ -86,13 +84,19 @@ international-cooperation request implying communication of DNA profiles within 
 def prazoComunicacaoPedidos : Nat := 3
 
 /-- Source: Lei 40/2013 [corpo] art. 4 n.º 6 (vigor 2017-08-27). Communication made in time: on or after the
-request and with at most 3 working days elapsed. Requests not implying profile communication are outside n.º 6. -/
+request and no later than the third working day after it.
+Requests not implying profile communication are outside n.º 6. -/
 def comunicacaoTempestiva (isWorkingDay : Date → Bool) (implicaPerfis : Bool) (pedido : Date)
     (comunicacao : Option Date) : Bool :=
   !implicaPerfis ||
   match comunicacao with
   | none => false
-  | some c => decide (pedido.toDays ≤ c.toDays) && decide (wdAfter isWorkingDay pedido c ≤ prazoComunicacaoPedidos)
+  | some c => decide (pedido.toDays ≤ c.toDays) &&
+      dentroDeDiasUteis (porData isWorkingDay) pedido prazoComunicacaoPedidos c
+
+/-- Request of Tuesday, 6 January 2026: the last day is Friday the 9th, and Saturday is late. -/
+example : [9, 10].map (fun d => comunicacaoTempestiva (fun t => decide (t.weekday < 5)) true
+    ⟨2026, 1, 6⟩ (some ⟨2026, 1, d⟩)) = [true, false] := by decide +kernel
 
 /-- Source: Lei 40/2013 [corpo] art. 4 n.º 1-3 (vigor 2017-08-27). Breach of the duty to provide requested
 information or to give access to the systems, files and documentation on DNA profiles. -/
