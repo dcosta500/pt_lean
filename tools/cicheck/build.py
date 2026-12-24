@@ -1,6 +1,7 @@
 """The Lean build of the changed modules (--build, --build-all): lake build, the compile time of the Law/Acts modules and
-the new compiler warnings of each changed module (those of its base version are old and do not fail)."""
-import contextlib, functools, json, os, subprocess, sys, tarfile, tempfile, time
+the new compiler warnings of each changed module (those of its base version are old and do not fail). Then lake build of the
+modules that import a changed one, where only an error fails."""
+import contextlib, functools, json, os, re, subprocess, sys, tarfile, tempfile, time
 from typing import NamedTuple
 
 from .lean_warnings import is_sorry, new_warnings, read_messages, read_source
@@ -10,13 +11,18 @@ from .sources import sh
 say = functools.partial(print, flush=True)       # before a subprocess writes, so the log keeps its order
 BASE_PATHS = ("Law", "PtLaw", "Gen", "Law.lean", "PtLaw.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain")
 SLOW = 60
+IMPORT = re.compile(r"\bimport\s+(?:all\s+)?(\S+)")
+
+
+def lean_files(folder):
+    out = []
+    for root, _, files in os.walk(folder):
+        out += [os.path.join(root, f) for f in files if f.lower().endswith(".lean")]
+    return sorted(out)
 
 
 def acts_modules():
-    out = []
-    for root, _, files in os.walk("Law/Acts"):
-        out += [os.path.join(root, f) for f in files if f.lower().endswith(".lean")]
-    return sorted(out)
+    return lean_files("Law/Acts")
 
 
 def module(path):
@@ -33,6 +39,30 @@ def changed_paths(base):
     writes a path with an accent between quotes and in octal, which is no path and is_lean_module would not recognise."""
     out = sh("git", "diff", "--name-only", "-z", "--diff-filter=d", "-M", f"{base}...HEAD")
     return [p for p in out.split("\0") if p]
+
+
+def touched_modules(base):
+    """The Lean modules the PR adds, changes or deletes; a renamed one by both names, because the old one is gone."""
+    out = sh("git", "diff", "--name-only", "-z", "--no-renames", f"{base}...HEAD")
+    return sorted(p for p in out.split("\0") if is_lean_module(p))
+
+
+def dependents(paths):
+    """The modules of this checkout that import one of the paths, directly or through others, without the paths themselves.
+    The word import in a comment counts too: at most, it adds a module to compile."""
+    importers = {}
+    roots = [p for p in ("Law.lean", "PtLaw.lean") if os.path.isfile(p)]
+    for path in roots + lean_files("Law") + lean_files("PtLaw") + lean_files("Gen"):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        for name in IMPORT.findall(text.replace("«", "").replace("»", "")):
+            importers.setdefault(name, []).append(path)
+    found, queue = set(), [module(p) for p in paths]
+    while queue:
+        fresh = set(importers.get(queue.pop(), ())) - found
+        found |= fresh
+        queue += map(module, fresh)
+    return sorted(found - set(paths))
 
 
 def lean_targets(args):
@@ -225,11 +255,8 @@ def check_warnings(ref, changed, results):
     return ok
 
 
-def build(args):
-    targets, changed, timed = lean_targets(args)
-    if not targets:
-        say("no Lean module changed")
-        return 0
+def build_changed(args, targets, changed, timed):
+    """Exit status of the build of the modules the PR changed, with their new warnings and the slow ones."""
     theirs = upstream_modules(args, {*changed, *timed})
     changed, timed = [p for p in changed if p not in theirs], set(timed) - theirs
     say(f"lake build: {len(targets)} targets, {len(theirs)} modules as in the main of the original")
@@ -244,3 +271,30 @@ def build(args):
     for s in slow:
         say("WARN", s)
     return 0 if ok else 1
+
+
+def build_dependents(paths):
+    """Exit status of lake build of the modules that import a changed one. Only an error fails: lake does not print their
+    warnings, which are not of the PR."""
+    say(f"lake build: {len(paths)} modules that import a changed one; only an error fails")
+    start = time.time()
+    r = subprocess.run(["lake", "build", "--log-level=error", *map(module, paths)])
+    say(f"modules that import a changed one: {time.time() - start:.0f} s")
+    if r.returncode:
+        say("FAIL a module that imports a changed one does not compile: see the errors above")
+    return r.returncode
+
+
+def build(args):
+    targets, changed, timed = lean_targets(args)
+    touched = [] if args.build_all else touched_modules(args.base)
+    if not targets and not touched:
+        say("no Lean module changed")
+        return 0
+    importers = [p for p in dependents(touched) if module(p) not in targets]
+    status = build_changed(args, targets, changed, timed) if targets else 0
+    if status and importers:
+        say(f"{len(importers)} modules that import a changed one were not built: the failures above come first")
+    if status or not importers:
+        return status
+    return build_dependents(importers)
