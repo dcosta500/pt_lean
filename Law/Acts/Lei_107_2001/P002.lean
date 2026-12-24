@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 107/2001 (bases of the policy and regime of protection and valorisation of cultural heritage) — batch 002
@@ -21,9 +23,10 @@ report), art. 115 (entry into force).
 * Art. 110 n.º 2: the 60 % / 40 % split is kept exact (in hundredths of an escudo) because the text gives no rounding rule.
   "Entidade respectiva" is not identified; the share is only named. Competence for instruction and for applying the coima
   (n.º 1 and the first limb of n.º 2) is organisational and not encoded.
-* Arts. 111 and 113 n.º 3: the text of each deadline does not say when the period starts. The start date is a parameter.
-  Periods in years end on the corresponding day (CC 279 c)); on 29 February of a non-leap year they end on the last day of
-  the month.
+* Art. 111 does not say when its year starts: publication or entry into force. The start is a
+  parameter. Art. 113 n.º 3 counts from the entry into force. A period in years ends on the
+  corresponding day (DL 47344/1966 [anexo] art. 279 c)), and an end on a Sunday or holiday passes to
+  the next working day (al. e)). With the real dates only one end passes (`prazos_nas_datas_reais`).
 * Art. 115 n.º 1: "60 dias após a publicação" is the publication date plus 60 days (`Date.addDays`). Art. 115 n.º 2: the
   other provisions enter into force with the development diploma, which is an input (`none` while it does not exist).
 * Art. 113 n.º 5: the report is due every three years "com início em 2001": years 2001, 2004, 2007, ...
@@ -44,6 +47,7 @@ transitional regimes that apply other texts: Lei 13/85, Decreto 20985, future sp
 namespace Law.Acts.Lei_107_2001.P002
 
 open Law
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Art. 106 -/
 
@@ -196,29 +200,33 @@ theorem art110_estado_maior (c : Nat) (r : Bool) :
 
 /-! ## Arts. 111, 113 and 115 -/
 
-/-- Add `k` years to a date; if the day does not exist in the resulting month, the last day of that month (CC 279 c)). -/
-def addYears (t : Date) (k : Nat) : Date :=
-  ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
+/-- Last day of a period of `k` years, or the next working day.
+Source: DL 47344/1966 [anexo] art. 279 c) and e) (vigor 1900-01-01). -/
+def fimAnos (inicio : Date) (k : Nat) : Date := passaFim (addMonths inicio (12 * k))
 
 /-- Source: Lei 107/2001 [corpo] art. 111 n.º 1 (vigor 1900-01-01). Last day for the Government to approve the development
 legislation: one year from `inicio` (the text does not say from when). -/
-def prazoLegislacaoDesenvolvimento (inicio : Date) : Date := addYears inicio 1
+def prazoLegislacaoDesenvolvimento (inicio : Date) : Date := fimAnos inicio 1
 
 /-- Source: Lei 107/2001 [corpo] art. 111 n.º 2 (vigor 1900-01-01). Last day for the central and Regional Governments to
 approve the amendments to the organic laws: one year from `inicio`. -/
-def prazoAlteracoesLeisOrganicas (inicio : Date) : Date := addYears inicio 1
+def prazoAlteracoesLeisOrganicas (inicio : Date) : Date := fimAnos inicio 1
 
-/-- Source: Lei 107/2001 [corpo] art. 111 n.º 1 (vigor 1900-01-01). The Government is within time if it approved the
-legislation on or before the deadline (`aprovacao = none` if not yet approved, then `hoje` must be within the deadline). -/
+/-- Source: Lei 107/2001 [corpo] art. 111 n.º 1 (vigor 1900-01-01). On day `hoje` the Government is
+within time if the deadline has not passed, or if it approved the legislation by the deadline. -/
 def dentroPrazo111 (inicio hoje : Date) (aprovacao : Option Date) : Bool :=
-  match aprovacao with
-  | some a => decide (a ≤ prazoLegislacaoDesenvolvimento inicio)
-  | none => decide (hoje ≤ prazoLegislacaoDesenvolvimento inicio)
+  decide (hoje ≤ prazoLegislacaoDesenvolvimento inicio) ||
+    aprovacao.any fun a => decide (a ≤ prazoLegislacaoDesenvolvimento inicio)
+
+/-- Until the last day the Government is within time, even if it approves the legislation later. -/
+theorem dentro_do_prazo_ate_ao_fim (inicio hoje : Date) (a : Option Date)
+    (h : hoje ≤ prazoLegislacaoDesenvolvimento inicio) : dentroPrazo111 inicio hoje a = true := by
+  simp [dentroPrazo111, h]
 
 /-- Source: Lei 107/2001 [corpo] art. 113 n.º 3 (vigor 1900-01-01). Last day for local authorities and other non-territorial
 public bodies to send the description instruments of art. 63 to the Government: two years from the entry into force
 of the law (`entradaEmVigor`). -/
-def prazoInstrumentosDescricao113 (entradaEmVigor : Date) : Date := addYears entradaEmVigor 2
+def prazoInstrumentosDescricao113 (entradaEmVigor : Date) : Date := fimAnos entradaEmVigor 2
 
 /-- Source: Lei 107/2001 [corpo] art. 113 n.º 5 (vigor 1900-01-01). The Government's report on the state of cultural
 heritage is due in year `ano` iff `ano` is 2001 or a later year at a multiple of three years from it. -/
@@ -239,19 +247,13 @@ theorem entrada_vigor_exemplo :
 /-- Before any development diploma exists, those provisions are not in force. -/
 theorem desenvolvimento_pendente (p : Date) : entradaEmVigor115 p true none = none := rfl
 
-/-- The two-year period of art. 113 n.º 3 ends after the one-year period of art. 111 counted from the same date. -/
-theorem prazo113_depois_de_111 (d : Date) : prazoLegislacaoDesenvolvimento d ≤ prazoInstrumentosDescricao113 d := by
-  show Date.key _ ≤ Date.key _
-  simp only [prazoLegislacaoDesenvolvimento, prazoInstrumentosDescricao113, addYears, Date.key]
-  have h1 : min d.d (Date.daysInMonth (d.y + 1) d.m) ≤ 31 := by
-    have : Date.daysInMonth (d.y + 1) d.m ≤ 31 := by
-      unfold Date.daysInMonth; split <;> (try split) <;> omega
-    omega
-  have h2 : min d.d (Date.daysInMonth (d.y + 2) d.m) ≤ 31 := by
-    have : Date.daysInMonth (d.y + 2) d.m ≤ 31 := by
-      unfold Date.daysInMonth; split <;> (try split) <;> omega
-    omega
-  omega
+/-- Published on 8 September 2001 and in force on 7 November. The year of art. 111 counted from the
+publication ends on Sunday, 8 September 2002, and passes to Monday. The year from the entry into
+force and the two years of art. 113 n.º 3 end on working days. -/
+theorem prazos_nas_datas_reais :
+    prazoLegislacaoDesenvolvimento ⟨2001, 9, 8⟩ = ⟨2002, 9, 9⟩ ∧
+      prazoLegislacaoDesenvolvimento ⟨2001, 11, 7⟩ = ⟨2002, 11, 7⟩ ∧
+      prazoInstrumentosDescricao113 ⟨2001, 11, 7⟩ = ⟨2003, 11, 7⟩ := by decide +kernel
 
 theorem relatorio_2001 : relatorioDevidoNoAno 2001 = true ∧ relatorioDevidoNoAno 2004 = true ∧
     relatorioDevidoNoAno 2002 = false ∧ relatorioDevidoNoAno 2000 = false := by

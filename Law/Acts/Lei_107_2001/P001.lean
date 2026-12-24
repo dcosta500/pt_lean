@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 107/2001 (Lei do Património Cultural) — procedure, transfers, movable goods, import/export, archives,
@@ -19,10 +20,24 @@ Context: `corpo` (the act itself).
 * Sanctions: 101, 102, 103 (crimes), 104, 105 (coimas).
 
 ## Modelling choices
-* Periods in days are day numbers (`Nat`) with the last day included: a period of `n` days that starts on day `s`
-  ends on day `s + n`. No rule of the Código Civil or of the CPA on weekends and holidays is applied, except where
-  the text says "dias úteis" (art. 25 n.º 5), where `Law.Prazos.addC Cal.biz` is used with an arbitrary calendar.
-  Periods in months and years use `Date` and `Law.Prazos.addMonths`; the end date is the last day of the period.
+* Periods in days are day numbers (`Nat`, `Date.toDays`) with the last day included, on
+  `calendario`:
+  - the administrative procedure (arts. 24 n.º 5, 62 n.º 2 and 94 n.º 3) counts working days (DL
+    4/2015 [anexo] art. 87 c), `cpaEnd`);
+  - the year and the 18 months of art. 24 and the communications of arts. 36 n.º 2 and 54 n.º 2
+    follow the Código Civil, art. 279: an end on a Sunday or holiday passes to the next working day
+    (al. e)), and "15 dias" are two weeks (al. d));
+  - art. 25 n.º 5 says "dias úteis" and keeps an arbitrary calendar.
+* These ends do not pass to the next working day:
+  - the 120 days of art. 42, the 10 years of art. 68 and the 100 years of art. 73, which are the
+    duration of an effect, and the 30 days of art. 64, a minimum notice;
+  - the year of art. 38 n.º 2 to ask the courts for the annulment: the act sends to the Código do
+    Procedimento Administrativo only for the hearing and the public consultation (art. 27), and has
+    no rule for this year. The other reading: DL 47344/1966 [anexo] art. 279 e), second part, passes
+    the end of a period for an act in court.
+* The 48 hours of art. 78 n.º 1 are consecutive hours: the find may be reported to the police, which
+  is always open. The rule that reads 48 hours as two days (DL 4/2015 [anexo] art. 87 e)) is for the
+  periods of an administrative procedure.
 * Judgments that the statute leaves to others ("natureza e extensão das tarefas", "interesse cultural relevante",
   "especial valor", "adequado") are `Bool` inputs. Facts that other articles define (being classified under art. 15, being
   an archive under art. 80) are `Bool` inputs too.
@@ -35,23 +50,41 @@ Context: `corpo` (the act itself).
 * Art. 24 n.º 1: the one-year maximum for the inventory applies only if "a natureza e a extensão das tarefas o permitam"
   (`Bool`); otherwise the article sets no maximum for it. N.º 3: the instructor may extend a period fixed for a
   procedure on groups of goods up to the maximum of n.ºs 1, 2 and 4.
-* Art. 24 n.º 5: the 60 days to denounce the delay start the day after the maximum period ends, and the 60 days of
-  the Administration start the day after the denunciation. Without a valid denunciation nothing makes the
-  procedure lapse (`sem_denuncia_sem_caducidade`).
+* Art. 24 n.º 5: the 60 days to denounce the delay start the day after the maximum period ends, and
+  the 60 days of the Administration start the day after the denunciation. Without a valid
+  denunciation nothing makes the procedure lapse (`sem_denuncia_sem_caducidade`).
+* Art. 24 n.os 2 and 5, immovables: DL 309/2009 [corpo] lets the year be extended once, for the same
+  time (art. 19 n.º 1), and the decision come up to 120 days after the denunciation (art. 34 n.º 1).
+  Those extensions are not modelled here.
 * Art. 25 n.º 5 has two readings (`Leitura25`): the good is "em vias de classificação" from the notification or
   publication of the opening act (`desdeAto`), or only if that act is made within the 60 working days after the request
   (`soSeNoPrazo`).
-* Art. 42 n.º 2 does not say when the 120 days start; they are counted from the notification (n.º 1). The effect of
-  n.º 4 (caducity on classification) is read as applying only to classification during the suspension.
-* Art. 54 n.º 3: only a licence granted after the plan is in force and not in conformity with it, or a licence/work
-  needing the prior opinion of n.º 1 without it, is null; a late communication of the licence (n.º 2) is not made a
-  cause of nullity.
+* Art. 42 n.º 2 does not say when the 120 days start; they are counted from the notification (n.º
+  1). They hold only while no other period is fixed. For immovables DL 309/2009 [corpo] art. 15
+  fixed it: the suspension lasts until the final decision, unless the opening decision sets another
+  period. So `suspensao_120_dias` describes the regime before that act, and `outroPrazo`, a number
+  of days, cannot say "until the final decision".
+* Art. 42 n.º 4: the caducity is read as applying only to a classification during the suspension.
+  The other reading: "suspensos nos termos deste preceito" also covers the licences whose suspension
+  has already ended.
+* Art. 54 n.º 1 has two readings (`Leitura54`). "Anteriormente à classificação" qualifies both the
+  grant of licences and the licensed works (`ambas`), which the comma after "licenciadas" allows; or
+  only the works (`soObras`), and the grant of a licence needs the opinion until there is a plan. In
+  `ambas` no opinion is needed between the classification and the plan, although the plan is only
+  mandatory after the classification.
+* Art. 54 n.º 3: only a licence granted after the plan is in force and not in conformity with it, or
+  a licence without the prior opinion that n.º 1 asks for, is null; a late communication of the
+  licence (n.º 2) is not made a cause of nullity.
 * Art. 55: n.º 2 is read as covering goods "não sendo de origem ou de autoria portuguesa", that is, goods that are
   neither by a Portuguese author (or attributed) nor created in national territory.
 * Art. 85 n.º 1: "bem como as colecções e espólios literários" is read as qualifying the goods in the hands of public
   bodies (otherwise the proviso "se outro não for o valor invocado" of n.º 2 b) and c) would have no point).
 * Art. 85 n.º 3: the four items are examples of species of special value, so a species with one of them can be
   classified even if the special value was not otherwise established.
+* Art. 73 n.º 4: after the 100 years the restriction of n.º 3 no longer counts. The limit of n.º 2
+  stays: it protects the species, not the information in it.
+* Art. 86 b): with an unknown number of copies in public libraries, "não exista mais que um
+  exemplar" is not proved, and the duty does not arise from b).
 * Art. 87 n.º 1 b) and n.º 2: if the number of copies in public libraries is unknown, b) applies unless the presumption
   of n.º 2 (more than three copies, for works printed in Portugal after 1935 not from clandestine presses) holds. A
   known number overrides the presumption.
@@ -61,8 +94,13 @@ Context: `corpo` (the act itself).
   foreign photography. Years are counted by calendar year (current year minus year of production).
 * Art. 90 n.º 2 adds nothing to n.º 1 as the statute is worded (`n2_implica_n1`).
 * Art. 94 n.º 1: the State may classify as of public interest any good; the Autonomous Regions only goods located there.
-* Art. 94 n.º 3: the presumed favourable opinion needs the 45 days to have passed with no opinion; if development
-  legislation provides otherwise, the article says nothing about the opinion (`Parecer.pendente`).
+* Art. 94 n.º 3: an opinion counts if it was given within the 45 days. Without one, the silence
+  counts as favourable, and a later opinion does not undo it. If development legislation provides
+  otherwise, the article says nothing about the silence (`Parecer.pendente`), and an opinion of any
+  date counts.
+* Arts. 105 b) and 106 a) (`P002`): both name the breach of arts. 32 and 36 n.os 1 and 2. Art. 106
+  a), for the goods classified as of municipal interest, is the special rule, so art. 105 does not
+  apply to them.
 * Arts. 104, 105: `deslocamentoOuDemolicao` is the breach of arts. 48 and 49 that art. 104 a) names; art. 105 d) says
   "deslocamento ou a demolição ilícita" and is read as the same breach.
 
@@ -83,8 +121,9 @@ Context: `corpo` (the act itself).
 * `integra55_em_territorio`: every good that conforms to art. 14 n.º 1 and is in national territory is a movable
   cultural good under art. 55, so the 50-year criterion of n.º 1 never decides anything that n.º 1 or n.º 2 does not
   already cover.
-* `arquivo_publico_regional_antigo_duas_classes`: a regional or municipal public archive kept permanently and more than 100
-  years old must be classified as national interest (art. 83 n.º 1 b)) and as public interest (n.º 2 a)).
+* `arquivo_publico_nao_nacional_antigo_duas_classes`: a regional or municipal public archive kept
+  permanently and more than 100 years old must be classified as national interest (art. 83 n.º 1 b))
+  and as public interest (n.º 2 a)).
 * `sobreposicao_86b_87b`: a private bibliographic species with at most one public copy falls under art. 86 b) and art. 87
   n.º 1 b).
 * `igreja_nao_municipal`: art. 94 n.º 5 leaves no entity competent to classify church goods as of municipal interest.
@@ -118,9 +157,14 @@ def prazoMaximoMeses24 (p : Procedimento24) (naturezaPermite : Bool) : Option Na
   | .classificacao => some 12
   | .zonaEspecialProtecao => some 18
 
-/-- Source: Lei 107/2001 [corpo] art. 24 n.ºs 1, 2 and 4 (vigor 1900-01-01). Last day of the maximum period, counted in months from the start of the procedure; `none` if the article sets no maximum. -/
+/-- Source: Lei 107/2001 [corpo] art. 24 n.ºs 1, 2 and 4 (vigor 1900-01-01). Last day of the maximum
+period, counted in months from the start of the procedure, or the next working day; `none` if the
+article sets no maximum. -/
 def fimPrazo24 (inicio : Date) (p : Procedimento24) (naturezaPermite : Bool) : Option Date :=
-  (prazoMaximoMeses24 p naturezaPermite).map (addMonths inicio)
+  (prazoMaximoMeses24 p naturezaPermite).map fun meses => passaFim (addMonths inicio meses)
+
+/-- Classification opened on 9 February 2024: the year ends on Sunday, 9 February 2025. -/
+example : fimPrazo24 ⟨2024, 2, 9⟩ .classificacao true = some ⟨2025, 2, 10⟩ := by decide +kernel
 
 /-- Source: Lei 107/2001 [corpo] art. 24 n.º 3 (vigor 1900-01-01). For procedures on groups of goods (conjuntos, sítios, colecções, fundos or equivalent) the instructor may extend the period fixed (`fixado`, in months) to `novo`, but not beyond the maximum of the procedure. -/
 def prorrogacaoAdmissivel24 (p : Procedimento24) (naturezaPermite conjunto : Bool) (fixado novo : Nat) : Bool :=
@@ -129,25 +173,44 @@ def prorrogacaoAdmissivel24 (p : Procedimento24) (naturezaPermite conjunto : Boo
      | some m => decide (novo ≤ m)
      | none => true)
 
-/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01). The denunciation of the delay is valid if made by an interested person within 60 days after the maximum period ended on day `fim`. -/
-def denunciaValida24 (fim denuncia : Nat) : Bool :=
-  decide (fim < denuncia) && decide (denuncia ≤ fim + 60)
+/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 c)
+(vigor 1900-01-01). The last of the 60 working days, either to denounce the delay (from the end of
+the maximum period) or to decide (from the denunciation). -/
+def fimSessentaDias24 (inicio : Nat) : Nat := cpaEnd calendario false inicio 60
 
-/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01). After a valid denunciation the Administration must decide expressly within 60 days (`decisao` is the day of the express decision, if any). -/
+/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01). The denunciation of the delay is
+valid if made by an interested person within the 60 days after the maximum period ended on day
+`fim`. -/
+def denunciaValida24 (fim denuncia : Nat) : Bool :=
+  decide (fim < denuncia) && decide (denuncia ≤ fimSessentaDias24 fim)
+
+/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01). After a valid denunciation the
+Administration must decide expressly within the same time (`decisao` is the day of the express
+decision, if any). -/
 def decidiuAtempo24 (denuncia : Nat) (decisao : Option Nat) : Bool :=
   match decisao with
-  | some d => decide (d ≤ denuncia + 60)
+  | some d => decide (d ≤ fimSessentaDias24 denuncia)
   | none => false
 
-/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01). The procedure lapses (caducidade) on day `hoje` if the delay was validly denounced, the 60 days of the Administration have passed and no express decision was made in them. -/
+/-- Source: Lei 107/2001 [corpo] art. 24 n.º 5 (vigor 1900-01-01). The procedure lapses (caducidade)
+on day `hoje` if the delay was validly denounced, the 60 days of the Administration have passed and
+no express decision was made in them. -/
 def caducidade24 (fim denuncia hoje : Nat) (decisao : Option Nat) : Bool :=
-  denunciaValida24 fim denuncia && decide (denuncia + 60 < hoje) && !decidiuAtempo24 denuncia decisao
+  denunciaValida24 fim denuncia && decide (fimSessentaDias24 denuncia < hoje) &&
+    !decidiuAtempo24 denuncia decisao
+
+/-- Delay denounced on 6 January 2025: the Administration may decide until 31 March. -/
+example :
+    let caduca := fun hoje : Date =>
+      caducidade24 (Date.toDays ⟨2024, 12, 31⟩) (Date.toDays ⟨2025, 1, 6⟩) hoje.toDays none
+    caduca ⟨2025, 3, 31⟩ = false ∧ caduca ⟨2025, 4, 1⟩ = true := by decide +kernel
 
 theorem sem_denuncia_sem_caducidade (fim denuncia hoje : Nat) (decisao : Option Nat)
     (h : denunciaValida24 fim denuncia = false) : caducidade24 fim denuncia hoje decisao = false := by
   simp [caducidade24, h]
 
-theorem decisao_atempo_evita_caducidade (fim denuncia hoje d : Nat) (h : d ≤ denuncia + 60) :
+theorem decisao_atempo_evita_caducidade (fim denuncia hoje d : Nat)
+    (h : d ≤ fimSessentaDias24 denuncia) :
     caducidade24 fim denuncia hoje (some d) = false := by
   simp [caducidade24, decidiuAtempo24, h]
 
@@ -247,12 +310,18 @@ def exigeComunicacaoSucessoria36 (b : Bem36) (a : Ato36) : Bool :=
   (decide (a = .heranca) || decide (a = .legado)) &&
     (b.classificado15 || b.emViasClassificacao || b.naZonaProtecaoDeBemProtegido)
 
-/-- Source: Lei 107/2001 [corpo] art. 36 n.º 2 (vigor 1900-01-01). Last day of the three months after the opening of the succession. -/
-def fimPrazoSucessao36 (abertura : Date) : Date := addMonths abertura 3
+/-- Source: Lei 107/2001 [corpo] art. 36 n.º 2 (vigor 1900-01-01). Last day of the three months
+after the opening of the succession, or the next working day. -/
+def fimPrazoSucessao36 (abertura : Date) : Date := passaFim (addMonths abertura 3)
 
 /-- Source: Lei 107/2001 [corpo] art. 36 n.º 2 (vigor 1900-01-01). The communication is on time if made within the three months from the opening of the succession. -/
 def comunicacaoSucessoriaAtempo36 (abertura comunicacao : Date) : Bool :=
   decide (comunicacao ≤ fimPrazoSucessao36 abertura)
+
+/-- Succession opened on 8 March 2025: the three months end on Sunday, 8 June, and pass to
+Monday. -/
+example : comunicacaoSucessoriaAtempo36 ⟨2025, 3, 8⟩ ⟨2025, 6, 9⟩ = true ∧
+    comunicacaoSucessoriaAtempo36 ⟨2025, 3, 8⟩ ⟨2025, 6, 10⟩ = false := by decide +kernel
 
 /-- A good in a protection zone, not itself classified, needs communication of a succession but not prior communication of a sale. -/
 theorem zona_protecao_so_sucessao :
@@ -316,24 +385,66 @@ theorem classificacao_tardia_nao_caduca (notif c hoje : Nat) (h : notif + 120 < 
 
 /-! ## Art. 54 — works and licences before the plan -/
 
-/-- Source: Lei 107/2001 [corpo] art. 54 n.º 1 (vigor 1900-01-01). Until a plan of art. 53 is made, granting licences, or carrying out licensed works, for a monument, group or site, before the classification, requires the prior favourable opinion of the competent heritage administration. -/
-def exigeParecerPrevio54 (planoElaborado : Bool) (anteriorAClassificacao : Bool) : Bool :=
-  !planoElaborado && anteriorAClassificacao
+/-- What art. 54 n.º 1 submits to a prior opinion. -/
+inductive AtoSujeitoAParecer54 | concessaoDeLicenca | realizacaoDeObrasLicenciadas
+  deriving DecidableEq, Repr
+
+/-- The two readings of "anteriormente à classificação" in art. 54 n.º 1. -/
+inductive Leitura54
+  /-- it qualifies the grant of licences and the licensed works -/
+  | ambas
+  /-- it qualifies only the licensed works -/
+  | soObras
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 107/2001 [corpo] art. 54 n.º 1 (vigor 1900-01-01). Until a plan of art. 53 is made,
+granting licences, or carrying out licensed works, for a monument, group or site, before the
+classification, requires the prior favourable opinion of the competent heritage administration. -/
+def exigeParecerPrevio54 (l : Leitura54) (ato : AtoSujeitoAParecer54)
+    (planoElaborado anteriorAClassificacao : Bool) : Bool :=
+  !planoElaborado &&
+    (anteriorAClassificacao || (decide (l = .soObras) && decide (ato = .concessaoDeLicenca)))
+
+/-- The readings differ only in a licence granted after the classification and before the plan. -/
+theorem leituras54_divergem_iff (a : AtoSujeitoAParecer54) (pl ant : Bool) :
+    exigeParecerPrevio54 .ambas a pl ant ≠ exigeParecerPrevio54 .soObras a pl ant ↔
+      a = .concessaoDeLicenca ∧ pl = false ∧ ant = false := by
+  cases a <;> cases pl <;> cases ant <;> decide
 
 /-- Source: Lei 107/2001 [corpo] art. 54 n.º 2 (vigor 1900-01-01). Once the detailed safeguard plan is in force the municipalities may license works in conformity with it. -/
 def municipioPodeLicenciar54 (planoEmVigor conformeAoPlano : Bool) : Bool := planoEmVigor && conformeAoPlano
 
-/-- Source: Lei 107/2001 [corpo] art. 54 n.º 2 (vigor 1900-01-01). The licences granted must be communicated to the heritage administration within 15 days (day of the licence plus 15). -/
-def comunicacaoLicencaAtempo54 (licenca comunicacao : Nat) : Bool := decide (comunicacao ≤ licenca + 15)
+/-- Source: Lei 107/2001 [corpo] art. 54 n.º 2 (vigor 1900-01-01). The licences granted must be
+communicated to the heritage administration within 15 days of the licence. -/
+def comunicacaoLicencaAtempo54 (licenca comunicacao : Nat) : Bool :=
+  decide (comunicacao ≤ ccEnd calendario licenca 15)
 
-/-- Source: Lei 107/2001 [corpo] art. 54 n.º 3 (vigor 1900-01-01). A licensing act is null if it needed the prior opinion of n.º 1 and had no favourable one, or if it was granted after the plan came into force and is not in conformity with it. -/
-def actoNulo54 (planoElaborado anteriorAClassificacao parecerFavoravel planoEmVigor conformeAoPlano : Bool) : Bool :=
-  (exigeParecerPrevio54 planoElaborado anteriorAClassificacao && !parecerFavoravel) ||
+/-- Licence of Sunday, 9 February 2025: the two weeks end on Sunday, the 23rd, and pass to
+Monday. -/
+example :
+    let atempo := fun d : Date =>
+      comunicacaoLicencaAtempo54 (Date.toDays ⟨2025, 2, 9⟩) d.toDays
+    atempo ⟨2025, 2, 24⟩ = true ∧ atempo ⟨2025, 2, 25⟩ = false := by decide +kernel
+
+/-- Source: Lei 107/2001 [corpo] art. 54 n.º 3 (vigor 1900-01-01). A licensing act is null if it
+needed the prior opinion of n.º 1 and had no favourable one, or if it was granted after the plan
+came into force and is not in conformity with it. -/
+def actoNulo54 (l : Leitura54) (planoElaborado anteriorAClassificacao parecerFavoravel planoEmVigor
+    conformeAoPlano : Bool) : Bool :=
+  (exigeParecerPrevio54 l .concessaoDeLicenca planoElaborado anteriorAClassificacao &&
+      !parecerFavoravel) ||
     (planoEmVigor && !conformeAoPlano)
 
 /-- With the plan in force and the act not in conformity, it is null whatever the opinion. -/
-theorem fora_do_plano_nulo (pl a p : Bool) : actoNulo54 pl a p true false = true := by
+theorem fora_do_plano_nulo (l : Leitura54) (pl a p : Bool) :
+    actoNulo54 l pl a p true false = true := by
   simp [actoNulo54]
+
+/-- A licence granted after the classification, with no plan and no opinion: valid or null,
+depending on the reading. -/
+theorem licenca_apos_classificacao_sem_parecer :
+    actoNulo54 .ambas false false false false false = false ∧
+      actoNulo54 .soObras false false false false false = true := by decide
 
 /-! ## Art. 55 — movable cultural goods -/
 
@@ -393,8 +504,15 @@ theorem integra55_em_territorio (b : BemMovel) (h1 : b.conforme14n1 = true) (h2 
 def pedidoInventariacaoValido62 (fundamentado detentor juntouElementos : Bool) : Bool :=
   fundamentado && detentor && juntouElementos
 
-/-- Source: Lei 107/2001 [corpo] art. 62 n.º 2 (vigor 1900-01-01). The request must be decided within 90 days: the decision on day `decisao` is on time if it is at most 90 days after the request. -/
-def decididoAtempo62 (pedido decisao : Nat) : Bool := decide (decisao ≤ pedido + 90)
+/-- Source: Lei 107/2001 [corpo] art. 62 n.º 2 (vigor 1900-01-01). The request must be decided
+within 90 days, which are working days. -/
+def decididoAtempo62 (pedido decisao : Nat) : Bool :=
+  decide (decisao ≤ cpaEnd calendario false pedido 90)
+
+/-- Request of 6 January 2025. -/
+example :
+    let atempo := fun d : Date => decididoAtempo62 (Date.toDays ⟨2025, 1, 6⟩) d.toDays
+    atempo ⟨2025, 5, 15⟩ = true ∧ atempo ⟨2025, 5, 16⟩ = false := by decide +kernel
 
 /-- Source: Lei 107/2001 [corpo] art. 62 n.º 3 (vigor 1900-01-01). Inclusion in the general inventory gives the holder the right to an identity title. -/
 def temDireitoTitulo62 (incluidoNoInventarioGeral detentor : Bool) : Bool := incluidoNoInventarioGeral && detentor
@@ -441,12 +559,6 @@ theorem classificacao_vedada_dez_anos (i c : Date) (hc : addMonths i 120 < c) :
 inductive Acesso73 | original | copiaExpurgada | negado
   deriving DecidableEq, Repr
 
-/-- Source: Lei 107/2001 [corpo] art. 73 n.ºs 2 and 3 (vigor 1900-01-01). Access is limited by the needs of conservation; a document containing elements harmful to fundamental rights and values is not accessible unless an expurgated copy can be shown, which is then the access given. -/
-def acesso73 (conservacaoImpede contemElementosLesivos copiaExpurgadaPossivel : Bool) : Acesso73 :=
-  if conservacaoImpede then .negado
-  else if contemElementosLesivos then (if copiaExpurgadaPossivel then .copiaExpurgada else .negado)
-  else .original
-
 /-- Source: Lei 107/2001 [corpo] art. 73 n.º 4 (vigor 1900-01-01). Legal restrictions on the communicability of heritage documents lapse after 100 years from the date of production, or earlier if the law sets a shorter period (`prazoEspecialAnos`). -/
 def restricaoCaducou73 (producao hoje : Date) (prazoEspecialAnos : Option Nat) : Bool :=
   let anos := match prazoEspecialAnos with
@@ -457,6 +569,28 @@ def restricaoCaducou73 (producao hoje : Date) (prazoEspecialAnos : Option Nat) :
 theorem restricao_caduca_depois_de_cem_anos (p h : Date) (hh : addMonths p 1200 < h) :
     restricaoCaducou73 p h (some 100) = true ∧ restricaoCaducou73 p h none = true := by
   simp [restricaoCaducou73, hh]
+
+/-- Source: Lei 107/2001 [corpo] art. 73 n.ºs 2, 3 and 4 (vigor 1900-01-01). Access is limited by
+the needs of conservation. A document with elements harmful to fundamental rights and values is not
+accessible unless an expurgated copy can be shown, which is then the access given; that restriction
+ends when it lapses (`restricaoCaducou73`). -/
+def acesso73 (conservacaoImpede contemElementosLesivos copiaExpurgadaPossivel
+    restricaoCaducada : Bool) : Acesso73 :=
+  if conservacaoImpede then .negado
+  else if contemElementosLesivos && !restricaoCaducada then
+    (if copiaExpurgadaPossivel then .copiaExpurgada else .negado)
+  else .original
+
+/-- A document of 1850 with harmful elements and no expurgated copy is open; one of 1950 is not. -/
+example :
+    let acesso := fun producao : Date =>
+      acesso73 false true false (restricaoCaducou73 producao ⟨2025, 1, 6⟩ none)
+    acesso ⟨1850, 5, 1⟩ = .original ∧ acesso ⟨1950, 5, 1⟩ = .negado := by decide +kernel
+
+/-- Conservation still bars the access after the 100 years. -/
+theorem conservacao_impede_sempre (lesivos copia caducada : Bool) :
+    acesso73 true lesivos copia caducada = .negado := by
+  simp [acesso73]
 
 /-! ## Art. 78 — archaeological finds -/
 
@@ -527,11 +661,14 @@ def deveInventariar83 (a : Arquivo83) : Bool :=
 def descricaoNormalizadaObrigatoria83 (inventariado apresentadoParaInventario : Bool) : Bool :=
   inventariado || apresentadoParaInventario
 
-/-- A regional or municipal public archive kept permanently and more than 100 years old falls under n.º 1 b) and n.º 2 a). -/
-theorem arquivo_publico_regional_antigo_duas_classes (a : Arquivo83)
-    (h1 : a.natureza = .publicoRegional) (h2 : a.conservadoPermanenteAposAvaliacao = true) (h3 : 100 < a.anos) :
+/-- A regional or municipal public archive kept permanently and more than 100 years old falls under
+n.º 1 b) and n.º 2 a). -/
+theorem arquivo_publico_nao_nacional_antigo_duas_classes (a : Arquivo83)
+    (h1 : a.natureza = .publicoRegional ∨ a.natureza = .publicoMunicipal)
+    (h2 : a.conservadoPermanenteAposAvaliacao = true) (h3 : 100 < a.anos) :
     deveClassificarNacional83 a = true ∧ deveClassificarPublico83 a = true := by
-  simp [deveClassificarNacional83, deveClassificarPublico83, Natureza83.publico, h1, h2, h3]
+  rcases h1 with h1 | h1 <;>
+    simp [deveClassificarNacional83, deveClassificarPublico83, Natureza83.publico, h1, h2, h3]
 
 /-! ## Art. 85, 86, 87 — bibliographic heritage -/
 
@@ -595,11 +732,18 @@ structure ColecaoBib where
   /-- can help to recognise that institution or person -/
   contribuiParaReconhecimento : Bool
 
-/-- Source: Lei 107/2001 [corpo] art. 86 a) and b) (vigor 1900-01-01). Species with a characteristic of art. 85 n.º 3 must be classified as of national interest if held by the State and registered as such, or if held by private entities and there is no more than one copy in public libraries or collections. -/
+/-- Source: Lei 107/2001 [corpo] art. 86 b) (vigor 1900-01-01). It is known that public libraries or
+collections have no more than one copy. -/
+def noMaximoUmExemplar86 (e : EspecieBib) : Bool := e.exemplaresPublicos.any fun n => decide (n ≤ 1)
+
+/-- Source: Lei 107/2001 [corpo] art. 86 a) and b) (vigor 1900-01-01). Species with a characteristic
+of art. 85 n.º 3 must be classified as of national interest if held by the State and registered as
+such, or if held by private entities and there is no more than one copy in public libraries or
+collections. -/
 def deveNacional86Especie (e : EspecieBib) : Bool :=
   temCaracteristica85n3 e.car &&
     ((e.naPosseDoEstado && e.registadaComoDoEstado) ||
-      (e.pertenceAEntidadePrivada && (match e.exemplaresPublicos with | some n => decide (n ≤ 1) | none => true)))
+      (e.pertenceAEntidadePrivada && noMaximoUmExemplar86 e))
 
 /-- Source: Lei 107/2001 [corpo] art. 86 c) (vigor 1900-01-01). Collections and funds assembled more than 200 years ago that belonged to institutions or persons notable for their activity or work must be classified as of national interest, insofar as they can contribute to recognising them. -/
 def deveNacional86Colecao (c : ColecaoBib) : Bool :=
@@ -628,8 +772,20 @@ def devePublico87Colecao (c : ColecaoBib) : Bool :=
 theorem sobreposicao_86b_87b (e : EspecieBib) (h1 : temCaracteristica85n3 e.car = true)
     (h2 : e.pertenceAEntidadePrivada = true) (n : Nat) (hn : e.exemplaresPublicos = some n) (h3 : n ≤ 1) :
     deveNacional86Especie e = true ∧ devePublico87Especie e = true := by
-  simp [deveNacional86Especie, devePublico87Especie, faltamTresExemplares87, h1, h2, hn]
+  simp [deveNacional86Especie, devePublico87Especie, noMaximoUmExemplar86, faltamTresExemplares87,
+    h1, h2, hn]
   omega
+
+/-- Whatever arts. 86 a) and b) catch is also caught by art. 87 n.º 1 a) and b), also when the
+number of copies is unknown. -/
+theorem especie_86_implica_87 (e : EspecieBib) (h : deveNacional86Especie e = true) :
+    devePublico87Especie e = true := by
+  cases hn : e.exemplaresPublicos <;>
+    simp_all [deveNacional86Especie, devePublico87Especie, noMaximoUmExemplar86,
+      faltamTresExemplares87]
+  rcases h.2 with h | h
+  · exact .inl h.1
+  · exact .inr ⟨h.1, by omega⟩
 
 /-- A known number of copies overrides the presumption of n.º 2. -/
 theorem numero_conhecido_vence_presuncao (e : EspecieBib) (n : Nat) (hn : e.exemplaresPublicos = some n)
@@ -737,7 +893,7 @@ theorem n2_implica_n1 (l : Leitura90) (f : Foto90) (h : integra90n2 l f = true) 
 /-- Every year is in exactly one of the groups of n.º 3 (before 1866) and n.º 4 (after 1865). -/
 theorem n3_n4_particao (f : Foto90) : (f.anoProducao < 1866) ↔ ¬ (1865 < f.anoProducao) := by omega
 
-/-- A photograph from before 1866 is never a case of n.º 4, a single photograph held by the State from 1870 is. -/
+/-- A photograph from before 1866 is never a case of n.º 4. -/
 theorem n3_exclui_n4 (l : Leitura90) (h : Nat) (f : Foto90) (hy : f.anoProducao < 1866) :
     devePublico90 l h f = false := by
   have : ¬ (1865 < f.anoProducao) := by omega
@@ -772,13 +928,21 @@ def parecerNecessario94 (e : Entidade) (g : Grau) : Bool := decide (e = .municip
 inductive Parecer | favoravel | desfavoravel | pendente
   deriving DecidableEq, Repr
 
-/-- Source: Lei 107/2001 [corpo] art. 94 n.º 3 (vigor 1900-01-01). The silence of the competent body for 45 days counts as a favourable opinion, if development legislation does not provide otherwise; `emitido` is the day of the opinion and whether it is favourable. -/
-def parecer94 (legislacaoDiversa : Bool) (pedido hoje : Nat) (emitido : Option (Nat × Bool)) : Parecer :=
-  match emitido with
-  | some (_, true) => .favoravel
-  | some (_, false) => .desfavoravel
+/-- Source: Lei 107/2001 [corpo] art. 94 n.º 3 (vigor 1900-01-01). Last of the 45 (working) days of
+the competent body. -/
+def fimPrazoParecer94 (pedido : Nat) : Nat := cpaEnd calendario false pedido 45
+
+/-- Source: Lei 107/2001 [corpo] art. 94 n.º 3 (vigor 1900-01-01). The opinion on day `hoje`. The
+silence of the competent body for 45 days counts as a favourable opinion, if development legislation
+does not provide otherwise; `emitido` is the day of the opinion and whether it is favourable. -/
+def parecer94 (legislacaoDiversa : Bool) (pedido hoje : Nat) (emitido : Option (Nat × Bool)) :
+    Parecer :=
+  let conta := fun (e : Nat × Bool) =>
+    decide (e.1 ≤ hoje) && (legislacaoDiversa || decide (e.1 ≤ fimPrazoParecer94 pedido))
+  match emitido.filter conta with
+  | some (_, favoravel) => if favoravel then .favoravel else .desfavoravel
   | none =>
-    if !legislacaoDiversa && pedido + 45 < hoje then .favoravel else .pendente
+    if !legislacaoDiversa && decide (fimPrazoParecer94 pedido < hoje) then .favoravel else .pendente
 
 /-- Source: Lei 107/2001 [corpo] art. 94 n.º 4 (vigor 1900-01-01). Records of classification of the Autonomous Regions are communicated to the State; those of the municipalities to the State, or to the State and the Autonomous Region if the municipality is there. -/
 def comunicarRegistoA94 (origem : Entidade) (municipioNaRegiaoAutonoma : Bool) : List Entidade :=
@@ -787,8 +951,16 @@ def comunicarRegistoA94 (origem : Entidade) (municipioNaRegiaoAutonoma : Bool) :
   | .regiaoAutonoma => [.estado]
   | .municipio => if municipioNaRegiaoAutonoma then [.estado, .regiaoAutonoma] else [.estado]
 
-/-- Source: Lei 107/2001 [corpo] art. 94 n.º 6 (vigor 1900-01-01). Inventory is the competence of the State, the Autonomous Regions and the municipalities, on standardised and intercommunicating databases. -/
-def competenteInventariar94 (_e : Entidade) (usaBasesNormalizadas : Bool) : Bool := usaBasesNormalizadas
+/-- Source: Lei 107/2001 [corpo] art. 94 n.º 6 (vigor 1900-01-01). Inventory is the competence of
+the State, the Autonomous Regions and the municipalities. -/
+def competenteInventariar94 : Entidade → Bool
+  | .estado | .regiaoAutonoma | .municipio => true
+
+/-- Source: Lei 107/2001 [corpo] art. 94 n.º 6 (vigor 1900-01-01). The inventory must use
+standardised and intercommunicating databases. It is a duty on the way to do it, not a condition of
+the competence. -/
+def inventariacaoConforme94 (basesNormalizadas basesIntercomunicaveis : Bool) : Bool :=
+  basesNormalizadas && basesIntercomunicaveis
 
 /-- Source: Lei 107/2001 [corpo] art. 94 n.º 7 (vigor 1900-01-01). The competence to classify or inventory includes that of issuing acts in the opposite sense (declassification, removal from the inventory). -/
 def competenteDesclassificar94 (g : Grau) (e : Entidade) (bemNaRegiaoAutonoma igreja : Bool) : Bool :=
@@ -800,8 +972,25 @@ theorem igreja_nao_municipal (e : Entidade) (r : Bool) :
   cases e <;> simp [competenteClassificar94]
 
 theorem silencio_45_dias (pedido hoje : Nat) :
-    parecer94 false pedido hoje none = .favoravel ↔ pedido + 45 < hoje := by
+    parecer94 false pedido hoje none = .favoravel ↔ fimPrazoParecer94 pedido < hoje := by
   simp [parecer94]
+
+/-- An unfavourable opinion given after the 45 days does not undo the favourable one of the
+silence. -/
+theorem parecer_tardio_nao_conta (pedido hoje d : Nat) (h : fimPrazoParecer94 pedido < d)
+    (hh : d ≤ hoje) : parecer94 false pedido hoje (some (d, false)) = .favoravel := by
+  have h1 : ¬ d ≤ fimPrazoParecer94 pedido := by omega
+  have h2 : fimPrazoParecer94 pedido < hoje := by omega
+  simp [parecer94, Option.filter, h1, h2]
+
+/-- Opinion asked for on 6 January 2025: an unfavourable one counts until 10 March, and only from
+the day on which it is given. -/
+example :
+    let parecer := fun hoje d : Date =>
+      parecer94 false (Date.toDays ⟨2025, 1, 6⟩) hoje.toDays (some (d.toDays, false))
+    parecer ⟨2025, 4, 1⟩ ⟨2025, 3, 10⟩ = .desfavoravel ∧
+      parecer ⟨2025, 4, 1⟩ ⟨2025, 3, 11⟩ = .favoravel ∧
+      parecer ⟨2025, 2, 3⟩ ⟨2025, 3, 10⟩ = .pendente := by decide +kernel
 
 /-! ## Arts. 101, 102, 103 — crimes -/
 
@@ -892,6 +1081,8 @@ structure Contexto where
   classificadoOuEmVias : Bool
   /-- classified as of public interest -/
   interessePublico : Bool
+  /-- classified as of municipal interest -/
+  interesseMunicipal : Bool
   /-- calculable economic benefit of the agent, in escudos -/
   beneficioCalculavel : Option Nat
 
@@ -909,14 +1100,18 @@ def coima104 : Agente → Coima
   | .singular => ⟨500000, 5000000⟩
   | .colectiva => ⟨5000000, 100000000⟩
 
-/-- Source: Lei 107/2001 [corpo] art. 105 a), b), c) and d) (vigor 1900-01-01). Serious offences: a) arts. 45 n.º 3, 51, 75 n.º 6 and the export licence regime; b) arts. 32, 36 n.ºs 1 and 2, 57, 64 n.º 1 (outside art. 104 d)) and 78 n.º 1; c) the duty to communicate imports or admissions of art. 68 n.º 1; d) arts. 45 n.º 3 and 51, unlawful removal or demolition, works after an embargo, or export in breach of art. 66 n.ºs 1 and 5, when the breach concerns goods classified as of public interest. -/
+/-- Serious offences, by the alíneas of art. 105. Art. 106 a) takes out arts. 32 and 36 for goods of
+municipal interest.
+Source: Lei 107/2001 [corpo] art. 105 a), b), c) and d) and art. 106 a) (vigor 1900-01-01). -/
 def grave105 (v : Violacao) (c : Contexto) : Bool :=
   match v with
   | .art45n3 | .art51 | .art75n6 | .licencaExportacaoUE => true
-  | .art32 | .art36n1 | .art36n2 | .art57 | .art78n1 => true
+  | .art32 | .art36n1 | .art36n2 => !c.interesseMunicipal
+  | .art57 | .art78n1 => true
   | .art64n1 => !especialmenteGrave104 .art64n1 c
   | .art68n1 => true
-  | .deslocamentoOuDemolicao | .obraEmbargada | .exportacaoViolando66n1 | .exportacaoViolando66n5 => c.interessePublico
+  | .deslocamentoOuDemolicao | .obraEmbargada => c.interessePublico
+  | .exportacaoViolando66n1 | .exportacaoViolando66n5 => c.interessePublico
   | .exportacaoViolando65 => false
 
 /-- Source: Lei 107/2001 [corpo] art. 105 (vigor 1900-01-01). Coima frame in escudos: 350 000$00 to 3 500 000$00 for natural persons, 3 500 000$00 to 20 000 000$00 for legal persons. -/
@@ -924,7 +1119,8 @@ def coima105 : Agente → Coima
   | .singular => ⟨350000, 3500000⟩
   | .colectiva => ⟨3500000, 20000000⟩
 
-/-- Source: Lei 107/2001 [corpo] art. 104 and art. 105 (vigor 1900-01-01). All the coima frames that the literal text gives for a breach. -/
+/-- Source: Lei 107/2001 [corpo] art. 104 and art. 105 (vigor 1900-01-01). All the coima frames that
+arts. 104 and 105 give for a breach. -/
 def enquadramentos (v : Violacao) (c : Contexto) (a : Agente) : List Coima :=
   (if especialmenteGrave104 v c then [coima104 a] else []) ++ (if grave105 v c then [coima105 a] else [])
 
@@ -951,10 +1147,17 @@ theorem sobreposicao_obra_embargada (c : Contexto) (h3 : c.interessePublico = tr
     enquadramentos .obraEmbargada c a = [coima104 a, coima105 a] := by
   simp [enquadramentos, especialmenteGrave104, grave105, h3]
 
-/-- Failing to communicate a succession is only a serious offence: art. 104 never reaches it. -/
-theorem so_105_para_comunicacoes (c : Contexto) (a : Agente) :
+/-- Failing to communicate a succession is a serious offence, and art. 104 never reaches it, unless
+the good is classified as of municipal interest. -/
+theorem so_105_para_comunicacoes (c : Contexto) (a : Agente) (h : c.interesseMunicipal = false) :
     enquadramentos .art36n2 c a = [coima105 a] := by
-  simp [enquadramentos, especialmenteGrave104, grave105]
+  simp [enquadramentos, especialmenteGrave104, grave105, h]
+
+/-- For a good of municipal interest neither article applies: the frame is that of art. 106 a). -/
+theorem interesse_municipal_fora_do_105 (c : Contexto) (a : Agente) (v : Violacao)
+    (hv : v = .art32 ∨ v = .art36n1 ∨ v = .art36n2) (h : c.interesseMunicipal = true) :
+    enquadramentos v c a = [] := by
+  rcases hv with rfl | rfl | rfl <;> simp [enquadramentos, especialmenteGrave104, grave105, h]
 
 /-- Offences in art. 105 d) for goods of public interest that art. 104 does not list: export under art. 66. -/
 theorem exportacao66_so_105d (c : Contexto) (a : Agente) (h : c.interessePublico = true) :
