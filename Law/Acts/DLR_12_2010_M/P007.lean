@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Estatuto do Gestor Público da Região Autónoma da Madeira (DLR 12/2010/M), batch 007
@@ -24,6 +26,10 @@ pension time, complementary benefits, no indemnity), 33 (entry into force).
 * Art. 33: 60 days counted from publication (2010-08-05) as nominal days, giving 2010-10-04. Art. 30 n.º 2: the
   one-year deadline is read as running from the entry into force (the text gives no other start) -> 2011-10-04.
 * Art. 12 n.º 4: three months from the designation (month arithmetic, day clamped to month end).
+* Arts. 12 n.º 4 and 30 n.º 2: the end of the period on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e)), `passaFim`. The holidays are the national ones.
+* Art. 30 n.º 3: the service time counts only for the managers who met the requirements of the plan
+  by the entry into force. Whether they did is an input.
 * Art. 24-A n.º 5 caps fuel at a quarter of the representation allowance. Non-executives get no allowance
   (art. 23 n.º 6), nor do managers who opted under art. 23 n.º 10 above the President's salary (n.º 12); literally their
   fuel cap is 0 (`fuelCap_nonExecutive_zero`, `fuelCap_option10_above_zero`). Noted, not a finding: consistent and
@@ -64,16 +70,7 @@ and 23 n.os 7, 9 and 11), besides what the notes say of arts. 16, 23 and 24-A.
 namespace Law.Acts.DLR_12_2010_M.P007
 
 open Law
-
-/-! ## Date helpers -/
-
-/-- Month index of a date (months since year 0). -/
-def monthIndex (d : Date) : Nat := d.y * 12 + (d.m - 1)
-
-/-- `k` months after `d`, the day clamped to the end of the month. -/
-def addMonths (d : Date) (k : Nat) : Date :=
-  let i := monthIndex d + k
-  ⟨i / 12, i % 12 + 1, min d.d (Date.daysInMonth (i / 12) (i % 12 + 1))⟩
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Art. 33 — entry into force -/
 
@@ -130,8 +127,14 @@ theorem default_is_ceiling (f : Option Nat) : maxConsecutiveMandates f ≤ maxCo
 /-- Source: DLR 12/2010/M [corpo] art. 12 n.º 4 (vigor 2014-02-01). Deadline in months from the designation. -/
 def contractDeadlineMonths : Nat := 3
 
-/-- Source: DLR 12/2010/M [corpo] art. 12 n.º 4 (vigor 2014-02-01). Last day to sign the management contract. -/
-def contractDeadline (designation : Date) : Date := addMonths designation contractDeadlineMonths
+/-- Source: DLR 12/2010/M [corpo] art. 12 n.º 4 (vigor 2014-02-01). Last day to sign the management
+contract, or the next working day. -/
+def contractDeadline (designation : Date) : Date :=
+  passaFim (addMonths designation contractDeadlineMonths)
+
+/-- Designated on Monday, 15 December 2025: the three months end on Sunday, 15 March 2026, and the
+contract may still be signed on the 16th. -/
+example : contractDeadline ⟨2025, 12, 15⟩ = ⟨2026, 3, 16⟩ := by decide +kernel
 
 /-- Contents of a management contract (art. 12 n.os 3, 5, 6). -/
 structure ManagementContract where
@@ -157,12 +160,20 @@ def contractConforms (c : ManagementContract) : Bool :=
 /-- Source: DLR 12/2010/M [corpo] art. 12 n.os 1, 4 (vigor 2014-02-01). The appointment act is null when, on `today`,
 the contract (mandatory under n.º 1) was not signed within three months of the designation. `signed`: signature date. -/
 def appointmentNull (designation today : Date) (signed : Option Date) : Bool :=
-  match signed with
-  | some s => decide (contractDeadline designation < s)
-  | none => decide (contractDeadline designation < today)
+  decide (contractDeadline designation < today) &&
+    match signed with
+    | some s => decide (contractDeadline designation < s)
+    | none => true
+
+/-- A contract dated 1 April 2026, out of time, does not make the appointment null on 1 March: the
+period is still running. On the 17th it is null. -/
+example : appointmentNull ⟨2025, 12, 15⟩ ⟨2026, 3, 1⟩ (some ⟨2026, 4, 1⟩) = false ∧
+    appointmentNull ⟨2025, 12, 15⟩ ⟨2026, 3, 17⟩ (some ⟨2026, 4, 1⟩) = true ∧
+    appointmentNull ⟨2025, 12, 15⟩ ⟨2026, 3, 17⟩ (some ⟨2026, 3, 16⟩) = false := by
+  decide +kernel
 
 /-- A designation on 30 November must be followed by a contract by 28 February (non-leap year). -/
-example : contractDeadline ⟨2025, 11, 30⟩ = ⟨2026, 2, 28⟩ := by decide
+example : contractDeadline ⟨2025, 11, 30⟩ = ⟨2026, 2, 28⟩ := by decide +kernel
 
 /-! ## Art. 16 — incompatibilities and impediments -/
 
@@ -379,7 +390,7 @@ entry into force (save n.os 2-5). -/
 def appliesToDesignation (designation : Date) : Bool := decide (entryIntoForce ≤ designation)
 
 /-- Source: DLR 12/2010/M [corpo] art. 30 n.º 2 (vigor 1900-01-01). Deadline to end an incompatibility or cumulation. -/
-def incompatibilityDeadline : Date := addMonths entryIntoForce 12
+def incompatibilityDeadline : Date := passaFim (addMonths entryIntoForce 12)
 
 /-- Source: DLR 12/2010/M [corpo] art. 30 n.º 2 (vigor 1900-01-01). The mandate must cease if the incompatibility
 persists after the one-year deadline. -/
@@ -390,9 +401,14 @@ def mustCeaseMandate (incompatibilityPersists : Bool) (today : Date) : Bool :=
 def indemnityOnArt30Cessation : Cents := 0
 
 /-- Source: DLR 12/2010/M [corpo] art. 30 n.º 3 (vigor 1900-01-01). Service days counted for a suppressed
-complementary pension plan: only effective service up to entry into force. -/
-def countablePensionDays (start today : Date) : Nat :=
-  min today.toDays entryIntoForce.toDays - start.toDays
+complementary pension plan: only effective service up to entry into force, and only for who met the
+requirements of the plan by then (`metRequirements`). -/
+def countablePensionDays (metRequirements : Bool) (start today : Date) : Nat :=
+  if metRequirements then min today.toDays entryIntoForce.toDays - start.toDays else 0
+
+/-- Without the requirements, no time counts. -/
+example : countablePensionDays true ⟨2009, 10, 4⟩ ⟨2012, 1, 1⟩ = 365 ∧
+    countablePensionDays false ⟨2009, 10, 4⟩ ⟨2012, 1, 1⟩ = 0 := by decide +kernel
 
 /-- Source: DLR 12/2010/M [corpo] art. 30 n.º 4 (vigor 1900-01-01). Complementary benefits are payable only after
 cessation as manager, once the general retirement requirements are met and retirement takes place. -/
@@ -403,7 +419,7 @@ theorem incompatibilityDeadline_eq : incompatibilityDeadline = ⟨2011, 10, 4⟩
 
 /-- Service after entry into force adds nothing to the countable pension time. -/
 theorem countablePensionDays_frozen (start t : Date) (h : entryIntoForce.toDays ≤ t.toDays) :
-    countablePensionDays start t = entryIntoForce.toDays - start.toDays := by
+    countablePensionDays true start t = entryIntoForce.toDays - start.toDays := by
   simp [countablePensionDays, Nat.min_eq_right h]
 
 end Law.Acts.DLR_12_2010_M.P007

@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Estatuto do Gestor Público (DL 71/2007), batch 007
@@ -25,6 +27,10 @@ deliberations, declaration of interests), 26 (free dismissal and its indemnity, 
 * Art. 43: 60 days counted from publication (2007-03-27) as nominal days, giving 2007-05-26; art. 37 enters into force
   on 2007-03-28. Art. 41 n.º 1: six months after that date (month arithmetic, day clamped). Art. 39 n.º 4: the
   one-year deadline is read as running from the entry into force (the text gives no other start).
+* Arts. 18 n.º 2, 39 n.º 4 and 41 n.º 1: the end of the period on a Sunday or holiday passes to the
+  next working day (Código Civil, art. 279 e)), `passaFim`.
+* Art. 39 n.º 2: the service time counts only for the managers who met the requirements of the plan
+  by the entry into force. Whether they did is an input.
 * Art. 15 n.º 3: "o número de mandatos previsto no número anterior", but n.º 2 states a number of
   renewals (at most three), not of mandates. Both readings are encoded
   (`defaultMaxMandatesRenewals`, `defaultMaxMandatesLiteral`); see Findings.
@@ -58,16 +64,7 @@ deliberations, declaration of interests), 26 (free dismissal and its indemnity, 
 namespace Law.Acts.DL_71_2007.P007
 
 open Law
-
-/-! ## Date helpers -/
-
-/-- Month index of a date (months since year 0). -/
-def monthIndex (d : Date) : Nat := d.y * 12 + (d.m - 1)
-
-/-- `k` months after `d`, the day clamped to the end of the month. -/
-def addMonths (d : Date) (k : Nat) : Date :=
-  let i := monthIndex d + k
-  ⟨i / 12, i % 12 + 1, min d.d (Date.daysInMonth (i / 12) (i % 12 + 1))⟩
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Art. 43 — entry into force -/
 
@@ -127,8 +124,14 @@ theorem default_is_ceiling (f : Option Nat) : maxConsecutiveMandates f ≤ maxCo
 /-- Source: DL 71/2007 [corpo] art. 18 n.º 2 (vigor 2012-01-19). Deadline in months from designation. -/
 def contractDeadlineMonths : Nat := 3
 
-/-- Source: DL 71/2007 [corpo] art. 18 n.º 2 (vigor 2012-01-19). Last day to sign the management contract. -/
-def contractDeadline (designation : Date) : Date := addMonths designation contractDeadlineMonths
+/-- Source: DL 71/2007 [corpo] art. 18 n.º 2 (vigor 2012-01-19). Last day to sign the management
+contract, or the next working day. -/
+def contractDeadline (designation : Date) : Date :=
+  passaFim (addMonths designation contractDeadlineMonths)
+
+/-- Designated on Monday, 15 December 2025: the three months end on Sunday, 15 March 2026, and the
+contract may still be signed on the 16th. -/
+example : contractDeadline ⟨2025, 12, 15⟩ = ⟨2026, 3, 16⟩ := by decide +kernel
 
 /-- Contents of a management contract (art. 18 n.os 1, 4, 5). -/
 structure ManagementContract where
@@ -154,17 +157,25 @@ def contractContentLawful (c : ManagementContract) : Bool :=
 /-- Source: DL 71/2007 [corpo] art. 18 n.º 2 (vigor 2012-01-19). The appointment is null when the contract was not
 signed within three months of designation (`signed = none`: not signed; `today` is the date of assessment). -/
 def appointmentNull (designation today : Date) (signed : Option Date) : Bool :=
-  match signed with
-  | some s => decide (contractDeadline designation < s)
-  | none => decide (contractDeadline designation < today)
+  decide (contractDeadline designation < today) &&
+    match signed with
+    | some s => decide (contractDeadline designation < s)
+    | none => true
+
+/-- A contract dated 1 April 2026, out of time, does not make the appointment null on 1 March: the
+period is still running. On the 17th it is null. -/
+example : appointmentNull ⟨2025, 12, 15⟩ ⟨2026, 3, 1⟩ (some ⟨2026, 4, 1⟩) = false ∧
+    appointmentNull ⟨2025, 12, 15⟩ ⟨2026, 3, 17⟩ (some ⟨2026, 4, 1⟩) = true ∧
+    appointmentNull ⟨2025, 12, 15⟩ ⟨2026, 3, 17⟩ (some ⟨2026, 3, 16⟩) = false := by
+  decide +kernel
 
 /-- Signing on the last day keeps the appointment valid. -/
 theorem sign_on_deadline_ok (d t : Date) :
     appointmentNull d t (some (contractDeadline d)) = false := by
-  simp only [appointmentNull, decide_eq_false_iff_not]
-  exact Nat.lt_irrefl _
+  have h : ¬ contractDeadline d < contractDeadline d := Nat.lt_irrefl _
+  simp [appointmentNull, h]
 
-example : contractDeadline ⟨2023, 11, 30⟩ = ⟨2024, 2, 29⟩ := by decide
+example : contractDeadline ⟨2023, 11, 30⟩ = ⟨2024, 2, 29⟩ := by decide +kernel
 
 /-! ## Art. 22 — incompatibilities and impediments -/
 
@@ -381,10 +392,16 @@ theorem fuelCap_nonExecutive_zero : fuelCap nonExecAllowance = 0 := by decide
 /-- Source: DL 71/2007 [corpo] art. 39 n.º 1 (vigor 1900-01-01). The decree applies to mandates in progress. -/
 def appliesToMandate (mandateEnd : Date) : Bool := decide (entryIntoForce ≤ mandateEnd)
 
-/-- Source: DL 71/2007 [corpo] art. 39 n.º 2 (vigor 1900-01-01). Service time counted for a suppressed complementary
-pension plan: only the effective service up to entry into force (days). -/
-def countablePensionDays (start today : Date) : Nat :=
-  min today.toDays entryIntoForce.toDays - start.toDays
+/-- Source: DL 71/2007 [corpo] art. 39 n.º 2 (vigor 1900-01-01). Service time counted for a
+suppressed complementary pension plan: only the effective service up to entry into force (days), and
+only for who met the requirements of the plan by then (`metRequirements`). -/
+def countablePensionDays (metRequirements : Bool) (start today : Date) : Nat :=
+  if metRequirements then min today.toDays entryIntoForce.toDays - start.toDays else 0
+
+/-- In office since 1 January 2006: 510 days until the entry into force, or none without the
+requirements. -/
+example : countablePensionDays true ⟨2006, 1, 1⟩ ⟨2010, 1, 1⟩ = 510 ∧
+    countablePensionDays false ⟨2006, 1, 1⟩ ⟨2010, 1, 1⟩ = 0 := by decide +kernel
 
 /-- Source: DL 71/2007 [corpo] art. 39 n.º 3 (vigor 1900-01-01). Complementary benefits are payable only after
 cessation as manager and once the general retirement requirements are met and retirement takes place. -/
@@ -392,7 +409,7 @@ def complementaryBenefitPayable (ceased generalRequirements retired : Bool) : Bo
   ceased && generalRequirements && retired
 
 /-- Source: DL 71/2007 [corpo] art. 39 n.º 4 (vigor 1900-01-01). Deadline to end an incompatibility or cumulation. -/
-def incompatibilityDeadline : Date := addMonths entryIntoForce 12
+def incompatibilityDeadline : Date := passaFim (addMonths entryIntoForce 12)
 
 /-- Source: DL 71/2007 [corpo] art. 39 n.os 4-5 (vigor 1900-01-01). Must the mandate cease on `today`, and the
 indemnity due if it does (none, n.º 5). -/
@@ -407,7 +424,7 @@ theorem incompatibilityDeadline_eq : incompatibilityDeadline = ⟨2008, 5, 26⟩
 /-! ## Art. 41 — statutes -/
 
 /-- Source: DL 71/2007 [corpo] art. 41 n.º 1 (vigor 1900-01-01). Deadline to revise contrary statutes. -/
-def statutesDeadline : Date := addMonths entryIntoForce 6
+def statutesDeadline : Date := passaFim (addMonths entryIntoForce 6)
 
 /-- Source: DL 71/2007 [corpo] art. 41 n.º 2 (vigor 1900-01-01). The decree prevails over an unrevised contrary
 statute after the deadline, save special sectoral legislation. -/
