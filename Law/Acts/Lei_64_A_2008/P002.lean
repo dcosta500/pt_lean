@@ -39,10 +39,10 @@ import Law.Prazos.Counting
 * Regime art. 7: the 10 € minimum is tested separately for each tax ("os respectivos montantes").
 * The Lei entered into force on 1 January 2009 (art. 174, `entryIntoForce`).
 * Art. 110 n.º 2: "quatro anos" is `addMonths 48` (CC art. 279 c)), and the binding information is
-  valid through the last day, 1 January 2013. That day extinguishes a right and does not move. In
-  the other reading, CC art. 279 e) also applies here (art. 296): 1 January is a holiday, the end
-  passes to 2 January, and a request of that day is in time. The renewal must be requested by then;
-  what a renewed information is worth, and until when, is in LGT art. 68 and is not modelled.
+  valid through the last day, 1 January 2013. That day extinguishes a right and does not move. The
+  renewal must be requested by then; what a renewed information is worth, and until when, is in
+  LGT art. 68 and is not modelled. In the other reading, CC art. 279 e) also applies here (art.
+  296): 1 January is a holiday, the end passes to 2 January, and a request of that day is in time.
 * Art. 118: only the sense of the future legislation is modelled (it is an authorisation). n.º 2
   d) v)-vi), e), f), g) (long lists of services and obligations) are left out. Place rules: c)
   overrides a)/b) whatever the recipient; d) overrides b) only for non-taxable recipients. More

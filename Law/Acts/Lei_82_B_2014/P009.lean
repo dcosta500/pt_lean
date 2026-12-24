@@ -210,7 +210,7 @@ def art61DeficitariaCumpre (hospitalEPE : Bool) (ebitda2015 custos2010 custos201
   hospitalEPE || (decide (0 ≤ ebitda2015) && custos2015 * 100 ≤ custos2010 * 85)
 
 /-- With any EBITDA from zero up, only the cut of the costs decides. -/
-theorem art61_lucro_cumpre (ebitda c2010 c2015 : Cents) (h : 0 ≤ ebitda) :
+theorem art61_so_o_corte_decide (ebitda c2010 c2015 : Cents) (h : 0 ≤ ebitda) :
     art61DeficitariaCumpre false ebitda c2010 c2015 = decide (c2015 * 100 ≤ c2010 * 85) := by
   simp [art61DeficitariaCumpre, h]
 

@@ -57,8 +57,8 @@ import Law.Prazos.Counting
   five years end with 31 December 2013. Regime §8 n.º 1 has that window in words: «entre 1 de
   Janeiro de 2009 e 31 de Dezembro de 2013». In the other reading, the first day is not counted (CC
   art. 279 b) and c), as in art. 16 n.º 2 above) and the five years end with 1 January 2014. That
-  is a holiday, but the end stays there: the five years are the time during which the regime lasts,
-  and not a period for an act, which is what CC art. 279 e) moves (to 2 January).
+  is a holiday, so with CC art. 279 e) the end would then pass to 2 January. The reading followed is
+  the one that agrees with the window of §8 n.º 1.
 * Arts. 103 and 104, later amendments: the DB still has the original text of both articles, and this
   module formalizes that text. It is no longer the current one:
   - art. 103 says «durante os cinco anos subsequentes à entrada em vigor da presente lei»; Lei
