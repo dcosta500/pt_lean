@@ -59,14 +59,18 @@ All 24 articles of the batch are formalized; none is triaged.
 * Arts. 90 n.º 5 and 101 n.º 4: the new loan may include the penalty for early repayment, so the
   penalty is left out of the test that total debt does not rise. The strict reading, no exception to
   that test, is the same function with a penalty of 0. The penalty always counts in the present
-  value of the charges.
+  value of the charges. Art. 90 n.º 5 asks for a loan or lease to repay and for a lower present
+  value («desde que cumpra o previsto na parte final da alínea b) do n.º 3»): the exception of n.º 4
+  does not replace that condition, so the penalty stays in the test then. The other reading: it
+  does.
 * Art. 105 n.º 1: "média aritmética simples das receitas arrecadadas nos 36 meses": the module takes the budgeted
   revenue to be compared with the sum of the 36 months divided by three (an annual figure) in `mediaAnual105`; the
   month-by-month average is `mediaMensal105`. N.º 2 sets no ceiling once a contract is shown (`sem_teto_com_contrato`).
 * Art. 110 n.º 3: the update of January 2018 is deducted from the 10 € or 6 €. The other reading:
   n.º 3 only says that the pension compared with 1,5 IAS is the one after January, and the amount is
   paid in full (`atualizacaoExtraordinaria110` with a January update of 0). In both, a pensioner at
-  the threshold ends with more than one a cent above it (`pensao110_degrau`).
+  the threshold ends with more than one a cent above it, if January gave less than the 10 € or 6 €
+  by more than a cent (`pensao110_degrau`).
 * Art. 116 n.º 1: only non-negative balances are transferred (a deficit cannot be).
 
 ## Findings
@@ -258,9 +262,8 @@ structure Contrato58 where
   comunicadoAtempo : Bool
 
 /-- Source: Lei 114/2017 [corpo] art. 58 n.os 2 to 5, 10, 12, 16 (vigor 1900-01-01). The act is null
-when the
-entity is covered and it breaches n.º 2 (without dispensation), n.º 5 (without prior authorization, itself a dispensation
-or an assured compensation) or n.º 4 (communication). -/
+when the entity is covered and it breaches n.º 2 (without dispensation), n.º 5 (without prior
+authorization, itself a dispensation or an assured compensation) or n.º 4 (communication). -/
 def nulo58 (c : Contrato58) : Bool :=
   abrangida58 c.entidade &&
     ((aplicaN2 c.mesmoObjeto c.mesmaContraparte && !isentoN2 c.isencoes && !c.respeitaN2 && !c.dispensaConcedida) ||
@@ -611,12 +614,13 @@ may run at most 20 years; it must not raise total debt and, when it repays exist
 total charges (capital, interest, commissions, penalties) must be below that of the debt repaid,
 except under n.º 4.
 
-The part of the loan that pays the penalty of n.º 5 (`penalizacao`) is out of the total-debt test.
--/
+The part of the loan that pays the penalty of n.º 5 (`penalizacao`) is out of the total-debt test,
+if there is debt to repay and the present value falls. -/
 def novoEmprestimo90Licito (prazoAnos : Nat) (dividaAntes dividaDepois penalizacao : Cents)
     (pagaVigentes : Bool)
     (vaVelho vaNovo variacaoServico : Cents) : Bool :=
-  decide (prazoAnos ≤ 20) && decide (dividaDepois - penalizacao ≤ dividaAntes) &&
+  let descontada := if pagaVigentes && decide (vaNovo < vaVelho) then penalizacao else 0
+  decide (prazoAnos ≤ 20) && decide (dividaDepois - descontada ≤ dividaAntes) &&
     (!pagaVigentes || decide (vaNovo < vaVelho) || excecao90 vaVelho vaNovo variacaoServico)
 
 /-- A debt of 100 000 € repaid with a loan of 102 000 €, 2000 € of them for the penalty; in the
@@ -624,6 +628,10 @@ strict reading the loan is refused. -/
 example : novoEmprestimo90Licito 20 (100000 * euro) (102000 * euro) (2000 * euro) true 120 110 0 =
       true ∧
     novoEmprestimo90Licito 20 (100000 * euro) (102000 * euro) 0 true 120 110 0 = false := by decide
+
+/-- No penalty is taken out with nothing to repay, nor when the present value rises. -/
+example : novoEmprestimo90Licito 20 100 1000 900 false 0 0 0 = false ∧
+    novoEmprestimo90Licito 20 100000 102000 2000 true 100 105 (-10) = false := by decide
 
 /-- With the variation of debt service read as a non-negative amount, the exception of n.º 4 can never apply: condition b)
 of n.º 3 fails only when the present value did not fall, and then there is no reduction to exceed the variation. -/
