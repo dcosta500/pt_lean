@@ -1,73 +1,71 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
-# Lei 82-B/2014 (Orçamento do Estado para 2015), arts. 48 to 85, batch 002
+# Lei 82-B/2014 (Orçamento do Estado para 2015), arts. 48, 51, 52, 62 and 65, batch 002
+
+The other articles of the batch (55, 57, 61, 63, 64, 66, 70, 74, 75, 78, 79, 80, 83, 84 and 85)
+are in `Law/Acts/Lei_82_B_2014/P009.lean` (batch 009).
 
 ## Articles formalized (Lei 82-B/2014 [corpo])
-* art. 48 (order of recruitment, 2015 bar on opposition, exception for scarce graduate careers).
-* art. 51 (exceptional extension of mobility to 2015-12-31), art. 52 (notaries: one two-year extension; pay rule).
-* art. 55 (no compensation for caducidade of teachers' contracts if a new contract follows), art. 57 (400 PhD hires,
-  funding, quarterly ceilings), art. 61 (operating costs of public enterprises).
-* arts. 62 to 66 (local authorities: personnel spending, reduction of workers, recruitment control, reporting).
-* art. 70 (information on military personnel, deadlines), art. 74 (recapitalisation of Hospitais E.P.E.).
-* art. 75 (contracts for the acquisition of services: reduction, prior opinion, exceptions, nullity).
-* arts. 78 to 80 (pension complements, CES, subvenções vitalícias), arts. 83 to 85 (CGA: sustainability factor, pre-reforma
-  time, safeguard of rights).
+* art. 48 (order of recruitment, 2015 bar on candidacies, exception for scarce graduate careers).
+* art. 51 (exceptional extension of mobility to 2015-12-31).
+* art. 52 (notaries: one extension of the leave by two years; rule on the exercise pay).
+* art. 62 (staff spending of the local administration: limits of n.os 2 to 4, what does not count,
+  cut of the transfers).
+* art. 65 (recruitment by local authorities above the debt limit: bar, authorisation, nullity).
 
 ## Modelling choices and readings
-* Money is integer cents (`Law.Cents`); `eur n` is `n` euros. Percentages of an amount that the statute does not round are
-  kept exact: either as `Law.scaled` values (cents x milli-percent) or by cross-multiplying the inequality.
-* "Durante o ano de 2015", "em 2015": the date falls in calendar year 2015.
-* Facts left to judgment ("imprescindível", "situações excecionais devidamente fundamentadas") and facts defined in other
-  acts (the situations of art. 58 n.º 1 a) and b) of Lei 73/2013, the limit of art. 52 of Lei 73/2013, the reduction of
-  art. 2 of Lei 75/2014) are `Bool` inputs.
-* Art. 48 n.º 1 c): "com avaliação não inferior a 14 valores" qualifies the trainees only; holders of a fixed-term public
-  employment bond rank in c) whatever their grade. The order is a rank (1 = first); the preferences "legalmente
-  estabelecidas" come before and are not modelled.
-* Art. 55: "ano letivo" is identified by the calendar year in which it starts (2014 for 2014/15). The "ano letivo seguinte"
-  is the one starting the year after; "31 de dezembro" and "1 de janeiro" of that school year are the ones that fall inside
-  it, so the limit is 31 December of its first calendar year and the payment starts on 1 January of its second.
-* Art. 62: the measure compared is "despesa com pessoal" (for n.º 4: plus acquisitions of services from natural persons).
-  "Aumentar" is read against 2014. The n.º 4 "margem disponível" is read as 35 % of the average net current revenue minus
-  the 2014 spending; the increase allowed is 20 % of it. The n.º 3 ceiling (amount that compliance with art. 62 of
-  Lei 83-C/2013 would have produced) is taken as an additional cap on top of n.º 2 or n.º 4. Increases excluded by n.º 5 and
-  net effects of n.º 7 delegations are subtracted from the 2015 spending before comparison. The reduction of transfers
-  (n.º 6) is the excess, capped at 20 % of the transfers, in units of 1/1500 cent (exact).
-* Art. 63: "reduzem ... no mínimo 3 %": the actual reduction, in people, must be at least 3 % (or 2 %) of the count on
-  2014-12-31, without rounding; this is the same as reducing by the ceiling of the percentage. The reduction of transfers
-  (n.º 2) is read literally: the saving of the reduction "prevista", that is the required number of people, taking the
-  lowest annual pay first (n.º 5). The reading in which only the shortfall counts is also defined; they differ whenever
-  some reduction was achieved (`art63_leituras_diferem`).
-* Art. 66 n.º 2: a report due at the end of quarter q (q = 1, 2, 3) that is not given is equated to non-compliance; the
-  report of the 4th quarter is outside "até ao final do 3.º trimestre".
-* Art. 75: the amount of the reduction is in Lei 75/2014 and is not computed; only whether and on what base it applies.
-  The exceptions of n.os 8, 15, 16, 17 and 18 are `Bool` facts about the contract. Nullity (n.º 21) is read as covering
-  the two duties of the article: applying the reduction and obtaining the prior opinion.
-* Art. 78: the benefit cap of n.º 5 is `min (complemento a 31-12-2014) (600 € - pensões)`. The order of cases is: the article
-  does not apply, financed by the workers' own contributions, resumption (three consecutive positive years), agreement under
-  n.º 8, the n.º 4 exception, and otherwise suspension.
-* Art. 79: each monthly payment (including the 14th month and the Christmas subsidy, n.º 6) is taxed separately; the
-  thresholds are 11 and 17 times the IAS; n.º 10 is applied as stated: rates halved in 2016 and zero from 2017.
-* Art. 80: income R is the "rendimento mensal médio" excluding the subvention; the subvention is payable up to 2000 € - R.
-* Art. 84 n.º 3: the part of the pre-reforma period before the month the subscriber completes 55 counts only if the
-  burden is not the CGA's; days are counted inclusively. Art. 85: the 90 days start on a date the article does not give
-  (parameter).
+* "Durante o ano de 2015", "no ano de 2015": the date falls in calendar year 2015. The law entered
+  into force on 2015-01-01 (art. 261 n.º 1).
+* Facts left to judgment ("imprescindível") and facts defined in other acts (the situations of
+  art. 58 n.º 1 a) and b), the limit of art. 52 and the excepted debts of art. 84 of Lei 73/2013)
+  are inputs.
+* Art. 48 n.º 1 c): "com avaliação não inferior a 14 valores" qualifies the trainees only; holders
+  of a fixed-term public employment bond rank in c) whatever their grade. The order is a rank (1 =
+  first); the preferences "legalmente estabelecidas" come before and are not modelled.
+* Art. 48 n.º 2 bars the candidacy, so it does not ask whether the candidate was approved.
+* Art. 51: n.º 1 is for the situations that exist when the law enters into force and reach their
+  limit in 2015. N.º 2 is for those that ended on 2014-12-31, the day before, and does not ask
+  that they still exist.
+* Art. 52 n.º 1: "uma única prorrogação" is read as one extension by this article. An earlier one,
+  by art. 55 of Lei 66-B/2012, does not exclude it, because the article counts the leave under
+  that art. 55 among those it extends. The other reading, one extension in all, would leave out
+  that reference. The leave must still be running on the day of the request ("de que beneficiam").
+  It is a duration, so its end does not move to a working day.
+* Art. 62 n.º 2: "aumentar" is read against the spending of 2014.
+* Art. 62 n.º 4: "margem disponível" is read as the distance from the spending of 2014 to 35 % of
+  the average revenue, as in art. 52 n.º 3 b) of Lei 73/2013 (distance to the limit). It is
+  measured on the staff spending plus the acquisitions of services from natural persons ("aquelas
+  despesas"). N.º 4 is a permission: a municipality that does not increase its staff spending
+  complies, whatever it spends on those services. "Os últimos três exercícios" are chosen by the
+  caller, who gives the sum of the revenue.
+* Art. 62 n.º 3: the amount that would result from complying in 2014 with art. 62 of Lei 83-C/2013
+  is a further cap, on top of n.º 2 or n.º 4. The other reading, in which n.º 4 also lifts this
+  cap, is not used.
+* Art. 62: amounts are exact, in units of 1/300 cent (one third of a sum of revenues, times 7 %).
+* Art. 65 n.º 1: a municipality protected by art. 84 of Lei 73/2013 is out ("sem prejuízo do
+  disposto no artigo 84.º"). Whether it is protected is an input; that art. 84 n.º 1 asks that it
+  met the debt limits when that law entered into force, and passed them only by excepted debts.
 
 ## Findings
-None. See the observations below.
+None.
 
 ## Observations that are not findings
-* Art. 79 n.º 5 never changes anything: with the rates of n.º 1 the net amount is always at least 11 IAS
-  (`art79_n5_nunca_aplica`). It is a safeguard that cannot bind.
-* Art. 79: the net amount never decreases when the gross amount grows (`art79_liquido_monotono`), so there is no cliff.
-* Art. 62: the n.º 4 limit never exceeds 35 % of the average revenue (`art62_n4_limite_abaixo_de_35pc`).
+* Art. 62 n.º 1 does not narrow art. 65: a debt above the limit of art. 52 of Lei 73/2013 is the
+  situation of art. 58 n.º 1 a) of that law, so whoever is caught by art. 65 n.º 1 passes the
+  gate.
+* Art. 62 n.º 4 never lets the spending reach 35 % of the average revenue
+  (`limite_n4_abaixo_de_35pc`).
+* Art. 65 n.º 6 takes from the needs in education the requirement of art. 47 n.º 2 b) and the
+  nullity of n.º 5, but not the authorisation: a hiring without it breaches the article and is not
+  null by it (`educacao_sem_autorizacao_nao_e_nula`).
+* Later budgets have rules of their own for the years after: mobility in Lei 7-A/2016 art. 23,
+  Lei 114/2017 art. 26 and Lei 71/2018 art. 20; the notaries in Lei 7-A/2016 art. 24.
 
 ## Left out
-Art. 48 n.º 4, 51 n.º 4 (who gives the opinion is recorded as `Orgao`), art. 52 n.º 1 references; art. 62 n.º 1 beyond
-the Boolean gate; art. 64 n.os 5, 6, 9 (relations to other provisions and scope); art. 70 n.os 1, 3, 5, 6 (content of
-the information, change by despacho, DGO/DGAEP, GNR); art. 75 n.os 11 and 13 and the portaria; art. 78 n.os 7 and 8 beyond
-the alternative-agreement flag; art. 79 n.os 2 and 3 beyond the exclusions flagged on each benefit, n.º 9 liability beyond
-the amount; art. 83 n.º 1 only as "same factor as the general regime"; art. 80 n.º 1 and 9 as Boolean gates.
+Art. 48 n.º 4 and art. 65 n.º 7 (precedence over other rules); the contents of Portaria 1448/2001
+(art. 52 n.º 2), which is not in the DB.
 -/
 
 namespace Law.Acts.Lei_82_B_2014.P002
@@ -76,29 +74,8 @@ open Law
 
 /-! ## Helpers -/
 
-/-- `n` euros in cents. -/
-def eur (n : Int) : Cents := n * 100
-
 /-- The date falls in calendar year 2015. -/
 def em2015 (d : Date) : Bool := decide (d.y = 2015)
-
-/-- The last day of month `m` of year `y`. -/
-def fimDoMes (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
-
-/-- The same day `k` months later, clamped to the end of the month. -/
-def maisMeses (d : Date) (k : Nat) : Date :=
-  let t := d.y * 12 + (d.m - 1) + k
-  let y := t / 12
-  let m := t % 12 + 1
-  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
-
-/-- The last day of the month after the end of quarter `q` (1 to 4) of year `y`. -/
-def fimMesSeguinteTrimestre (y q : Nat) : Date :=
-  if q = 4 then fimDoMes (y + 1) 1 else fimDoMes y (3 * q + 1)
-
-/-- The `dia`-th day of the month after the end of quarter `q` of year `y`. -/
-def diaMesSeguinteTrimestre (y q dia : Nat) : Date :=
-  if q = 4 then ⟨y + 1, 1, dia⟩ else ⟨y, 3 * q + 1, dia⟩
 
 /-! ## Art. 48 — priority in recruitment -/
 
@@ -126,12 +103,19 @@ def ordemRecrutamento (c : Candidato) : Option Nat :=
 def aplicaOrdemN1 (procedimentoArt30 exigeLicenciatura carenciaReconhecida : Bool) : Bool :=
   procedimentoArt30 && !(exigeLicenciatura && carenciaReconhecida)
 
-/-- Source: Lei 82-B/2014 [corpo] art. 48 n.º 2 (vigor 1900-01-01). In 2015 a candidate of alínea b) cannot oppose to a
-procedure exclusively for holders of a permanent public bond, unless art. 30 of the RIPSM or art. 62 n.º 8 of Lei 50/2012
-(`outraDisposicaoAplicavel`) applies. -/
-def podeSerOpositor (c : Candidato) (data : Date) (procedimentoExclusivoVinculados outraDisposicaoAplicavel : Bool) : Bool :=
-  outraDisposicaoAplicavel ||
-    !(ordemRecrutamento c == some 2 && procedimentoExclusivoVinculados && em2015 data)
+/-- Source: Lei 82-B/2014 [corpo] art. 48 n.º 2 (vigor 1900-01-01). In 2015 a candidate of n.º 1
+b) may not apply to a procedure exclusively for holders of a permanent public bond, unless art. 30
+of the RIPSM or art. 62 n.º 8 of Lei 50/2012 (`outraDisposicaoAplicavel`) applies. Only the bar of
+n.º 2: whoever never had the right to apply is kept out by the procedure itself. -/
+def candidaturaVedada (c : Candidato) (data : Date)
+    (procedimentoExclusivoVinculados outraDisposicaoAplicavel : Bool) : Bool :=
+  !outraDisposicaoAplicavel && procedimentoExclusivoVinculados && em2015 data &&
+    !c.vinculoIndeterminadoPrevio && c.direitoCandidaturaExclusiva
+
+/-- A candidate not approved in anything is already barred. -/
+example :
+    candidaturaVedada ⟨false, false, false, false, 0, true⟩ ⟨2015, 3, 10⟩ true false = true := by
+  decide
 
 /-- A candidate with a permanent public bond ranks first. -/
 theorem art48_vinculado_primeiro (c : Candidato) (ha : c.aprovado = true) (hv : c.vinculoIndeterminadoPrevio = true) :
@@ -179,10 +163,11 @@ structure Mobilidade where
   cedenciaInteressePublico : Bool
   parecerFavoravel : Bool
 
-/-- Source: Lei 82-B/2014 [corpo] art. 51 n.º 1 (vigor 1900-01-01). Situations existing at entry into force whose maximum limit
-falls in 2015 (n.º 1), or ends on 2014-12-31 (n.º 2). -/
+/-- Source: Lei 82-B/2014 [corpo] art. 51 n.os 1 and 2 (vigor 1900-01-01). Situations that exist
+at the entry into force and reach their maximum limit in 2015 (n.º 1), or that ended on 2014-12-31
+(n.º 2). -/
 def mobilidadeAbrangida (m : Mobilidade) : Bool :=
-  m.existiaNaEntradaEmVigor && (em2015 m.fimLimite || decide (m.fimLimite = ⟨2014, 12, 31⟩))
+  (m.existiaNaEntradaEmVigor && em2015 m.fimLimite) || decide (m.fimLimite = ⟨2014, 12, 31⟩)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 51 n.º 3 (vigor 1900-01-01). The extension needs the agreement of the parties and, for a
 cedência de interesse público, the favourable opinion of the finance and public administration members of the Government. -/
@@ -194,9 +179,225 @@ body. -/
 def orgaoDoParecer (autarquiaLocal : Bool) : Orgao :=
   if autarquiaLocal then Orgao.orgaoExecutivoAutarquia else Orgao.membrosGovernoFinancasAP
 
-/-- Source: Lei 82-B/2014 [corpo] art. 51 n.º 2 (vigor 1900-01-01). The new limit: 2015-12-31 if the extension is permitted,
-otherwise unchanged. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 51 n.os 1 and 2 (vigor 1900-01-01). The new limit:
+2015-12-31 if the extension is permitted, otherwise unchanged. -/
 def novoLimiteMobilidade (m : Mobilidade) : Date :=
   if prorrogacaoPermitida m then ⟨2015, 12, 31⟩ else m.fimLimite
+
+/-- A mobility that ended on 2014-12-31 no longer exists on 2015-01-01 and may still be extended
+(n.º 2). -/
+theorem mobilidade_finda_em_2014_prorrogavel :
+    novoLimiteMobilidade ⟨⟨2014, 12, 31⟩, false, true, false, false⟩ = ⟨2015, 12, 31⟩ := by
+  decide
+
+/-! ## Art. 52 — registries and notaries -/
+
+/-- The unpaid leave of a notary or of an officer of the notaries on the day of the request. -/
+structure LicencaNotariado where
+  /-- Under art. 107 n.º 4 or 108 n.º 2 of the Estatuto do Notariado, as extended by earlier laws.
+  -/
+  abrangida : Bool
+  /-- Last day of its maximum duration, with the earlier extensions. -/
+  limite : Date
+  /-- Already extended by this article. -/
+  prorrogadaPorEsteArtigo : Bool
+
+/-- Source: Lei 82-B/2014 [corpo] art. 52 n.º 1 (vigor 1900-01-01). The extension is granted to
+whoever requests it in 2015 while on leave, and only once. -/
+def prorrogacaoLicencaConcedida (l : LicencaNotariado) (pedido : Date) : Bool :=
+  l.abrangida && !l.prorrogadaPorEsteArtigo && em2015 pedido && decide (pedido ≤ l.limite)
+
+/-- Source: Lei 82-B/2014 [corpo] art. 52 n.º 1 (vigor 1900-01-01). Last day of the leave after a
+request: two more years if the extension is granted, otherwise unchanged. -/
+def limiteLicencaAposPedido (l : LicencaNotariado) (pedido : Date) : Date :=
+  if prorrogacaoLicencaConcedida l pedido then Law.Prazos.addMonths l.limite 24 else l.limite
+
+/-- The request may be made on the last day of the leave, and not on the day after. -/
+example :
+    limiteLicencaAposPedido ⟨true, ⟨2015, 6, 30⟩, false⟩ ⟨2015, 6, 30⟩ = ⟨2017, 6, 30⟩ ∧
+    limiteLicencaAposPedido ⟨true, ⟨2015, 6, 30⟩, false⟩ ⟨2015, 7, 1⟩ = ⟨2015, 6, 30⟩ := by
+  decide
+
+/-- Source: Lei 82-B/2014 [corpo] art. 52 n.º 2 (vigor 1900-01-01). Whether the exercise pay of a
+worker follows the rules of Portaria 1448/2001 on day `dia`: the careers of registrars, notaries
+and officers of the registries and notaries, until their pay system is revised (`revisao`, if it
+already happened). -/
+def aplicaPortaria1448 (carreiraRegistosNotariado : Bool) (revisao : Option Date)
+    (dia : Date) : Bool :=
+  carreiraRegistosNotariado && decide ((⟨2015, 1, 1⟩ : Date) ≤ dia) &&
+    (match revisao with
+    | some r => decide (dia < r)
+    | none => true)
+
+/-! ## Art. 62 — staff spending of the local administration -/
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 1 (vigor 1900-01-01). Arts. 47, 63 and 65 apply to a
+municipality only in one of the situations of art. 58 n.º 1 a) and b) of Lei 73/2013. -/
+def aplicaArts47e63e65 (situacaoA situacaoB : Bool) : Bool := situacaoA || situacaoB
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 2 (vigor 1900-01-01). Who may not increase the staff
+spending in 2015: the municipalities out of those two situations and every other entity of the
+local administration. -/
+def sujeitaAoLimiteDespesa (municipio situacaoA situacaoB : Bool) : Bool :=
+  !municipio || !(situacaoA || situacaoB)
+
+/-- The accounts that art. 62 compares, in cents. -/
+structure ContasPessoal where
+  pessoal2014 : Cents
+  /-- Acquisitions of services from natural persons in 2014. -/
+  aquisicoes2014 : Cents
+  /-- Sum, not average, of the net current revenue collected in the last three financial years. -/
+  receitaTresExercicios : Cents
+  /-- N.º 3: for an entity that did not comply in 2014, the spending that compliance would have
+  given. -/
+  despesaSeCumprisse2014 : Option Cents
+  pessoal2015 : Cents
+  aquisicoes2015 : Cents
+  /-- Increases in the staff spending of 2015 that come from the facts of n.º 5 a) to d). -/
+  aumentosN5 : Cents
+  /-- N.º 7: net effect on the spending of 2015 of staff moved under delegation agreements. -/
+  efeitoDelegacoes : Cents
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.os 5 and 7 (vigor 1900-01-01). The staff spending of
+2015 that counts for the limits. -/
+def pessoalRelevante2015 (c : ContasPessoal) : Cents :=
+  c.pessoal2015 - c.aumentosN5 - c.efeitoDelegacoes
+
+/-- Spending of 2014 measured by n.º 4. -/
+def despesaN4 (c : ContasPessoal) : Cents := c.pessoal2014 + c.aquisicoes2014
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 4 (vigor 1900-01-01). The spending of 2014 is below
+35 % of the average revenue of the three years (both sides times 60). -/
+def abaixoDe35pc (c : ContasPessoal) : Bool :=
+  decide (60 * despesaN4 c < 7 * c.receitaTresExercicios)
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 4 (vigor 1900-01-01). Limit for 2015, in 1/300 cent:
+the spending of 2014 plus 20 % of the margin up to 35 % of the average revenue. -/
+def limiteN4 (c : ContasPessoal) : Int :=
+  300 * despesaN4 c + (7 * c.receitaTresExercicios - 60 * despesaN4 c)
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.os 2 and 4 (vigor 1900-01-01). Distance, in 1/300
+cent, from the spending of 2015 to the limit (negative below it). Where n.º 4 applies, the more
+favourable of the two. -/
+def distanciaAoLimite (municipio : Bool) (c : ContasPessoal) : Int :=
+  let semAumento := 300 * (pessoalRelevante2015 c - c.pessoal2014)
+  if municipio && abaixoDe35pc c then
+    min semAumento (300 * (pessoalRelevante2015 c + c.aquisicoes2015) - limiteN4 c)
+  else semAumento
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.os 2 to 5 and 7 (vigor 1900-01-01). Excess over the
+limits, in 1/300 cent, for an entity subject to them; zero if it complies. -/
+def excessoDespesa (municipio : Bool) (c : ContasPessoal) : Int :=
+  match c.despesaSeCumprisse2014 with
+  | some teto => max 0 (max (distanciaAoLimite municipio c) (300 * (pessoalRelevante2015 c - teto)))
+  | none => max 0 (distanciaAoLimite municipio c)
+
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 6 (vigor 1900-01-01). Cut of the transfers of the
+State budget (with the share in the IRS), in 1/300 cent: the excess, up to 20 % of the transfers.
+-/
+def reducaoTransferencias (municipio situacaoA situacaoB : Bool) (c : ContasPessoal)
+    (transferencias : Cents) : Int :=
+  if sujeitaAoLimiteDespesa municipio situacaoA situacaoB then
+    min (excessoDespesa municipio c) (60 * transferencias)
+  else 0
+
+/-- The limit of n.º 4 is above the spending of 2014 and still below 35 % of the average revenue. -/
+theorem limite_n4_abaixo_de_35pc (c : ContasPessoal) (h : abaixoDe35pc c = true) :
+    300 * despesaN4 c < limiteN4 c ∧ limiteN4 c < 35 * c.receitaTresExercicios := by
+  have h' : 60 * despesaN4 c < 7 * c.receitaTresExercicios := of_decide_eq_true h
+  simp only [limiteN4, Cents] at *
+  omega
+
+/-- An entity that complied in 2014 and does not increase the staff spending that counts has no
+excess. -/
+theorem sem_aumento_sem_excesso (m : Bool) (c : ContasPessoal)
+    (ht : c.despesaSeCumprisse2014 = none) (h : pessoalRelevante2015 c ≤ c.pessoal2014) :
+    excessoDespesa m c = 0 := by
+  have hd : distanciaAoLimite m c ≤ 300 * (pessoalRelevante2015 c - c.pessoal2014) := by
+    unfold distanciaAoLimite
+    dsimp only
+    split
+    · exact Int.min_le_left _ _
+    · exact Int.le_refl _
+  have h0 : 300 * (pessoalRelevante2015 c - c.pessoal2014) ≤ 0 :=
+    Int.mul_nonpos_of_nonneg_of_nonpos (by decide) (Int.sub_nonpos_of_le h)
+  simp only [excessoDespesa, ht]
+  exact Int.max_eq_left (Int.le_trans hd h0)
+
+/-- The cap of n.º 3 binds even an entity that stays at the spending of 2014, or within n.º 4. -/
+theorem teto_n3_acresce (m : Bool) (c : ContasPessoal) (teto : Cents)
+    (ht : c.despesaSeCumprisse2014 = some teto) (h : teto < pessoalRelevante2015 c) :
+    0 < excessoDespesa m c := by
+  simp only [excessoDespesa, ht]
+  have h1 : 0 < 300 * (pessoalRelevante2015 c - teto) :=
+    Int.mul_pos (by decide) (Int.sub_pos_of_lt h)
+  exact Int.lt_of_lt_of_le h1 (Int.le_trans (Int.le_max_right _ _) (Int.le_max_right _ _))
+
+/-! ## Art. 65 — recruitment by local authorities above the debt limit -/
+
+/-- The conditions of n.º 2. -/
+structure RequisitosAutorizacao where
+  /-- An exceptional situation, duly justified (n.º 2, opening words). -/
+  situacaoExcecionalFundamentada : Bool
+  /-- Art. 47 n.º 2 b): no one with a bond, in requalification or by mobility can fill the posts. -/
+  semAlternativaDePessoal : Bool
+  /-- Art. 47 n.º 2 d): the duties of information of Lei 57/2011 are met. -/
+  deveresInformacao : Bool
+  /-- N.º 2 a). -/
+  imprescindivel : Bool
+  /-- N.os 2 b) and 4: the cost is in the budget, and this was shown to the two members of the
+  Government. -/
+  encargosDemonstrados : Bool
+
+/-- Source: Lei 82-B/2014 [corpo] art. 65 n.º 1 (vigor 1900-01-01). The procedures that n.º 1
+bars: for a permanent or fixed-term public bond, open to candidates without a previous permanent
+one, in an authority whose total debt is above the limit of Lei 73/2013. `protegidaPeloArt84`: it
+met the limits when that law entered into force, and is above only by excepted debts. -/
+def concursoVedado (dividaAcimaDoLimite protegidaPeloArt84 abertoASemVinculo : Bool) : Bool :=
+  dividaAcimaDoLimite && !protegidaPeloArt84 && abertoASemVinculo
+
+/-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 2, 4 and 6 (vigor 1900-01-01). The requirements for
+the authorisation, in an exceptional situation; needs that come from competences transferred in
+education do without art. 47 n.º 2 b), but not without that situation. -/
+def requisitosCumpridos (educacao : Bool) (r : RequisitosAutorizacao) : Bool :=
+  r.situacaoExcecionalFundamentada && (educacao || r.semAlternativaDePessoal) &&
+    r.deveresInformacao && r.imprescindivel && r.encargosDemonstrados
+
+/-- Without an exceptional situation there is nothing to authorise, in education either. -/
+theorem sem_situacao_excecional_nao_ha_requisitos (e a b c d : Bool) :
+    requisitosCumpridos e ⟨false, a, b, c, d⟩ = false := by
+  simp [requisitosCumpridos]
+
+/-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 1 to 3 (vigor 1900-01-01). Whether `recrutados`
+workers may be recruited. `autorizacao` is the maximum number set by the members of the Government
+for finance and local administration, if they authorised. The staff hirings of a municipal
+adjustment plan (n.º 3) follow it too. -/
+def recrutamentoPermitido (vedado educacao : Bool) (autorizacao : Option Nat)
+    (r : RequisitosAutorizacao) (recrutados : Nat) : Bool :=
+  !vedado || (requisitosCumpridos educacao r &&
+    (match autorizacao with
+    | some maximo => decide (recrutados ≤ maximo)
+    | none => false))
+
+/-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 5 and 6 (vigor 1900-01-01). Hirings and
+appointments in breach are null, with the effects of art. 47 n.os 5 to 7, except for the needs in
+education of n.º 6. -/
+def contratacaoNula (vedado educacao : Bool) (autorizacao : Option Nat) (r : RequisitosAutorizacao)
+    (recrutados : Nat) : Bool :=
+  !recrutamentoPermitido vedado educacao autorizacao r recrutados && !educacao
+
+/-- In education a hiring without authorisation is still in breach, but it is not null by this
+article. -/
+theorem educacao_sem_autorizacao_nao_e_nula (r : RequisitosAutorizacao) (n : Nat) :
+    recrutamentoPermitido true true none r n = false ∧
+      contratacaoNula true true none r n = false := by
+  simp [recrutamentoPermitido, contratacaoNula]
+
+/-- Outside education, and where n.º 1 bars the procedure, a hiring escapes nullity only with every
+requirement and an authorisation whose maximum covers it. -/
+theorem nao_nula_iff_autorizada (a : Option Nat) (r : RequisitosAutorizacao) (n : Nat) :
+    contratacaoNula true false a r n = false ↔
+      requisitosCumpridos false r = true ∧ ∃ maximo, a = some maximo ∧ n ≤ maximo := by
+  cases a <;> simp [recrutamentoPermitido, contratacaoNula]
 
 end Law.Acts.Lei_82_B_2014.P002
