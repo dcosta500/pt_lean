@@ -37,9 +37,10 @@ import Law.Prazos.Suspensos
 * Calendar: 60 days after publication is `Date.addDays 60`; the 180 days run from the entry into force.
 * arts. 29 n.º 6, 35 n.º 3 and 73 n.º 1: the periods for the company to act follow the Código Civil,
   art. 279 (`fimPrazo`): consecutive days, and an end on a Sunday or holiday passes to the next
-  working day. They bind the company towards the IGCP and its shareholder, outside an administrative
-  procedure. The other reading: working days, by the Código do Procedimento Administrativo, art. 87
-  c).
+  working day. Those of arts. 29 n.º 6 and 35 n.º 3 bind the company towards the IGCP and its
+  shareholder, outside an administrative procedure. The other reading of these two: working days, by
+  the Código do Procedimento Administrativo (DL 4/2015 [anexo] art. 87 c)). That of art. 73 n.º 1 is
+  for the review of the statutes, and ended in 2014, before that Código.
 
 ## Findings
 * `art29_gap_zero_equity`, `art29_semRegra_iff`: art. 29 n.º 4 is about companies with «capital
@@ -72,7 +73,8 @@ Source: DL 47344/1966 [anexo] art. 279 b) e e) (vigor 1900-01-01). -/
 def fimPrazo (inicio : Law.Date) (dias : Nat) : Law.Date :=
   Law.Date.ofDays (ccEnd calendario inicio.toDays dias)
 
-/-- From `inicio` to `fim` there is more than one year. -/
+/-- From `inicio` to `fim` there is more than one year.
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). -/
 def maisDeUmAno (inicio fim : Law.Date) : Bool := decide (addMonths inicio 12 < fim)
 
 /-- One public holding in a company. -/

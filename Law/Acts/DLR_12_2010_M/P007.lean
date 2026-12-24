@@ -27,7 +27,8 @@ pension time, complementary benefits, no indemnity), 33 (entry into force).
   one-year deadline is read as running from the entry into force (the text gives no other start) -> 2011-10-04.
 * Art. 12 n.º 4: three months from the designation (month arithmetic, day clamped to month end).
 * Arts. 12 n.º 4 and 30 n.º 2: the end of the period on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e)), `passaFim`. The holidays are the national ones.
+  working day (Código Civil, art. 279 e)), `passaFim`. The holidays are the national ones: those of
+  Madeira (1 July and 26 December) are left out, and an end on one of them would pass too.
 * Art. 30 n.º 3: the service time counts only for the managers who met the requirements of the plan
   by the entry into force. Whether they did is an input.
 * Art. 24-A n.º 5 caps fuel at a quarter of the representation allowance. Non-executives get no allowance

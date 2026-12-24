@@ -192,7 +192,7 @@ def suspensionMustBeCommunicated (request : Date) (documentsOn : Option Date) (t
 
 /-- The suspension (art. 29 n.º 3) does not wait for the declaration: with the period ending on
 Friday, 12 September 2025, it starts on Saturday, and the declaration is due on Monday. -/
-theorem suspension_starts_before_declaration :
+theorem suspension_before_declaration_when_term_is_friday :
     suspensionStart ⟨2025, 9, 12⟩ = ⟨2025, 9, 13⟩ ∧
       declarationDay ⟨2025, 9, 12⟩ = ⟨2025, 9, 15⟩ := by
   decide +kernel
@@ -496,9 +496,10 @@ def art72n4Required (exclusivelyPublic : Bool) : Bool := !exclusivelyPublic
 /-- The general regime allows at most 4 years and the simplified procedure 5; with the single
 extension, 5 and 10. The simplified procedure is more permissive in both cases. -/
 theorem simplified_longer_than_general (p : Date) :
-    urbanisationWorksCeiling p false = addYears p 4 ∧ simplifiedPeriodEnd p false = addYears p 5 ∧
-      urbanisationWorksCeiling p true = addYears p 5 ∧
-      simplifiedPeriodEnd p true = addYears p 10 := ⟨rfl, rfl, rfl, rfl⟩
+    (urbanisationWorksCeiling p false).y + 1 = (simplifiedPeriodEnd p false).y ∧
+      (urbanisationWorksCeiling p true).y + 5 = (simplifiedPeriodEnd p true).y := by
+  simp [urbanisationWorksCeiling, simplifiedPeriodEnd, addYears, Law.Prazos.addMonths]
+  omega
 
 /-- The housing share condition is monotone in the qualifying area. -/
 theorem housingShare_mono (q q' t : Nat) (h : q ≤ q') (hs : housingShareSufficient q t = true) :

@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Lei 46/1986 (Lei de Bases do Sistema Educativo) — batch 007
 
-Articles formalized:
+## Articles formalized
 * art. 5 (educação pré-escolar): n.º 3 age window (3 years to the age of entry into basic education),
   n.º 6 State subsidy to the public network (at least part of running costs), n.º 8 attendance is optional.
 * art. 6 (universalidade): n.º 1 nine-year compulsory free basic education, n.º 2/3 entry by date of the
@@ -17,26 +17,34 @@ Articles formalized:
   qualifications.
 * art. 23 (ensino recorrente): n.º 3 access ages 15 (basic) and 18 (secondary).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Ages are whole completed years (`Nat`). "maiores de 23 anos" (art. 12 n.º 5 a)) is read two ways
-  (`over23Strict`: more than 23 completed years; `over23Completed`: 23 completed); they differ only at
-  exactly 23 (`over23_readings_differ`). The decree-law it delegates to fixes the reference date; not modelled.
+  (`over23Strict`: more than 23 completed years; `over23Completed`: 23 completed); they differ only
+  at exactly 23 (`over23_readings_differ`). DL 64/2006 [corpo] art. 8 follows the second, with a
+  date of reference that is not modelled: «candidatos que completem 23 anos até ao dia 31 de
+  Dezembro do ano que antecede a realização das provas».
+* Art. 12 n.º 5 a) is for those who are not «titulares da habilitação de acesso ao ensino superior».
+  `higherEdAccess` reads the habilitação as the secondary course or equivalent, so who has it cannot
+  use this route. The other reading: it is the course together with the proof of capacity of n.º 1,
+  and who has only the course can use it.
 * Art. 6 n.º 2/3 is modelled per school year starting in calendar year `Y`: the 6th birthday falls in year
   `birth.y + 6`; a child born on 29 February is placed on 29 February (both before 15 September, so irrelevant).
 * "prova de capacidade" (art. 12), "quando necessários" (art. 6 n.º 5), "aproveitamento" are `Bool` inputs.
 * Art. 5 n.º 3 upper bound is "a idade de ingresso no ensino básico", so the pre-school window ends when the
   child actually enters basic education (an input).
 
-Theorems: the cycles of art. 8 add up to the nine years of art. 6 (`cycles_sum_eq_duration`); the
+## Theorems
+The cycles of art. 8 add up to the nine years of art. 6 (`cycles_sum_eq_duration`); the
 normal finishing ages (6 + 9 = 15, 15 + 3 = 18) coincide with the recurrent-education entry ages of art. 23
 (`recurrent_basic_age_eq_normal_end`, `recurrent_secondary_age_eq_normal_end`); the art. 6 entry statuses
 partition the birthdays of a year (`entry_status_exhaustive`), entry is never forced before age 6 in the
 year and the earliest optional entrant still has more than 3 years (so the pre-school window of art. 5 n.º 3
 is never empty, `preschool_window_nonempty`).
 
-Findings: none.
+## Findings
+None.
 
-Notes / left out:
+## Left out and notes
 * art. 8 n.º 4 reads "nem prejuízo da formação básica" — evidently "sem prejuízo"; drafting slip, no effect.
 * art. 23 n.º 3 a) ends with ":" instead of ";" — DB/drafting artefact.
 * Objectives (art. 5 n.º 1, art. 8 n.º 3, art. 12 n.º 2) and competences (art. 5 n.º 4/5/7, art. 12 n.º 3/4/6/7,

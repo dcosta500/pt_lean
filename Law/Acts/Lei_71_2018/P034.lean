@@ -27,7 +27,10 @@ Triaged (see `results/triage/Lei_71_2018_034.jsonl`): 189, 205, 237, 246 (supers
 * Entry into force of Lei 71/2018 is 1 January 2019 (art. 351, read from the DB); art. 185 n.º 1's 30 days run from it.
 * Day periods ("no prazo de 30 dias", arts. 181, 185 and 242) are consecutive days, by the Código
   Civil, art. 279, and an end on a Sunday or holiday passes to the next working day (`fimDoPrazo`).
-  The other reading: working days, by the Código do Procedimento Administrativo, art. 87.
+  The other reading of arts. 181 and 242: working days, by the Código do Procedimento
+  Administrativo, art. 87. That of art. 185, a despacho of the judicial authorities in criminal
+  proceedings: a period of the process, suspended in the judicial holidays, by the Código de
+  Processo Civil, art. 138.
 * Art. 225/226 n.º 2: amount = workers x 31,22 % x per-capita cost, kept exact in 10⁻⁵ cent (the text sets no rounding).
   N.º 3: each retention takes the amount plus the debt carried over, up to the ceiling; the rest is carried to the next
   retention.

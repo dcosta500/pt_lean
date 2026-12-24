@@ -37,8 +37,9 @@ Triaged: art. 204 (debate and pilot study on new work models, limited by its tex
 * Arts. 173 n.º 2 and 228 n.º 3: the periods are consecutive days, by the Código Civil, art. 279,
   and an end on a Sunday or holiday passes to the next working day (`fimDoPrazo`). The other
   reading: working days, by the Código do Procedimento Administrativo, art. 87.
-* Art. 230 n.º 3: "30 dias" counted as calendar days from the application (`Date.addDays`); the text
-  does not say working days.
+* Art. 230 n.º 3: the 30 days to decide an application run in an administrative procedure: working
+  days, by the Código do Procedimento Administrativo, art. 87 c). The other reading: consecutive
+  days.
 * Art. 205 n.º 5: the advance is capped by both 25 % of the last approved year and 25 % of the budgeted amount, i.e. by
   the smaller. Three monthly twelfths of a value are exactly 25 % of it (`tres_duodecimos_eq_25pct`), so the cap and the
   "três primeiros meses ... duodécimos" schedule fit.
@@ -79,7 +80,7 @@ art. 230 n.º 7–9 procedure; art. 232 n.º 1, 2, 5–7 (naming and mandates).
 namespace Law.Acts.Lei_12_2022.P040
 
 open Law
-open Law.Prazos (calendario ccEnd)
+open Law.Prazos (calendario ccEnd cpaEnd)
 
 /-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
 next working day.
@@ -481,10 +482,19 @@ theorem p3_reembolso_minimo (c g : Cents) (h : comparticipacaoConforme .p3 c g =
   simp only [decide_eq_true_eq] at h
   unfold comparticipacaoReembolsavel; unfold Cents at *; omega
 
-/-- Source: Lei 12/2022 [corpo] art. 230 n.º 3 (vigor 1900-01-01). The managing committee notifies the decision and amount
-within 30 days of the application. -/
+/-- Last day to notify the decision on an application: 30 working days.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def frcpPrazoDecisao (candidatura : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false candidatura.toDays 30)
+
+/-- Source: Lei 12/2022 [corpo] art. 230 n.º 3 (vigor 1900-01-01). The managing committee notifies
+the decision and amount within 30 days of the application. -/
 def frcpDecisaoAtempada (candidatura notificacao : Date) : Bool :=
-  decide (notificacao ≤ candidatura.addDays 30)
+  decide (notificacao ≤ frcpPrazoDecisao candidatura)
+
+/-- Application of Friday, 2 September 2022: the 30th working day is 17 October (5 October is a
+holiday). -/
+example : frcpPrazoDecisao ⟨2022, 9, 2⟩ = ⟨2022, 10, 17⟩ := by decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 230 n.º 2 (vigor 1900-01-01). Eligible beneficiaries: the public entities managing the
 properties, if occupied and the works are for asbestos removal, whatever the amount or other funding. -/

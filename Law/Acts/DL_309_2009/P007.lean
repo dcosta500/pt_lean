@@ -22,7 +22,9 @@ Articles formalized (context `corpo`): 7, 8, 9, 17, 22, 25, 26, 28, 34, 42, 45, 
     Código Civil is the general rule for the periods and terms fixed by law (art. 296). The other
     reading: DL 4/2015 [anexo] art. 87 d) and f) apply, and an end on a Saturday passes too.
 * The dilação of DL 4/2015 [anexo] art. 88, for interested parties who live outside the mainland, is
-  not modelled. It would delay the start of the periods of arts. 7 n.º 4, 26 and 45 n.º 3.
+  not modelled. Whether it delays the start of the periods of arts. 7 n.º 4, 26 and 45 n.º 3 depends
+  on the reading: art. 88 n.º 1 speaks of «prazos fixados na lei», and these are fixed by IGESPAR
+  within limits of the law; n.º 5 excludes the acts made by electronic means.
 * The limits of 10 and 45 days (art. 7 n.º 4) and of 30 days (arts. 26 and 45 n.º 3) are about the
   length of the period that IGESPAR fixes, so they do not depend on the dates. The period fixed is
   then counted in working days.
@@ -468,7 +470,8 @@ theorem interior_with_subsoil_needs_opinion (w : Works)
 
 /-! ## Art. 52 — challenge of an unfavourable opinion -/
 
-/-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). Days to decide the complaint or hierarchical appeal against the unfavourable prior opinion. -/
+/-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). Days to decide the reclamação or
+the recurso tutelar against the unfavourable prior opinion. -/
 def challengeDecisionDays : Nat := 30
 
 /-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). Last day to decide. The article

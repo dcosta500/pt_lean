@@ -23,7 +23,9 @@ import Law.Prazos.Suspensos
   (the entry into force of the law).
 * The periods in days (arts. 208, 209, 213, 218, 219) are consecutive days, by the Código Civil,
   art. 279, and an end on a Sunday or holiday passes to the next working day (`fimDoPrazo`). The
-  other reading: working days, by the Código do Procedimento Administrativo, art. 87.
+  other reading: working days, by the Código do Procedimento Administrativo, art. 87. That of art.
+  213, a despacho of the judicial authorities in criminal proceedings: a period of the process,
+  suspended in the judicial holidays, by the Código de Processo Civil, art. 138.
 * "Até 31 de dezembro de 2020" and similar are inclusive.
 * Art. 205 n.º 2: "aprovada no primeiro semestre de 2020" is read as a decision dated between 1 January and 30 June 2020.
 * Art. 208: the law fixes no rate; the rate (milli-percent) and the deductions are inputs. The text does not say whether

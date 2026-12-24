@@ -17,6 +17,10 @@ jurisprudence), 114 (transitional rules).
   Tribunal de Contas rege-se pelo disposto na presente lei, pelo Regulamento do Tribunal e,
   supletivamente, pelo Código de Processo Civil». Art. 85 n.º 3 has its own counting (`counts`,
   `termo`).
+* Art. 97 n.º 3: the 48 hours to admit the appeal are the exception. They are counted hour by hour,
+  without suspension and with no passing of the end (`admissaoEmTempo`). The other reading: they are
+  two days (Código Civil, art. 279 d)) of the process, suspended in the judicial holidays, and the
+  end passes to the next working day.
 * Art. 82 n.º 1: the 15 days of the preliminary verification are not suspended in the judicial
   holidays; the end still passes to the next working day. The step before the visa cannot wait for
   them: «O prazo do visto tácito corre durante as férias judiciais» (art. 85 n.º 3) and the visa
@@ -28,8 +32,9 @@ jurisprudence), 114 (transitional rules).
   with the service.
 * Art. 89 n.º 2: the 30 days are not suspended in the judicial holidays, because they are the period
   to bring the action and not one of a process already open. The end passes to the next working day.
-  The other reading of an end in the judicial holidays: by the Código Civil, art. 279 e), it would
-  pass to the first working day after them.
+  Two other readings: by art. 80 and the Código de Processo Civil, art. 138 n.º 4, on the periods to
+  bring an action, the 30 days are suspended in the judicial holidays; or, by the Código Civil, art.
+  279 e), only an end in the judicial holidays passes to the first working day after them.
 * Art. 85: the "prazo do visto tácito" counts the days after the registration of entry. Days that are not counted:
   Saturdays, Sundays and holidays (the predicate `biz` says which days are working days; judicial holidays do count),
   and the days of each suspension. A suspension runs from the date of the request (`ofício`) to the date of registration of

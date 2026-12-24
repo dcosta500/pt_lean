@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 2009: DL 51/2019, DL 33/2019, DL 39-B/2020, DL 70/2020, DL 16/2021, DL 63/2021, DL 54-A/2021,
@@ -70,13 +71,9 @@ None.
 namespace Law.Acts.Varios.P2009
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Helpers -/
-
-/-- Add `k` months to a date, keeping the day of month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let i := t.y * 12 + (t.m - 1) + k
-  ⟨i / 12, i % 12 + 1, t.d⟩
 
 /-- Add `k` years to a date, keeping month and day. -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -154,6 +151,9 @@ def councilPay (_meetings : Nat) : Cents := 0
 /-- Source: DL 51/2019 [decreto] art. 8 n.º 6 (vigor 1900-01-01). Deadline for the certification proposal: three
 months from the filing of the request. -/
 def proposalDeadline (filing : Date) : Date := addMonths filing 3
+
+/-- Filed on 30 November: February has no such day, and the period ends on its last day. -/
+example : proposalDeadline ⟨2025, 11, 30⟩ = ⟨2026, 2, 28⟩ := by decide
 
 /-- Source: DL 51/2019 [decreto] art. 8 n.º 3 a 7 (vigor 1900-01-01). A certification proposal is regular when the
 request is fully instructed (annex I criteria, plus the high-value stretch mapped when applicable), the council

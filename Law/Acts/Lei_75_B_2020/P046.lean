@@ -38,9 +38,15 @@ import Law.Prazos.Suspensos
 ## Modelling choices and readings
 * Money in integer cents, rates in milli-percent (`Law.Common`). The day periods of arts. 231, 236
   and 250 are consecutive days, by the Código Civil, art. 279, and an end on a Sunday or holiday
-  passes to the next working day (`fimDoPrazo`). The other reading: working days, by the Código do
-  Procedimento Administrativo, art. 87. Those of art. 252 n.º 8, to pay an applicant, are plain
-  calendar days from the trigger.
+  passes to the next working day (`fimDoPrazo`). The other reading of arts. 231 and 250: working
+  days, by the Código do Procedimento Administrativo, art. 87. That of art. 236, a despacho of the
+  judicial authorities in criminal proceedings: a period of the process, suspended in the judicial
+  holidays, by the Código de Processo Civil, art. 138.
+* The periods of art. 252 n.º 8, to pay an applicant, and the five days of art. 215 n.º 3, for the
+  owner to answer the municipality, run in an administrative procedure: working days, by the Código
+  do Procedimento Administrativo, art. 87 c) (`fimDiasUteis`). The other reading: consecutive days.
+* The five days of art. 190 n.º 4 are an advance notice to a private landlord: consecutive days,
+  counted back from the day the rent falls due, and they do not pass.
 * Entry into force of Lei 75-B/2020 is 1 January 2021 (art. 445, read from the DB); it starts the periods of
   art. 236 n.º 1 and 250 a).
 * 190 n.º 2: the percentage is undefined with a zero February income; the test requires February income > 0.
@@ -78,13 +84,18 @@ None.
 namespace Law.Acts.Lei_75_B_2020.P046
 
 open Law
-open Law.Prazos (calendario ccEnd)
+open Law.Prazos (calendario ccEnd cpaEnd)
 
 /-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
 next working day.
 Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
 def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (ccEnd calendario inicio.toDays dias)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force of the law: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -184,11 +195,16 @@ def fuelWorkDeadline : FuelWork → Date
 fuel-management works: 31 May 2021. -/
 def municipalDeadline : Date := ⟨2021, 5, 31⟩
 
-/-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 3 (vigor 2021-07-24). The municipality may enter and carry out
-the works in place of a defaulting owner once it has communicated and five days passed without answer
-(after which a notice is posted on site); an answer stops the shortcut. -/
+/-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 3 (vigor 2021-07-24). The municipality may enter
+and carry out the works in place of a defaulting owner once it has communicated and the five days
+have passed without answer (after which a notice is posted on site); an answer stops the
+shortcut. -/
 def maySubstitute (ownerInDefault answered : Bool) (communication today : Date) : Bool :=
-  ownerInDefault && !answered && atLeastDaysBefore communication today 5
+  ownerInDefault && !answered && decide (fimDiasUteis communication 5 < today)
+
+/-- Communicated on Monday, 12 April 2021: the owner may still answer on Monday, the 19th. -/
+example : maySubstitute true false ⟨2021, 4, 12⟩ ⟨2021, 4, 19⟩ = false ∧
+    maySubstitute true false ⟨2021, 4, 12⟩ ⟨2021, 4, 20⟩ = true := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 7 (vigor 2021-07-24). PMDFCI approved or updated by 31 March 2021. -/
 def pmdfciDeadline : Date := ⟨2021, 3, 31⟩
@@ -357,7 +373,7 @@ def artsApplicationOpen (d : Date) : Bool := onOrBefore ⟨2021, 1, 1⟩ d && on
 def artsAdvanceScaled (estimated : Cents) : Int := estimated * 50000
 
 /-- Source: Lei 75-B/2020 [decreto] art. 252 n.º 8 a) (vigor 1900-01-01). Deadline of the advance. -/
-def artsAdvanceDeadline (validated : Date) : Date := Date.addDays validated 45
+def artsAdvanceDeadline (validated : Date) : Date := fimDiasUteis validated 45
 
 /-- Source: Lei 75-B/2020 [decreto] art. 252 n.º 7 e 8 b) (vigor 1900-01-01). Remainder (support amount of
 n.º 7 minus the advance), in 10⁻⁵ cent, due within 30 days of delivery of proof of the expenses. -/
@@ -365,7 +381,10 @@ def artsRemainderScaled (supportAmount estimated : Cents) : Int :=
   supportAmount * 100000 - artsAdvanceScaled estimated
 
 /-- Source: Lei 75-B/2020 [decreto] art. 252 n.º 8 b) (vigor 1900-01-01). Deadline of the remainder. -/
-def artsRemainderDeadline (proofDelivered : Date) : Date := Date.addDays proofDelivered 30
+def artsRemainderDeadline (proofDelivered : Date) : Date := fimDiasUteis proofDelivered 30
+
+/-- From Friday, 3 September 2021: the 30th working day is 18 October (5 October is a holiday). -/
+example : artsRemainderDeadline ⟨2021, 9, 3⟩ = ⟨2021, 10, 18⟩ := by decide +kernel
 
 theorem remainder_negative_possible : artsRemainderScaled 100 300 < 0 := by decide
 

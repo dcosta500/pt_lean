@@ -46,9 +46,9 @@ Triaged (`superseded`, text limited to 2010): arts. 33, 42, 55.
   public employment, except with an authorisation, so the ratio is no longer enough. DL 72-A/2010,
   art. 39 n.º 2, says that placements in «mobilidade especial» are not exits.
 * Art. 27: the loading for each half-year is due on 15 January and 15 July, or on the next working
-  day (Código Civil, art. 279 e)). Lei 57/2011, art. 6 n.º 2, later created its own quarterly
-  loading, without revoking this article in words; the module does not say which one applies after
-  it; failure is a loading after that day (or none) and the retention falls in the following month.
+  day (Código Civil, art. 279 e)). Failure is a loading after that day (or none), and the retention
+  falls in the following month. Lei 57/2011, art. 6 n.º 2, later created its own quarterly loading,
+  without revoking this article in words; the module does not say which one applies after it.
 * Art. 30 n.º 1: "deduzida da percentagem da quota ..., com um limite máximo correspondente a 12 vezes o IAS": the main
   reading caps the pay after deducting the contribution (`remuneracao30`); the alternative caps first and deducts after
   (`remuneracao30Alt`). They differ whenever the gross pay exceeds 12 × IAS (`art30_leituras_diferem`) and the main reading
@@ -229,7 +229,8 @@ def prazo5 : Date := ⟨2010, 6, 30⟩
 
 /-- Source: Lei 3-B/2010 [decreto] art. 5 n.os 1, 2, 4 (vigor 1900-01-01). On `hoje` there is a
 breach, with disciplinary penalties, if the programme (a), the registration information (b) or the
-plans of n.º 2 were not delivered by the deadline, or if the information of c) or d) is missing. -/
+plans of n.º 2 were not delivered by the deadline, or if the information of c) or d) is missing:
+`false` means that it was already due on `hoje` and was not given. -/
 def violacao5 (entregaA entregaB entregaN2 : Option Date) (hoje : Date)
     (informacaoSemestralC informacaoD : Bool) : Bool :=
   emFalta prazo5 hoje entregaA || emFalta prazo5 hoje entregaB || emFalta prazo5 hoje entregaN2 ||
@@ -415,11 +416,11 @@ their requests blocked until the situation is remedied. -/
 def bloqueioDGO27 (s : Servico27) (incumprimento sanado : Bool) : Bool :=
   s == .fundoAutonomo && incumprimento && !sanado
 
-/-- In 2010 the deadline is Friday, 15 January: that day there is no delay, and on the 16th there is
-one. -/
+/-- The first deadline after the law is Thursday, 15 July 2010: that day there is no delay, and on
+the 16th there is one. -/
 theorem atraso27_no_prazo :
-    atraso27 2010 true none ⟨2010, 1, 15⟩ = false ∧
-      atraso27 2010 true (some ⟨2010, 1, 16⟩) ⟨2010, 1, 16⟩ = true := by
+    atraso27 2010 false none ⟨2010, 7, 15⟩ = false ∧
+      atraso27 2010 false (some ⟨2010, 7, 16⟩) ⟨2010, 7, 16⟩ = true := by
   decide +kernel
 
 /-- 15 January and 15 July 2012 are Sundays: a loading on Monday, the 16th, is on time. -/

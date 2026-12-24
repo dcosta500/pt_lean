@@ -341,8 +341,9 @@ art. 29 n.º 15) are reported by the buyer; the supplier may flag those that are
 25 February of the year after issue. -/
 def selfBillingFlagDeadline (issue : Date) : Date := passaFim ⟨issue.y + 1, 2, 25⟩
 
-/-- In every month of 2022 to 2051, the individual sees the data only when the issuer's period to
-report has ended, or on its last day (31 August). -/
+/-- In every month of 2022 to 2051, the last day for the AT to show the data to the individual is
+never before the last day of the issuer to report. It compares the two limits, and not the day on
+which the data are in fact shown. -/
 theorem report_before_availability_2022_2051 :
     ∀ y : Fin 30, ∀ m : Fin 12,
       reportDeadline ⟨2022 + y, m + 1, 1⟩ ≤ atAvailability ⟨2022 + y, m + 1, 1⟩ := by
@@ -412,9 +413,11 @@ def senderNotifiedInTime (senderIsTransporter : Bool) (workingDaysToNotice : Nat
 
 /-- Source: DL 198/2012 [anexo] art. 17 n.ºs 5, 6 (vigor 1900-01-01). The auto de apreensão is
 archived when the seizure did not meet the requirements or the proof of art. 15 was made in time.
-When the proof is manifestly impossible, the head of the finance office may also archive it. -/
-def autoArchived (requirementsMissing proofMade proofImpossible headArchives : Bool) : Bool :=
-  requirementsMissing || proofMade || (proofImpossible && headArchives)
+When the proof is manifestly impossible, the head of the finance office may also archive it, after
+the inquiries that prove necessary. -/
+def autoArchived (requirementsMissing proofMade proofImpossible inquiriesMade headArchives : Bool) :
+    Bool :=
+  requirementsMissing || proofMade || (proofImpossible && inquiriesMade && headArchives)
 
 /-- The last of `n` consecutive days after `start`, passed to the next day when the services are
 open. Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
