@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 142/1973 (Estatuto do Montepio dos Servidores do Estado), batch 007
@@ -19,6 +20,9 @@ inscription time).
   art. 31 n.º 1) is half-up to whole escudos, `roundHalfUp`.
 * Periods in years/months are counted with `addMonths` (same day; last day of the month if it does not exist);
   an act on the last day of the period is in time.
+* Arts. 30 n.º 1, 41 n.º 3 and 48 n.º 3: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`). The prescriptions of arts. 22 and 35 do not
+  pass. The other fixed dates and periods of the module are still nominal.
 * Art. 16 n.º 3: the statement becomes definitive on the day of confirmation, or on the 6th of the following month.
   Art. 17 n.º 3: "até ao dia 15 do mês em que aquela seja emitida" is read as the month in which the definitive
   statement is emitted; `art17_early_confirmation_reading` shows that, if "emitida" meant the day of the
@@ -69,6 +73,7 @@ in DL 197/77, a parameter).
 namespace Law.Acts.DL_142_1973.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Centavos of escudo. -/
 abbrev Centavos := Nat
@@ -331,7 +336,13 @@ def deficientRequestOutcome (periodDays : Nat) (notified : Date) (completedOn : 
 
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 1 (vigor 2019-08-18). Start of the survivor's pension: 1st of the month after death if requested within 12 months of death; otherwise 1st of the month after the request. -/
 def pensionStart (death request : Date) : Date :=
-  if request ≤ addMonths death 12 then firstOfNextMonth death else firstOfNextMonth request
+  if request ≤ passaFim (addMonths death 12) then firstOfNextMonth death
+  else firstOfNextMonth request
+
+/-- 15 November 2020 is a Sunday. -/
+example : [⟨2020, 11, 16⟩, ⟨2020, 11, 17⟩].map (pensionStart ⟨2019, 11, 15⟩) =
+    [⟨2019, 12, 1⟩, ⟨2020, 12, 1⟩] := by
+  decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 2 (vigor 2019-08-18). The pension is due until the last day of the month the pensioner status ends. -/
 def pensionEnd (statusEnds : Date) : Date := lastOfMonth statusEnds
@@ -369,7 +380,13 @@ def exSpouseHeir (maintenanceJudiciallyFixed : Bool) : Bool := maintenanceJudici
 /-- Source: DL 142/1973 [corpo] art. 41 n.ºs 2, 3 (vigor 2010-09-04). Unmarried partner: pension conditional on proof of the union; read as a special rule, it runs from the month after death if requested within 6 months, else from the month after the request. -/
 def partnerPensionStart (unionProved : Bool) (death request : Date) : Option Date :=
   if !unionProved then none
-  else if request ≤ addMonths death 6 then some (firstOfNextMonth death) else some (firstOfNextMonth request)
+  else if request ≤ passaFim (addMonths death 6) then some (firstOfNextMonth death)
+  else some (firstOfNextMonth request)
+
+/-- 15 November 2026 is a Sunday. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (partnerPensionStart true ⟨2026, 5, 15⟩) =
+    [some ⟨2026, 6, 1⟩, some ⟨2026, 12, 1⟩] := by
+  decide +kernel
 
 /-- Education level for art. 42. -/
 inductive Study
@@ -389,7 +406,13 @@ def descendantEligible (age : Nat) (s : Study) (disabledWithBenefit : Bool) : Bo
 /-- Source: DL 142/1973 [corpo] art. 48 n.ºs 1 to 3 (vigor 1979-07-01). Marriage subsidy: descendants, widowed or divorced persons who lose the pension by marriage and are not covered by DL 197/77; lump sum equal to that act's benefit (parameter); requested within 6 months of the marriage. -/
 def marriageSubsidy (lostPensionByMarriage coveredByDL197_77 : Bool) (marriage request : Date)
     (dl197Amount : Centavos) : Centavos :=
-  if lostPensionByMarriage && !coveredByDL197_77 && request ≤ addMonths marriage 6 then dl197Amount else 0
+  if lostPensionByMarriage && !coveredByDL197_77 && request ≤ passaFim (addMonths marriage 6) then
+    dl197Amount
+  else 0
+
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (marriageSubsidy true false ⟨2026, 5, 15⟩ · 10000) =
+    [10000, 0] := by
+  decide +kernel
 
 /-! ### Art. 62 — conversion of earlier time -/
 
