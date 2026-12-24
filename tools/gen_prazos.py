@@ -5,10 +5,13 @@ A *deadline* is a phrase anchored on a deadline trigger (see `PATTERNS`); bare d
 "pena de prisão até 3 anos" or "maiores de 16 anos" are NOT deadlines and are not matched.
 Each hit is packed in one natural number (see `pack`); the act table and the decoding live in Lean.
 Run:  python3 tools/gen_prazos.py  (writes results/prazos_corpus.tsv and Law/Prazos/Corpus.lean from tools/prazos_corpus.lean.tmpl).
+It stops without writing if the database lacks the texts of the original publication (tools/corpus_base.py).
 """
 import re, sqlite3, sys, collections, unicodedata
+from corpus_base import require_dump
 sys.set_int_max_str_digits(0)
 db = sqlite3.connect('data/dre.sqlite3')
+require_dump(db, 'Law/Prazos/Corpus.lean')
 
 W = {'um':1,'uma':1,'dois':2,'duas':2,'três':3,'tres':3,'quatro':4,'cinco':5,'seis':6,'sete':7,'oito':8,
      'nove':9,'dez':10,'onze':11,'doze':12,'treze':13,'catorze':14,'quatorze':14,'quinze':15,

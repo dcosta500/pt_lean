@@ -8,7 +8,8 @@ Writes the generated data section of Law/Coimas/Frames.lean (between the markers
 Scope of the scan: every fragment with `revoked = 0` of an act with no `revoked_by`, whose text
 contains "coima".  Both consolidated DRE texts (`acts.source = 'dre'`) and original-publication
 texts (`source = 'dump'`, never consolidated: their wording may since have been amended) are
-scanned; the source is kept as a flag on every frame.
+scanned; the source is kept as a flag on every frame.  Without the second ones it stops and does not
+write (tools/corpus_base.py).
 
 Amounts recognised:
   euros    "(euro) 2 500,50", "€ 2500", "2500 €", "2500 euros", "EUR 2500"
@@ -24,6 +25,7 @@ frame and the next one, or -- for "..., respectivamente, pessoa singular ou cole
 in order of mention.
 """
 import re, sqlite3, sys, collections
+from corpus_base import require_dump
 
 DB = 'data/dre.sqlite3'
 OUT = 'Law/Coimas/Frames.lean'
@@ -350,4 +352,5 @@ TSV = None
 
 if __name__ == '__main__':
     TSV = sys.argv[1] if len(sys.argv) > 1 else None
+    require_dump(sqlite3.connect(DB), OUT)
     main()

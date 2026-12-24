@@ -6,8 +6,10 @@ Units: days, with 1 month = 30 days and 1 year = 360 days (so 1/3 and 1/5 of eve
 expressed in years/months are whole days); fines in "dias de multa".
 
 Usage: python3 tools/gen_penal_frames.py [--stats] [--sample N] [--write]
+--write stops without writing if the database lacks the texts of the original publication (tools/corpus_base.py).
 """
 import re, sqlite3, sys, random, collections, os
+from corpus_base import require_dump
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, 'data', 'dre.sqlite3')
@@ -430,6 +432,8 @@ def write_lean(out, stats, refs):
 
 if __name__ == '__main__':
     db = sqlite3.connect(DB)
+    if '--write' in sys.argv:
+        require_dump(db, 'Law/Penal/Frames.lean')
     out, stats, refs = frames(db)
     print(dict(stats))
     print(collections.Counter(r['src'] for r in out))
