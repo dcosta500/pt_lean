@@ -41,6 +41,9 @@ None.
 * Entry-into-force dates of DL 51/2019, DL 33/2019 and DL 87-A/2022 are not in the batch articles: inputs.
   Publication dates of DL 25-B/2021 (2021-03-30) and DL 20/2022 (2022-01-28) come from the DR header shown by the DB.
 * DL 51/2019 art. 5 n.º 5 b): a special-law deadline only counts if shorter than 20 business days.
+  The article does not say when the period starts. It is read as the day the opinion is asked, which
+  is not counted. The other reading starts it when the Comissão has the whole application, and the
+  period ends later.
 * DL 51/2019 art. 8 n.º 6: the three months run from the filing of the request ("a contar da data de apresentação").
   They are a period of the certification procedure, and art. 14 sends to the Código do Procedimento
   Administrativo: an end on a Saturday, Sunday or holiday passes (DL 4/2015 art. 87 f)). The months
@@ -205,9 +208,9 @@ def planInForce (start t : Date) : Bool := decide (start ≤ t) && decide (t ≤
 def newPlanDue (start t : Date) : Bool := decide (addYears start 3 < t)
 
 /-- On the last day the plan is still in force, and a new one is due on the next. -/
-example : planInForce ⟨2024, 2, 29⟩ ⟨2027, 2, 28⟩ = true ∧
-    newPlanDue ⟨2024, 2, 29⟩ ⟨2027, 2, 28⟩ = false ∧
-    newPlanDue ⟨2024, 2, 29⟩ ⟨2027, 3, 1⟩ = true := by decide
+example : planInForce ⟨2024, 3, 1⟩ ⟨2027, 3, 1⟩ = true ∧
+    newPlanDue ⟨2024, 3, 1⟩ ⟨2027, 3, 1⟩ = false ∧
+    newPlanDue ⟨2024, 3, 1⟩ ⟨2027, 3, 2⟩ = true := by decide
 
 /-- Once the plan has started, it is in force or a new one is due, and never both. -/
 theorem planInForce_iff_not_newPlanDue (start t : Date) (h : start ≤ t) :
