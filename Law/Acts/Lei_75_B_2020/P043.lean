@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 75-B/2020 (Orçamento do Estado para 2021), batch 043
@@ -57,10 +58,16 @@ Entry into force: art. 445, "entra em vigor a 1 de janeiro de 2021".
 * 48 n.º 6: the LTFP art. 120 n.º 3 limit is a parameter (not read here); the 20 % increase floors.
 * 54 n.º 2: pro rata pay floors to the cent; n.º 3 average is the integer mean of the weekly hours of the month.
 * 54 n.º 4: "primeiro dia do mês seguinte ao da entrada em vigor" = 2021-02-01.
-* 67: periods counted in calendar days (the text gives no other rule). n.º 7 counts from "a comunicação referida no
+* 67: The report (n.º 4) is a duty: consecutive days, and an end on a Sunday
+  or holiday passes to the next working day (Código Civil, art. 279 e)). The decision of the member
+  of the Government (n.º 6) and the hearing of the board (n.º 7) are part of a procedure: working
+  days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading:
+  consecutive days in both. Until the period to decide ends, the board is not dissolved.
+  N.º 7 counts from "a comunicação referida no
   n.º 6", but n.º 6 mentions no communication; the only one is the n.º 4 report, so that is the trigger. This dangling
-  reference is a drafting slip with no effect on the result; noted only. `reply_before_decision_deadline`: a timely
-  report leaves the 20-day reply ending before the 60-day decision deadline.
+  reference is a drafting slip with no effect on the result; noted only.
+  `reply_before_decision_deadline_2022`: a timely report leaves the 20-day reply ending before the
+  60-day decision deadline.
 * 74 n.º 1: `date_condition_iff_proposal`: since the proposal precedes the contract, the date condition reduces to a
   proposal before 2021-01-01.
 * 75: the 1,5 IAS test is on the total of pensions before the January 2021 update (input). The regular update is
@@ -85,6 +92,12 @@ Arts. 32, 39, 47 are triaged (one-off 2021 mandates).
 namespace Law.Acts.Lei_75_B_2020.P043
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd emFalta)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -442,24 +455,38 @@ more than 90 days at end 2021 plus additional appropriations over the initial bu
 def arrearsAggravated (over90End2021 additionalAppropriations arrearsEnd2020 : Cents) : Bool :=
   decide (over90End2021 + additionalAppropriations > arrearsEnd2020)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 4 (vigor 1900-01-01). The supervisory organ reports within 10 days
-of the legal certification of the 2021 accounts (day numbers). -/
-def reportDeadline (clcDay : Nat) : Nat := clcDay + 10
+/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 4 (vigor 1900-01-01). Last day for the supervisory
+organ to report, after the legal certification of the 2021 accounts. -/
+def reportDeadline (certification : Date) : Date :=
+  Date.ofDays (ccEnd calendario certification.toDays 10)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 6 (vigor 1900-01-01). Aggravation dissolves the board unless the
-finance member decides otherwise within 60 days of the certification (day numbers). -/
-def boardDissolved (aggravated : Bool) (clcDay : Nat) (contraryDecisionDay : Option Nat) : Bool :=
-  aggravated && !(match contraryDecisionDay with
-    | some d => decide (d ≤ clcDay + 60)
-    | none => false)
+/-- The 10th day is Sunday, 24 April 2022, and Monday the 25th is a holiday. -/
+example : reportDeadline ⟨2022, 4, 14⟩ = ⟨2022, 4, 26⟩ := by decide +kernel
 
-/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 7 (vigor 1900-01-01). The board may reply within 20 days of the
-communication (read as the n.º 4 report). -/
-def replyDeadline (communicationDay : Nat) : Nat := communicationDay + 20
+/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 6 (vigor 1900-01-01). Last day for the finance
+member to decide to keep the board. -/
+def decisionDeadline67 (certification : Date) : Date := fimDiasUteis certification 60
 
-theorem reply_before_decision_deadline (clc comm : Nat) (h : comm ≤ reportDeadline clc) :
-    replyDeadline comm < clc + 60 := by
-  simp [reportDeadline, replyDeadline] at *; omega
+/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 6 (vigor 1900-01-01). On the day `hoje` the board is
+dissolved: the period is over and the finance member did not decide otherwise within it. -/
+def boardDissolved (aggravated : Bool) (certification hoje : Date)
+    (contraryDecision : Option Date) : Bool :=
+  aggravated && emFalta (decisionDeadline67 certification) hoje contraryDecision
+
+/-- Accounts certified on 1 March 2022: the board is dissolved from 27 May, and not on 1 May. -/
+example : [⟨2022, 5, 1⟩, ⟨2022, 5, 26⟩, ⟨2022, 5, 27⟩].map
+    (boardDissolved true ⟨2022, 3, 1⟩ · none) = [false, false, true] := by
+  decide +kernel
+
+/-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 7 (vigor 1900-01-01). Last day for the board to
+reply to the communication (read as the n.º 4 report). -/
+def replyDeadline (communication : Date) : Date := fimDiasUteis communication 20
+
+/-- Accounts certified on the first day of any month from January to June 2022: the period to reply
+to a report made on its last day ends before the period to decide. -/
+theorem reply_before_decision_deadline_2022 : ∀ m ∈ [1, 2, 3, 4, 5, 6],
+    replyDeadline (reportDeadline ⟨2022, m, 1⟩) < decisionDeadline67 ⟨2022, m, 1⟩ := by
+  decide +kernel
 
 /-! ## Article 74 — extraordinary price update -/
 

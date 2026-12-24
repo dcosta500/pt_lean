@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 29/2011/A (Açores, regime geral da gestão de resíduos): licence life-cycle, concession, SRIR registration
@@ -40,6 +41,8 @@ import Law.Common
   even number of years after the start of operation (`certificateDueYear`).
 * Money in integer cents; percentages tested by cross-multiplication so that no rounding is needed.
 * Index of consumer prices (arts. 138, 141, 148) is a parameter in milli-percent.
+* Arts. 132 n.º 2, 136 n.º 4 and 138 n.º 2: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Findings
 None.
@@ -54,6 +57,7 @@ contract and guarantee document), 147 n.º 1 and 3, 148 n.º 2-4 and 6, 155 n.º
 namespace Law.Acts.DLR_29_2011_A.P028
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Article 101 -/
 
@@ -268,7 +272,11 @@ def planInForce (startYear year : Nat) : Bool := startYear ≤ year && year < st
 /-- Source: DLR 29/2011/A [decreto] art. 132 n.º 2 (vigor 1900-01-01). The tariff project for year `y` is submitted
 with the budget by the end of September of the preceding year. -/
 def tariffProjectOnTime (tariffYear : Nat) (submitted : Date) : Bool :=
-  submitted ≤ ⟨tariffYear - 1, 9, 30⟩
+  submitted ≤ passaFim ⟨tariffYear - 1, 9, 30⟩
+
+/-- 30 September 2018 is a Sunday. -/
+example : [⟨2018, 10, 1⟩, ⟨2018, 10, 2⟩].map (tariffProjectOnTime 2019) = [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 132 n.º 3 (vigor 1900-01-01). The grantor replies within 60 days. -/
 def grantorReplyInTime (days : Nat) : Bool := days ≤ 60
@@ -299,18 +307,28 @@ theorem productivityShare_nonneg (a b : Int) : 0 ≤ concessionaireProductivityS
 
 /-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 a) (vigor 1900-01-01). The audit programme for the next year is
 sent in the last quarter (October to December) of the year. -/
-def auditProgrammeOnTime (d : Date) (year : Nat) : Bool := d.y == year && 10 ≤ d.m && d.m ≤ 12
+def auditProgrammeOnTime (d : Date) (year : Nat) : Bool :=
+  decide (⟨year, 10, 1⟩ ≤ d) && decide (d ≤ passaFim ⟨year, 12, 31⟩)
 
 /-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 b) (vigor 1900-01-01). Accounts for year `y` are due by the end of
 the first semester of the following year. -/
 def accountsOnTime (accountsYear : Nat) (submitted : Date) : Bool :=
-  submitted ≤ ⟨accountsYear + 1, 6, 30⟩
+  submitted ≤ passaFim ⟨accountsYear + 1, 6, 30⟩
+
+/-- 31 December 2017 and 30 June 2019 are Sundays. -/
+example : auditProgrammeOnTime ⟨2018, 1, 2⟩ 2017 = true ∧
+    accountsOnTime 2018 ⟨2019, 7, 1⟩ = true := by
+  decide +kernel
 
 /-! ## Articles 138 and 140 -/
 
 /-- Source: DLR 29/2011/A [decreto] art. 138 n.º 2 (vigor 1900-01-01). Proof of the policy is due by 31 January of
 each year. -/
-def insuranceProofOnTime (year : Nat) (submitted : Date) : Bool := submitted ≤ ⟨year, 1, 31⟩
+def insuranceProofOnTime (year : Nat) (submitted : Date) : Bool :=
+  submitted ≤ passaFim ⟨year, 1, 31⟩
+
+/-- 31 January 2021 is a Sunday. -/
+example : insuranceProofOnTime 2021 ⟨2021, 2, 1⟩ = true := by decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 138 n.º 3 (vigor 1900-01-01). Minimum insured capital is updated
 automatically on 31 March by the previous year's consumer price index (milli-percent). -/

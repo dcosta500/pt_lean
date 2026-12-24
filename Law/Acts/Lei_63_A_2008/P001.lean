@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 63-A/2008 (public recapitalisation of credit institutions) — batch 001
@@ -37,6 +38,8 @@ Art. 21 (revision clause) is triaged, see `results/triage/Lei_63_A_2008_001.json
   encode each paragraph on its own terms and `art4_n4_n11_literal_tension` shows the literal overlap (not a finding).
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
   starts on the corresponding day, or at the end of a shorter month.
+* Art. 18 n.º 3: the two dates are for an act, and pass from a Sunday or holiday to the next working
+  day (Código Civil, art. 279 e), `passaFim`). The quarterly rhythm of n.º 2 is not such a period.
 
 ## Findings
 Wrong cross-references. In f) and in art. 16-D n.º 6 the finding depends on reading the target as
@@ -732,7 +735,10 @@ def evaluationOnTime (previous next : Date) : Bool := decide (next.toDays ≤ (a
 
 /-- Source: Lei 63-A/2008 [corpo] art. 18 n.º 3 (vigor 2015-03-31). The Minister informs the Assembleia da República twice a
 year, by 30 June and 31 December, of the capitalisations and their execution. -/
-def reportDueDates (year : Nat) : List Date := [⟨year, 6, 30⟩, ⟨year, 12, 31⟩]
+def reportDueDates (year : Nat) : List Date := [passaFim ⟨year, 6, 30⟩, passaFim ⟨year, 12, 31⟩]
+
+/-- 30 June 2024 is a Sunday. -/
+example : reportDueDates 2024 = [⟨2024, 7, 1⟩, ⟨2024, 12, 31⟩] := by decide +kernel
 
 /-- Source: Lei 63-A/2008 [corpo] art. 18 n.º 3 (vigor 2015-03-31). A report is in time when made on or before the next due
 date of that year (reading: each half-year ends on its date). -/

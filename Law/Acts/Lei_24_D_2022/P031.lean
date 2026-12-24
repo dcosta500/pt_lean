@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 24-D/2022 (Orçamento do Estado para 2023), batch 031: arts. 3 to 41
@@ -33,7 +34,8 @@ Triaged: none.
   `Law.scaled` (units of 10⁻⁵ cent); the statute never says how to round.
 * Authorizations, despachos, pareceres, "casos excecionais", "necessários" are `Bool` inputs.
 * Entry into force (1 January 2023) is read from art. 284. Texts from other acts that this batch applies (Lei 71/2018
-  art. 4, Lei 2/2020 arts. 3 and 64, Lei 35/2014 art. 120 n.º 3) are defined locally with their own `Source:` line.
+  art. 4, Lei 2/2020 arts. 3 and 64, Lei 35/2014 art. 120 n.º 3) are defined locally, each with
+  its source.
   The Lei 73/2013 limit (art. 10 n.º 3), the maximum duration of a mobility (art. 15), the working-day calendar
   (art. 5 n.º 11) and the debt computation method of the execution decree (art. 35) are parameters.
 * Art. 3 applies Lei 71/2018 art. 4 n.º 2 with "2021" for "2017" and "7,5 %" for "2 %": the cativação is the amount
@@ -54,7 +56,11 @@ Triaged: none.
 * Art. 25 n.º 5 "pode ser aumentado em 20 %": the 60 % limit of LTFP art. 120 n.º 3 grows by 20 % of itself, to 72 %
   (`limiteINEM`); `limiteINEMAlt` reads 20 percentage points (80 %). `n5_leituras_diferem`. Not a finding.
 * Art. 26 n.º 2: the 75 % is scaled by contracted / regime hours, floored (rounding not stated).
-* Art. 37: the 10, 20 and 60 days are counted as calendar days from the stated event (the statute does not say).
+* Art. 37. The report (n.º 2) is a duty: consecutive days, and an end on a Sunday
+  or holiday passes to the next working day (Código Civil, art. 279 e)). The decision of the member
+  of the Government (n.º 3) and the hearing of the board (n.º 4) are part of a procedure: working
+  days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading:
+  consecutive days in both. Until the period to decide ends, the n.º 3 effects do not arise.
 * Art. 39 n.º 1 b), c): "2022 acrescidos de 2 %" is read as 102 % of the 2022 amount.
 
 ## Year-on-year comparison (from Lei 82/2023, read in this session)
@@ -72,7 +78,8 @@ Triaged: none.
 * Art. 37 n.º 1: additional appropriations are added to the arrears, so a company whose arrears fell can still be in
   "agravamento" (`agravamento_com_atrasos_em_queda`); read as intended (extra funding must not mask arrears).
 * Art. 37: an on-time report leaves the 20-day contraditório inside the 60-day decision window
-  (`contraditorio_cabe_no_prazo`), a late report does not (`reporte_tardio_excede`); the late case is a breach of n.º 2.
+  (`contraditorio_cabe_no_prazo_2024`), a late report does not (`reporte_tardio_excede_2024`); the
+  late case is a breach of n.º 2.
 * Art. 41 n.º 4 gives local-administration services a parecer by their own organs, but n.º 6 exempts local authorities
   and intermunicipal entities from the whole article (`n4_autarquia_inalcancavel`); harmless overlap.
 * Art. 41 n.º 1 "... e, nos termos e segundo a tramitação a regular por portaria ..." has a dangling "e"; harmless.
@@ -101,6 +108,12 @@ art. 25 n.os 3, 6; art. 26 n.os 5, 6, 9, 10; art. 31 n.os 3, 4, 9; art. 35 n.º 
 namespace Law.Acts.Lei_24_D_2022.P031
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd emFalta)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -776,12 +789,21 @@ def contaComoAtraso (diasEmDivida : Nat) : Bool := decide (90 < diasEmDivida)
 
 theorem agravamento_com_atrasos_em_queda : agravamento 90 20 100 = true := by decide
 
-/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 2 (vigor 1900-01-01). Days after the legal certification of accounts to report. -/
-def prazoReporte : Nat := 10
-/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 3 (vigor 1900-01-01). Days after certification for a contrary decision of the finance minister. -/
-def prazoDecisao : Nat := 60
-/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 4 (vigor 1900-01-01). Days after the communication for the board's contraditório. -/
-def prazoContraditorio : Nat := 20
+/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 2 (vigor 1900-01-01). Last day to report, after the
+legal certification of accounts. -/
+def fimReporte37 (certificacao : Date) : Date :=
+  Date.ofDays (ccEnd calendario certificacao.toDays 10)
+
+/-- The 10th day, 31 March 2024, is Easter Sunday. -/
+example : fimReporte37 ⟨2024, 3, 21⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
+
+/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 3 (vigor 1900-01-01). Last day for a contrary
+decision of the finance minister. -/
+def fimDecisao37 (certificacao : Date) : Date := fimDiasUteis certificacao 60
+
+/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 4 (vigor 1900-01-01). Last day of the board's
+contraditório, after the communication of n.º 2. -/
+def fimContraditorio (comunicacao : Date) : Date := fimDiasUteis comunicacao 20
 
 /-- Consequences of an aggravation. -/
 structure Consequencias37 where
@@ -789,27 +811,36 @@ structure Consequencias37 where
   dissolucaoOrgaos : Bool
   deriving DecidableEq
 
-/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 3 (vigor 1900-01-01). An aggravation means no management incentives and
-dissolution of the board, unless the finance minister decides otherwise within 60 days of certification
-(`diaDecisaoContraria`, days after certification). -/
-def consequencias (agravado : Bool) (diaDecisaoContraria : Option Nat) : Consequencias37 :=
-  let salvo := match diaDecisaoContraria with
-    | some d => decide (d ≤ prazoDecisao)
-    | none => false
-  let c := agravado && !salvo
-  ⟨c, c⟩
+/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 3 (vigor 1900-01-01). On the day `hoje`, an
+aggravation means no management incentives and dissolution of the board: the period to decide is
+over and the finance minister did not decide otherwise within it. -/
+def consequencias (agravado : Bool) (certificacao hoje : Date) (decisaoContraria : Option Date) :
+    Consequencias37 :=
+  let semDecisao := agravado && emFalta (fimDecisao37 certificacao) hoje decisaoContraria
+  ⟨semDecisao, semDecisao⟩
 
-/-- A contrary decision after day 60 does not save the board. -/
-theorem decisao_tardia_ineficaz : consequencias true (some 61) = ⟨true, true⟩ := by decide
+/-- Accounts certified on 1 March 2024: the effects arise from 30 May, and not on 1 May. -/
+example : [⟨2024, 5, 1⟩, ⟨2024, 5, 29⟩, ⟨2024, 5, 30⟩].map (fun hoje =>
+    (consequencias true ⟨2024, 3, 1⟩ hoje none).dissolucaoOrgaos) = [false, false, true] := by
+  decide +kernel
 
-/-- Source: Lei 24-D/2022 [decreto] art. 37 n.º 4 (vigor 1900-01-01). Last day (after certification) of the contraditório,
-given the day of the communication of n.º 2. -/
-def fimContraditorio (diaComunicacao : Nat) : Nat := diaComunicacao + prazoContraditorio
+/-- A contrary decision after the period does not save the board. -/
+theorem decisao_tardia_ineficaz (certificacao hoje decisao : Date)
+    (hh : fimDecisao37 certificacao < hoje) (hd : ¬ decisao ≤ fimDecisao37 certificacao) :
+    consequencias true certificacao hoje (some decisao) = ⟨true, true⟩ := by
+  simp [consequencias, emFalta, hh, hd]
 
-theorem contraditorio_cabe_no_prazo (d : Nat) (h : d ≤ prazoReporte) : fimContraditorio d < prazoDecisao := by
-  unfold fimContraditorio prazoContraditorio prazoDecisao prazoReporte at *; omega
+/-- Accounts certified on the first day of any month from January to June 2024: the contraditório
+that follows a report made on its last day ends before the period to decide. -/
+theorem contraditorio_cabe_no_prazo_2024 : ∀ m ∈ [1, 2, 3, 4, 5, 6],
+    fimContraditorio (fimReporte37 ⟨2024, m, 1⟩) < fimDecisao37 ⟨2024, m, 1⟩ := by
+  decide +kernel
 
-theorem reporte_tardio_excede : prazoDecisao < fimContraditorio 41 := by decide
+/-- Accounts certified on 1 March 2024: a report on the 41st working day, 2 May, leaves the
+contraditório running after the period to decide. -/
+theorem reporte_tardio_excede_2024 :
+    fimDecisao37 ⟨2024, 3, 1⟩ < fimContraditorio ⟨2024, 5, 2⟩ := by
+  decide +kernel
 
 /-! ## Art. 39 (Lei 2/2020 art. 64, as kept in force) -/
 

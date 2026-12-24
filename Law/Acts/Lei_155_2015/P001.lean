@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 155/2015, batch 001: transitional rules of the law and the Estatuto da Ordem dos Notários (anexo I)
@@ -56,6 +57,9 @@ import Law.Common
   direction deciding whether to apply it (`aplicada`); the first day of delay is the day after the due date.
 * Annex art. 53 n.º 2: the value is the annual figure minus the gross fees, never negative (a negative difference
   means the office is not in deficit); art. 52, which defines the requirements, is outside this batch.
+* Annex arts. 29 n.º 1, 50 n.º 1 and 51: the dates are for an act, and pass from a Sunday or holiday
+  to the next working day (Código Civil, art. 279 e), `passaFim`). The periods of `noPrazo` are
+  still nominal.
 
 ## Findings
 * Art. 11 n.º 2 against arts. 17 n.º 2 and 33 n.º 2 b): depends on the reading. For the posts of
@@ -77,6 +81,7 @@ and art. 36 n.º 3 (competence or procedure without a decidable condition), art.
 namespace Law.Acts.Lei_155_2015.P001
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Helpers -/
 
@@ -530,11 +535,11 @@ theorem tres_quartos_exemplos :
 
 /-- Source: Lei 155/2015 [anexo] art. 29 n.º 1 a) (vigor 1900-01-01). Ordinary meeting on the budget and activity plan,
 until 31 December of the year. -/
-def prazoOrcamentoEPlano (ano : Nat) : Date := ⟨ano, 12, 31⟩
+def prazoOrcamentoEPlano (ano : Nat) : Date := passaFim ⟨ano, 12, 31⟩
 
 /-- Source: Lei 155/2015 [anexo] art. 29 n.º 1 b) (vigor 1900-01-01). Ordinary meeting on the activity report and
 accounts, until 30 April of the year. -/
-def prazoRelatorioEContas (ano : Nat) : Date := ⟨ano, 4, 30⟩
+def prazoRelatorioEContas (ano : Nat) : Date := passaFim ⟨ano, 4, 30⟩
 
 /-- Source: Lei 155/2015 [anexo] art. 29 n.º 1 a), b) (vigor 1900-01-01). An ordinary meeting of the year held on
 `data` meets the deadline for the budget and plan. -/
@@ -543,6 +548,11 @@ def reuniaoOrcamentoAtempada (ano : Nat) (data : Date) : Bool := decide (data �
 /-- Source: Lei 155/2015 [anexo] art. 29 n.º 1 b) (vigor 1900-01-01). An ordinary meeting held on `data` meets the
 deadline for the report and accounts. -/
 def reuniaoContasAtempada (ano : Nat) (data : Date) : Bool := decide (data ≤ prazoRelatorioEContas ano)
+
+/-- 30 April 2023 and 31 December 2023 are Sundays; 1 May and 1 January are holidays. -/
+example : reuniaoContasAtempada 2023 ⟨2023, 5, 2⟩ = true ∧
+    reuniaoOrcamentoAtempada 2023 ⟨2024, 1, 2⟩ = true := by
+  decide +kernel
 
 /-- Source: Lei 155/2015 [anexo] art. 29 n.º 1 c) (vigor 1900-01-01). Every four years, in November, the electoral
 assembly meets: the year of the next one. -/
@@ -685,7 +695,11 @@ def convencaoConvocadaAtempadamente (convocacao convencao : Date) : Bool := comA
 /-! ## Annex art. 50, 51 -/
 
 /-- Due date (day 10 of the following month) of the contribution and communication for fees invoiced in `mes` of `ano`. -/
-def vencimentoMensal (ano mes : Nat) : Date := if mes = 12 then ⟨ano + 1, 1, 10⟩ else ⟨ano, mes + 1, 10⟩
+def vencimentoMensal (ano mes : Nat) : Date :=
+  passaFim (if mes = 12 then ⟨ano + 1, 1, 10⟩ else ⟨ano, mes + 1, 10⟩)
+
+/-- 10 September 2023 is a Sunday. -/
+example : vencimentoMensal 2023 8 = ⟨2023, 9, 11⟩ := by decide +kernel
 
 /-- Source: Lei 155/2015 [anexo] art. 50 n.º 1 (vigor 2024-03-01). The ordinary contribution is 1 % of the gross fees
 invoiced in the previous month, excluding the inventory fees (`honorariosInventario`), in units of 10^-5 cent. -/

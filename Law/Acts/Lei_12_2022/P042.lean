@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 042: arts. 328, 330, 337
@@ -19,7 +20,8 @@ Triaged: none.
   of the year in which the abono is paid (n.º 2), payment in the 1.º trimestre of the year after the IRS liquidation
   (n.º 4), the liquidation being the one made in the year the abono was paid (n.º 1/3). For abono year 2022 the
   transitional dates coincide with the general rule (`art328_coincide_art327`); art. 328 n.º 1 therefore adds only
-  the explicit first year.
+  the explicit first year. The ends of these periods pass from a Sunday or holiday to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
 * Art. 328 n.º 2: "alcançado no prazo de dois anos" gives no intermediate schedule and no start date; the start is a
   parameter and the rule is only that the full reference value (CIRS art. 78.º-A maximum, a parameter) is due from
   start + 2 years. Nothing is said about the interim amounts: they are an input bounded by the reference.
@@ -33,22 +35,37 @@ Triaged: none.
 * Art. 330 n.º 1 is retroactive (2022-01-01 precedes the 2022-06-27 publication) — `n1_retroativo`; it concerns tax
   benefits (CFI, EBF), not new burdens, so no conflict is claimed.
 * The content of the amendments themselves (CFI, EBF, CIVA list I, CPPT, CPC, DL 198/2012) is not modelled here.
+
+## Findings
+None.
+
+## Left out
+None.
 -/
 
 namespace Law.Acts.Lei_12_2022.P042
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 327 general schedule (context for art. 328) -/
 
 /-- Source: Lei 12/2022 [corpo] art. 327 n.º 2 (vigor 1900-01-01). Deadline for Segurança Social to send the data to
 the AT: end of the year in which the abono is paid. -/
-def prazoTransmissaoGeral (anoAbono : Nat) : Date := ⟨anoAbono, 12, 31⟩
+def prazoTransmissaoGeral (anoAbono : Nat) : Date := passaFim ⟨anoAbono, 12, 31⟩
+
+/-- 31 December 2023 is a Sunday. -/
+example : prazoTransmissaoGeral 2023 = ⟨2024, 1, 2⟩ := by decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 327 n.º 4 (vigor 1900-01-01). The transfer is made in the 1.º trimestre of the
 year after the IRS liquidation (which, by n.º 1/3, is the liquidation made in the year the abono was paid). -/
 def janelaPagamentoGeral (anoLiquidacao : Nat) (d : Date) : Bool :=
-  decide (Date.mk (anoLiquidacao + 1) 1 1 ≤ d) && decide (d ≤ Date.mk (anoLiquidacao + 1) 3 31)
+  decide (Date.mk (anoLiquidacao + 1) 1 1 ≤ d) &&
+    decide (d ≤ passaFim (Date.mk (anoLiquidacao + 1) 3 31))
+
+/-- 31 March 2024 is Easter Sunday. -/
+example : [⟨2024, 4, 1⟩, ⟨2024, 4, 2⟩].map (janelaPagamentoGeral 2023) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 328 -/
 
@@ -65,7 +82,11 @@ def anoLiquidacaoInicial : Nat := 2022
 
 /-- Source: Lei 12/2022 [corpo] art. 328 n.º 1 (vigor 1900-01-01). Segurança Social must send the art. 327 n.º 2 data
 to the AT by 31 December 2022. -/
-def prazoTransmissaoInicial : Date := ⟨2022, 12, 31⟩
+def prazoTransmissaoInicial : Date := passaFim ⟨2022, 12, 31⟩
+
+/-- 31 December 2022 is a Saturday: it does not pass. -/
+theorem prazoTransmissaoInicial_eq : prazoTransmissaoInicial = ⟨2022, 12, 31⟩ := by
+  decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 328 n.º 1 (vigor 1900-01-01). Transmission on date `d` is timely. -/
 def transmissaoTempestiva (d : Date) : Bool := decide (d ≤ prazoTransmissaoInicial)
@@ -73,7 +94,7 @@ def transmissaoTempestiva (d : Date) : Bool := decide (d ≤ prazoTransmissaoIni
 /-- Source: Lei 12/2022 [corpo] art. 328 n.º 1 (vigor 1900-01-01). The first payment is made in the 1.º trimestre of
 2023. -/
 def janelaPrimeiroPagamento (d : Date) : Bool :=
-  decide (Date.mk 2023 1 1 ≤ d) && decide (d ≤ Date.mk 2023 3 31)
+  decide (Date.mk 2023 1 1 ≤ d) && decide (d ≤ passaFim (Date.mk 2023 3 31))
 
 /-- Source: Lei 12/2022 [corpo] art. 328 n.º 2 (vigor 1900-01-01). Year from which the full reference value is due,
 given the (unstated) start year of the two-year period. -/
@@ -100,9 +121,10 @@ theorem transmissao_antes_pagamento (d : Date) (h : janelaPrimeiroPagamento d = 
     prazoTransmissaoInicial < d := by
   simp [janelaPrimeiroPagamento] at h
   obtain ⟨h1, _⟩ := h
-  show prazoTransmissaoInicial.key < d.key
+  rw [prazoTransmissaoInicial_eq]
+  show (Date.mk 2022 12 31).key < d.key
   have : (Date.mk 2023 1 1).key ≤ d.key := h1
-  simp [Date.key, prazoTransmissaoInicial] at *
+  simp [Date.key] at *
   omega
 
 /-! ## Art. 330 -/

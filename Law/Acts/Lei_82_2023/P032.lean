@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 82/2023 (Orçamento do Estado para 2024), batch 032
@@ -43,7 +44,13 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
   borrowing foreseen in viability studies, so it is strictly stricter (`debt2024_stricter`).
 * 40 n.º 3: "resulta na não atribuição de incentivos à gestão e na dissolução ..., salvo decisão em contrário" — the
   saving clause may cover both effects (reading A) or only the dissolution (reading B); `arrears_readings_differ`.
-  Days are calendar day numbers. In 2021 (art. 67 n.º 7) the reply ran from "a comunicação referida no n.º 6", which
+  The report (n.º 2) is a duty: consecutive days, and an end on a Sunday
+  or holiday passes to the next working day (Código Civil, art. 279 e)). The decision of the member
+  of the Government (n.º 3) and the hearing of the board (n.º 4) are part of a procedure: working
+  days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading:
+  consecutive days in both. Until the period to decide ends, the n.º 3 effects that a
+  decision can avoid do not arise.
+  In 2021 (art. 67 n.º 7) the reply ran from "a comunicação referida no n.º 6", which
   mentioned none; the 2024 text points to the n.º 2 report, fixing that slip. The 2024 text adds the loss of
   incentives (`dissolution_unchanged_since_2021`).
 * 42: contract-level applicability of n.º 1, 2 and 3 is computed from the exclusions (n.º 6 and 9 from n.º 1-3,
@@ -80,6 +87,8 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
   73/2013, which in the text in force from 2024-01-01 (as amended by art. 302 of this law) sets refinancing conditions,
   while maturities are in its n.º 7 and the n.º 3 loans' term in n.º 9. Read as importing that term regime; noted.
 * 61: the four domain caps add up exactly to the 1 362 206 804 € total (`ffd_domains_sum_total`).
+* 53 n.º 2: the 15th passes from a Sunday or holiday to the next working day (Código Civil,
+  art. 279 e), `passaFim`).
 
 ## Findings
 * `n2_strict_dead`, `n2_signed_needs_service_fall`, `art51n4_exception_reachable`: depends on the
@@ -108,6 +117,12 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
 namespace Law.Acts.Lei_82_2023.P032
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd emFalta passaFim)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- Source: Lei 82/2023 [decreto] art. 320 (vigor 1900-01-01). Entry into force: 1 January 2024. -/
 def entryIntoForce : Date := ⟨2024, 1, 1⟩
@@ -189,56 +204,69 @@ theorem debt2024_stricter :
 def arrearsAggravated (over90EndYear additionalAppropriations arrearsEndPrevYear : Cents) : Bool :=
   decide (over90EndYear + additionalAppropriations > arrearsEndPrevYear)
 
-/-- Source: Lei 82/2023 [decreto] art. 40 n.º 2 (vigor 1900-01-01). The supervisory organ reports within 10 days of
-the legal certification of accounts (day numbers). -/
-def arrearsReportDeadline (clcDay : Nat) : Nat := clcDay + 10
+/-- Source: Lei 82/2023 [decreto] art. 40 n.º 2 (vigor 1900-01-01). Last day for the supervisory
+organ to report, after the legal certification of accounts. -/
+def arrearsReportDeadline (certification : Date) : Date :=
+  Date.ofDays (ccEnd calendario certification.toDays 10)
 
-/-- Contrary decision by the finance member within 60 days of the certification. -/
-def contraryDecisionInTime (clcDay : Nat) (decisionDay : Option Nat) : Bool :=
-  match decisionDay with
-  | some d => decide (d ≤ clcDay + 60)
-  | none => false
+/-- The 10th day, 20 April 2025, is Easter Sunday. -/
+example : arrearsReportDeadline ⟨2025, 4, 10⟩ = ⟨2025, 4, 21⟩ := by decide +kernel
+
+/-- Source: Lei 82/2023 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Last day for the finance
+member's contrary decision. -/
+def arrearsDecisionDeadline (certification : Date) : Date := fimDiasUteis certification 60
 
 structure ArrearsOutcome where
   incentivesDenied : Bool
   boardDissolved : Bool
   deriving DecidableEq, Repr
 
-/-- Source: Lei 82/2023 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Reading A: aggravation denies management
-incentives and dissolves the board, unless the finance member decides otherwise within 60 days (covering both). -/
-def arrearsOutcomeA (aggravated : Bool) (clcDay : Nat) (decisionDay : Option Nat) : ArrearsOutcome :=
-  let saved := contraryDecisionInTime clcDay decisionDay
-  ⟨aggravated && !saved, aggravated && !saved⟩
+/-- Source: Lei 82/2023 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Reading A: on the day `hoje`,
+aggravation denies management incentives and dissolves the board: the period to decide is over
+without a contrary decision (covering both). -/
+def arrearsOutcomeA (aggravated : Bool) (certification hoje : Date) (decision : Option Date) :
+    ArrearsOutcome :=
+  let undecided := aggravated && emFalta (arrearsDecisionDeadline certification) hoje decision
+  ⟨undecided, undecided⟩
 
-/-- Source: Lei 82/2023 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Reading B: the contrary decision saves only the
-board; incentives are always denied on aggravation. -/
-def arrearsOutcomeB (aggravated : Bool) (clcDay : Nat) (decisionDay : Option Nat) : ArrearsOutcome :=
-  let saved := contraryDecisionInTime clcDay decisionDay
-  ⟨aggravated, aggravated && !saved⟩
+/-- Source: Lei 82/2023 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Reading B: the contrary decision
+saves only the board; incentives are always denied on aggravation. -/
+def arrearsOutcomeB (aggravated : Bool) (certification hoje : Date) (decision : Option Date) :
+    ArrearsOutcome :=
+  ⟨aggravated, aggravated && emFalta (arrearsDecisionDeadline certification) hoje decision⟩
 
-/-- Source: Lei 82/2023 [decreto] art. 40 n.º 4 (vigor 1900-01-01). The board may reply within 20 days of the n.º 2
-communication. -/
-def arrearsReplyDeadline (communicationDay : Nat) : Nat := communicationDay + 20
+/-- Accounts certified on 3 March 2025: the board is dissolved from 30 May, and not on 3 May. -/
+example : [⟨2025, 5, 3⟩, ⟨2025, 5, 29⟩, ⟨2025, 5, 30⟩].map (fun hoje =>
+    (arrearsOutcomeA true ⟨2025, 3, 3⟩ hoje none).boardDissolved) = [false, false, true] := by
+  decide +kernel
+
+/-- Source: Lei 82/2023 [decreto] art. 40 n.º 4 (vigor 1900-01-01). Last day for the board to reply
+to the n.º 2 communication. -/
+def arrearsReplyDeadline (communication : Date) : Date := fimDiasUteis communication 20
 
 /-- Source: Lei 75-B/2020 [decreto] art. 67 n.º 6 (vigor 1900-01-01). 2021 rule: dissolution unless contrary decision
 within 60 days of the certification; no incentive effect. -/
-def boardDissolved2021 (aggravated : Bool) (clcDay : Nat) (decisionDay : Option Nat) : Bool :=
-  aggravated && !contraryDecisionInTime clcDay decisionDay
+def boardDissolved2021 (aggravated : Bool) (certification hoje : Date) (decision : Option Date) :
+    Bool :=
+  aggravated && emFalta (arrearsDecisionDeadline certification) hoje decision
 
-/-- A timely report leaves the 20-day reply period ending before the 60-day decision deadline. -/
-theorem reply_before_decision_deadline (clc comm : Nat) (h : comm ≤ arrearsReportDeadline clc) :
-    arrearsReplyDeadline comm < clc + 60 := by
-  simp only [arrearsReportDeadline, arrearsReplyDeadline] at *; omega
+/-- Accounts certified on the first day of any month from January to June 2025: the period to reply
+to a report made on its last day ends before the period to decide. -/
+theorem reply_before_decision_deadline_2025 : ∀ m ∈ [1, 2, 3, 4, 5, 6],
+    arrearsReplyDeadline (arrearsReportDeadline ⟨2025, m, 1⟩) <
+      arrearsDecisionDeadline ⟨2025, m, 1⟩ := by
+  decide +kernel
 
 /-- The two readings differ exactly in a saved board: incentives are kept only under reading A. -/
 theorem arrears_readings_differ :
-    arrearsOutcomeA true 0 (some 30) = ⟨false, false⟩ ∧ arrearsOutcomeB true 0 (some 30) = ⟨true, false⟩ := by
-  decide
+    arrearsOutcomeA true ⟨2025, 3, 3⟩ ⟨2025, 7, 1⟩ (some ⟨2025, 4, 1⟩) = ⟨false, false⟩ ∧
+    arrearsOutcomeB true ⟨2025, 3, 3⟩ ⟨2025, 7, 1⟩ (some ⟨2025, 4, 1⟩) = ⟨true, false⟩ := by
+  decide +kernel
 
 /-- Dissolution is unchanged from 2021 under both readings. -/
-theorem dissolution_unchanged_since_2021 (a : Bool) (c : Nat) (d : Option Nat) :
-    (arrearsOutcomeA a c d).boardDissolved = boardDissolved2021 a c d ∧
-    (arrearsOutcomeB a c d).boardDissolved = boardDissolved2021 a c d := ⟨rfl, rfl⟩
+theorem dissolution_unchanged_since_2021 (a : Bool) (c hoje : Date) (d : Option Date) :
+    (arrearsOutcomeA a c hoje d).boardDissolved = boardDissolved2021 a c hoje d ∧
+    (arrearsOutcomeB a c hoje d).boardDissolved = boardDissolved2021 a c hoje d := ⟨rfl, rfl⟩
 
 /-! ## Article 42 — service acquisition contracts -/
 
@@ -509,7 +537,10 @@ def variableIrs2024 : Cents := 56303990200
 
 /-- Source: Lei 82/2023 [decreto] art. 53 n.º 2 (vigor 1900-01-01). Transfers in twelfths, each by the 15th of the
 corresponding month. -/
-def municipalTwelfthDeadline (month : Nat) : Date := ⟨2024, month, 15⟩
+def municipalTwelfthDeadline (month : Nat) : Date := passaFim ⟨2024, month, 15⟩
+
+/-- 15 August 2024 is a holiday, and 15 September a Sunday. -/
+example : [8, 9].map municipalTwelfthDeadline = [⟨2024, 8, 16⟩, ⟨2024, 9, 16⟩] := by decide +kernel
 
 def municipalTwelfthOnTime (month : Nat) (paid : Date) : Bool := decide (paid ≤ municipalTwelfthDeadline month)
 

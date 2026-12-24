@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.Coimas.Frames
 
 /-!
@@ -43,6 +44,9 @@ import Law.Coimas.Frames
   public interest) are `Bool` inputs.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* Arts. 4 n.º 1 and 6 n.º 2: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`). Only the national holidays count, not those
+  of the Region.
 
 ## Findings
 * Art. 13 n.º 3 (depends on the reading) subjects «A transmissão dos direitos de arrendamento
@@ -76,7 +80,7 @@ despacho), art. 32 n.º 3 (competence).
 namespace Law.Acts.DLR_28_2008_A.P007
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -128,7 +132,12 @@ def pastureEligible (incomeShare timeShare : Rate) : Bool := tituloPrincipal inc
 
 /-- Source: DLR 28/2008/A [decreto] art. 4 n.º 1 (vigor 1900-01-01). Candidacy for year `y` submitted by the last
 day of November. -/
-def candidacyTimely (y : Nat) (submitted : Date) : Bool := submitted.y == y && decide (submitted ≤ ⟨y, 11, 30⟩)
+def candidacyTimely (y : Nat) (submitted : Date) : Bool :=
+  submitted.y == y && decide (submitted ≤ passaFim ⟨y, 11, 30⟩)
+
+/-- 30 November 2008 is a Sunday, and 1 December a holiday. -/
+example : [⟨2008, 12, 2⟩, ⟨2008, 12, 3⟩].map (candidacyTimely 2008) = [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 28/2008/A [decreto] art. 4 n.º 4 (vigor 1900-01-01). Candidacies and documents are valid only for
 the year in which they are submitted. -/
@@ -155,7 +164,10 @@ theorem art4_late_notification_blocks_renewal (notified term : Date)
 
 /-- Source: DLR 28/2008/A [decreto] art. 6 n.º 2 (vigor 1900-01-01). The plan must be appraised and approved by the
 end of December of each year. -/
-def planDeadline (y : Nat) : Date := ⟨y, 12, 31⟩
+def planDeadline (y : Nat) : Date := passaFim ⟨y, 12, 31⟩
+
+/-- 31 December 2023 is a Sunday. -/
+example : planDeadline 2023 = ⟨2024, 1, 2⟩ := by decide +kernel
 
 /-- Source: DLR 28/2008/A [decreto] art. 6 n.º 3 (vigor 1900-01-01). Without appraisal within 10 working days of
 submission, the plan is tacitly approved at the end of that period; returns the approval date, if any. -/

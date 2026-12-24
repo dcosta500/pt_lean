@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 61/2025 (special higher-technician careers of MF, INE and transversal coordination;
@@ -39,6 +40,8 @@ publication on 2025-04-02).
   input.
 * Anexo 5: the three years are counted to the same calendar day (`y+3`); a course ending on 29 February would need a
   convention the text does not give.
+* Arts. 6 and 7, n.os 3 and 4: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Notes (not findings)
 * The effects date (2025-04-01) is the day before publication (2025-04-02), so the 60-day window of arts. 2, 4 and
@@ -54,6 +57,9 @@ publication on 2025-04-02).
   where two positions differ by little the gain may still be below 52 EUR (`reposition_single_bump`); whether this
   happens depends on the quadro amounts, not in this batch.
 
+## Findings
+None.
+
 ## Left out
 Anexo 3 n.º 4 (PR course approved by its Conselho Administrativo: organisational); the content of the course
 portaria; the quadro I amounts (anexo art. 4, not in this batch); art. 6 n.º 14 / art. 7 n.º 9 (performance bonuses
@@ -64,6 +70,7 @@ under Lei 66-B/2007 not prejudiced: reference only); the probation length into w
 namespace Law.Acts.DL_61_2025.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Dates (art. 16, outside the batch) -/
 
@@ -224,11 +231,17 @@ theorem art15_readings_differ_only_2027 (y : Nat) (hy : 1 ≤ y) :
 
 /-- Source: DL 61/2025 [decreto] art. 6 n.º 3 (vigor 1900-01-01). Indicators for year `y` are fixed by 30 November
 of `y − 1` (same in art. 7 n.º 3). -/
-def indicatorsDeadline (y : Nat) : Date := ⟨y - 1, 11, 30⟩
+def indicatorsDeadline (y : Nat) : Date := passaFim ⟨y - 1, 11, 30⟩
+
+/-- 30 November 2025 is a Sunday, and 1 December a holiday. -/
+example : indicatorsDeadline 2026 = ⟨2025, 12, 2⟩ := by decide +kernel
 
 /-- Source: DL 61/2025 [decreto] art. 6 n.º 4 (vigor 1900-01-01). Compliance report due by 31 December of each
 year (same in art. 7 n.º 4). -/
-def reportDeadline (y : Nat) : Date := ⟨y, 12, 31⟩
+def reportDeadline (y : Nat) : Date := passaFim ⟨y, 12, 31⟩
+
+/-- 31 December 2028 is a Sunday. -/
+example : reportDeadline 2028 = ⟨2029, 1, 2⟩ := by decide +kernel
 
 /-! ## Technical supplement (art. 6) -/
 

@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios 1823: sale of social housing (DL 141/88), VAT refunds to the Church and IPSS (DL 20/90), GNR officers
@@ -39,6 +40,9 @@ import Law.Prazos.Counting
   `seniorityYearLicenciado`).
 * DL 150/2019 art. 15 "de forma equitativa" is read as equal shares; rounding is not stated (exact division by
   scaling: `equalShares`).
+* DL 257/2009 arts. 19 n.º 1 and 27 n.º 2 are duties to report: consecutive days, and a last day on
+  a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `ccEnd`,
+  `passaFim`).
 
 ## Findings
 None.
@@ -406,7 +410,12 @@ def packageLawful (netWeight annexMax : Nat) : Bool := decide (netWeight ≤ ann
 
 /-- Source: DL 257/2009 [decreto] art. 19 n.º 1 (vigor 2011-04-19). Multiplication fields are notified to the
 DGADR at the latest 20 days after sowing or planting. -/
-def fieldNoticeTimely (sowing notice : Nat) : Bool := decide (notice ≤ sowing + 20)
+def fieldNoticeTimely (sowing notice : Nat) : Bool := decide (notice ≤ ccEnd calendario sowing 20)
+
+/-- Sown on Monday, 2 June 2025: the 20th day is Sunday the 22nd. -/
+example : [23, 24].map (fun d => fieldNoticeTimely (Date.toDays ⟨2025, 6, 2⟩)
+    (Date.toDays ⟨2025, 6, d⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 257/2009 [decreto] art. 19 n.º 2 e 3 (vigor 2011-04-19). Producers report output before the
 marketing campaign; if the art. 18 limits may be exceeded, the DGADR allocates a quantity to each producer, which
@@ -416,7 +425,10 @@ def producerMayMarket (reportedBeforeCampaign capsAtRisk : Bool) (allocation : N
 
 /-- Source: DL 257/2009 [decreto] art. 27 n.º 2 (vigor 2011-04-19). Suppliers report the quantities of varieties
 for particular conditions placed on the national market by 31 December of each year. -/
-def reportDeadline (year : Nat) : Date := ⟨year, 12, 31⟩
+def reportDeadline (year : Nat) : Date := passaFim ⟨year, 12, 31⟩
+
+/-- 31 December 2023 is a Sunday. -/
+example : reportDeadline 2023 = ⟨2024, 1, 2⟩ := by decide +kernel
 
 /-! ## DL 150/2019 — ECOMPENSA -/
 

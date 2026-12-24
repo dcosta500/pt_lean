@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 75-B/2020 (Orçamento do Estado para 2021), Capítulo IX (health, transport, environment, accounts)
@@ -62,6 +63,9 @@ Triaged: 343 (one-year mandate to ICNF limited to 2021).
 * 353 n.º 2: `largeFire_iff_min`: the fire is large iff 10 × burnt area ≥ min(concelho area, 45 000 ha), i.e. the
   10 % criterion only matters for concelhos under 45 000 ha. For a fire spanning several concelhos, "do concelho
   atingido" is read per concelho (any one suffices) — an input choice.
+* 304 n.º 7, 333 n.º 3 and 349: an end or date on a Sunday or holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`). The end of art. 352 falls on a Tuesday. The periods of
+  arts. 299, 308 and 321, which run from a variable day, are still nominal.
 
 ## Findings
 None.
@@ -73,6 +77,7 @@ table of 304 n.º 5 (data gap).
 
 namespace Law.Acts.Lei_75_B_2020.P047
 open Law
+open Law.Prazos (passaFim)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force of the law: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -277,7 +282,10 @@ theorem waterfall_sum (need : Int) (avail : List Int) (hn : 0 ≤ need) (ha : �
 def duodecimo304 : Cents := aml304 / 12
 
 /-- Source: Lei 75-B/2020 [decreto] art. 304 n.º 7 (vigor 1900-01-01). Payment due date of month `m` of 2021. -/
-def dueDate304 (m : Nat) : Date := ⟨2021, m, 15⟩
+def dueDate304 (m : Nat) : Date := passaFim ⟨2021, m, 15⟩
+
+/-- 15 August 2021 is a Sunday. -/
+example : dueDate304 8 = ⟨2021, 8, 16⟩ := by decide +kernel
 
 theorem duodecimo304_exact : 12 * duodecimo304 = aml304 := by decide
 
@@ -420,7 +428,10 @@ def fishingDiscount333 (year : Nat) (regimeApproved : Bool) (dieselReductionPerL
 
 /-- Source: Lei 75-B/2020 [decreto] art. 333 n.º 3 (vigor 1900-01-01). Regulating portaria within 30 days of entry
 into force. -/
-def regulationDeadline333 : Date := entryIntoForce.addDays 30
+def regulationDeadline333 : Date := passaFim (entryIntoForce.addDays 30)
+
+/-- 31 January 2021 is a Sunday. -/
+example : regulationDeadline333 = ⟨2021, 2, 1⟩ := by decide +kernel
 
 /-! ## Art. 340 — DGAV -/
 
@@ -447,7 +458,10 @@ def sterilisation345 : Cents := 10000000
 
 /-- Source: Lei 75-B/2020 [decreto] art. 349 n.º 1 (vigor 1900-01-01). Certification (n.º 2: opinion) of the accounts
 of year `y` of elected sovereign bodies by 30 June of year `y + 1`. -/
-def certificationDeadline349 (y : Nat) : Date := ⟨y + 1, 6, 30⟩
+def certificationDeadline349 (y : Nat) : Date := passaFim ⟨y + 1, 6, 30⟩
+
+/-- 30 June 2024 is a Sunday. -/
+example : certificationDeadline349 2023 = ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 350 n.º 2 (vigor 1900-01-01). 2020 accounts of SNC-AP entities may follow the
 regime used for the 2019 accounts (n.º 1: DL 192/2015 art. 10 n.º 2 dispensation extended to serviços integrados). -/

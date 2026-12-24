@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 041: arts. 247 to 327
@@ -64,6 +65,8 @@ Triaged: art. 256 (programme mandate with an aspirational 15 % target; nothing d
   modelled. The article states no year, so it is modelled for any year.
 * Art. 327: supplement = max(0, maximum deduction − (family allowance + deduction obtained)); the sum then reaches the
   maximum exactly (`complemento_atinge_maximo`).
+* Arts. 266 and 327 n.º 4: a last day on a Sunday or holiday passes to the next working day (Código
+  Civil, art. 279 e), `passaFim`). The periods in days of arts. 258, 300 and 314 are still nominal.
 
 ## Findings
 None.
@@ -91,6 +94,7 @@ of each category (inputs); 270 n.º 1, 2, 4 (programmatic); 285 b) reference to 
 namespace Law.Acts.Lei_12_2022.P041
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 247 -/
 
@@ -177,7 +181,10 @@ def cumpre263 (nomeacoes : Nat) (data : Date) : Bool :=
 
 /-- Source: Lei 12/2022 [corpo] art. 266 n.º 1, n.º 2 (vigor 1900-01-01). Deadline for the TdC certification (n.º 1) and,
 while the LEO is not fully in force, the parecer (n.º 2) on the accounts of year `y`: 30 June of `y + 1`. -/
-def prazoTdC266 (y : Nat) : Date := ⟨y + 1, 6, 30⟩
+def prazoTdC266 (y : Nat) : Date := passaFim ⟨y + 1, 6, 30⟩
+
+/-- 30 June 2024 is a Sunday. -/
+example : prazoTdC266 2023 = ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 266 n.º 2 (vigor 1900-01-01). A parecer is due only while the LEO is not fully in
 force; certification (n.º 1) is always due. Returns (certificação devida, parecer devido). -/
@@ -666,7 +673,10 @@ def complemento327 (idade : Nat) (abonoFamilia : Bool) (maximoDeducao abono dedu
 
 /-- Source: Lei 12/2022 [corpo] art. 327 n.º 4 (vigor 1900-01-01). Transfer in the first quarter of the year after the
 IRS liquidation. -/
-def prazoTransferencia327 (anoLiquidacao : Nat) : Date := ⟨anoLiquidacao + 1, 3, 31⟩
+def prazoTransferencia327 (anoLiquidacao : Nat) : Date := passaFim ⟨anoLiquidacao + 1, 3, 31⟩
+
+/-- 31 March 2024 is Easter Sunday. -/
+example : prazoTransferencia327 2023 = ⟨2024, 4, 1⟩ := by decide +kernel
 
 theorem complemento_atinge_maximo (i : Nat) (m a d : Cents) (h : elegivel327 i true = true) :
     a + d + complemento327 i true m a d = max (a + d) m := by

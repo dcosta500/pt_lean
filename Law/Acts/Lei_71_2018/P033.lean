@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 71/2018 (Orçamento do Estado para 2019), batch 033: arts. 124 to 176
@@ -35,6 +36,8 @@ Triaged: arts. 132, 166, 173, 176 (superseded, limited to 2019), 159 (organisati
 * Art. 124 n.º 1: a negative annual balance transfers nothing (`max 0`). N.º 2 "ambos com um investimento global
   máximo": one combined ceiling for the FNRE participation and the housing acquisition.
 * Art. 127 n.º 3: the IRS filing deadline is a parameter; "até 60 dias após" = deadline + 60 days.
+  The end of these periods, and of the date of art. 163 n.º 7, passes from a Sunday or holiday to
+  the next working day (Código Civil, art. 279 e), `passaFim`).
 * Art. 131: "calculado de acordo com as normas em vigor" -> the base daily amount is an input; result kept ×100
   (hundredths of a cent). N.º 3 "e, neste último caso" is read as attaching the SSD / no-benefit condition only to
   the spouse who stops receiving unemployment benefit; a spouse who stops receiving the cessation benefit keeps the
@@ -46,7 +49,9 @@ Triaged: arts. 132, 166, 173, 176 (superseded, limited to 2019), 159 (organisati
   a parameter. N.º 2: FRDP amortisations from privatisation receipts are subtracted from b).
 * Art. 153 n.º 4: the 1 000 000 000 € add-on is usable only for n.º 3 needs, so it is tracked separately.
 * Art. 163 n.º 2: "Durante o ano de 2019" read as the date of the infraction; the coima frame of DL 124/2006
-  art. 38 is a parameter (not read). N.º 3: the notice may be posted once five days passed without reply.
+  art. 38 is a parameter (not read). N.º 3: the notice may be posted once five days passed without
+  reply. They are part of the municipality's procedure: working days (Código do Procedimento
+  Administrativo, art. 87, `fimDiasUteis`). The other reading: consecutive days.
 * Art. 167 n.º 3: the art. 4 Lei 94/2015 result is clamped to [2018 amount, 2018 amount × 102,07 %].
 * Art. 170 n.º 3: entry into force 2019-01-01 (art. 351, read from the DB), so the deadline is 2019-03-02.
 
@@ -72,6 +77,12 @@ contents.
 namespace Law.Acts.Lei_71_2018.P033
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -103,23 +114,25 @@ def fimDoMes (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
 
 /-- Source: Lei 71/2018 [corpo] art. 127 n.º 2 (vigor 1900-01-01). SS and CGA send the benefits paid in year `ano`
 to the AT by the end of February of the following year. -/
-def prazoEnvioPrestacoes (ano : Nat) : Date := fimDoMes (ano + 1) 2
+def prazoEnvioPrestacoes (ano : Nat) : Date := passaFim (fimDoMes (ano + 1) 2)
 
 /-- Source: Lei 71/2018 [corpo] art. 127 n.º 3 (vigor 1900-01-01). AT sends the IRS income data up to 60 days after
 the IRS filing deadline (parameter). -/
-def prazoEnvioRendimentos (prazoEntregaIRS : Date) : Date := Date.addDays prazoEntregaIRS 60
+def prazoEnvioRendimentos (prazoEntregaIRS : Date) : Date :=
+  passaFim (Date.addDays prazoEntregaIRS 60)
 
 /-- Source: Lei 71/2018 [corpo] art. 127 n.º 3 (vigor 1900-01-01). After any change, AT sends it by the end of the
 second month following the change. -/
 def prazoEnvioAlteracao (alteracao : Date) : Date :=
-  if alteracao.m ≤ 10 then fimDoMes alteracao.y (alteracao.m + 2)
-  else fimDoMes (alteracao.y + 1) (alteracao.m - 10)
+  passaFim (if alteracao.m ≤ 10 then fimDoMes alteracao.y (alteracao.m + 2)
+    else fimDoMes (alteracao.y + 1) (alteracao.m - 10))
 
-/-- Leap years move the February deadline. -/
-example : prazoEnvioPrestacoes 2019 = ⟨2020, 2, 29⟩ ∧ prazoEnvioPrestacoes 2020 = ⟨2021, 2, 28⟩ := by decide
+/-- Leap years move the February deadline, and 28 February 2021 is a Sunday. -/
+example : prazoEnvioPrestacoes 2019 = ⟨2020, 2, 29⟩ ∧ prazoEnvioPrestacoes 2020 = ⟨2021, 3, 1⟩ := by
+  decide +kernel
 
 /-- A change in November is due by the end of January. -/
-example : prazoEnvioAlteracao ⟨2019, 11, 5⟩ = ⟨2020, 1, 31⟩ := by decide
+example : prazoEnvioAlteracao ⟨2019, 11, 5⟩ = ⟨2020, 1, 31⟩ := by decide +kernel
 
 /-! ## Art. 131 -/
 
@@ -412,7 +425,10 @@ art. 15 n.º 1 (also the n.º 3 deadline for municipalities). -/
 def prazoTrabalhosN1 : Date := ⟨2019, 5, 31⟩
 
 /-- Source: Lei 71/2018 [corpo] art. 163 n.º 7 (vigor 1900-01-01). PMDFCI approved or updated by 2019-03-31. -/
-def prazoPMDFCI : Date := ⟨2019, 3, 31⟩
+def prazoPMDFCI : Date := passaFim ⟨2019, 3, 31⟩
+
+/-- 31 March 2019 is a Sunday. -/
+example : prazoPMDFCI = ⟨2019, 4, 1⟩ := by decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 163 n.º 2 (vigor 1900-01-01). Coima frame of DL 124/2006 art. 38 (parameter),
 doubled for infractions during 2019. -/
@@ -425,9 +441,14 @@ theorem coima_cliff (mn mx : Cents) :
   simp [coimaFrame163]
 
 /-- Source: Lei 71/2018 [corpo] art. 163 n.º 3 (vigor 1900-01-01). The municipality may post the notice on site
-once five days passed after the communication without reply. -/
+once five working days passed after the communication without reply. -/
 def podeAfixarAviso (comunicacao hoje : Date) (respondeu : Bool) : Bool :=
-  !respondeu && decide (Date.addDays comunicacao 5 < hoje)
+  !respondeu && decide (fimDiasUteis comunicacao 5 < hoje)
+
+/-- Communication of Thursday, 2 May 2019: the five days end on Thursday, the 9th. -/
+example : [⟨2019, 5, 9⟩, ⟨2019, 5, 10⟩].map (podeAfixarAviso ⟨2019, 5, 2⟩ · false) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 163 n.º 8 (vigor 1900-01-01). Retention, in the following month, of 20 % of
 the FEF current-transfer twelfth, ×100 (hundredths of a cent). -/

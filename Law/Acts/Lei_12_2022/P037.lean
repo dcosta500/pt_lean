@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 037: arts. 5 to 55
@@ -55,9 +56,14 @@ Triaged: none.
 * Art. 48 n.º 1: "por tempo indeterminado ou a termo resolutivo celebrado há pelo menos um ano" read with the one-year
   condition on both kinds (A) or only on the fixed-term one (B); they differ for a permanent contract younger than a
   year (`leituras48_diferem`). Not a finding (ordinary ambiguity).
-* Art. 55: day periods counted as calendar day offsets from the certification of accounts. If the report is on time,
-  the 20-day contraditório always ends before the 60-day decision window (`contraditorio_antes_da_decisao`); a report
-  later than day 40 would let it run past (`reporte_tardio_excede`).
+* Art. 55. The report (n.º 4) is a duty: consecutive days, and an end on a Sunday
+  or holiday passes to the next working day (Código Civil, art. 279 e)). The decision of the member
+  of the Government (n.º 6) and the hearing of the board (n.º 7) are part of a procedure: working
+  days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading:
+  consecutive days in both. Until the period to decide ends, the board is not dissolved.
+  If the report is on time, the contraditório ends before the period to decide
+  (`contraditorio_antes_da_decisao_2023`); a report after the 40th working day lets it run past
+  (`reporte_tardio_excede_2023`).
 
 ## Notes (not findings)
 * Art. 37 n.º 5 cites "n.os 2 e 3 do artigo 21.º da presente lei", which in this law (read in the DB) concern
@@ -83,6 +89,12 @@ art. 53 n.º 2; art. 55 n.os 1–3.
 namespace Law.Acts.Lei_12_2022.P037
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd emFalta)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- 100 % in milli-percent. -/
 def cem : Rate := 100000
@@ -545,33 +557,44 @@ days at end-2022, plus additional budget appropriations over the initial budget,
 def agravamentoPagamentosAtraso (atraso90d2022 dotacoesAdicionais atraso2021 : Cents) : Bool :=
   decide (atraso2021 < atraso90d2022 + dotacoesAdicionais)
 
-/-- Source: Lei 12/2022 [corpo] art. 55 n.º 6 (vigor 1900-01-01). Worsening means no management incentives and
-dissolution of the board, unless the finance minister decides otherwise within 60 days of the legal certification. -/
-def consequenciasAgravamento (agravamento : Bool) (decisaoContrariaDia : Option Nat) : Bool × Bool :=
-  let salvo := match decisaoContrariaDia with
-    | some k => decide (k ≤ 60)
-    | none => false
-  (agravamento, agravamento && !salvo)   -- (incentives refused, board dissolved)
+/-- Source: Lei 12/2022 [corpo] art. 55 n.º 4 (vigor 1900-01-01). Last day for the audit body to
+report, after the legal certification of the 2022 accounts. -/
+def fimReporte55 (certificacao : Date) : Date :=
+  Date.ofDays (ccEnd calendario certificacao.toDays 10)
 
-/-- Source: Lei 12/2022 [corpo] art. 55 n.º 4 (vigor 1900-01-01). The audit body reports within 10 days of the legal
-certification of the 2022 accounts. -/
-def prazoReporte : Nat := 10
+/-- The 10th day is Sunday, 30 April 2023, and Monday, 1 May, is a holiday. -/
+example : fimReporte55 ⟨2023, 4, 20⟩ = ⟨2023, 5, 2⟩ := by decide +kernel
 
-/-- Source: Lei 12/2022 [corpo] art. 55 n.º 7 (vigor 1900-01-01). The board may reply within 20 days of the n.º 4
-communication. -/
-def prazoContraditorio : Nat := 20
+/-- Source: Lei 12/2022 [corpo] art. 55 n.º 6 (vigor 1900-01-01). Last day for the finance
+minister's contrary decision. -/
+def fimDecisao55 (certificacao : Date) : Date := fimDiasUteis certificacao 60
 
-/-- Source: Lei 12/2022 [corpo] art. 55 n.º 6 (vigor 1900-01-01). Window for the minister's contrary decision: 60
-days after the certification. -/
-def prazoDecisaoMinistro : Nat := 60
+/-- Source: Lei 12/2022 [corpo] art. 55 n.º 7 (vigor 1900-01-01). Last day for the board to reply to
+the n.º 4 communication. -/
+def fimContraditorio55 (comunicacao : Date) : Date := fimDiasUteis comunicacao 20
 
-/-- With a timely report (day `k` after certification), the contraditório ends inside the decision window. -/
-theorem contraditorio_antes_da_decisao (k : Nat) (hk : k ≤ prazoReporte) :
-    k + prazoContraditorio < prazoDecisaoMinistro := by
-  unfold prazoReporte prazoContraditorio prazoDecisaoMinistro at *; omega
+/-- Source: Lei 12/2022 [corpo] art. 55 n.º 6 (vigor 1900-01-01). On the day `hoje`: management
+incentives refused, and board dissolved because the period to decide is over without a contrary
+decision. -/
+def consequenciasAgravamento (agravamento : Bool) (certificacao hoje : Date)
+    (decisaoContraria : Option Date) : Bool × Bool :=
+  (agravamento, agravamento && emFalta (fimDecisao55 certificacao) hoje decisaoContraria)
 
-/-- A report later than day 40 would leave the contraditório running after the decision window closes. -/
-theorem reporte_tardio_excede (k : Nat) (hk : 40 < k) : prazoDecisaoMinistro < k + prazoContraditorio := by
-  unfold prazoContraditorio prazoDecisaoMinistro; omega
+/-- Accounts certified on 1 March 2023: the board is dissolved from 30 May, and not on 1 May. -/
+example : [⟨2023, 5, 1⟩, ⟨2023, 5, 29⟩, ⟨2023, 5, 30⟩].map (fun hoje =>
+    (consequenciasAgravamento true ⟨2023, 3, 1⟩ hoje none).2) = [false, false, true] := by
+  decide +kernel
+
+/-- Accounts certified on the first day of any month from January to June 2023: the contraditório
+that follows a report made on its last day ends before the period to decide. -/
+theorem contraditorio_antes_da_decisao_2023 : ∀ m ∈ [1, 2, 3, 4, 5, 6],
+    fimContraditorio55 (fimReporte55 ⟨2023, m, 1⟩) < fimDecisao55 ⟨2023, m, 1⟩ := by
+  decide +kernel
+
+/-- Accounts certified on 1 March 2023: a report on the 41st working day, 2 May, leaves the
+contraditório running after the period to decide. -/
+theorem reporte_tardio_excede_2023 :
+    fimDecisao55 ⟨2023, 3, 1⟩ < fimContraditorio55 ⟨2023, 5, 2⟩ := by
+  decide +kernel
 
 end Law.Acts.Lei_12_2022.P037

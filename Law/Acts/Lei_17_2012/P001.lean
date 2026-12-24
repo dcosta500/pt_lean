@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 17/2012 (Lei Postal) — batch 001
@@ -33,6 +34,9 @@ access), 44 and 44-A (fees and financial contribution), 45 (information), 48 (no
   of the leve/grave/muito grave lists of n.º 3 to 5.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* Arts. 14 n.º 6, 18 n.º 3, 44 n.º 6 and 44-A: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`), and the 20 days of art. 14 n.º 7 run from
+  there. The other periods in days are still nominal.
 
 ## Findings
 * `only_37_1_k_not_cited_in_49`: art. 49 n.º 1 o), p) and q) punish the breach of the obligations
@@ -55,7 +59,7 @@ destination) beyond what is encoded; the amounts of the fees and the tiers of an
 namespace Law.Acts.Lei_17_2012.P001
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim)
 
 /-- `d` is on or before the `limit`-day deadline counted from `start`. -/
 def withinDays (start d : Date) (limit : Nat) : Prop := d ≤ start.addDays limit
@@ -199,7 +203,10 @@ def pricePrinciplesMet (accessible costOriented transparentNonDiscriminatory sus
   accessible = true ∧ costOriented = true ∧ transparentNonDiscriminatory = true ∧ sustainabilityConsidered = true
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 6 (vigor 2022-02-08). The Convénio is concluded, signed and notified by 30 July of the year before the one to which the criteria apply. -/
-def convenioDeadline (applyYear : Nat) : Date := ⟨applyYear - 1, 7, 30⟩
+def convenioDeadline (applyYear : Nat) : Date := passaFim ⟨applyYear - 1, 7, 30⟩
+
+/-- 30 July 2023 is a Sunday. -/
+example : convenioDeadline 2024 = ⟨2023, 7, 31⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 6 (vigor 2022-02-08). The Convénio is on time if notified on or before its deadline. -/
 def convenioOnTime (notified : Date) (applyYear : Nat) : Prop := notified ≤ convenioDeadline applyYear
@@ -318,7 +325,10 @@ def entitledToCompensation (unreasonableBurden : Bool) : Prop := unreasonableBur
 def burdenDefinitionDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 180
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 3 (vigor 1900-01-01). The compensation request for a calendar year is due six months after the year ends (30 June of the next year). -/
-def requestDeadline (year : Nat) : Date := ⟨year + 1, 6, 30⟩
+def requestDeadline (year : Nat) : Date := passaFim ⟨year + 1, 6, 30⟩
+
+/-- 30 June 2024 is a Sunday. -/
+example : requestDeadline 2023 = ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 3 (vigor 1900-01-01). Request on time. -/
 def requestOnTime (year : Nat) (submitted : Date) : Prop := submitted ≤ requestDeadline year
@@ -556,16 +566,25 @@ theorem cap_never_increases (r : Cents) (p c : Rate) (h : 0 ≤ r) :
   exact Int.mul_le_mul_of_nonneg_left (Int.min_le_left p c) h
 
 /-- Source: Lei 17/2012 [decreto] art. 44 n.º 6 (vigor 2026-01-15). The declaration of relevant revenue of the previous calendar year is sent by 30 June each year. -/
-def declarationDeadline (year : Nat) : Date := ⟨year, 6, 30⟩
+def declarationDeadline (year : Nat) : Date := passaFim ⟨year, 6, 30⟩
+
+/-- 30 June 2030 is a Sunday. -/
+example : declarationDeadline 2030 = ⟨2030, 7, 1⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 44 n.º 5 (vigor 2026-01-15). The contribution for year n is assessed (liquidada) in November of year n+1. -/
 def assessmentMonth (yearN : Nat) : Nat × Nat := (yearN + 1, 11)
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 1 a) (vigor 2026-01-15). The payment on account is made by the end of December of the year the contribution relates to. -/
-def advancePaymentDeadline (year : Nat) : Date := ⟨year, 12, 31⟩
+def advancePaymentDeadline (year : Nat) : Date := passaFim ⟨year, 12, 31⟩
+
+/-- 31 December 2028 is a Sunday. -/
+example : advancePaymentDeadline 2028 = ⟨2029, 1, 2⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 1 b) (vigor 2026-01-15). The balance is due by 30 November of the following year. -/
-def balanceDeadline (year : Nat) : Date := ⟨year + 1, 11, 30⟩
+def balanceDeadline (year : Nat) : Date := passaFim ⟨year + 1, 11, 30⟩
+
+/-- 30 November 2031 is a Sunday, and 1 December a holiday. -/
+example : balanceDeadline 2030 = ⟨2031, 12, 2⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 1 b) e 2 (vigor 2026-01-15). Balance = assessed contribution − payment on account; if negative, it is refunded by the end of November. -/
 def balance (assessed advance : Cents) : Cents := assessed - advance
@@ -581,7 +600,7 @@ theorem refund_iff_negative_balance (a b : Cents) : refundDue a b ↔ balance a 
   exact ⟨fun h => Int.sub_neg_of_lt h, fun h => Int.lt_of_sub_neg h⟩
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 2 (vigor 2026-01-15). The refund is made by the end of November (of the year after the payment on account). -/
-def refundDeadline (year : Nat) : Date := ⟨year + 1, 11, 30⟩
+def refundDeadline (year : Nat) : Date := passaFim ⟨year + 1, 11, 30⟩
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 3 (vigor 2026-01-15). The payment on account is self-assessed from the estimated administrative costs of year n and the previous year's total relevant revenue of tier 2; the percentage `t2Estimate` is milli-percent (the formula is in the omitted anexo). -/
 def advancePayment (previousYearRevenue : Cents) (t2Estimate : Rate) : Int := previousYearRevenue * t2Estimate

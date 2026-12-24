@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 82/2023 (Orçamento do Estado para 2024), batch 033: arts. 68 to 115
@@ -47,6 +48,8 @@ Nothing triaged.
   10 % of 2021 debt → 7 % of 2022 debt (`garantias_2023_2024`); debt margin: OE 2023 art. 80 raised it to 100 % for
   co-financed projects only, OE 2024 adds the general 40 % (`margem_2023_2024`); chapter-60 deadline moved from
   15 February to 17 February, 15 February 2025 being a Saturday (`saldos_108_109`).
+* The sendings of art. 86 n.os 2 and 3 are duties to report: the end passes from a Sunday or holiday
+  to the next working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Notes (not findings)
 * Art. 112 n.º 3 cites "o n.º 4 do artigo 51.º da Lei n.º 73/2013" for the "prazo máximo de utilização do capital"; in the
@@ -70,6 +73,7 @@ art. 111 n.os 2, 3 (definition of the aggregate, an input); art. 114 n.º 2 (def
 namespace Law.Acts.Lei_82_2023.P033
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -273,20 +277,24 @@ def bonificacao83 (baixaDensidade ocupadoSemContratoOuSemPagamento interesseRele
 
 /-- Source: Lei 82/2023 [decreto] art. 86 n.º 2 (vigor 1900-01-01). Social security and CGA send AT the benefits of the
 previous year by the end of February of year `ano`. -/
-def prazoEnvioPrestacoes86 (ano : Nat) : Date := fimDoMes ano 2
+def prazoEnvioPrestacoes86 (ano : Nat) : Date := passaFim (fimDoMes ano 2)
 
 /-- Source: Lei 82/2023 [decreto] art. 86 n.º 3 (vigor 1900-01-01). AT sends the IRS income data within 60 days after the
 IRS filing deadline (an input). -/
-def prazoEnvioIRS86 (prazoEntregaDeclaracao : Date) : Date := Date.addDays prazoEntregaDeclaracao 60
+def prazoEnvioIRS86 (prazoEntregaDeclaracao : Date) : Date :=
+  passaFim (Date.addDays prazoEntregaDeclaracao 60)
 
 /-- Source: Lei 82/2023 [decreto] art. 86 n.º 3 (vigor 1900-01-01). After an alteration, AT sends it by the end of the
 second month following the alteration. -/
 def prazoEnvioAlteracao86 (alteracao : Date) : Date :=
   let t := addMonths ⟨alteracao.y, alteracao.m, 1⟩ 2
-  fimDoMes t.y t.m
+  passaFim (fimDoMes t.y t.m)
 
-example : prazoEnvioPrestacoes86 2024 = ⟨2024, 2, 29⟩ := by decide
-example : prazoEnvioAlteracao86 ⟨2024, 11, 30⟩ = ⟨2025, 1, 31⟩ := by decide
+example : prazoEnvioPrestacoes86 2024 = ⟨2024, 2, 29⟩ := by decide +kernel
+example : prazoEnvioAlteracao86 ⟨2024, 11, 30⟩ = ⟨2025, 1, 31⟩ := by decide +kernel
+
+/-- 31 March 2024 is Easter Sunday. -/
+example : prazoEnvioAlteracao86 ⟨2024, 1, 15⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
 
 /-! ## Art. 93 -/
 
