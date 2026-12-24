@@ -200,8 +200,15 @@ theorem residence_readings_differ :
     permanentResidence true true 0 false false = false ∧ permanentResidence false true 0 false false = true ∧
     permanentResidence true false 183 true true = false := by decide
 
-/-- Source: DLR 8/2002/A [decreto] art. 8 n.º 6 (vigor 2019-02-13). A new pensioner or PSI beneficiary files the request with the documents within the ninety days after becoming one. -/
-def newPensionerOnTime (became filed : Date) : Bool := decide (filed ≤ Date.addDays became 90)
+/-- Source: DLR 8/2002/A [decreto] art. 8 n.º 6 (vigor 2019-02-13). A new pensioner or PSI
+beneficiary files the request with the documents within the ninety days after becoming one, and
+not before: «nos noventa dias subsequentes». -/
+def newPensionerOnTime (became filed : Date) : Bool :=
+  decide (became ≤ filed) && decide (filed ≤ Date.addDays became 90)
+
+/-- A pensioner since 1 March 2026: a request of 28 February does not count. -/
+example : newPensionerOnTime ⟨2026, 3, 1⟩ ⟨2026, 2, 28⟩ = false ∧
+    newPensionerOnTime ⟨2026, 3, 1⟩ ⟨2026, 3, 1⟩ = true := by decide +kernel
 
 /-- Source: DLR 8/2002/A [decreto] art. 8 n.º 7 (vigor 2019-02-13). Late request or documents are still accepted; the complement is then processed from the month after filing. -/
 def lateFirstMonth (filed : Date) : Nat × Nat := nextYM filed

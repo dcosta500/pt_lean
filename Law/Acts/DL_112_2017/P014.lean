@@ -322,9 +322,15 @@ def autoValid (a : AutoContents) (signedByAgent : Bool) : Bool :=
   a.facts && a.whenWhere && a.agentsAndEvidence && a.licence && a.ruleViolated && a.speciesAndMethod &&
   a.means && a.damages && a.seizures && signedByAgent
 
-/-- Source: DL 112/2017 [decreto] art. 70 n.º 6 (vigor 1900-01-01). Remitted to ICNF within five days of
-the occurrence of the facts (day numbers). -/
-def remitTimely (occurrence sent : Nat) : Bool := decide (sent ≤ occurrence + 5)
+/-- Source: DL 112/2017 [decreto] art. 70 n.º 6 (vigor 1900-01-01). Remitted to ICNF within five
+days of the occurrence of the facts (day numbers), and not before it: «no prazo de cinco dias após
+a ocorrência do facto ilícito». -/
+def remitTimely (occurrence sent : Nat) : Bool :=
+  decide (occurrence ≤ sent) && decide (sent ≤ occurrence + 5)
+
+/-- Facts on day 10: sent on that day or on day 15 it is in time, on day 9 or 16 it is not. -/
+example : remitTimely 10 10 = true ∧ remitTimely 10 15 = true ∧
+    remitTimely 10 9 = false ∧ remitTimely 10 16 = false := by decide
 
 /-- Finding that depends on the reading: if n.º 6 also applies to the autos of n.º 4, one raised
 more than five days after the facts can never be remitted in time, since it cannot be sent before it

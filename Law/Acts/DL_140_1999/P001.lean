@@ -374,8 +374,15 @@ def licenceAuthStatus (decision : Option Bool) (decisionWorkday elapsedWorkdays 
 /-- Source: DL 140/1999 [decreto] art. 20 n.º 7 (vigor 2005-02-25). Report on specimens taken, nests/eggs removed, places and methods is due within 30 days of the end of the licence. -/
 def licenceReportDeadline (licenceEnd : Date) : Date := licenceEnd.addDays 30
 
-/-- Source: DL 140/1999 [decreto] art. 20 n.º 7, 8 (vigor 2005-02-25). Report delivered by the deadline. -/
-def licenceReportInTime (licenceEnd delivered : Date) : Bool := decide (delivered ≤ licenceReportDeadline licenceEnd)
+/-- Source: DL 140/1999 [decreto] art. 20 n.º 7, 8 (vigor 2005-02-25). Report delivered by the
+deadline, and not before the licence ends: «Findo o período de duração das licenças». -/
+def licenceReportInTime (licenceEnd delivered : Date) : Bool :=
+  decide (licenceEnd ≤ delivered) && decide (delivered ≤ licenceReportDeadline licenceEnd)
+
+/-- A licence that ends on 30 June 2026: a report of 29 June does not count. -/
+example : licenceReportInTime ⟨2026, 6, 30⟩ ⟨2026, 6, 29⟩ = false ∧
+    licenceReportInTime ⟨2026, 6, 30⟩ ⟨2026, 6, 30⟩ = true ∧
+    licenceReportInTime ⟨2026, 6, 30⟩ ⟨2026, 7, 30⟩ = true := by decide +kernel
 
 /-- Source: DL 140/1999 [decreto] art. 20 n.º 8 (vigor 2005-02-25). A new licence depends on delivery of the previous report. -/
 def newLicenceAllowed (reportDelivered : Bool) : Bool := reportDelivered

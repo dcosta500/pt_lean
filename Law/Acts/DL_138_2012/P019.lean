@@ -454,9 +454,16 @@ def exchangeFailed (failuresPerTest : List Nat) : Bool := failuresPerTest.any (f
 
 /-! ## RHLC art. 15 — residence communication -/
 
-/-- Source: DL 138/2012 [anexo] art. 15 n.º 3 (vigor 2026-06-09). EU/EEA title holders taking residence must tell IMT within 60 days. -/
+/-- Source: DL 138/2012 [anexo] art. 15 n.º 3 (vigor 2026-06-09). EU/EEA title holders taking
+residence must tell IMT within 60 days, and not before: «devem, nos 60 dias subsequentes, comunicar
+esse facto». -/
 def residenceCommunicationOnTime (residenceFrom communicated : Date) : Bool :=
-  decide (communicated ≤ residenceFrom.addDays 60)
+  decide (residenceFrom ≤ communicated) && decide (communicated ≤ residenceFrom.addDays 60)
+
+/-- Residence from 1 September 2026: a notice of 31 August does not count. -/
+example : residenceCommunicationOnTime ⟨2026, 9, 1⟩ ⟨2026, 8, 31⟩ = false ∧
+    residenceCommunicationOnTime ⟨2026, 9, 1⟩ ⟨2026, 9, 1⟩ = true ∧
+    residenceCommunicationOnTime ⟨2026, 9, 1⟩ ⟨2026, 10, 31⟩ = true := by decide +kernel
 
 /-! ## RHLC art. 16 — validity -/
 

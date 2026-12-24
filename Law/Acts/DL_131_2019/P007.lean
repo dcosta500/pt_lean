@@ -310,8 +310,9 @@ def accessoriesOk (hasSafetyValve hasPressureIndicator indicatorVerified ipqDisp
 once it has had a favourable OI inspection. -/
 def rspsMayStart (oiInspectionFavourable : Bool) : Bool := oiInspectionFavourable
 
-/-- Source: DL 131/2019 [anexo] art. 9 n.º 2 (vigor 1900-01-01). Validation must be requested within 60 days after
-the start of operation. -/
+/-- Source: DL 131/2019 [anexo] art. 9 n.º 2 (vigor 1900-01-01). Validation must be requested within
+60 days after the start of operation. An earlier request is in time: by n.º 1 the RSPS are subject
+to «comunicação prévia de funcionamento», so «após o início» only fixes the last day. -/
 def rspsValidationRequestTimely (start request : Date) : Bool := decide (request ≤ start.addDays 60)
 
 /-- Source: DL 131/2019 [anexo] art. 9 n.ºs 3 and 5 (vigor 1900-01-01). A favourable (re)validation declaration is

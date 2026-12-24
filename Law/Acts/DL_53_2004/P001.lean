@@ -435,9 +435,16 @@ def mustFileCertificates (inscriptionInFavourOfThirdParty : Bool) : Bool := insc
 state his professional address. -/
 def registrationStatesProfessionalAddress : Bool := true
 
-/-- Source: DL 53/2004 [anexo] art. 38 n.º 8 (vigor 2022-04-11). All the steps of publicity and registration are done within
-five days of the sentence. -/
-def publicityTimely (cnt : Counter) (sentenceDay doneDay : Nat) : Prop := doneDay ≤ cnt sentenceDay publicityDays
+/-- Source: DL 53/2004 [anexo] art. 38 n.º 8 (vigor 2022-04-11). All the steps of publicity and
+registration are done within five days of the sentence, and not before it: they are «diligências
+destinadas à publicidade e registo da sentença». -/
+def publicityTimely (cnt : Counter) (sentenceDay doneDay : Nat) : Prop :=
+  sentenceDay ≤ doneDay ∧ doneDay ≤ cnt sentenceDay publicityDays
+
+/-- Sentence on day 10, continuous count: day 10 is in time, day 9 is not. -/
+example : publicityTimely continuous 10 10 ∧ ¬ publicityTimely continuous 10 9 := by
+  unfold publicityTimely
+  decide
 
 /-- Courts competent to publish a foreign proceeding. -/
 inductive Court | areaOfEstablishment | lisbonCommerceFirstSection

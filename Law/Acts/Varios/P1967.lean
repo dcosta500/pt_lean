@@ -326,9 +326,16 @@ def mayWithdraw (deliberatedOrVoted : Bool) : Bool := !deliberatedOrVoted
 /-- Source: RCM 95-A/2015 [corpo] art. 6 n.º 6 (vigor 1900-01-01). A draft approved with reservation of final wording admits formal or legistic changes only, not substantial ones. -/
 def reservedDraftChangeOk (substantial : Bool) : Bool := !substantial
 
-/-- Source: RCM 95-A/2015 [corpo] art. 9 n.º 3 (vigor 2019-03-09). Ministerial signatures within three days of approval; n.º 4: in urgency at the approving meeting itself. -/
+/-- Source: RCM 95-A/2015 [corpo] art. 9 n.º 3 (vigor 2019-03-09). Ministerial signatures within
+three days of approval, and not before it: n.º 2 collects them «nos diplomas aprovados»; n.º 4: in
+urgency at the approving meeting itself. -/
 def signatureTimely (approvedOn signed : Date) (urgentAtMeeting : Bool) : Bool :=
-  if urgentAtMeeting then decide (signed = approvedOn) else decide (signed ≤ approvedOn.addDays 3)
+  if urgentAtMeeting then decide (signed = approvedOn)
+  else decide (approvedOn ≤ signed) && decide (signed ≤ approvedOn.addDays 3)
+
+/-- Approved on 10 September 2026: signed on that day it is in time, on the 9th it is not. -/
+example : signatureTimely ⟨2026, 9, 10⟩ ⟨2026, 9, 10⟩ false = true ∧
+    signatureTimely ⟨2026, 9, 10⟩ ⟨2026, 9, 9⟩ false = false := by decide +kernel
 
 /-- Source: RCM 95-A/2015 [corpo] art. 22 n.º 1 (vigor 1900-01-01). The Foreign Minister informs the competent ministers of the transposition deadline within eight days of publication in the OJEU. -/
 def transpositionNoticeDeadline (ojPublication : Date) : Date := ojPublication.addDays 8

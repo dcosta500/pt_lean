@@ -160,30 +160,34 @@ def saleRegDeadline (holiday : Date → Bool) (r : ResaleRegistration) : Date :=
   if r.withLeaseRentalOrMortgage then r.saleDate.addDays 30
   else addWorkingDays holiday r.saleDate 2
 
-/-- Source: Portaria 99/2008 [corpo] art. 17 n.º 1 c) (vigor 2009-01-01). The transfer to the reseller was
-registered by the reseller itself, electronically, within 2 working days of acquisition — unless the transmitter
-is a reseller who promoted that registration in compliance with b). -/
+/-- Source: Portaria 99/2008 [corpo] art. 17 n.º 1 c) (vigor 2009-01-01). The transfer to the
+reseller was registered by the reseller itself, electronically, within 2 working days of
+acquisition and not before it («registo de transmissão do veículo a favor do revendedor»), unless
+the transmitter is a reseller who promoted that registration in compliance with b). -/
 def acquisitionConditionMet (holiday : Date → Bool) (r : ResaleRegistration) : Bool :=
-  (r.acqRegByReseller && r.acqRegElectronic &&
+  (r.acqRegByReseller && r.acqRegElectronic && decide (r.acquisitionDate ≤ r.acqRegRequested) &&
     decide (r.acqRegRequested ≤ addWorkingDays holiday r.acquisitionDate 2)) ||
   (r.transmitterIsReseller && r.transmitterComplied)
 
-/-- Source: Portaria 99/2008 [corpo] art. 17 n.º 1-3 (vigor 2009-01-01). The reseller benefits from the special
-emolument regime only if all conditions of n.º 1 (with the n.º 2 deadline where it applies) are met. -/
+/-- Source: Portaria 99/2008 [corpo] art. 17 n.º 1-3 (vigor 2009-01-01). The reseller benefits from
+the special emolument regime only if all conditions of n.º 1 (with the n.º 2 deadline where it
+applies) are met. The registration is of «propriedade adquirida em virtude de alienação de veículo»,
+so a request made before the sale does not count. -/
 def specialRegimeApplies (holiday : Date → Bool) (r : ResaleRegistration) : Bool :=
-  r.sellerIsReseller && r.saleRegElectronic &&
+  r.sellerIsReseller && r.saleRegElectronic && decide (r.saleDate ≤ r.saleRegRequested) &&
   decide (r.saleRegRequested ≤ saleRegDeadline holiday r) &&
   acquisitionConditionMet holiday r
 
-/-- A later request never helps: if the regime applies to a request, it applies to any earlier one (on or after
-the same facts). -/
-theorem specialRegime_earlier_ok (holiday : Date → Bool) (r : ResaleRegistration) (d : Date)
-    (hd : d ≤ r.saleRegRequested) (h : specialRegimeApplies holiday r = true) :
+/-- A later request never helps: if the regime applies to a request, it applies to any earlier one
+made from the day of the sale on. -/
+theorem specialRegime_earlier_since_sale_ok (holiday : Date → Bool) (r : ResaleRegistration)
+    (d : Date) (hs : r.saleDate ≤ d) (hd : d ≤ r.saleRegRequested)
+    (h : specialRegimeApplies holiday r = true) :
     specialRegimeApplies holiday { r with saleRegRequested := d } = true := by
   simp only [specialRegimeApplies, saleRegDeadline, acquisitionConditionMet, Bool.and_eq_true,
     decide_eq_true_eq] at *
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  refine ⟨⟨⟨h1, h2⟩, ?_⟩, h4⟩
+  obtain ⟨⟨⟨⟨h1, h2⟩, _⟩, h3⟩, h4⟩ := h
+  refine ⟨⟨⟨⟨h1, h2⟩, hs⟩, ?_⟩, h4⟩
   show d.key ≤ _
   have : r.saleRegRequested.key ≤ _ := h3
   exact Nat.le_trans hd this
@@ -201,6 +205,17 @@ lease / rental / mortgage act. -/
 theorem lease_extends_deadline :
     specialRegimeApplies noHoliday (exampleResale true) = true ∧
     specialRegimeApplies noHoliday (exampleResale false) = false := by decide
+
+/-- Sold on 2 March 2009 and acquired on 2 February: a request made before either does not count. -/
+example :
+    specialRegimeApplies noHoliday
+      { exampleResale true with saleRegRequested := ⟨2009, 3, 2⟩ } = true ∧
+    specialRegimeApplies noHoliday
+      { exampleResale true with saleRegRequested := ⟨2009, 2, 27⟩ } = false ∧
+    acquisitionConditionMet noHoliday
+      { exampleResale true with acqRegRequested := ⟨2009, 2, 2⟩ } = true ∧
+    acquisitionConditionMet noHoliday
+      { exampleResale true with acqRegRequested := ⟨2009, 1, 30⟩ } = false := by decide
 
 /-! ## Art. 18 — specificities for resellers -/
 

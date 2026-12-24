@@ -421,11 +421,14 @@ theorem refresher_subset :
     directorRefresherSubjects.all (directorSubjects.contains ·) = true ∧
     directorRefresherSubjects.length = 7 ∧ directorSubjects.length = 16 := by decide
 
-/-- Source: Portaria 148/2014 [decreto] art. 23 n.º 1-2 (vigor 1900-01-01). Universities notify the DSP at least 5
-working days before the course starts and send certificates within 10 working days of its end (working-day
-indices). -/
+/-- Source: Portaria 148/2014 [decreto] art. 23 n.º 1-2 (vigor 1900-01-01). Universities notify the
+DSP at least 5 working days before the course starts and send certificates within 10 working days of
+its end (working-day indices), and not before it: «após a conclusão dos cursos». -/
 def art23Ok (notifyWd startWd endWd certWd : Nat) : Bool :=
-  decide (notifyWd + 5 ≤ startWd) && decide (certWd ≤ endWd + 10)
+  decide (notifyWd + 5 ≤ startWd) && decide (endWd ≤ certWd) && decide (certWd ≤ endWd + 10)
+
+/-- A course that ends on index 40: certificates sent on that day are in time, on index 39 not. -/
+example : art23Ok 1 10 40 40 = true ∧ art23Ok 1 10 40 39 = false := by decide
 
 /-- Source: Portaria 148/2014 [decreto] art. 28 (vigor 1900-01-01). Entry into force 90 days after publication
 (DR n.º 137/2014 of 2014-07-18). -/
