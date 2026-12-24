@@ -33,7 +33,10 @@ import Law.Prazos.Auxiliares
   (`fimDoPrazo`). It is the same for the year of DLR 18/2004/A art. 15 n.º 1, a period for an act.
   The six months of art. 15 n.º 2, to be «nas condições previstas», do not pass.
 * DLR 12/2009/M art. 10 n.º 1: the «quinze dias» are counted as fifteen days, and the end passes.
-  The other reading: two weeks, by art. 279.º d) of the Código Civil, one day less.
+  Art. 279.º d) of the Código Civil, which makes them two weeks, is only for a case of doubt, and
+  the text gives none. By that other reading they end one day earlier, before the end passes. Third
+  reading: working days, if the communication is part of the procedure of the permit (Código do
+  Procedimento Administrativo, art. 87).
 * "um ano", "seis meses" after a date: the corresponding day `n` years / months later, or the last
   day of the month when there is none (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`).
 * Portaria 91/2020 art. 4: the household chooses one basis (February 2020 or previous month); a member with

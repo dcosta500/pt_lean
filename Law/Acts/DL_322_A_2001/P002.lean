@@ -388,19 +388,19 @@ def abandonedFee (p : SpecialProcedure) : Cents := procedureFee p / 3
 
 /-- One consultation of a registry database; the prices are those of the certidão of that registry.
 -/
-structure Consulta where
-  codigoDeAcessoValido : Bool
-  certidaoEmPapelApresentada : Bool
-  precoOnline : Option Cents
-  precoEmPapel : Cents
+structure Consultation where
+  validAccessCode : Bool
+  paperCertificatePresented : Bool
+  onlinePrice : Option Cents
+  paperPrice : Cents
 
 /-- Source: DL 322-A/2001 [anexo] art. 27-A n.º 5 e 5.1 (vigor 2015-11-01). A consultation costs the
 certidão online, or on paper if there is none online; nothing if the parties have a valid access
 code to the permanent certidão or present it on paper. -/
-def consultationFee (consultas : List Consulta) : Cents :=
-  (consultas.map fun c =>
-    if c.codigoDeAcessoValido || c.certidaoEmPapelApresentada then 0
-    else c.precoOnline.getD c.precoEmPapel).sum
+def consultationFee (consultations : List Consultation) : Cents :=
+  (consultations.map fun c =>
+    if c.validAccessCode || c.paperCertificatePresented then 0
+    else c.onlinePrice.getD c.paperPrice).sum
 
 /-- A valid code for one property does not waive the consultation of the other. -/
 example : consultationFee [⟨true, false, some 1500, 2000⟩, ⟨false, false, some 1500, 2000⟩] =

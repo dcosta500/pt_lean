@@ -18,7 +18,7 @@ import Law.Financeiro.CVM
 * Periods for a decision or an opposition of the CMVM (118 n.º 1, 218 n.º 3) are counted under CPA
   art. 87.º (working days). Periods for private parties follow CC art. 279.º (`ccEnd`: continuous,
   "oito dias" is one week, an end on a Sunday or holiday moves on). "Dias úteis" is `C.biz`.
-* Periods in months or years (118 n.º 5 and 6, 153, 182-A n.º 7, 224 n.º 3) follow CC art. 279.º c)
+* Periods in months or years (118 n.º 5 and 6, 182-A n.º 7, 224 n.º 3) follow CC art. 279.º c)
   and e) (`fimMeses`), also when the CMVM is the subject. Two readings:
   - Chosen: these periods follow CC art. 279.º, with no suspension on Saturdays, Sundays and
     holidays; an end on a Saturday is not moved (CC 279.º e) moves only an end on a Sunday or

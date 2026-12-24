@@ -106,10 +106,8 @@ open Law Law.Prazos
 /-- `x` is not later than the end of the period of `n` months that starts on `d`. -/
 def ateMeses (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x ≤ addMonths d n)
 
-/-- `x` is within the `n` days that follow `d`. -/
-def ateDias (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x.toDays ≤ d.toDays + n)
-
-/-- As `ateDias`, for an act: the end passes from a Sunday or holiday to the next working day. -/
+/-- An act on `x` is within the `n` days that follow `d`; the end passes from a Sunday or holiday to
+the next working day. -/
 def atoEmDias (d : Date) (n : Nat) (x : Date) : Bool :=
   decide (d ≤ x) && decide (x ≤ passaFim (d.addDays n))
 

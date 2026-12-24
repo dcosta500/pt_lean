@@ -43,8 +43,10 @@ import Law.Prazos.Auxiliares
   objective is never below zero.
 * Art. 108 n.º 3: the amount retained is the shortfall `registered - objective` (never negative) plus the increase over
   the September 2019 base (the text literally adds it), capped by the art. 39.º limit. Rounding is not stated, none added.
-* Art. 109: n.º 2 and 6 speak of the loan of n.º 1, and n.º 5 extends them to the agreements. The
-  loan of n.º 8 has neither those conditions nor the 35 years.
+* Art. 109: n.º 5 extends n.os 1 to 4 («os números anteriores») to the agreements. The term of
+  n.º 6 is for the «empréstimo previsto no n.º 1», and is applied to them too, as their loan is
+  contracted under n.º 1. The other reading: n.º 6 comes after n.º 5, and does not reach them. The
+  loan of n.º 8 has neither the conditions of n.º 2 nor the 35 years.
 * Art. 109 n.º 2 b) and n.º 3: margins are compared as given; n.º 6 reads the ordinary term as a parameter.
 * Art. 121 n.º 2: the text lets the budgeted revenue exceed the average if a contract exists, without a bound; encoded
   literally (the bound is not in the text).
@@ -66,7 +68,7 @@ None.
 Art. 80 n.º 1 to 3, 81 n.º 1 (authorisations and commitments of the Government), 101 n.º 2, 3 and 5, 106 n.º 4 and 5,
 107 n.º 1 and 3, 109 n.º 4 (financial-liability equivalence, only noted in a docstring),
 120 n.º 1 to 7 (transfer of rights and obligations between entities), 122 n.º 2 and 3, 128 n.º 2 to
-5, 8, 9, 11 to 13
+5, 8, 9, 11 and 13
 (adaptations, payment mechanisms, exclusions and repeals) are not computable and have no
 definition. The article-level entries for arts. 80 and 120 cover only the parts encoded.
 -/
@@ -488,7 +490,8 @@ theorem charges_above_payments_refused_n1 (c : Case) (pv pay m0 m1 : Int) (o t :
     omega
   simp [loanOk, hc, hs]
 
-/-- The 35-year cap is absolute. -/
+/-- No reason takes the loan of n.º 1 beyond the 35 years of n.º 6. The loan of n.º 8 has no such
+cap (`loanOk`). -/
 theorem term_over_35_years_refused (o t : Nat) (h : 420 < t) (ho : o < t) : termOk o t true = false := by
   unfold termOk; simp; omega
 
@@ -631,6 +634,15 @@ def interestReduction (entryIntoForce concluded : Date) (interestDueEnd2019 : In
 because of newly recognised
 debt needs the joint order of the Finance, local authorities and environment members. -/
 def excessAuthorised (newlyRecognisedDebt jointOrder : Bool) : Bool := newlyRecognisedDebt && jointOrder
+
+/-- Source: Lei 2/2020 [decreto] art. 128 n.º 12 (vigor 1900-01-01). The financial recovery of Lei
+73/2013, art. 61, is due in a `financialRupture`, but not where the agreements of n.º 1 are what
+takes the authority over the limit. -/
+def recoveryProcedureDue (financialRupture overLimitByAgreements : Bool) : Bool :=
+  financialRupture && !overLimitByAgreements
+
+example : recoveryProcedureDue true true = false ∧ recoveryProcedureDue true false = true := by
+  decide
 
 /-- The reduction never exceeds the interest due. -/
 theorem reduction_le (e c : Date) (i : Int) (h : 0 ≤ i) : interestReduction e c i ≤ i := by

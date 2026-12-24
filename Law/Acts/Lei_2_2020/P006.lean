@@ -33,8 +33,9 @@ import Law.Prazos.Suspensos
   320, 325-D and 329) are of 2020 and 2021, and none is a Sunday or holiday. The ends of the
   authorisations, of the benefits and of the mandate (arts. 325, 325-A, 356, 377 n.º 4 and 405) are
   durations, and do not pass.
-* "Nos primeiros 90 dias de cada ano" (art. 320 c)) ends on the 90th day of the year, so 30 March in
-  a leap year and 31 March otherwise (`Art320.leap_year_deadline`).
+* "Nos primeiros 90 dias de cada ano" (art. 320 c)) ends on the 90th day of the year, 30 March in a
+  leap year and 31 March otherwise (`Art320.leap_year_deadline`), or on the working day to which
+  that day passes, as in 2030 and 2036.
 * Art. 318 n.º 4: the 4 500 hectares are read as the total burnt area of the fire; the 10 % is read per affected concelho
   (burnt area inside the concelho against its area). `Art318.limb4500_subsumed_for_small_concelho` shows that for a fire
   inside one concelho of at most 45 000 ha the 4 500 ha limb adds nothing to the 10 % limb.
@@ -233,13 +234,15 @@ def amountsDeadline (year : Nat) : Date := passaFim ((⟨year, 1, 1⟩ : Date).a
 /-- Source: Lei 2/2020 [decreto] art. 320 c) (vigor 1900-01-01). Whether the despacho was published in time. -/
 def amountsPublishedInTime (year : Nat) (published : Date) : Bool := decide (published ≤ amountsDeadline year)
 
-/-- The 90-day window ends a day earlier in leap years (30 March against 31 March). -/
+/-- The 90th day comes a day earlier in leap years. In 2020 and 2021 it is not a Sunday or holiday,
+so it is the last day. -/
 theorem leap_year_deadline :
     amountsDeadline 2020 = ⟨2020, 3, 30⟩ ∧ amountsDeadline 2021 = ⟨2021, 3, 31⟩ := by
   decide +kernel
 
-/-- In 2030 the 90th day is a Sunday. -/
-example : amountsDeadline 2030 = ⟨2030, 4, 1⟩ := by decide +kernel
+/-- In 2030 and in 2036, a leap year, the 90th day is a Sunday. -/
+example : amountsDeadline 2030 = ⟨2030, 4, 1⟩ ∧ amountsDeadline 2036 = ⟨2036, 3, 31⟩ := by
+  decide +kernel
 
 end Art320
 

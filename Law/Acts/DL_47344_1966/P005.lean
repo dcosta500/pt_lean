@@ -21,11 +21,11 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
   art. 1957 n.º 2 through `Law.Prazos.ccEff`. Both functions take the number of days as a parameter; the literal
   readings differ by one day (`dia_quinze_leituras`, `antecedencia_leituras`).
 * The end of the periods to sue or to apply to the court (arts. 1809, 1841 to 1845, 1866, 1890, 1940
-  and 1947) passes from a Sunday, a holiday or the judicial holidays (arts. 279 e) and 296,
-  `ateFimEmJuizo`, `dentroDeDiasEmJuizo`). The other reading: the application may be filed during
-  the judicial holidays, so they are not equated to Sundays. The acceptance of art. 1890 is not done
-  in court, and passes only from a Sunday or holiday. Every other final day below is the nominal
-  one.
+  and 1947), and to answer in a proceeding (art. 1857 n.º 4), passes from a Sunday, a holiday or the
+  judicial holidays (arts. 279 e) and 296, `ateFimEmJuizo`, `dentroDeDiasEmJuizo`). The other
+  reading: the application may be filed during the judicial holidays, so they are not equated to
+  Sundays. The acceptance of art. 1890 is not done in court, and passes only from a Sunday or
+  holiday. Every other final day below is the nominal one.
 * "maior de n anos" / "mais de n anos" is read continuously: from the day after the n-th birthday (`maisDeAnos`).
   Majority is reached on the 18th birthday (arts. 122, 130).
 * Matters left to judgment are `Bool` inputs whose names say what has to be established.
@@ -39,6 +39,11 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
   available from then on, so between the end of the six months and that establishment nothing is open to him.
 * 1921 n.º 2: read parent by parent like n.º 1.
 * 1844 n.º 2: the 90 days limit the filing of a new action; no period is stated there for carrying on a pending one.
+* 1857 n.º 4: the notification is asked of the court («requerer judicialmente»), so the answer is
+  read as given in that proceeding, an act in court. Two other readings: it may be given in another
+  form of n.º 2, out of court, and only a Sunday or holiday moves the end; or the 30 days are a
+  procedural period, suspended in the judicial holidays (Lei 41/2013 [anexo] art. 138), and one
+  notified on 1 July 2026 has until 16 September, not 1 September.
 * 1857 n.º 1: when several adult descendants of a predeceased child are alive, all must assent ("estes").
 * 1890 n.ºs 1, 2: the 30 days apply to accepting as well as to applying to the court (n.º 2: "nada tiverem providenciado").
 * 1906 n.º 1: the urgency exception belongs to the joint regime, not to the sole exercise decided under n.º 2.
@@ -392,18 +397,27 @@ accepted on assent or if no answer comes in time, record cancelled on refusal. -
 def resultadoNotificacao (notificacao : Date) (r : RespostaNotificacao) (hoje : Date) : EstadoPerfilhacao :=
   match r with
   | .assente _ => .aceite
-  | .recusa d => if dentroDeDias notificacao 30 d then .registoCancelado else .aceite
-  | .nenhuma => if dentroDeDias notificacao 30 hoje then .pendente else .aceite
+  | .recusa d => if dentroDeDiasEmJuizo notificacao 30 d then .registoCancelado else .aceite
+  | .nenhuma => if dentroDeDiasEmJuizo notificacao 30 hoje then .pendente else .aceite
+
+/-- Notified on 1 July 2026, the thirtieth day is in the judicial holidays: a refusal is still in
+time on 1 September. -/
+example : resultadoNotificacao ⟨2026, 7, 1⟩ (.recusa ⟨2026, 9, 1⟩) ⟨2026, 9, 2⟩ =
+      .registoCancelado ∧
+    resultadoNotificacao ⟨2026, 7, 1⟩ .nenhuma ⟨2026, 9, 1⟩ = .pendente ∧
+    resultadoNotificacao ⟨2026, 7, 1⟩ .nenhuma ⟨2026, 9, 2⟩ = .aceite := by
+  decide +kernel
 
 /-- Silence reverses its meaning once there is a notification: without it an adult child who has said nothing is not
-bound; thirty days after it the perfilhação is taken as accepted. -/
+bound; once the thirty days end the perfilhação is taken as accepted. -/
 theorem silencio_apos_notificacao (a : Assentidor) (n hoje : Date) (h1 : a.assentimentoProprio = none)
-    (h2 : a.assentimentoDoAcompanhante = none) (h : n.toDays + 30 < hoje.toDays) :
+    (h2 : a.assentimentoDoAcompanhante = none)
+    (h : ccEndJuizo calendario n.toDays 30 < hoje.toDays) :
     perfilhacaoEficaz (.filhoMaior a) = false ∧ resultadoNotificacao n .nenhuma hoje = .aceite := by
   constructor
   · simp [perfilhacaoEficaz, assentiu, h1, h2]
-  · have : ¬ hoje.toDays ≤ n.toDays + 30 := by omega
-    simp [resultadoNotificacao, dentroDeDias, this]
+  · have : ¬ hoje.toDays ≤ ccEndJuizo calendario n.toDays 30 := by omega
+    simp [resultadoNotificacao, dentroDeDiasEmJuizo, this]
 
 /-! ## Art. 1876: surnames of the mother's husband -/
 

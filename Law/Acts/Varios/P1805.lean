@@ -29,7 +29,8 @@ import Law.Prazos.Auxiliares
   value, 10-day ANMP consultation).
 
 ## Modelling choices and readings
-* "N dias" are calendar days (`Date.addDays`); "N meses/anos" use `addMonths` (same day number, clamped to month end).
+* "N dias" are calendar days (`Date.addDays`), save in the administrative procedures below; "N
+  meses/anos" use `addMonths` (same day number, clamped to month end).
 * Estatuto arts. 30 n.º 1, 34 n.º 2, 48 n.º 3 and 64 n.º 1, and DL 42-A/2016 art. 5 n.º 2: a last
   day on a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`).
   The prescriptions of Estatuto art. 22 and the archive of art. 36 do not pass.
@@ -39,7 +40,8 @@ import Law.Prazos.Auxiliares
   art. 7-D only «dias».
 * DL 42-A/2016 art. 5 n.º 2 sets only a last day: a despacho signed before the year starts is in
   time.
-  DL 199/2006 art. 8 n.º 3 counts working days: the working-day calendar is a parameter `wd : Date → Bool`.
+* DL 199/2006 art. 8 n.º 3 counts working days: the working-day calendar is a parameter `wd : Date →
+  Bool`.
 * DL 199/2006 art. 8 n.ºs 3 and 4: the request is an act in court, so the end of either period
   passes from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The
   other reading: the judicial holidays do not move the end, because the process is urgent (CIRE,
@@ -57,8 +59,8 @@ None.
 
 ## Notes
 * DL 191-B/1979 art. 1 is modelled in its wording of 1979, since changed. In the consolidated
-  Estatuto (DL 142/1973), art. 30 n.º 1 gives 12 months, art. 34 lets the omitted heir apply «a todo
-  o tempo», and art. 41 n.º 2 no longer asks for a judgment (`DL_142_1973/P007`).
+  Estatuto (DL 142/1973), art. 30 n.º 1 gives 12 months and art. 41 n.º 2 no longer asks for a
+  judgment (both in `DL_142_1973/P007`), and art. 34 lets the omitted heir apply «a todo o tempo».
 * DL 199/2006 art. 7-A and art. 8 n.º 4 both give 6 months renewable once, so the pre-judicial mandate and the
   deadline to request liquidation end together (`prejudicial_matches_nominal_request_end`) when that
   day is not a Sunday, a holiday or in the judicial holidays: only the deadline passes to a later
@@ -77,11 +79,11 @@ None.
 Lists of qualitative duties in DL 21/2017 art. 7 a)-c), e)-k) and art. 9 d)-h), j) (kept as named Bool inputs only
 where they condition something), the revenue list of DL 42-A/2016 art. 4 n.º 1 and n.º 2, 4-6, expenses of art. 5
 n.º 1, 3-5, art. 7 n.º 4 exceptions (beyond a flag), DL 191-B/1979 Estatuto arts. 6, 7, 10, 16, 23,
-25, 40, 46, 62, 67 (procedural or reference-only). Estatuto art. 43 (grandchildren): its conditions
-are only facts about the parents (death, absence, means), which would all be inputs. Also Estatuto
-arts. 4 n.º 2 and 5 n.os 3, 4 (who enrols, where to apply, date of the enrolment), 13 n.º 3 (effect
-of the suspension), 30 n.os 2 to 7 (end and payment of the pension) and 47 n.º 1 d), e) (end of the
-incapacity, «indignidade»).
+25, 40, 46, 62, 67 (procedural or reference-only). Estatuto art. 43 (grandchildren): it asks for the
+conditions of art. 42, on the children, and for facts about the parents (death, absence, means),
+which would all be inputs. Also Estatuto arts. 4 n.º 2 and 5 n.os 3, 4 (who enrols, where to apply,
+date of the enrolment), 13 n.º 3 (effect of the suspension), 30 n.os 2 to 7 (end and payment of the
+pension) and 47 n.º 1 d), e) (end of the incapacity, «indignidade»).
 -/
 
 namespace Law.Acts.Varios.P1805
@@ -297,7 +299,7 @@ def pensionStart (death request : Date) : Date :=
   if request ≤ passaFim (addMonths death 6) then firstOfNextMonth death
   else firstOfNextMonth request
 
-/-- 15 July 1990 is a Sunday: the last day is the 16th, and one day later five months are lost. -/
+/-- 15 July 1990 is a Sunday: the last day is the 16th, and one day later six months are lost. -/
 theorem pension_start_cliff :
     pensionStart ⟨1990, 1, 15⟩ ⟨1990, 7, 16⟩ = ⟨1990, 2, 1⟩ ∧
     pensionStart ⟨1990, 1, 15⟩ ⟨1990, 7, 17⟩ = ⟨1990, 8, 1⟩ := by decide +kernel
@@ -456,17 +458,17 @@ structure Complainant where
 
 /-- Source: DL 199/2006 [corpo] art. 7-D n.º 5 (vigor 1900-01-01). Last day to complain, 10 working
 days after the act is known. -/
-def fimReclamacao (known : Date) : Date :=
+def complaintDeadline (known : Date) : Date :=
   Date.ofDays (cpaEnd calendario false known.toDays 10)
 
-example : fimReclamacao ⟨2026, 6, 1⟩ = ⟨2026, 6, 17⟩ := by decide +kernel
+example : complaintDeadline ⟨2026, 6, 1⟩ = ⟨2026, 6, 17⟩ := by decide +kernel
 
 /-- Source: DL 199/2006 [corpo] art. 7-D n.º 5 (vigor 1900-01-01). Standing to complain to the Banco de Portugal about
 a harmful act: an interested creditor, or qualified holders reaching, alone or together, 10 % of capital or of votes;
 within 10 days of knowledge. -/
 def complaintAdmissible (cs : List Complainant) (known filed : Date) : Bool :=
   let q := cs.filter (·.qualifiedHolder)
-  decide (filed ≤ fimReclamacao known) &&
+  decide (filed ≤ complaintDeadline known) &&
   (cs.any (·.creditor) ||
     decide (10000 ≤ (q.map (·.capital)).foldr (· + ·) 0) ||
     decide (10000 ≤ (q.map (·.votes)).foldr (· + ·) 0))
@@ -478,7 +480,7 @@ def complaintDecisionDeadline (filed : Date) : Date :=
 example : complaintDecisionDeadline ⟨2026, 6, 1⟩ = ⟨2026, 7, 1⟩ := by decide +kernel
 
 /-- Two 5 % qualified holders together have standing; each alone does not. -/
-theorem joint_standing (k f : Date) (hf : f ≤ fimReclamacao k) :
+theorem joint_standing (k f : Date) (hf : f ≤ complaintDeadline k) :
     let h : Complainant := ⟨false, true, 5000, 0⟩
     complaintAdmissible [h] k f = false ∧ complaintAdmissible [h, h] k f = true := by
   simp [complaintAdmissible, hf]

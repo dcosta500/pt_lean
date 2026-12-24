@@ -63,7 +63,9 @@ Triaged: art. 131 (legislative authorisation limited by its own n.º 5 to the 20
   art. 279 e), `passaFim`). The ends of arts. 78 n.º 2, 80 n.º 4, 129 n.º 13 and 132 n.º 2 fall on
   working days. The 25 April 2024 of arts. 81 n.º 2 c) and 125 n.º 2, a holiday, does not pass: it
   is read as the limit of the investment financed, not as the last day of an act.
-* Art. 113: n.º 2 and n.º 6 speak of the loan of n.º 1, and n.º 5 extends them to the agreements.
+* Art. 113: n.º 5 extends n.os 1 to 4 («os números anteriores») to the agreements. The term of
+  n.º 6 is for the «empréstimo previsto no n.º 1», and is applied to them too, as their loan is
+  contracted under n.º 1. The other reading: n.º 6 comes after n.º 5, and does not reach them.
   The loan of n.º 8 has neither those conditions nor the 35 years.
 
 ## Findings

@@ -43,8 +43,12 @@ import Law.Prazos.Suspensos
   seu valor majorado" is read as a limit not below the 50 % of n.º 1. So the 40 % of n.º 3 adds
   nothing (`minimum40_implied`).
 * Art. 233: the cycles outside the four listed have no maximum. Their fee is set by the institution
-  (Lei 37/2003, art. 16 n.os 4 to 6). The EUR 871 come from Lei 71/2018, art. 198 n.º 1, "a partir
-  do ano letivo 2019/2020" and for the same four cycles, so `maxFee` gives none before that year.
+  (Lei 37/2003, art. 16 n.os 4 to 6). The EUR 871 are those of art. 233 n.º 1 («reduzido de 871
+  (euro) para 697 (euro)»). Lei 71/2018, art. 198 n.º 1, set that maximum, as twice the IAS, "a
+  partir do ano letivo 2019/2020" and for the same four cycles, so `maxFee` gives none before that
+  year. Its n.º 3 excludes the international students of DL 36/2014, and `maxFee` gives none for
+  them in either year: art. 233 lowers the same maximum. The other reading: art. 233 does not
+  repeat the exclusion, and its EUR 697 are for them too.
 * Art. 236: 1 % update is `v * 101 / 100`.
 * Judgment facts (relevant evidence, "durante o período estritamente necessário" of art. 226 n.º 5)
   are Bool inputs or omitted.
@@ -428,23 +432,27 @@ def reduced : Cycle → Bool
   | _ => true
 
 /-- Maximum tuition fee in public higher education for the listed cycles: EUR 697 from 2020/2021 and
-EUR 871 in 2019/2020. `none`: this article gives no maximum (another cycle, or an earlier year).
+EUR 871 in 2019/2020. `none`: there is no maximum (another cycle, an earlier year, or an
+international student).
 Source: Lei 2/2020 [decreto] art. 233 n.º 1 (vigor 1900-01-01).
-Source: Lei 71/2018 [corpo] art. 198 n.º 1 (vigor 2019-01-01). -/
-def maxFee (academicYearStart : Nat) (c : Cycle) : Option Cents :=
-  if !reduced c || academicYearStart < 2019 then none
+Source: Lei 71/2018 [corpo] art. 198 n.os 1 and 3 (vigor 2019-01-01). -/
+def maxFee (international : Bool) (academicYearStart : Nat) (c : Cycle) : Option Cents :=
+  if international || !reduced c || academicYearStart < 2019 then none
   else if academicYearStart = 2019 then some 87100
   else some 69700
 
-theorem reduction_amount : maxFee 2019 .licenciado = some (69700 + 17400) ∧
-    maxFee 2020 .licenciado = some 69700 := by decide
+theorem reduction_amount : maxFee false 2019 .licenciado = some (69700 + 17400) ∧
+    maxFee false 2020 .licenciado = some 69700 := by decide
+
+example : maxFee true 2020 .licenciado = none := by decide
 
 /-- A master's degree outside n.º 2 has no maximum fee in any year. -/
-theorem other_cycles_no_maximum (y : Nat) : maxFee y .other = none := by simp [maxFee, reduced]
+theorem other_cycles_no_maximum (i : Bool) (y : Nat) : maxFee i y .other = none := by
+  simp [maxFee, reduced]
 
 /-- With the 2020/2021 maximum fee, 125 % of it (the cap of art. 229) is EUR 871.25. -/
 theorem art229_cap_2020 :
-    (maxFee 2020 .licenciado).map (Art229.minBaseGrant 100000) = some 87125 := by decide
+    (maxFee false 2020 .licenciado).map (Art229.minBaseGrant 100000) = some 87125 := by decide
 
 end Art233
 

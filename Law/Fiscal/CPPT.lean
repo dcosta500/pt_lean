@@ -47,10 +47,10 @@ are `4 · S ·` the euro-cent amount, so that the 25 % add-on is exact.
 ## (2) FINDINGS (proved; universally quantified unless marked "concrete")
 Deadlines and their composition:
 * `months3`, `months4`, `months12`, `months1`: tight day-bounds of CC 279 c) month counts from any valid date.
-* `rg_window_exceeds_impugnacao`, `rg_not_before_impugnacao_sem_ferias`: although both run "a
+* `rg_window_exceeds_impugnacao`, `rg_window_exceeds_impugnacao_sem_ferias`: although both run "a
   partir dos factos previstos no n.º 1 do artigo 102.º", the 120-day reclamação graciosa (art. 70
   n.º 1) outlasts the 3-month impugnação (art. 102 n.º 1) by 28 to 31 days before any shift, and
-  never ends before it when only weekends and public holidays move both ends.
+  still ends after it when only weekends and public holidays move both ends.
 * The impugnação (`impugnacaoEnd`) is an act in court, so its end also passes the judicial holidays
   (CC 279 e), to which art. 20 n.º 1 refers). The other reading: the petition may be filed during
   them, so only a day on which the services are closed moves the end (`shiftService`).
@@ -161,8 +161,8 @@ Juros indemnizatórios:
 Appeals:
 * `perSaltum_imp_admissible`: every art. 280 n.º 3 per-saltum appeal also meets the art. 280 n.º 2
   value thresholds; `tca_only_band`: law-only appeals of value in (5 000 €, 30 000 €] go to the TCA.
-* `urgent_not_after_ordinary`: the 15 days of the urgent appeal (art. 283) are over before the 30 of
-  the ordinary one (art. 282 n.º 1, counted under CPC 138), and never end later once both pass.
+* `urgent_before_ordinary`: the 15-day urgent appeal (art. 283) always ends before the 30-day
+  ordinary one (art. 282 n.º 1, counted under CPC 138), also after both ends pass.
 
 ## (3) Deliberately left out
 Municipal holidays and tolerância de ponto; the
@@ -347,6 +347,149 @@ theorem shiftService_ge (n : Nat) : n ≤ shiftService n := Law.Prazos.roll_ge _
 theorem shiftService_mono {a b : Nat} (h : a ≤ b) : shiftService a ≤ shiftService b :=
   Law.Prazos.roll_mono _ h
 
+/-! ### The longest run of closed days
+
+Two fixed holidays are at least six days apart, so ten days in a row always have one on which the
+services are open, and `shiftService` keeps a strict order between ends ten days apart. -/
+
+/-- First day, 1 March, of the year `Y` that ends in February. -/
+def marchFirst (Y : Nat) : Nat := 365 * Y + leapCount Y
+
+theorem marchFirst_step (Y Z : Nat) (h : Y < Z) : marchFirst Y + 365 ≤ marchFirst Z := by
+  induction Z with
+  | zero => omega
+  | succ Z ih =>
+    have hs : marchFirst Z + 365 ≤ marchFirst (Z + 1) := by
+      unfold marchFirst leapCount
+      omega
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h) with hlt | rfl
+    · have := ih hlt
+      omega
+    · exact hs
+
+theorem marchFirst_era (era yoe : Nat) (h : yoe < 400) :
+    marchFirst (yoe + era * 400) = era * 146097 + (365 * yoe + yoe / 4 - yoe / 100) := by
+  unfold marchFirst leapCount
+  omega
+
+theorem easter_offset (y : Nat) : ∃ c, Law.Prazos.easter y = marchFirst y + c ∧ 7 ≤ c ∧ c ≤ 56 := by
+  unfold Law.Prazos.easter
+  extract_lets a b c d e f g h i k l m
+  have hh : h < 30 := Nat.mod_lt _ (by decide)
+  have hl : l < 7 := Nat.mod_lt _ (by decide)
+  have ha : a < 19 := Nat.mod_lt _ (by decide)
+  have hm : m ≤ 1 := by omega
+  generalize hs : h + l + 114 - 7 * m = s
+  have h1 : 107 ≤ s := by omega
+  have h2 : s ≤ 149 := by omega
+  refine ⟨(153 * (s / 31 - 3) + 2) / 5 + s % 31, ?_, ?_, ?_⟩
+  · simp only [toDays, marchFirst, leapCount]
+    rw [if_neg (by omega), if_neg (by omega)]
+    omega
+  · omega
+  · omega
+
+/-- Day `z` as 1 March of its year plus a number of days, read off `ofDays`. -/
+theorem ofDays_offset (z : Nat) : ∃ Y doy, z = marchFirst Y + doy ∧ doy < 397 ∧
+    (ofDays z).m = (if (5 * doy + 2) / 153 < 10 then (5 * doy + 2) / 153 + 3
+      else (5 * doy + 2) / 153 - 9) ∧
+    (ofDays z).d = doy - (153 * ((5 * doy + 2) / 153) + 2) / 5 + 1 := by
+  let era := z / 146097
+  let doe := z - era * 146097
+  let yoe := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+  have hdoe : doe < 146097 := by omega
+  have hy : yoe < 400 := by omega
+  have hq : yoe / 4 ≤ doe / 1460 := by omega
+  have hc : doe / 36524 ≤ yoe / 100 + 1 := by omega
+  have hle : 365 * yoe + yoe / 4 - yoe / 100 ≤ doe := by
+    rcases Nat.lt_or_ge (yoe / 100) (doe / 36524) with h | h
+    · have : yoe / 4 + 1 ≤ doe / 1460 := by omega
+      omega
+    · omega
+  refine ⟨yoe + era * 400, doe - (365 * yoe + yoe / 4 - yoe / 100), ?_, by omega, rfl, rfl⟩
+  rw [marchFirst_era era yoe hy]
+  omega
+
+/-- Days after 1 March of the holidays with a fixed date: 25 April to 1 January. -/
+def fixedOffset (c : Nat) : Prop :=
+  c = 55 ∨ c = 61 ∨ c = 101 ∨ c = 167 ∨ c = 218 ∨ c = 245 ∨ c = 275 ∨ c = 282 ∨ c = 299 ∨ c = 306
+
+theorem holiday_offset (z : Nat) (h : Law.Prazos.holiday z = true) :
+    ∃ Y c, z = marchFirst Y + c ∧ c ≤ 306 ∧ (fixedOffset c ∨ z + 2 = Law.Prazos.easter Y ∨
+      z = Law.Prazos.easter Y ∨ z = Law.Prazos.easter Y + 60) := by
+  simp only [Law.Prazos.holiday, Bool.or_eq_true, beq_iff_eq] at h
+  obtain ⟨c, hc, h7, h56⟩ := easter_offset (ofDays z).y
+  rcases h with ((h | h) | h) | h
+  · obtain ⟨Y, doy, hz, hlt, hm, hd⟩ := ofDays_offset z
+    simp only [Law.Prazos.fixedHoliday, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, hm, hd] at h
+    have hf : fixedOffset doy := by
+      unfold fixedOffset
+      rcases Nat.lt_or_ge ((5 * doy + 2) / 153) 10 with hmp | hmp
+      · simp only [if_pos hmp] at h
+        omega
+      · simp only [if_neg (Nat.not_lt.mpr hmp)] at h
+        omega
+    refine ⟨Y, doy, hz, ?_, Or.inl hf⟩
+    unfold fixedOffset at hf
+    omega
+  · exact ⟨_, c - 2, by omega, by omega, Or.inr (Or.inl h)⟩
+  · exact ⟨_, c, by omega, by omega, Or.inr (Or.inr (Or.inl h))⟩
+  · exact ⟨_, c + 60, by omega, by omega, Or.inr (Or.inr (Or.inr h))⟩
+
+/-- Of two days in a row that are holidays, one has a fixed date. -/
+theorem fixed_of_two (z : Nat) (h0 : Law.Prazos.holiday z = true)
+    (h1 : Law.Prazos.holiday (z + 1) = true) :
+    ∃ Y c, z ≤ marchFirst Y + c ∧ marchFirst Y + c ≤ z + 1 ∧ fixedOffset c := by
+  obtain ⟨Y, c, hz, hc, hf⟩ := holiday_offset z h0
+  obtain ⟨Z, k, hz', hk, hf'⟩ := holiday_offset (z + 1) h1
+  have hYZ : Y = Z := by
+    rcases Nat.lt_trichotomy Y Z with h | h | h
+    · have := marchFirst_step Y Z h
+      omega
+    · exact h
+    · have := marchFirst_step Z Y h
+      omega
+  subst hYZ
+  rcases hf with hf | hf
+  · exact ⟨Y, c, by omega, by omega, hf⟩
+  · rcases hf' with hf' | hf'
+    · exact ⟨Y, k, by omega, by omega, hf'⟩
+    · omega
+
+/-- Four days in a row are never all holidays: the fixed ones are at least six days apart. -/
+theorem not_four_holidays (z : Nat) : ∃ k, k < 4 ∧ Law.Prazos.holiday (z + k) = false := by
+  apply Classical.byContradiction
+  intro hno
+  have hall : ∀ k, k < 4 → Law.Prazos.holiday (z + k) = true := fun k hk => by
+    cases h : Law.Prazos.holiday (z + k)
+    · exact absurd ⟨k, hk, h⟩ hno
+    · rfl
+  obtain ⟨Y, c, h1, h2, hf⟩ := fixed_of_two z (hall 0 (by omega)) (hall 1 (by omega))
+  obtain ⟨Z, k, h3, h4, hf'⟩ := fixed_of_two (z + 2) (hall 2 (by omega)) (hall 3 (by omega))
+  unfold fixedOffset at hf hf'
+  rcases Nat.lt_trichotomy Y Z with h | h | h
+  · have := marchFirst_step Y Z h
+    omega
+  · subst h
+    omega
+  · have := marchFirst_step Z Y h
+    omega
+
+/-- Ten days in a row always have one on which the services are open. -/
+theorem open_within_ten (a : Nat) :
+    ∃ z, a ≤ z ∧ z < a + 10 ∧ Law.Prazos.calendario.opn z = true := by
+  obtain ⟨k, hk, hh⟩ := not_four_holidays (a + (6 - Law.Prazos.wd (a + 6)))
+  refine ⟨a + (6 - Law.Prazos.wd (a + 6)) + k, by omega, by omega, ?_⟩
+  have hw : Law.Prazos.wd (a + (6 - Law.Prazos.wd (a + 6)) + k) < 5 := by
+    unfold Law.Prazos.wd
+    omega
+  simp [Law.Prazos.Cal.opn, Law.Prazos.Cal.biz, Law.Prazos.calendario, Law.Prazos.pt, hw, hh]
+
+/-- An end at least ten days earlier is still earlier after it passes. -/
+theorem shiftService_lt {a b : Nat} (h : a + 10 ≤ b) : shiftService a < b := by
+  obtain ⟨z, h1, h2, h3⟩ := open_within_ten a
+  exact Nat.lt_of_le_of_lt (Law.Prazos.firstFrom_le_of _ _ _ z h1 h3) (by omega)
+
 /-- A day on which an act in court can fall due: a working day outside the judicial holidays. -/
 def courtDay (n : Nat) : Bool := Law.Prazos.calendario.opn n && !Law.Prazos.calendario.fer n
 
@@ -436,13 +579,13 @@ theorem rg_window_exceeds_impugnacao (E : Date) (h : ValidDate E) :
     toDays (addMonths E 3) + 28 ≤ toDays E + 120 ∧ toDays E + 120 ≤ toDays (addMonths E 3) + 31 := by
   have := months3 E h; omega
 
-/-- **Finding.** …and it never ends before it once weekends and public holidays move both ends.
+/-- **Finding.** …and it still ends after it once weekends and public holidays move both ends.
 With the judicial holidays, which move only the impugnação, it can be the other way round
 (`court_reading_inverts`). -/
-theorem rg_not_before_impugnacao_sem_ferias (E : Date) (h : ValidDate E) :
-    shiftService (toDays (addMonths E 3)) ≤ rgEnd E := by
+theorem rg_window_exceeds_impugnacao_sem_ferias (E : Date) (h : ValidDate E) :
+    shiftService (toDays (addMonths E 3)) < rgEnd E := by
   have := months3 E h
-  exact shiftService_mono (by omega)
+  exact Nat.lt_of_lt_of_le (shiftService_lt (by omega)) (shiftService_ge _)
 
 /-- **Finding (concrete).** Under the main reading (impugnação is an act "em juízo"), facts on
 16 April 2026 give an impugnação deadline of 1 September 2026 — after the reclamação deadline of
@@ -577,16 +720,13 @@ def appealEnd (notif : Nat) (urgent provaGravada : Bool) : Nat :=
 /-- 15 days from 10 April 2025 end on Friday, 25 April, a holiday. -/
 example : appealEnd (toDays ⟨2025, 4, 10⟩) true false = toDays ⟨2025, 4, 28⟩ := by decide +kernel
 
-/-- **Finding.** The 15 days of the urgent appeal are over before those of the ordinary one, and
-once both ends pass, the urgent one is never the later. -/
-theorem urgent_not_after_ordinary (n : Nat) (pg : Bool) :
-    n + 15 < cpcEnd n (30 + if pg then 10 else 0) ∧ appealEnd n true pg ≤ appealEnd n false pg := by
-  have hRaw : n + 15 < cpcEnd n (30 + if pg then 10 else 0) := by
-    have := cpcEnd_ge n (30 + if pg then 10 else 0)
-    omega
-  refine ⟨hRaw, ?_⟩
+/-- **Finding.** The urgent appeal period always ends before the ordinary one, also after both ends
+pass. -/
+theorem urgent_before_ordinary (n : Nat) (pg : Bool) :
+    appealEnd n true pg < appealEnd n false pg := by
+  have := cpcEnd_ge n (30 + if pg then 10 else 0)
   simp only [appealEnd, if_true, Bool.false_eq_true, if_false]
-  exact shiftService_mono (Nat.le_of_lt hRaw)
+  exact Nat.lt_of_lt_of_le (shiftService_lt (by omega)) (shiftService_ge _)
 
 /-- Remaining numerical deadlines, transcribed as data (days unless stated).
 Sources (all DL 433/1999 [anexo]): art. 21 a)–b) (vigor 1900-01-01): 10 / 5 / 20; art. 22 n.º 2
