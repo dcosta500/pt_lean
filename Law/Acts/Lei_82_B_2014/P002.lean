@@ -111,11 +111,7 @@ def candidaturaVedada (c : Candidato) (data : Date)
   !outraDisposicaoAplicavel && procedimentoExclusivoVinculados && em2015 data &&
     !c.vinculoIndeterminadoPrevio && c.direitoCandidaturaExclusiva
 
-/-- The bar does not depend on the approval: a candidate not approved in anything is already
-barred. -/
-theorem candidatura_vedada_sem_aprovacao (c : Candidato) (data : Date) (e o a : Bool) :
-    candidaturaVedada { c with aprovado := a } data e o = candidaturaVedada c data e o := rfl
-
+/-- A candidate not approved in anything is already barred. -/
 example :
     candidaturaVedada ⟨false, false, false, false, 0, true⟩ ⟨2015, 3, 10⟩ true false = true := by
   decide
@@ -338,8 +334,10 @@ theorem teto_n3_acresce (m : Bool) (c : ContasPessoal) (teto : Cents)
 
 /-! ## Art. 65 — recruitment by local authorities above the debt limit -/
 
-/-- The cumulative requirements of n.º 2. -/
+/-- The conditions of n.º 2. -/
 structure RequisitosAutorizacao where
+  /-- An exceptional situation, duly justified (n.º 2, opening words). -/
+  situacaoExcecionalFundamentada : Bool
   /-- Art. 47 n.º 2 b): no one with a bond, in requalification or by mobility can fill the posts. -/
   semAlternativaDePessoal : Bool
   /-- Art. 47 n.º 2 d): the duties of information of Lei 57/2011 are met. -/
@@ -358,11 +356,16 @@ def concursoVedado (dividaAcimaDoLimite soPorDividaExcecionada abertoASemVinculo
   dividaAcimaDoLimite && !soPorDividaExcecionada && abertoASemVinculo
 
 /-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 2, 4 and 6 (vigor 1900-01-01). The requirements for
-the authorisation; needs that come from competences transferred in education do without art. 47
-n.º 2 b). -/
+the authorisation, in an exceptional situation; needs that come from competences transferred in
+education do without art. 47 n.º 2 b), but not without that situation. -/
 def requisitosCumpridos (educacao : Bool) (r : RequisitosAutorizacao) : Bool :=
-  (educacao || r.semAlternativaDePessoal) && r.deveresInformacao && r.imprescindivel &&
-    r.encargosDemonstrados
+  r.situacaoExcecionalFundamentada && (educacao || r.semAlternativaDePessoal) &&
+    r.deveresInformacao && r.imprescindivel && r.encargosDemonstrados
+
+/-- Without an exceptional situation there is nothing to authorise, in education either. -/
+theorem sem_situacao_excecional_nao_ha_requisitos (e a b c d : Bool) :
+    requisitosCumpridos e ⟨false, a, b, c, d⟩ = false := by
+  simp [requisitosCumpridos]
 
 /-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 1 to 3 (vigor 1900-01-01). Whether `recrutados`
 workers may be recruited. `autorizacao` is the maximum number set by the members of the Government
