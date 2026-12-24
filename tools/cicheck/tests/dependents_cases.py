@@ -60,6 +60,7 @@ def run_build(changed, deleted=(), broken=(), new_warning=False):
     with tree(TREE), mock.patch.multiple(
             builder, sh=git, say=lambda *a: said.append(" ".join(map(str, a))),
             compile_module=lambda path: builder.Compiled(0, "", 0.0, True),
+            check_axioms=lambda *a: True,
             check_warnings=lambda *a: not new_warning), mock.patch.object(builder.subprocess, "run", side_effect=lake):
         return builder.build(args), lakes, "\n".join(said)
 
