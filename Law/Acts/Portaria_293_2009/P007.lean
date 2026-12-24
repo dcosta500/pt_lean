@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 293/2009 — Regulamento de Gestão do Fundo de Reabilitação e Conservação Patrimonial (anexo)
@@ -45,6 +46,7 @@ Findings: none.
 namespace Law.Acts.Portaria_293_2009.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Arts. 2 and 3 — annual report and financial statements -/
 
@@ -182,19 +184,13 @@ example : reappraisalDue true true ⟨2024, 8, 31⟩ ⟨2025, 3, 1⟩ = false :=
 
 /-! ## Art. 10 — financing contract -/
 
-/-- Number of working days strictly after `a` up to and including `b` (weekdays not in `holiday`). -/
-def workingDaysBetween (holiday : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter fun i =>
-    let t := Date.ofDays (a.toDays + i + 1)
-    decide (t.weekday < 5) && !holiday t).length
-
 /-- Source: Portaria 293/2009 [anexo] art. 10 n.º 3 (vigor 1900-01-01). Execution project, non-EU-funding
 declaration and proof of budget cover for the non-financed share must be presented within 20 working days of
 notification of approval. -/
 def documentsOnTime (holiday : Date → Bool) (notified presented : Date)
     (project euDeclaration budgetProof : Bool) : Bool :=
   project && euDeclaration && budgetProof && decide (notified ≤ presented) &&
-  decide (workingDaysBetween holiday notified presented ≤ 20)
+  dentroDeDiasUteis (semFeriados holiday) notified 20 presented
 
 /-- Source: Portaria 293/2009 [anexo] art. 10 n.º 4 (vigor 1900-01-01). The approval lapses if the contract is not
 concluded within 10 working days of presentation of the documents. `docsPresented = none`: not yet presented. -/
@@ -204,8 +200,20 @@ def approvalLapsed (holiday : Date → Bool) (docsPresented : Option Date) (cont
   | none => false
   | some p =>
     match contractSigned with
-    | some s => decide (workingDaysBetween holiday p s > 10)
-    | none => decide (workingDaysBetween holiday p today > 10)
+    | some s => !dentroDeDiasUteis (semFeriados holiday) p 10 s
+    | none => !dentroDeDiasUteis (semFeriados holiday) p 10 today
+
+/-- From Friday, 9 January 2026: the documents are due by Friday, 6 February, and the contract by
+Friday the 23rd. On Saturday the documents are late and the approval has lapsed. -/
+example :
+    let nenhum := fun _ : Date => false
+    [⟨2026, 2, 6⟩, ⟨2026, 2, 7⟩].map (documentsOnTime nenhum ⟨2026, 1, 9⟩ · true true true) =
+      [true, false] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (fun s => approvalLapsed nenhum (some ⟨2026, 1, 9⟩) (some s)
+      ⟨2026, 3, 1⟩) = [false, true] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (approvalLapsed nenhum (some ⟨2026, 1, 9⟩) none) =
+      [false, true] := by
+  decide +kernel
 
 /-- While the documents are never presented, n.º 4 never makes the approval lapse. -/
 theorem no_caducity_without_documents (h : Date → Bool) (c : Option Date) (t : Date) :

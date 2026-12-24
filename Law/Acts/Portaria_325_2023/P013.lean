@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 325/2023 (Regulamento específico da área temática Demografia, Qualificações e Inclusão), part 13
@@ -20,9 +21,10 @@ Triaged: 80 (objectives), 86 (scope, regulated by Portaria 203/2013).
 ## Modelling choices and readings
 * Money is cents (`Cents`), rates milli-percent (`Rate`, 1 % = 1000). Percentages of money are floored to the cent;
   the statute does not say how to round. The IAS and the public-sector meal allowance are parameters.
-* Working-day periods (8 e), 22 n.º 1, 35 n.º 6) use an input calendar `isWorkingDay`. "Within k working days of
-  date a" is read as: at most k working days `d` with `a < d ≤ b`. For 22 n.º 1 the expense date `e` is in the window
-  when at most 60 working days `d` satisfy `e ≤ d < application`.
+* Working-day periods (8 e), 22 n.º 1, 35 n.º 6) use an input calendar `isWorkingDay`. A period of
+  k working days ends on its last working day. The window of 22 n.º 1 opens on the 60th working
+  day before the application: `e` is inside when fewer than 60 working days lie strictly between
+  the two.
 * Years and months are added on the calendar (same day number; month overflow not clamped).
 * 7 n.º 2: the condemnation date `C` and the date of trânsito em julgado `T` are separate inputs (`C ≤ T`); the ban
   lasts 3 years from `T`, or longer if the decision says so (`periodoDecisao`).
@@ -72,13 +74,9 @@ regimes (parameters), the content of the avisos (inputs), Portaria 70/2022 defin
 namespace Law.Acts.Portaria_325_2023.P013
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
-
-/-- Number of working days `d` with `a < d ≤ b` under the calendar `isWorkingDay`. -/
-def wdCount (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
 
 /-- `k` years later, same day and month. -/
 def addYears (t : Date) (k : Nat) : Date := { t with y := t.y + k }
@@ -146,7 +144,8 @@ theorem lacuna_terceiro_ano :
 the start date set in the approval decision, unless a reasoned motive is accepted by the managing authority. -/
 def inicioExecucaoTempestivo (isWorkingDay : Date → Bool) (inicioPrevisto inicioEfetivo : Date)
     (motivoAceite : Bool) : Bool :=
-  decide (inicioEfetivo ≤ inicioPrevisto) || wdCount isWorkingDay inicioPrevisto inicioEfetivo ≤ 90 || motivoAceite
+  decide (inicioEfetivo ≤ inicioPrevisto) ||
+    dentroDeDiasUteis (porData isWorkingDay) inicioPrevisto 90 inicioEfetivo || motivoAceite
 
 /-- Source: Portaria 325/2023 [anexo] art. 8 (vigor 1900-01-01). Obligations a)-e): supply elements in time, ask
 authorisation for relevant changes, no diversion/lease/sale/encumbrance of assets in the defined period without
@@ -185,19 +184,13 @@ def responsavelPeranteAG (_causadoPor : Responsavel) : Responsavel := .coordenad
 
 /-! ## Art. 22 — eligibility period of expenses -/
 
-/-- Source: Portaria 325/2023 [anexo] art. 22 n.º 1 (vigor 2026-02-21). Number of working days from the expense
-date `e` (inclusive) to the application date (exclusive). -/
-def wdAntes (isWorkingDay : Date → Bool) (e candidatura : Date) : Nat :=
-  ((List.range (candidatura.toDays - e.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (e.toDays + i)))).length
-
 /-- Source: Portaria 325/2023 [anexo] art. 35 n.º 6 (vigor 2024-04-18). The final-balance request is due by the
 aviso deadline, at most 90 working days after conclusion (90 by default); n.º 7 lets the managing authority
 authorise a longer deadline on request. Returns whether a submission date is on time. -/
 def saldoTempestivo (isWorkingDay : Date → Bool) (conclusao submissao : Date) (prazoAviso : Option Nat)
     (prorrogacao : Option Date) : Bool :=
   let k := min 90 (prazoAviso.getD 90)
-  wdCount isWorkingDay conclusao submissao ≤ k ||
+  dentroDeDiasUteis (porData isWorkingDay) conclusao k submissao ||
     (match prorrogacao with | some d => decide (submissao ≤ d) | none => false)
 
 /-- Source: Portaria 325/2023 [anexo] art. 22 n.º 1 (vigor 2026-02-21). Start window: 60 working days before the
@@ -206,8 +199,22 @@ go back to 2022-01-01 for expenses incurred and paid). Source: Portaria 325/2023
 2026-02-21). Source: Portaria 325/2023 [anexo] art. 22 n.º 4 (vigor 2026-02-21). -/
 def inicioElegivel (isWorkingDay : Date → Bool) (e candidatura : Date)
     (organismoPublicoArt13n2 cdct pagaPeloBeneficiario : Bool) : Bool :=
-  decide (candidatura ≤ e) || wdAntes isWorkingDay e candidatura ≤ 60 || organismoPublicoArt13n2 ||
+  decide (candidatura ≤ e) || dentroDeDiasUteis (porData isWorkingDay) e 60 candidatura ||
+    organismoPublicoArt13n2 ||
     (cdct && pagaPeloBeneficiario && decide ((⟨2022, 1, 1⟩ : Date) ≤ e))
+
+/-- With the national holidays: the 90 working days from 7 January 2026 end on Friday, 15 May. The
+60 before an application of 3 June start on Monday, 9 March. The Saturdays next to them are
+outside. -/
+example :
+    let util := fun t : Date => calendario.biz t.toDays
+    [⟨2026, 5, 15⟩, ⟨2026, 5, 16⟩].map (inicioExecucaoTempestivo util ⟨2026, 1, 7⟩ · false) =
+      [true, false] ∧
+    [⟨2026, 5, 15⟩, ⟨2026, 5, 16⟩].map (saldoTempestivo util ⟨2026, 1, 7⟩ · none none) =
+      [true, false] ∧
+    [⟨2026, 3, 9⟩, ⟨2026, 3, 7⟩].map (inicioElegivel util · ⟨2026, 6, 3⟩ false false false) =
+      [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 325/2023 [anexo] art. 22 n.º 6 (vigor 2026-02-21). End of the eligibility period: the date of
 submission of the final-balance request; with an authorised extension, expenses up to the new date are eligible

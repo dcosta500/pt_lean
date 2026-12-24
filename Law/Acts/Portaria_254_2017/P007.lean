@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 254/2017 (immediate support after the Pedrógão Grande fire of June 2017), part 7
@@ -68,6 +69,7 @@ and of DL 290/2009, the Código do Trabalho compensation of art. 305.
 
 namespace Law.Acts.Portaria_254_2017.P007
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Common dates -/
 
@@ -237,13 +239,13 @@ def mesPrestacao (k : Nat) : Nat := mIdx 2018 4 + k
 /-- Source: Portaria 254/2017 [corpo] art. 26 n.º 2 (vigor 1900-01-01). ISS notifies the total due in March 2018. -/
 def notificacaoTempestiva (notif : Date) : Bool := notif.y == 2018 && notif.m == 3
 
-/-- Number of working days in (a, b]. -/
-def diasUteisEntre (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
-
 /-- Source: Portaria 254/2017 [corpo] art. 26 n.º 3 (vigor 1900-01-01). The instalment agreement is requested within 10 working days after the notification. -/
 def pedidoAcordoTempestivo (isWorkingDay : Date → Bool) (notif pedido : Date) : Bool :=
-  decide (notif ≤ pedido) && diasUteisEntre isWorkingDay notif pedido ≤ 10
+  decide (notif ≤ pedido) && dentroDeDiasUteis (porData isWorkingDay) notif 10 pedido
+
+/-- Notified on Friday, 9 January 2026: the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => pedidoAcordoTempestivo (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- With at most 12 instalments from April 2018, the deferred contributions are settled by March 2019. -/
 theorem diferimento_liquidado_ate_marco_2019 (n : Nat) (t p : Cents) (h : prestacoesValidas n t p = true)

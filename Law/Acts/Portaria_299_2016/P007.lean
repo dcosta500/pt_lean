@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 299/2016 (recruitment procedures of the prison guard corps, DGRSP), part 7
@@ -22,8 +23,9 @@ Triaged: none.
 * Scores are in hundredths of a valor (0..2000), as arts. 12 n.º 2, 3, 6 grade "até às centésimas"; 9,5 valores
   is `950`. Weights are whole percentages. The rounding of a weighted mean to the hundredth is not stated: we
   floor (`/ 100`) and say so.
-* Working-day periods are counted with an input calendar `isWorkingDay`; the trigger day is excluded, the last day
-  included (`wdCount`). An act is timely when it is on or after the trigger and at most `k` working days later.
+* Working-day periods are counted with an input calendar `isWorkingDay`; the trigger day is
+  excluded, and the period ends on its last working day. An act is timely from the trigger up to
+  that day.
 * 9 n.º 7 and 37 n.º 2: "18 meses contados da data da homologação" ends on the same day 18 months later (clamped
   to the month end), inclusive (`addMonths`).
 * 12 n.º 9: "valoração positiva" in each physical test is read as at least 9,5 valores, the pass mark of n.º 8.
@@ -68,17 +70,24 @@ jury), 16 n.º 1 and 2 a)-g) (list of competences), 17 n.º 2-4, 31 n.º 6 (publ
 namespace Law.Acts.Portaria_299_2016.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
 
-/-- Number of working days `d` with `a < d ≤ b` under the calendar `isWorkingDay`. -/
-def wdCount (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
-
-/-- `act` happens on/after `trigger` and at most `k` working days after it. -/
+/-- `act` is not before `trigger`, nor after the last of the `k` working days that follow it. -/
 def withinWD (isWorkingDay : Date → Bool) (trigger act : Date) (k : Nat) : Bool :=
-  decide (trigger ≤ act) && decide (wdCount isWorkingDay trigger act ≤ k)
+  decide (trigger ≤ act) && dentroDeDiasUteis (porData isWorkingDay) trigger k act
+
+/-- The five lengths used below (1, 3, 5, 10 and 15 working days) all end on a Friday here, and
+Saturday is late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 1, 9⟩, ⟨2026, 1, 10⟩].map (withinWD util ⟨2026, 1, 8⟩ · 1) = [true, false] ∧
+    [⟨2026, 1, 9⟩, ⟨2026, 1, 10⟩].map (withinWD util ⟨2026, 1, 6⟩ · 3) = [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (withinWD util ⟨2026, 1, 9⟩ · 5) = [true, false] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (withinWD util ⟨2026, 1, 9⟩ · 10) = [true, false] ∧
+    [⟨2026, 1, 30⟩, ⟨2026, 1, 31⟩].map (withinWD util ⟨2026, 1, 9⟩ · 15) = [true, false] := by
+  decide +kernel
 
 /-- Same day `k` months later, clamped to the end of the month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -423,7 +432,12 @@ def justificationRequired (isWorkingDay : Date → Bool) (heard : Nat) (hearingE
   match decidedBy with
   | some d => !withinWD isWorkingDay hearingEnd d (hearingDecisionDays heard)
   | none => decide (hearingEnd ≤ today) &&
-      decide (wdCount isWorkingDay hearingEnd today > hearingDecisionDays heard)
+      !dentroDeDiasUteis (porData isWorkingDay) hearingEnd (hearingDecisionDays heard) today
+
+/-- Hearing ended on Friday, 9 January 2026, with no deliberation: the jury must justify the
+omission from Saturday the 24th. -/
+example : [23, 24].map (fun d => justificationRequired (fun t => decide (t.weekday < 5)) 100
+    ⟨2026, 1, 9⟩ none ⟨2026, 1, d⟩) = [false, true] := by decide +kernel
 
 /-- Literal reading of 26 n.º 4 ("prazo referido no número anterior" = n.º 3 only): duty only above 150. -/
 def justificationRequiredLiteral (isWorkingDay : Date → Bool) (heard : Nat) (hearingEnd : Date)

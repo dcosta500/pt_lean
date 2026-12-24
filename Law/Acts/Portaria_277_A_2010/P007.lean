@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria n.º 277-A/2010 (regulamenta o Programa Porta 65) — batch 007
@@ -66,6 +67,7 @@ beneficiary, cited by art. 2 n.º 4).
 namespace Law.Acts.Portaria_277_A_2010.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Date helpers -/
 
@@ -84,12 +86,6 @@ def addYears (t : Date) (k : Nat) : Date :=
 /-- Full years of age on date `d` for someone born on `b`. -/
 def ageOn (b d : Date) : Nat :=
   d.y - b.y - (if d.m < b.m ∨ (d.m = b.m ∧ d.d < b.d) then 1 else 0)
-
-/-- Number of working days `w` with `start < w ≤ stop`. -/
-def workingDaysBetween (isWorkingDay : Date → Bool) (start stop : Date) : Nat :=
-  let a := start.toDays
-  let b := stop.toDays
-  ((List.range (b - a)).filter fun i => isWorkingDay (Date.ofDays (a + 1 + i))).length
 
 /-! ## Art. 2 — monthly subsidy -/
 
@@ -394,7 +390,7 @@ theorem art9A_readings_differ (c : Bool) :
 /-- Source: Portaria 277-A/2010 [decreto] art. 12 n.º 2 (vigor 1900-01-01). Reply within five working days counted
 from the date the request was sent through the platform. -/
 def replyOnTime (isWorkingDay : Date → Bool) (sent reply : Date) : Bool :=
-  decide (sent ≤ reply) && decide (workingDaysBetween isWorkingDay sent reply ≤ 5)
+  decide (sent ≤ reply) && dentroDeDiasUteis (porData isWorkingDay) sent 5 reply
 
 /-- Source: Portaria 277-A/2010 [decreto] art. 12 n.º 3 (vigor 1900-01-01). Eligible only if duly instructed and,
 when clarification was requested, answered adequately (judgment input) and on time. -/
@@ -460,7 +456,14 @@ theorem april_first_start_le_15 (y : Nat) (a1 a2 s d : Period) (h : validSchedul
 /-- Source: Portaria 277-A/2010 [decreto] art. 14 n.º 1 (vigor 1900-01-01). Approval within at most 45 working days
 from the entry of the duly instructed application. -/
 def approvalOnTime (isWorkingDay : Date → Bool) (entry decision : Date) : Bool :=
-  decide (entry ≤ decision) && decide (workingDaysBetween isWorkingDay entry decision ≤ 45)
+  decide (entry ≤ decision) && dentroDeDiasUteis (porData isWorkingDay) entry 45 decision
+
+/-- From Friday, 9 January 2026: the reply is due by Friday the 16th and the approval by Friday, 13
+March. The Saturdays are late. -/
+example :
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (replyOnTime weekdaysOnly ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 3, 13⟩, ⟨2026, 3, 14⟩].map (approvalOnTime weekdaysOnly ⟨2026, 1, 9⟩) =
+      [true, false] := by decide +kernel
 
 /-- Source: Portaria 277-A/2010 [decreto] art. 14 n.º 2 (vigor 1900-01-01). Applications not approved for lack of
 budget move to the following year only with the applicant's authorisation. -/

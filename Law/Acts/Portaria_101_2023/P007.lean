@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 101/2023 (Regulamento do sistema de incentivos Portugal Events), part 7
@@ -72,6 +73,7 @@ procedures, art. 20 aid ceilings that bound the n.º 8 exception (a parameter), 
 namespace Law.Acts.Portaria_101_2023.P007
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
 
@@ -79,11 +81,6 @@ open Law
 inductive EventType where
   | estrategico | associativo | regional
   deriving DecidableEq, Repr
-
-/-- Number of working days `d` with `a < d ≤ b` under the calendar `isWorkingDay`. -/
-def wdCount (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
 
 /-- `k` years later, same day and month. -/
 def addYears (t : Date) (k : Nat) : Date := { t with y := t.y + k }
@@ -355,7 +352,7 @@ def prazoAnalise (cand : Date) : Date := cand.addDays 30
 /-- Source: Portaria 101/2023 [anexo] art. 14 n.º 2 (vigor 2026-10-17). Clarifications are due within 10 working days
 of notification; no answer by then makes the application lapse. -/
 def candidaturaCaduca (isWorkingDay : Date → Bool) (notificacao hoje : Date) (respondeu : Bool) : Bool :=
-  !respondeu && decide (wdCount isWorkingDay notificacao hoje > 10)
+  !respondeu && !dentroDeDiasUteis (porData isWorkingDay) notificacao 10 hoje
 
 /-- Source: Portaria 101/2023 [anexo] art. 14 n.º 6 (vigor 2026-10-17). Final decision by Turismo de Portugal,
 except in the art. 11 n.º 8 cases (tourism minister). -/
@@ -369,12 +366,12 @@ def decisor (casoExcecionalArt11n8 : Bool) : Decisor :=
 /-- Source: Portaria 101/2023 [anexo] art. 15 n.º 2 (vigor 2026-10-17). The right lapses if the Termo de Aceitação
 is not accepted, for reasons imputable to the beneficiary, within 20 working days of notification of the award. -/
 def direitoCaducaTermo (isWorkingDay : Date → Bool) (notificacao hoje : Date) (aceite imputavel : Bool) : Bool :=
-  !aceite && imputavel && decide (wdCount isWorkingDay notificacao hoje > 20)
+  !aceite && imputavel && !dentroDeDiasUteis (porData isWorkingDay) notificacao 20 hoje
 
 /-- Source: Portaria 101/2023 [anexo] art. 15 n.º 3 (vigor 2026-10-17). Type c): managing entities must contract with
 final beneficiaries within 20 working days of formalisation with Turismo de Portugal, or the right lapses. -/
 def direitoCaducaPlano (isWorkingDay : Date → Bool) (formalizacao hoje : Date) (contratualizado : Bool) : Bool :=
-  !contratualizado && decide (wdCount isWorkingDay formalizacao hoje > 20)
+  !contratualizado && !dentroDeDiasUteis (porData isWorkingDay) formalizacao 20 hoje
 
 /-! ## Art. 16 — revocation -/
 
@@ -387,7 +384,7 @@ interest at the legal rate (computed amount is an input), within 60 working days
 def montanteDevolver (recebido jurosMora : Cents) : Cents := recebido + jurosMora
 
 def devolucaoEmPrazo (isWorkingDay : Date → Bool) (notificacao pagamento : Date) : Bool :=
-  decide (wdCount isWorkingDay notificacao pagamento ≤ 60)
+  dentroDeDiasUteis (porData isWorkingDay) notificacao 60 pagamento
 
 /-- Source: Portaria 101/2023 [anexo] art. 16 n.º 3 (vigor 2026-10-17). Managing entities pass to Turismo de Portugal
 what they recover from final beneficiaries. -/
@@ -485,6 +482,21 @@ theorem revisao_lacuna_no_minimo :
 /-- Source: Portaria 101/2023 [anexo] art. 17 n.º 6 (vigor 2026-10-17). Refunds due to the n.º 5 b) revision within
 60 working days of notification. -/
 def devolucaoRevisaoEmPrazo (isWorkingDay : Date → Bool) (notificacao pagamento : Date) : Bool :=
-  decide (wdCount isWorkingDay notificacao pagamento ≤ 60)
+  dentroDeDiasUteis (porData isWorkingDay) notificacao 60 pagamento
+
+/-- With the national holidays, each period ends on a Friday. On Saturday the application or the
+right has lapsed, and the refund is late. -/
+example :
+    let util := fun t : Date => calendario.biz t.toDays
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (candidaturaCaduca util ⟨2026, 1, 9⟩ · false) =
+      [false, true] ∧
+    [⟨2026, 2, 6⟩, ⟨2026, 2, 7⟩].map (direitoCaducaTermo util ⟨2026, 1, 9⟩ · false true) =
+      [false, true] ∧
+    [⟨2026, 2, 6⟩, ⟨2026, 2, 7⟩].map (direitoCaducaPlano util ⟨2026, 1, 9⟩ · false) =
+      [false, true] ∧
+    [⟨2026, 4, 10⟩, ⟨2026, 4, 11⟩].map (devolucaoEmPrazo util ⟨2026, 1, 15⟩) = [true, false] ∧
+    [⟨2026, 4, 10⟩, ⟨2026, 4, 11⟩].map (devolucaoRevisaoEmPrazo util ⟨2026, 1, 15⟩) =
+      [true, false] := by
+  decide +kernel
 
 end Law.Acts.Portaria_101_2023.P007

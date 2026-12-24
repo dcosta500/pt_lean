@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 229-A/2018 (secondary artistic courses: Dança, Música, Canto, Canto Gregoriano), batch 007
@@ -30,7 +31,8 @@ Triaged: none.
 ## Modelling choices and readings
 * Grades are `Nat` on the 0..20 scale. Percent weights are whole percent.
 * Working days are counted with an input calendar `isWorkingDay` (holidays are outside the DB text): the starting day
-  is excluded and the last day included (`wdCount`), so "a contar do dia útil seguinte" is built in.
+  is excluded and the period ends on its last working day, so "a contar do dia
+  útil seguinte" is built in.
 * 7 n.º 4: a redistribution is valid when it keeps the disciplines and the total, the minutes moved (sum of the
   increases) are at most 25 % of the component total, and (n.º 6) every discipline keeps a positive load. N.º 3:
   scientific, technical-artistic and FCT loads must equal the matrix.
@@ -86,13 +88,9 @@ content of the PAA regulation and the exams regulation, CPA quorum rules, Estatu
 namespace Law.Acts.Portaria_229_A_2018.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis dentroDeUteis porData)
 
 /-! ## Helpers -/
-
-/-- Number of working days `d` with `a < d ≤ b` under the calendar `isWorkingDay`. -/
-def wdCount (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
 
 /-- Age in whole years at date `d` of someone born on `nasc`. -/
 def idadeEm (nasc d : Date) : Nat :=
@@ -159,7 +157,12 @@ inductive Substituto where
 /-- Source: Portaria 229-A/2018 [decreto] art. 14 n.º 3 (vigor 1900-01-01). Timeliness: at enrolment in the 10.º ano, or up to the 5.º working day of the 2.º período (the first day counts if it is a working day). -/
 def substituicaoAtempada (isWD : Date → Bool) (naInscricao10 : Bool) (inicio2Periodo pedido : Date) : Bool :=
   naInscricao10 ||
-  decide (wdCount isWD (Date.ofDays (inicio2Periodo.toDays - 1)) pedido ≤ 5)
+  dentroDeUteis (porData isWD) (inicio2Periodo.toDays - 1) 5 pedido.toDays
+
+/-- A second term that starts on Monday, 5 January 2026: the fifth working day is Friday the 9th,
+and Saturday is late. -/
+example : [9, 10].map (fun d => substituicaoAtempada (fun t => decide (t.weekday < 5)) false
+    ⟨2026, 1, 5⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: Portaria 229-A/2018 [decreto] art. 14 n.º 2 (vigor 1900-01-01). Substitution: at most one discipline, from the scientific component, by a discipline of kind a) or b); n.º 3 deadline; n.º 8 request by the parent or by the adult student. -/
 def substituicaoValida (isWD : Date → Bool) (nSubstituidas : Nat) (origem : Componente) (_s : Substituto)
@@ -419,22 +422,34 @@ def consenso (votos : List (Membro40 × Bool)) : Bool :=
 def pedidoRevisaoAdmissivel (isWD : Date → Bool) (afixacao entrega : Date)
     (porEE porAluno alunoMaior fundamentado : Bool) : Bool :=
   (porEE || (porAluno && alunoMaior)) && fundamentado &&
-  decide (afixacao.toDays ≤ entrega.toDays) && decide (wdCount isWD afixacao entrega ≤ 3)
+  decide (afixacao.toDays ≤ entrega.toDays) &&
+    dentroDeDiasUteis (porData isWD) afixacao 3 entrega
 
 /-- Source: Portaria 229-A/2018 [decreto] art. 42 n.º 4 (vigor 1900-01-01). The director convenes the extraordinary class council within 5 working days of accepting the request. -/
 def reuniaoAtempada (isWD : Date → Bool) (aceitacao reuniao : Date) : Bool :=
-  decide (wdCount isWD aceitacao reuniao ≤ 5)
+  dentroDeDiasUteis (porData isWD) aceitacao 5 reuniao
 
 /-- Source: Portaria 229-A/2018 [decreto] art. 42 n.º 6 (vigor 1900-01-01). If the council maintains its deliberation, the pedagogical council's prior opinion is required. -/
 def exigeParecerCP (conselhoMantem : Bool) : Bool := conselhoMantem
 
 /-- Source: Portaria 229-A/2018 [decreto] art. 42 n.º 7 (vigor 1900-01-01). The decision is notified by registered letter within 30 working days counted from the working day after receipt. -/
 def notificacaoAtempada (isWD : Date → Bool) (rececao notificacao : Date) : Bool :=
-  decide (wdCount isWD rececao notificacao ≤ 30)
+  dentroDeDiasUteis (porData isWD) rececao 30 notificacao
 
 /-- Source: Portaria 229-A/2018 [decreto] art. 42 n.º 8 (vigor 1900-01-01). Hierarchical appeal to the DGEstE within 5 working days of receiving the reply, only on vício de forma; n.º 9 no further administrative challenge. -/
 def recursoAdmissivel (isWD : Date → Bool) (rececaoResposta entrega : Date) (vicioForma : Bool) : Bool :=
-  vicioForma && decide (wdCount isWD rececaoResposta entrega ≤ 5)
+  vicioForma && dentroDeDiasUteis (porData isWD) rececaoResposta 5 entrega
+
+/-- Each period of art. 42 ends on a Friday, and Saturday is late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 1, 9⟩, ⟨2026, 1, 10⟩].map (pedidoRevisaoAdmissivel util ⟨2026, 1, 6⟩ · true false
+      false true) = [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (reuniaoAtempada util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (notificacaoAtempada util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (recursoAdmissivel util ⟨2026, 1, 9⟩ · true) =
+      [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 229-A/2018 [decreto] art. 42 n.º 9 (vigor 1900-01-01). No other administrative challenge against the appeal decision. -/
 def impugnacaoAposRecurso : Bool := false

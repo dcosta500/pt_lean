@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 232-A/2018 (secondary specialised artistic courses: Design de Comunicação, Design de Produto,
@@ -25,9 +26,9 @@ Triaged: none.
 * 7 n.º 4: «gerir, num intervalo entre 0 e 25 %, o resultado da soma das cargas horárias» is read as: the sum of the
   general component is preserved and the time moved between its disciplines (sum of the decreases) is at most 25 %
   of that sum. n.º 6 (no discipline may disappear) is read as every new load > 0.
-* Working-day periods (14 n.º 3, 41) use an input calendar `isWorkingDay`; the triggering day is excluded, the last
-  day included (`wdCount`). 41 n.º 7 counts «a partir do dia útil seguinte ao da data da receção», which `wdCount`
-  from the receipt date reproduces.
+* Working-day periods (14 n.º 3, 41) use an input calendar `isWorkingDay`; the triggering day is
+  excluded, and the period ends on its last working day. 41 n.º 7 counts «a partir do dia útil
+  seguinte ao da data da receção», which the count from the receipt date reproduces.
 * 29 n.º 5 lists self-proposed situations «designadamente», so the list is open: an extra `outraSituacao` input.
   29 n.º 5 d) «maiores de 18 anos» is read as age ≥ 18.
 * 35 n.º 3: «não seja inferior a 10 valores a mais que duas disciplinas» = at most two counted disciplines below 10.
@@ -76,13 +77,9 @@ CPA quorum rules (39 n.º 3); disclosure duty (7 n.º 9).
 namespace Law.Acts.Portaria_232_A_2018.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Calendar helpers -/
-
-/-- Number of working days `d` with `a < d ≤ b` under the calendar `isWorkingDay`. -/
-def wdCount (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
 
 /-- Number of working days `d` with `a ≤ d < b`. -/
 def wdBefore (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
@@ -465,12 +462,13 @@ def temVoto (professorDaTurma : Bool) : Bool := professorDaTurma
 and grounded; otherwise it is liminarily rejected. -/
 def pedidoRevisaoAdmitido (isWorkingDay : Date → Bool) (terceiroPeriodo legitimidade fundamentado : Bool)
     (afixacao entrega : Date) : Bool :=
-  terceiroPeriodo && legitimidade && fundamentado && decide (wdCount isWorkingDay afixacao entrega ≤ 3)
+  terceiroPeriodo && legitimidade && fundamentado &&
+    dentroDeDiasUteis (porData isWorkingDay) afixacao 3 entrega
 
 /-- Source: Portaria 232-A/2018 [decreto] art. 41 n.º 4 (vigor 1900-01-01). The extraordinary council is convened
 within 5 working days of acceptance. -/
 def convocacaoTempestiva (isWorkingDay : Date → Bool) (aceitacao convocacao : Date) : Bool :=
-  decide (wdCount isWorkingDay aceitacao convocacao ≤ 5)
+  dentroDeDiasUteis (porData isWorkingDay) aceitacao 5 convocacao
 
 /-- Source: Portaria 232-A/2018 [decreto] art. 41 n.º 6 (vigor 1900-01-01). If the council maintains its decision,
 the file goes to the conselho pedagógico for an opinion before the final decision. -/
@@ -479,14 +477,26 @@ def exigeParecerPedagogico (conselhoMantem : Bool) : Bool := conselhoMantem
 /-- Source: Portaria 232-A/2018 [decreto] art. 41 n.º 7 (vigor 1900-01-01). The decision is notified by registered
 letter within 30 working days counted from the working day after receipt of the request. -/
 def notificacaoTempestiva (isWorkingDay : Date → Bool) (rececao notificacao : Date) : Bool :=
-  decide (wdCount isWorkingDay rececao notificacao ≤ 30)
+  dentroDeDiasUteis (porData isWorkingDay) rececao 30 notificacao
 
 /-- Source: Portaria 232-A/2018 [decreto] art. 41 n.º 8 (vigor 1900-01-01). Hierarchical appeal to the
 Diretor-Geral dos Estabelecimentos Escolares within 5 working days of receipt of the answer, only on a form defect;
 n.º 9: no further administrative challenge. -/
 def recursoHierarquicoAdmitido (isWorkingDay : Date → Bool) (vicioForma : Bool) (rececaoResposta recurso : Date) :
     Bool :=
-  vicioForma && decide (wdCount isWorkingDay rececaoResposta recurso ≤ 5)
+  vicioForma && dentroDeDiasUteis (porData isWorkingDay) rececaoResposta 5 recurso
+
+/-- Each period of art. 41 ends on a Friday, and Saturday is late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 1, 9⟩, ⟨2026, 1, 10⟩].map (pedidoRevisaoAdmitido util true true true ⟨2026, 1, 6⟩) =
+      [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (convocacaoTempestiva util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (notificacaoTempestiva util ⟨2026, 1, 9⟩) =
+      [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (recursoHierarquicoAdmitido util true ⟨2026, 1, 9⟩) =
+      [true, false] := by
+  decide +kernel
 
 /-- n.º 3: an unfounded request is rejected however timely. -/
 theorem pedido_sem_fundamento_indeferido (w : Date → Bool) (t l : Bool) (a e : Date) :

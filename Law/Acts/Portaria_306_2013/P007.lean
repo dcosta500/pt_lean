@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 306/2013 [anexo] — temporary cessation of trawl fishing (Pescada Branca do Sul / Lagostim)
@@ -35,6 +36,7 @@ Left out: art. 2 n.º 2 a) definition of «armador» (no decidable condition bey
 namespace Law.Acts.Portaria_306_2013.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Business-day counting -/
 
@@ -126,7 +128,7 @@ def crewQualifies (onRoll30d sickLeaveRoll : Bool) (ssRegisteredAsCrew : Bool)
 /-- Source: Portaria 306/2013 [anexo] art. 7 n.º 1 (vigor 1900-01-01). Application lodged with the DRAP
 within 15 business days counted from the start of the stoppage. -/
 def applicationInTime (isBD : Date → Bool) (start lodged : Date) : Bool :=
-  decide (start ≤ lodged) && decide (bdCount isBD start lodged ≤ 15)
+  decide (start ≤ lodged) && dentroDeDiasUteis (porData isBD) start 15 lodged
 
 /-- Source: Portaria 306/2013 [anexo] art. 7 n.º 2 (vigor 1900-01-01). Reply period to a DRAP request:
 10 days unless another period is fixed. -/
@@ -170,7 +172,15 @@ within 15 business days of receiving the first tranche; when the delay is not at
 an additional period (granted on request, an input) is added. -/
 def proofInTime (isBD : Date → Bool) (firstReceived proof : Date)
     (notAttributable : Bool) (extraBusinessDays : Nat) : Bool :=
-  decide (bdCount isBD firstReceived proof ≤ 15 + (if notAttributable then extraBusinessDays else 0))
+  dentroDeDiasUteis (porData isBD) firstReceived
+    (15 + if notAttributable then extraBusinessDays else 0) proof
+
+/-- From Friday, 9 January 2026, the 15 business days end on Friday the 30th: Saturday is late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 1, 30⟩, ⟨2026, 1, 31⟩].map (applicationInTime util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 1, 30⟩, ⟨2026, 1, 31⟩].map (proofInTime util ⟨2026, 1, 9⟩ · false 0) =
+      [true, false] := by decide +kernel
 
 /-- The two tranches add up exactly to financial + wage compensation once proof is given. -/
 theorem tranches_sum (f w : Cents) :
