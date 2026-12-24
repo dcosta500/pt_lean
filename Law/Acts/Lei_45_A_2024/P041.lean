@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 45-A/2024 (Orçamento do Estado para 2025), batch 041: arts. 185 to 279
@@ -42,7 +43,11 @@ Triaged: none.
 * Art. 258 n.º 3–4: one ordered list of six sources; a)–c) by DGAL in twelfths of the annual allocation, d)–f) by AT
   "até esgotar o valor mensal necessário". Modelled by a sequential deduction of the monthly need over the six monthly
   amounts (`deducaoSequencial`), which takes exactly min(need, available) (`deducaoSequencial_total`).
-* Art. 260 n.º 3: "30 dias" counted as calendar days from the application (`Date.addDays`).
+* Art. 258 n.º 7: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
+* Art. 260 n.º 3: the 30 days belong to an administrative procedure: working days (Código
+  do Procedimento Administrativo, art. 87, `cpaEnd`). The other reading: consecutive days.
 
 ## Findings
 None.
@@ -73,6 +78,7 @@ n.º 1, 6; art. 260 n.º 1, 7–9 procedure; art. 270 n.º 1, 2, 3 b) (mandates 
 namespace Law.Acts.Lei_45_A_2024.P041
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-- Add `k` calendar months to a date (no day clamping). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -376,9 +382,13 @@ in legal order: FEF, IRS share, IVA share (twelfths of the annual allocation, by
 def fontesAML (fef irs iva derrama imi imt : Cents) : List Int := [fef, irs, iva, derrama, imi, imt]
 
 /-- Source: Lei 45-A/2024 [decreto] art. 258 n.º 7 (vigor 1900-01-01). Paid monthly in twelfths (12 × instalment =
-amount) by day 15 of each month. -/
-def amlDuodecimoConforme (montante prestacao : Cents) (diaPagamento : Nat) : Bool :=
-  decide (12 * prestacao = montante) && decide (diaPagamento ≤ 15)
+amount) by day 15 of month `mes` of 2025. -/
+def amlDuodecimoConforme (montante prestacao : Cents) (mes : Nat) (pagamento : Date) : Bool :=
+  decide (12 * prestacao = montante) && decide (pagamento ≤ passaFim ⟨2025, mes, 15⟩)
+
+/-- 15 June 2025 is a Sunday. -/
+example : [⟨2025, 6, 16⟩, ⟨2025, 6, 17⟩].map (amlDuodecimoConforme 1200 100 6) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 260 -/
 
@@ -398,7 +408,11 @@ def amiantoRepartoConforme (p : Prioridade) (comparticipacao fundoPerdido reembo
 
 /-- Source: Lei 45-A/2024 [decreto] art. 260 n.º 3 (vigor 1900-01-01). Decision notified within 30 days of the
 application. -/
-def amiantoPrazoDecisao (apresentacao : Date) : Date := apresentacao.addDays 30
+def amiantoPrazoDecisao (apresentacao : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false apresentacao.toDays 30)
+
+/-- Submitted on 2 June 2025, a Monday: the 30th working day is 16 July. -/
+example : amiantoPrazoDecisao ⟨2025, 6, 2⟩ = ⟨2025, 7, 16⟩ := by decide +kernel
 
 /-- Source: Lei 45-A/2024 [decreto] art. 260 n.º 2, n.º 10 (vigor 1900-01-01). Eligible: the managing public entity of
 a covered building (or, in 2025, a fire-station building owned by or lent to the fire-brigade entity), currently occupied,

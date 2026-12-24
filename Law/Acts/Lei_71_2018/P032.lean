@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 71/2018 (Orçamento do Estado para 2019), batch 032
@@ -33,6 +34,9 @@ states it), since the text carries a computable rule.
 * art. 113 n.º 3 ("o valor da atualização regular ... é incorporado no valor da atualização extraordinária") is read
   as: the extraordinary update paid is `max 0 (10 € − regular)` (6 € under n.º 2), so the total increase is
   `max(base, regular)` (`aumento_total_113`).
+* Art. 83 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
 
 ## Notes (not findings)
 * art. 78: half of the estimated programme 265 983 447,05 € is not a whole number of cents
@@ -65,6 +69,7 @@ regulation); the amounts of the art. 114 complement (by reference to DR 6-A/2017
 namespace Law.Acts.Lei_71_2018.P032
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 66 — time relevant for retirement during pre-retirement -/
 
@@ -311,7 +316,10 @@ theorem total_participacoes_82 : fef2019 + fsm2019 + irs5pc2019 = 264667057000 :
 def participacaoVariavel : Cents := 42690582500
 
 /-- Source: Lei 71/2018 [corpo] art. 83 n.º 2 (vigor 1900-01-01). Each duodécimo is due by day 15 of its month. -/
-def prazoDuodecimo (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazoDuodecimo (ano mes : Nat) : Date := passaFim ⟨ano, mes, 15⟩
+
+/-- 15 September 2019 is a Sunday. -/
+example : prazoDuodecimo 2019 9 = ⟨2019, 9, 16⟩ := by decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 83 n.º 2 (vigor 1900-01-01). A monthly transfer is on time iff made by day 15
 of the month it corresponds to. -/

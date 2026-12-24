@@ -44,6 +44,9 @@ Triaged (see `results/triage/Lei_71_2018_034.jsonl`): 189, 205, 237, 246 (supers
   above 2000 l there is none, so the article has a cliff (`majoracao250_degrau`). Not a finding: the text sets the
   ceiling as an eligibility condition.
 * Judgment calls and administrative acts (authorizations, notifications, "meio de prova relevante") are `Bool` inputs.
+* Art. 235 n.º 7: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
 
 ## Findings
 None.
@@ -57,7 +60,7 @@ Art. 181 none; 185 n.os 3 to 7 (content of communications, platform use, protoco
 namespace Law.Acts.Lei_71_2018.P034
 
 open Law
-open Law.Prazos (calendario ccEnd)
+open Law.Prazos (calendario ccEnd passaFim)
 
 /-- Source: Lei 71/2018 [corpo] art. 351 (vigor 1900-01-01). The law enters into force on 1 January 2019. -/
 def entradaEmVigor : Date := ⟨2019, 1, 1⟩
@@ -280,7 +283,10 @@ theorem duodecimo235_resto : transferenciaAML2019 % 12 = 8 := by decide
 
 /-- Source: Lei 71/2018 [corpo] art. 235 n.º 7 (vigor 1900-01-01). Each monthly duodécimo, from January 2019, is due by
 the 15th of the month. -/
-def prazoDuodecimo235 (mes : Nat) : Date := ⟨2019, mes, 15⟩
+def prazoDuodecimo235 (mes : Nat) : Date := passaFim ⟨2019, mes, 15⟩
+
+/-- 15 September 2019 is a Sunday. -/
+example : prazoDuodecimo235 9 = ⟨2019, 9, 16⟩ := by decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 235 n.º 3 a), b), c), d) (vigor 1900-01-01). Per municipality, the needed amount is
 deducted in order from the transfers of FEF, variable IRS share, IRC derrama and IMI, each up to what is available,

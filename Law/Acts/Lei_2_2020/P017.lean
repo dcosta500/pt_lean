@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 258 to 309-A: health, transport, environment and agriculture measures
@@ -19,9 +20,15 @@ import Law.Common
   (milli-percent, 31 220). Rounding is always down to the cent.
 * "No prazo de N dias" without a stated trigger (arts. 260, 262, 263 n.º 3, 305) and "após a entrada em vigor" (art. 306)
   are read as counted from the entry into force of the law, which is a parameter. Deadlines "até 1 de setembro", "até ao
-  final de 2020", "até 30 dias" are inclusive.
+  final de 2020", "até 30 dias" are inclusive. The ends of arts. 260, 262, 263 n.º 3, 286 n.º 7, 289
+  n.º 3, 305 and 306 n.º 2 pass from a Sunday or a holiday to the next working day (Código Civil,
+  art. 279 e), `passaFim`).
+* Art. 294 n.º 3: the 30 days belong to an administrative procedure: working days (Código
+  do Procedimento Administrativo, art. 87, `cpaEnd`). The other reading: consecutive days.
 * Art. 262 n.º 3: "acréscimo efetivo e significativo" is two conditions: entries strictly above exits, and a judgment
-  `significant` (input).
+  `significant` (input). The increase is read as a condition of the priority. The other reading:
+  hiring to avoid a rupture is always a priority, and the increase is a duty ("devendo ficar
+  salvaguardado").
 * Art. 266 n.º 2: "quando elegíveis" is an input for the second group; "elegíveis para tratamento" an input for the first.
 * Art. 268: the target of 30 % in value is read as reached when the generics' value is at least 30 % of the total.
 * Arts. 277/278: the retention is limited by the amount of art. 39.º Lei 73/2013 (input); the debt not retained is carried
@@ -45,6 +52,7 @@ art. 300 n.º 1 and 2, art. 262 n.º 2, 4 and 5, art. 262-A n.º 2 (cross-refere
 
 namespace Law.Acts.Lei_2_2020.P017
 open Law
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-- Percentage of an amount, rounded down to the cent. -/
 def pct (x : Cents) (p : Nat) : Cents := x * p / 100
@@ -61,7 +69,10 @@ end Art258
 namespace Art260
 
 /-- Source: Lei 2/2020 [decreto] art. 260 n.º 1 (vigor 1900-01-01). The identification of needs is due within 60 days (from entry into force). -/
-def identificationDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 60
+def identificationDeadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 60)
+
+/-- The law is in force from 1 April 2020: the 60 days end on Sunday, 31 May. -/
+example : identificationDeadline ⟨2020, 4, 1⟩ = ⟨2020, 6, 1⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 260 n.º 1 (vigor 1900-01-01). Whether the identification was made in time. -/
 def identifiedInTime (entryIntoForce done : Date) : Bool := decide (done ≤ identificationDeadline entryIntoForce)
@@ -86,7 +97,7 @@ end Art261
 namespace Art262
 
 /-- Source: Lei 2/2020 [decreto] art. 262 n.º 1 (vigor 1900-01-01). The identification of SNS staffing needs is due within 90 days (from entry into force). -/
-def identificationDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 90
+def identificationDeadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 90)
 
 /-- Source: Lei 2/2020 [decreto] art. 262 n.º 1 (vigor 1900-01-01). Whether the identification was made in time. -/
 def identifiedInTime (entryIntoForce done : Date) : Bool := decide (done ≤ identificationDeadline entryIntoForce)
@@ -128,7 +139,7 @@ end Art262B
 namespace Art263
 
 /-- Source: Lei 2/2020 [decreto] art. 263 n.º 3 (vigor 1900-01-01). The decree-law on the LNM is due within 180 days after entry into force. -/
-def decreeLawDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 180
+def decreeLawDeadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 180)
 
 /-- Source: Lei 2/2020 [decreto] art. 263 n.º 3 (vigor 1900-01-01). Whether the decree-law was made in time. -/
 def decreeLawInTime (entryIntoForce made : Date) : Bool := decide (made ≤ decreeLawDeadline entryIntoForce)
@@ -258,8 +269,15 @@ theorem deduct_sum_eq (ss : List Int) (hs : ∀ x ∈ ss, 0 ≤ x) :
 /-- Source: Lei 2/2020 [decreto] art. 286 n.º 7 (vigor 1900-01-01). The monthly duodécimo: one twelfth of the annual amount. -/
 def duodecimo (annual : Cents) : Cents := annual / 12
 
-/-- Source: Lei 2/2020 [decreto] art. 286 n.º 7 (vigor 1900-01-01). The transfer of each month is made on or before day 15. -/
-def transferInTime (transferDate : Date) : Bool := decide (transferDate.d ≤ 15)
+/-- Source: Lei 2/2020 [decreto] art. 286 n.º 7 (vigor 1900-01-01). The transfer of month `m` of
+2020 is made on or before day 15. -/
+def transferInTime (m : Nat) (transferDate : Date) : Bool :=
+  decide (transferDate ≤ passaFim ⟨2020, m, 15⟩)
+
+/-- 15 August 2020 is a Saturday and a holiday. A transfer on 2 September is late for August. -/
+example : [⟨2020, 8, 17⟩, ⟨2020, 8, 18⟩, ⟨2020, 9, 2⟩].map (transferInTime 8) =
+    [true, false, false] := by
+  decide +kernel
 
 /-- The EUR 31 225 005 divide exactly into twelve duodécimos, so no remainder arises. -/
 theorem twelve_duodecimos_exact : 12 * duodecimo totalTransfer = totalTransfer := by decide
@@ -273,7 +291,7 @@ namespace Art289
 def withinCap (annualValue : Cents) : Bool := decide (annualValue ≤ 1500000000)
 
 /-- Source: Lei 2/2020 [decreto] art. 289 n.º 3 (vigor 1900-01-01). The despacho with the rules is to be published within 30 days after publication of the law. -/
-def despachoDeadline (publication : Date) : Date := publication.addDays 30
+def despachoDeadline (publication : Date) : Date := passaFim (publication.addDays 30)
 
 /-- Source: Lei 2/2020 [decreto] art. 289 n.º 3 (vigor 1900-01-01). Whether the despacho was published in time. -/
 def despachoInTime (publication despachoDate : Date) : Bool := decide (despachoDate ≤ despachoDeadline publication)
@@ -292,7 +310,11 @@ def eligible (publicEntityManagingBuilding occupied asbestosRemoval : Bool) : Bo
   publicEntityManagingBuilding && occupied && asbestosRemoval
 
 /-- Source: Lei 2/2020 [decreto] art. 294 n.º 3 (vigor 1900-01-01). The decision and amount are notified within 30 days of the application. -/
-def notificationDeadline (applied : Date) : Date := applied.addDays 30
+def notificationDeadline (applied : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false applied.toDays 30)
+
+/-- Submitted on 1 June 2020: the 30th working day is 15 July. -/
+example : notificationDeadline ⟨2020, 6, 1⟩ = ⟨2020, 7, 15⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 294 n.º 3 (vigor 1900-01-01). Whether the notification was in time. -/
 def notifiedInTime (applied notified : Date) : Bool := decide (notified ≤ notificationDeadline applied)
@@ -384,9 +406,17 @@ end Art303
 /-! ## Art. 304 -/
 namespace Art304
 
-/-- Source: Lei 2/2020 [decreto] art. 304 n.º 1 (vigor 1900-01-01). Retired workers with relevant rolling-stock maintenance experience may work in public railway companies if the accumulation request was made from 1 January 2020. -/
-def mayWork (retiredWithExperience publicRailwayCompany : Bool) (requestDate : Date) : Bool :=
-  retiredWithExperience && publicRailwayCompany && decide ((⟨2020, 1, 1⟩ : Date) ≤ requestDate)
+/-- Source: Lei 2/2020 [decreto] art. 304 n.º 1 (vigor 1900-01-01). Retired workers with relevant
+rolling-stock maintenance experience may work in public railway companies if the accumulation
+request was made from 1 January 2020, or, by n.º 2, if they already work there and hand in a
+declaration. The request is authorised under the decree-law on the execution of the budget. -/
+def mayWork (retiredWithExperience publicRailwayCompany : Bool) (requestDate : Date)
+    (alreadyWorking declaration : Bool) : Bool :=
+  retiredWithExperience && publicRailwayCompany &&
+    (decide ((⟨2020, 1, 1⟩ : Date) ≤ requestDate) || (alreadyWorking && declaration))
+
+/-- A request of 1 July 2019: only with a declaration, by who already works there. -/
+example : [true, false].map (mayWork true true ⟨2019, 7, 1⟩ true) = [true, false] := by decide
 
 /-- Source: Lei 2/2020 [decreto] art. 304 n.º 1 (vigor 1900-01-01). Maximum total income: the pension plus up to 75 % of the remuneration of the category held at retirement. -/
 def maxTotal (pension remuneration : Cents) : Cents := pension + pct remuneration 75
@@ -401,7 +431,7 @@ end Art304
 namespace Art305
 
 /-- Source: Lei 2/2020 [decreto] art. 305 (vigor 1900-01-01). The measures of «Trabalhar no Interior» are developed within 180 days. -/
-def deadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 180
+def deadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 180)
 
 /-- Source: Lei 2/2020 [decreto] art. 305 (vigor 1900-01-01). Whether the measures were developed in time. -/
 def inTime (entryIntoForce done : Date) : Bool := decide (done ≤ deadline entryIntoForce)
@@ -415,7 +445,10 @@ namespace Art306
 def discountPerLitre (dieselNormalRate dieselReducedRate : Cents) : Cents := dieselNormalRate - dieselReducedRate
 
 /-- Source: Lei 2/2020 [decreto] art. 306 n.º 2 (vigor 1900-01-01). The portaria is due within 30 days after entry into force. -/
-def regulationDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 30
+def regulationDeadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 30)
+
+/-- From 1 April 2020 the 30 days end on a holiday, Friday, 1 May. -/
+example : regulationDeadline ⟨2020, 4, 1⟩ = ⟨2020, 5, 2⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 306 n.º 2 (vigor 1900-01-01). Whether the regulation was made in time. -/
 def regulatedInTime (entryIntoForce made : Date) : Bool := decide (made ≤ regulationDeadline entryIntoForce)
@@ -427,24 +460,27 @@ namespace Art309A
 
 /-- Kind of beneficiary of the electricity support. -/
 inductive Holding
-  | agriculturalFarm (hectares : Nat)
-  | livestockFarm (cabecasNormais : Nat)
+  /-- area in hundredths of a hectare -/
+  | agriculturalFarm (centihectares : Nat)
+  /-- herd in hundredths of a cabeça normal -/
+  | livestockFarm (centesimosCabecaNormal : Nat)
   | cooperativeOrOrganisation
   deriving DecidableEq, Repr
 
 /-- Source: Lei 2/2020 [decreto] art. 309-A n.º 2 (vigor 2020-07-25). Support rate: 20 % for farms up to 50 ha or livestock farms up to 80 cabeças normais; 10 % above those limits and for cooperatives and producer organisations. -/
 def supportPct : Holding → Nat
-  | .agriculturalFarm ha => if ha ≤ 50 then 20 else 10
-  | .livestockFarm cn => if cn ≤ 80 then 20 else 10
+  | .agriculturalFarm ha => if ha ≤ 5000 then 20 else 10
+  | .livestockFarm cn => if cn ≤ 8000 then 20 else 10
   | .cooperativeOrOrganisation => 10
 
 /-- Source: Lei 2/2020 [decreto] art. 309-A n.º 2 (vigor 2020-07-25). Support in cents on the electricity invoice. -/
 def support (h : Holding) (invoice : Cents) : Cents := pct invoice (supportPct h)
 
-/-- The thresholds are inclusive for the 20 % band: 50 ha pays 20 %, 51 ha pays 10 %; 80 cabeças 20 %, 81 10 %. -/
+/-- The thresholds are inclusive for the 20 % band: 50 ha pays 20 %, 50.5 ha pays 10 %; 80 cabeças
+20 %, 80.5 10 %. -/
 theorem boundaries :
-    supportPct (.agriculturalFarm 50) = 20 ∧ supportPct (.agriculturalFarm 51) = 10 ∧
-    supportPct (.livestockFarm 80) = 20 ∧ supportPct (.livestockFarm 81) = 10 := by decide
+    supportPct (.agriculturalFarm 5000) = 20 ∧ supportPct (.agriculturalFarm 5050) = 10 ∧
+    supportPct (.livestockFarm 8000) = 20 ∧ supportPct (.livestockFarm 8050) = 10 := by decide
 
 end Art309A
 

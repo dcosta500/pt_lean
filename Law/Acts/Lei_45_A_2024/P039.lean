@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 45-A/2024 (Orçamento do Estado para 2025), batch 039: arts. 79 to 128
@@ -41,6 +42,9 @@ Triaged (`results/triage/Lei_45_A_2024_039.jsonl`): arts. 115 and 118 (supersede
   Two readings of where the 2024 advance is deducted (after or before the cap) are both defined and compared.
 * Art. 116 n.º 1: "entre … e …" is read inclusively.
 * Art. 128 n.º 2: the extraordinary receipts are deducted from the average before applying 85 %.
+* Arts. 121 n.º 2 and 125: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
 
 ## Year-on-year comparison with Lei 82/2023 (OE 2024), read from the DB in this session
 * Guarantees n.º 1: 3 500 000 000 € → 4 500 000 000 € (`garantiaGeral_subiu_mil_milhoes`); regions: 7 % of 2022 debt →
@@ -89,6 +93,7 @@ art. 114 n.º 4; art. 126 n.os 5, 6 (non-impediments); art. 128 n.os 1, 3, 4, 8.
 namespace Law.Acts.Lei_45_A_2024.P039
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -623,7 +628,7 @@ def irsVariavel121 : Cents := 557989134 * euro
 
 /-- Source: Lei 45-A/2024 [decreto] art. 121 n.º 2 (vigor 1900-01-01). Transfers in duodécimos, by the 15th of each
 month. -/
-def prazoDuodecimo121 (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazoDuodecimo121 (ano mes : Nat) : Date := passaFim ⟨ano, mes, 15⟩
 
 /-- The monthly duodécimo of the variable IRS share is a whole number of cents. -/
 theorem duodecimo121_inteiro : irsVariavel121 % 12 = 0 ∧ irsVariavel121 / 12 = 4649909450 := by decide
@@ -682,7 +687,11 @@ theorem fef_basta (n f i v d m : Cents) (h0 : 0 ≤ n) (h : n ≤ f) :
 
 /-- Source: Lei 45-A/2024 [decreto] art. 125 (vigor 1900-01-01). Intermunicipal transfers are paid in duodécimos by
 the 15th of each month: deadline of the month's duodécimo. -/
-def prazoDuodecimo125 (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazoDuodecimo125 (ano mes : Nat) : Date := passaFim ⟨ano, mes, 15⟩
+
+/-- 15 June 2025 is a Sunday. -/
+example : prazoDuodecimo121 2025 6 = ⟨2025, 6, 16⟩ ∧ prazoDuodecimo125 2025 6 = ⟨2025, 6, 16⟩ := by
+  decide +kernel
 
 /-- Source: Lei 45-A/2024 [decreto] art. 125 (vigor 1900-01-01). Amount paid after `meses` duodécimos of the annual
 annex II amount (input; the annex is not in the DB text), ×12 to stay exact. -/
