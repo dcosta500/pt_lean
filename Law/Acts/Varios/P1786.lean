@@ -60,8 +60,11 @@ Triaged: DL 11/2023 art. 1 (object), Lei 35/1994 art. 2 (sense of a legislative 
 * Years are added on the calendar (`addYears`, clamping 29 February).
 * Publication dates are those in the DB headers: Lei 118/2019 2019-09-17, DLR 19/2008/A 2008-07-08, Lei 2/2013
   2013-01-10.
-* Business days are an input `isBD : Date → Bool` (holidays are not in the text). "Antecedência mínima de oito dias
-  úteis" (DL 135/1999 art. 15 n.º 3) counts business days strictly between the convocation and the appearance day.
+* In DL 135/1999 arts. 15 and 28-B the business days are an input `isBD : Date → Bool`, and in
+  art. 32 n.º 2 a number (holidays are not in the text). Arts. 38 and 39, and Lei 2/2013 arts. 45,
+  48 and 53, take a calendar `C : Cal`, which has the holidays. "Antecedência mínima de oito dias
+  úteis" (DL 135/1999 art. 15 n.º 3) counts business days strictly between the convocation and the
+  appearance day.
 * Lei 2/2013 art. 43 n.º 3 «maioria absoluta»: the base (members in office or members present) is not stated;
   both readings are given (`feeDeliberationOk` takes the base as a parameter).
 * Lei 2/2013 art. 45 n.º 7 «não se suspendendo o prazo previsto no n.º 5, salvo se este prazo for ultrapassado»:
