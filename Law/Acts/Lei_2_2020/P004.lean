@@ -26,7 +26,11 @@ import Law.Prazos.Suspensos
   other reading: working days, by the Código do Procedimento Administrativo, art. 87. That of art.
   213, a despacho of the judicial authorities in criminal proceedings: a period of the process,
   suspended in the judicial holidays, by the Código de Processo Civil, art. 138.
-* "Até 31 de dezembro de 2020" and similar are inclusive.
+* "Até 31 de dezembro de 2020" and similar are inclusive. The yearly date of art. 231 n.º 2 passes
+  too (`passaFim`); the other fixed dates are all of 2020, and none is a Sunday or holiday.
+* Art. 226-A n.º 2: "com atualização semestral" is read as a frequency, so `nextUpdateDue` does not
+  pass from a Sunday or holiday. The other reading: each update is an act with a last day, and it
+  passes.
 * Art. 205 n.º 2: "aprovada no primeiro semestre de 2020" is read as a decision dated between 1 January and 30 June 2020.
 * Art. 208: the law fixes no rate; the rate (milli-percent) and the deductions are inputs. The text does not say whether
   deductions may take the contribution below zero; `contributionRaw` is unclamped, `contribution` is clamped at zero.
@@ -34,22 +38,32 @@ import Law.Prazos.Suspensos
   (to be fixed by despacho), with the n.º 3 floor of 40 % of the IAS as a validity condition.
 * Art. 232-A n.º 1 b): the formula is applied in the order written, `(income / months) * 12`, with integer division.
   "Per capita" is not applied again: the text defines the quotient it names.
-* Art. 233: cycles outside the four listed keep the old maximum of EUR 871 (the text only reduces for the listed cycles).
+* Art. 228 n.º 2: the limit is majored where the median rent of the region is "superior ao valor
+  nacional do mesmo indicador"; that condition is an input (`majoredLimit` is then `some`). "Tem o
+  seu valor majorado" is read as a limit not below the 50 % of n.º 1. So the 40 % of n.º 3 adds
+  nothing (`minimum40_implied`).
+* Art. 233: the cycles outside the four listed have no maximum. Their fee is set by the institution
+  (Lei 37/2003, art. 16 n.os 4 to 6). The EUR 871 come from Lei 71/2018, art. 198 n.º 1, "a partir
+  do ano letivo 2019/2020" and for the same four cycles, so `maxFee` gives none before that year.
 * Art. 236: 1 % update is `v * 101 / 100`.
-* Judgment facts (relevant evidence, "tempo estritamente necessário", crisis region) are Bool inputs or omitted.
+* Judgment facts (relevant evidence, "durante o período estritamente necessário" of art. 226 n.º 5)
+  are Bool inputs or omitted.
 
 ## Findings
 None.
 
 ## Left out
-Pure government duties without a computable condition (art. 218 a) and b), 219 n.º 1, 252 a) and b), 257 n.º 1 to 4 and 6),
-publication and communication duties in art. 213 n.º 3 to 6, 214 n.º 2, 231 n.º 1, cross-references to other acts.
+Pure government duties without a computable condition (art. 218 a) and b), 252 a) and b), 257 n.º 1
+to 4 and 6), publication and communication duties in art. 213 n.os 5 and 6, 214 n.º 2, 231 n.º 1,
+cross-references to other acts. The periods of the properties listed later (art. 226): n.º 3 applies
+those of DL 30/2019 "a partir da data de entrada em vigor dessa portaria", and n.º 4 "o prazo
+previsto no n.º 2".
 Art. 225-A is triaged (open-textured).
 -/
 
 namespace Law.Acts.Lei_2_2020.P004
 open Law
-open Law.Prazos (calendario ccEnd)
+open Law.Prazos (calendario ccEnd passaFim)
 
 /-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
 next working day.
@@ -88,7 +102,8 @@ def support (inArea : Bool) (approvalDate : Date) (registeredNests : Nat) : Cent
 /-- Source: Lei 2/2020 [decreto] art. 205 n.º 1 (vigor 1900-01-01). The sum of the supports respects the EUR 5 000 000 allocation. -/
 def withinCap (supports : List Cents) : Bool := decide (supports.foldl (· + ·) 0 ≤ maxConsignation)
 
-/-- The base support alone exhausts the cap at 250 municipalities, so with any registered nest the 251st cannot be paid in full. -/
+/-- The base support alone exhausts the cap at 250 municipalities: the 251st gets nothing, with or
+without nests. With a single registered nest, already the 250th is not paid in full. -/
 theorem base_exhausts_cap_at_250 : 250 * baseSupport = maxConsignation := by decide
 
 theorem support_ge_base (nests : Nat) (d : Date) (h : approvalInTime d = true) :
@@ -231,9 +246,12 @@ end Art219
 
 namespace Art221
 
-/-- Source: Lei 2/2020 [decreto] art. 221 n.º 1 (vigor 1900-01-01). Digital storage may replace physical archives only by despacho of both ministers and keeping security, accessibility and publicity. -/
-def digitalSubstitutionAllowed (despachoBothMembers securityOk accessibilityOk publicityOk : Bool) : Bool :=
-  despachoBothMembers && securityOk && accessibilityOk && publicityOk
+/-- Digital storage may replace physical archives only by despacho of both ministers, within a
+programme of simplification or of reduction of expenses, and keeping security, accessibility and
+publicity. Source: Lei 2/2020 [decreto] art. 221 n.º 1 (vigor 1900-01-01). -/
+def digitalSubstitutionAllowed (despachoBothMembers inProgramme securityOk accessibilityOk
+    publicityOk : Bool) : Bool :=
+  despachoBothMembers && inProgramme && securityOk && accessibilityOk && publicityOk
 
 /-- Source: Lei 2/2020 [decreto] art. 221 n.º 2 (vigor 1900-01-01). Central administration bodies with archives in the concelho of Lisbon must have a relocation plan by the end of the first semester of 2020, unless dispensed. -/
 def mustHaveRelocationPlan (centralAdministration archivesInLisbon dispensed : Bool) : Bool :=
@@ -279,7 +297,8 @@ def plusSixMonths (d : Date) : Date :=
 /-- Source: Lei 2/2020 [decreto] art. 226-A n.º 2 (vigor 2020-07-25). The data are published from September 2020 and updated every six months. -/
 def firstPublication : Date := ⟨2020, 9, 1⟩
 
-/-- Source: Lei 2/2020 [decreto] art. 226-A n.º 2 (vigor 2020-07-25). Next semi-annual update due after a publication date. -/
+/-- Next semi-annual update after a publication date, read as a frequency: it does not pass from a
+Sunday or holiday. Source: Lei 2/2020 [decreto] art. 226-A n.º 2 (vigor 2020-07-25). -/
 def nextUpdateDue (publication : Date) : Date := plusSixMonths publication
 
 /-- Source: Lei 2/2020 [decreto] art. 226-A n.º 1 (vigor 2020-07-25). Required content: location and number of students, expected opening date and the increase over previous supply. -/
@@ -298,8 +317,16 @@ namespace Art228
 /-- Source: Lei 2/2020 [decreto] art. 228 n.º 1 (vigor 1900-01-01). Base limit of the monthly complement: 50 % of the IAS. -/
 def baseLimit (ias : Cents) : Cents := pct ias 50
 
-/-- Source: Lei 2/2020 [decreto] art. 228 n.º 3 (vigor 1900-01-01). The maximum monthly limit after majoration is never below 40 % of the IAS. -/
-def validMajoredLimit (ias majoredLimit : Cents) : Bool := decide (pct ias 40 ≤ majoredLimit)
+/-- A majored limit is not below the limit of n.º 1, nor below 40 % of the IAS.
+Source: Lei 2/2020 [decreto] art. 228 n.os 2 e 3 (vigor 1900-01-01). -/
+def validMajoredLimit (ias majoredLimit : Cents) : Bool :=
+  decide (baseLimit ias ≤ majoredLimit) && decide (pct ias 40 ≤ majoredLimit)
+
+/-- The minimum of n.º 3 adds nothing: whoever respects the 50 % of n.º 1 is above it. -/
+theorem minimum40_implied (ias c : Cents) (h0 : 0 ≤ ias) (h : baseLimit ias ≤ c) :
+    validMajoredLimit ias c = true := by
+  simp only [validMajoredLimit, baseLimit, pct, Cents, Bool.and_eq_true, decide_eq_true_eq] at *
+  omega
 
 /-- Source: Lei 2/2020 [decreto] art. 228 n.º 1 e 2 (vigor 1900-01-01). Monthly complement for a displaced scholarship student without a place in a residence: the housing cost paid and proven by receipt, up to the limit (50 % of the IAS, or the majored limit from 2020/2021). -/
 def complement (ias paid : Cents) (displacedScholar withoutResidence : Bool) (majoredLimit : Option Cents) : Cents :=
@@ -314,12 +341,19 @@ theorem complement_le_paid (ias paid : Int) (a b : Bool) (m : Option Int) (h : 0
   · exact Int.min_le_left _ _
   · exact h
 
+/-- With a valid majored limit, nobody receives less than under the limit of n.º 1. -/
+theorem majoration_never_lowers (ias paid c : Int) (hv : validMajoredLimit ias c = true) :
+    complement ias paid true true none ≤ complement ias paid true true (some c) := by
+  simp only [validMajoredLimit, Bool.and_eq_true, decide_eq_true_eq] at hv
+  simp only [complement, Bool.and_self, if_true]
+  exact Int.le_min.mpr ⟨Int.min_le_left _ _, Int.le_trans (Int.min_le_right _ _) hv.1⟩
+
 /-- With a valid majored limit, a student paying at least 40 % of the IAS always receives at least 40 % of the IAS. -/
 theorem complement_floor (ias paid c : Int) (hv : validMajoredLimit ias c = true) (hp : pct ias 40 ≤ paid) :
     pct ias 40 ≤ complement ias paid true true (some c) := by
-  simp only [validMajoredLimit, decide_eq_true_eq] at hv
+  simp only [validMajoredLimit, Bool.and_eq_true, decide_eq_true_eq] at hv
   simp only [complement, Bool.and_self, if_true]
-  exact Int.le_min.mpr ⟨hp, hv⟩
+  exact Int.le_min.mpr ⟨hp, hv.2⟩
 
 end Art228
 
@@ -336,14 +370,19 @@ end Art229
 /-! ## Art. 231, 232-A, 233 -/
 namespace Art231
 
-/-- Source: Lei 2/2020 [decreto] art. 231 n.º 2 (vigor 1900-01-01). From 2020/2021 the first amounts of the grant (September to December) are paid to all grantees by 31 December of each year. -/
-def firstInstalmentDeadline (calendarYear : Nat) : Date := ⟨calendarYear, 12, 31⟩
+/-- From 2020/2021 the first amounts of the grant (September to December) are paid to all grantees
+by 31 December of each year. Source: Lei 2/2020 [decreto] art. 231 n.º 2 (vigor 1900-01-01). -/
+def firstInstalmentDeadline (calendarYear : Nat) : Date := passaFim ⟨calendarYear, 12, 31⟩
 
 /-- Source: Lei 2/2020 [decreto] art. 231 n.º 2 (vigor 1900-01-01). The rule applies for academic years starting in 2020 or later; the instalment covers four months. -/
 def firstInstalment (academicYearStart : Nat) (monthly : Cents) : Cents := if 2020 ≤ academicYearStart then 4 * monthly else 0
 
 /-- Source: Lei 2/2020 [decreto] art. 231 n.º 2 (vigor 1900-01-01). Payment is in time when made by 31 December of the year. -/
 def paidOnTime (calendarYear : Nat) (paid : Date) : Bool := decide (paid ≤ firstInstalmentDeadline calendarYear)
+
+/-- 31 December 2023 is a Sunday and the next day a holiday: the end passes to Tuesday. -/
+example : firstInstalmentDeadline 2023 = ⟨2024, 1, 2⟩ ∧
+    firstInstalmentDeadline 2020 = ⟨2020, 12, 31⟩ := by decide +kernel
 
 end Art231
 
@@ -388,16 +427,24 @@ def reduced : Cycle → Bool
   | .other => false
   | _ => true
 
-/-- Source: Lei 2/2020 [decreto] art. 233 n.º 1 (vigor 1900-01-01). Maximum tuition fee in public higher education: EUR 697 from 2020/2021 for the listed cycles, EUR 871 before (and for other cycles). -/
-def maxFee (academicYearStart : Nat) (c : Cycle) : Cents :=
-  if 2020 ≤ academicYearStart && reduced c then 69700 else 87100
+/-- Maximum tuition fee in public higher education for the listed cycles: EUR 697 from 2020/2021 and
+EUR 871 in 2019/2020. `none`: this article gives no maximum (another cycle, or an earlier year).
+Source: Lei 2/2020 [decreto] art. 233 n.º 1 (vigor 1900-01-01).
+Source: Lei 71/2018 [corpo] art. 198 n.º 1 (vigor 2019-01-01). -/
+def maxFee (academicYearStart : Nat) (c : Cycle) : Option Cents :=
+  if !reduced c || academicYearStart < 2019 then none
+  else if academicYearStart = 2019 then some 87100
+  else some 69700
 
-theorem reduction_amount : maxFee 2019 .licenciado - maxFee 2020 .licenciado = 17400 := by decide
+theorem reduction_amount : maxFee 2019 .licenciado = some (69700 + 17400) ∧
+    maxFee 2020 .licenciado = some 69700 := by decide
 
-theorem other_cycles_unchanged (y : Nat) : maxFee y .other = 87100 := by simp [maxFee, reduced]
+/-- A master's degree outside n.º 2 has no maximum fee in any year. -/
+theorem other_cycles_no_maximum (y : Nat) : maxFee y .other = none := by simp [maxFee, reduced]
 
 /-- With the 2020/2021 maximum fee, 125 % of it (the cap of art. 229) is EUR 871.25. -/
-theorem art229_cap_2020 : Art229.minBaseGrant 100000 (maxFee 2020 .licenciado) = 87125 := by decide
+theorem art229_cap_2020 :
+    (maxFee 2020 .licenciado).map (Art229.minBaseGrant 100000) = some 87125 := by decide
 
 end Art233
 

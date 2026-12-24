@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 314 to 429: budget execution, COVID supports, tax and authorisation rules
@@ -15,7 +17,8 @@ import Law.Common
   358 (EBF authorisation: 20 % interior jobs, PPF 30 % up to EUR 450), 362 (DLRR authorisation),
   371 (ISP additional per litre, EUR 30 000 000 cap, 3 % retention), 377 (energy-sector levy authorisation, 90 days),
   384 (JMJ donations: 140 % cost, 30 % IRS deduction), 405 (local company board: 3-year mandate),
-  429 (extension of effects of art. 86 DL 137/2014 to 1 January 2021).
+  429 (the start of effects of art. 13 n.º 2 of DL 137/2014, set by its art. 86, is postponed to 1
+  January 2021).
 
 ## Modelling choices and readings
 * Money is `Cents`; percentages are plain `Nat` percent unless a statute figure needs finer grain (`Rate`, milli-percent).
@@ -23,9 +26,15 @@ import Law.Common
   parameters: they are not in these articles.
 * Deadlines "até 31 de dezembro de 2020" are read as inclusive (the last valid day is the date named). "Caduca a 31 de
   dezembro de 2020" (arts. 325, 325-A) is read the same way.
-* "No prazo de 90 dias após a entrada em vigor" (art. 314) ends on entry into force plus 90 days. "Nos primeiros 90 dias de
-  cada ano" (art. 320 c)) ends on the 90th day of the year, so 30 March in a leap year and 31 March otherwise
-  (`Art320.leap_year_deadline`).
+* The periods and fixed dates for an act (arts. 314, 315, 316 n.º 3, 320 c), 325-E n.º 1 and 325-G
+  n.º 9) are consecutive days, by the Código Civil, art. 279, and an end on a Sunday or holiday
+  passes to the next working day (`passaFim`, `fimDoPrazo`). The other reading for art. 314: working
+  days, by the Código do Procedimento Administrativo, art. 87. The other fixed dates of acts (arts.
+  320, 325-D and 329) are of 2020 and 2021, and none is a Sunday or holiday. The ends of the
+  authorisations, of the benefits and of the mandate (arts. 325, 325-A, 356, 377 n.º 4 and 405) are
+  durations, and do not pass.
+* "Nos primeiros 90 dias de cada ano" (art. 320 c)) ends on the 90th day of the year, so 30 March in
+  a leap year and 31 March otherwise (`Art320.leap_year_deadline`).
 * Art. 318 n.º 4: the 4 500 hectares are read as the total burnt area of the fire; the 10 % is read per affected concelho
   (burnt area inside the concelho against its area). `Art318.limb4500_subsumed_for_small_concelho` shows that for a fire
   inside one concelho of at most 45 000 ha the 4 500 ha limb adds nothing to the 10 % limb.
@@ -37,20 +46,32 @@ import Law.Common
   before the month of the request (n.º 4 effect from the request, n.º 7 July to December). The contribution rate of the
   independent worker is a parameter; one third is paid during the support and the remainder (the part not rounded
   down) is the deferred part (n.º 9).
+* Art. 325-G n.º 3: "em alternativa aos apoios extraordinários previstos nos artigos 26.º, 28.º-A e
+  28.º-B" is read as admitting whoever has access to only one of those three, if it is worth less
+  than 1 IAS; that support is then not received as well. The other reading, by n.º 1 ("que não
+  tenham acesso […] aos apoios sociais criados no âmbito das medidas excecionais"): whoever has
+  access to any of them is out, and n.º 3 only fixes which one is paid.
+* Art. 333 n.º 1: "desde que afetas a utilização pessoal" is read as qualifying the heat pumps only,
+  since the production units are already "para autoconsumo". The other reading: it qualifies both.
 * Art. 329 n.º 2 to 4: the pairing «31 de março de 2020 ou 2021, por reunirem as respetivas
   condições em 2019 ou 2020, respetivamente» is read as 2020 with conditions in 2019, and 2021
   with conditions in 2020. Anyone outside the groups of n.º 2, or whose period is exhausted, is
   simply under the new wording (the text says nothing else).
 * Art. 336: the amount consigned under n.º 3 b) and 4 b) ("50 % da receita consignada", by reference to mapa I) is an
-  input; the assessed IRC of the previous year is an input.
+  input. So is the amount of n.º 3 a) and 4 a): not all the IRC assessed for the previous year, only
+  the points of it consigned to the fund.
 * Art. 349: `none` means "the transitional rule gives no percentage" (before 2020, and after the last year listed). For
   NC 2711 the last listed year is 2023 at 40 %, and for solid fuels 2022 at 100 %; the text does not say what happens
-  after. The reading of n.º 4 "com exceção dos usados nas regiões autónomas" is that the exclusion attaches to
-  electricity production only (cogeneration and town gas are not excluded).
+  after. The exclusion of n.º 8 (no CO2 adicionamento in CELE installations) has no last year, and
+  starts in 2020. The reading of n.º 4 "com exceção dos usados nas regiões autónomas" is that the
+  exclusion attaches to electricity production only (cogeneration and town gas are not excluded).
 * Art. 349 n.º 2: the CO2 price basis is `min(25 - p, 5)` EUR/t, with p the price from art. 92.º-A n.º 2 of the Código
   dos IEC; no floor at zero is stated, none is added.
 * Art. 371: the 3 % retention is taken from the product of the additional, and the EUR 30 000 000 cap is applied to
   what is left (the text does not say in which order).
+* Art. 377 n.º 2: a) and b) are two limits. The rates of the petroleum sectors may go down to zero
+  under b); whether they also fit a) does not matter, since b) allows more.
+* Art. 429: later budgets postponed the same start again (Lei 75-B/2020, art. 444, to 2022).
 * Art. 358 n.º 2 a): the RMMG is applied per job: 20 % of the part of each job's cost above the RMMG, limited to the tax
   assessed (coleta).
 
@@ -65,6 +86,13 @@ cross-references, and the judgments named in the text ("urgência imperiosa", ad
 
 namespace Law.Acts.Lei_2_2020.P006
 open Law
+open Law.Prazos (addMonths calendario ccEnd passaFim)
+
+/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
+passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- Percentage of an amount, rounded down to the cent. -/
 def pct (x : Cents) (p : Nat) : Cents := x * p / 100
@@ -76,10 +104,15 @@ namespace Art314
 def budget (year : Nat) : Cents := if year = 2020 then 10000000 else 0
 
 /-- Source: Lei 2/2020 [decreto] art. 314 (vigor 1900-01-01). The criteria and recipients must be regulated within 90 days of entry into force. -/
-def regulationDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 90
+def regulationDeadline (entryIntoForce : Date) : Date := fimDoPrazo entryIntoForce 90
 
 /-- Source: Lei 2/2020 [decreto] art. 314 (vigor 1900-01-01). The regulation is in time when made no later than the deadline. -/
 def regulatedInTime (entryIntoForce regulated : Date) : Bool := decide (regulated ≤ regulationDeadline entryIntoForce)
+
+/-- From the entry into force (1 April 2020) the 90th day is a Tuesday. From 6 April it is a Sunday,
+and passes to Monday. -/
+example : regulationDeadline ⟨2020, 4, 1⟩ = ⟨2020, 6, 30⟩ ∧
+    regulationDeadline ⟨2020, 4, 6⟩ = ⟨2020, 7, 6⟩ := by decide +kernel
 
 end Art314
 
@@ -87,13 +120,17 @@ end Art314
 namespace Art315
 
 /-- Source: Lei 2/2020 [decreto] art. 315 n.º 1 (vigor 1900-01-01). Certification of the accounts of year `y` is to be issued by 30 June of `y + 1`. -/
-def certificationDeadline (accountsYear : Nat) : Date := ⟨accountsYear + 1, 6, 30⟩
+def certificationDeadline (accountsYear : Nat) : Date := passaFim ⟨accountsYear + 1, 6, 30⟩
 
 /-- Source: Lei 2/2020 [decreto] art. 315 n.º 1 (vigor 1900-01-01). Whether the certificate was issued in time. -/
 def certifiedInTime (accountsYear : Nat) (issued : Date) : Bool := decide (issued ≤ certificationDeadline accountsYear)
 
 /-- Source: Lei 2/2020 [decreto] art. 315 n.º 2 (vigor 1900-01-01). Until the LEO is fully in force the organic laws' budget rules apply; the Tribunal issues its parecer by 30 June of the next year. -/
-def parecerDeadline (accountsYear : Nat) : Date := ⟨accountsYear + 1, 6, 30⟩
+def parecerDeadline (accountsYear : Nat) : Date := passaFim ⟨accountsYear + 1, 6, 30⟩
+
+/-- 30 June 2024 is a Sunday. -/
+example : certificationDeadline 2023 = ⟨2024, 7, 1⟩ ∧ parecerDeadline 2023 = ⟨2024, 7, 1⟩ ∧
+    certificationDeadline 2019 = ⟨2020, 6, 30⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 315 n.º 2 (vigor 1900-01-01). The organic-law regime of n.º 2 applies while the LEO is not fully in force. -/
 def organicRegimeApplies (leoFullyInForce : Bool) : Bool := !leoFullyInForce
@@ -112,7 +149,10 @@ def mayUse2018Regime (accountsYear : Nat) (subjectToSNCAP : Bool) : Bool := acco
 
 /-- Source: Lei 2/2020 [decreto] art. 316 n.º 3 (vigor 1900-01-01). CGA may submit its accounts for 2019 in 2020, up to 31 May. -/
 def cgaMaySubmit (exerciseYear : Nat) (submitted : Date) : Bool :=
-  exerciseYear == 2019 && submitted.y == 2020 && decide (submitted ≤ (⟨2020, 5, 31⟩ : Date))
+  exerciseYear == 2019 && submitted.y == 2020 && decide (submitted ≤ passaFim ⟨2020, 5, 31⟩)
+
+/-- 31 May 2020 is a Sunday: the accounts may still come on Monday. -/
+example : [1, 2].map (fun d => cgaMaySubmit 2019 ⟨2020, 6, d⟩) = [true, false] := by decide +kernel
 
 end Art316
 
@@ -188,14 +228,18 @@ def revisionInTime (concluded : Date) : Bool := decide (concluded ≤ revisionDe
 def deliveryWithinLimit (totalDays : Nat) : Bool := decide (totalDays ≤ 45)
 
 /-- Source: Lei 2/2020 [decreto] art. 320 c) (vigor 1900-01-01). The despacho on amounts for prescribing entities is published in the first 90 days of each year. -/
-def amountsDeadline (year : Nat) : Date := (⟨year, 1, 1⟩ : Date).addDays 89
+def amountsDeadline (year : Nat) : Date := passaFim ((⟨year, 1, 1⟩ : Date).addDays 89)
 
 /-- Source: Lei 2/2020 [decreto] art. 320 c) (vigor 1900-01-01). Whether the despacho was published in time. -/
 def amountsPublishedInTime (year : Nat) (published : Date) : Bool := decide (published ≤ amountsDeadline year)
 
 /-- The 90-day window ends a day earlier in leap years (30 March against 31 March). -/
 theorem leap_year_deadline :
-    amountsDeadline 2020 = ⟨2020, 3, 30⟩ ∧ amountsDeadline 2021 = ⟨2021, 3, 31⟩ := by decide
+    amountsDeadline 2020 = ⟨2020, 3, 30⟩ ∧ amountsDeadline 2021 = ⟨2021, 3, 31⟩ := by
+  decide +kernel
+
+/-- In 2030 the 90th day is a Sunday. -/
+example : amountsDeadline 2030 = ⟨2030, 4, 1⟩ := by decide +kernel
 
 end Art320
 
@@ -250,12 +294,16 @@ structure Situation where
   iefpRegisteredSince : Date
   eligibleIndependentSupport : Bool
   tenantLeaseInForceAt20200331 : Bool
+  leaseForOwnPermanentHome : Bool
   benefitingRentDeferral : Bool
   needsValueForDeferredRents : Bool
 
-/-- Source: Lei 2/2020 [decreto] art. 325-D n.º 1 e) (vigor 2020-07-25). Letter e): tenant with a lease in force on 31 March 2020, under rent deferral, needing the value for the deferred rents. -/
+/-- Letter e): tenant with a lease "para habitação própria e permanente" in force on 31 March 2020,
+under rent deferral, needing the value for the deferred rents.
+Source: Lei 2/2020 [decreto] art. 325-D n.º 1 e) (vigor 2020-07-25). -/
 def tenantCase (s : Situation) : Bool :=
-  s.tenantLeaseInForceAt20200331 && s.benefitingRentDeferral && s.needsValueForDeferredRents
+  s.tenantLeaseInForceAt20200331 && s.leaseForOwnPermanentHome && s.benefitingRentDeferral &&
+    s.needsValueForDeferredRents
 
 /-- Source: Lei 2/2020 [decreto] art. 325-D n.º 1 (vigor 2020-07-25). One member is in one of the situations a) to e); c) requires IEFP registration since 12 March 2020 at the latest. -/
 def situationHolds (s : Situation) : Bool :=
@@ -288,10 +336,13 @@ end Art325D
 namespace Art325E
 
 /-- Source: Lei 2/2020 [decreto] art. 325-E n.º 1 (vigor 2020-07-25). Advance payment of the Pedido Único 2020 aids is to be made by 15 August 2020. -/
-def advanceDeadline : Date := ⟨2020, 8, 15⟩
+def advanceDeadline : Date := passaFim ⟨2020, 8, 15⟩
 
 /-- Source: Lei 2/2020 [decreto] art. 325-E n.º 1 (vigor 2020-07-25). Whether an advance was paid in time. -/
 def advancePaidInTime (paid : Date) : Bool := decide (paid ≤ advanceDeadline)
+
+/-- 15 August 2020 is a holiday and a Saturday: the end passes to Monday. -/
+example : advanceDeadline = ⟨2020, 8, 17⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 325-E n.º 2 (vigor 2020-07-25). Basis of the advance: the 2020 claim, or the 2019 history if applications cannot be processed in 2020. -/
 def advanceBasis (canProcess2020 : Bool) (claim2020 history2019 : Cents) : Cents :=
@@ -320,23 +371,45 @@ namespace Art325G
 /-- One worker's situation. -/
 structure Worker where
   noOtherProtection : Bool
+  /-- The monthly value of the support of art. 26, 28-A or 28-B of DL 10-A/2020, for whoever has
+  access to that one and to no other protection. -/
+  onlyReplaceableSupport : Option Cents
   stoppedReducedOrSuspended : Bool
   servicesDropPct : Nat
   incomeLossProved : Bool
+  proofPossible : Bool
   honourDeclaration : Bool
   receivesOtherBenefit : Bool
 
-/-- Source: Lei 2/2020 [decreto] art. 325-G n.º 1 e 2 (vigor 2020-07-25). Eligible: no other protection and activity stopped, reduced or suspended, or at least 40 % drop in services. -/
-def eligible (w : Worker) : Bool := w.noOtherProtection && (w.stoppedReducedOrSuspended || decide (40 ≤ w.servicesDropPct))
-
-/-- Source: Lei 2/2020 [decreto] art. 325-G n.º 4 (vigor 2020-07-25). Loss of income is proved, or, if not possible, declared on honour. -/
-def evidenceAccepted (w : Worker) : Bool := w.incomeLossProved || w.honourDeclaration
-
-/-- Source: Lei 2/2020 [decreto] art. 325-G n.º 13 (vigor 2020-07-25). Not cumulable with unemployment, cessation, reduction or suspension compensation benefits. -/
-def entitled (w : Worker) : Bool := eligible w && evidenceAccepted w && !w.receivesOtherBenefit
-
-/-- Source: Lei 2/2020 [decreto] art. 325-G n.º 3 (vigor 2020-07-25). This support replaces the art. 26, 28-A, 28-B supports of DL 10-A/2020 when their value is lower than 1 IAS. -/
+/-- Source: Lei 2/2020 [decreto] art. 325-G n.º 3 (vigor 2020-07-25). This support replaces the art.
+26, 28-A, 28-B supports of DL 10-A/2020 when their value is lower than 1 IAS. -/
 def replacesOtherSupport (otherSupportValue ias : Cents) : Bool := decide (otherSupportValue < ias)
+
+/-- Without other protection, or with only one of the supports that this one replaces.
+Source: Lei 2/2020 [decreto] art. 325-G n.os 1 e 3 (vigor 2020-07-25). -/
+def unprotected (ias : Cents) (w : Worker) : Bool :=
+  w.noOtherProtection || w.onlyReplaceableSupport.any fun v => replacesOtherSupport v ias
+
+/-- Eligible: unprotected, and activity stopped, reduced or suspended, or at least 40 % drop in
+services. Source: Lei 2/2020 [decreto] art. 325-G n.os 1 a 3 (vigor 2020-07-25). -/
+def eligible (ias : Cents) (w : Worker) : Bool :=
+  unprotected ias w && (w.stoppedReducedOrSuspended || decide (40 ≤ w.servicesDropPct))
+
+/-- Loss of income is proved; only if that is not possible, declared on honour.
+Source: Lei 2/2020 [decreto] art. 325-G n.º 4 (vigor 2020-07-25). -/
+def evidenceAccepted (w : Worker) : Bool :=
+  w.incomeLossProved || (!w.proofPossible && w.honourDeclaration)
+
+/-- Not cumulable with unemployment, cessation, reduction or suspension compensation benefits
+(`receivesOtherBenefit`; the support that this one replaces is not received as well).
+Source: Lei 2/2020 [decreto] art. 325-G n.º 13 (vigor 2020-07-25). -/
+def entitled (ias : Cents) (w : Worker) : Bool :=
+  eligible ias w && evidenceAccepted w && !w.receivesOtherBenefit
+
+/-- With an IAS of EUR 438.81, a self-employed worker whose only support is that of art. 26 is in
+with EUR 300 and out with EUR 438.81. -/
+example : [30000, 43881].map (fun v => entitled 43881
+    ⟨false, some v, true, 0, true, true, false, false⟩) = [true, false] := by decide
 
 /-- Source: Lei 2/2020 [decreto] art. 325-G n.º 4 e 7 (vigor 2020-07-25). Months of 2020 paid: July to December, from the month of the request (effect from the request). -/
 def paidMonths (request : Date) : List Nat :=
@@ -355,8 +428,17 @@ def integrationMet (uninterruptedRegisteredMonths contributionMonthsInPrior12 : 
 /-- Source: Lei 2/2020 [decreto] art. 325-G n.º 9 (vigor 2020-07-25). Contribution during the support: one third of the contribution on the support value. `rate` in milli-percent. -/
 def contributionDuring (ias : Cents) (rate : Rate) : Cents := (ias * rate / 100000) / 3
 
-/-- Source: Lei 2/2020 [decreto] art. 325-G n.º 9 (vigor 2020-07-25). The remainder is paid within 12 months of the end of the support, without default interest. -/
+/-- The remainder of the contribution, paid after the support without default interest.
+Source: Lei 2/2020 [decreto] art. 325-G n.º 9 (vigor 2020-07-25). -/
 def contributionDeferred (ias : Cents) (rate : Rate) : Cents := ias * rate / 100000 - contributionDuring ias rate
+
+/-- Last day to pay the remainder: 12 months from the end of the support.
+Source: Lei 2/2020 [decreto] art. 325-G n.º 9 (vigor 2020-07-25). -/
+def deferredDeadline (supportEnd : Date) : Date := passaFim (addMonths supportEnd 12)
+
+/-- 31 October 2021 is a Sunday and the next day a holiday. -/
+example : deferredDeadline ⟨2020, 10, 31⟩ = ⟨2021, 11, 2⟩ ∧
+    deferredDeadline ⟨2020, 12, 31⟩ = ⟨2021, 12, 31⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 325-G n.º 10 (vigor 2020-07-25). For the 30 months the contribution base is at least the value of the support. -/
 def contributionBase (usualBase ias : Cents) : Cents := max usualBase ias
@@ -448,7 +530,9 @@ structure Purchase where
   invoiceFromProperlyClassifiedEntity : Bool
   amount : Cents
 
-/-- Source: Lei 2/2020 [decreto] art. 333 n.º 1 e 2 (vigor 1900-01-01). Eligible: self-consumption unit, or heat pump of class A or above for personal use, with invoice from an entity with the right activity code. -/
+/-- Eligible: self-consumption unit, or heat pump of class A or above for personal use, with invoice
+from an entity with the right activity code. The personal use is read as a condition of the heat
+pumps only. Source: Lei 2/2020 [decreto] art. 333 n.os 1 e 2 (vigor 1900-01-01). -/
 def eligible (p : Purchase) : Bool :=
   (p.renewableSelfConsumptionUnit || (p.heatPumpClassAOrAbove && p.personalUse)) && p.invoiceFromProperlyClassifiedEntity
 
@@ -471,9 +555,13 @@ namespace Art336
 /-- Source: Lei 2/2020 [decreto] art. 336 n.º 1 e 2 (vigor 1900-01-01). Percentage points of the IRC rates consigned to the FEFSS (milli-percent): 1.5 pp in 2020, 2 pp from 2021. -/
 def consignedPoints (year : Nat) : Rate := if year < 2020 then 0 else if year = 2020 then 1500 else 2000
 
-/-- Source: Lei 2/2020 [decreto] art. 336 n.º 3, 4 e 5 (vigor 1900-01-01). Transfer in year ≥ 2020: assessed IRC of the previous year less what was already transferred, plus 50 % of the consigned revenue. -/
-def transfer (year : Nat) (assessedPrevYear alreadyTransferred consignedRevenue : Cents) : Cents :=
-  if year < 2020 then 0 else (assessedPrevYear - alreadyTransferred) + consignedRevenue / 2
+/-- Transfer in year ≥ 2020: the consigned points of the IRC assessed for the previous year, less
+what was already transferred that year, plus 50 % of the revenue consigned for the year itself.
+Source: Lei 2/2020 [decreto] art. 336 n.os 3 a 5 (vigor 1900-01-01). -/
+def transfer (year : Nat) (consignedAssessedPrevYear alreadyTransferred consignedRevenue : Cents) :
+    Cents :=
+  if year < 2020 then 0
+  else (consignedAssessedPrevYear - alreadyTransferred) + consignedRevenue / 2
 
 /-- The consigned share never decreases and never exceeds 2 percentage points. -/
 theorem consignedPoints_mono_bounded (a b : Nat) (h : a ≤ b) :
@@ -550,13 +638,19 @@ def percentage : Fuel → Nat → Option Nat
 /-- Source: Lei 2/2020 [decreto] art. 349 n.º 1 e 4 a 7 (vigor 1900-01-01). Percentage of the ISP rate that applies, if the use is in scope. -/
 def ispPercent (f : Fuel) (u : Use) (year : Nat) : Option Nat := if inScope f u then percentage f year else none
 
-/-- Source: Lei 2/2020 [decreto] art. 349 n.º 8 (vigor 1900-01-01). Percentage of the CO2 adicionamento: for the products of n.º 4 and 6 in CELE installations it is not charged at all. -/
+/-- Percentage of the CO2 adicionamento: for the products of n.os 4 and 6 in CELE installations it
+is not charged at all, from 2020. Source: Lei 2/2020 [decreto] art. 349 n.º 8 (vigor 1900-01-01). -/
 def co2Percent (f : Fuel) (u : Use) (year : Nat) : Option Nat :=
   if inScope f u then
     (match f with
      | .solid => percentage f year
-     | _ => if u.cele then some 0 else percentage f year)
+     | _ => if u.cele && decide (2020 ≤ year) then some 0 else percentage f year)
   else none
+
+/-- Fuel oil for electricity in a CELE installation: nothing is said before 2020. -/
+example : [2019, 2020, 2024].map
+    (co2Percent .fuelOil ⟨true, false, false, true, false, true, false⟩) =
+    [none, some 0, some 0] := by decide
 
 /-- Source: Lei 2/2020 [decreto] art. 349 n.º 2 (vigor 1900-01-01). CO2 price basis (cents per tonne): reference EUR 25 minus the art. 92.º-A n.º 2 price, at most EUR 5. -/
 def co2PriceBasis (art92APrice : Cents) : Cents := min (2500 - art92APrice) 500
@@ -608,7 +702,8 @@ def interiorJobsDeduction (rmmg coleta : Cents) (jobCosts : List Cents) : Cents 
 /-- Source: Lei 2/2020 [decreto] art. 358 n.º 5 b) (vigor 1900-01-01). PPF deduction: 30 % of the money invested in the year, at most EUR 450 per taxpayer. -/
 def ppfDeduction (invested : Cents) : Cents := min (pct invested 30) 45000
 
-/-- Source: Lei 2/2020 [decreto] art. 358 n.º 3 e 6 (vigor 1900-01-01). The interior-jobs regime is put in place only after EU approval of the regional aid scheme. -/
+/-- Source: Lei 2/2020 [decreto] art. 358 n.º 3 (vigor 1900-01-01). The interior-jobs regime is put
+in place only after EU approval of the regional aid scheme. -/
 def interiorRegimeMayStart (euApproved : Bool) : Bool := euApproved
 
 /-- Source: Lei 2/2020 [decreto] art. 358 n.º 7 (vigor 1900-01-01). The authorisations last the budget year (2020). -/
@@ -634,8 +729,16 @@ def acquisitionRelevant (similarObject : Bool) (votesHeld totalVotes : Nat) (yea
   similarObject && decide (totalVotes < 2 * votesHeld) &&
   (match yearsToConcentration with | some y => decide (y ≤ 3) | none => false) && euApproved
 
-/-- Source: Lei 2/2020 [decreto] art. 362 n.º 2 c) e 4 (vigor 1900-01-01). Small mid caps get the DLRR on the same terms as the entities of art. 28 CFI (classification is an input); authorisation lasts the budget year. -/
-def smallMidCapGetsDLRR (isSmallMidCap euApproved : Bool) (d : Date) : Bool := isSmallMidCap && euApproved && d.y == 2020
+/-- The authorisation to the Government lasts the budget year (2020).
+Source: Lei 2/2020 [decreto] art. 362 n.º 4 (vigor 1900-01-01). -/
+def authorisationInForce (d : Date) : Bool := d.y == 2020
+
+/-- Small mid caps get the DLRR on the same terms as the entities of art. 28 CFI (classification is
+an input). `enacted` is the date on which the Government used the authorisation: the budget year
+limits that date, and not the benefit.
+Source: Lei 2/2020 [decreto] art. 362 n.os 2 c), 3 e 4 (vigor 1900-01-01). -/
+def smallMidCapGetsDLRR (isSmallMidCap euApproved : Bool) (enacted : Date) : Bool :=
+  isSmallMidCap && euApproved && authorisationInForce enacted
 
 /-- Exactly half the votes is not a majority. -/
 example : acquisitionRelevant true 50 100 (some 2) true = false := by decide
@@ -653,7 +756,9 @@ def additionalPerLitre : Fuel → Nat
   | .gasoline => 70
   | _ => 35
 
-/-- Source: Lei 2/2020 [decreto] art. 371 n.º 2 (vigor 1900-01-01). The additional is part of the unit rate of art. 92 n.º 1 CIEC. -/
+/-- The unit rate of art. 92 n.º 1 CIEC, of which the additional is part ("integra os valores das
+taxas unitárias"): `baseRate` is the rest of that rate, without the additional.
+Source: Lei 2/2020 [decreto] art. 371 n.º 2 (vigor 1900-01-01). -/
 def unitRate (baseRate : Nat) (f : Fuel) : Nat := baseRate + additionalPerLitre f
 
 /-- Source: Lei 2/2020 [decreto] art. 371 n.º 3 (vigor 1900-01-01). AT retains 3 % of the additional's product as its own revenue. -/
@@ -680,9 +785,27 @@ def authorisationEnd (start : Date) : Date := start.addDays 90
 /-- Source: Lei 2/2020 [decreto] art. 377 n.º 4 (vigor 1900-01-01). Whether the authorisation is still in force. -/
 def inForce (start d : Date) : Bool := decide (d ≤ authorisationEnd start)
 
-/-- Source: Lei 2/2020 [decreto] art. 377 n.º 2 a) e 3 (vigor 1900-01-01). A rate reduction is within the authorisation if it does not exceed the tariff-debt reduction (milli-percent) and ERSE and DGEG were heard. -/
-def rateReductionAllowed (oldRate newRate : Nat) (debtReductionMilliPct : Nat) (erseAndDgegHeard : Bool) : Bool :=
-  erseAndDgegHeard && decide (newRate * 100000 ≥ oldRate * (100000 - debtReductionMilliPct))
+/-- A rate reduction is within the authorisation if it is not an increase, it does not exceed the
+tariff-debt reduction (milli-percent), and ERSE and DGEG were heard.
+Source: Lei 2/2020 [decreto] art. 377 n.os 2 a) e 3 (vigor 1900-01-01). -/
+def rateReductionAllowed (oldRate newRate : Nat) (debtReductionMilliPct : Nat)
+    (erseAndDgegHeard : Bool) : Bool :=
+  erseAndDgegHeard && decide (newRate ≤ oldRate) &&
+    decide (newRate * 100000 ≥ oldRate * (100000 - debtReductionMilliPct))
+
+/-- The rates of the petroleum sectors (art. 2 f) to i) of the levy) may go down to zero, given the
+need to finance the policies of the sector (`financingNeedAllows`) and other measures that replace
+the revenue. Source: Lei 2/2020 [decreto] art. 377 n.os 2 b) e 3 (vigor 1900-01-01). -/
+def petroleumRateReductionAllowed (oldRate newRate : Nat)
+    (financingNeedAllows substituteMeasures erseAndDgegHeard : Bool) : Bool :=
+  erseAndDgegHeard && financingNeedAllows && substituteMeasures && decide (newRate ≤ oldRate)
+
+/-- With a tariff debt 5 % lower, a rate of 0.85 % may go down to 0.81 %, but not to zero nor up to
+0.90 %. In the petroleum sectors it may go down to zero. -/
+example : [810, 0, 900].map (fun r => rateReductionAllowed 850 r 5000 true) =
+      [true, false, false] ∧
+    [0, 900].map (fun r => petroleumRateReductionAllowed 850 r true true true) =
+      [true, false] := by decide
 
 /-- Source: Lei 2/2020 [decreto] art. 377 n.º 2 d) (vigor 1900-01-01). Exemption for renewable electricity from urban waste produced by the waste-management entities. -/
 def exemptFromLevy (renewableFromUrbanWaste byWasteManagementEntity : Bool) : Bool :=
@@ -715,8 +838,12 @@ end Art384
 /-! ## Art. 405 -/
 namespace Art405
 
-/-- Source: Lei 2/2020 [decreto] art. 405 (vigor 1900-01-01). Art. 12 n.º 3 of Lei 50/2012 as reworded: mandate of three years (end date for a mandate beginning on `start`). -/
-def mandateEnd (start : Date) : Date := ⟨start.y + 3, start.m, start.d⟩
+/-- Art. 12 n.º 3 of Lei 50/2012 as reworded: mandate of three years (end date for a mandate
+beginning on `start`). Source: Lei 2/2020 [decreto] art. 405 (vigor 1900-01-01). -/
+def mandateEnd (start : Date) : Date := addMonths start 36
+
+/-- A mandate that begins on 29 February ends on the last day of that month. -/
+example : mandateEnd ⟨2024, 2, 29⟩ = ⟨2027, 2, 28⟩ := by decide
 
 /-- Source: Lei 2/2020 [decreto] art. 405 (vigor 1900-01-01). Art. 12 n.º 2 of Lei 50/2012 as reworded: members are named by the câmara municipal and may be dismissed at any time. -/
 def mayDismiss (namedByCamara : Bool) : Bool := namedByCamara
@@ -726,11 +853,18 @@ end Art405
 /-! ## Art. 429 -/
 namespace Art429
 
-/-- Source: Lei 2/2020 [decreto] art. 429 (vigor 1900-01-01). The effects of art. 86 DL 137/2014 are extended to 1 January 2021. -/
-def effectsUntil : Date := ⟨2021, 1, 1⟩
+/-- First day of the effects of art. 13 n.º 2 of DL 137/2014. Its art. 86 says "produz efeitos a
+partir de 1 de janeiro de 2016", and that start is postponed to 1 January 2021.
+Source: Lei 2/2020 [decreto] art. 429 (vigor 1900-01-01).
+Source: DL 137/2014 [corpo] art. 86 (vigor 1900-01-01). -/
+def effectsFrom : Date := ⟨2021, 1, 1⟩
 
-/-- Source: Lei 2/2020 [decreto] art. 429 (vigor 1900-01-01). Art. 86 produces effects on `d` if `d` is not after 1 January 2021. -/
-def art86Effective (d : Date) : Bool := decide (d ≤ effectsUntil)
+/-- Art. 13 n.º 2 of DL 137/2014 produces effects on `d`.
+Source: Lei 2/2020 [decreto] art. 429 (vigor 1900-01-01). -/
+def art13n2Effective (d : Date) : Bool := decide (effectsFrom ≤ d)
+
+example : [⟨2020, 6, 1⟩, ⟨2020, 12, 31⟩, ⟨2021, 1, 1⟩, ⟨2021, 6, 1⟩].map art13n2Effective =
+    [false, false, true, true] := by decide
 
 end Art429
 

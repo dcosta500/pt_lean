@@ -6,6 +6,8 @@ import Law.Common
 ## Articles formalized
 Art. 420 (payment in instalments of overdue social-security contributions: who may request, outside tax enforcement,
 access to the art. 190 n.º 7 CRCSPSS regime with dispensation of n.os 2-4, 30-day response, tacit approval).
+Art. 444 (the start of effects of art. 13 n.º 2 of DL 137/2014, set by its art. 86, is postponed to
+1 January 2022).
 
 ## Modelling choices and readings
 * Art. 420 n.º 1 requires that the voluntary payment period has expired and that the contribuinte requests it; n.º 2
@@ -25,14 +27,20 @@ access to the art. 190 n.º 7 CRCSPSS regime with dispensation of n.os 2-4, 30-d
   art. 420 n.º 2 only says the request "pode" be made outside enforcement; it does not extend the n.º 7 route to debts
   already in enforcement, and n.º 6 preserves the enforcement rules. The n.º 3 route is therefore modelled as
   available only in the n.º 7 cases.
+* Art. 444: art. 86 of DL 137/2014 says "produz efeitos a partir de 1 de janeiro de 2016", so to
+  extend that "produção de efeitos" to 1 January 2022 is to postpone its start, and not to end it.
+  The budget for 2020 had put it on 1 January 2021 (Lei 2/2020, art. 429), and later budgets
+  postponed it again (Lei 12/2022, art. 337, to 2023; Lei 24-D/2022, art. 283, to 2024).
+
+## Findings
+None.
 
 ## Left out
-* Art. 444 (extension of art. 86 of DL 137/2014 until 2022-01-01) is triaged `superseded`: the text limits it to
-  1 January 2022.
 * Art. 420 n.º 6 (enforcement rules unaffected) and n.º 7 (portaria) have no decidable content.
 -/
 
 namespace Law.Acts.Lei_75_B_2020.P049
+open Law (Date)
 
 /-- Source: Lei 110/2009 [anexo] art. 190 n.º 7 (vigor 2019-10-01). Cases in which the ISS may conclude a voluntary
 debt-regularisation agreement. -/
@@ -137,5 +145,19 @@ theorem refused_only_in_time (r : Request) (a : Option (Bool × Nat)) (h : outco
       · cases g <;> simp_all
       · simp [hd] at h
     | none, h => cases h
+
+/-! ### Art. 444 -/
+
+/-- First day of the effects of art. 13 n.º 2 of DL 137/2014, which its art. 86 had set for 1
+January 2016. Source: Lei 75-B/2020 [decreto] art. 444 (vigor 1900-01-01).
+Source: DL 137/2014 [corpo] art. 86 (vigor 1900-01-01). -/
+def effectsFrom : Date := ⟨2022, 1, 1⟩
+
+/-- Art. 13 n.º 2 of DL 137/2014 produces effects on `d`.
+Source: Lei 75-B/2020 [decreto] art. 444 (vigor 1900-01-01). -/
+def art13n2Effective (d : Date) : Bool := decide (effectsFrom ≤ d)
+
+example : [⟨2021, 6, 1⟩, ⟨2021, 12, 31⟩, ⟨2022, 1, 1⟩].map art13n2Effective =
+    [false, false, true] := by decide
 
 end Law.Acts.Lei_75_B_2020.P049
