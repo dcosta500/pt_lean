@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Eleicoes.PresidenteRegioes
+import Law.Prazos.Counting
 
 /-!
 # LO 1/2006 (Lei eleitoral da Assembleia Legislativa da Madeira) — batch 027:
@@ -92,9 +93,17 @@ theorem appeal_chain (edital filing g : Nat) (h : appealInTime edital filing = t
 /-! ## Art. 132 — prescription -/
 
 /-- Source: LO 1/2006 [decreto] art. 132 (vigor 1900-01-01). "prescreve no prazo de um ano a contar
-da prática do facto punível". Days, 1 year = 365 here (elapsed counted from the act). -/
+da prática do facto punível".
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed (actDay today : Date) : Bool :=
-  decide (actDay.toDays + 365 ≤ today.toDays)
+  decide (Law.Prazos.addMonths actDay 12 < today)
+
+/-- The year from 1 March 2023 ends on 1 March 2024, 366 days later. -/
+example :
+    prescribed ⟨2023, 3, 1⟩ ⟨2024, 3, 1⟩ = false ∧ prescribed ⟨2023, 3, 1⟩ ⟨2024, 3, 2⟩ = true := by
+  decide
 
 /-- Source: DL 48/1995 [corpo] art. 118 n.º 1 b)–d) (vigor 2024-02-14). CP prescription in years
 for a prison maximum given in months (≤ 10 years): ≥ 5 y → 10; ≥ 1 y → 5; otherwise 2. -/

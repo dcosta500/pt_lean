@@ -439,10 +439,14 @@ def art73_bSuspensionDays (from_ to_ : Date) : Nat :=
 
 /-- Source: Lei 159/2015 [anexo2] art. 73 n.ºs 1–4, 6, 8–10 (vigor 1900-01-01). The proceedings prescribe on `today`
 if the period, running from the start or the last interruption (notification of instauration or of the accusation),
-plus the suspension accrued since, has elapsed. -/
-def art73_prescribedN1 (i : Infraction) (interruptions : List Date) (suspDays : Nat) (today : Date) : Bool :=
+plus the suspension accrued since, has elapsed.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def art73PrescribedN1 (i : Infraction) (interruptions : List Date) (suspDays : Nat)
+    (today : Date) : Bool :=
   let s := interruptions.foldl (fun a d => if a < d then d else a) (art73_start i)
-  decide (((addYears s (art73_years i)).addDays suspDays) ≤ today)
+  decide (((addYears s (art73_years i)).addDays suspDays) < today)
 
 /-- Source: Lei 159/2015 [anexo2] art. 73 n.º 5 (vigor 1900-01-01). They also prescribe if no disciplinary process is
 started within one year of knowledge / participation. -/
@@ -453,9 +457,9 @@ def art73_prescribedN5 (knowledge : Date) (instituted : Option Date) (today : Da
     | none => true
   late && decide (limit < today)
 
-def art73_extinct (i : Infraction) (interruptions : List Date) (suspDays : Nat) (knowledge : Date)
+def art73Extinct (i : Infraction) (interruptions : List Date) (suspDays : Nat) (knowledge : Date)
     (instituted : Option Date) (today : Date) : Bool :=
-  art73_prescribedN1 i interruptions suspDays today || art73_prescribedN5 knowledge instituted today
+  art73PrescribedN1 i interruptions suspDays today || art73_prescribedN5 knowledge instituted today
 
 /-- The criminal period only ever lengthens the three years. -/
 theorem art73_years_ge_three (i : Infraction) : 3 ≤ art73_years i := by
@@ -468,8 +472,9 @@ theorem art73_b_cap_example :
 /-- Three-year cliff for an instantaneous infraction, and the effect of an interruption. -/
 theorem art73_example :
     let i : Infraction := ⟨.instantaneous, ⟨2020, 1, 10⟩, ⟨2020, 1, 10⟩, ⟨2020, 1, 10⟩, none⟩
-    art73_prescribedN1 i [] 0 ⟨2023, 1, 9⟩ = false ∧ art73_prescribedN1 i [] 0 ⟨2023, 1, 10⟩ = true ∧
-    art73_prescribedN1 i [⟨2022, 6, 1⟩] 0 ⟨2023, 1, 10⟩ = false := by decide
+    art73PrescribedN1 i [] 0 ⟨2023, 1, 10⟩ = false ∧
+    art73PrescribedN1 i [] 0 ⟨2023, 1, 11⟩ = true ∧
+    art73PrescribedN1 i [⟨2022, 6, 1⟩] 0 ⟨2023, 1, 11⟩ = false := by decide
 
 /-! ## Art. 76 — instauration -/
 

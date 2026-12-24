@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 133/1988 (restituição de prestações de segurança social indevidamente pagas), batch 007
@@ -27,8 +28,11 @@ import Law.Common
 ## Modelling choices and readings
 * Money in cents (`Cents`); RMMG and IAS are parameters. 8 n.º 2 "até 1/3": integer division (floor); the text does
   not say how to round.
-* Periods given as elapsed days / working days are inputs: the act does not say how to count them (4-A says
-  "dias úteis"; 7 n.º 1 says only "30 dias"). Years are added on the calendar (`addYears`; 29 February not treated).
+* Periods given as elapsed days / working days are inputs: the act does not say how to count them
+  (4-A says "dias úteis"; 7 n.º 1 says only "30 dias"). Years are added on the calendar
+  (`addYears`; 29 February not treated) and last until 24:00 of the corresponding day (Código
+  Civil, art. 279 c)). In 13, where days of suspension are added to them, five years from 29
+  February end on 28 February (`Law.Prazos.addMonths`).
 * 4-B n.º 2 "nos três meses seguintes ao mês do conhecimento": reading A (months k+1..k+3, literal "seguintes")
   vs reading B (also month k); `estorno_readings_differ` shows they differ exactly in the month of knowledge.
 * 5 n.º 4-5: the extinction occurs by law after five years; n.º 5's decision only recognises it, so both are kept
@@ -119,9 +123,19 @@ def art5Compliant (undueVerified interpelacaoSuspended : Bool) (s : Art5Steps) :
 /-- `k` calendar years after `t` (29 February not adjusted). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
-/-- Source: DL 133/1988 [corpo] art. 5 n.º 4 (vigor 2024-02-01). The debt of a deceased responsible person without estate is extinguished five years after death. -/
+/-- Source: DL 133/1988 [corpo] art. 5 n.º 4 (vigor 2024-02-01). The debt of a deceased
+responsible person without estate is extinguished five years after death.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def debtExtinct (debtorDied noEstate : Bool) (death today : Date) : Bool :=
-  debtorDied && noEstate && decide (addYears death 5 ≤ today)
+  debtorDied && noEstate && decide (addYears death 5 < today)
+
+/-- Death on 10 March 2020: the debt is extinguished on 11 March 2025. -/
+example :
+    debtExtinct true true ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    debtExtinct true true ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- Source: DL 133/1988 [corpo] art. 5 n.º 5 (vigor 2024-02-01). The extinction is recognised by decision of the head of the awarding body. -/
 def extinctionRecognised (debtorDied noEstate headDecision : Bool) (death today : Date) : Bool :=
@@ -239,9 +253,22 @@ def prescriptionSuspendedOn (planAuthorised planComplied : Bool) (k : BenefitKin
     (rmmg ias benefit income : Cents) : Bool :=
   (planAuthorised && planComplied) || decide (income < guaranteedFloor k false rmmg ias benefit)
 
-/-- Source: DL 133/1988 [corpo] art. 13 n.º 1-2 (vigor 2024-02-01). Prescribed when five years from the interpelação, plus the days of suspension, have elapsed. -/
+/-- Source: DL 133/1988 [corpo] art. 13 n.º 1-2 (vigor 2024-02-01). Prescribed when five years
+from the interpelação, plus the days of suspension, have elapsed.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed (interpelacao today : Date) (suspendedDays : Nat) : Bool :=
-  decide ((addYears interpelacao 5).toDays + suspendedDays ≤ today.toDays)
+  decide ((Law.Prazos.addMonths interpelacao 60).toDays + suspendedDays < today.toDays)
+
+/-- Interpelação on 10 March 2020: the last day is 10 March 2025, or the 20th with ten days of
+suspension. -/
+example :
+    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ 0 = false ∧
+    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ 0 = true ∧
+    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 20⟩ 10 = false ∧
+    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 21⟩ 10 = true := by
+  decide
 
 /-- Source: DL 133/1988 [corpo] art. 13 n.º 3 (vigor 2024-02-01). Art. 11 n.º 3 debts: the non-compensated part is declared prescribed administratively once the period has run. -/
 def adminPrescribedPart (isArt11n3Debt : Bool) (interpelacao today : Date) (suspendedDays : Nat)

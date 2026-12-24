@@ -223,9 +223,19 @@ deposits prescribe five years (or the special-law period) after the notification
 def prescriptionDate (notification : Date) (specialLawYears : Option Nat) : Date :=
   addYears notification (prescriptionYears specialLawYears)
 
-/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Whether the credit/right is prescribed on `today`. -/
+/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Whether the credit/right is
+prescribed on `today`.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed (notification today : Date) (specialLawYears : Option Nat) : Bool :=
-  decide (prescriptionDate notification specialLawYears ≤ today)
+  decide (prescriptionDate notification specialLawYears < today)
+
+/-- Notified on 10 March 2020: the last day is 10 March 2025. -/
+example :
+    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ none = false ∧
+    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ none = true := by
+  decide
 
 /-- Source: DL 34/2008 [anexo3] art. 37 n.º 3 (vigor 2019-04-27). Moratory interest on a returned deposit at the
 minimum legal rate (`rate` milli-percent per year, a parameter) from the deposit date to the notification: exact

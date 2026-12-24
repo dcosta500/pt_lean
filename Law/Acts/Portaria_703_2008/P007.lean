@@ -16,9 +16,11 @@ suspension, publication within 10 working days, trainees: only advertência, exc
 60-day decision, suspensive effect; ANPC appeal within the CPA art. 168 n.º 2 period, a parameter).
 
 ## Modelling choices and readings
-* Periods in years/months are counted with a local `addMonths` (same day, clamped to the month end); a period
-  "decorrido" when the end date is on or before the evaluation date. Periods in days use `Date.addDays`.
-  Working-day periods (art. 8 n.º 2, art. 28 n.º 1) take the number of working days elapsed as an input.
+* Periods in years/months are counted with a local `addMonths` (same day, clamped to the month
+  end); a period is "decorrido" on the days after the end date, because it lasts until 24:00 of
+  the corresponding day (Código Civil, art. 279 c)). Periods in days use `Date.addDays`.
+  Working-day periods (art. 8 n.º 2, art. 28 n.º 1) take the number of working days elapsed as an
+  input.
 * Art. 15 n.º 2–3 list conduct "nomeadamente": which frame applies is a judgment input (`SuspensionGravity`).
 * Art. 17 / 19 n.º 1 lists are open ("nomeadamente") in art. 17: an `other` Bool input is kept; art. 19 n.º 1 is
   closed. Judgment items (zeal, "serviços relevantes", "vontade determinada") are Bool inputs.
@@ -58,8 +60,11 @@ def addMonths (t : Date) (n : Nat) : Date :=
   let m := k % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- A period of `n` months starting at `start` has elapsed by `now`. -/
-def monthsElapsed (start now : Date) (n : Nat) : Bool := decide (addMonths start n ≤ now)
+/-- A period of `n` months counted from `start` has elapsed by `now`: its last day is over.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def monthsElapsed (start now : Date) (n : Nat) : Bool := decide (addMonths start n < now)
 
 /-! ## Art. 4 — prescription of disciplinary proceedings -/
 
@@ -69,12 +74,12 @@ proceedings within 3 months. -/
 def rightToProceedPrescribed (faultDate : Date) (commanderKnew : Option Date) (opened : Option Date)
     (now : Date) : Bool :=
   let n1 := monthsElapsed faultDate now 36 && (match opened with
-    | some o => decide (addMonths faultDate 36 ≤ o)
+    | some o => decide (addMonths faultDate 36 < o)
     | none => true)
   let n2 := match commanderKnew with
     | none => false
     | some k => monthsElapsed k now 3 && (match opened with
-        | some o => decide (addMonths k 3 ≤ o)
+        | some o => decide (addMonths k 3 < o)
         | none => true)
   n1 || n2
 
@@ -82,7 +87,7 @@ def rightToProceedPrescribed (faultDate : Date) (commanderKnew : Option Date) (o
 after being opened if the accused has not been notified of the final decision within that year. -/
 def proceedingsPrescribed (opened : Date) (finalNotified : Option Date) (now : Date) : Bool :=
   monthsElapsed opened now 12 && (match finalNotified with
-    | some f => decide (addMonths opened 12 ≤ f)
+    | some f => decide (addMonths opened 12 < f)
     | none => true)
 
 /-- Knowledge by the commander shortens, never lengthens, the window (n.º 2 is an additional ground). -/
@@ -90,9 +95,24 @@ theorem knowledge_only_adds (f : Date) (k : Option Date) (o : Option Date) (now 
     rightToProceedPrescribed f none o now = true → rightToProceedPrescribed f k o now = true := by
   simp [rightToProceedPrescribed]; intro h1 h2; simp [h1, h2]
 
-example : rightToProceedPrescribed ⟨2024, 1, 10⟩ (some ⟨2024, 1, 15⟩) none ⟨2024, 4, 15⟩ = true := by decide
-example : rightToProceedPrescribed ⟨2024, 1, 10⟩ (some ⟨2024, 1, 15⟩) (some ⟨2024, 4, 14⟩) ⟨2025, 1, 1⟩
-    = false := by decide
+/-- Fault on 10 January 2024, known on the 15th: the last day to open proceedings is 15 April
+2024. Without that knowledge, it is 10 January 2027. -/
+example :
+    let conhecida : Option Date := some ⟨2024, 1, 15⟩
+    rightToProceedPrescribed ⟨2024, 1, 10⟩ conhecida none ⟨2024, 4, 15⟩ = false ∧
+    rightToProceedPrescribed ⟨2024, 1, 10⟩ conhecida none ⟨2024, 4, 16⟩ = true ∧
+    rightToProceedPrescribed ⟨2024, 1, 10⟩ conhecida (some ⟨2024, 4, 15⟩) ⟨2025, 1, 1⟩ = false ∧
+    rightToProceedPrescribed ⟨2024, 1, 10⟩ conhecida (some ⟨2024, 4, 16⟩) ⟨2025, 1, 1⟩ = true ∧
+    rightToProceedPrescribed ⟨2024, 1, 10⟩ none none ⟨2027, 1, 10⟩ = false ∧
+    rightToProceedPrescribed ⟨2024, 1, 10⟩ none none ⟨2027, 1, 11⟩ = true := by
+  decide
+
+/-- Proceedings opened on 10 March 2024: the final decision can be notified until 10 March 2025. -/
+example :
+    proceedingsPrescribed ⟨2024, 3, 10⟩ none ⟨2025, 3, 10⟩ = false ∧
+    proceedingsPrescribed ⟨2024, 3, 10⟩ none ⟨2025, 3, 11⟩ = true ∧
+    proceedingsPrescribed ⟨2024, 3, 10⟩ (some ⟨2025, 3, 10⟩) ⟨2025, 6, 1⟩ = false := by
+  decide
 
 /-! ## Art. 8 — scale of penalties -/
 
@@ -228,6 +248,12 @@ def penaPrescribed (p : Pena) (unchallengeable now : Date) : Bool :=
   match penaPrescriptionMonths p with
   | none => false
   | some n => monthsElapsed unchallengeable now n
+
+/-- The six months of a repreensão unchallengeable since 10 March 2024 end on 10 September. -/
+example :
+    penaPrescribed .repreensao ⟨2024, 3, 10⟩ ⟨2024, 9, 10⟩ = false ∧
+    penaPrescribed .repreensao ⟨2024, 3, 10⟩ ⟨2024, 9, 11⟩ = true := by
+  decide
 
 /-- Prescription periods grow with severity across admissible penalties. -/
 theorem pena_prescription_monotone (p q : Pena) (m n : Nat)

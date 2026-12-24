@@ -28,8 +28,10 @@ Cap. XI (games akin to games of chance): 161 (prohibitions), 163 (contra-ordena�
 * Art. 134: the first 30-day window runs from the notification of the fine (counted by adding 30 days to the notification
   date). "Ou, tendo havido recurso hierárquico" is read as an alternative: with an appeal, the window is the one after
   notification of the decision, and only if the appeal was dismissed.
-* Art. 137: the five years are counted from a start date the article does not give (an input); prescribed from the
-  fifth anniversary on. A 29 February start is compared by date key (so it falls on 1 March).
+* Art. 137: the five years are counted from a start date the article does not give (an input). They
+  last until the end of the fifth anniversary (Código Civil, art. 279 c)), so the infraction is
+  prescribed from the next day on. A 29 February start is compared by date key, so the last day is
+  28 February.
 * Art. 161: n.º 1 prohibits profit-making entities from running akin games unless the game is a contest organised by a
   newspaper, magazine, radio or television station, or a publicity contest; n.º 2 restricts the cost to the player of
   these contests; n.º 3 (themes, prizes) is read as applying to all akin games. Non-profit entities are not touched by
@@ -152,18 +154,21 @@ theorem recurso_provido_sem_prazo (n d p : Date) : ¬ pagamentoVoluntarioOk n (s
   simp [pagamentoVoluntarioOk]
 
 /-- Source: DL 422/1989 [corpo] art. 137 (vigor 1900-01-01). The infraction (art. 128-134 section) is prescribed at
-`hoje` when five years have run from `inicio`, which is the fifth anniversary or later. -/
-def prescrita (inicio hoje : Date) : Prop := inicio.key + 50000 ≤ hoje.key
+`hoje` when five years have run from `inicio`, which is after the fifth anniversary.
 
-instance (a b : Date) : Decidable (prescrita a b) := inferInstanceAs (Decidable (_ ≤ _))
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def prescrita (inicio hoje : Date) : Prop := inicio.key + 50000 < hoje.key
+
+instance (a b : Date) : Decidable (prescrita a b) := inferInstanceAs (Decidable (_ < _))
 
 /-- Prescription is irreversible: once prescribed, later dates stay prescribed. -/
 theorem prescrita_mono (i h h' : Date) (hp : prescrita i h) (hle : h.key ≤ h'.key) : prescrita i h' := by
   unfold prescrita at *; omega
 
-/-- On the day before the fifth anniversary, the infraction is not yet prescribed; on the anniversary it is. -/
+/-- On the fifth anniversary the infraction is not yet prescribed; on the next day it is. -/
 theorem prescrita_fronteira :
-    ¬ prescrita ⟨2020, 3, 15⟩ ⟨2025, 3, 14⟩ ∧ prescrita ⟨2020, 3, 15⟩ ⟨2025, 3, 15⟩ := by
+    ¬ prescrita ⟨2020, 3, 15⟩ ⟨2025, 3, 15⟩ ∧ prescrita ⟨2020, 3, 15⟩ ⟨2025, 3, 16⟩ := by
   unfold prescrita Date.key; decide
 
 /-! ## Cap. IX, sec. III and IV: staff and players -/

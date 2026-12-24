@@ -256,9 +256,20 @@ def diasContados (suspenso : Bool) (antes depois : Nat) (paragem : Option Nat) :
     | none => antes
 
 /-- Source: DL 103/2006 [anexo] art. 19 n.º 1 (vigor 1900-01-01). The debt is prescribed once the counted
-days reach eight years from the facto tributário. -/
+days exceed eight years from the facto tributário.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescrita (facto : Date) (contados : Nat) : Bool :=
-  (yearsAfter facto 8).toDays - facto.toDays ≤ contados
+  (yearsAfter facto 8).toDays - facto.toDays < contados
+
+/-- Facto tributário on 10 March 2016, without suspension: 10 March 2024 is still inside the eight
+years. -/
+example :
+    let dias (hoje : Date) : Nat := hoje.toDays - Date.toDays ⟨2016, 3, 10⟩
+    prescrita ⟨2016, 3, 10⟩ (diasContados false 0 (dias ⟨2024, 3, 10⟩) none) = false ∧
+    prescrita ⟨2016, 3, 10⟩ (diasContados false 0 (dias ⟨2024, 3, 11⟩) none) = true := by
+  decide
 
 /-- The four-year caducidade horizon never exceeds the eight-year prescription horizon. -/
 theorem caducidade_before_prescricao (t : Date) :

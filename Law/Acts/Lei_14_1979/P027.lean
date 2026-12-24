@@ -188,8 +188,17 @@ def prescYears : Nat := 1
 def plusOneYear (t : Law.Date) : Law.Date := ⟨t.y + 1, t.m, t.d⟩
 
 /-- Source: Lei 14/1979 [decreto] art. 126 (vigor 1900-01-01). The procedure is time-barred on `now`
-when one year from the fact has run. -/
-def prescribed (fact now : Law.Date) : Prop := plusOneYear fact ≤ now
+when one year from the fact has run.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def prescribed (fact now : Law.Date) : Prop := plusOneYear fact < now
+
+/-- The year from a fact of 10 March 2024 ends on 10 March 2025. -/
+example :
+    ¬ prescribed ⟨2024, 3, 10⟩ ⟨2025, 3, 10⟩ ∧ prescribed ⟨2024, 3, 10⟩ ⟨2025, 3, 11⟩ := by
+  simp only [prescribed]
+  decide
 
 /-- Every CP art. 118 period (≥ 2 years) is longer than the electoral one; art. 126 is a special
 shortening for every frame. -/
@@ -409,7 +418,7 @@ theorem art142_time_barred (fact now : Law.Date) (b : Bool) (h : c142 fact b = t
   unfold c142 at h; simp at h
   have h1 : fact.key < art60RevokedFrom.key := h.2
   have h2 : (⟨1992, 7, 25⟩ : Law.Date).key ≤ now.key := hnow
-  show (plusOneYear fact).key ≤ now.key
+  show (plusOneYear fact).key < now.key
   unfold plusOneYear Law.Date.key at *; unfold art60RevokedFrom at h1; simp at *; omega
 
 end Law.Acts.Lei_14_1979.P027

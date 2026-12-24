@@ -576,8 +576,17 @@ def mayVerifyPermanent (duration : Nat) (invalidityGarantia : Bool) : Bool :=
 /-! ## Art. 43: prescription -/
 
 /-- Source: DL 28/2004 [corpo] art. 43 (vigor 1900-01-01). The right prescribes five years after the benefit is put to
-payment with the creditor's knowledge; without that knowledge the period does not start. -/
+payment with the creditor's knowledge; without that knowledge the period does not start.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed (putToPayment : Date) (creditorKnew : Bool) (today : Date) : Bool :=
-  creditorKnew && decide (({ y := putToPayment.y + 5, m := putToPayment.m, d := putToPayment.d } : Date) ≤ today)
+  creditorKnew && decide (({ putToPayment with y := putToPayment.y + 5 } : Date) < today)
+
+/-- Put to payment on 10 March 2020: the last day is 10 March 2025. -/
+example :
+    prescribed ⟨2020, 3, 10⟩ true ⟨2025, 3, 10⟩ = false ∧
+    prescribed ⟨2020, 3, 10⟩ true ⟨2025, 3, 11⟩ = true := by
+  decide
 
 end Law.Acts.DL_28_2004.P007
