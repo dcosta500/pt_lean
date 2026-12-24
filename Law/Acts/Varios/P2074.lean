@@ -35,9 +35,10 @@ Triaged: Portaria 14/2019 art. 1 (organisational authorisation to mint).
 * Portaria 268/2018 art. 13: grades are in hundredths of a valor; the weighted mean uses the art. 2 durations
   (3, 3, 4, 2 months) and is rounded half-up to tenths (the text says only «arredondada às décimas»).
 * Art. 15: the three years run from the failure/withdrawal date; the 2-year bar runs from the end of that period.
-* Portaria 14/2019 art. 3: mass tolerances are relative (± % of 14 g); the alloy-content tolerances («teor de 25 %
-  com uma tolerância de mais ou menos 1,5 %») are read as percentage points. Art. 5-A: a negative differential (cost
-  above face value) gives nothing to the Associação.
+* Portaria 14/2019 art. 3: mass tolerances are relative (± % of 14 g); the alloy-content
+  tolerances («teor de níquel de 25 % com uma tolerância de mais ou menos 1,5 %») are read as
+  percentage points. Art. 5-A: a negative differential (cost above face value) gives nothing to
+  the Associação.
 * Portaria 153/2017 art. 4 d): the two «sempre que» conditions are read cumulatively; "capacidade ... adequada" is an
   input.
 * Portaria 233/2020 art. 2 n.º 3 «Sem prejuízo do disposto no n.º 1» is read literally: n.º 1 still decides whether

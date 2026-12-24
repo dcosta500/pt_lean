@@ -51,8 +51,8 @@ import Law.Prazos.Counting
   70 + 2k birthday (read literally: "no mês seguinte").
 * 15 n.º 2: literal reading (gap measured from the end of the *first* suspension) vs the "previous suspension"
   reading. See findings.
-* 23 n.º 9: "acrescido de 10 000 € por cada um dos devedores do mesmo grupo": per debtor (n × 10 000) or per
-  other debtor ((n − 1) × 10 000); `groupCap_readings_differ`.
+* 23 n.º 9: «acrescido de (euro) 10 000 por cada um dos devedores do mesmo grupo»: per debtor (n ×
+  10 000) or per other debtor ((n − 1) × 10 000); `groupCap_readings_differ`.
 * 23 n.º 10 vs n.º 7: the 100 000 € cap applies to the 5 % of n.º 4 b) alone (A) or to b) plus the majoração (B);
   `liqCap_readings_differ`.
 * 29 n.º 9 is read as: the provision (or its undocumented part) is returned unless documented expenses justify it.

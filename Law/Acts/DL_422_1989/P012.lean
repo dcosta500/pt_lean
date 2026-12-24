@@ -17,9 +17,10 @@ Cap. XI (games akin to games of chance): 161 (prohibitions), 163 (contra-ordena�
   NOT authorised; h) only when the violation was recognised under art. 77 n.º 5. Where these conditions fail the
   item is not an infraction under n.º 1 (`none`). Art. 130 n.º 2 is the residual frame (600000$00) for violations
   not sanctioned in the preceding provisions.
-* Art. 129: the director "ou um substituto, quando em funções": if a substitute is acting, his presence is what counts,
-  otherwise the director's. The infraction needs the absence, during opening hours or revenue counting, without a reason
-  communicated beforehand to the inspection service.
+* Art. 129: the director, «ou de um substituto, quando em funções»: if a substitute is acting, his
+  presence is what counts, otherwise the director's. The infraction needs the absence, during
+  opening hours or revenue counting, without a reason communicated beforehand to the inspection
+  service.
 * Arts. 139-148: each frame is data (`Frame`): coima min/max, kind and maximum duration of the accessory sanction
   (interdição do exercício da profissão for staff, proibição/interdição de entrada nas salas for players),
   loss of the loaned sum (art. 147), whether attempt and negligence are expressly punishable. The text says nothing

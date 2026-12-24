@@ -317,9 +317,9 @@ def carriesCoima : Conduct → Bool
   | .contraOrdenacaoArt12 => true
   | .crimeArt13 => false
 
-/-- Source: Lei 32/2008 [corpo] art. 14 n.º 1 (vigor 1900-01-01). Literal reading: the CNPD instructs
-contra-ordenação proceedings and applies coimas for "as condutas previstas no artigo anterior", i.e.
-art. 13. -/
+/-- Source: Lei 32/2008 [corpo] art. 14 n.º 1 (vigor 1900-01-01). Literal reading: the CNPD
+instructs contra-ordenação proceedings and applies coimas for the «condutas previstas no artigo
+anterior», i.e. art. 13. -/
 def cnpdCompetentLiteral (c : Conduct) : Bool := c == .crimeArt13
 
 /-- Source: Lei 32/2008 [corpo] art. 14 n.º 1 (vigor 1900-01-01). Corrected reading: the reference is

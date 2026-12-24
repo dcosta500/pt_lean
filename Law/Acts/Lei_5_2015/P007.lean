@@ -71,9 +71,10 @@ import Law.Prazos.Counting
   n.º 3 gives to the AT. Presumably the RJCE fills the gap for n.ºs 1-2 (not read); a stale cross-reference.
 * art. 26: practising with a suspended or banned title is muito grave (n.º 1 b)) while practising with no title at all
   is only grave (n.º 2 c)) — `untitled_milder_than_suspended`; a policy choice, noted.
-* art. 7 n.º 2 b) vii) lists only «crimes tributários ou aduaneiros previstos no RGIT»; whether a conviction under
-  art. 25 of this law («crime aduaneiro de contrabando») disqualifies depends on whether that qualification places
-  it among the RGIT crimes (`Crime.listed` has a flag for the reading; `art25_disqualifies_iff_reading`).
+* art. 7 n.º 2 b) vii) lists only «Crimes tributários ou aduaneiros previstos no Regime Geral das
+  Infrações Tributárias (RGIT)»; whether a conviction under art. 25 of this law («crime aduaneiro
+  de contrabando») disqualifies depends on whether that qualification places it among the RGIT
+  crimes (`Crime.listed` has a flag for the reading; `art25_disqualifies_iff_reading`).
 * art. 22 n.ºs 3-4 (EU recognition, exhibition on request) are Bool inputs.
 
 ## Left out

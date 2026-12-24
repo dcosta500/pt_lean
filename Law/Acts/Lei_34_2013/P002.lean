@@ -156,7 +156,7 @@ structure Facto57 where
 def penaN1 (f : Facto57) : Option Pena :=
   if (f.semAlvara || f.autoprotecaoSemLicenca) && !f.maisGrave then some ⟨12, 60, some 600⟩ else none
 
-/-- The penalty "até 4 anos ou multa até 480 dias". -/
+/-- The penalty «até 4 anos ou com pena de multa até 480 dias». -/
 def pena4 : Pena := ⟨0, 48, some 480⟩
 
 /-- Source: Lei 34/2013 [decreto] art. 57 n.º 2 (vigor 2019-09-06). Prison up to 4 years or multa up to 480 days for performing security functions without professional card, unless a graver penalty applies. -/

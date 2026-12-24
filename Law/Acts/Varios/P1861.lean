@@ -23,9 +23,10 @@ import Law.Common
 ## Modelling choices and readings
 * Money in cents; percentages and coefficients in milli-percent (`Rate`); amounts that the statute multiplies by a
   rate are kept exact in units of 10⁻⁵ cent (`scaled`), since the statute does not say how to round.
-* DL 6/2004 art. 10 n.º 2 "variação igual ou superior a 2 %, para mais ou para menos" is |new − old| ≥ 2 % of old.
-  n.º 3: revision = (new cost − guaranteed cost) × quantity, × 0,90 for labour. n.º 5: for material quantities
-  covered by an advance, the reference price is the price at the date the advance was paid.
+* DL 6/2004 art. 10 n.º 2 «quando a variação for igual ou superior a 2%, para mais ou para menos»
+  is |new − old| ≥ 2 % of old. n.º 3: revision = (new cost − guaranteed cost) × quantity, × 0,90
+  for labour. n.º 5: for material quantities covered by an advance, the reference price is the
+  price at the date the advance was paid.
 * DL 6/2004 art. 15 n.º 3: the 60 days are counted as plain days after the contractor's submission (the act's
   counting rules are not read here); a communication on day 60 is in time.
 * DL 6/2004 art. 19: when no final account is prepared, n.º 2 (definitive reception) governs; otherwise n.º 1

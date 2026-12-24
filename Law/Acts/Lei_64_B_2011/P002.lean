@@ -512,7 +512,12 @@ inductive DebtMgmtOp
   | substitutionOfModalities | reinforceAmortization | prepayment | conversion | repo | marketMakingIssue
   deriving DecidableEq, Repr
 
-/-- Source: Lei 64-B/2011 [decreto] art. 101 n.º 1 (vigor 1900-01-01). The operations a) to d) are authorized through the finance member; conversion (d) only when market conditions advise it, "nos termos e condições da emissão ou do contrato, ou por acordo com os titulares". Repo (n.º 2) may also be delegated; n.º 3 issuance by IGCP (and FRDP subscription/sale) needs the stated purpose: secondary-market liquidity or derivatives for active management. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 101 n.º 1 (vigor 1900-01-01). The operations a) to d) are
+authorized through the finance member; conversion (d) only when market conditions advise it, «nos
+termos e condições da emissão ou do contrato, ou por acordo com os respectivos titulares».
+
+Repo (n.º 2) may also be delegated; n.º 3 issuance by IGCP (and FRDP subscription/sale) needs the
+stated purpose: secondary-market liquidity or derivatives for active management. -/
 def art101Authorized (op : DebtMgmtOp) (byFinanceMember delegated marketConditionsAdvise purposeLiquidityOrDerivatives : Bool) :
     Bool :=
   match op with

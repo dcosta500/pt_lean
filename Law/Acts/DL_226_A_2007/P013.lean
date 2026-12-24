@@ -58,9 +58,10 @@ import Law.Prazos.Counting
 ## Notes (not findings)
 * 15 n.º 1 e) refers to "n.º 3 do artigo 15.º", which in this article is the certificate remedy and lists no cases;
   it may point to art. 15 of DL 309/93 (cited in the same alínea), not read here. Left as an input `caseE`.
-* 21 n.º 7 refers to "o concurso previsto no n.º 3" (the joint concurso); 32 n.º 1 f) and 34 n.º 4 refer to the
-  "pressupostos/condições previstas no artigo 21.º", which read as the association conditions of art. 20; 35 n.ºs 5–6
-  speak of associations' *concessions*, though art. 20 gives them licences. Drafting slips; encoded as written.
+* 21 n.º 7 refers to "o concurso previsto no n.º 3" (the joint concurso); 32 n.º 1 f)
+  («pressupostos estabelecidos no artigo 21.º») and 34 n.º 4 («condições previstas no artigo
+  21.º») are read as the association conditions of art. 20; 35 n.ºs 5–6 speak of associations'
+  *concessions*, though art. 20 gives them licences. Drafting slips; encoded as written.
 * 20 n.º 3 says association licences are renewed "a pedido das associações, nos termos do n.º 4 do artigo 34.º",
   while 34 n.º 4 c) renews them automatically unless the holder objects; encoded per 34 n.º 4.
 * 23 n.º 2 cites "Lei n.º 58/2006"; elsewhere the act cites Lei 58/2005. 36 still names INAG and IPTM.

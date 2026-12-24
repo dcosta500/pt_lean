@@ -20,9 +20,10 @@ import Law.Common
   expressly; `exactBom_reading_differs` shows the strict reading would exclude a Muito Bom candidate.
 * Selection method ("concurso", "provas práticas", "prestação de provas") is returned as a `Method`; arts. 5 and
   8 n.º 2 name none (`Method.unspecified`).
-* Holding the required maritime licences (cartas) and "experiência profissional adequada" (arts. 12, 18) are `Bool`
-  inputs. The carta de marinheiro de 2.ª classe is required "nos termos do artigo 69.º do RIM"; the RIM itself is not
-  restated.
+* Holding the required maritime licences (cartas) and "experiência profissional adequada" (arts.
+  12, 18) are `Bool` inputs. The carta de marinheiro de 2.ª classe is required «nos termos do
+  artigo 69.º do Regulamento de Inscrição Marítima, Matrícula e Lotação dos Navios da Marinha
+  Mercante e da Pesca (RIM)»; the RIM itself is not restated.
 * Arts. 12 n.º 2 and 18 n.º 2 ("progressão faz-se em módulos de três anos"): one escalão per full 3-year module,
   starting at escalão 1, capped at a parameter `topEscalao` (the number of escalões is not in this batch's text).
 

@@ -32,8 +32,10 @@ consensus of the conselho de turma), 36 (review of 3rd-period decisions: busines
   completed 18.
 * Art. 30 n.º 3: the student transits when at most two subjects have a CAF/CFD below 10; per al. c)–e) a subject
   counts once, excluded or annulled subjects count, Educação Moral e Religiosa attended with assiduity does not.
-* Art. 31 n.º 6 / n.º 17 d): "igual à classificação obtida em exame ou à média … das CAF obtidas no(s) ano(s) em que
-  foi atribuída classificação": read as the mean of the classified years when there is one, else the exam grade.
+* Art. 31 n.º 6 / n.º 17 d): «igual à classificação obtida em exame ou à média aritmética simples,
+  arredondada às unidades, das classificações anuais de frequência obtidas no(s) ano(s) em que foi
+  atribuída classificação»: read as the mean of the classified years when there is one, else the
+  exam grade.
 * Art. 39 n.º 6: "completado 20 anos de idade até à data de início do ano escolar": 20th birthday on or before the
   first day of the school year (a 29 February birthday is taken on 29 February of the target year, i.e. `Date` order).
 

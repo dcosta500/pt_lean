@@ -3,15 +3,16 @@ import Law.Common
 /-!
 # Regulamento da CMVM 7/2003 — CMVM fees (taxas, tarifas e outros montantes), batch 007
 
-Articles formalized (all `[corpo]`): 2, 5, 6, 9-A, 12, 12-B, 14, 15, 17.
+## Articles formalized
+All `[corpo]`: 2, 5, 6, 9-A, 12, 12-B, 14, 15, 17.
 Taken from outside the batch, read from the DB: art. 1 n.º 1 b) (internalizadores sistemáticos), only
 as one of the cases that art. 2 n.º 4 names for the 250 € averbamento fee.
 
-Units: money in cents, rates in milli-percent (`Law.Common`); 0,1 ‰ = `10`, 0,15 ‰ = `15`,
+## Modelling choices and readings
+* Units: money in cents, rates in milli-percent (`Law.Common`); 0,1 ‰ = `10`, 0,15 ‰ = `15`,
 0,05 ‰ = `5`, 2 % = `2000`. Fees that mix a fixed amount with a per-mille part are kept exact in
 units of 10⁻⁵ cent (`fine`); the statute gives no rounding rule.
 
-Modelling choices and readings:
 * «não podendo a coleta ser superior a …» (art. 5 n.º 2, art. 6 n.º 1 a) and b)): the cap either
   bounds the whole amount (fixed part + per-mille part, `CapReading.total`) or only the per-mille
   increment (`CapReading.increment`). Both are encoded; `capReadings_gap` shows they differ by at
@@ -20,16 +21,17 @@ Modelling choices and readings:
   modelled as a sequence of requests (`kRun`); each request pays according to what the requester
   already holds. «Salvo quando o requerente seja sociedade de investimento … autogerida» gives a flat
   2 500 € (`kSelfManagedFee`); n.º 2 add-ons are not combined with it.
-* Art. 6 n.º 1 i) «campanhas publicitárias com até 4 peças, no valor de 1 000, a que acrescem 150 por
-  cada peça e ou renovação»: reading A (1 000 € covers up to 4 pieces, 150 € per further piece and per
-  renewal) and reading B (150 € per every piece on top of 1 000 €) are both encoded.
+* Art. 6 n.º 1 i) «campanhas publicitárias com até 4 peças, no valor de (euro) 1 000, a que
+  acrescem (euro) 150 por cada peça e ou renovação do pedido de aprovação»: reading A (1 000 €
+  covers up to 4 pieces, 150 € per further piece and per renewal) and reading B (150 € per every
+  piece on top of 1 000 €) are both encoded.
 * Art. 12-B «realizado dois dias úteis após o prazo»: read as at least two working days late.
 * Business days (art. 17 n.º 2 a)) skip Saturdays, Sundays and a holiday calendar given as a
   parameter. The 15-day (n.º 2 b)) and 8-day (n.º 5) periods are counted as calendar days.
 * Judgment left as inputs: art. 5 n.º 3 exemption, art. 9-A n.º 3 concrete amount, the CMVM's
   divergent deadline in art. 15 n.º 1, the qualification of the offer under CVM art. 189 n.º 1 a).
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 12 n.º 1: the DB text carries a stray «c) Euro 750, quando tenham outros valores mobiliários
   admitidos …» after alínea e), a remnant of an older version. Because n.º 2 charges only the highest
   applicable fee and alínea e) (1 500 €) covers the same issuers, the stray line never changes the fee
@@ -46,9 +48,11 @@ Notes (not findings):
 * Art. 15 information deadline (day 8 of the next month) always falls before the art. 17 n.º 1 b)
   monthly payment deadline (`info_before_monthly_payment`).
 
-Findings: none.
+## Findings
+None.
 
-Left out: art. 14 n.ºs 1, 2, 6, 7 (liquidation procedure; majoração set by another portaria);
+## Left out
+Art. 14 n.ºs 1, 2, 6, 7 (liquidation procedure; majoração set by another portaria);
 art. 14 n.º 3 beyond the plain sum; art. 9-A n.º 3 criteria (judgment).
 -/
 

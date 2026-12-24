@@ -21,8 +21,9 @@ Triaged: 22 (one-off study due 30 September 2022, spent).
   "não fazendo outra operação de serviço") are `Bool` inputs; failing them removes the exemption for the call.
   Children under 2 (n.º 1 a)) and crew (n.º 2) are not counted as taxable passengers. The 50 % reduction of n.º 3
   applies to the tax that remains after the exemptions.
-* Art. 7 n.º 3: delivery "no prazo de 3 dias após a escala" is read as delivery on or before the call date + 3 days;
-  otherwise the authority invoices on the ship's IMO passenger capacity. The contraordenação is out of scope.
+* Art. 7 n.º 3: delivery «no prazo de 3 (três) dias após a escala do navio de passageiros» is read
+  as delivery on or before the call date + 3 days; otherwise the authority invoices on the ship's
+  IMO passenger capacity. The contraordenação is out of scope.
 * Art. 9 / 11: tax a) applies to tickets for commercial air transport on fossil-powered aircraft departing Portugal
   "não enquadradas no âmbito da alínea seguinte", i.e. aircraft with more than 19 passenger seats; tax b) applies to
   every flight (commercial or not, with or without passengers, art. 10 c)) on fossil-powered aircraft of up to 19
@@ -50,8 +51,14 @@ Triaged: 22 (one-off study due 30 September 2022, spent).
 * Art. 14 n.º 2 a) (fully electric aircraft) is redundant with art. 11 n.º 3 (see `isencaoEletrica_redundante`).
 * Art. 14 n.º 1 c) only adds flights from the Autonomous Regions to the mainland; flights into the Regions are
   already exempt under b). Flights from the Regions abroad remain taxed (policy, not an error).
-* Left out: art. 7 n.º 2 (requisition procedure), art. 10 a), b), e)-h) (descriptive definitions with no decidable
-  content beyond what is encoded), art. 16 n.os 6, 8, 9 and art. 18 n.º 1 (competences, enforcement titles).
+
+## Findings
+None.
+
+## Left out
+Art. 7 n.º 2 (requisition procedure), art. 10 a), b), e)-h) (descriptive definitions with no
+decidable content beyond what is encoded), art. 16 n.os 6, 8, 9 and art. 18 n.º 1 (competences,
+enforcement titles).
 -/
 
 namespace Law.Acts.Portaria_38_2021.P007

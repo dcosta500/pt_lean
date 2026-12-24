@@ -31,8 +31,9 @@ Context `decreto`: arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47
   Art. 15 n.º 4 repeats n.º 2 and is encoded by the same function.
 * Art. 20: the maximum of the penalty is in months (3 years = 36, 5 years = 60).
 * Art. 27 n.º 2 (juiz secretário) refers the amount to other acts, so it has no rate here (`none`).
-* Art. 29: "um quinto e a totalidade" are inclusive bounds. "30 dias seguidos ou 90 interpolados" is read as
-  more than 30 consecutive or more than 90 interpolated within one judicial year.
+* Art. 29: "um quinto e a totalidade" are inclusive bounds. «30 dias seguidos ou 90 dias
+  interpolados» is read as more than 30 consecutive or more than 90 interpolated within one
+  judicial year.
 * Art. 32-A n.º 2: the 20 % reduction is applied with floor division in cents.
 * Art. 39: the "prazo" of n.º 3 ends on 31 May (inclusive) for the July movement and 25 days before the meeting
   for extraordinary ones; the withdrawal deadline of n.º 4 is counted in dias úteis, which is an input.

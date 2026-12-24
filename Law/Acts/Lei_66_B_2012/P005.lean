@@ -25,8 +25,9 @@ import Law.Common
 * Art. 239 n.º 2 f): an operation can be both high-frequency and on derivatives, in which case two caps (0,1 % and 0,3 %)
   seem to apply. Reading A (default) applies the stricter one; reading B applies the cap of any one applicable category.
   `rateReadingsDiffer` shows the rates on which they differ.
-* Art. 244 n.º 2 d): "com um limite até 10 000 euros" does not say whether the limit is on the capital contribution taken
-  into account or on the deduction. Both readings are defined; `limit_readings_differ` gives a case where they differ.
+* Art. 244 n.º 2 d): «com um limite até (euro) 10 000» does not say whether the limit is on the
+  capital contribution taken into account or on the deduction. Both readings are defined;
+  `limit_readings_differ` gives a case where they differ.
 * Art. 244 n.º 2 a) ii): "percentagem de dedução situada entre os 25 % e os 50 %" is read as inclusive.
 * Art. 244 n.º 2 b): "investimentos de montante igual ou superior a 3 000 000 euros" is read as fixing the minimum amount
   at exactly 3 000 000 euros (the decree may not set another threshold).
