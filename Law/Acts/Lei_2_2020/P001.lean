@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 5 to 76: property proceeds, budget amendments, public employment, pensions
@@ -14,7 +15,8 @@ import Law.Common
   46 (retired doctors: pension + 75 %, proportional pay and patient list), 48 (60 days for the portaria),
   60 (public company debt growth at most 3 %), 62 (management incentives, arrears, 90/10/60/20 day periods),
   70 (extraordinary price update of cleaning and canteen contracts), 71 (extraordinary pension update),
-  72 (conditions for passage to reserve), 73 (fishing professionals: 3 days per landing, 30 a month),
+  72 (conditions for passage to reserve), 73 (fishing professionals: the whole period of
+  registration counts; the replaced guideline gave 3 days per landing, 30 a month),
   74 (Madeira slaughterhouse workers: retirement at 55), 75 (early-retirement study for disabled people),
   76 (transfers to the autonomous regions).
 * art. 3 is only a reference (triage file).
@@ -39,34 +41,67 @@ import Law.Common
   (any end date up to entry into force). `Art18.readings_differ` gives the case (2019) where they differ.
 * Art. 40 n.º 1: "o aumento daquelas despesas" is an input (`increase`), not derived from the hiring.
 * Art. 41 n.º 6: the limit of the LTFP is a parameter (it is not in this article).
+* Arts. 48, 70 n.º 2 and 73 n.º 2 set periods for an act: the days are consecutive and an end on a
+  Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `fimDoPrazo`).
+* Art. 40 n.º 3: these contracts are outside n.º 1, so `hiringAllowed` asks nothing else of them.
+* Art. 62 n.º 3 is a duty to report: consecutive days, and the end passes. N.ºs 4 and 5 are the
+  decision of a member of the Government and the hearing before it: working days (Código do
+  Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading: consecutive days in
+  both.
 * Art. 62 n.º 4: a decision of the member of the Government to keep the board made after the 60 days is read as
-  ineffective (the text says it must occur "até 60 dias"). Days are counted as natural numbers (days since any epoch).
-* Art. 71: two readings of a) and b): `cumulative` (a pensioner meeting both gets 10 + 6 euros) and `higherOnly`.
-  `Art71.readings_differ_iff` shows they differ exactly for pensioners meeting both. n.º 2 is read as: the January 2020
+  ineffective (the text says it must occur "até 60 dias"). Until that period ends the board is not
+  dissolved.
+* Art. 71: three readings of a) and b), for a pensioner meeting both: `cumulative` (10 + 6 euros),
+  `higherOnly` (10) and `sixInstead` (6). The last is what the earlier laws said: «a atualização
+  prevista no número anterior corresponde a 6 (euro)» (Lei 71/2018, art. 113 n.º 2; the same in Lei
+  114/2017, art. 110 n.º 2). The text of 2020 does not say how the two combine. n.º 2 is read as:
+  the January 2020
   regular update counts as part of the extraordinary one, so only the excess is paid in addition. IAS is a parameter.
   The "primeiro dia útil do mês seguinte" is computed with the business day parameter.
 * Art. 74 n.º 2: the relative clause "que tenham requerido ... após a entrada em vigor da Lei n.º 7-A/2016" is read as
   applying to both groups; the date of that entry into force is a parameter.
-* Art. 75 n.º 2 is a duty to study a regime; `art75n2StudyCandidate` only encodes the profile the study is about, with
+* Art. 75 n.º 2 is a duty to study a regime; `n2StudyCandidate` only encodes the profile the study
+  is about, with
   contributions measured "à data em que completem" 55 years.
 * Art. 46: the proportional pay of n.º 2 applies when the contracted weekly hours are below those of the regime held at
-  retirement; with equal or more hours the full 75 % is paid (n.º 1). The average of n.º 3 is an integer average.
+  retirement; with equal or more hours the full 75 % is paid (n.º 1). With unequal weeks (n.º 3) the
+  hours of the reference period are compared with those of the regime in as many weeks, so the
+  average is not rounded.
+* Art. 76 n.º 4: «até ao final de 2020» is read as the limit of the update of the GDP data, not of
+  the adjustment.
 
 ## Findings
-None. Art. 18 n.º 2 and art. 71 admit two readings (see above) but each has a resolving context (n.º 1 limits the
+None. Art. 18 n.º 2 and art. 71 admit more than one reading (see above) but each has a resolving
+context (n.º 1 limits the
 extension to limits falling in 2020; the sum of 71 a) and b) is not stated either way), so they are reported as
 readings, not as defects.
 
 ## Left out
-Art. 5 n.º 2 and 4 (authorisations and savings clauses), art. 8 n.º 1 to 4 and 7 to 21 (authorisations to amend the
-budget, "nos termos a definir"), art. 10 n.º 1 (list of debts), art. 38 n.º 3, art. 41 n.º 3, 5, 7, art. 46 n.º 6 to 10,
-art. 60 n.º 2, art. 70 n.º 1 "na medida do estritamente necessário" beyond a cap parameter, art. 71 n.º 3 to 5,
-art. 73 n.º 1, art. 74 condition of the LTFP (an input), art. 75 n.º 1 (only the date), art. 76 n.º 3.
+Art. 5 n.º 2 and 4 (authorisations and savings clauses), art. 8 n.º 1 to 4, 7 to 14 and 16 to 21
+(authorisations to amend the budget, "nos termos a definir"), art. 10 n.º 1 (list of debts), art. 38
+n.º 3, art. 40 n.º 5 and 6 (acts without prior opinion or prior procedure), art. 41 n.º 3, 5, 7,
+art. 46 n.º 4 «mediante declaração do interessado» and n.º 6 to 10, art. 60 n.º 2, art. 62 n.º 4
+(the board stays in office until it is replaced), art. 70 n.º 1 "na medida do estritamente
+necessário" beyond a cap parameter, art. 71 n.º 3 to 5, art. 72 n.º 1 c) «quando tal consequência
+resulte dos respetivos termos estatutários», art. 73 n.º 1, art. 74 condition of the LTFP (an
+input), art. 75 n.º 1 (only the date), art. 76 n.º 3.
 -/
 
 namespace Law.Acts.Lei_2_2020.P001
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd emFalta)
+
+/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
+passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- Reference date arithmetic: n-th business day counting `start` itself as day 1; `fuel` bounds the search. -/
 def nthBusinessDayAux (biz : Date → Bool) (d : Date) (n : Nat) : Nat → Date
@@ -138,7 +173,8 @@ def n7Valid (s : ShortSplit) : Bool :=
 def n8FundShareGoesToEntity (higherEd researchOrTech culturalEntity : Bool) : Bool :=
   higherEd || researchOrTech || culturalEntity
 
-/-- Source: Lei 2/2020 [decreto] art. 5 n.º 9 (vigor 1900-01-01). Deadline to transfer the DGTF's part: 10th business day of the semester after the use. -/
+/-- Source: Lei 2/2020 [decreto] art. 5 n.º 9 (vigor 1900-01-01). Deadline to transfer the shares of
+n.º 7 b) to e) to the account of the DGTF: 10th business day of the semester after the use. -/
 def n9TransferDeadline (biz : Date → Bool) (usage : Date) : Date :=
   nthBusinessDay biz (if usage.m ≤ 6 then ⟨usage.y, 7, 1⟩ else ⟨usage.y + 1, 1, 1⟩) 10
 
@@ -318,15 +354,20 @@ def hiringWithinLimit (hiringCost personnel2019 extraCharges : Cents) : Bool :=
 def opinionWaived (increase personnel2019 : Cents) : Bool :=
   decide (increase * 100 ≤ personnel2019 * 3)
 
-/-- Source: Lei 2/2020 [decreto] art. 40 n.º 1 a 4 (vigor 1900-01-01). A hiring is allowed under n.º 1 if within the limit and (waived or opinion given); beyond the limit only with the n.º 4 opinion fixing number and amount. -/
+/-- Source: Lei 2/2020 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Fixed-term hiring of teachers and
+researchers burdening exclusively FCT, own or European project receipts is outside the n.º 1 limit.
+-/
+def n3OutsideLimit (fixedTerm onlyProjectReceipts : Bool) : Bool := fixedTerm && onlyProjectReceipts
+
+/-- Source: Lei 2/2020 [decreto] art. 40 n.º 1 a 4 (vigor 1900-01-01). A hiring is allowed if
+outside n.º 1 (`outsideLimit`, from `n3OutsideLimit`); if within the limit and (waived or opinion
+given); or, beyond the limit, with the n.º 4 opinion fixing number and amount. -/
 def hiringAllowed (hiringCost personnel2019 extraCharges increase : Cents)
-    (opinionGiven exceptionalOpinion : Bool) : Bool :=
-  (hiringWithinLimit hiringCost personnel2019 extraCharges
+    (outsideLimit opinionGiven exceptionalOpinion : Bool) : Bool :=
+  outsideLimit
+    || (hiringWithinLimit hiringCost personnel2019 extraCharges
       && (opinionWaived increase personnel2019 || opinionGiven))
     || exceptionalOpinion
-
-/-- Source: Lei 2/2020 [decreto] art. 40 n.º 3 (vigor 1900-01-01). Fixed-term hiring of teachers and researchers burdening exclusively FCT, own or European project receipts is outside the n.º 1 limit. -/
-def n3OutsideLimit (fixedTerm onlyProjectReceipts : Bool) : Bool := fixedTerm && onlyProjectReceipts
 
 /-- A spending increase that waives the opinion is below the 5 % hiring limit. -/
 theorem waiver_below_limit (inc p : Cents) (hp : 0 ≤ p) (h : opinionWaived inc p = true) :
@@ -355,7 +396,9 @@ def payWithinCap (contractAfterEntry : Bool) (pay counterpart : Cents) : Bool :=
 def contractAllowed (contractAfterEntry : Bool) (pay counterpart : Cents) (authorised : Bool) : Bool :=
   payWithinCap contractAfterEntry pay counterpart || authorised
 
-/-- Source: Lei 2/2020 [decreto] art. 41 n.º 6 (vigor 1900-01-01). INEM staff limit (n.º 3 of the LTFP provision, a parameter) raised by 20 % in exceptional situations recognised by Council of Ministers resolution. -/
+/-- Source: Lei 2/2020 [decreto] art. 41 n.º 6 (vigor 1900-01-01). Limit of art. 120 n.º 3 of the
+LTFP on the pay for overtime (`base`, a parameter), raised by 20 % for the workers of the INEM in
+exceptional situations recognised by Council of Ministers resolution. -/
 def inemLimit (base : Nat) (exceptionalByResolution : Bool) : Nat :=
   if exceptionalByResolution then base * 120 / 100 else base
 
@@ -426,8 +469,11 @@ def extraPay (remuneration : Cents) (contractedHours regimeHours : Nat) : Cents 
 def totalMonthly (pension remuneration : Cents) (contractedHours regimeHours : Nat) : Cents :=
   pension + extraPay remuneration contractedHours regimeHours
 
-/-- Source: Lei 2/2020 [decreto] art. 46 n.º 3 (vigor 1900-01-01). When weekly hours are unequal, the contracted hours are their average over the one-month reference period. -/
-def averageWeeklyHours (weeks : List Nat) : Nat := if weeks.length = 0 then 0 else weeks.sum / weeks.length
+/-- Source: Lei 2/2020 [decreto] art. 46 n.º 3 (vigor 1900-01-01). Extra pay when the weekly hours
+are unequal, by their average over the reference period of one month: the sum of the hours against
+those of the regime in as many weeks. -/
+def extraPayUnevenWeeks (remuneration : Cents) (weeks : List Nat) (regimeHours : Nat) : Cents :=
+  extraPay remuneration weeks.sum (weeks.length * regimeHours)
 
 /-- Source: Lei 2/2020 [decreto] art. 46 n.º 4 (vigor 1900-01-01). The regime applies to ongoing situations from the first day of the month after entry into force. -/
 def effectFrom (entry : Date) : Date := firstOfNextMonth entry
@@ -453,13 +499,20 @@ theorem extraPay_full : extraPay 400000 40 40 = 300000 := by decide
 /-- Half of the hours give half of the extra pay. -/
 theorem extraPay_half : extraPay 400000 20 40 = 150000 := by decide
 
+/-- Weeks of 17, 18, 17 and 18 hours average 17.5, half of a regime of 35. -/
+example : extraPayUnevenWeeks 400000 [17, 18, 17, 18] 35 = 150000 := by decide
+
 end Art46
 
 /-! ## Article 48 -/
 namespace Art48
 
 /-- Source: Lei 2/2020 [decreto] art. 48 (vigor 1900-01-01). The portaria must be published within 60 days of entry into force. -/
-def publishedOnTime (entry publication : Date) : Bool := decide (publication ≤ entry.addDays 60)
+def publishedOnTime (entry publication : Date) : Bool := decide (publication ≤ fimDoPrazo entry 60)
+
+/-- The law entered into force on 1 April 2020, so the 60th day, 31 May, is a Sunday. -/
+example : [1, 2].map (fun d => publishedOnTime ⟨2020, 4, 1⟩ ⟨2020, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 end Art48
 
@@ -469,7 +522,8 @@ namespace Art60
 /-- Source: Lei 2/2020 [decreto] art. 60 n.º 1 (vigor 2020-07-25). Growth of the adjusted remunerated financing (corrected for paid-in capital, excluding investment) is at most 3 %. -/
 def growthOk (adjusted2019 adjusted2020 : Cents) : Bool := decide (adjusted2020 * 100 ≤ adjusted2019 * 103)
 
-/-- A company with no adjusted financing in the base year may have none at all in 2020: 3 % of zero is zero. -/
+/-- Public companies that, together, had no adjusted financing in the base year may have none at all
+in 2020: 3 % of zero is zero. -/
 theorem zero_base_no_growth (x : Cents) (hx : 0 < x) : growthOk 0 x = false := by
   simp [growthOk]
   have key : ∀ x : Int, 0 < x → 0 < x * 100 := by intros; omega
@@ -493,28 +547,48 @@ def variablePayAllowed (hasTargets arrears : Bool) (planApproved : Option Date) 
     ((!arrears && (match planApproved with | some d => decide (d ≤ ⟨2020, 6, 30⟩) | none => false))
       || financeAuthorisation)
 
-/-- Source: Lei 2/2020 [decreto] art. 62 n.º 3 (vigor 1900-01-01). The supervisory body reports worsening within 10 days of the certification of the 2020 accounts (day numbers). -/
-def n3ReportOnTime (certification report : Nat) : Bool := decide (report ≤ certification + 10)
+/-- Source: Lei 2/2020 [decreto] art. 62 n.º 3 (vigor 1900-01-01). The supervisory body reports
+worsening within 10 days of the certification of the 2020 accounts. -/
+def n3ReportOnTime (certification report : Date) : Bool :=
+  decide (report ≤ fimDoPrazo certification 10)
 
-/-- Source: Lei 2/2020 [decreto] art. 62 n.º 4 (vigor 1900-01-01). The board is dissolved unless the finance member decides otherwise within 60 days of the certification. -/
-def n4Dissolved (worsened : Bool) (certification : Nat) (keepDecisionDay : Option Nat) : Bool :=
-  worsened && (match keepDecisionDay with | some d => !decide (d ≤ certification + 60) | none => true)
+/-- Source: Lei 2/2020 [decreto] art. 62 n.º 4 (vigor 1900-01-01). Last day for the finance member
+to decide to keep the board, in working days. -/
+def n4DecisionDeadline (certification : Date) : Date := fimDiasUteis certification 60
 
-/-- Source: Lei 2/2020 [decreto] art. 62 n.º 5 (vigor 1900-01-01). The board may respond within 20 days of the communication. -/
-def n5ResponseOnTime (report response : Nat) : Bool := decide (response ≤ report + 20)
+/-- Source: Lei 2/2020 [decreto] art. 62 n.º 4 (vigor 1900-01-01). On the day `hoje` the board is
+dissolved: the period is over and the finance member did not decide otherwise within it. -/
+def n4Dissolved (worsened : Bool) (certification hoje : Date) (keepDecision : Option Date) : Bool :=
+  worsened && emFalta (n4DecisionDeadline certification) hoje keepDecision
 
-/-- A report on time plus a response on time always leaves the finance member time to decide: the last response day is
-at most 30 days after certification, within the 60-day decision window. -/
-theorem response_precedes_decision (cert report response : Nat)
-    (h3 : n3ReportOnTime cert report = true) (h5 : n5ResponseOnTime report response = true) :
-    response ≤ cert + 60 := by
-  simp [n3ReportOnTime, n5ResponseOnTime] at *
-  omega
+/-- Source: Lei 2/2020 [decreto] art. 62 n.º 5 (vigor 1900-01-01). Last day for the board to respond
+to the communication, in working days. -/
+def n5ResponseDeadline (report : Date) : Date := fimDiasUteis report 20
 
-/-- A decision to keep the board after the 60 days does not prevent dissolution (reading adopted). -/
-theorem late_decision_ineffective (cert : Nat) :
-    n4Dissolved true cert (some (cert + 61)) = true := by
-  simp [n4Dissolved]
+/-- Source: Lei 2/2020 [decreto] art. 62 n.º 5 (vigor 1900-01-01). The board responds in time. -/
+def n5ResponseOnTime (report response : Date) : Bool :=
+  decide (response ≤ n5ResponseDeadline report)
+
+/-- Accounts certified on the first day of any month from January to June 2021: the period to
+respond to a report made on its last day ends before the period of the finance member to decide. -/
+theorem response_period_ends_before_decision_2021 : ∀ m ∈ [1, 2, 3, 4, 5, 6],
+    n5ResponseDeadline (fimDoPrazo ⟨2021, m, 1⟩ 10) < n4DecisionDeadline ⟨2021, m, 1⟩ := by
+  decide +kernel
+
+/-- A decision to keep the board after the period does not prevent dissolution (reading adopted). -/
+theorem late_decision_ineffective (cert hoje d : Date) (hh : n4DecisionDeadline cert < hoje)
+    (hd : ¬ d ≤ n4DecisionDeadline cert) : n4Dissolved true cert hoje (some d) = true := by
+  simp [n4Dissolved, emFalta, hh, hd]
+
+/-- While the period runs, no board is dissolved. -/
+theorem not_dissolved_within_period (w : Bool) (cert hoje : Date) (k : Option Date)
+    (h : ¬ n4DecisionDeadline cert < hoje) : n4Dissolved w cert hoje k = false := by
+  simp [n4Dissolved, emFalta, h]
+
+/-- Accounts certified on 21 April 2021: the 10th day is Saturday, 1 May, a holiday, and passes to
+Monday the 3rd. -/
+example : [3, 4].map (fun d => n3ReportOnTime ⟨2021, 4, 21⟩ ⟨2021, 5, d⟩) = [true, false] := by
+  decide +kernel
 
 end Art62
 
@@ -544,7 +618,7 @@ def updateAllowed (c : Contract) (update restoreValue : Cents) : Bool :=
   eligible c && decide (0 ≤ update) && decide (update ≤ restoreValue)
 
 /-- Source: Lei 2/2020 [decreto] art. 70 n.º 2 (vigor 1900-01-01). The portaria setting the procedure is due within 10 days of entry into force. -/
-def portariaOnTime (entry publication : Date) : Bool := decide (publication ≤ entry.addDays 10)
+def portariaOnTime (entry publication : Date) : Bool := decide (publication ≤ fimDoPrazo entry 10)
 
 /-- Organ of a local entity. -/
 inductive Organ | executiveBody | president
@@ -565,8 +639,9 @@ end Art70
 /-! ## Article 71: extraordinary pension update -/
 namespace Art71
 
-/-- Two readings of how a) and b) combine. -/
-inductive Reading | cumulative | higherOnly
+/-- Three readings of how a) and b) combine: both amounts, only the higher, or the 6 euros of b)
+instead of the 10 of a). -/
+inductive Reading | cumulative | higherOnly | sixInstead
   deriving DecidableEq, Repr
 
 /-- Source: Lei 2/2020 [decreto] art. 71 n.º 1 a) (vigor 1900-01-01). 10 euros for a pensioner whose total pensions are at most 1.5 times the IAS. -/
@@ -580,6 +655,7 @@ def gross (r : Reading) (a b : Bool) : Cents :=
   match r with
   | .cumulative => (if a then 1000 else 0) + (if b then 600 else 0)
   | .higherOnly => if a then 1000 else if b then 600 else 0
+  | .sixInstead => if b then 600 else if a then 1000 else 0
 
 /-- Source: Lei 2/2020 [decreto] art. 71 n.º 2 (vigor 1900-01-01). The regular January 2020 update is incorporated in the extraordinary one: only the excess is paid in addition. -/
 def additionalPayment (grossAmount regularUpdate : Cents) : Cents := max 0 (grossAmount - regularUpdate)
@@ -587,10 +663,22 @@ def additionalPayment (grossAmount regularUpdate : Cents) : Cents := max 0 (gros
 /-- Source: Lei 2/2020 [decreto] art. 71 n.º 1 (vigor 1900-01-01). Effect on the first business day of the month after entry into force. -/
 def effectDate (biz : Date → Bool) (entry : Date) : Date := nthBusinessDay biz (firstOfNextMonth entry) 1
 
-/-- The two readings differ exactly for pensioners meeting both conditions. -/
+/-- Of the three readings, `cumulative` and `higherOnly` differ exactly for pensioners meeting both
+conditions. -/
 theorem readings_differ_iff (a b : Bool) :
     gross .cumulative a b ≠ gross .higherOnly a b ↔ (a = true ∧ b = true) := by
   cases a <;> cases b <;> simp [gross]
+
+/-- So does the third reading from each of the other two. -/
+theorem sixInstead_differs_iff (a b : Bool) :
+    (gross .sixInstead a b ≠ gross .higherOnly a b ↔ (a = true ∧ b = true)) ∧
+    (gross .sixInstead a b ≠ gross .cumulative a b ↔ (a = true ∧ b = true)) := by
+  cases a <;> cases b <;> simp [gross]
+
+/-- A pensioner meeting both, with a regular update of 4.20 euros, gets 11.80, 5.80 or 1.80 more. -/
+example : [Reading.cumulative, .higherOnly, .sixInstead].map
+    (fun r => additionalPayment (gross r true true) 420) = [1180, 580, 180] := by
+  decide
 
 /-- Cliff at 1.5 IAS: with IAS even-valued, a pensioner at the limit gets 10 euros and one cent more gets nothing
 (when b) does not apply), so the pensioner just above ends with a lower pension than the one just below. -/
@@ -642,7 +730,7 @@ namespace Art73
 def guidelineDays (landings : Nat) : Nat := min 30 (3 * landings)
 
 /-- Source: Lei 2/2020 [decreto] art. 73 n.º 2 (vigor 1900-01-01). The legislative changes are due within 90 days of entry into force. -/
-def changesOnTime (entry publication : Date) : Bool := decide (publication ≤ entry.addDays 90)
+def changesOnTime (entry publication : Date) : Bool := decide (publication ≤ fimDoPrazo entry 90)
 
 /-- Source: Lei 2/2020 [decreto] art. 73 n.º 3 (vigor 1900-01-01). For access to retirement, the whole period of registration as a seafarer counts (days). -/
 def countedDays (registrationDays : Nat) : Nat := registrationDays
@@ -700,8 +788,9 @@ def transferArt49 : Region → Cents
 /-- Source: Lei 2/2020 [decreto] art. 76 n.º 1 e 2 (vigor 1900-01-01). Total transferred to a region. -/
 def total (r : Region) : Cents := transferArt48 r + transferArt49 r
 
-/-- Source: Lei 2/2020 [decreto] art. 76 n.º 4 (vigor 1900-01-01). The amounts may be adjusted for updated regional GDP data until the end of 2020. -/
-def adjustmentAllowed (adjustmentDate : Date) : Bool := decide (adjustmentDate ≤ ⟨2020, 12, 31⟩)
+/-- Source: Lei 2/2020 [decreto] art. 76 n.º 4 (vigor 1900-01-01). The amounts may be adjusted for
+regional GDP data updated by the end of 2020 (`gdpDataUpdate`, the day of that update). -/
+def adjustmentAllowed (gdpDataUpdate : Date) : Bool := decide (gdpDataUpdate ≤ ⟨2020, 12, 31⟩)
 
 /-- Totals in euros: 293 870 013 for the Azores and 228 306 620 for Madeira. -/
 theorem totals : total .azores = 29387001300 ∧ total .madeira = 22830662000 := by decide
