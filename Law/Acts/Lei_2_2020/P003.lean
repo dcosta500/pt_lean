@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 139 to 203: capitalisation, treasury, guarantees, public debt, housing, security
@@ -18,13 +19,18 @@ import Law.Common
 ## Modelling choices and readings
 * Money is `Cents` (EUR amounts are `eur n`); percentages are plain `Nat` percent unless the statute needs finer grain
   (art. 197 uses milli-percent, 5,43 % = 5430). Rounding is always down to the cent; the statute is silent.
-* "Até <data>" deadlines are read as inclusive: the date named is the last valid day.
+* "Até <data>" deadlines are read as inclusive: the date named is the last valid day. For an act, an
+  end on a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `fimDoPrazo`
+  and `passaFim`).
 * Art. 139 n.º 1: only a positive annual balance is transferred (a deficit is not a transfer); the alienation receipts are
   always transferred.
 * Art. 142 n.º 3: "até 60 dias após o prazo de entrega" is the IRS filing deadline plus 60 days; "até ao final do segundo mês
   seguinte" to a change is the last day of the month two months after the month of the change.
 * Art. 145: the majoration of n.º 1 a) requires that the person is a holder, the partner is also a holder and there are
-  children; n.º 3 keeps the majoration of the remaining holder only if it had it before (the text says "mantém-se").
+  children; n.º 3 keeps the majoration of the remaining holder only if it had it before (the text
+  says "mantém-se"), without asking again for the children. «Neste último caso» is read as the
+  subsídio de desemprego only: a partner who stops holding the subsídio por cessação de atividade
+  needs no more than that.
   The agregado monoparental concept (external decree-law) is an input. The majoration is 10 % of the daily amount.
 * Art. 159 n.º 3: the compensation between the two ceilings is an authorised, signed transfer; nothing in the text bounds it
   except that neither ceiling can become negative, which we require. Art. 159 n.º 11: "ano económico a que se reportam"
@@ -35,38 +41,65 @@ import Law.Common
   expenses, is not used). "Segundo mês seguinte" is the month two months after the one of the verification.
 * Art. 161: n.º 3 BEI guarantees count inside the n.º 1 ceiling (the text says "enquadrando-se no limite fixado no n.º 1").
   Each other paragraph has its own, separate ceiling.
+* Art. 163: 14 and 21 February 2021 are Sundays, so the ends pass to the 15th and the 22nd, the
+  dates of art. 162. The other reading of n.º 1: «cujo pagamento seja realizável até 14 de fevereiro
+  de 2021» is a requirement of the expense, not a period, and does not pass.
 * Art. 166 n.º 2 and 3: only debt owed to creditors outside central government counts, and only of the two listed kinds.
 * Art. 168-A n.º 2: "rendimento disponível restante do agregado desça, por essa razão, abaixo do IAS" is read as: the
   remaining disposable income (after the missed rent) is below the IAS, while it was not below it with the rent received.
-  The IAS is a parameter. Art. 168-A n.º 5 after 31 December 2020 is the contractual rent (statute silent).
+  The IAS is a parameter.
+* Art. 168-A n.º 5: before 25 July 2020, when the article entered into force, and after 31 December
+  2020 the contractual rent is due (statute silent). `shoppingCentreRentDue` follows the text. The
+  Acórdão do Tribunal Constitucional n.º 468/2022, in the note of the DRE, declared the n.º 5
+  unconstitutional «com força obrigatória geral», «na medida em que determina [...] a isenção de
+  pagamento da remuneração mensal fixa ou mínima devida pelos lojistas além de uma redução
+  proporcional à redução da faturação mensal, até ao limite de 50/prct. do valor daquela», when the
+  shop has a fall in monthly sales.
+* Art. 168-B n.º 2: the 60 days are consecutive (Portaria 91/2020, art. 8 n.º 2) and the end passes.
 * Art. 183: the two-year/three-year validity is read as applying to titles issued or renewed in 2020. When the issue day
   does not exist in the expiry year (29 February) the last day of that month is used.
 * Art. 197-A: the three parts are shares of the emergency fund; part a) is proportional to the salary cost estimated at
   70 % of the global expense of each AHB, part c) to each AHB's running costs.
-* Art. 203: the deadlines of n.º 1 and the doubling of fines apply only in 2020. "Falta de resposta em cinco dias" is read as
-  the posting of the notice five days after the communication, and substitution is possible from that posting if the owner
-  has not responded; incumprimento of a work exists only after its deadline has elapsed. The threshold of the Diretiva
+* Art. 203: the deadlines of n.º 1 and the doubling of fines apply only in 2020; 15 March and 31 May
+  are Sundays and pass. The five days of n.º 3 to answer the municipality run in an administrative
+  procedure: working days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`), and the
+  substitution is possible only after the last one. The other reading: consecutive days.
+  Incumprimento of a work exists only after its deadline has elapsed. The threshold of the Diretiva
   (n.º 10) and the base fine frames of the external decree-law are parameters.
 
+* Art. 203 n.º 3, not a finding: the municipalities guarantee «todos os trabalhos» by 31 May, the
+  last day also for the works of n.º 1 b), whose default is known only later
+  (`Art203.infrastructure_default_after_municipal_deadline`). But those works belong to the entities
+  responsible for roads, railways, power lines and gas pipelines (DL 124/2006, art. 15 n.º 1). N.º 3
+  replaces only «proprietários e outros produtores florestais em incumprimento», and n.º 11 extends
+  to those entities only n.ºs 5 and 6. The owners are in n.º 1 a), and can be replaced in time
+  (`Art203.owner_substitution_possible`).
+
 ## Findings
-* `Art203.no_timely_substitution_for_late_works`, `Art203.substitution_possible_for_early_works`:
-  depends on the reading. Art. 203 n.º 3 has the municipalities guarantee «Até 31 de maio de 2020
-  […] a realização de todos os trabalhos de gestão de combustível», replacing the owners «em
-  incumprimento». The rule was for 2020 only and no longer has effects.
-  - «todos os trabalhos» includes those of n.º 1 b), which the owners may do «até 31 de maio»: they
-    are in default only from 1 June, so no substitution can be made in time;
-  - it means the works already in default before that date, those of n.º 1 a) («até 15 de março»),
-    for which the substitution is possible. No defect.
+None.
 
 ## Left out
 Reporting duties (arts. 159 n.º 8 and 9, 161 n.º 6), competence rules, "o Governo adotará" style authorisations without
 a bound (art. 174 n.º 1 and 2 are encoded only as the list of authorised operations), the Madeira hospital reference of
-art. 161 n.º 7 b), art. 203 n.º 5, 6, 11, 13 to 16 (cooperation, other regimes, exemption from prior review), art. 142 n.º 1 and 4
+art. 161 n.º 7 b), art. 203 n.º 5, 6, 11, 13, 15 and 16 (cooperation, other regimes, exemption from
+prior review), art. 142 n.º 1 and 4
 to 6 (publication of lists and data cooperation without a decidable condition).
 -/
 
 namespace Law.Acts.Lei_2_2020.P003
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
+
+/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
+passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- EUR amount in cents. -/
 def eur (n : Int) : Cents := n * 100
@@ -96,16 +129,20 @@ end Art139
 namespace Art142
 
 /-- Source: Lei 2/2020 [decreto] art. 142 n.º 2 (vigor 1900-01-01). Social security and CGA send the benefits paid in year `y - 1` to AT by the end of February of year `y`. -/
-def benefitsDeadline (year : Nat) : Date := ⟨year, 2, Date.daysInMonth year 2⟩
+def benefitsDeadline (year : Nat) : Date := passaFim ⟨year, 2, Date.daysInMonth year 2⟩
 
 /-- Source: Lei 2/2020 [decreto] art. 142 n.º 2 (vigor 1900-01-01). Whether the benefits report of year `y` was sent in time. -/
 def benefitsSentInTime (year : Nat) (sent : Date) : Bool := decide (sent ≤ benefitsDeadline year)
 
+/-- 28 February 2021 is a Sunday: the data of 2020 may still be sent on Monday, 1 March. -/
+example : [1, 2].map (fun d => benefitsSentInTime 2021 ⟨2021, 3, d⟩) = [true, false] := by
+  decide +kernel
+
 /-- Source: Lei 2/2020 [decreto] art. 142 n.º 3 (vigor 1900-01-01). AT sends the IRS income of the previous year at most 60 days after the filing deadline. -/
-def incomeDeadline (irsFilingDeadline : Date) : Date := irsFilingDeadline.addDays 60
+def incomeDeadline (irsFilingDeadline : Date) : Date := fimDoPrazo irsFilingDeadline 60
 
 /-- Source: Lei 2/2020 [decreto] art. 142 n.º 3 (vigor 1900-01-01). After any change of the income, AT sends it by the end of the second month following the change. -/
-def changeDeadline (change : Date) : Date := endOfMonthAfter change.y change.m 2
+def changeDeadline (change : Date) : Date := passaFim (endOfMonthAfter change.y change.m 2)
 
 /-- Source: Lei 2/2020 [decreto] art. 142 n.º 3 (vigor 1900-01-01). Whether AT sent the data in time, either the first annual send or a send after a change. -/
 def incomeSentInTime (irsFilingDeadline sent : Date) (change : Option Date) : Bool :=
@@ -128,7 +165,9 @@ structure Claimant where
   hasChildren : Bool
   /-- member of an agregado monoparental (concept of the external decree-law) and sole parent -/
   singleParent : Bool
-  /-- the partner stopped being a holder and now has the subsequent social subsidy or, still unemployed, no benefit -/
+  /-- the partner stopped holding the subsídio por cessação de atividade, or stopped holding the
+  subsídio de desemprego and now has the subsequent social subsidy or, still unemployed, no benefit
+  -/
   partnerCeasedAndCovered : Bool
   /-- the claimant already had the majoration under n.º 1 a) -/
   hadMajoration : Bool
@@ -284,7 +323,9 @@ def excluded (e : Entity) : Bool := e.isIGFSS || e.exemptedByOtherLaw
 /-- Source: Lei 2/2020 [decreto] art. 160 n.º 5 (vigor 1900-01-01). The entity must deposit its availabilities in State treasury accounts unless it is excluded or dispensed. -/
 def mustComply (e : Entity) : Bool := coveredKind e.kind && !excluded e && !e.dispensed
 
-/-- Source: Lei 2/2020 [decreto] art. 160 n.º 6 (vigor 1900-01-01). Income earned through non-compliance, or on dispensed availabilities, is general State revenue of the current year. -/
+/-- Source: Lei 2/2020 [decreto] art. 160 n.º 6 (vigor 1900-01-01). Income earned through
+non-compliance, or on dispensed availabilities, is general State revenue of the current year, save
+what the budget-execution decree-law says. -/
 def incomeIsStateRevenue (nonCompliant dispensed : Bool) : Bool := nonCompliant || dispensed
 
 /-- Sanctions of n.º 8, cumulative or alternative, that the member of Government responsible for finance may apply. -/
@@ -299,7 +340,9 @@ def maxCativation (goodsServicesAllocation : Cents) : Cents := goodsServicesAllo
 /-- Source: Lei 2/2020 [decreto] art. 160 n.º 8 (vigor 1900-01-01). Largest retention: one twelfth of the allocation or transfer, excluding personnel expenses. -/
 def maxRetention (allocationOrTransfer personnelExpenses : Cents) : Cents := (allocationOrTransfer - personnelExpenses) / 12
 
-/-- Source: Lei 2/2020 [decreto] art. 160 n.º 8 (vigor 1900-01-01). The sanctions are lawful only on a DGO proposal grounded on non-compliance and within the bounds of a), b). -/
+/-- Source: Lei 2/2020 [decreto] art. 160 n.º 8 (vigor 1900-01-01). The sanctions are lawful only on
+a DGO proposal grounded on non-compliance and within the bounds of a), b). The consequences for
+non-financial public enterprises that are not reclassified are set apart, by n.º 9. -/
 def sanctionsLawful (dgoProposal nonCompliance : Bool) (s : Sanctions) (goodsServices allocation personnel : Cents) : Bool :=
   dgoProposal && nonCompliance && decide (0 ≤ s.extraCativation) && decide (s.extraCativation ≤ maxCativation goodsServices)
     && decide (0 ≤ s.retention) && decide (s.retention ≤ maxRetention allocation personnel)
@@ -397,22 +440,22 @@ namespace Art163
 
 /-- Source: Lei 2/2020 [decreto] art. 163 n.º 1 (vigor 1900-01-01). A balance of "Transferências correntes" of chapter 70 may be used for expenses payable until 14 February 2021 if the obligation was constituted by 31 December 2020 and the amount was then known or estimable. -/
 def mayUseBalance (obligationConstituted payable : Date) (amountKnownOrEstimable : Bool) : Bool :=
-  decide (obligationConstituted ≤ (⟨2020, 12, 31⟩ : Date)) && decide (payable ≤ (⟨2021, 2, 14⟩ : Date)) && amountKnownOrEstimable
+  decide (obligationConstituted ≤ (⟨2020, 12, 31⟩ : Date)) &&
+    decide (payable ≤ passaFim ⟨2021, 2, 14⟩) && amountKnownOrEstimable
 
 /-- Source: Lei 2/2020 [decreto] art. 163 n.º 2 (vigor 1900-01-01). The special account for these payments is closed by 21 February 2021. -/
-def accountCloseDeadline : Date := ⟨2021, 2, 21⟩
+def accountCloseDeadline : Date := passaFim ⟨2021, 2, 21⟩
 
 /-- Source: Lei 2/2020 [decreto] art. 163 n.º 2 (vigor 1900-01-01). Whether the special account was closed in time. -/
 def accountClosedInTime (closed : Date) : Bool := decide (closed ≤ accountCloseDeadline)
 
-/-- Chapter 70 is exactly one day tighter than chapter 60, at both the payment date and the closing of the account. -/
-theorem one_day_tighter_than_chapter_60 :
-    (Date.toDays ⟨2021, 2, 15⟩ - Date.toDays ⟨2021, 2, 14⟩ = 1) ∧
-    (Date.toDays Art162.accountCloseDeadline - Date.toDays accountCloseDeadline = 1) := by decide
-
-/-- A payment due on 15 February 2021 can be paid from chapter-60 balances but not from chapter-70 balances. -/
-theorem fifteenth_only_chapter_60 :
-    Art162.mayUseBalance ⟨2020, 12, 31⟩ ⟨2021, 2, 15⟩ true = true ∧ mayUseBalance ⟨2020, 12, 31⟩ ⟨2021, 2, 15⟩ true = false := by decide
+/-- The dates written for chapter 70 are one day before those of chapter 60, but both are Sundays
+and pass: the account closes on the same day, and the same expenses may be paid. -/
+theorem same_ends_as_chapter_60 (obligation payable : Date) (known : Bool) :
+    accountCloseDeadline = Art162.accountCloseDeadline ∧
+    mayUseBalance obligation payable known = Art162.mayUseBalance obligation payable known := by
+  have fim : passaFim ⟨2021, 2, 14⟩ = ⟨2021, 2, 15⟩ := by decide +kernel
+  exact ⟨by decide +kernel, by simp [mayUseBalance, Art162.mayUseBalance, fim]⟩
 
 end Art163
 
@@ -478,8 +521,17 @@ def tenantMayAsk (isResidentialTenantOrStudentGuarantor permanentResidence incom
   isResidentialTenantOrStudentGuarantor && permanentResidence && incomeDropProven && unableToPay
 
 /-- Source: Lei 2/2020 [decreto] art. 168-A n.º 2 (vigor 2020-07-25). A residential landlord with a proven drop in income whose tenant did not resort to IHRU may ask for an interest-free loan when the household's disposable income falls below the IAS because of the unpaid rent. -/
-def landlordMayAsk (incomeDropProven tenantUsedIHRU : Bool) (disposableIncomeWithoutRent ias : Cents) : Bool :=
-  incomeDropProven && !tenantUsedIHRU && decide (disposableIncomeWithoutRent < ias)
+def landlordMayAsk (incomeDropProven tenantUsedIHRU : Bool)
+    (disposableIncomeWithRent disposableIncomeWithoutRent ias : Cents) : Bool :=
+  incomeDropProven && !tenantUsedIHRU && decide (ias ≤ disposableIncomeWithRent) &&
+    decide (disposableIncomeWithoutRent < ias)
+
+/-- A household already below the IAS with the rent received did not fall below it «por essa razão».
+-/
+theorem below_ias_with_rent_no_loan (drop used : Bool) (withRent withoutRent ias : Int)
+    (h : withRent < ias) : landlordMayAsk drop used withRent withoutRent ias = false := by
+  have : ¬ ias ≤ withRent := by omega
+  simp [landlordMayAsk, this]
 
 /-- Source: Lei 2/2020 [decreto] art. 168-A n.º 2 (vigor 2020-07-25). The loan compensates the monthly rent due and unpaid and bears no interest. -/
 def landlordLoan (unpaidMonthlyRent : Cents) : Cents := unpaidMonthlyRent
@@ -488,9 +540,13 @@ def landlordLoan (unpaidMonthlyRent : Cents) : Cents := unpaidMonthlyRent
 def regulationInEffect (boardApproved homologated : Bool) (published d : Date) : Bool :=
   boardApproved && homologated && decide (published ≤ d)
 
-/-- Source: Lei 2/2020 [decreto] art. 168-A n.º 5 (vigor 2020-07-25). In shopping-centre operation contracts, until 31 December 2020 no minimum rent is due: only the variable rent on the tenant's sales; after that date the contractual rent is due. -/
+/-- Source: Lei 2/2020 [decreto] art. 168-A n.º 5 (vigor 2020-07-25). In shopping-centre operation
+contracts, from the entry into force of the article until 31 December 2020 no minimum rent is due:
+only the variable rent on the tenant's sales. The Tribunal Constitucional declared part of this
+exemption unconstitutional (see the header). -/
 def shoppingCentreRentDue (period : Date) (variableComponent contractualRent : Cents) : Cents :=
-  if period ≤ (⟨2020, 12, 31⟩ : Date) then variableComponent else contractualRent
+  if (⟨2020, 7, 25⟩ : Date) ≤ period ∧ period ≤ (⟨2020, 12, 31⟩ : Date) then variableComponent
+  else contractualRent
 
 end Art168A
 
@@ -500,7 +556,10 @@ namespace Art168B
 def grantedProvisionally (declarationOnHonour accountantDeclaration : Bool) : Bool := declarationOnHonour || accountantDeclaration
 
 /-- Source: Lei 2/2020 [decreto] art. 168-B n.º 2 (vigor 2020-07-25). The proof of income drop must be delivered and validated within 60 days of the request. -/
-def proofDeadline (submitted : Date) : Date := submitted.addDays 60
+def proofDeadline (submitted : Date) : Date := fimDoPrazo submitted 60
+
+/-- A request of 29 July 2020: the 60th day is Sunday, 27 September, and passes to Monday. -/
+example : proofDeadline ⟨2020, 7, 29⟩ = ⟨2020, 9, 28⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 168-B n.º 3 (vigor 2020-07-25). Amounts already paid must be repaid when, within the period of n.º 2, IHRU finds false declarations or an error in the declaration. -/
 def mustRepay (submitted foundOn : Date) (falseOrError : Bool) : Bool :=
@@ -530,7 +589,8 @@ theorem frdp_exclusion_lowers_cap (l6 l4 a o f : Int) (h : 0 ≤ f) :
     issuanceCap l6 l4 a f o ≤ issuanceCap l6 l4 a 0 o := by
   show (l6 + l4) + (a - f) + o ≤ (l6 + l4) + (a - 0) + o; omega
 
-/-- With the statutory limits and no amortisations the cap equals the net increase authorised: EUR 21 000 000 000. -/
+/-- With the statutory limits the cap is never below the net increase authorised, EUR 21 000 000
+000. -/
 theorem cap_at_least_net_increase (a f o : Int) (ha : f ≤ a) (ho : 0 ≤ o) :
     eur 21000000000 ≤ issuanceCap Art166.limit (eur 1000000000) a f o := by
   show (21000000000 * 100 : Int) ≤ (20000000000 * 100 + 1000000000 * 100) + (a - f) + o; omega
@@ -577,7 +637,7 @@ def combinedLimit : Cents := Art166.limit + extraLimit
 def withinLimits (ordinaryIncrease operationsIncrease anticipation : Cents) : Bool :=
   Art166.increaseOk ordinaryIncrease anticipation && decide (operationsIncrease ≤ extraLimit)
 
-/-- Debt-management operations the Government may carry out (n.º 1 and 2), all through the finance minister. -/
+/-- Debt-management operations the Government may carry out (n.º 1 and 2). -/
 inductive Operation
   | replaceModality
   | reinforceAmortisation
@@ -588,12 +648,16 @@ inductive Operation
   | other
   deriving DecidableEq, Repr
 
-/-- Source: Lei 2/2020 [decreto] art. 174 n.º 1 (vigor 1900-01-01). The authorised debt-management operations (n.º 1 a) to d) and n.º 2 a), b)) are allowed only through the member of Government for finance; conversion also needs market conditions that advise it. -/
-def authorised (op : Operation) (byFinanceMinister marketConditionsAdvise : Bool) : Bool :=
-  byFinanceMinister && match op with
-    | .other => false
-    | .conversion => marketConditionsAdvise
-    | _ => true
+/-- Source: Lei 2/2020 [decreto] art. 174 n.º 1 (vigor 1900-01-01). The operations of n.º 1 a) to d)
+go through the member of Government for finance, and conversion also needs market conditions that
+advise it. For those of n.º 2 a) and b) the text says only «O Governo». -/
+def authorised (op : Operation)
+    (byGovernment byFinanceMinister marketConditionsAdvise : Bool) : Bool :=
+  match op with
+  | .other => false
+  | .conversion => byFinanceMinister && marketConditionsAdvise
+  | .repoOfGovernmentDebt | .cashCollateralForDerivatives => byGovernment
+  | _ => byFinanceMinister
 
 /-- The two limits add up to EUR 21 000 000 000. -/
 theorem combined_limit_value : combinedLimit = eur 21000000000 := by decide
@@ -725,31 +789,36 @@ namespace Art203
 inductive Work
   /-- the works of the secondary network (n.º 2, 10 and 13 of the decree-law's duty article) -/
   | secondaryNetwork
-  /-- the works of n.º 1 of that article -/
-  | ownerWorks
+  /-- the works of n.º 1 of that article: roads, railways, power lines and gas pipelines -/
+  | infrastructure
   deriving DecidableEq, Repr
 
 /-- Source: Lei 2/2020 [decreto] art. 203 n.º 1 (vigor 1900-01-01). In 2020, regardless of an approved PMDFCI, the secondary-network works are done by 15 March and the n.º 1 works by 31 May. -/
 def deadline (year : Nat) : Work → Option Date
-  | .secondaryNetwork => if year = 2020 then some ⟨2020, 3, 15⟩ else none
-  | .ownerWorks => if year = 2020 then some ⟨2020, 5, 31⟩ else none
+  | .secondaryNetwork => if year = 2020 then some (passaFim ⟨2020, 3, 15⟩) else none
+  | .infrastructure => if year = 2020 then some (passaFim ⟨2020, 5, 31⟩) else none
 
 /-- Source: Lei 2/2020 [decreto] art. 203 n.º 2 (vigor 1900-01-01). During 2020 the fines of the decree-law's fine article are doubled: the bounds of a frame become twice the ordinary ones. -/
 def fineBound (year : Nat) (ordinary : Cents) : Cents := if year = 2020 then 2 * ordinary else ordinary
 
-/-- First day on which the owner is in default of a work: the day after the deadline. -/
+/-- First day on which whoever must do a work is in default of it: the day after the deadline. -/
 def defaultFrom (w : Work) : Option Date := (deadline 2020 w).map fun d => d.addDays 1
 
 /-- Source: Lei 2/2020 [decreto] art. 203 n.º 3 (vigor 1900-01-01). Municipalities must substitute owners in default, after communication and, failing a response in five days, by notice posted at the site; they guarantee all works by 31 May 2020. -/
-def municipalDeadline : Date := ⟨2020, 5, 31⟩
+def municipalDeadline : Date := passaFim ⟨2020, 5, 31⟩
 
-/-- Source: Lei 2/2020 [decreto] art. 203 n.º 3 (vigor 1900-01-01). Earliest day of substitution: the day of the communication if the owner responds (or is otherwise reached), or five days later when the notice is posted for lack of response. -/
+/-- Source: Lei 2/2020 [decreto] art. 203 n.º 3 (vigor 1900-01-01). Earliest day of substitution:
+the day of the communication if the owner responds (or is otherwise reached), or the day after the
+five working days to respond, when the notice is posted. -/
 def earliestSubstitution (communication : Date) (ownerResponded : Bool) : Date :=
-  if ownerResponded then communication else communication.addDays 5
+  if ownerResponded then communication else (fimDiasUteis communication 5).addDays 1
 
-/-- Source: Lei 2/2020 [decreto] art. 203 n.º 3 (vigor 1900-01-01). A municipal substitution on `day` is lawful if the owner is in default of the work on that day, the substitution is not before the earliest day, and it is done by 31 May 2020. -/
-def substitutionInTime (w : Work) (communication day : Date) (ownerResponded : Bool) : Bool :=
-  match defaultFrom w with
+/-- Source: Lei 2/2020 [decreto] art. 203 n.º 3 (vigor 1900-01-01). A municipal substitution of an
+owner on `day` is lawful if the owner is in default of the works of n.º 1 a) on that day, the
+substitution is not before the earliest day, and it is done by the municipal deadline. N.º 3 does
+not reach the works of n.º 1 b) (see the header). -/
+def substitutionInTime (communication day : Date) (ownerResponded : Bool) : Bool :=
+  match defaultFrom .secondaryNetwork with
   | none => false
   | some f => decide (f ≤ day) && decide (earliestSubstitution communication ownerResponded ≤ day) && decide (day ≤ municipalDeadline)
 
@@ -768,40 +837,41 @@ def retentionMonth (y m : Nat) : Nat × Nat := if m = 12 then (y + 1, 1) else (y
 /-- Source: Lei 2/2020 [decreto] art. 203 n.º 9 (vigor 1900-01-01). If those responsible do not pay the expense, a debt certificate is issued that is an enforcement title for the CPPT. -/
 def certificateIsEnforcementTitle (expensePaid : Bool) : Bool := !expensePaid
 
-/-- Source: Lei 2/2020 [decreto] art. 203 n.º 10 (vigor 1900-01-01). In 2020 municipalities, ICNF, Infraestruturas de Portugal and the Águas de Portugal group may use direct award up to the Directive's threshold, without the limits of the public-contracts code on the repeated use of direct award. -/
-def directAwardAllowed (year : Nat) (entityListed : Bool) (value threshold : Cents) : Bool :=
-  decide (year = 2020) && entityListed && decide (value ≤ threshold)
+/-- Source: Lei 2/2020 [decreto] art. 203 n.º 10 (vigor 1900-01-01). In 2020 municipalities, ICNF,
+Infraestruturas de Portugal and the Águas de Portugal group may use direct award up to the
+Directive's threshold, without the limits of the public-contracts code on the repeated use of direct
+award, for the fuel-management works of DL 124/2006. -/
+def directAwardAllowed (year : Nat) (entityListed fuelManagementWorks : Bool)
+    (value threshold : Cents) : Bool :=
+  decide (year = 2020) && entityListed && fuelManagementWorks && decide (value ≤ threshold)
 
 /-- Source: Lei 2/2020 [decreto] art. 203 n.º 12 (vigor 1900-01-01). The credit line of reimbursable subsidies to municipalities totals EUR 5 000 000. -/
 def creditLineOk (grantedTotal : Cents) : Bool := decide (grantedTotal ≤ eur 5000000)
 
-/-- Source: Lei 2/2020 [decreto] art. 203 n.º 14 (vigor 1900-01-01). The 2018 decree-law on the fuel-management network is extended for 2020. -/
-def extensionOf2018Regime (year : Nat) : Bool := decide (year = 2018 ∨ year = 2020)
+/-- Source: Lei 2/2020 [decreto] art. 203 n.º 14 (vigor 1900-01-01). DL 22/2018, on the credit line
+for the fuel-management network, is extended for 2020. Lei 71/2018, art. 163 n.º 15, had extended it
+for 2019. -/
+def extensionOf2018Regime (year : Nat) : Bool := decide (2018 ≤ year ∧ year ≤ 2020)
 
-/-- The secondary-network works are due before the n.º 1 works, and the n.º 1 works exactly on the municipal guarantee date. -/
-theorem deadlines_order :
-    deadline 2020 .secondaryNetwork = some ⟨2020, 3, 15⟩ ∧ deadline 2020 .ownerWorks = some municipalDeadline := by decide
+/-- 15 March and 31 May 2020 are Sundays. The infrastructure works are due on the last day of the
+municipal guarantee. -/
+theorem deadlines_order : deadline 2020 .secondaryNetwork = some ⟨2020, 3, 16⟩ ∧
+    municipalDeadline = ⟨2020, 6, 1⟩ ∧
+    deadline 2020 .infrastructure = some municipalDeadline := by
+  decide +kernel
 
-/-- Finding that depends on the reading: if «todos os trabalhos» of n.º 3 includes the works of n.º
-1 b), and «em incumprimento» means after the owner's deadline, no substitution for a default in
-those works can occur by the municipal deadline. No defect if n.º 3 means only the works already in
-default, those of n.º 1 a) (`substitution_possible_for_early_works`). -/
-theorem no_timely_substitution_for_late_works (communication day : Date) (r : Bool) :
-    substitutionInTime .ownerWorks communication day r = false := by
-  have e1 : ((⟨2020, 5, 31⟩ : Date).addDays 1).key = 20200601 := by decide
-  have e2 : (⟨2020, 5, 31⟩ : Date).key = 20200531 := by decide
-  unfold substitutionInTime defaultFrom deadline municipalDeadline
-  simp only [Option.map]
-  by_cases h : (⟨2020, 5, 31⟩ : Date).addDays 1 ≤ day ∧ day ≤ (⟨2020, 5, 31⟩ : Date)
-  · exfalso
-    have h1 : ((⟨2020, 5, 31⟩ : Date).addDays 1).key ≤ day.key := h.1
-    have h2 : day.key ≤ (⟨2020, 5, 31⟩ : Date).key := h.2
-    omega
-  · by_cases h1 : (⟨2020, 5, 31⟩ : Date).addDays 1 ≤ day <;> simp_all
+/-- A default in the infrastructure works is known only after the municipal deadline. N.º 3 does not
+have the municipalities replace those who must do them, so this is no defect. -/
+theorem infrastructure_default_after_municipal_deadline :
+    (defaultFrom .infrastructure).any (fun d => decide (municipalDeadline < d)) = true := by
+  decide +kernel
 
-/-- For the secondary-network works, a substitution is possible: communication on 20 March, owner not responding, substitution on 26 March. -/
-theorem substitution_possible_for_early_works :
-    substitutionInTime .secondaryNetwork ⟨2020, 3, 20⟩ ⟨2020, 3, 26⟩ false = true := by decide
+/-- An owner told on Wednesday, 1 April 2020, who does not respond may do so until the 8th and be
+replaced from the 9th to 1 June. -/
+theorem owner_substitution_possible :
+    [⟨2020, 4, 8⟩, ⟨2020, 4, 9⟩, ⟨2020, 6, 1⟩, ⟨2020, 6, 2⟩].map
+      (fun day => substitutionInTime ⟨2020, 4, 1⟩ day false) = [false, true, true, false] := by
+  decide +kernel
 
 end Art203
 
