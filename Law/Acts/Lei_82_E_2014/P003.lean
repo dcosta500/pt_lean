@@ -17,10 +17,10 @@ import Law.Fiscal.CPPT
 * The statutory filing dates of the return come from `Law.IRS.Incidencia` (`filingStart`,
   `filingEnd`, `filingExtended`), and the length and counting of the periods of reclamação
   (120 days; 2 years for a final withholding, CPPT art. 132.º) and impugnação (3 months) from
-  `Law.Fiscal.CPPT`. There, "dia em que os serviços ou os
-  tribunais estiverem encerrados" is modelled as a weekend for the reclamação, without the public
-  holidays. The impugnação is an act in court, and its end also passes from a public holiday or the
-  judicial holidays (`shiftCourt`).
+  `Law.Fiscal.CPPT`. There the
+  end of the reclamação passes from a weekend or public holiday to the next working day
+  (`shiftService`). The impugnação is an act in court, and its end also passes from the judicial
+  holidays (`shiftCourt`).
 * Periods follow the Civil Code rule: the day of the event is not counted.
 * Art. 138 n.º 1: the 30 calendar days also follow the Civil Code (arts. 279.º and 296.º), so a term
   ending on a closed day moves to the next working day. Saturdays are treated as closed days, as in
@@ -31,7 +31,7 @@ import Law.Fiscal.CPPT
 * Art. 140 n.º 3, "a impossibilidade de ser efetuada a correção (…) ou de o respetivo montante ser
   levado em conta": main reading, either impossibility is enough (`specialStart`). Alternative: both
   routes must be closed (`specialStartBoth`). `specialStart_readings_differ_iff` gives the exact
-  cases, and `either_reading_ends_before_return` a consequence that speaks for the alternative.
+  cases, and `either_reading_not_after_return` a consequence that speaks for the alternative.
 * Art. 152: amounts are exact, in 10⁻⁵ cent (`Law.scaled`); the text has no rounding rule.
 
 ## Observations (none is claimed as an error in the law)
@@ -71,8 +71,10 @@ inductive Party | alienante | adquirente
 /-- Source: Lei 82-E/2014 [anexo] art. 138 n.º 1 (vigor 1900-01-01). Seller and buyer alike must file the official declaration when the operation had no intervention of the entities of arts. 123.º and 124.º. -/
 def declarationRequired (_ : Party) (op : Operation) : Bool := !op.intervention
 
-/-- Source: Lei 82-E/2014 [anexo] art. 138 n.º 1 (vigor 1900-01-01). Last day (as a day number) to file: "nos 30 dias subsequentes à realização das operações"; a term ending on a weekend moves to Monday. -/
-def declarationLastDay (op : Operation) : Nat := Law.Fiscal.CPPT.shiftW (toDays op.date + 30)
+/-- Source: Lei 82-E/2014 [anexo] art. 138 n.º 1 (vigor 1900-01-01). Last day (as a day number) to
+file: «nos 30 dias subsequentes à realização das operações», passed from a weekend or public
+holiday to the next working day. -/
+def declarationLastDay (op : Operation) : Nat := Law.Fiscal.CPPT.shiftService (toDays op.date + 30)
 
 /-- Source: Lei 82-E/2014 [anexo] art. 138 n.º 1 (vigor 1900-01-01). The party's duty is met on `filed` (`none` = not filed): no declaration is required, or it was filed after the operation (the same day included) and by the last day. -/
 def declarationDutyMet (p : Party) (op : Operation) (filed : Option Date) : Bool :=
@@ -125,9 +127,12 @@ theorem intermediated_holder_needs_proof_only_for_other_rights (p : Party) (op :
 
 /-! ## Art. 140: remedies -/
 
-/-- Source: Lei 82-E/2014 [anexo] art. 140 n.º 2 (vigor 1900-01-01). Last day (as a day number) of the prior reclamação graciosa for an error in the return: "dois anos a contar do termo do prazo legal para a entrega da declaração", whenever the return was really filed. `legalEnd` is that term; a term ending on a weekend moves to Monday. -/
+/-- Source: Lei 82-E/2014 [anexo] art. 140 n.º 2 (vigor 1900-01-01). Last day (as a day
+number) of the prior reclamação graciosa for an error in the return: «dois anos a contar do termo do
+prazo legal para a entrega da declaração», whenever the return was really filed. `legalEnd` is that
+term; the last day passes from a weekend or public holiday to the next working day. -/
 def errorReclamacaoLastDay (legalEnd : Date) : Nat :=
-  Law.Fiscal.CPPT.shiftW (toDays (Law.Fiscal.CPPT.addMonths legalEnd 24))
+  Law.Fiscal.CPPT.shiftService (toDays (Law.Fiscal.CPPT.addMonths legalEnd 24))
 
 /-- Source: Lei 82-E/2014 [anexo] art. 140 n.º 2 (vigor 1900-01-01). Whether the requirement of a prior reclamação is met for an impugnação lodged on `impugnacao`: with an error in the return, a reclamação must have been filed before it and in time; without one, n.º 2 asks for nothing. The impugnação's own period is a separate requirement. -/
 def priorReclamacaoMet (errorInReturn : Bool) (legalEnd : Date) (reclamacao : Option Date)
@@ -138,13 +143,14 @@ def priorReclamacaoMet (errorInReturn : Bool) (legalEnd : Date) (reclamacao : Op
     | some r => decide (toDays r ≤ errorReclamacaoLastDay legalEnd) &&
         decide (toDays r ≤ toDays impugnacao)
 
-/-- For income of year `y`, the two years end (before any weekend shift) on 30 June of `y + 3`, or
+/-- For income of year `y`, the two years end (before they pass from a closed day) on 30 June of `y
++ 3`, or
 on 31 December of `y + 3` when art. 60.º n.º 3 extended the filing term (foreign-source income). -/
 theorem error_reclamacao_calendar (y : Nat) :
     errorReclamacaoLastDay (Law.IRS.Incidencia.filingEnd (y + 1)) =
-      Law.Fiscal.CPPT.shiftW (toDays ⟨y + 3, 6, 30⟩) ∧
+      Law.Fiscal.CPPT.shiftService (toDays ⟨y + 3, 6, 30⟩) ∧
     errorReclamacaoLastDay (Law.IRS.Incidencia.filingExtended (y + 1)) =
-      Law.Fiscal.CPPT.shiftW (toDays ⟨y + 3, 12, 31⟩) := by
+      Law.Fiscal.CPPT.shiftService (toDays ⟨y + 3, 12, 31⟩) := by
   simp [errorReclamacaoLastDay, Law.Fiscal.CPPT.addMonths, Law.IRS.Incidencia.filingEnd,
     Law.IRS.Incidencia.filingExtended, daysInMonth]
 
@@ -184,7 +190,7 @@ def substituidoStart (special : Bool) (w : Withholding) (generalStart : Date) : 
 /-- Source: Lei 82-E/2014 [anexo] art. 140 n.º 3 (vigor 1900-01-01). Last day of the substituído's reclamação, counted from that start. Art. 140.º gives no length; the CPPT does: two years for a final withholding (`final`, art. 132.º n.ºs 3 and 4), 120 days (art. 70.º n.º 1) when the withholding is a mere payment on account. -/
 def substituidoReclamacaoLastDay (special final : Bool) (w : Withholding) (generalStart : Date) : Nat :=
   let start := substituidoStart special w generalStart
-  if final then Law.Fiscal.CPPT.shiftW (toDays (Law.Fiscal.CPPT.addMonths start 24))
+  if final then Law.Fiscal.CPPT.shiftService (toDays (Law.Fiscal.CPPT.addMonths start 24))
   else Law.Fiscal.CPPT.rgEnd start
 
 /-- Source: Lei 82-E/2014 [anexo] art. 140 n.º 3 (vigor 1900-01-01). Last day of the substituído's impugnação, with the general period of three months (CPPT, art. 102.º n.º 1) counted from that start (`none` = no limit, when the ground is nullity). It covers a direct impugnação, not one that follows the denial of a reclamação. -/
@@ -200,24 +206,25 @@ theorem specialStart_readings_differ_iff (w : Withholding) :
   obtain ⟨y, a, b, c⟩ := w
   cases a <;> cases b <;> cases c <;> simp [specialStart, specialStartBoth]
 
-/-- Under the main reading, an undue withholding on account of the tax that the payer can no longer correct but that the
-final assessment can still absorb starts the periods on 20 January. Both then end before 30 June,
-the last day to file the return on which that assessment is based. -/
-theorem either_reading_ends_before_return (w : Withholding) (g : Date)
+/-- Under the main reading, an undue withholding on account of the tax that the payer can no longer
+correct but that the final assessment can still absorb starts the periods on 20 January. The
+impugnação then ends before 30 June, the last day to file the return on which that assessment is
+based, and the reclamação no later than that day, passed in the same way. -/
+theorem either_reading_not_after_return (w : Withholding) (g : Date)
     (hu : w.undue = true) (hc : w.correctionPossible = false) :
-    substituidoReclamacaoLastDay (specialStart w) false w g <
-        toDays (Law.IRS.Incidencia.filingEnd (w.year + 1)) ∧
+    substituidoReclamacaoLastDay (specialStart w) false w g ≤
+        Law.Fiscal.CPPT.shiftService (toDays (Law.IRS.Incidencia.filingEnd (w.year + 1))) ∧
     ∃ n, substituidoImpugnacaoLastDay (specialStart w) w g false = some n ∧
       n < toDays (Law.IRS.Incidencia.filingEnd (w.year + 1)) := by
   have hs : specialStart w = true := by simp [specialStart, hu, hc]
-  have h1 := Law.Fiscal.CPPT.shiftW_le (toDays ⟨w.year + 1, 1, 20⟩ + 120)
   have h2 := Law.Fiscal.CPPT.shiftCourt_le (toDays ⟨w.year + 1, 4, 20⟩)
   have ha : Law.Fiscal.CPPT.addMonths ⟨w.year + 1, 1, 20⟩ 3 = ⟨w.year + 1, 4, 20⟩ := by
     simp [Law.Fiscal.CPPT.addMonths, daysInMonth]
   refine ⟨?_, _, rfl, ?_⟩
   · simp only [substituidoReclamacaoLastDay, substituidoStart, hs, if_true, Law.Fiscal.CPPT.rgEnd,
       Bool.false_eq_true, if_false]
-    simp [toDays, Law.IRS.Incidencia.filingEnd] at h1 ⊢
+    apply Law.Fiscal.CPPT.shiftService_mono
+    simp [toDays, Law.IRS.Incidencia.filingEnd]
     omega
   · simp only [substituidoStart, hs, if_true, ha]
     simp [toDays, Law.IRS.Incidencia.filingEnd] at h2 ⊢

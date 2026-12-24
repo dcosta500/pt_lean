@@ -29,9 +29,11 @@ import Law.Financeiro.CVM
     subject.
   `limite118` does not suspend the period, unlike `fimDecisao118` (art. 364.º-A n.º 2).
   The two years of art. 153 are an outer limit ("cessa, em qualquer caso"), like a prescription, and
-  do not move off a Sunday or holiday; the six months do. The arts. 79 n.º 3 and 238 n.º 3 b) are
-  read alike (batches 002 and 004). The other reading moves both. If the right is exercised in
-  court, the end of the six months also moves out of the judicial holidays, which is not computed.
+  do not move off a Sunday or holiday; the other reading moves them, as the three years of art. 79
+  n.º 3 move (batch 002), because they limit an action. The six months are for an act in court, so
+  their end passes from a Sunday, a holiday or the judicial holidays (CC art. 279.º e)). The other
+  reading: the right may be exercised out of court, and then the judicial holidays do not count.
+  Art. 238 n.º 3 b) is read alike (batch 004).
 * Art. 109 n.º 4: the 12 months are the rolling window ending on the day of the offer
   (`agregado12m`).
 * Periods counted backwards ("até dois dias antes do fim") are plain subtraction, without transfer;
@@ -375,10 +377,18 @@ def deveOrdenarRetirada (C : Cal) (inicio : Nat) (sanado : Option Nat) (d : Nat)
 /-! ## Art. 153.º: end of the right to damages -/
 
 /-- Source: DL 486/1999 [anexo] art. 153 (vigor 2013-02-07). The right to damages for the prospectus may be
-exercised until six months after knowledge of the deficiency and never later than two years after the
-prospectus ceased to be valid; the end of the two years does not move (see the header). -/
+exercised until six months after knowledge of the deficiency, passed as for an act in court, and
+never later than two years after the prospectus ceased to be valid, which do not move (see the
+header). -/
 def podeExigirIndemnizacao (C : Cal) (conhecimento fimVigencia : Date) (d : Nat) : Prop :=
-  d ≤ fimMeses C conhecimento 6 ∧ d ≤ (addMonths fimVigencia 24).toDays
+  d ≤ ccEndJuizo C (addMonths conhecimento 6).toDays 0 ∧ d ≤ (addMonths fimVigencia 24).toDays
+
+/-- Known on 2 February 2026, the six months end in the judicial holidays: the last day is 1
+September. -/
+example : podeExigirIndemnizacao pt ⟨2026, 2, 2⟩ ⟨2026, 1, 1⟩ (toDays ⟨2026, 9, 1⟩) ∧
+    ¬ podeExigirIndemnizacao pt ⟨2026, 2, 2⟩ ⟨2026, 1, 1⟩ (toDays ⟨2026, 9, 2⟩) := by
+  unfold podeExigirIndemnizacao
+  decide +kernel
 
 /-- Whoever learns of the deficiency after the two years has no period at all. -/
 theorem conhecimento_tardio (C : Cal) (k v : Date) (d : Nat)
