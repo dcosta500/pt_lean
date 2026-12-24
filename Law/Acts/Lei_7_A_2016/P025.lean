@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 7-A/2016 (Orçamento do Estado para 2016), budget execution, public employment and local finance
@@ -7,6 +8,8 @@ import Law.Common
 * 3 (cativações): captive shares (reserve 100 %, projects 12,5 %, agrupamento 02 15 %), the n.º 2 exemptions,
   the extra 15 % on reinforcements (n.º 4), the n.º 10 exclusion test (average costs < 1 500 000 € over three
   years), and the n.º 13 extra cativação of what exceeds 2 % over the 2015 execution, with the n.º 14/15 exceptions.
+  An entity excluded by n.º 10 has no cativação under n.º 1 or n.º 13 and no n.º 4 requirement
+  (`excluded_never_captive`).
 * 8: Polis allocation, authorization and cap of 6 000 000 €.
 * 9 n.º 6: the two fixed transfers (150 000 € to Justice, 246 800 € to AMA).
 * 11: retention of transfers (eligible creditors, cap of 5 % of the annual transfer for the regions, municipalities
@@ -28,7 +31,9 @@ import Law.Common
   75 000 000 € consolidation debt).
 * 44: municipal and parish shares in State taxes (FEF, FSM, IRS, parish general grant and its breakdown).
 * 46 n.º 2: cap on own-revenue forecasts (85 % of the two-year average) for entities with arrears.
-* 47: debt-settlement plans of municipalities (60 days, at most five years, FAM exception, n.º 3 exclusion).
+* 47: debt-settlement plans of local authorities (60 days, at most five years, FAM exception for
+  municipalities). N.º 3 is stated here only: agreements between municipalities and creditors to pay
+  debts recognised in a final judgment are excluded from Lei 73/2013 art. 49 n.º 7 c).
 
 ## Modelling choices and readings
 * Money in cents; percentages in milli-percent; products `Cents × Rate` are kept exact (units of 10⁻⁵ cent).
@@ -37,6 +42,15 @@ import Law.Common
   and opinions) are `Bool` inputs.
 * 3 n.º 10: "custos médios inferiores a 1 500 000 € nos últimos três anos" is read as the arithmetic mean of the three
   annual costs, so the test is `sum < 4 500 000 €` (exact).
+* 3 n.º 10: "que não recebam transferências (...), cujas receitas próprias não provenham de um
+  direito atribuído pelo Estado, ou que apresentem (...) custos médios inferiores a": the first two
+  conditions are read together and the third as an alternative (`excludedFromArt3`). The other
+  reading takes each of the three alone (`excludedFromArt3Alt`, `excluded_readings_differ`).
+* 3 n.º 2 a): "receitas próprias, nelas se incluindo as transferências da FCT (...), inscritas nos
+  orçamentos dos serviços e fundos autónomos das áreas da educação e ciência (...)": "inscritas" is
+  read as qualifying the own-revenue expenditure, so only those bodies are exempt (`exempts2`). The
+  other reading takes it to qualify the FCT transfers alone, so any own revenue is exempt
+  (`captiveAnyOwnRevenue`, `own_revenue_readings_differ`).
 * 3 n.º 13: the 02 appropriation left after the 15 % of n.º 1 c) is compared with 102 % of the 2015 execution;
   the excess is captive. `extra13_positive_iff` shows the extra cativação bites exactly when the initial 02
   appropriation exceeds 120 % of the 2015 execution, and `available_after_13` that the usable amount is then
@@ -48,17 +62,26 @@ import Law.Common
   on 2016-03-30).
 * 31 n.º 2: n.º 1 excludes the hospitals EPE; whether the exclusion extends to n.º 2 is a flag
   (`hospitalExclusionExtends`).
-* 35 n.º 12: "até ao montante anual de 10 000 €" is read as ≤. The 30-day period of n.º 16 is counted in calendar
-  days from the celebration/renewal (the statute gives no other trigger).
+* 35 n.º 12: "até ao montante anual de 10 000 €" is read as ≤.
+* 35 n.º 16: the 30 days run in calendar days from the celebration or renewal (the statute gives no
+  other trigger), and an end on a Sunday or holiday passes to the next working day (Código Civil,
+  art. 279 e)). The other reading counts working days (CPA art. 87) and ends later. It binds only
+  entities within n.º 3 or n.º 5; a narrower reading leaves n.º 12 and 14, which except from the
+  n.º 5 opinion, to n.º 5 entities alone.
 * 37 n.º 2: "mais favorável" is compared on the resulting pension amounts (inputs).
 * 40: the LFRA art. 49 n.º 3 percentage (55/40/25/0 % by GDP per capita brackets) is encoded so the art. 40 amounts can
   be checked: `cohesionFund_is_40pct` shows that both n.º 2 amounts are 40 % of the n.º 1 amounts rounded to the
   euro, i.e. both regions were placed in the 0,90-0,95 bracket.
 * 41 n.º 3: "as Regiões Autónomas dos Açores e da Madeira podem contrair dívida fundada ... até ao limite de 75 000 000 €"
   is read either per region or jointly; `consolidation_readings_differ`.
+* 44 n.º 1 c): the transfer is the municipality's participation of 5 % (column 5 of map XIX) times
+  the deliberated percentage over 5 %. The database does not have the figures of map XIX. The words
+  "indicada na coluna 7" can go with "percentagem" or with "participação"; with the second, the
+  amount to use is the one in column 7, and the calculation is the same.
 * 46 n.º 2: the extraordinary revenue is deducted from each year's homologous revenue before averaging.
 * 47 n.º 1: "no prazo de 60 dias" has no stated trigger; it is counted from the entry into force (2016-03-31),
-  in calendar days, and "prazo superior a cinco anos" is measured in months (≤ 60).
+  in calendar days, the end passing from a Sunday or holiday (`settlementPlanDeadline`; the other
+  reading counts working days), and "prazo superior a cinco anos" is measured in months (≤ 60).
 
 ## Findings
 None.
@@ -85,7 +108,9 @@ inductive LineKind | reserve | nationalProject | acquisitions02 | other
 
 /-- Grounds of exemption listed in art. 3 n.º 2 a)-f). -/
 inductive Exemption2
-  | ownRevenue        -- a) own revenue (incl. FCT transfers to education/science SFA and State labs)
+  /-- a) own revenue, FCT transfers included; `listedBody`: inscribed in the budget of an education
+  or science autonomous service or fund, a State laboratory or another public research body. -/
+  | ownRevenue (listedBody : Bool)
   | friOwnRevenue     -- b) FRI own revenue transferred to MNE
   | legalAid020220    -- c) 020220 when used for legal aid and public mediation fees
   | passportINCM      -- d) e-passport revenue transferred to INCM
@@ -111,23 +136,68 @@ structure Entity where
   costsLast3Sum : Cents
   deriving Repr
 
-/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 10 (vigor 1900-01-01). Excluded from art. 3: the Conselho das Finanças
-Públicas, and reclassified entities that receive no State transfers, or whose own revenue does not come from a right
-granted by the State, or whose average costs over the last three years are below 1 500 000 €. -/
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 10 (vigor 1900-01-01). Excluded from art. 3: the
+Conselho das Finanças Públicas, and reclassified entities that have neither State transfers nor own
+revenue from a right granted by the State, or whose average costs are below 1 500 000 €. -/
 def excludedFromArt3 (e : Entity) : Bool :=
   e.isCFP || (e.reclassified &&
-    (!e.receivesStateTransfers || !e.ownRevenueFromStateRight || decide (e.costsLast3Sum < 3 * 150000000)))
+    ((!e.receivesStateTransfers && !e.ownRevenueFromStateRight) ||
+      decide (e.costsLast3Sum < 3 * 150000000)))
 
-/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 1 e 2 (vigor 1900-01-01). Captive amount of a line (units of 10⁻⁵ cent):
-zero for excluded entities (n.º 10) and exempt lines (n.º 2), else the n.º 1 share. -/
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 10 (vigor 1900-01-01). The other reading: each of the
+three conditions alone excludes a reclassified entity. -/
+def excludedFromArt3Alt (e : Entity) : Bool :=
+  e.isCFP || (e.reclassified &&
+    (!e.receivesStateTransfers || !e.ownRevenueFromStateRight ||
+      decide (e.costsLast3Sum < 3 * 150000000)))
+
+theorem excluded_implies_alt (e : Entity) (h : excludedFromArt3 e = true) :
+    excludedFromArt3Alt e = true := by
+  simp only [excludedFromArt3, excludedFromArt3Alt, Bool.or_eq_true, Bool.and_eq_true] at h ⊢
+  rcases h with h | ⟨hr, h | h⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨hr, Or.inl (Or.inl h.1)⟩
+  · exact Or.inr ⟨hr, Or.inr h⟩
+
+/-- A reclassified entity without State transfers, with own revenue from a State right and average
+costs of 2 000 000 €, is excluded only under the other reading. -/
+theorem excluded_readings_differ :
+    excludedFromArt3 ⟨false, true, false, true, 600000000⟩ = false ∧
+    excludedFromArt3Alt ⟨false, true, false, true, 600000000⟩ = true := by decide
+
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 2 (vigor 1900-01-01). Whether a ground takes the line
+out of the n.º 1 cativação: a) only in the listed bodies, b) to f) as they stand. -/
+def exempts2 : Exemption2 → Bool
+  | .ownRevenue listedBody => listedBody
+  | _ => true
+
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 1 e 2 (vigor 1900-01-01). Captive amount of a line
+(units of 10⁻⁵ cent): zero for excluded entities (n.º 10) and exempt lines (n.º 2), else the n.º 1
+share. -/
 def captive (e : Entity) (k : LineKind) (exemption : Option Exemption2) (amount : Cents) : Int :=
+  if excludedFromArt3 e || exemption.any exempts2 then 0 else scaled amount (captiveRate k)
+
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 1 e 2 (vigor 1900-01-01). The captive amount under the
+other reading of n.º 2 a): own revenue of any body is exempt. -/
+def captiveAnyOwnRevenue (e : Entity) (k : LineKind) (exemption : Option Exemption2)
+    (amount : Cents) : Int :=
   if excludedFromArt3 e || exemption.isSome then 0 else scaled amount (captiveRate k)
 
-/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 4 (vigor 1900-01-01). Exceptional reinforcement of agrupamento 02:
-authorized by the sectoral member; if it goes to captive rubrics, an extra cativação of 15 % of the reinforcement
-(n.º 1 c)) in the same funding source. Returns `none` if not authorized, else the extra captive (10⁻⁵ cent). -/
-def reinforcementCaptive (authorized toCaptiveRubrics : Bool) (reinforcement : Cents) : Option Int :=
-  if !authorized then none
+/-- On 100 € of agrupamento 02 paid by the own revenue of a body not listed in a), 15 € are captive
+under the reading followed and nothing under the other. -/
+theorem own_revenue_readings_differ :
+    captive ⟨false, false, true, true, 0⟩ .acquisitions02 (some (.ownRevenue false)) 10000 =
+      scaled 1500 100000 ∧
+    captiveAnyOwnRevenue ⟨false, false, true, true, 0⟩ .acquisitions02
+      (some (.ownRevenue false)) 10000 = 0 := by decide
+
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 4 e 10 (vigor 1900-01-01). Exceptional reinforcement of
+agrupamento 02: authorized by the sectoral member, with an extra 15 % captive if it goes to captive
+rubrics. `none`: not authorized; an excluded entity needs nothing. In 10⁻⁵ cent. -/
+def reinforcementCaptive (e : Entity) (authorized toCaptiveRubrics : Bool)
+    (reinforcement : Cents) : Option Int :=
+  if excludedFromArt3 e then some 0
+  else if !authorized then none
   else some (if toCaptiveRubrics then scaled reinforcement (captiveRate .acquisitions02) else 0)
 
 /-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 14 e 15 (vigor 1900-01-01). Exceptions to n.º 13: SNS entities,
@@ -136,28 +206,43 @@ finance and sectoral members in a duly reasoned exceptional case. -/
 def exceptedFrom13 (snsEntity healthRubric cofinancedApproved authorizedException : Bool) : Bool :=
   snsEntity || healthRubric || cofinancedApproved || authorizedException
 
-/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 13 (vigor 1900-01-01). Extra cativação in central-administration
-entities: what remains of agrupamento 02 after the 15 % of n.º 1 c) and exceeds 102 % of the 2015 execution
-(units of 10⁻⁵ cent). -/
-def extraCaptive13 (excepted : Bool) (initial02 exec2015 : Int) : Int :=
-  if excepted then 0
+/-- Source: Lei 7-A/2016 [corpo] art. 3 n.º 10 e 13 (vigor 1900-01-01). Extra cativação of central
+administration entities: what remains of agrupamento 02 after the 15 % of n.º 1 c) and exceeds
+102 % of the 2015 execution (units of 10⁻⁵ cent); zero for excluded and excepted cases. -/
+def extraCaptive13 (e : Entity) (excepted : Bool) (initial02 exec2015 : Int) : Int :=
+  if excludedFromArt3 e || excepted then 0
   else if initial02 * 85000 > exec2015 * 102000 then initial02 * 85000 - exec2015 * 102000 else 0
 
-/-- The n.º 13 cativação bites exactly when the initial 02 appropriation exceeds 120 % of the 2015 execution. -/
-theorem extra13_positive_iff (i x : Int) :
-    extraCaptive13 false i x > 0 ↔ i * 10 > x * 12 := by
-  unfold extraCaptive13
+/-- The n.º 13 cativação of an entity within the article bites exactly when the initial 02
+appropriation exceeds 120 % of the 2015 execution. -/
+theorem extra13_positive_iff (e : Entity) (he : excludedFromArt3 e = false) (i x : Int) :
+    extraCaptive13 e false i x > 0 ↔ i * 10 > x * 12 := by
+  simp only [extraCaptive13, he, Bool.or_false, Bool.false_eq_true, if_false]
   by_cases h : i * 85000 > x * 102000
-  · simp only [Bool.false_eq_true, if_false, if_pos h]; omega
-  · simp only [Bool.false_eq_true, if_false, if_neg h]; omega
+  · simp only [if_pos h]
+    omega
+  · simp only [if_neg h]
+    omega
 
-/-- After n.º 1 c) and n.º 13 the usable 02 amount is `min(85 % initial, 102 % of 2015 execution)`. -/
-theorem available_after_13 (i x : Int) :
-    i * 85000 - extraCaptive13 false i x = min (i * 85000) (x * 102000) := by
-  unfold extraCaptive13
+/-- After n.º 1 c) and n.º 13 the usable 02 amount of an entity within the article is
+`min(85 % initial, 102 % of 2015 execution)`. -/
+theorem available_after_13 (e : Entity) (he : excludedFromArt3 e = false) (i x : Int) :
+    i * 85000 - extraCaptive13 e false i x = min (i * 85000) (x * 102000) := by
+  simp only [extraCaptive13, he, Bool.or_false, Bool.false_eq_true, if_false]
   by_cases h : i * 85000 > x * 102000
-  · simp only [Bool.false_eq_true, if_false, if_pos h]; rw [Int.min_def]; split <;> omega
-  · simp only [Bool.false_eq_true, if_false, if_neg h]; rw [Int.min_def]; split <;> omega
+  · simp only [if_pos h]
+    rw [Int.min_def]
+    split <;> omega
+  · simp only [if_neg h]
+    rw [Int.min_def]
+    split <;> omega
+
+/-- Nothing of art. 3 is captive for an excluded entity, under n.º 1, n.º 4 or n.º 13. -/
+theorem excluded_never_captive (e : Entity) (he : excludedFromArt3 e = true) (k : LineKind)
+    (x : Option Exemption2) (a : Cents) (authorized rubrics excepted : Bool) (i y : Int) :
+    captive e k x a = 0 ∧ reinforcementCaptive e authorized rubrics a = some 0 ∧
+    extraCaptive13 e excepted i y = 0 := by
+  simp [captive, reinforcementCaptive, extraCaptive13, he]
 
 /-! ## Article 8 -/
 
@@ -172,9 +257,9 @@ def polisAllocationAllowed (authorized : Bool) (amount : Cents) : Bool :=
 inductive Dest9 | justice | ama
   deriving DecidableEq, Repr
 
-/-- Source: Lei 7-A/2016 [corpo] art. 9 n.º 6 (vigor 1900-01-01). Authorized transfers from the Ministry of Economy
-for adapting IT systems (DL 8/2007): 150 000 € to Justice, 246 800 € to AMA, I. P.; a transfer is within the
-authorization if it does not exceed the stated amount. -/
+/-- Source: Lei 7-A/2016 [corpo] art. 9 n.º 6 (vigor 1900-01-01). Amounts the Government may
+transfer from the Ministry of Economy for adapting IT systems (DL 8/2007):
+150 000 € to Justice and 246 800 € to AMA, I. P. -/
 def authorizedTransfer9 : Dest9 → Cents
   | .justice => 15000000
   | .ama => 24680000
@@ -341,10 +426,24 @@ def opinionRequired (c : ServiceContract) : Bool :=
   c.entityInScope5 && !c.higherEdOrCamoes && !c.exempt8 && !smallContractExempt c && !c.exempt13 && !c.exempt14 &&
     !(c.compliesDL107 && !(c.tarefaOuAvenca && c.requalificationCheckNeeded))
 
-/-- Source: Lei 7-A/2016 [corpo] art. 35 n.º 16 (vigor 1900-01-01). Contracts under n.º 8, 12 or 14 must be
-communicated to the finance member within 30 days of celebration/renewal; returns the deadline if due. -/
+/-- Source: Lei 7-A/2016 [corpo] art. 35 n.º 16 (vigor 1900-01-01). Last day to communicate to the
+finance member a contract under n.º 8, 12 or 14 of an entity within n.º 3 or n.º 5: 30 days from
+celebration or renewal, passed from a Sunday or holiday. `none`: nothing to communicate. -/
 def communicationDeadline (c : ServiceContract) (signed : Date) : Option Date :=
-  if c.exempt8 || smallContractExempt c || c.exempt14 then some (signed.addDays 30) else none
+  if (c.entityInScope3 || c.entityInScope5) &&
+      (c.exempt8 || smallContractExempt c || c.exempt14) then
+    some (Law.Prazos.passaFim (signed.addDays 30))
+  else none
+
+/-- A 5 000 € contract of 1 April 2016: the 30th day is Sunday, 1 May, also a holiday, and passes
+to the 2nd. Outside n.º 3 and n.º 5 nothing is due. -/
+example :
+    let c : ServiceContract := ⟨true, true, false, false, 500000, 0, false, 500000,
+      false, false, false, false, false⟩
+    communicationDeadline c ⟨2016, 4, 1⟩ = some ⟨2016, 5, 2⟩ ∧
+      communicationDeadline { c with entityInScope3 := false, entityInScope5 := false }
+        ⟨2016, 4, 1⟩ = none := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2016 [corpo] art. 35 n.º 18 (vigor 1900-01-01). A contract is null if it breaches the cap or was
 concluded without a required favourable opinion. -/
@@ -456,10 +555,10 @@ def fsm2016 : Int := 163325967
 map XIX). -/
 def irsParticipation2016 : Int := 474475058
 
-/-- Source: Lei 7-A/2016 [corpo] art. 44 n.º 1 c) (vigor 1900-01-01). Amount for a municipality: the deliberated
-percentage (milli-percent, at most 5 %) applied to the 5 % IRS participation of the 2015 budget (column 7 of map XIX),
-i.e. `col7 × pct / 5 %` (floored to the cent). -/
-def municipalIRS (col7 : Int) (pctDeliberated : Int) : Int := col7 * pctDeliberated / 5000
+/-- Source: Lei 7-A/2016 [corpo] art. 44 n.º 1 c) (vigor 1900-01-01). Transfer to a municipality:
+its 5 % participation in the IRS (column 5 of map XIX) times the deliberated percentage
+(milli-percent, at most 5 %) over 5 %, floored to the cent. -/
+def municipalIRS (col5 : Int) (pctDeliberated : Int) : Int := col5 * pctDeliberated / 5000
 
 /-- Source: Lei 7-A/2016 [corpo] art. 44 n.º 6 (vigor 1900-01-01). Parish general grant (euros) and its components:
 Fundo de Financiamento de Freguesias, majoração (Lei 11-A/2013 art. 8 n.º 2), Lisbon transfers (Lei 56/2012 art. 17
@@ -471,13 +570,13 @@ def parishComponents : List Int := [186296969, 3105577, 69650361, 7769984]
 /-- The four components of n.º 6 add up exactly to the global parish grant. -/
 theorem parish_components_sum : parishComponents.foldl (· + ·) 0 = parishTotal := by decide
 
-/-- A municipality never receives more than the column-7 amount (reached at the full 5 %). -/
-theorem municipalIRS_le (col7 : Int) (p : Int) (h0 : 0 ≤ col7) (hp : p ≤ 5000) :
-    municipalIRS col7 p ≤ col7 := by
+/-- A municipality never receives more than its column-5 participation (reached at the full 5 %). -/
+theorem municipalIRS_le (col5 : Int) (p : Int) (h0 : 0 ≤ col5) (hp : p ≤ 5000) :
+    municipalIRS col5 p ≤ col5 := by
   unfold municipalIRS
-  have h1 : col7 * p ≤ col7 * 5000 := Int.mul_le_mul_of_nonneg_left hp h0
-  have h2 := Int.ediv_mul_le (col7 * p) (by decide : (5000 : Int) ≠ 0)
-  have h3 : col7 * p / 5000 * 5000 ≤ col7 * 5000 := by omega
+  have h1 : col5 * p ≤ col5 * 5000 := Int.mul_le_mul_of_nonneg_left hp h0
+  have h2 := Int.ediv_mul_le (col5 * p) (by decide : (5000 : Int) ≠ 0)
+  have h3 : col5 * p / 5000 * 5000 ≤ col5 * 5000 := by omega
   exact Int.le_of_mul_le_mul_right h3 (by decide)
 
 /-! ## Article 46 -/
@@ -490,18 +589,22 @@ def revenueForecastOK (arrearsAt2015 : Bool) (forecast r1 r2 extra1 extra2 : Cen
 
 /-! ## Article 47 -/
 
-/-- Source: Lei 7-A/2016 [corpo] art. 47 n.º 1 e 2 (vigor 1900-01-01). A municipality with overdue debts to
-multimunicipal water/sanitation/waste operators or State-municipal partnerships must present a settlement plan within
-60 days (from entry into force) for a payment agreement of at most five years; not if it has a FAM restructuring plan.
-Returns whether the plan is compliant. -/
-def settlementPlanOK (overdueDebts famPlan : Bool) (presented : Option Date) (termMonths : Nat) : Bool :=
+/-- Source: Lei 7-A/2016 [corpo] art. 47 n.º 1 (vigor 1900-01-01). Last day to present the
+settlement plan: 60 days, read as running from the entry into force, passed from a Sunday or
+holiday. -/
+def settlementPlanDeadline : Date := Law.Prazos.passaFim (entryIntoForce.addDays 60)
+
+/-- The 60th day is a Monday. -/
+example : settlementPlanDeadline = ⟨2016, 5, 30⟩ := by decide +kernel
+
+/-- Source: Lei 7-A/2016 [corpo] art. 47 n.º 1 e 2 (vigor 1900-01-01). A local authority with
+overdue debts to the entities described presents a plan by the deadline, for an agreement of at most
+five years. `famPlan`: a municipality with a FAM debt restructuring plan, which need not. -/
+def settlementPlanOK (overdueDebts famPlan : Bool) (presented : Option Date)
+    (termMonths : Nat) : Bool :=
   !overdueDebts || famPlan ||
     match presented with
     | none => false
-    | some d => decide (d ≤ entryIntoForce.addDays 60) && decide (termMonths ≤ 60)
-
-/-- Source: Lei 7-A/2016 [corpo] art. 47 n.º 3 (vigor 1900-01-01). Agreements between municipalities and creditors
-paying debts recognised by a final court decision are excluded from Lei 73/2013 art. 49 n.º 7 c). -/
-def excludedFrom73_49_7c (judicialFinalDebt : Bool) : Bool := judicialFinalDebt
+    | some d => decide (d ≤ settlementPlanDeadline) && decide (termMonths ≤ 60)
 
 end Law.Acts.Lei_7_A_2016.P025

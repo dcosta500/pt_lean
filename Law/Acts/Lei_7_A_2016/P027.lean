@@ -1,12 +1,12 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 7-A/2016 (Orçamento do Estado para 2016), arts. 99–213 (batch 027)
 
 ## Articles formalized
-* 99: debt-management operations (which are authorized, which are delegable) and the 1 000 000 000 € cap on the
-  extra net direct borrowing of n.º 3 (n.º 4).
+* 99: debt-management operations (which are authorized and through whom, which are delegable) and
+  the 1 000 000 000 € cap on the extra net direct borrowing of n.º 3 (n.º 4).
 * 100: extraordinary State guarantees up to 24 670 000 000 €, on top of the art. 87 n.º 1 ceiling.
 * 102: reinstated free public transport; negotiation to start within 90 days; 2012 conditions until inclusion.
 * 106: who bears the cost of SNS care to ADSE/SAD/ADM beneficiaries (n.º 1); 2015 balances consigned to debts
@@ -14,7 +14,8 @@ import Law.Prazos.Counting
 * 110: payment of local authorities to the ACSS: capitation (workers × 31,22 % × SNS per-capita cost), optional
   effective-cost method, fallback to capitation, transitional 2015 method, retention capped by Lei 73/2013 art. 39.
 * 112: reduction of taxas moderadoras by at most 25 %.
-* 113: retired doctors: pension + 75 % of pay, pro rata of contracted hours, monthly average, coverage, start date.
+* 113: retired doctors: pension + 75 % of pay, pro rata of contracted hours, monthly average of
+  uneven weeks, coverage, start date.
 * 117: ISP earmark capped at 10 000 000 €.
 * 118: compulsory deposits: immediate transfer, 30-day deadline after notification.
 * 121: social energy discount: no decrease, update within 60 days.
@@ -28,8 +29,8 @@ import Law.Prazos.Counting
 * 169: IUC authorization: CO2 ≤ 180 g/km for category B, exemption capped at 200 €, abandoned ships.
 * 172: EBF art. 70 authorization: fuel expenses increased "até 120 %" (two readings), outside the CIRC 92 limit.
 * 177: CPPT 199-A transitional: reinforcement only below 80 %.
-* 178: guarantee dispensation in up to 12 instalments: conditions, double default interest, revocation and 15 days,
-  acceleration, suspension, requests until 31 Dec 2016.
+* 178: guarantee dispensation in up to 12 instalments: conditions, double default interest,
+  revocation and 15 days, lifting of the suspension, acceleration, requests until 31 Dec 2016.
 * 182: RCPT authorization: 3-day spontaneous payment with equal surcharge, exclusion, restitution, 4/8 UC table.
 * 183: film incentive authorization: eligible expenditure of at least 500 000 €.
 * 196: confirmation of municipal benefits for 2014–2015 until 31 Dec 2016.
@@ -39,13 +40,22 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Entry into force: published 2016-03-30 (DB header), in force "no dia seguinte" (art. 218): 2016-03-31.
 * Periods in days use the Código Civil count (`Law.Prazos.ccEnd`, national calendar `pt`); "dez dias úteis"
-  (110 n.º 5 a)) uses business days of `pt`; months use `Law.Prazos.addMonths`.
+  (110 n.º 5 a)) uses business days of `pt`; months use `Law.Prazos.addMonths`. The exceptions are
+  the periods of 178 n.º 3 and 182 n.º 2 d) i), below.
+* A period or fixed date for an act that ends on a Sunday or holiday passes to the next working day
+  (Código Civil, art. 279 e); `passaFim` in 165 and 212).
 * Money in integer cents; rates in milli-percent. Where the statute does not round, divisions floor.
 * Judgment facts ("quando as condições dos mercados financeiros assim o aconselharem", "impostas pela eficiente
   gestão") are `Bool` inputs.
 * 99 n.º 1 is silent on delegation while n.º 2 grants "a faculdade de delegação": read as n.º 1 not delegable.
+* 99 n.º 1, n.º 2: the operations are authorized "através do membro responsável pela área das
+  finanças"; a delegate acts only in those of n.º 2.
 * 100: the art. 87 n.º 1 ceiling (3 000 000 000 € in the DB text, not in this batch) is a constant here only for
   the comparison theorem; the art. 100 ceiling is additive and independent of how much of it is used.
+* 113 n.º 3: the hours of the weeks of the reference month are compared with those of the regime in
+  as many weeks, so the average is not rounded (`pay113Uneven`).
+* 113 n.º 4: "produz efeitos a partir do dia 1 do mês seguinte ao da entrada em vigor" dates the
+  regime; a contract that begins later takes effect from its own start.
 * 113 n.º 1 vs n.º 5: n.º 1 excludes early retirees; n.º 5 covers those already early-retired at entry into force.
   `early_retiree_cliff`: an early retirement one day after entry into force is outside the regime.
 * 136 n.º 2: the CIRC art. 87 n.º 1 rate in force in 2016 is not in this batch's text: parameter.
@@ -55,7 +65,16 @@ import Law.Prazos.Counting
   authorization; the decree-law that used it is not checked here, so it is not claimed as a finding.
 * 172 b): "majorados até 120 %" is read either as deduction of up to 120 % of the cost (A) or as an increase of up
   to 120 % (B, up to 220 %): `fuel_readings_differ`.
-* 178: periods "90 dias" and "15 dias" are counted as CC periods; the default-interest base rate is a parameter.
+* 178 n.º 1 c): the 90 days are a CC period to pay other debts; a debt is in breach only after the
+  last day. The default-interest base rate of n.º 2 is a parameter.
+* 178 n.º 3: the guarantee is an act in the tax enforcement, a process of judicial nature (LGT art.
+  103 n.º 1), so the 15 days are counted by the CPC (CPPT art. 20 n.º 2): suspended in judicial
+  holidays, the end passing from any day the courts are closed (`guaranteeDeadline178`). The other
+  reading: it is handed in to the enforcement service, so the Código Civil count applies and the
+  holidays do not suspend it (`guaranteeDeadline178CC`). CPC art. 139 n.º 5 is not modelled.
+* 182 n.º 2 d) i): "nos três dias seguintes" is counted the same way, as a procedure in court
+  (`spontaneousEnd182`); the other reading, the Código Civil count, does not move a Saturday. A
+  payment within the art. 17 n.º 1 period owes no surcharge.
 * 182 h): "até 30 000 €" includes 30 000 €.
 
 ## Findings
@@ -89,17 +108,25 @@ inductive Op99
   | repo (toBoostPrimaryMarket : Bool)                    -- n.º 2 a)
   | cashCollateral (imposedByEfficientMgmt : Bool)        -- n.º 2 b)
 
-/-- Source: Lei 7-A/2016 [corpo] art. 99 n.º 1, n.º 2 (vigor 1900-01-01). Whether an operation is authorized. -/
-def authorized99 : Op99 → Bool
-  | .substitution | .reinforceAmortization | .earlyRepayment => true
-  | .conversion t m => t && m
-  | .repo p => p
-  | .cashCollateral e => e
-
-/-- Source: Lei 7-A/2016 [corpo] art. 99 n.º 2 (vigor 1900-01-01). Only n.º 2 operations may be delegated. -/
+/-- Source: Lei 7-A/2016 [corpo] art. 99 n.º 2 (vigor 1900-01-01). Only n.º 2 operations may be
+delegated. -/
 def delegable99 : Op99 → Bool
   | .repo _ | .cashCollateral _ => true
   | _ => false
+
+/-- Through whom an operation of art. 99 is carried out. -/
+inductive Actor99 | financeMember | delegate | other
+  deriving DecidableEq
+
+/-- Source: Lei 7-A/2016 [corpo] art. 99 n.º 1, n.º 2 (vigor 1900-01-01). Whether an operation is
+authorized: through the finance member, or a delegate for n.º 2, and on the operation's terms. -/
+def authorized99 (actor : Actor99) (op : Op99) : Bool :=
+  (actor == .financeMember || (actor == .delegate && delegable99 op)) &&
+    match op with
+    | .substitution | .reinforceAmortization | .earlyRepayment => true
+    | .conversion t m => t && m
+    | .repo p => p
+    | .cashCollateral e => e
 
 /-- Source: Lei 7-A/2016 [corpo] art. 99 n.º 4 (vigor 1900-01-01). Cap on the extra net direct borrowing. -/
 def borrowCap99 : Cents := 1000 * M
@@ -213,23 +240,35 @@ def reductionOk112 (old new : Cents) : Bool := new ≤ old && 4 * (old - new) �
 
 /-! ## Article 113 -/
 
-/-- Source: Lei 7-A/2016 [corpo] art. 113 n.º 3 (vigor 1900-01-01). Weekly hours when uneven: monthly average. -/
-def avgWeekly (weeks : List Nat) : Nat := weeks.foldl (· + ·) 0 / weeks.length
-
 /-- Source: Lei 7-A/2016 [corpo] art. 113 n.º 1, n.º 2 (vigor 1900-01-01). Monthly pay of a retired doctor:
 pension + 75 % of the pay at retirement, pro rata of contracted hours when below the regime hours. -/
 def pay113 (pension pay : Cents) (contracted regime : Nat) : Int :=
   pension + pay * 75 * (min contracted regime : Nat) / (100 * regime)
+
+/-- Source: Lei 7-A/2016 [corpo] art. 113 n.º 2, n.º 3 (vigor 1900-01-01). Pay when the weeks
+differ: `weeks` are the hours of each week of the one-month reference period, and their average is
+compared with the regime without rounding. -/
+def pay113Uneven (pension pay : Cents) (weeks : List Nat) (regime : Nat) : Int :=
+  pay113 pension pay weeks.sum (regime * weeks.length)
+
+/-- Weeks of 35, 36, 36 and 36 hours in a regime of 40 are 35,75 hours a week, not 35. -/
+example : pay113Uneven 0 300000 [35, 36, 36, 36] 40 = 201093 ∧ pay113 0 300000 35 40 = 196875 := by
+  decide
 
 /-- Source: Lei 7-A/2016 [corpo] art. 113 n.º 1, n.º 5, n.º 7 (vigor 1900-01-01). Coverage in 2016: non-early
 retirees, or early retirees already retired at entry into force; a vacancy must be occupied. -/
 def covered113 (year : Nat) (early : Bool) (retiredOn : Date) (vacancy : Bool) : Bool :=
   year == 2016 && vacancy && (!early || decide (retiredOn ≤ entryDate))
 
-/-- Source: Lei 7-A/2016 [corpo] art. 113 n.º 4 (vigor 1900-01-01). Start of effects: first day of the month after
-entry into force (ongoing cases need a declaration). -/
-def effects113 (ongoing declared : Bool) : Option Date :=
-  if ongoing && !declared then none else some ⟨2016, 4, 1⟩
+/-- Source: Lei 7-A/2016 [corpo] art. 113 n.º 4 (vigor 1900-01-01). Start of effects: 1 April 2016,
+or the start of a later contract. `none`: an ongoing case without the declaration. -/
+def effects113 (ongoing declared : Bool) (contractStart : Date) : Option Date :=
+  if ongoing && !declared then none
+  else some (if contractStart ≤ ⟨2016, 4, 1⟩ then ⟨2016, 4, 1⟩ else contractStart)
+
+/-- A doctor hired in August starts in August; an ongoing case declared starts on 1 April. -/
+example : effects113 false false ⟨2016, 8, 1⟩ = some ⟨2016, 8, 1⟩ ∧
+    effects113 true true ⟨2015, 3, 1⟩ = some ⟨2016, 4, 1⟩ := by decide
 
 theorem early_retiree_cliff :
     covered113 2016 true ⟨2016, 3, 31⟩ true = true ∧ covered113 2016 true ⟨2016, 4, 1⟩ true = false := by decide
@@ -354,9 +393,16 @@ theorem instalments_sum (r : Cents) (h : 3 ∣ tax141 r) :
 
 /-! ## Article 165 -/
 
-/-- Source: Lei 7-A/2016 [corpo] art. 165 (vigor 1900-01-01). Utility companies' list for year `y` is on time if sent
-by 1 October of that year. -/
-def onTime165 (y : Nat) (sent : Date) : Bool := decide (sent ≤ ⟨y, 10, 1⟩)
+/-- Source: Lei 7-A/2016 [corpo] art. 165 (vigor 1900-01-01). Utility companies' list for year `y`
+is on time if sent by 1 October of that year, passed from a Sunday or holiday to the next working
+day. -/
+def onTime165 (y : Nat) (sent : Date) : Bool := decide (sent ≤ passaFim ⟨y, 10, 1⟩)
+
+/-- 1 October is a Sunday in 2017 and 2023, so the 2nd is in time; in 2016 it is a Saturday, which
+does not move. -/
+example : onTime165 2017 ⟨2017, 10, 2⟩ = true ∧ onTime165 2017 ⟨2017, 10, 3⟩ = false ∧
+    onTime165 2023 ⟨2023, 10, 2⟩ = true ∧ onTime165 2016 ⟨2016, 10, 2⟩ = false := by
+  decide +kernel
 
 /-! ## Article 169 -/
 
@@ -412,22 +458,58 @@ def dispensation178 (p : Plan178) : Bool :=
   p.hasEnforceableDebts && p.dispensationWithRequest && decide (p.instalments ≤ 12)
     && decide (p.requested ≤ ⟨2016, 12, 31⟩)
 
-/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 1 a)–c) (vigor 1900-01-01). Conditions kept during the plan: timely
-payment, no disposal (except acts indispensable to the activity), new debts settled within 90 days of maturity. -/
-def conditionsKept178 (timely noDisposal : Bool) (newDebtDue newDebtPaid : Nat) : Bool :=
-  timely && noDisposal && decide (newDebtPaid ≤ ccEnd pt newDebtDue 90)
+/-- A new debt that tax enforcement can collect: the day it fell due and the day it was paid. -/
+structure NovaDivida where
+  vencimento : Date
+  pagamento : Option Date
+
+/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 1 c) (vigor 1900-01-01). On the day `hoje`, the 90
+days from maturity have passed and the new debt was not paid within them. -/
+def dividaEmFalta178 (hoje : Date) (d : NovaDivida) : Bool :=
+  emFalta (Date.ofDays (ccEnd pt d.vencimento.toDays 90)) hoje d.pagamento
+
+/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 1 a)–c) (vigor 1900-01-01). Conditions kept on the day
+`hoje`: timely payment, no disposal (except acts indispensable to the activity), and no new debt
+left unpaid past its 90 days. -/
+def conditionsKept178 (timely noDisposal : Bool) (hoje : Date) (novas : List NovaDivida) : Bool :=
+  timely && noDisposal && !novas.any (dividaEmFalta178 hoje)
+
+/-- A debt due on 1 April 2016 and never paid breaches only after 30 June. -/
+example : [⟨2016, 6, 30⟩, ⟨2016, 7, 1⟩].map (fun hoje =>
+      conditionsKept178 true true hoje [⟨⟨2016, 4, 1⟩, none⟩]) = [true, false] ∧
+    conditionsKept178 true true ⟨2016, 7, 1⟩ [] = true := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 2 (vigor 1900-01-01). Default interest during the dispensation: twice
 the DL 73/99 art. 3 n.º 1 rate (parameter). -/
 def interest178 (baseRate : Rate) (dispensed : Bool) : Rate := if dispensed then 2 * baseRate else baseRate
 
-/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 3 (vigor 1900-01-01). On breach, guarantee due within 15 days of the
-breach, else the suspension of the execution is lifted. -/
-def guaranteeDeadline178 (breach : Nat) : Nat := ccEnd pt breach 15
-def suspensionLifted178 (breach : Nat) (guaranteeGiven : Option Nat) : Bool :=
-  match guaranteeGiven with
-  | none => true
-  | some g => decide (guaranteeDeadline178 breach < g)
+/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 3 (vigor 1900-01-01). Last day to give the guarantee:
+15 days from the breach, counted as in the judicial process. -/
+def guaranteeDeadline178 (breach : Date) : Date := Date.ofDays (cpcEnd pt false breach.toDays 15)
+
+/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 3 (vigor 1900-01-01). The last day under the other
+reading, the Código Civil count. -/
+def guaranteeDeadline178CC (breach : Date) : Date := Date.ofDays (ccEnd pt breach.toDays 15)
+
+/-- A breach on 5 July 2016: the judicial holidays carry the end to 5 September; the other reading
+ends on 19 July. -/
+example : guaranteeDeadline178 ⟨2016, 7, 5⟩ = ⟨2016, 9, 5⟩ ∧
+    guaranteeDeadline178CC ⟨2016, 7, 5⟩ = ⟨2016, 7, 19⟩ := by
+  decide +kernel
+
+/-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 3 (vigor 1900-01-01). On the day `hoje`, the
+suspension of the enforcement is to be lifted: the last day has passed and no guarantee was given by
+it. -/
+def suspensionLifted178 (breach hoje : Date) (guarantee : Option Date) : Bool :=
+  emFalta (guaranteeDeadline178 breach) hoje guarantee
+
+/-- Nothing is lifted on the day of the breach; a guarantee of 6 September is late. -/
+example : suspensionLifted178 ⟨2016, 7, 5⟩ ⟨2016, 7, 5⟩ none = false ∧
+    suspensionLifted178 ⟨2016, 7, 5⟩ ⟨2016, 9, 6⟩ none = true ∧
+    suspensionLifted178 ⟨2016, 7, 5⟩ ⟨2016, 9, 10⟩ (some ⟨2016, 9, 5⟩) = false ∧
+    suspensionLifted178 ⟨2016, 7, 5⟩ ⟨2016, 9, 10⟩ (some ⟨2016, 9, 6⟩) = true := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2016 [corpo] art. 178 n.º 4, n.º 5 (vigor 1900-01-01). Missing an instalment accelerates the
 rest; while the plan runs the execution is suspended and the situation regularised. Returns (accelerated,
@@ -444,11 +526,23 @@ theorem over12_no_dispensation (p : Plan178) (h : 12 < p.instalments) : dispensa
 claims: 4 UC up to 30 000 €, 8 UC above. -/
 def aggravatedUC (claim : Cents) : Nat := if claim ≤ 30000 * 100 then 4 else 8
 
-/-- Source: Lei 7-A/2016 [corpo] art. 182 n.º 2 d) i), ii) (vigor 1900-01-01). Late taxa in credit verification:
-spontaneous payment within 3 days after the art. 17 n.º 1 period, with an equal surcharge (twice the taxa);
-otherwise the claim is excluded. Returns `some amount` to pay, or `none` (excluded). -/
+/-- Source: Lei 7-A/2016 [corpo] art. 182 n.º 2 d) i) (vigor 1900-01-01). Last day of the three days
+that follow the end `periodEnd` of the art. 17 n.º 1 period, counted as in the judicial process. -/
+def spontaneousEnd182 (periodEnd : Nat) : Nat := cpcEnd pt false periodEnd 3
+
+/-- Source: Lei 7-A/2016 [corpo] art. 182 n.º 2 d) i), ii) (vigor 1900-01-01). Taxa in credit
+verification: paid within the period, itself; paid spontaneously in the three days after it, with
+an equal surcharge; otherwise `none`, the claim is excluded. -/
 def latePayment182 (taxa : Cents) (periodEnd paidOn : Nat) (paidAmount : Cents) : Option Cents :=
-  if paidOn ≤ periodEnd + 3 && 2 * taxa ≤ paidAmount then some (2 * taxa) else none
+  if paidOn ≤ periodEnd && taxa ≤ paidAmount then some taxa
+  else if paidOn ≤ spontaneousEnd182 periodEnd && 2 * taxa ≤ paidAmount then some (2 * taxa)
+  else none
+
+/-- A period that ends on Wednesday, 1 June 2016: the three days end on Saturday the 4th, so Monday
+the 6th is in time and the 7th is not. -/
+example : [D 2016 6 6, D 2016 6 7].map (fun paidOn => latePayment182 100 (D 2016 6 1) paidOn 200) =
+    [some 200, none] := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2016 [corpo] art. 182 n.º 2 e) (vigor 1900-01-01). Restitution: all if paid without a claim,
 the excess over the table value if overpaid, else nothing. -/
@@ -474,11 +568,11 @@ def confirmable196 (benefitYear : Nat) (confirmedOn : Date) : Bool :=
 
 /-! ## Article 212 -/
 
-/-- Source: Lei 7-A/2016 [corpo] art. 212 (vigor 1900-01-01). Evaluation deadline: three months from entry into
-force (CC month count). -/
-def evaluationDeadline212 : Date := addMonths entryDate 3
+/-- Source: Lei 7-A/2016 [corpo] art. 212 (vigor 1900-01-01). Evaluation deadline: three months from
+entry into force (CC month count), passed from a Sunday or holiday to the next working day. -/
+def evaluationDeadline212 : Date := passaFim (addMonths entryDate 3)
 
-theorem evaluation_deadline : evaluationDeadline212 = ⟨2016, 6, 30⟩ := by decide
+theorem evaluation_deadline : evaluationDeadline212 = ⟨2016, 6, 30⟩ := by decide +kernel
 
 /-! ## Article 213 -/
 
