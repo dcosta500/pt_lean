@@ -32,11 +32,13 @@ import Law.Prazos.Counting
 ## Counting of periods
 - General rule, art. 81: «Os prazos fixados no presente decreto-lei contam-se em dias seguidos ou em
   meses seguidos de calendário, conforme o caso.» So no day is skipped, weekend or holiday.
-- Art. 81 does not say whether the day of the event counts, nor what happens when the end falls on a
-  day on which the service is closed. The CPA (DL 4/2015 [anexo]) fills both: it governs whoever
-  acts «no exercício de poderes públicos» (art. 2 n.º 1) and special procedures «subsidiariamente»
-  (n.º 5). By art. 87 b) the day of the event is not counted; by f) the end moves to the next
-  working day.
+- Art. 81 does not say whether the day of the event counts, nor what happens when the end falls on
+  a day on which the service is closed. The CPA (DL 4/2015 [anexo]) is read as filling both: it
+  governs whoever acts «no exercício de poderes públicos» (art. 2 n.º 1) and special procedures
+  «subsidiariamente» (n.º 5). By art. 87 b) the day of the event is not counted; by f) the end
+  moves to the next working day. The alternative is the Código Civil (DL 47344/1966 [anexo]), art.
+  279 b) and e), by art. 296: the day of the event is not counted either, but e) moves only an end
+  on a Sunday or a holiday, and not on a Saturday.
 - The transfer (`fimPrazo`) applies to the acts before INAC or the operator, and to INAC's
   decisions: arts. 71 n.os 7, 11 and 12, 72 n.º 2, 73 n.º 3 and 76 n.º 1.
 - It does not apply to the lead times counted back from the entry into force (arts. 71 n.os 3 and 5,
@@ -191,7 +193,7 @@ theorem final_decision_can_follow_planned_entry (C : Cal) (s plannedEntry : Nat)
   Nat.lt_of_lt_of_le h (roll_ge C.opn (s + 120))
 
 /-- The extension never shortens the final deadline, which then falls on day 180 or later. -/
-theorem extension_adds_sixty (C : Cal) (s : Nat) :
+theorem extension_never_shortens (C : Cal) (s : Nat) :
     finalDeadline C s false ≤ finalDeadline C s true ∧ s + 180 ≤ finalDeadline C s true :=
   ⟨roll_mono C.opn (Nat.add_le_add_left (by decide) s), roll_ge C.opn (s + 180)⟩
 

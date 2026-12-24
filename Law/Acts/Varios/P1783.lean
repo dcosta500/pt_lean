@@ -35,6 +35,11 @@ import Law.Prazos.Counting
     «restabelece-se a regra da continuidade dos prazos processuais, na sua forma mitigada (os prazos
     suspendem-se durante as férias judiciais)». The dates of the férias judiciais of the time are
     part of the calendar `C`.
+    For art. 19 n.º 2 this is a reading. Its 30 days run from an order that was already given («em
+    que já haja sido ordenada a citação pessoal»), so they may begin before the entry into force,
+    and art. 18 n.º 1 leaves the periods «em curso» to the earlier rules, «incluindo as que
+    respeitam ao modo da respectiva contagem». The new rules are used because it is the new law that
+    creates this period. The alternative counts by the earlier rules a period that began before.
   - DL 92/2010 arts. 22 n.º 2 and 28 d) say «dias úteis»: business days are indices in a
     business-day calendar (`Nat`) supplied by the caller.
   - DL 111-B/2017: art. 470 of the CCP (`[anexo3]`) sends to art. 87 CPA «os prazos referidos no

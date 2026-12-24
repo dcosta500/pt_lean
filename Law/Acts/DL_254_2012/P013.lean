@@ -60,11 +60,15 @@ Triaged: art. 62 (organisational).
 ## Counting of periods
 * General rule, art. 81: «Os prazos fixados no presente decreto-lei contam-se em dias seguidos ou em
   meses seguidos de calendário, conforme o caso.» So no day is skipped, weekend or holiday.
-* Art. 81 does not say whether the day of the event counts, nor what happens when the end falls on a
-  day on which the service is closed. The CPA (DL 4/2015 [anexo]) fills both: it governs whoever
-  acts «no exercício de poderes públicos» (art. 2 n.º 1) and special procedures «subsidiariamente»
-  (n.º 5). By art. 87 b) the day of the event is not counted; by f) the end moves to the next
-  working day.
+* Art. 81 does not say whether the day of the event counts, nor what happens when the end falls on
+  a day on which the service is closed. The CPA (DL 4/2015 [anexo]) is read as filling both: it
+  governs whoever acts «no exercício de poderes públicos» (art. 2 n.º 1) and special procedures
+  «subsidiariamente» (n.º 5). By art. 87 b) the day of the event is not counted; by f) the end
+  moves to the next working day. The alternative is the Código Civil (DL 47344/1966 [anexo]), art.
+  279 b) and e), by art. 296: the day of the event is not counted either, but e) moves only an end
+  on a Sunday or a holiday, and not on a Saturday. For the payment of 43 n.º 3, n.º 6 sends the
+  collection to the «legislação tributária em vigor», and CPPT (DL 433/1999 [anexo]) art. 20 n.º 1
+  also moves an end on a day on which the service is closed.
 * The transfer (`fimPrazo`) applies to the acts before the airport manager: arts. 7-B n.º 5 (10
   days), 19 n.º 2 (30 days), 21 n.º 1 (15 days) and 43 n.º 3 (payment by the 8th).
 * It does not apply where nobody has to act before a service: the 60 days to remove the aircraft
