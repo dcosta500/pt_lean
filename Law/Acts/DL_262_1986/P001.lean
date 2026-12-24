@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Societario.CSC
 
 /-!
@@ -12,21 +13,40 @@ import Law.Societario.CSC
 65, 65-A, 67, 68 (accounts), 66-B (non-financial statement), 72, 74 to 77 (liability of the managers).
 
 ## Modelling choices and readings
-* Money is in cents; shares of capital are compared by cross-multiplication. Periods in months or years end on the
-  corresponding day (`Law.Prazos.addMonths`); a period of `n` days after day `d` has `d + n` as last day. The transfer of
-  an end that falls on a closed day and the reading of "oito" and "quinze dias" as one and two weeks, which the Código
-  Civil 279 d) and e) apply "em caso de dúvida", are in `Law.Prazos.Counting` and are not applied here.
+* Money is in cents; shares of capital are compared by cross-multiplication. Periods in months or
+  years end on the corresponding day (`Law.Prazos.addMonths`); a period of `n` days after day `d`
+  has `d + n` as last day. "Oito dias" (31, 63, 68) and "quinze dias" (18, 28, 59) are counted as
+  such; the Código Civil, art. 279 d), treats them as one and two weeks, which end one day
+  earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in the
+  waiting time of 44, in the durations of 4, 28 n.º 2, 29 and 65-A, nor in the notice periods of 28
+  and 63 n.º 6.
+* 31 n.º 3, 44, 49, 59 n.º 2 and 3, 68 n.º 2 and 75: the request or action is an act in court, so
+  the judicial holidays count as Sundays and the end passes them (Código Civil, art. 279 e),
+  second part; `passaFimEmJuizo`). In the other reading an action can be filed during the judicial
+  holidays, so they are not like Sundays and the end passes only Sundays and holidays.
+* 18 n.º 3: the periods of the commercial registry are continuous, and an end on a Saturday passes
+  too (Código do Registo Predial, art. 155 n.º 2 and 3, through the Código do Registo Comercial,
+  art. 115; `passaFimNoRegisto`).
 * "Antes de decorridos n dias": day `d + n` is still inside the period.
 * 3 n.º 5: the 75% is measured on all the votes corresponding to the capital, not on the votes cast.
+* 18 n.º 3: a partner may always file the copy, and the notary too after a public deed. In the other
+  reading the text divides the task, and after a public deed only the notary files it. The 15 days
+  are a condition of the conversion here; the text says only that the copy must be filed in them.
 * 18 n.º 5: a company formed with public subscription can only use the ordinary registration.
 * 19 n.º 2: the notice to the counterparty within 90 days is treated as a condition; the text only says it is due.
   n.º 4 bars obligations only, as written, and prevails over n.ºs 1 and 2.
 * 28 n.º 3: for shares without par value the statement of e) takes the place of the one of d).
+* 29 n.º 1 b): the value adds up the purchases of all the periods of c), although the text speaks of
+  "o período referido"; the other reading adds up each period apart.
 * 29 n.º 3 excludes only the founder who sells; another shareholder who sells is excluded by 384 n.º 6 d).
 * 44 n.º 2: "a todo o tempo" may release the Ministério Público only from the three years, or also from the 90 days for
   curing the defect; both readings are kept (`LeituraMP44`).
 * 57 n.º 2: the two months are counted from the meeting where the nullity was made known (the text gives no start). The
   duty arises if neither event happened; `leituras57` gives the cases where the literal "ou" differs.
+* 59 n.º 2 and 3: the starting points only fix the count, so an action brought before them is in
+  time.
 * 59 n.º 3: `Leitura59` keeps two readings, an additional option ("pode") or a period that replaces n.º 2.
 * 63 n.º 3: the majority is by heads. n.º 6: the five business days use the calendar of `Law.Prazos`
   and count back from the meeting: five from the day of delivery, which counts, to its eve.
@@ -35,6 +55,8 @@ import Law.Societario.CSC
   art. 2 moves such references to the corresponding provision, today art. 8 of Lei 2/2014 [anexo].
 * 66-B n.º 11 b) fixes the limits of DL 158/2009 art. 9 n.º 3 in the wording of 2015. The DB has only the wording in force
   since 2025, so the limits are parameters. The average number of workers is in hundredths.
+* 67: the two months run from the end of the period of 65 n.º 5, already passed.
+* 72 n.º 3 releases who took no part or was outvoted; who abstained did neither, so stays liable.
 * 72: the defences of n.º 1 (no fault) and n.º 2 (business judgment) also protect the manager who failed to oppose (n.º 4).
 * 74 n.º 2: a vote cast by a possible defendant makes the resolution invalid here (the text only says they may not vote);
   the majority needed to approve the resolution is in other articles and is an input; the 10% is measured on
@@ -59,6 +81,16 @@ open Law Law.Prazos
 open Law.Societario.CSC (lda265 saQualified saMinCapitalE)
 
 /-! ## Helpers -/
+
+/-- The end of a period for an act in court, passed from a Sunday, a holiday or a day of the
+judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaFimEmJuizo (fim : Date) : Date := Date.ofDays (ccEndJuizo calendario fim.toDays 0)
+
+/-- The end of a period of the commercial registry, passed from a Saturday, Sunday or holiday to the
+next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
+403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
+def passaFimNoRegisto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
 
 /-- `x` is inside the period from `ini` to `fim`, both included. -/
 def noPrazo (ini fim x : Date) : Bool := decide (ini ≤ x) && decide (x ≤ fim)
@@ -112,10 +144,21 @@ abroad needs the requirements for amending the contract and, in any case, the 75
 def deliberacaoSaidaValida (requisitosDeAlteracao : Bool) (votosAFavor votosDoCapital : Int) : Bool :=
   requisitosDeAlteracao && decide (piso3 votosAFavor votosDoCapital)
 
-/-- Source: DL 262/1986 [anexo] art. 3 n.º 5, second sentence (vigor 2006-06-30). A partner who did not vote in favour
-(against, abstained or absent) may withdraw by notifying the company within 60 days of the publication. -/
-def exoneracaoPelaSaida (votouAFavor : Bool) (publicacao notificacao : Date) : Bool :=
-  !votouAFavor && noPrazo publicacao (publicacao.addDays 60) notificacao
+/-- Source: DL 262/1986 [anexo] art. 3 n.º 5, second sentence (vigor 2006-06-30). A partner who
+did not vote in favour (against, abstained or absent) may withdraw by notifying the company within
+60 days of the publication. A notice given after the resolution and before its publication is in
+time. -/
+def exoneracaoPelaSaida (votouAFavor : Bool) (deliberacao publicacao notificacao : Date) : Bool :=
+  !votouAFavor && noPrazo deliberacao (passaFim (publicacao.addDays 60)) notificacao
+
+/-- Resolution of 1 September 2026, published on the 2nd: day 60 is Sunday 1 November, so the notice
+of the Monday is in time and that of the Tuesday is not. Published on the 15th, a notice of the 10th
+is in time. -/
+example :
+    exoneracaoPelaSaida false ⟨2026, 9, 1⟩ ⟨2026, 9, 2⟩ ⟨2026, 11, 2⟩ = true ∧
+    exoneracaoPelaSaida false ⟨2026, 9, 1⟩ ⟨2026, 9, 2⟩ ⟨2026, 11, 3⟩ = false ∧
+    exoneracaoPelaSaida false ⟨2026, 9, 1⟩ ⟨2026, 9, 15⟩ ⟨2026, 9, 10⟩ = true := by
+  decide +kernel
 
 /-- In a sociedade por quotas the floor adds nothing: it equals the three quarters of art. 265 n.º 1. -/
 theorem piso3_quotas (favor total : Int) : piso3 favor total ↔ lda265 favor total := by
@@ -217,9 +260,11 @@ needs a stated closing date, on the last day of a calendar month (without prejud
 def cumpreI (c : Contrato9) : Bool :=
   c.exercicioCoincideComAnoCivil || c.encerramento.any ultimoDiaDoMes
 
-/-- Source: DL 262/1986 [anexo] art. 9 n.º 1 (vigor 1996-01-08). The contract has every element of a) to i). -/
+/-- Source: DL 262/1986 [anexo] art. 9 n.º 1 (vigor 1996-01-08). The contract has every element of
+a) to i), with at least one founder. -/
 def contratoCompleto (c : Contrato9) : Bool :=
-  c.fundadores.all (·.nomeEIdentificacao) && c.tipoIndicado && c.firma && c.objecto && c.sede &&
+  !c.fundadores.isEmpty && c.fundadores.all (·.nomeEIdentificacao) && c.tipoIndicado &&
+  c.firma && c.objecto && c.sede &&
   (!capitalObrigatorio c || c.capitalIndicado) && c.fundadores.all cumpreG && c.fundadores.all cumpreH && cumpreI c
 
 /-- Source: DL 262/1986 [anexo] art. 9 n.º 2 (vigor 1996-01-08). Clauses on contributions in kind are ineffective unless
@@ -255,14 +300,20 @@ def registoPrevioAdmissivel (c : Constituicao18) (requerimento projectoCompleto 
 inductive Apresentante18 | socioSubscritor | notario
   deriving DecidableEq
 
-/-- Source: DL 262/1986 [anexo] art. 18 n.ºs 2 e 3 (vigor 2006-06-30). Conversion of the prior registration: contract
-in the exact terms of the draft, certified copy filed within 15 days of the signature by a subscribing partner or, for
-a public deed, by the notary. -/
+/-- Source: DL 262/1986 [anexo] art. 18 n.ºs 2 e 3 (vigor 2006-06-30). Conversion of the prior
+registration: contract in the exact terms of the draft, certified copy filed within 15 days of the
+signature by a subscribing partner or, for a public deed, also by the notary. -/
 def conversaoEmDefinitivo (contratoIgualAoProjecto escrituraPublica copiaCertificada : Bool)
     (apresentante : Apresentante18) (celebracao apresentacao : Date) : Bool :=
   contratoIgualAoProjecto && copiaCertificada &&
-  decide (apresentante = if escrituraPublica then .notario else .socioSubscritor) &&
-  noPrazo celebracao (celebracao.addDays 15) apresentacao
+  (decide (apresentante = .socioSubscritor) || escrituraPublica) &&
+  noPrazo celebracao (passaFimNoRegisto (celebracao.addDays 15)) apresentacao
+
+/-- Public deed of 4 September 2026: day 15 is Saturday the 19th, and a partner files on the
+Monday. -/
+example :
+    conversaoEmDefinitivo true true true .socioSubscritor ⟨2026, 9, 4⟩ ⟨2026, 9, 21⟩ = true := by
+  decide +kernel
 
 inductive Via18 | registoPrevio | registoAposCelebracao
   deriving DecidableEq
@@ -318,7 +369,8 @@ def assuncao19 (n : Negocio19) (p : Posicao19) (registoDefinitivo : Date) (decis
   if assuncaoVedada n p then .naoAssumida
   else if caso19n1 n then .dePlenoDireito
   else if n.emNomeDaSociedade && decide (n.celebracao < registoDefinitivo) && decisaoDaAdministracao &&
-      comunicacao.any (noPrazo registoDefinitivo (registoDefinitivo.addDays 90)) then .porDecisaoDaAdministracao
+      comunicacao.any (noPrazo registoDefinitivo (passaFim (registoDefinitivo.addDays 90)))
+    then .porDecisaoDaAdministracao
   else .naoAssumida
 
 /-- Source: DL 262/1986 [anexo] art. 19 n.º 3 (vigor 2006-06-30). Date from which the assumption has effect: the date of
@@ -425,7 +477,7 @@ structure Compra29 where
   data : Date
   contravalor : Cents
 
-/-- Total bought from the same person in the period of c). -/
+/-- Total bought from the same person in the periods of c), taken together. -/
 def contravalor29 (m : Marcos29) (cs : List Compra29) : Cents :=
   ((cs.filter fun c => periodo29 m c.data).map (·.contravalor)).foldr (· + ·) 0
 
@@ -532,11 +584,13 @@ def naoDevemCumprir (f : FundadasRazoes31) : Bool := f.alteracoesPatrimoniais ||
 distribution to request a judicial inquiry: eight days after their decision; `none` if meanwhile the company was
 served in an action for invalidity on coinciding grounds. -/
 def limiteInquerito31 (decisaoDeNaoDistribuir : Date) (citacaoPorMotivosCoincidentes : Option Date) : Option Date :=
-  let fim := decisaoDeNaoDistribuir.addDays 8
+  let fim := passaFimEmJuizo (decisaoDeNaoDistribuir.addDays 8)
   if ocorridoAte citacaoPorMotivosCoincidentes fim then none else some fim
 
-/-- Source: DL 262/1986 [anexo] art. 31 n.º 4 (vigor 1997-01-05). Once the company is served in an action against the
-approval of the balance sheet or the distribution, the managers may not distribute on the basis of that resolution. -/
+/-- Source: DL 262/1986 [anexo] art. 31 n.º 4 (vigor 1997-01-05). Once the company is served in an
+action against the approval of the balance sheet or the distribution, the managers may not
+distribute on the basis of that resolution. For use while the action is pending: the text does not
+say when the bar ends. -/
 def bloqueioPorCitacao (citacao : Option Date) (dia : Date) : Bool := ocorridoAte citacao dia
 
 /-- Source: DL 262/1986 [anexo] art. 31 n.ºs 2 e 4 (vigor 1997-01-05). The managers may carry out the resolution on
@@ -561,8 +615,8 @@ inductive Autor44
 /-- The defect: one that can be cured has the date of the notice to the company to cure it, if any. -/
 inductive Vicio44 | insanavel | sanavel (interpelacao : Option Date)
 
-/-- Last day of the three years from the registration. -/
-def limite44 (registo : Date) : Date := addMonths registo 36
+/-- Last day of the three years from the registration, passed as an act in court. -/
+def limite44 (registo : Date) : Date := passaFimEmJuizo (addMonths registo 36)
 
 /-- Last of the 90 days after the notice to the company. -/
 def fimDaEspera44 (interpelacao : Date) : Date := interpelacao.addDays 90
@@ -601,8 +655,9 @@ def comunicacaoDaAccao : Tipo → Destinatario44
 theorem existeDia (r f e : Date) (hr : r ≤ f) : (∃ d, (r ≤ d ∧ d ≤ f) ∧ e < d) ↔ e < f :=
   ⟨fun ⟨_, ⟨_, h2⟩, h3⟩ => Nat.lt_of_lt_of_le h3 h2, fun h => ⟨f, ⟨hr, Nat.le_refl _⟩, h⟩⟩
 
-/-- For a curable defect a partner has some day on which to sue only if the 90 days of the notice end before the three
-years: a notice given in the last 90 days leaves no day at all. -/
+/-- For a curable defect a partner has some day on which to sue only if the 90 days of the notice
+end before the last day of the three years: a notice given in the last 90 days leaves no day at
+all. -/
 theorem janela44 (l : LeituraMP44) (registo i : Date) (hr : registo ≤ limite44 registo) :
     (∃ dia, accaoDeNulidadeAdmissivel l .socio (.sanavel (some i)) registo dia = true) ↔
       fimDaEspera44 i < limite44 registo := by
@@ -632,7 +687,7 @@ def destinatarios49 : List Destinatario49 := [.socio, .sociedade]
 /-- Source: DL 262/1986 [anexo] art. 49 n.º 2 (vigor 1900-01-01). On `hoje` the defect is cured: 180 days have passed
 since the partner received the notice and no action was brought in that time. -/
 def vicioSanado49 (recepcao : Date) (accao : Option Date) (hoje : Date) : Bool :=
-  let fim := recepcao.addDays 180
+  let fim := passaFimEmJuizo (recepcao.addDays 180)
   decide (fim < hoje) && !ocorridoAte accao fim
 
 /-! ## CSC 57 — void resolutions and the supervisory body -/
@@ -654,13 +709,13 @@ without delay: two months have passed since the meeting was told, without renewa
 served. -/
 def devePromoverAccao57 (deliberacaoNula : Bool) (informacao : Date) (renovacao citacao : Option Date)
     (hoje : Date) : Bool :=
-  let fim := addMonths informacao 2
+  let fim := passaFim (addMonths informacao 2)
   deliberacaoNula && decide (fim < hoje) && !ocorridoAte renovacao fim && !ocorridoAte citacao fim
 
 /-- Literal reading of "não renovarem ... ou ... não for citada": one omission is enough. -/
 def devePromoverAccao57Literal (deliberacaoNula : Bool) (informacao : Date) (renovacao citacao : Option Date)
     (hoje : Date) : Bool :=
-  let fim := addMonths informacao 2
+  let fim := passaFim (addMonths informacao 2)
   deliberacaoNula && decide (fim < hoje) && (!ocorridoAte renovacao fim || !ocorridoAte citacao fim)
 
 /-- Source: DL 262/1986 [anexo] art. 57 n.º 3 (vigor 1900-01-01). Whoever brings the action must at once propose a
@@ -669,11 +724,12 @@ def deveProporRepresentante57 (instaurouAccao : Bool) : Bool := instaurouAccao
 
 /-- After the two months the readings differ exactly when one of the two events happened and not the other. The
 literal one would require an action against a resolution that was renewed in time. -/
-theorem leituras57 (inf hoje : Date) (r c : Option Date) (h : addMonths inf 2 < hoje) :
+theorem leituras57 (inf hoje : Date) (r c : Option Date) (h : passaFim (addMonths inf 2) < hoje) :
     devePromoverAccao57 true inf r c hoje ≠ devePromoverAccao57Literal true inf r c hoje ↔
-      ocorridoAte r (addMonths inf 2) ≠ ocorridoAte c (addMonths inf 2) := by
+      ocorridoAte r (passaFim (addMonths inf 2)) ≠ ocorridoAte c (passaFim (addMonths inf 2)) := by
   simp only [devePromoverAccao57, devePromoverAccao57Literal, h, decide_true, Bool.true_and]
-  cases ocorridoAte r (addMonths inf 2) <;> cases ocorridoAte c (addMonths inf 2) <;> decide
+  cases ocorridoAte r (passaFim (addMonths inf 2)) <;>
+    cases ocorridoAte c (passaFim (addMonths inf 2)) <;> decide
 
 /-! ## CSC 58 — voidable resolutions -/
 
@@ -740,7 +796,7 @@ in the meeting, or before a notary in the five days after it. -/
 def consignouVotoContra (assembleia : Date) : Consignacao59 → Bool
   | .nenhuma => false
   | .naAssembleia => true
-  | .peranteNotario d => noPrazo assembleia (assembleia.addDays 5) d
+  | .peranteNotario d => noPrazo assembleia (passaFim (assembleia.addDays 5)) d
 
 /-- Source: DL 262/1986 [anexo] art. 59 n.ºs 1 e 6 (vigor 1987-07-13). The partner counts as not having voted with the
 winning side; in a secret vote only those who recorded a vote against do. -/
@@ -771,8 +827,13 @@ def inicio59 : Inicio59 → Date
   | .envioDaActaDoVotoEscrito d => d.addDays 3
   | .conhecimentoDeAssuntoForaDaConvocatoria d => d
 
-/-- Source: DL 262/1986 [anexo] art. 59 n.º 2 (vigor 1987-07-13). Last day of the action: 30 days from the start. -/
-def limite59 (i : Inicio59) : Date := (inicio59 i).addDays 30
+/-- Source: DL 262/1986 [anexo] art. 59 n.º 2 (vigor 1987-07-13). Last day of the action: 30 days
+from the start, passed as an act in court. -/
+def limite59 (i : Inicio59) : Date := passaFimEmJuizo ((inicio59 i).addDays 30)
+
+/-- Last day of the action of n.º 3, 30 days after the resolution, passed in the same way.
+Source: DL 262/1986 [anexo] art. 59 n.º 3 (vigor 1987-07-13). -/
+def limiteInterrupcao59 (deliberacao : Date) : Date := passaFimEmJuizo (deliberacao.addDays 30)
 
 inductive Leitura59 | opcaoAdicional | substituiONumero2
   deriving DecidableEq
@@ -785,12 +846,12 @@ structure Interrupcao59 where
 /-- Source: DL 262/1986 [anexo] art. 59 n.ºs 2 e 3 (vigor 1987-07-13). The action is in time on `dia`. After an
 interruption of more than fifteen days an earlier resolution may be challenged in the 30 days after it was passed. -/
 def tempestiva59 (l : Leitura59) (i : Inicio59) (inter : Option Interrupcao59) (dia : Date) : Bool :=
-  let n2 := noPrazo (inicio59 i) (limite59 i) dia
+  let n2 := decide (dia ≤ limite59 i)
   match inter with
   | none => n2
   | some p =>
     if 15 < p.dias then
-      let n3 := noPrazo p.deliberacao (p.deliberacao.addDays 30) dia
+      let n3 := decide (dia ≤ limiteInterrupcao59 p.deliberacao)
       match l with
       | .opcaoAdicional => n2 || n3
       | .substituiONumero2 => n3
@@ -821,17 +882,19 @@ theorem secreto59_ausente (v : Voto59) (hv : v = .ausente ∨ v = .abstencao) (t
 /-- FINDING (same literal reading). n.º 2 c) opens 30 days from knowledge to a partner who learns late of a resolution on a matter not in the
 notice, but after a secret vote n.º 6 leaves the absent partner without standing on every one of those days. -/
 theorem secreto59_fora_da_ordem (assembleia conhecimento dia : Date)
-    (h : noPrazo conhecimento (conhecimento.addDays 30) dia = true) :
+    (h : dia ≤ limite59 (.conhecimentoDeAssuntoForaDaConvocatoria conhecimento)) :
     tempestiva59 .opcaoAdicional (.conhecimentoDeAssuntoForaDaConvocatoria conhecimento) none dia = true ∧
-    legitimidade59 true assembleia (.socio .ausente .nenhuma false) = false := ⟨h, rfl⟩
+    legitimidade59 true assembleia (.socio .ausente .nenhuma false) = false :=
+  ⟨decide_eq_true h, rfl⟩
 
-/-- If n.º 3 replaced n.º 2, the right to challenge could end before the meeting closes: resolution of 2 March 2026,
-meeting resumed and closed on 20 April, action on 5 May. -/
+/-- If n.º 3 replaced n.º 2, the right to challenge could end before the meeting closes:
+resolution of 2 March 2026 (day 30 is in the Easter judicial holidays, so the period ends on 7
+April), meeting resumed and closed on 20 April, action on 5 May. -/
 theorem leituras59 :
     tempestiva59 .opcaoAdicional (.encerramentoDaAssembleia ⟨2026, 4, 20⟩) (some ⟨⟨2026, 3, 2⟩, 49⟩) ⟨2026, 5, 5⟩ = true ∧
-    (Date.addDays ⟨2026, 3, 2⟩ 30 < ⟨2026, 4, 20⟩) ∧
+    (limiteInterrupcao59 ⟨2026, 3, 2⟩ = ⟨2026, 4, 7⟩) ∧
     tempestiva59 .substituiONumero2 (.encerramentoDaAssembleia ⟨2026, 4, 20⟩) (some ⟨⟨2026, 3, 2⟩, 49⟩) ⟨2026, 5, 5⟩
-      = false := by decide
+      = false := by decide +kernel
 
 /-! ## CSC 63 — minutes -/
 
@@ -889,7 +952,8 @@ force of n.º 1 if all signed or, after a judicial notice giving at least eight 
 majority of the participants signed. Those who did not sign may still allege in court that the minutes are false. -/
 def actaPorTodosTemForca (participantes assinaram : Nat) (n : Option Notificacao63) (hoje : Date) : Bool :=
   decide (participantes ≤ assinaram) ||
-  n.any fun x => decide (8 ≤ x.prazoDias) && decide (x.data.addDays x.prazoDias < hoje) &&
+  n.any fun x => decide (8 ≤ x.prazoDias) &&
+    decide (passaFim (x.data.addDays x.prazoDias) < hoje) &&
     decide (participantes < 2 * assinaram)
 
 /-- Source: DL 262/1986 [anexo] art. 63 n.º 4 (vigor 2006-06-30). The management must enter in the minute book a
@@ -960,7 +1024,9 @@ def limiteContas65 (encerramento : Date) (contasConsolidadas equivalenciaPatrimo
     (casoParticularNaLei : Option Date) : Date :=
   match casoParticularNaLei with
   | some d => d
-  | none => addMonths encerramento (if contasConsolidadas || equivalenciaPatrimonial then 5 else 3)
+  | none =>
+    let meses := if contasConsolidadas || equivalenciaPatrimonial then 5 else 3
+    passaFim (addMonths encerramento meses)
 
 structure Documentos65 where
   relatorioDeGestao : Bool
@@ -1002,7 +1068,7 @@ def membroCumpre65 (m : Membro65) : Bool :=
 
 /-- Source: DL 262/1986 [anexo] art. 67 n.º 1 (vigor 1900-01-01). End of the two months that follow the period of art.
 65 n.º 5. -/
-def termo67 (limite65 : Date) : Date := addMonths limite65 2
+def termo67 (limite65 : Date) : Date := passaFim (addMonths limite65 2)
 
 /-- Source: DL 262/1986 [anexo] art. 67 n.º 1 (vigor 1900-01-01). Any partner may ask the court for an inquiry on
 `hoje`: the documents were not presented by the end of those two months. -/
@@ -1034,12 +1100,13 @@ def nomeadoPodeSubmeterAoJuiz67 (d : Decisao67) (aprovadas : Bool) : Bool :=
 inductive Requerente67 | gerenteOuAdministrador | socio | outro
   deriving DecidableEq
 
-/-- Source: DL 262/1986 [anexo] art. 67 n.º 4 (vigor 1900-01-01). A manager or a partner may ask the court to call the
-meeting if the documents were presented but, without fault of the managers, nothing was decided on them in the period
-of n.º 1. -/
-def convocacaoJudicial67 (r : Requerente67) (limite65 : Date) (apresentadas culpaDosGerentes : Bool)
-    (deliberacao : Option Date) (hoje : Date) : Bool :=
-  decide (r ≠ .outro) && apresentadas && !culpaDosGerentes && decide (termo67 limite65 < hoje) &&
+/-- Source: DL 262/1986 [anexo] art. 67 n.º 4 (vigor 1900-01-01). A manager or a partner may ask
+the court to call the meeting if the documents were presented (the text sets no day for that) but,
+without fault of the managers, nothing was decided on them in the period of n.º 1. -/
+def convocacaoJudicial67 (r : Requerente67) (limite65 : Date) (culpaDosGerentes : Bool)
+    (apresentacao deliberacao : Option Date) (hoje : Date) : Bool :=
+  decide (r ≠ .outro) && ocorridoAte apresentacao hoje && !culpaDosGerentes &&
+  decide (termo67 limite65 < hoje) &&
   !ocorridoAte deliberacao (termo67 limite65)
 
 inductive Resultado67 | aprovadas | rejeitadas | semDecisao
@@ -1051,19 +1118,24 @@ to refuse; the judge then approves the accounts or refuses approval. -/
 def revisorIndependente67 (r : Resultado67) (interessado motivosParaIndeferir : Bool) : Bool :=
   decide (r = .semDecisao) && interessado && !motivosParaIndeferir
 
-/-- For a calendar financial year the inquiry opens after 31 May, or after 31 July with consolidated accounts or the
-equity method. -/
-theorem inquerito_ano_civil (y : Nat) :
-    termo67 (limiteContas65 ⟨y, 12, 31⟩ false false none) = ⟨y + 1, 5, 31⟩ ∧
-    termo67 (limiteContas65 ⟨y, 12, 31⟩ true false none) = ⟨y + 1, 7, 31⟩ ∧
-    termo67 (limiteContas65 ⟨y, 12, 31⟩ false true none) = ⟨y + 1, 7, 31⟩ := by
-  refine ⟨?_, ?_, ?_⟩ <;> simp [termo67, limiteContas65, addMonths, Date.daysInMonth]
+/-- For the financial year of 2025 the inquiry opens after 1 June 2026, because 31 May is a Sunday.
+With consolidated accounts or the equity method the first period ends on that 1 June, so the inquiry
+opens after 1 August, a Saturday, which does not move the end. -/
+theorem inquerito_exercicio_2025 :
+    termo67 (limiteContas65 ⟨2025, 12, 31⟩ false false none) = ⟨2026, 6, 1⟩ ∧
+    termo67 (limiteContas65 ⟨2025, 12, 31⟩ true false none) = ⟨2026, 8, 1⟩ ∧
+    termo67 (limiteContas65 ⟨2025, 12, 31⟩ false true none) = ⟨2026, 8, 1⟩ := by
+  decide +kernel
 
-/-- The two periods counted one after the other may end before five months counted at once: for a year closed on
-30 November 2026, 28 April and not 30 April 2027. -/
+/-- The two periods counted one after the other may end before five months counted at once: for a
+year closed on 30 November 2025, 28 April and not 30 April 2026. They may also end later: for a year
+closed on 30 November 2026, 3 May and not 30 April 2027, because both ends pass. -/
 theorem prazos_sucessivos67 :
-    termo67 (limiteContas65 ⟨2026, 11, 30⟩ false false none) = ⟨2027, 4, 28⟩ ∧
-    addMonths ⟨2026, 11, 30⟩ 5 = ⟨2027, 4, 30⟩ := by decide
+    termo67 (limiteContas65 ⟨2025, 11, 30⟩ false false none) = ⟨2026, 4, 28⟩ ∧
+    passaFim (addMonths ⟨2025, 11, 30⟩ 5) = ⟨2026, 4, 30⟩ ∧
+    termo67 (limiteContas65 ⟨2026, 11, 30⟩ false false none) = ⟨2027, 5, 3⟩ ∧
+    passaFim (addMonths ⟨2026, 11, 30⟩ 5) = ⟨2027, 4, 30⟩ := by
+  decide +kernel
 
 /-! ## CSC 65-A — first financial year -/
 
@@ -1133,6 +1205,7 @@ structure Informacao66B where
   sistemaEspecificado : Bool
   /-- n.º 5 -/
   omiteInformacoes : Bool
+  /-- the result of `omissaoPermitida66B` -/
   omissaoPermitida : Bool
 
 /-- Source: DL 262/1986 [anexo] art. 66-B n.º 5 (vigor 2017-08-02). Information may be omitted in exceptional cases,
@@ -1181,7 +1254,7 @@ management report, or on the company's website within six months of the balance 
 management report. -/
 def divulgacaoRegular66B (balanco : Date) : Divulgacao66B → Bool
   | .comORelatorioDeGestao => true
-  | .sitioNaInternet d ref => decide (d ≤ addMonths balanco 6) && ref
+  | .sitioNaInternet d ref => decide (d ≤ passaFim (addMonths balanco 6)) && ref
 
 /-- Source: DL 262/1986 [anexo] art. 66-B n.º 10 (vigor 2017-08-02). Presenting the statement or the separate report
 dispenses with the non-financial performance references of art. 66 n.º 3. -/
@@ -1200,12 +1273,14 @@ def deliberacaoRegular68 (propostaAprovada : Bool) (seguimento : Option Seguimen
 /-- Source: DL 262/1986 [anexo] art. 68 n.º 2 (vigor 1900-01-01). In the eight days after that resolution the managers
 may ask for a judicial inquiry, unless the reform concerns judgments for which the law sets no criteria. -/
 def podemRequererInquerito68 (s : Seguimento68) (deliberacao requerimento : Date) : Bool :=
-  decide (s ≠ .reformaEmPontosConcretos true) && noPrazo deliberacao (deliberacao.addDays 8) requerimento
+  decide (s ≠ .reformaEmPontosConcretos true) &&
+    noPrazo deliberacao (passaFimEmJuizo (deliberacao.addDays 8)) requerimento
 
 /-! ## CSC 72 — liability of the managers to the company -/
 
 /-- Part of the manager in the act or omission: his own, another manager's, or a collective resolution. -/
-inductive Participacao72 | actoProprio | actoDeOutroGerente | naoParticipou | votouVencido | votouComAMaioria
+inductive Participacao72
+  | actoProprio | actoDeOutroGerente | naoParticipou | votouVencido | votouComAMaioria | absteveSe
   deriving DecidableEq
 
 structure Facto72 where
@@ -1233,9 +1308,10 @@ def excluidaPorRacionalidade (g : Gerente72) : Bool :=
   g.provouActuacaoInformada && g.provouAusenciaDeInteressePessoal && g.provouRacionalidadeEmpresarial
 
 /-- Source: DL 262/1986 [anexo] art. 72 n.º 3 (vigor 2006-06-30). A manager who did not take part in the collective
-resolution, or was outvoted, is not liable for it. -/
+resolution, or was outvoted, is not liable for it; one who abstained is. -/
 def imputavel72 (g : Gerente72) : Bool :=
-  decide (g.participacao = .actoProprio) || decide (g.participacao = .votouComAMaioria)
+  decide (g.participacao = .actoProprio) || decide (g.participacao = .votouComAMaioria) ||
+  decide (g.participacao = .absteveSe)
 
 /-- Source: DL 262/1986 [anexo] art. 72 n.º 4 (vigor 2006-06-30). He answers jointly for acts he could have opposed by
 a legal right and did not. -/
@@ -1257,7 +1333,7 @@ registrar. -/
 def declaracaoDeVotoValida (p : Participacao72) (haOrgaoDeFiscalizacao : Bool) (f : Forma72)
     (deliberacao declaracao : Date) : Bool :=
   decide (p = .votouVencido) && (decide (f ≠ .escritoAoOrgaoDeFiscalizacao) || haOrgaoDeFiscalizacao) &&
-  noPrazo deliberacao (deliberacao.addDays 5) declaracao
+  noPrazo deliberacao (passaFim (deliberacao.addDays 5)) declaracao
 
 /-- Being outvoted is not always enough: a manager who lost the vote and did not use an available right to oppose the
 act is liable like the others. -/
@@ -1322,7 +1398,7 @@ def deliberacaoDeAccao75 (vs : List Voto75) : Bool := decide (somaVotos75 vs fal
 /-- Source: DL 262/1986 [anexo] art. 75 n.º 1 (vigor 1900-01-01). The action of the company needs that resolution and
 must be brought within six months of it. -/
 def accaoDaSociedade75 (aprovada : Bool) (deliberacao accao : Date) : Bool :=
-  aprovada && noPrazo deliberacao (addMonths deliberacao 6) accao
+  aprovada && noPrazo deliberacao (passaFimEmJuizo (addMonths deliberacao 6)) accao
 
 /-- Source: DL 262/1986 [anexo] art. 75 n.º 1, final part (vigor 1900-01-01). The partners may appoint special
 representatives to exercise the claim. -/
