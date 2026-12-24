@@ -18,11 +18,13 @@ art. 38 (holder's obligations, retention), art. 39 (decision deadlines), art. 41
   decreto-lei são fixados em dias consecutivos e contados nos termos do disposto no artigo 279.º
   do Código Civil» (DL 148/2008 [decreto] art. 122 n.º 4, vigor 2009-10-29). In this batch only
   art. 31 n.º 3 («primeiro dia útil seguinte») says otherwise, and it takes a working-day calendar
-  as a parameter.
+  as a parameter: that of the law is the national one, `Law.Prazos.pt.biz`.
 * The periods for an act that are computed from a date end on `ccEnd`: an end on a Sunday or a
   holiday moves to the first working day (CC art. 279 e)), and a Saturday counts as one. The 15
   days of art. 27 n.º 4 are two weeks (d)); counted to the letter, they end one day later. The
-  definitions that take a number of elapsed days do not see the calendar and leave that move out.
+  60 days of art. 30 n.º 4 are a wait before the DGV may act, and do not move.
+* A suspension (arts. 11 n.º 2 and 39 n.º 2) lasts until the answer, at most 120 or 90 days. The
+  period to decide grows by those days, and only its new end moves.
   A notice in advance (arts. 14 n.º 2, 16 n.º 2 and 17 n.º 1 g)) is counted back from its date and
   does not move.
 * Periods in years are compared on `Date.key` (`y*10000+m*100+d`), so "three years after 29
@@ -68,7 +70,7 @@ n.os 5 to 7; art. 38 n.º 1 a), b), d), e), f), i), j), l), m); art. 41 n.º 1 s
 namespace Law.Acts.DL_148_2008.P001
 
 open Law
-open Law.Prazos (ccEnd pt)
+open Law.Prazos (ccEnd ccOpen pt roll roll_ge roll_mono)
 
 /-! ## Art. 4: conditions to introduce a veterinary medicine -/
 
@@ -246,89 +248,122 @@ structure Validation where
   requirementsMet : Bool
   clarificationRequested : Bool
   clarificationPeriodExpired : Bool
-  daysSinceReceipt : Nat
+  /-- Day numbers (`Date.toDays`) of the receipt and of the check. -/
+  received : Nat
+  today : Nat
+
+/-- The 10 days of the DGV are over.
+
+Source: DL 148/2008 [decreto] art. 10 n.os 1 e 3 (vigor 1900-01-01); DL 148/2008 [decreto] art. 122
+n.º 4 (vigor 2009-10-29). -/
+def Validation.periodOver (v : Validation) : Bool := decide (ccEnd pt v.received 10 < v.today)
 
 /-- Source: DL 148/2008 [decreto] art. 10 n.os 1 a 3 (vigor 1900-01-01). Main reading: the DGV checks within 10 days; after a request for elements the file is valid once complete and invalid once the fixed period lapses; after 10 days without request it is deemed valid. -/
 def validityA (v : Validation) : Validity :=
   if v.clarificationRequested then
     (if v.requirementsMet then .valid else if v.clarificationPeriodExpired then .invalid else .pending)
-  else if 10 < v.daysSinceReceipt then .valid else .pending
+  else if v.periodOver then .valid else .pending
 
 /-- Source: DL 148/2008 [decreto] art. 10 n.os 1 a 3 (vigor 1900-01-01). Alternative reading: a non-compliant file is invalid even if the DGV stayed silent for 10 days. -/
 def validityB (v : Validation) : Validity :=
   if v.clarificationRequested then
     (if v.requirementsMet then .valid else if v.clarificationPeriodExpired then .invalid else .pending)
-  else if 10 < v.daysSinceReceipt then (if v.requirementsMet then .valid else .invalid) else .pending
+  else if v.periodOver then (if v.requirementsMet then .valid else .invalid) else .pending
 
 theorem validity_readings_differ_iff (v : Validation) :
     validityA v ≠ validityB v ↔
-      v.clarificationRequested = false ∧ 10 < v.daysSinceReceipt ∧ v.requirementsMet = false := by
+      v.clarificationRequested = false ∧ v.periodOver = true ∧ v.requirementsMet = false := by
   unfold validityA validityB
-  cases h1 : v.clarificationRequested <;> cases h2 : v.requirementsMet <;> cases h3 : v.clarificationPeriodExpired <;>
-    by_cases h4 : 10 < v.daysSinceReceipt <;> simp [h4]
+  cases v.clarificationRequested <;> cases v.requirementsMet <;>
+    cases v.clarificationPeriodExpired <;> cases v.periodOver <;> simp
+
+/-- Received on 5 March 2026: the tenth day is Sunday the 15th, so on Monday the 16th the DGV may
+still ask for elements. -/
+example :
+    let v (d : Date) : Validation := ⟨true, false, false, Date.toDays ⟨2026, 3, 5⟩, d.toDays⟩
+    validityA (v ⟨2026, 3, 16⟩) = .pending ∧ validityA (v ⟨2026, 3, 17⟩) = .valid := by
+  decide +kernel
 
 /-! ## Art. 11: decision deadline and suspensions -/
 
-/-- A request by the DGV for additional elements: the fixed period and the days the applicant took to answer. -/
+/-- A request by the DGV for additional elements: the day it was made, the period fixed and the day
+of the answer (`Date.toDays`). -/
 structure InfoRequest where
+  requested : Nat
   fixedDays : Nat
-  answeredAfter : Option Nat
+  answered : Option Nat
 
 /-- The answer period actually allowed: the fixed period, but at most `maxDays`. -/
 def InfoRequest.allowed (maxDays : Nat) (r : InfoRequest) : Nat := min r.fixedDays maxDays
 
+/-- Source: DL 148/2008 [decreto] art. 11 n.º 2 (vigor 1900-01-01); DL 148/2008 [decreto] art. 39
+n.º 2 (vigor 2009-10-29); DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
 def InfoRequest.answeredInTime (maxDays : Nat) (r : InfoRequest) : Bool :=
-  match r.answeredAfter with
-  | some d => decide (d ≤ r.allowed maxDays)
-  | none => false
+  r.answered.any fun d => decide (d ≤ ccEnd pt r.requested (r.allowed maxDays))
 
-def InfoRequest.suspended (r : InfoRequest) : Nat := r.answeredAfter.getD 0
+/-- Days of suspension: from the request to the answer, at most `maxDays`. Without an answer there
+is no period left to extend, because the application is refused. -/
+def InfoRequest.suspended (maxDays : Nat) (r : InfoRequest) : Nat :=
+  match r.answered with
+  | some d => min (d - r.requested) maxDays
+  | none => 0
+
+/-- Total days of suspension. -/
+def totalSuspended (maxDays : Nat) (rs : List InfoRequest) : Nat :=
+  (rs.map (InfoRequest.suspended maxDays)).sum
+
+theorem totalSuspended_le (maxDays : Nat) (rs : List InfoRequest) :
+    totalSuspended maxDays rs ≤ maxDays * rs.length := by
+  induction rs with
+  | nil => simp [totalSuspended]
+  | cons r t ih =>
+    have h1 : r.suspended maxDays ≤ maxDays := by
+      unfold InfoRequest.suspended
+      split <;> omega
+    simp only [totalSuspended, List.map_cons, List.sum_cons, List.length_cons,
+      Nat.mul_succ] at ih ⊢
+    omega
 
 /-- Some request went unanswered within its period. -/
-def anyUnanswered (maxDays : Nat) (rs : List InfoRequest) : Bool := rs.any (fun r => !r.answeredInTime maxDays)
+def anyUnanswered (maxDays : Nat) (rs : List InfoRequest) : Bool :=
+  rs.any (fun r => !r.answeredInTime maxDays)
 
 /-- Source: DL 148/2008 [decreto] art. 11 n.º 3 (vigor 1900-01-01). With no answer to a request for elements, the AIM application is refused. -/
 def aimRefusedForNoAnswer (rs : List InfoRequest) : Bool := anyUnanswered 120 rs
 
-/-- Source: DL 148/2008 [decreto] art. 11 n.os 1 e 2 (vigor 1900-01-01). The DGV decides within 210 days of a valid application, the period being suspended while each request for elements (at most 120 days each) is pending. -/
-def decisionDeadline (rs : List InfoRequest) : Nat := 210 + (rs.map InfoRequest.suspended).sum
+/-- Last day for the DGV to decide: 210 days from the receipt of a valid application, plus the days
+of suspension for each request for elements.
 
-/-- Source: DL 148/2008 [decreto] art. 11 n.º 2 (vigor 1900-01-01). Alternative reading: the 120-day maximum applies to all suspensions together. -/
-def decisionDeadlineTotalCap (rs : List InfoRequest) : Nat := 210 + min 120 (rs.map InfoRequest.suspended).sum
+Source: DL 148/2008 [decreto] art. 11 n.os 1 e 2 (vigor 1900-01-01); DL 148/2008 [decreto] art. 122
+n.º 4 (vigor 2009-10-29). -/
+def decisionDeadline (received : Nat) (rs : List InfoRequest) : Nat :=
+  roll (ccOpen pt) (received + 210 + totalSuspended 120 rs)
 
-theorem decision_deadline_ge_210 (rs : List InfoRequest) : 210 ≤ decisionDeadline rs := by
-  unfold decisionDeadline; omega
+/-- Source: DL 148/2008 [decreto] art. 11 n.º 2 (vigor 1900-01-01). Alternative reading: the 120-day
+maximum applies to all suspensions together. -/
+def decisionDeadlineTotalCap (received : Nat) (rs : List InfoRequest) : Nat :=
+  roll (ccOpen pt) (received + 210 + min 120 (totalSuspended 120 rs))
 
-theorem suspended_le_cap (r : InfoRequest) (h : r.answeredInTime 120 = true) : r.suspended ≤ 120 := by
-  unfold InfoRequest.answeredInTime InfoRequest.allowed at h
-  unfold InfoRequest.suspended
-  cases hd : r.answeredAfter with
-  | none => simp
-  | some d => simp [hd] at h ⊢; omega
-
-theorem deadline_bound (rs : List InfoRequest) (h : aimRefusedForNoAnswer rs = false) :
-    decisionDeadline rs ≤ 210 + 120 * rs.length := by
-  unfold aimRefusedForNoAnswer anyUnanswered at h
+theorem decision_deadline_ge_210 (received : Nat) (rs : List InfoRequest) :
+    received + 210 ≤ decisionDeadline received rs := by
+  have := roll_ge (ccOpen pt) (received + 210 + totalSuspended 120 rs)
   unfold decisionDeadline
-  suffices H : ∀ l : List InfoRequest, (l.any (fun r => !r.answeredInTime 120)) = false →
-      (l.map InfoRequest.suspended).sum ≤ 120 * l.length by
-    have := H rs h; omega
-  intro l
-  induction l with
-  | nil => intro _; simp
-  | cons r t ih =>
-    intro hl
-    simp only [List.any_cons, Bool.or_eq_false_iff, Bool.not_eq_false'] at hl
-    have h1 := suspended_le_cap r hl.1
-    have h2 := ih hl.2
-    simp only [List.map_cons, List.sum_cons, List.length_cons]
-    omega
+  omega
 
-/-- Two requests, each answered after 100 days: the per-request reading suspends for 200 days, the total-cap reading for 120. -/
+theorem deadline_bound (received : Nat) (rs : List InfoRequest) :
+    decisionDeadline received rs ≤ roll (ccOpen pt) (received + 210 + 120 * rs.length) :=
+  roll_mono _ (Nat.add_le_add_left (totalSuspended_le 120 rs) _)
+
+/-- Valid application of 2 March 2026 and two requests, each answered after 100 days: the
+per-request reading suspends for 200 days, the total-cap reading for 120. -/
 theorem cap_readings_differ :
-    let rs := [InfoRequest.mk 100 (some 100), InfoRequest.mk 100 (some 100)]
-    aimRefusedForNoAnswer rs = false ∧ decisionDeadline rs = 410 ∧ decisionDeadlineTotalCap rs = 330 := by
-  decide
+    let d := Date.toDays
+    let rs := [InfoRequest.mk (d ⟨2026, 3, 16⟩) 100 (some (d ⟨2026, 6, 24⟩)),
+      InfoRequest.mk (d ⟨2026, 7, 1⟩) 100 (some (d ⟨2026, 10, 9⟩))]
+    aimRefusedForNoAnswer rs = false ∧
+      Date.ofDays (decisionDeadline (d ⟨2026, 3, 2⟩) rs) = ⟨2027, 4, 16⟩ ∧
+      Date.ofDays (decisionDeadlineTotalCap (d ⟨2026, 3, 2⟩) rs) = ⟨2027, 1, 26⟩ := by
+  decide +kernel
 
 /-! ## Art. 14: authorisation with restrictions -/
 
@@ -493,11 +528,25 @@ theorem centralised_reduction_needs_agency (a g : Bool) (h : testListMayBeReduce
 inductive TacitOutcome | tacitlyApproved | pending | refused
   deriving DecidableEq, Repr
 
-/-- Source: DL 148/2008 [decreto] art. 22 n.º 4 (vigor 2009-10-29). A label or leaflet change unrelated to the RCMV is tacitly approved if the DGV, within 30 days, neither asks for further elements nor expressly refuses with reasons. -/
-def labelChangeOutcome (daysElapsed : Nat) (furtherElementsRequested expressRefusal : Bool) : TacitOutcome :=
+/-- A label or leaflet change unrelated to the RCMV is tacitly approved if the DGV, within 30 days
+of the request, neither asks for further elements nor expressly refuses with reasons.
+
+Source: DL 148/2008 [decreto] art. 22 n.º 4 (vigor 2009-10-29); DL 148/2008 [decreto] art. 122 n.º 4
+(vigor 2009-10-29). -/
+def labelChangeOutcome (requested today : Nat) (furtherElementsRequested expressRefusal : Bool) :
+    TacitOutcome :=
   if expressRefusal then .refused
   else if furtherElementsRequested then .pending
-  else if 30 < daysElapsed then .tacitlyApproved else .pending
+  else if ccEnd pt requested 30 < today then .tacitlyApproved else .pending
+
+/-- Request of 13 March 2026: the 30th day is Sunday, 12 April, and the DGV may still act on
+Monday. -/
+example :
+    labelChangeOutcome (Date.toDays ⟨2026, 3, 13⟩) (Date.toDays ⟨2026, 4, 13⟩) false false =
+      .pending ∧
+    labelChangeOutcome (Date.toDays ⟨2026, 3, 13⟩) (Date.toDays ⟨2026, 4, 14⟩) false false =
+      .tacitlyApproved := by
+  decide +kernel
 
 /-- Source: DL 148/2008 [decreto] art. 22 n.os 1 e 5 (vigor 2009-10-29). A variation needs the GAMV's opinion, except label changes of n.º 4 and minor type IA changes, unless the director-general asks for it. -/
 def gamvOpinionRequired (isLabelChange isMinorTypeIA directorGeneralAsks : Bool) : Prop :=
@@ -508,10 +557,13 @@ theorem exempt_changes_need_opinion_only_if_asked (l i d : Bool) (h : l = true �
   unfold gamvOpinionRequired
   rcases h with h | h <;> simp [h]
 
-theorem tacit_approval_only_after_30_days (d : Nat) (r e : Bool)
-    (h : labelChangeOutcome d r e = .tacitlyApproved) : 30 < d ∧ r = false ∧ e = false := by
+theorem tacit_approval_only_after_30_days (s d : Nat) (r e : Bool)
+    (h : labelChangeOutcome s d r e = .tacitlyApproved) :
+    s + 30 < d ∧ r = false ∧ e = false := by
+  have fim : s + 30 ≤ ccEnd pt s 30 := roll_ge _ _
   unfold labelChangeOutcome at h
-  cases e <;> cases r <;> simp at h ⊢ <;> omega
+  cases e <;> cases r <;> simp at h ⊢
+  omega
 
 /-! ## Art. 26: transfer of holder -/
 
@@ -581,13 +633,21 @@ def reportDays : Procedure → Nat
   | .mutualRecognition => 90
   | .decentralised => 120
 
-/-- Source: DL 148/2008 [decreto] art. 30 n.º 2 c) (vigor 1900-01-01). The reference state closes the procedure if the involved states approve within 90 days of the notifications. -/
-def procedureClosedByApproval (allInvolvedApproved : Bool) (daysSinceNotification : Nat) : Prop :=
-  allInvolvedApproved = true ∧ daysSinceNotification ≤ 90
+/-- The reference state closes the procedure if the involved states approve within 90 days of the
+notifications; `lastApproval` is the day of the last one.
 
-/-- Source: DL 148/2008 [decreto] art. 30 n.º 3 (vigor 1900-01-01). As an involved state the DGV approves the report within 90 days of receipt, and decides within 30 days once agreement is reported. -/
-def involvedStateOnTime (daysToApprove daysToDecideAfterAgreement : Nat) : Prop :=
-  daysToApprove ≤ 90 ∧ daysToDecideAfterAgreement ≤ 30
+Source: DL 148/2008 [decreto] art. 30 n.º 2 c) (vigor 1900-01-01); DL 148/2008 [decreto] art. 122
+n.º 4 (vigor 2009-10-29). -/
+def procedureClosedByApproval (allInvolvedApproved : Bool) (notified lastApproval : Nat) : Prop :=
+  allInvolvedApproved = true ∧ lastApproval ≤ ccEnd pt notified 90
+
+/-- As an involved state the DGV approves the report within 90 days of receipt, and decides within
+30 days once agreement is reported.
+
+Source: DL 148/2008 [decreto] art. 30 n.º 3 (vigor 1900-01-01); DL 148/2008 [decreto] art. 122 n.º 4
+(vigor 2009-10-29). -/
+def involvedStateOnTime (reportReceived approved agreementReported decided : Nat) : Prop :=
+  approved ≤ ccEnd pt reportReceived 90 ∧ decided ≤ ccEnd pt agreementReported 30
 
 /-- Source: DL 148/2008 [decreto] art. 30 n.º 4 (vigor 1900-01-01). Without agreement and more than 60 days after the divergence was referred to the Coordination Group, the DGV may grant the AIM at the applicant's request if it approved the documents. -/
 def mayGrantWithoutAgreement (daysSinceReferral : Nat) (applicantRequests documentsApproved : Bool) : Prop :=
@@ -734,49 +794,41 @@ theorem records_outlast_samples (d : Date) : batchSampleRetentionEnd d < recordR
 
 /-! ## Art. 39: decision and deadlines for the manufacturing authorisation -/
 
-/-- Source: DL 148/2008 [decreto] art. 39 n.os 1 e 2 (vigor 2009-10-29). The DGV decides within 90 days of a valid application, suspended while the applicant supplies elements within a fixed period of at most 90 days. -/
-def manufacturingDecisionDeadline (rs : List InfoRequest) : Nat := 90 + (rs.map InfoRequest.suspended).sum
+/-- Last day for the DGV to decide: 90 days from the receipt of a valid application, plus the days
+of suspension while the applicant supplies elements.
+
+Source: DL 148/2008 [decreto] art. 39 n.os 1 e 2 (vigor 2009-10-29); DL 148/2008 [decreto] art. 122
+n.º 4 (vigor 2009-10-29). -/
+def manufacturingDecisionDeadline (received : Nat) (rs : List InfoRequest) : Nat :=
+  roll (ccOpen pt) (received + 90 + totalSuspended 90 rs)
 
 /-- Source: DL 148/2008 [decreto] art. 39 n.º 3 (vigor 2009-10-29). The application is deemed refused if a request goes unanswered in time or the requirements are not met. -/
 def manufacturingDeemedRefused (rs : List InfoRequest) (requirementsMet : Bool) : Bool :=
   anyUnanswered 90 rs || !requirementsMet
 
-/-- Source: DL 148/2008 [decreto] art. 39 n.º 4 (vigor 2009-10-29). Deadline for an alteration of the authorisation: 30 days, extendable in exceptional cases up to 90. -/
-def alterationDeadline (extendedTo : Option Nat) : Nat :=
+/-- Source: DL 148/2008 [decreto] art. 39 n.º 4 (vigor 2009-10-29). Days to decide on an alteration
+of the authorisation: 30, extendable in exceptional cases up to 90. -/
+def alterationDays (extendedTo : Option Nat) : Nat :=
   match extendedTo with
   | none => 30
   | some n => max 30 (min n 90)
 
-/-- Source: DL 148/2008 [decreto] art. 39 n.º 4 (vigor 2009-10-29). An alteration is presumed authorised once the deadline has run without any contrary communication. -/
-def alterationPresumedAuthorised (extendedTo : Option Nat) (days : Nat) (contraryCommunicated : Bool) : Prop :=
-  contraryCommunicated = false ∧ alterationDeadline extendedTo < days
+/-- An alteration is presumed authorised once the period has run without any contrary communication.
 
-theorem alteration_deadline_bounds (e : Option Nat) : 30 ≤ alterationDeadline e ∧ alterationDeadline e ≤ 90 := by
-  unfold alterationDeadline; split <;> omega
+Source: DL 148/2008 [decreto] art. 39 n.º 4 (vigor 2009-10-29); DL 148/2008 [decreto] art. 122 n.º 4
+(vigor 2009-10-29). -/
+def alterationPresumedAuthorised (extendedTo : Option Nat) (requested today : Nat)
+    (contraryCommunicated : Bool) : Prop :=
+  contraryCommunicated = false ∧ ccEnd pt requested (alterationDays extendedTo) < today
 
-theorem manufacturing_deadline_bound (rs : List InfoRequest) (h : anyUnanswered 90 rs = false) :
-    manufacturingDecisionDeadline rs ≤ 90 + 90 * rs.length := by
-  unfold anyUnanswered at h
-  unfold manufacturingDecisionDeadline
-  suffices H : ∀ l : List InfoRequest, (l.any (fun r => !r.answeredInTime 90)) = false →
-      (l.map InfoRequest.suspended).sum ≤ 90 * l.length by
-    have := H rs h; omega
-  intro l
-  induction l with
-  | nil => intro _; simp
-  | cons r t ih =>
-    intro hl
-    simp only [List.any_cons, Bool.or_eq_false_iff, Bool.not_eq_false'] at hl
-    have h1 : r.suspended ≤ 90 := by
-      have hr := hl.1
-      unfold InfoRequest.answeredInTime InfoRequest.allowed at hr
-      unfold InfoRequest.suspended
-      cases hd : r.answeredAfter with
-      | none => simp
-      | some d => simp [hd] at hr ⊢; omega
-    have h2 := ih hl.2
-    simp only [List.map_cons, List.sum_cons, List.length_cons]
-    omega
+theorem alteration_days_bounds (e : Option Nat) :
+    30 ≤ alterationDays e ∧ alterationDays e ≤ 90 := by
+  unfold alterationDays; split <;> omega
+
+theorem manufacturing_deadline_bound (received : Nat) (rs : List InfoRequest) :
+    manufacturingDecisionDeadline received rs ≤
+      roll (ccOpen pt) (received + 90 + 90 * rs.length) :=
+  roll_mono _ (Nat.add_le_add_left (totalSuspended_le 90 rs) _)
 
 /-! ## Art. 41: raw materials -/
 
