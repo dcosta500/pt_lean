@@ -32,6 +32,12 @@ import Law.Prazos.Counting
   two readings are modelled side by side (see findings).
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* LCE art. 187 n.º 1: «à contagem dos prazos administrativos previstos na presente lei aplicam-se as
+  regras constantes do artigo 87.º do Código do Procedimento Administrativo» (working days). For the
+  periods of arts. 14 and 45, n.º 2 sends to the rules of the European Commission.
+* Decreto art. 12 n.º 1: the 60 days are for companies to comply, and the text does not say whether
+  that is a "prazo administrativo". `fimDoPrazo12_1` counts consecutive days and does not move the
+  end. Other reading: art. 187 applies, and the period, counted in working days, ends later.
 
 ## Findings
 * Art. 96 n.º 2 c) lets a firm with "as caraterísticas enumeradas no n.º 1 do artigo 100.º" publish

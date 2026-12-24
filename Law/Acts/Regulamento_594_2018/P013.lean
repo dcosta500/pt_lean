@@ -60,6 +60,12 @@ Nothing triaged.
   Despacho 4186/2000 that the text refers to was not read and is not encoded.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* Art. 116: «Sem prejuízo de outra indicação específica, os prazos estabelecidos no presente
+  Regulamento são contados em dias corridos.» It does not say what happens to an end on a closed
+  day, so the Código Civil applies (art. 296): the periods for an act (arts. 32 n.º 6, 41 n.os 5 and
+  7, 51 n.º 5, 71 n.º 7) end on `Law.Prazos.ccEnd`, which moves an end on a Sunday or a holiday to
+  the first working day (art. 279 e)), counts a Saturday as one and reads 15 days as two weeks (d)).
+  Notices in advance and the dates on which an effect starts do not move.
 
 ## Notes (not findings)
 * art. 22 n.º 3 (bulk operators: "um mês") and art. 71 n.º 8 (retail operators: "30 dias") use different
@@ -189,10 +195,18 @@ theorem sanitationBilled_le_treated (v t : Nat) : sanitationBilled v t ≤ t := 
 agree a different one. -/
 def paymentTermDays (agreed : Option Nat) : Nat := agreed.getD 60
 
-/-- Source: Regulamento 594/2018 [corpo] art. 32 n.º 7 (vigor 1900-01-01). Days of late payment on which commercial
-default interest accrues (0 = paid in time). -/
-def daysLate (invoiceDay payDay : Nat) (agreed : Option Nat) : Nat :=
-  payDay - (invoiceDay + paymentTermDays agreed)
+/-- Days of late payment on which commercial default interest accrues, after the last day to pay
+(0 = paid in time).
+
+Source: Regulamento 594/2018 [corpo] arts. 32 n.ºs 6 and 7, 116 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def daysLate (C : Cal) (invoiceDay payDay : Nat) (agreed : Option Nat) : Nat :=
+  payDay - ccEnd C invoiceDay (paymentTermDays agreed)
+
+/-- Invoice of 1 April 2026: the 60 days end on Sunday 31 May and move to 1 June. -/
+example :
+    daysLate pt (Date.toDays ⟨2026, 4, 1⟩) (Date.toDays ⟨2026, 6, 1⟩) none = 0 ∧
+    daysLate pt (Date.toDays ⟨2026, 4, 1⟩) (Date.toDays ⟨2026, 6, 2⟩) none = 1 := by decide +kernel
 
 /-- Source: Regulamento 594/2018 [corpo] art. 32 n.º 7 (vigor 1900-01-01). Default interest at the commercial rate
 (parameter, milli-percent per year), simple interest per day on a 365-day year, in units of 10⁻⁵ cent. -/
@@ -249,9 +263,18 @@ def notificationPeriodOk (periodDays : Nat) : Bool := 30 ≤ periodDays
 
 /-- Source: Regulamento 594/2018 [corpo] art. 41 n.º 5, n.º 7 (vigor 1900-01-01). Last day to stop using private
 captations (after the service connection is made) or to deactivate own treatment systems (after the sewer
-connection works): 30 days, unless specific legislation or licence fixes another period. -/
-def privateSystemDeadline (triggerDay : Nat) (specificPeriod : Option Nat) : Nat :=
-  triggerDay + specificPeriod.getD 30
+connection works): 30 days, unless specific legislation or licence fixes another period.
+
+Source: Regulamento 594/2018 [corpo] art. 116 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def privateSystemDeadline (C : Cal) (triggerDay : Nat) (specificPeriod : Option Nat) : Nat :=
+  ccEnd C triggerDay (specificPeriod.getD 30)
+
+/-- Connected on 1 May 2026: the 30 days end on Sunday, the 31st, and pass to Monday, 1 June. -/
+example :
+    privateSystemDeadline pt (Date.toDays ⟨2026, 5, 1⟩) none = Date.toDays ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-! ## art. 43 — service connections -/
 
@@ -299,9 +322,18 @@ def fireWaterBilledNonDomestic (usedForFire : Bool) (fireHour warnHour : Option 
 /-! ## art. 51 — septic tanks -/
 
 /-- Source: Regulamento 594/2018 [corpo] art. 51 n.º 5 (vigor 1900-01-01). Last day for cleaning: 10 days after the
-request; on public health, safety or contamination grounds, the day the operator learns of them. -/
-def cleaningDeadline (requestDay knowledgeDay : Nat) (healthSafetyRisk : Bool) : Nat :=
-  if healthSafetyRisk then knowledgeDay else requestDay + 10
+request; on public health, safety or contamination grounds, the day the operator learns of them.
+
+Source: Regulamento 594/2018 [corpo] art. 116 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def cleaningDeadline (C : Cal) (requestDay knowledgeDay : Nat) (healthSafetyRisk : Bool) : Nat :=
+  if healthSafetyRisk then knowledgeDay else ccEnd C requestDay 10
+
+/-- Requested on 12 March 2026: the 10 days end on Sunday, the 22nd, and pass to Monday. -/
+example :
+    cleaningDeadline pt (Date.toDays ⟨2026, 3, 12⟩) 0 false = Date.toDays ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 /-- Source: Regulamento 594/2018 [corpo] art. 51 n.º 3 (vigor 1900-01-01). Sludge may not be discharged directly into
 the environment or the public sewer. -/
@@ -490,9 +522,21 @@ def deemedContracted (effectiveUse conditionsSent : Bool) : Bool := effectiveUse
 
 /-- Source: Regulamento 594/2018 [corpo] art. 71 n.º 3, n.º 7 (vigor 1900-01-01). Contract conditions delivered at
 signature, or, for sanitation/waste of other operators, within 30 days of the water operator's monthly list
-(n.º 6). -/
-def conditionsTimely (separateOperator : Bool) (signatureDay listDay deliveryDay : Nat) : Bool :=
-  if separateOperator then deliveryDay ≤ listDay + 30 else deliveryDay ≤ signatureDay
+(n.º 6).
+
+Source: Regulamento 594/2018 [corpo] art. 116 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def conditionsTimely (C : Cal) (separateOperator : Bool) (signatureDay listDay deliveryDay : Nat) :
+    Bool :=
+  if separateOperator then deliveryDay ≤ ccEnd C listDay 30 else deliveryDay ≤ signatureDay
+
+/-- List of 1 May 2026: delivery on Monday, 1 June, is in time, and on the 2nd is not. -/
+example :
+    let delivered := fun day : Date =>
+      conditionsTimely pt true 0 (Date.toDays ⟨2026, 5, 1⟩) day.toDays
+    delivered ⟨2026, 6, 1⟩ = true ∧ delivered ⟨2026, 6, 2⟩ = false := by
+  decide +kernel
 
 /-- Source: Regulamento 594/2018 [corpo] art. 71 n.º 8 (vigor 1900-01-01). Written notice of intended changes at least
 30 days before. -/

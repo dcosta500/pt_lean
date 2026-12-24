@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Saude.Medicamento
 
 /-!
@@ -15,9 +16,21 @@ definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5
 198 (n.º 4), 202 (n.os 7, 8).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; day periods are nominal (`addDays`), month and year periods use `addMonths` from
-  `Law.Saude.Medicamento` (CC art. 279 clamping).  A period "a contar do dia seguinte" (171) ends `n` days after the
-  trigger; "a contar da sua receção" (172) is read the same way (CC 279 b) excludes the day of the event).
+* Periods in days: «Salvo disposição em contrário, todos os prazos previstos no presente
+  decreto-lei são fixados em dias consecutivos, obedecendo o seu cômputo ao disposto no artigo
+  279.º do Código Civil» (art. 196 n.º 1). Month and year periods use `addMonths` from
+  `Law.Saude.Medicamento` (CC art. 279 c)).
+* The periods for an act end on `actEnd` (days) or `movedEnd` (months): an end on a Sunday or a
+  holiday moves to the first working day (CC art. 279 e)), and a Saturday counts as one. The
+  calendar is the national one. The five-year retentions do not move, and `transmissionOnTime`
+  takes days already counted.
+* The 15 days of arts. 172 n.º 7 and 173-C n.º 5 are two weeks (CC art. 279 d)); counted to the
+  letter, they end one day later. Those of art. 171 n.º 1 c), «a contar do dia
+  seguinte», are counted to the letter; read as two weeks, they would end one day earlier.
+* Art. 196 n.º 2 suspends the periods of INFARMED in the authorisation procedures while the
+  applicant is asked for further elements. None of the dates here is one of a procedure to
+  authorise a medicine; whether it reaches the 60 days of art. 175-E (approval of a protocol) is
+  left open.
 * "Imediatamente" (156 n.º 3) is read as the same day as receipt.
 * The statute does not say from when the 10 days of 164 n.º 4 run; the trigger date (first publication or diffusion of
   the piece) is a parameter and that is a reading.
@@ -48,6 +61,22 @@ Art. 181-C (criteria for fixing the coima, all open-textured) is in the triage f
 namespace Law.Acts.DL_176_2006.P002
 
 open Law Law.Saude.Medicamento
+open Law.Prazos (ccEnd ccOpen pt roll)
+
+/-! ## Helpers -/
+
+/-- An end of a period for an act, moved from a Sunday or a holiday to the first working day.
+
+Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
+def movedEnd (nominal : Date) : Date := Date.ofDays (roll (ccOpen pt) nominal.toDays)
+
+/-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
+holiday moves to the first working day.
+
+Source: DL 176/2006 [decreto] art. 196 n.º 1 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
 
 /-! ## Art. 142 and 144: traditional-use registration -/
 
@@ -130,7 +159,7 @@ def analogousProcedure (monographExists onCommunityList : Bool) : Prop :=
   monographExists = true ∨ onCommunityList = true
 
 /-- Source: DL 176/2006 [decreto] art. 144 n.º 4 (vigor 1900-01-01). Last day to submit the data of art. 142 n.º 2 j) to n): three months from the withdrawal of the substance from the Community list. -/
-def resubmissionDeadline (withdrawal : Date) : Date := addMonths withdrawal 3
+def resubmissionDeadline (withdrawal : Date) : Date := movedEnd (addMonths withdrawal 3)
 
 /-- Source: DL 176/2006 [decreto] art. 144 n.º 4 (vigor 1900-01-01). The registration is revoked when, on `today`, the deadline has passed without the data having been submitted by then. -/
 def registrationRevoked (withdrawal today : Date) (submitted : Option Date) : Prop :=
@@ -178,7 +207,7 @@ def jointlyLiable (hasContract : Bool) (_atFault : Bool) : Prop := hasContract =
 def eventDocsMinimumUntil (conclusion : Date) : Date := addMonths conclusion 60
 
 /-- Source: DL 176/2006 [decreto] art. 159 n.º 5 (vigor 2017-02-05). A benefit granted must be communicated on INFARMED's website within 30 days from the benefit taking effect. -/
-def benefitCommunicationDeadline (effected : Date) : Date := effected.addDays 30
+def benefitCommunicationDeadline (effected : Date) : Date := actEnd effected 30
 
 /-- Source: DL 176/2006 [decreto] art. 159 n.º 5 (vigor 2017-02-05). The communication is on time when made by the deadline. -/
 def benefitCommunicatedOnTime (effected communicated : Date) : Prop :=
@@ -188,7 +217,7 @@ instance (a b : Date) : Decidable (benefitCommunicatedOnTime a b) := by
   unfold benefitCommunicatedOnTime; infer_instance
 
 /-- Source: DL 176/2006 [decreto] art. 159 n.º 7 (vigor 2017-02-05). Last day for the beneficiary to validate, or to explain its non-validation of, the benefit: 30 days after INFARMED's notification. -/
-def validationDeadline (notified : Date) : Date := notified.addDays 30
+def validationDeadline (notified : Date) : Date := actEnd notified 30
 
 /-- Outcome of a benefit entry after the beneficiary's reaction (n.os 6 to 8). -/
 inductive BenefitStatus
@@ -239,7 +268,7 @@ instance (a b : Bool) : Decidable (isCrimeOfDisobedience a b) := by
   unfold isCrimeOfDisobedience; infer_instance
 
 /-- Source: DL 176/2006 [decreto] art. 164 n.º 4 (vigor 1900-01-01). Holders of authorisations or registrations (and the entities of art. 182 n.º 1) must send INFARMED a specimen of each advertising piece within 10 days; the starting date is not stated, here the first diffusion of the piece (reading). -/
-def specimenOnTime (firstDiffusion sent : Date) : Prop := sent ≤ firstDiffusion.addDays 10
+def specimenOnTime (firstDiffusion sent : Date) : Prop := sent ≤ actEnd firstDiffusion 10
 
 instance (a b : Date) : Decidable (specimenOnTime a b) := by
   unfold specimenOnTime; infer_instance
@@ -289,7 +318,7 @@ instance (r : Reaction) (a b : Bool) : Decidable (holderMustNotifyEudra r a b) :
 
 /-- Source: DL 176/2006 [decreto] art. 171 n.º 1 c), d) (vigor 2013-02-15). Last day for the holder's Eudravigilance report, when one is due. -/
 def holderEudraDeadline (r : Reaction) (aware : Date) : Option Date :=
-  (holderEudraDays r).map fun n => aware.addDays n
+  (holderEudraDays r).map fun n => movedEnd (aware.addDays n)
 
 /-- A non-serious reaction in a third country has no deadline and so no Eudravigilance duty under n.º 1 d). -/
 theorem nonserious_third_country_no_duty (aware : Date) :
@@ -301,7 +330,7 @@ def infarmedForwardDays (serious : Bool) : Nat := if serious then 15 else 90
 
 /-- Source: DL 176/2006 [decreto] art. 172 n.º 7 (vigor 2013-02-15). Last day for INFARMED to forward the notification. -/
 def infarmedForwardDeadline (serious : Bool) (received : Date) : Date :=
-  received.addDays (infarmedForwardDays serious)
+  actEnd received (infarmedForwardDays serious)
 
 /-- Source: DL 176/2006 [decreto] art. 172 n.º 4 (vigor 2013-02-15). A notification concerning a biological medicine must include the medicine's name and batch number. -/
 def biologicalNotificationComplete (isBiological nameGiven batchGiven : Bool) : Prop :=
@@ -310,7 +339,8 @@ def biologicalNotificationComplete (isBiological nameGiven batchGiven : Bool) : 
 instance (a b c : Bool) : Decidable (biologicalNotificationComplete a b c) := by
   unfold biologicalNotificationComplete; infer_instance
 
-/-- INFARMED's national reporting periods coincide with the holder's for reactions in the Union. -/
+/-- INFARMED and the holder have the same number of days for reactions in the Union. The last day
+can differ, because only the 15 days of INFARMED are read as two weeks (see the header). -/
 theorem same_periods_in_union (serious : Bool) :
     holderEudraDays ⟨serious, true⟩ = some (infarmedForwardDays serious) := by
   cases serious <;> simp [holderEudraDays, infarmedForwardDays]
@@ -325,13 +355,13 @@ instance (a b : Bool) : Decidable (infarmedDoesSingleAssessment a b) := by
   unfold infarmedDoesSingleAssessment; infer_instance
 
 /-- Source: DL 176/2006 [decreto] art. 173-C n.º 3 (vigor 2013-02-15). Last day for the designated INFARMED to produce the assessment report: 60 days from receipt of the PSUR. -/
-def assessmentReportDeadline (psurReceived : Date) : Date := psurReceived.addDays 60
+def assessmentReportDeadline (psurReceived : Date) : Date := actEnd psurReceived 60
 
 /-- Source: DL 176/2006 [decreto] art. 173-C n.º 4 (vigor 2013-02-15). Last day for observations by INFARMED (if not designated) and by the holder: 30 days from receipt of the assessment report. -/
-def observationsDeadline (reportReceived : Date) : Date := reportReceived.addDays 30
+def observationsDeadline (reportReceived : Date) : Date := actEnd reportReceived 30
 
 /-- Source: DL 176/2006 [decreto] art. 173-C n.º 5 (vigor 2013-02-15). Last day for the designated INFARMED to update the report: 15 days after the observations were received, then it goes to the PRAC. -/
-def updateDeadline (observationsReceived : Date) : Date := observationsReceived.addDays 15
+def updateDeadline (observationsReceived : Date) : Date := actEnd observationsReceived 15
 
 /-! ## Art. 175-C and 175-E: non-interventional post-authorisation safety studies -/
 
@@ -354,10 +384,30 @@ instance (a b c : Cents) : Decidable (paymentPermitted a b c) := by
   unfold paymentPermitted; infer_instance
 
 /-- Source: DL 176/2006 [decreto] art. 175-C n.º 6 (vigor 2013-02-15). Last day to send the final report: twelve months after the end of data collection. -/
-def finalReportDeadline (endOfDataCollection : Date) : Date := addMonths endOfDataCollection 12
+def finalReportDeadline (endOfDataCollection : Date) : Date :=
+  movedEnd (addMonths endOfDataCollection 12)
 
 /-- Source: DL 176/2006 [decreto] art. 175-E n.º 2 (vigor 2013-02-15). Last day for INFARMED to decide on the draft protocol: 60 days from its submission. -/
-def protocolDecisionDeadline (submitted : Date) : Date := submitted.addDays 60
+def protocolDecisionDeadline (submitted : Date) : Date := actEnd submitted 60
+
+/-- 31 May 2026 is a Sunday: the periods that end on it run until Monday, 1 June. -/
+example :
+    benefitCommunicationDeadline ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ ∧
+    benefitStatus ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ none = .pending ∧
+    resubmissionDeadline ⟨2026, 2, 28⟩ = ⟨2026, 5, 28⟩ ∧
+    resubmissionDeadline ⟨2026, 3, 31⟩ = ⟨2026, 6, 30⟩ ∧
+    finalReportDeadline ⟨2025, 5, 31⟩ = ⟨2026, 6, 1⟩ ∧
+    assessmentReportDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ ∧
+    protocolDecisionDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
+
+/-- Monday, 2 March 2026: the holder has until the 17th, 15 days counted from the 3rd; INFARMED,
+which counts two weeks from the receipt, until the 16th. Known on the 7th, the 22nd is a Sunday. -/
+example :
+    holderEudraDeadline ⟨true, true⟩ ⟨2026, 3, 2⟩ = some ⟨2026, 3, 17⟩ ∧
+    infarmedForwardDeadline true ⟨2026, 3, 2⟩ = ⟨2026, 3, 16⟩ ∧
+    holderEudraDeadline ⟨true, true⟩ ⟨2026, 3, 7⟩ = some ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 /-- Source: DL 176/2006 [decreto] art. 175-E n.º 2 b) (vigor 2013-02-15). INFARMED may reasonably oppose the study if it promotes use, the design cannot reach its aims, or it is a clinical trial subject to its own law. -/
 def oppositionGrounds (promotesUse designUnfit isClinicalTrial : Bool) : Prop :=

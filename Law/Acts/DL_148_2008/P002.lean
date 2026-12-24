@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 148/2008 (medicamentos veterinários), part 2: inspections, manufacturing and export, parallel imports,
@@ -20,9 +21,18 @@ retention, 7-day notice of loss, possession), 88 (simplified registration of her
 content, 20/10-year use).
 
 ## Modelling choices and readings
-* Dates: a period of `n` days counted from a trigger ends on the day `trigger + n` (the trigger day is not counted, as
-  in art. 279 b) of the Código Civil); a period "has elapsed" when today is strictly after that last day. A document valid
-  "no máximo n dias a contar da emissão" is valid up to and including the last day.
+* Periods in days: «Salvo disposição em contrário, todos os prazos previstos no presente
+  decreto-lei são fixados em dias consecutivos e contados nos termos do disposto no artigo 279.º
+  do Código Civil» (art. 122 n.º 4). The day of the trigger is not counted (CC art. 279 b)), and a
+  period has elapsed when today is strictly after its last day.
+* The periods for an act end on `actEnd`: an end on a Sunday or a holiday moves to the first
+  working day (CC art. 279 e)), and a Saturday counts as one. The 15 days of art. 50 n.º 3 are two
+  weeks (d)); counted to the letter, they end one day later. The calendar is the national one.
+* `lastDay` is the nominal day, for what is not a period for an act: how long a requisition or a
+  prescription is valid (arts. 69 n.º 4, 81 n.º 2 c)), up to and including the last day, and the
+  notices in advance (arts. 49 n.º 11, 61 n.º 4). The 12 months to start the activity
+  (art. 63 n.º 2 a)) are for an act and move (`movedEnd`); those of the suspension (b)) are a
+  duration and do not.
 * "Dias úteis" (art. 50 n.º 1 b)): Monday to Friday that are not in a caller-supplied holiday set;
   the notice is counted back, as the number of working days in `[notification, application)`.
 * Facts left to judgment ("motivos para supor", "risco para a saúde", "reputada suficiente", "sofrimento inaceitável",
@@ -64,11 +74,25 @@ art. 52 n.os 1-4, 6; art. 60 n.os 1 b), i) (judgment); art. 63 n.º 4; art. 66 n
 namespace Law.Acts.DL_148_2008.P002
 
 open Law
+open Law.Prazos (ccEnd ccOpen pt roll)
 
 /-! ## Helpers -/
 
-/-- Last day of a period of `n` days counted from `trigger`. -/
+/-- The `n`-th day after `trigger`, not moved: validity of documents and notices in advance. -/
 def lastDay (trigger : Date) (n : Nat) : Date := trigger.addDays n
+
+/-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
+holiday moves to the first working day.
+
+Source: DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
+
+/-- Last day of a period for an act that ends on the day `nominal`, moved off a Sunday or a holiday.
+
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def movedEnd (nominal : Date) : Date := Date.ofDays (roll (ccOpen pt) nominal.toDays)
 
 /-- A period ending on `last` has elapsed once today is strictly after `last`. -/
 def elapsed (last today : Date) : Bool := decide (last < today)
@@ -138,7 +162,7 @@ def certificateIssued (complianceVerified requestedByPharmacopoeia : Bool) : Opt
   else none
 
 /-- Source: DL 148/2008 [decreto] art. 41-A n.º 7 (vigor 2009-10-29). The certificate must be issued within 90 days of the inspection. -/
-def certificateInTime (inspection issued : Date) : Bool := decide (issued ≤ lastDay inspection 90)
+def certificateInTime (inspection issued : Date) : Bool := decide (issued ≤ actEnd inspection 90)
 
 /-- A certificate is issued exactly when compliance was verified, and it is of the monograph kind only on the
 Pharmacopoeia's request. -/
@@ -159,7 +183,7 @@ def mayRestrictLicence (nonConforming : Bool) : Bool := nonConforming
 /-- Source: DL 148/2008 [decreto] art. 42 n.º 2 (vigor 2009-10-29). After a suspension the interested party gets a window of at most 90 days
 to cure the deficiencies; once it has elapsed without compliance, the authorisation may be revoked. -/
 def revocationAfterSuspension (suspensionDate : Date) (cureWindowDays : Nat) (cured : Bool) (today : Date) : Bool :=
-  decide (cureWindowDays ≤ 90) && elapsed (lastDay suspensionDate cureWindowDays) today && !cured
+  decide (cureWindowDays ≤ 90) && elapsed (actEnd suspensionDate cureWindowDays) today && !cured
 
 /-- A window longer than 90 days never supports revocation by this route. -/
 theorem revocationAfterSuspension_window_bound (s : Date) (w : Nat) (c : Bool) (t : Date)
@@ -174,8 +198,8 @@ theorem revocationAfterSuspension_blocked_if_cured (s : Date) (w : Nat) (t : Dat
 
 /-- Revocation by this route is never possible on or before the last day of the window. -/
 theorem revocationAfterSuspension_not_before_end (s : Date) (w : Nat) (c : Bool) (t : Date)
-    (h : t ≤ lastDay s w) : revocationAfterSuspension s w c t = false := by
-  have : ¬ (lastDay s w < t) := Nat.not_lt.mpr h
+    (h : t ≤ actEnd s w) : revocationAfterSuspension s w c t = false := by
+  have : ¬ (actEnd s w < t) := Nat.not_lt.mpr h
   simp [revocationAfterSuspension, elapsed, this]
 
 /-- Source: DL 148/2008 [decreto] art. 42 n.º 5 (vigor 2009-10-29). Suspension and revocation are notified with the grounds, the possibility
@@ -199,7 +223,7 @@ def packagingRulesApply (exclusivelyForExport : Bool) : Bool := !exclusivelyForE
 
 /-- Source: DL 148/2008 [decreto] art. 45 n.º 3 (vigor 1900-01-01). On request of the maker, exporter or authorities of an importing third
 country, DGV issues within 10 days a certificate proving the manufacturing authorisation for that type of medicine. -/
-def exportCertificateDeadline (request : Date) : Date := lastDay request 10
+def exportCertificateDeadline (request : Date) : Date := actEnd request 10
 
 /-- Source: DL 148/2008 [decreto] art. 45 n.º 5 (vigor 1900-01-01). When the applicant maker does not hold an AIM, the request of n.º 3
 must be accompanied by a declaration of the reasons why it has none. -/
@@ -236,7 +260,7 @@ def manufacturingRecordsRetentionEnd (recordDate : Date) : Date := addYears reco
 /-- Source: DL 148/2008 [decreto] art. 46 n.º 2 g) (vigor 1900-01-01). Interruption of functions must be communicated to DGV within 30
 days of knowledge or occurrence. -/
 def interruptionNoticeInTime (knowledgeOrOccurrence notice : Date) : Bool :=
-  decide (notice ≤ lastDay knowledgeOrOccurrence 30)
+  decide (notice ≤ actEnd knowledgeOrOccurrence 30)
 
 /-- Source: DL 148/2008 [decreto] art. 46 n.º 5 (vigor 1900-01-01). If the technical director fails his obligations, the director-general
 may order the AIM holder to replace him and notifies the professional order. -/
@@ -279,7 +303,7 @@ theorem lapsedByNonMarketing_not_before (l t : Date) (e : Bool) (h : t ≤ addYe
 /-- Source: DL 148/2008 [decreto] art. 49 n.º 1, 5 (vigor 1900-01-01). The director-general grants the authorisation within 60 days of a
 valid application; the period is interrupted whenever the applicant is notified to cure deficiencies and restarts on receipt
 of the missing elements. `lastRestart` is the date of the valid application or of the last receipt of missing elements. -/
-def parallelImportDecisionDeadline (lastRestart : Date) : Date := lastDay lastRestart 60
+def parallelImportDecisionDeadline (lastRestart : Date) : Date := actEnd lastRestart 60
 
 /-- Source: DL 148/2008 [decreto] art. 49 n.º 7 (vigor 1900-01-01). The application is refused whenever a condition of this and the next
 article is not met, or the protection of animal or public health so requires. -/
@@ -360,7 +384,7 @@ example :
 
 /-- Source: DL 148/2008 [decreto] art. 50 n.º 3 (vigor 1900-01-01). The notified AIM holders may, within 15 days, ask the director-general to
 refuse the authorisation; `notified` is the date of the notification they received. -/
-def objectionInTime (notified objection : Date) : Bool := decide (objection ≤ lastDay notified 15)
+def objectionInTime (notified objection : Date) : Bool := decide (objection ≤ actEnd notified 15)
 
 /-- Source: DL 148/2008 [decreto] art. 50 n.º 5 (vigor 1900-01-01). Medicines made in another member state by a firm contractually linked to
 the Portuguese AIM holder or to a firm in the same group have a common origin. -/
@@ -459,11 +483,11 @@ def changeMustBeNotified (changesInformationOrRequirements : Bool) : Bool := cha
 period is suspended while the applicant is asked for additional information or to correct deficiencies, for the number of days
 fixed, which cannot exceed 60 (a request fixing more than 60 days is not a valid suspension and counts as 60 in this model). -/
 def wholesaleDecisionDeadline (received : Date) (suspensionRequests : List Nat) : Date :=
-  lastDay received (90 + (suspensionRequests.map (fun s => min s 60)).foldl (· + ·) 0)
+  actEnd received (90 + (suspensionRequests.map (fun s => min s 60)).foldl (· + ·) 0)
 
 /-- With no request for information the deadline is 90 days. -/
 theorem wholesaleDecisionDeadline_no_suspension (r : Date) :
-    wholesaleDecisionDeadline r [] = lastDay r 90 := rfl
+    wholesaleDecisionDeadline r [] = actEnd r 90 := rfl
 
 /-- Source: DL 148/2008 [decreto] art. 61 n.º 3 (vigor 1900-01-01). The authorisation specifies the place and commercial establishment for which it
 is valid: it covers an activity only at that place. -/
@@ -485,7 +509,7 @@ def wholesaleApplicationRefused (noReplyToRequest art59RequirementsMet : Bool) :
 exceptionally be extended to 60; at the end of that period the alteration is deemed authorised if nothing contrary has been
 communicated. -/
 def alterationDeadline (request : Date) (extendedExceptionally : Bool) : Date :=
-  lastDay request (if extendedExceptionally then 60 else 30)
+  actEnd request (if extendedExceptionally then 60 else 30)
 
 def alterationDeemedAuthorised (request : Date) (extendedExceptionally : Bool) (contraryCommunicated : Bool) (today : Date) : Bool :=
   !contraryCommunicated && elapsed (alterationDeadline request extendedExceptionally) today
@@ -506,7 +530,7 @@ def mayRestrictWholesaleAuthorisation (nonConforming : Bool) : Bool := mayRestri
 months of notification of the authorisation, or suspends the activity for more than 12 months. `extension` is the n.º 3
 prorogation granted (by an equal period) when requested for exceptional, duly justified reasons. -/
 def wholesaleStartDeadline (notified : Date) (prorogationGranted : Bool) : Date :=
-  addMonths notified (if prorogationGranted then 24 else 12)
+  movedEnd (addMonths notified (if prorogationGranted then 24 else 12))
 
 def wholesaleAuthorisationLapsed (notified : Date) (prorogationGranted : Bool) (activityStarted : Option Date)
     (suspendedSince : Option Date) (today : Date) : Bool :=
@@ -525,8 +549,17 @@ def prorogationGrantedValid (requestedBeforeDeadline exceptionalJustified grante
 
 /-- A prorogation doubles the start period from 12 to 24 months. -/
 theorem start_deadline_prorogation (n : Date) :
-    wholesaleStartDeadline n true = addMonths n 24 ∧ wholesaleStartDeadline n false = addMonths n 12 := by
+    wholesaleStartDeadline n true = movedEnd (addMonths n 24) ∧
+    wholesaleStartDeadline n false = movedEnd (addMonths n 12) := by
   simp [wholesaleStartDeadline]
+
+/-- Notified on 16 August 2025: the 12 months end on a Sunday and move to Monday 17 August 2026. -/
+example :
+    wholesaleAuthorisationLapsed ⟨2025, 8, 16⟩ false (some ⟨2026, 8, 17⟩) none
+      ⟨2026, 9, 1⟩ = false ∧
+    wholesaleAuthorisationLapsed ⟨2025, 8, 16⟩ false (some ⟨2026, 8, 18⟩) none
+      ⟨2026, 9, 1⟩ = true := by
+  decide +kernel
 
 /-- Not starting within the period lapses the authorisation, at the latest the day after the deadline, if no start happened. -/
 theorem lapsed_if_never_started (n : Date) (p : Bool) (t : Date)
@@ -764,7 +797,8 @@ def supplierMayDispenseSubstitute : Bool := false
 def prescriptionFilingEnd (start : Date) : Date := addYears start 5
 
 /-- Source: DL 148/2008 [decreto] art. 81 n.º 7 (vigor 2009-10-29). On loss, destruction (total or partial) of prescriptions, the veterinarian must inform DGV within five days at most. -/
-def prescriptionLossNoticeInTime (knowledge notice : Date) : Bool := decide (notice ≤ lastDay knowledge 5)
+def prescriptionLossNoticeInTime (knowledge notice : Date) : Bool :=
+  decide (notice ≤ actEnd knowledge 5)
 
 /-- A prescription is invalid after its tenth day, and when renewed. -/
 theorem prescription_invalid_after_10 (i t : Date) (a b c : Bool) (h : lastDay i 10 < t) :
@@ -803,7 +837,36 @@ def veterinarianDeclarationRequired (holderDoesNotPresentRecord recordKeptElectr
   holderDoesNotPresentRecord || recordKeptElectronically
 
 /-- Source: DL 148/2008 [decreto] art. 82 n.º 7 (vigor 2009-10-29). On loss, spoiling or destruction of the record the holder must inform DGV within seven days at most. -/
-def recordLossNoticeInTime (knowledge notice : Date) : Bool := decide (notice ≤ lastDay knowledge 7)
+def recordLossNoticeInTime (knowledge notice : Date) : Bool :=
+  decide (notice ≤ actEnd knowledge 7)
+
+/-- 22 March 2026 is a Sunday: the periods of 10, 5 and 7 days that end on it run until Monday, the
+23rd. -/
+example :
+    exportCertificateDeadline ⟨2026, 3, 12⟩ = ⟨2026, 3, 23⟩ ∧
+    prescriptionLossNoticeInTime ⟨2026, 3, 17⟩ ⟨2026, 3, 23⟩ = true ∧
+    recordLossNoticeInTime ⟨2026, 3, 15⟩ ⟨2026, 3, 23⟩ = true ∧
+    recordLossNoticeInTime ⟨2026, 3, 15⟩ ⟨2026, 3, 24⟩ = false := by
+  decide +kernel
+
+/-- 31 May 2026 is a Sunday too: the periods of 30, 60 and 90 days that end on it run until Monday,
+1 June, and nothing can follow from their end on that day. -/
+example :
+    certificateInTime ⟨2026, 3, 2⟩ ⟨2026, 6, 1⟩ = true ∧
+    revocationAfterSuspension ⟨2026, 3, 2⟩ 90 false ⟨2026, 6, 1⟩ = false ∧
+    interruptionNoticeInTime ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ = true ∧
+    parallelImportDecisionDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ ∧
+    wholesaleDecisionDeadline ⟨2026, 3, 2⟩ [] = ⟨2026, 6, 1⟩ ∧
+    mayStartAfterSilence ⟨2026, 3, 2⟩ [] false ⟨2026, 6, 1⟩ ⟨2026, 7, 1⟩ = false ∧
+    alterationDeemedAuthorised ⟨2026, 5, 1⟩ false false ⟨2026, 6, 1⟩ = false ∧
+    alterationDeemedAuthorised ⟨2026, 5, 1⟩ false false ⟨2026, 6, 2⟩ = true := by
+  decide +kernel
+
+/-- Notified on Monday, 2 March 2026: the two weeks to object end on Monday, the 16th. -/
+example :
+    objectionInTime ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ = true ∧
+    objectionInTime ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 148/2008 [decreto] art. 82 n.º 8 (vigor 2009-10-29). Holders of animals on a livestock holding may hold prescription-only medicines only if justified by a standardised
 prescription, a requisition signed and validated by the responsible veterinarian, or the declaration of n.º 6. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 148/2008 (medicamentos veterinários), part 3: autovaccines, clinical trials, pharmacovigilance deadlines,
@@ -18,8 +19,15 @@ application content, labelling, supply, five-year record), 129 (90 days to apply
 60 days after publication).
 
 ## Modelling choices and readings
-* Dates: a period of `n` days counted from a trigger ends on the day `trigger + n` (trigger day not counted); it has
-  "elapsed" when today is strictly after that day. A person acts "no prazo" when the act is on or before the last day.
+* Periods in days: «Salvo disposição em contrário, todos os prazos previstos no presente
+  decreto-lei são fixados em dias consecutivos e contados nos termos do disposto no artigo 279.º
+  do Código Civil» (art. 122 n.º 4). The day of the trigger is not counted (CC art. 279 b)). An act
+  is in time on the last day, and the period has elapsed on the next.
+* The periods for an act end on `actEnd`: an end on a Sunday or a holiday moves to the first
+  working day (CC art. 279 e)), and a Saturday counts as one. The 15 days of arts. 109, 110 and 112
+  are two weeks (d)); counted to the letter, they end one day later. The fixed dates of art. 92
+  n.º 6 move in the same way. That of art. 127 n.º 1 was a Saturday and does not. The calendar is
+  the national one.
 * Art. 132: published in DR 145/2008 Série I of 2008-07-29 (date shown by the DB); "entra em vigor no prazo de 60 dias
   após a data da sua publicação" is read as entry on the day `publication + 60` (2008-09-27). Arts. 124 n.º 3 and 129 n.º 1
   count from that date.
@@ -61,11 +69,17 @@ n.º 1; art. 127 n.os 2-3 (only the Bool for early reclassification is encoded);
 namespace Law.Acts.DL_148_2008.P003
 
 open Law
+open Law.Prazos (ccEnd ccOpen pt roll)
 
 /-! ## Helpers -/
 
-/-- Last day of a period of `n` days counted from `trigger`. -/
-def lastDay (trigger : Date) (n : Nat) : Date := trigger.addDays n
+/-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
+holiday moves to the first working day.
+
+Source: DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
 
 /-- A period ending on `last` has elapsed once today is strictly after `last`. -/
 def elapsed (last today : Date) : Bool := decide (last < today)
@@ -75,7 +89,7 @@ def addYears (t : Date) (k : Nat) : Date :=
   ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
 
 /-- An act on `done` is within a period of `n` days from `trigger` (on or before its last day). -/
-def withinDays (trigger done : Date) (n : Nat) : Bool := decide (done ≤ lastDay trigger n)
+def withinDays (trigger done : Date) (n : Nat) : Bool := decide (done ≤ actEnd trigger n)
 
 /-- A record kept from `start` until `disposal` satisfies a minimum retention of `years` years. -/
 def retainedAtLeast (start disposal : Date) (years : Nat) : Bool := decide (addYears start years ≤ disposal)
@@ -147,7 +161,8 @@ def recordsRetentionOk (start disposal : Date) : Bool := retainedAtLeast start d
 def semesterDeadline (d : Date) : Date := if d.m ≤ 6 then ⟨d.y, 6, 30⟩ else ⟨d.y, 12, 31⟩
 
 /-- Source: DL 148/2008 [decreto] art. 92 n.º 6 (vigor 2009-10-29). The notification of a supply made on `supplied` is on time if made by the semester deadline. -/
-def semesterNotificationOnTime (supplied notified : Date) : Bool := decide (notified ≤ semesterDeadline supplied)
+def semesterNotificationOnTime (supplied notified : Date) : Bool :=
+  decide (notified.toDays ≤ roll (ccOpen pt) (semesterDeadline supplied).toDays)
 
 /-- Who receives a vaccine and where it is given, art. 92 n.º 7. -/
 structure Supply where
@@ -193,7 +208,7 @@ def labelComplete (l : VaccineLabel) : Bool :=
 further elements nor expressly refused (the refusal must be reasoned). `asked` and `refused` are the dates, if any, of those acts.
 Only after the 14 days have elapsed. -/
 def tacitlyGranted (received today : Date) (asked refused : Option Date) : Bool :=
-  elapsed (lastDay received 14) today
+  elapsed (actEnd received 14) today
     && !(asked.any fun a => withinDays received a 14)
     && !(refused.any fun r => withinDays received r 14)
 
@@ -394,8 +409,9 @@ needs) are returned or destroyed unless interest to the contrary is shown within
 def oldFileFate (today : Date) (interestShown : Option Date) : ArchiveFate :=
   match interestShown with
   | some d => if withinDays entryIntoForce d 30 then .stillInArchive else
-      if elapsed (lastDay entryIntoForce 30) today then .returnedOrDestroyed else .stillInArchive
-  | none => if elapsed (lastDay entryIntoForce 30) today then .returnedOrDestroyed else .stillInArchive
+      if elapsed (actEnd entryIntoForce 30) today then .returnedOrDestroyed else .stillInArchive
+  | none =>
+      if elapsed (actEnd entryIntoForce 30) today then .returnedOrDestroyed else .stillInArchive
 
 /-- Source: DL 148/2008 [decreto] art. 124 n.º 4 (vigor 1900-01-01). Requests for alteration, renewal or reassessment on files of n.º 3 must be filed with a
 complete copy of the file in electronic form. -/
@@ -493,7 +509,7 @@ def bloodRecordRetentionOk (start disposal : Date) (hasAllElements : Bool) : Boo
 
 /-- Source: DL 148/2008 [decreto] art. 129 n.º 1 (vigor 1900-01-01). BSV and LPVR already operating when the decree-law came into force have 90 days from its entry
 into force to apply for authorisation; this is the last day. -/
-def transitionalApplicationDeadline : Date := lastDay entryIntoForce 90
+def transitionalApplicationDeadline : Date := actEnd entryIntoForce 90
 
 /-- Source: DL 148/2008 [decreto] art. 129 n.º 1 (vigor 1900-01-01). An application for authorisation by an already-operating BSV or LPVR is in time if made by that last day. -/
 def transitionalApplicationInTime (applied : Date) : Bool := decide (applied ≤ transitionalApplicationDeadline)
@@ -518,26 +534,52 @@ theorem entryIntoForce_date : entryIntoForce = ⟨2008, 9, 27⟩ := by decide +k
 theorem transitionalDeadline_date : transitionalApplicationDeadline = ⟨2008, 12, 26⟩ := by decide +kernel
 
 /-- Art. 124 n.º 3 with art. 132: the 30-day window for old files ends on 27 October 2008. -/
-theorem oldFileWindow_end : lastDay entryIntoForce 30 = ⟨2008, 10, 27⟩ := by decide +kernel
+theorem oldFileWindow_end : actEnd entryIntoForce 30 = ⟨2008, 10, 27⟩ := by decide +kernel
 
 /-- Art. 92 n.º 11: no tacit approval is possible while the 14 days still run, whatever DGV did. -/
 theorem tacit_not_before_deadline (received today : Date) (asked refused : Option Date)
-    (h : today ≤ lastDay received 14) : tacitlyGranted received today asked refused = false := by
-  have : ¬ lastDay received 14 < today := Nat.not_lt.mpr h
+    (h : today ≤ actEnd received 14) : tacitlyGranted received today asked refused = false := by
+  have : ¬ actEnd received 14 < today := Nat.not_lt.mpr h
   simp [tacitlyGranted, elapsed, this]
 
 /-- Art. 92 n.º 11: an express (reasoned) refusal within the 14 days prevents tacit approval. -/
 theorem refusal_blocks_tacit (received today refusal : Date) (asked : Option Date)
-    (h : refusal ≤ lastDay received 14) : tacitlyGranted received today asked (some refusal) = false := by
+    (h : refusal ≤ actEnd received 14) :
+    tacitlyGranted received today asked (some refusal) = false := by
   simp [tacitlyGranted, withinDays, h]
 
 /-- Art. 92 n.º 11: a request for further elements within the 14 days prevents tacit approval. -/
 theorem request_blocks_tacit (received today asked : Date) (refused : Option Date)
-    (h : asked ≤ lastDay received 14) : tacitlyGranted received today (some asked) refused = false := by
+    (h : asked ≤ actEnd received 14) :
+    tacitlyGranted received today (some asked) refused = false := by
   simp [tacitlyGranted, withinDays, h]
 
 /-- Art. 92 n.º 11: silence for 14 days gives tacit approval (e.g. received 1 March 2010, checked on 16 March). -/
-example : tacitlyGranted ⟨2010, 3, 1⟩ ⟨2010, 3, 16⟩ none none = true := by decide
+example : tacitlyGranted ⟨2010, 3, 1⟩ ⟨2010, 3, 16⟩ none none = true := by decide +kernel
+
+/-- Received on 8 March 2026: the 14 days end on Sunday, the 22nd, and pass to Monday. DGV can still
+refuse on that day, and silence grants the request from the 24th. -/
+example :
+    tacitlyGranted ⟨2026, 3, 8⟩ ⟨2026, 3, 23⟩ none none = false ∧
+    tacitlyGranted ⟨2026, 3, 8⟩ ⟨2026, 3, 24⟩ none none = true ∧
+    tacitlyGranted ⟨2026, 3, 8⟩ ⟨2026, 3, 24⟩ none (some ⟨2026, 3, 23⟩) = false := by
+  decide +kernel
+
+/-- Ends on a Sunday that pass to Monday: 30 days until 31 May 2026, five until 22 March 2026, and
+the fixed date of 30 June 2024. -/
+example :
+    decisionNotificationOk ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ false false = true ∧
+    lossNotificationOnTime ⟨2026, 3, 17⟩ ⟨2026, 3, 23⟩ true = true ∧
+    semesterNotificationOnTime ⟨2024, 2, 1⟩ ⟨2024, 7, 1⟩ = true ∧
+    semesterNotificationOnTime ⟨2024, 2, 1⟩ ⟨2024, 7, 2⟩ = false := by
+  decide +kernel
+
+/-- Knowledge on Monday, 2 March 2026: the two weeks to notify a reaction end on Monday, the 16th.
+-/
+example :
+    vetNotificationOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ true = true ∧
+    vetNotificationOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ true = false := by
+  decide +kernel
 
 /-- Art. 92 n.º 2: the conditions are cumulative; a virus-based vaccine can never be produced under n.º 2. -/
 theorem no_virus_vaccine (f : ProductionFacts) (h : f.preparedFromVirus = true) : mayProduce f = false := by

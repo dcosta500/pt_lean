@@ -9,8 +9,8 @@ import Law.Prazos.Counting
 83, 84, 89, 90, 91 (n.º 6, 7, 8), 94, 95, 96, 98, 99, 100, 101, 103, 104 (the whole batch).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; "N dias a contar de X" ends on `X + N` days (`Date.addDays`, no suspension on weekends, since the
-  text says only "dias"); "um ano" is `addMonths _ 12`. A deed is on time when its date is at most the last day.
+* Dates are `Law.Date`; "N dias a contar de X" ends on `X + N` days (`Date.addDays`, consecutive
+  days); "um ano" is `addMonths _ 12`. A deed is on time when its date is at most the last day.
 * Money is in cents; the coima limits of art. 89 are cents (44 891,81 € = 4489181). Because 4489181 is odd, "reduzidos
   para metade os limites máximos" (n.º 9) is checked as `2 * amount ≤ max`, which is exact.
 * Art. 89: an offence is a pair (number, letter) (`Offence`). Revoked letters (n.º 2 l, m, p) are not in the `catalogue`
@@ -30,6 +30,16 @@ import Law.Prazos.Counting
   the two windows then share exactly day 30 (`art100_windows_cover`), which n.º 5 allows with "sem prejuízo dos n.os 3 e 4".
 * Art. 104 n.º 4 b): "50 % do custo por si incorrido" is read as 50 % of the cost the first operator incurred; the
   proportion of later operators is left to the portaria (n.º 5) and is a parameter. Money is in 10⁻⁵ cent (`scaled`).
+* «À contagem dos prazos administrativos previstos no presente decreto-lei aplicam-se as regras
+  constantes do artigo 72.º do Código do Procedimento Administrativo» (art. 107).
+  That article of the CPA then in force (DL 442/91) suspends the count on Saturdays, Sundays and
+  holidays, except in periods of more than six months. The text does not say whether the periods of
+  arts. 95, 96, 98, 99 and 101, set for the Government, for ICP-ANACOM and for companies, are
+  "administrativos". The dates here are those of the reading that they are not; if they are, the
+  periods in days end later.
+
+## Findings
+None.
 
 ## Observations (not findings)
 * `z_has_no_coima_frame`: art. 89 n.º 2 z) (equipment placed on the market against art. 51) is in neither n.º 5 nor n.º 6;

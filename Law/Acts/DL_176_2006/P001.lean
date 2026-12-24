@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Estatuto do Medicamento (DL 176/2006): AIM, mutual recognition, manufacturing, distribution, classification, labelling
@@ -12,8 +13,17 @@ import Law.Common
 103 n.º 4 (comparticipação kept), 108 (suspension for labelling), 113 (classification), 130 (radiopharmaceutical labels).
 
 ## Modelling choices and readings
-* Periods in days are nominal: the last day is trigger + n (`Date.addDays`); no suspension or holiday rules, except where
-  the statute says "dias úteis", where a caller-supplied calendar `isBD : Date → Bool` is used (holidays are not in the text).
+* Periods in days: «Salvo disposição em contrário, todos os prazos previstos no presente
+  decreto-lei são fixados em dias consecutivos, obedecendo o seu cômputo ao disposto no artigo
+  279.º do Código Civil» (art. 196 n.º 1). The periods for an act end on `actEnd`: an
+  end on a Sunday or a holiday moves to the first working day (CC art. 279 e)), and a Saturday
+  counts as one. The calendar is the national one. The notices in advance (arts. 72-A n.º 3 and 103
+  n.º 4) are counted from the notice and do not move. Where the statute says "dias úteis", a
+  caller-supplied calendar `isBD : Date → Bool` is used.
+* Art. 196 n.º 2: in the authorisation procedures, the periods of INFARMED are suspended while the
+  applicant is asked for further elements, «até à data da recepção». Only `tacitlyAuthorised` takes
+  the days of suspension, because there they decide the result; the other dates of arts. 37, 42, 43,
+  49 and 50 are those of a procedure without suspension.
 * Facts left to judgment ("uso clínico bem estabelecido" being demonstrated, "eficácia reconhecida", "nível de segurança
   aceitável", "dúvidas quanto aos riscos", "interesse comunitário", "razões de saúde pública") are `Bool` inputs.
 * Periods in years use `addYears`, which clamps 29 February to the last day of February.
@@ -41,12 +51,21 @@ art. 76 n.os 2, 3, 5; art. 85 n.os 1-4, 6; art. 94 n.os 1, 3; art. 95-A n.º 4; 
 namespace Law.Acts.DL_176_2006.P001
 
 open Law
+open Law.Prazos (ccEnd ccOpen pt roll)
 
 /-! ## Helpers -/
 
 /-- Date `k` years later; 29 February is clamped to the last day of the target February. -/
 def addYears (t : Date) (k : Nat) : Date :=
   ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
+
+/-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
+holiday moves to the first working day.
+
+Source: DL 176/2006 [decreto] art. 196 n.º 1 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
 
 /-- Later of two dates. -/
 def dmax (a b : Date) : Date := if a ≤ b then b else a
@@ -90,7 +109,7 @@ def weekdays (d : Date) : Bool := d.weekday < 5
 
 /-- All the other states in `l` approved (with a date) within `days` of `notified`. -/
 def approvedWithin (notified : Date) (days : Nat) (l : List (Option Date)) : Prop :=
-  ∀ a ∈ l, ∃ d, a = some d ∧ notified ≤ d ∧ d ≤ notified.addDays days
+  ∀ a ∈ l, ∃ d, a = some d ∧ notified ≤ d ∧ d ≤ actEnd notified days
 
 /-! ## Art. 20 — uso clínico bem estabelecido -/
 
@@ -126,9 +145,10 @@ def mayImposeInjunction (doubtsOnRisks efficacyAssessmentsMayNeedRevision : Bool
 def injunctionFormValid (reasoned notified hasObjectives hasDeadlines : Bool) : Prop :=
   reasoned = true ∧ notified = true ∧ hasObjectives = true ∧ hasDeadlines = true
 
-/-- Source: DL 176/2006 [decreto] art. 26-A n.º 3 (vigor 2013-02-15). The holder's request to be heard is in time if made within 30 days after receiving the notification (nominal counting). -/
+/-- Source: DL 176/2006 [decreto] art. 26-A n.º 3 (vigor 2013-02-15). The holder's request to be
+heard is in time if made within 30 days after receiving the notification. -/
 def hearingRequestInTime (received request : Date) : Prop :=
-  received ≤ request ∧ request ≤ received.addDays 30
+  received ≤ request ∧ request ≤ actEnd received 30
 
 instance (a b : Date) : Decidable (hearingRequestInTime a b) := by
   unfold hearingRequestInTime; infer_instance
@@ -146,22 +166,31 @@ def aimAmendedByInjunction : InjunctionDecision → Bool
 def seeksJointStudy (doubtsOnRisks : Bool) (numberOfProducts : Nat) : Prop :=
   doubtsOnRisks = true ∧ 1 < numberOfProducts
 
-example : hearingRequestInTime ⟨2026, 1, 1⟩ ⟨2026, 1, 31⟩ := by decide
-example : ¬ hearingRequestInTime ⟨2026, 1, 1⟩ ⟨2026, 2, 1⟩ := by decide
+example : hearingRequestInTime ⟨2026, 1, 1⟩ ⟨2026, 1, 31⟩ := by decide +kernel
+example : ¬ hearingRequestInTime ⟨2026, 1, 1⟩ ⟨2026, 2, 1⟩ := by decide +kernel
+
+/-- Received on 1 May 2026: the 30 days end on Sunday, the 31st, and pass to Monday, 1 June. -/
+example :
+    hearingRequestInTime ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ ∧
+    ¬ hearingRequestInTime ⟨2026, 5, 1⟩ ⟨2026, 6, 2⟩ := by
+  decide +kernel
 
 /-! ## Art. 29 — obrigações do titular -/
 
-/-- Source: DL 176/2006 [decreto] art. 29 n.º 1 n) (vigor 2019-08-17). On request, the pharmacovigilance master file copy must be delivered within seven days at most (nominal counting). -/
+/-- Source: DL 176/2006 [decreto] art. 29 n.º 1 n) (vigor 2019-08-17). On request, the
+pharmacovigilance master file copy must be delivered within seven days at most. -/
 def masterFileOnTime (requested delivered : Date) : Prop :=
-  requested ≤ delivered ∧ delivered ≤ requested.addDays 7
+  requested ≤ delivered ∧ delivered ≤ actEnd requested 7
 
 /-- Source: DL 176/2006 [decreto] art. 29 n.º 1 e) (vigor 2019-08-17). Immediate notification to INFARMED of a suspension of marketing or withdrawal is due when the efficacy or public health is at stake. -/
 def mustNotifyWithdrawalImmediately (suspensionOrWithdrawal efficacyAtStake publicHealthAtStake : Bool) : Prop :=
   suspensionOrWithdrawal = true ∧ (efficacyAtStake = true ∨ publicHealthAtStake = true)
 
-/-- Source: DL 176/2006 [decreto] art. 29 n.º 4 (vigor 2019-08-17). On INFARMED's request the holder must submit the consolidated dossier by the deadline INFARMED fixes (fixed days after the request, nominal). -/
+/-- Source: DL 176/2006 [decreto] art. 29 n.º 4 (vigor 2019-08-17). On INFARMED's request the
+holder must submit the consolidated dossier by the deadline INFARMED fixes (fixed days after the
+request). -/
 def consolidatedDossierOnTime (requested delivered : Date) (fixedDays : Nat) : Prop :=
-  requested ≤ delivered ∧ delivered ≤ requested.addDays fixedDays
+  requested ≤ delivered ∧ delivered ≤ actEnd requested fixedDays
 
 /-- Source: DL 176/2006 [decreto] art. 29 n.º 7 (vigor 2019-08-17). The holder must fill the wholesalers' orders that are backed by orders from national pharmacies or hospital pharmacy services and may not refuse supply. -/
 def mustSupplyOrder (wholesalerHasPharmacyOrders : Bool) : Prop :=
@@ -173,22 +202,36 @@ def mayRequestShortagePlan (notifiedUnderE potentialPublicHealthRisk : Bool) : P
 
 /-! ## Art. 31 — alterações -/
 
-/-- Source: DL 176/2006 [decreto] art. 31 n.º 4 (vigor 2013-09-06). A request to change a label or leaflet element not related to the SmPC is decided within 90 days; after that without a decision it is tacitly authorised. -/
-def tacitlyAuthorised (unrelatedToSmPC : Bool) (submitted : Date) (decided : Option Date) (asOf : Date) : Prop :=
+/-- Source: DL 176/2006 [decreto] art. 31 n.º 4 (vigor 2013-09-06). A request to change a label or
+leaflet element not related to the SmPC is decided within 90 days; after that without a decision
+it is tacitly authorised.
+
+Source: DL 176/2006 [decreto] art. 196 n.º 2 (vigor 1900-01-01). `suspendedDays`: days from each
+request for further elements until they were received, which do not count. -/
+def tacitlyAuthorised (unrelatedToSmPC : Bool) (submitted : Date) (suspendedDays : Nat)
+    (decided : Option Date) (asOf : Date) : Prop :=
   unrelatedToSmPC = true ∧
   (match decided with
    | none => True
-   | some d => submitted.addDays 90 < d) ∧
-  submitted.addDays 90 < asOf
+   | some d => actEnd submitted (90 + suspendedDays) < d) ∧
+  actEnd submitted (90 + suspendedDays) < asOf
+
+/-- Submitted on 2 March 2026: the 90 days end on Sunday, 31 May, and pass to 1 June. With 10 days
+of suspension they end on 10 June, a holiday, and pass to the 11th. -/
+example :
+    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ 0 none ⟨2026, 6, 1⟩ ∧
+    tacitlyAuthorised true ⟨2026, 3, 2⟩ 0 none ⟨2026, 6, 2⟩ ∧
+    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ 10 none ⟨2026, 6, 11⟩ := by
+  refine ⟨fun h => absurd h.2.2 ?_, ⟨rfl, trivial, ?_⟩, fun h => absurd h.2.2 ?_⟩ <;> decide +kernel
 
 /-- Source: DL 176/2006 [decreto] art. 31 n.º 3 (vigor 2013-09-06). A request to become a generic follows the procedure of type II alterations. -/
 def conversionToGenericIsTypeII (_requestedGeneric : Bool) : Bool := true
 
-theorem not_tacit_if_decided_in_time (u : Bool) (s d asOf : Date) (h : d ≤ s.addDays 90) :
-    ¬ tacitlyAuthorised u s (some d) asOf := by
+theorem not_tacit_if_decided_in_time (u : Bool) (s d asOf : Date) (k : Nat)
+    (h : d ≤ actEnd s (90 + k)) : ¬ tacitlyAuthorised u s k (some d) asOf := by
   intro ⟨_, h2, _⟩
-  have h2' : (s.addDays 90).key < d.key := h2
-  have h' : d.key ≤ (s.addDays 90).key := h
+  have h2' : (actEnd s (90 + k)).key < d.key := h2
+  have h' : d.key ≤ (actEnd s (90 + k)).key := h
   omega
 
 /-! ## Art. 37 — transferência -/
@@ -213,8 +256,9 @@ structure TransferApplication where
   numberOfTransfersRequested : Nat
   transfereeEstablishedInMemberState : Bool
 
-/-- Source: DL 176/2006 [decreto] art. 37 n.º 1 (vigor 1900-01-01). INFARMED decides within 60 days of the presentation of a valid application (nominal counting). -/
-def transferDecisionDue (validApplication : Date) : Date := validApplication.addDays 60
+/-- Source: DL 176/2006 [decreto] art. 37 n.º 1 (vigor 1900-01-01). INFARMED decides within 60
+days of the presentation of a valid application. -/
+def transferDecisionDue (validApplication : Date) : Date := actEnd validApplication 60
 
 /-- Source: DL 176/2006 [decreto] art. 37 n.os 2 and 3 (vigor 1900-01-01). The application is presented by the holder with all nine documents, and the documents of c), d), g), h), i) are signed by both parties. -/
 def transferApplicationConforming (x : TransferApplication) : Prop :=
@@ -244,34 +288,43 @@ def isReferenceStateMutualRecognition (firstAuthorisedInPortugal : Bool) : Prop 
   firstAuthorisedInPortugal = true
 
 /-- Source: DL 176/2006 [decreto] art. 42 n.º 2 (vigor 1900-01-01). As reference state, INFARMED presents the assessment report (or its update) within 90 days of receiving a valid request. -/
-def mrReportDue (validRequest : Date) : Date := validRequest.addDays 90
+def mrReportDue (validRequest : Date) : Date := actEnd validRequest 90
 
 /-- Source: DL 176/2006 [decreto] art. 42 n.º 4 (vigor 1900-01-01). The procedure is closed and the decision notified when every other involved state approved the documents and notified INFARMED within 90 days of the n.º 3 notification. -/
 def mrProcedureClosed (notified : Date) (approvals : List (Option Date)) : Prop :=
   approvedWithin notified 90 approvals
 
 /-- Source: DL 176/2006 [decreto] art. 43 n.º 1 (vigor 1900-01-01). As involved state, INFARMED approves the report and drafts within 90 days of receipt. -/
-def mrInvolvedApprovalDue (received : Date) : Date := received.addDays 90
+def mrInvolvedApprovalDue (received : Date) : Date := actEnd received 90
 
 /-- Source: DL 176/2006 [decreto] art. 43 n.º 2 (vigor 1900-01-01). Once the reference state has communicated an agreement among the states, INFARMED adopts the authorisation decision within 30 days (counted from that communication). -/
-def mrInvolvedDecisionDue (agreementCommunicated : Date) : Date := agreementCommunicated.addDays 30
+def mrInvolvedDecisionDue (agreementCommunicated : Date) : Date :=
+  actEnd agreementCommunicated 30
 
 /-- Source: DL 176/2006 [decreto] art. 49 n.º 1 (vigor 1900-01-01). INFARMED is reference state in the decentralised procedure when the applicant so requests. -/
 def isReferenceStateDecentralised (applicantRequests : Bool) : Prop :=
   applicantRequests = true
 
 /-- Source: DL 176/2006 [decreto] art. 49 n.º 2 (vigor 1900-01-01). As reference state INFARMED presents the assessment report and the drafts (SmPC, labelling, leaflet) within 120 days of a valid request. -/
-def decentralisedReportDue (validRequest : Date) : Date := validRequest.addDays 120
+def decentralisedReportDue (validRequest : Date) : Date := actEnd validRequest 120
 
 /-- Source: DL 176/2006 [decreto] art. 49 n.º 4 (vigor 1900-01-01). The procedure is closed when the other states approve within 90 days of the n.º 3 notification. -/
 def decentralisedProcedureClosed (notified : Date) (approvals : List (Option Date)) : Prop :=
   approvedWithin notified 90 approvals
 
 /-- Source: DL 176/2006 [decreto] art. 50 n.º 1 (vigor 1900-01-01). As involved state, INFARMED approves the report and drafts within 90 days of receipt. -/
-def decentralisedInvolvedApprovalDue (received : Date) : Date := received.addDays 90
+def decentralisedInvolvedApprovalDue (received : Date) : Date := actEnd received 90
 
 /-- Source: DL 176/2006 [decreto] art. 50 n.º 2 (vigor 1900-01-01). Once the reference state communicated an agreement, INFARMED decides within 30 days (counted from that communication). -/
-def decentralisedInvolvedDecisionDue (agreementCommunicated : Date) : Date := agreementCommunicated.addDays 30
+def decentralisedInvolvedDecisionDue (agreementCommunicated : Date) : Date :=
+  actEnd agreementCommunicated 30
+
+/-- Nominal ends on Sunday, 31 May 2026: 60, 90, 120 and 30 days that pass to Monday, 1 June. -/
+example :
+    transferDecisionDue ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ ∧ mrReportDue ⟨2026, 3, 2⟩ = ⟨2026, 6, 1⟩ ∧
+    decentralisedReportDue ⟨2026, 1, 31⟩ = ⟨2026, 6, 1⟩ ∧
+    mrInvolvedDecisionDue ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 theorem approved_within_nil (n : Date) (d : Nat) : approvedWithin n d [] := by
   intro a ha; cases ha
@@ -417,12 +470,16 @@ instance (a b : Date) : Decidable (registrationLeadTimeOk a b) := by
 /-- Source: DL 176/2006 [decreto] art. 72-A n.º 4 (vigor 2013-09-06). If INFARMED announces an inspection within 60 days of receipt, activity may not start before its express decision to that effect; if it does not announce one in that period the applicant may start. -/
 def mayStartActivity72A (receipt : Date) (inspectionAnnounced : Option Date) (expressClearance : Bool) (asOf : Date) : Prop :=
   match inspectionAnnounced with
-  | some a => if a ≤ receipt.addDays 60 then expressClearance = true else receipt.addDays 60 < asOf
-  | none => receipt.addDays 60 < asOf
+  | some a => if a ≤ actEnd receipt 60 then expressClearance = true else actEnd receipt 60 < asOf
+  | none => actEnd receipt 60 < asOf
 
 /-- Source: DL 176/2006 [decreto] art. 72-A n.º 5 (vigor 2013-09-06). The registered data are updated by 31 January of each year, but immediately when a change may affect the quality or safety of the substances. -/
 def registrationUpdateDue (changeDate : Date) (impactOnQualityOrSafety : Bool) : Date :=
-  if impactOnQualityOrSafety then changeDate else ⟨changeDate.y + 1, 1, 31⟩
+  if impactOnQualityOrSafety then changeDate
+  else Date.ofDays (roll (ccOpen pt) (Date.toDays ⟨changeDate.y + 1, 1, 31⟩))
+
+/-- 31 January 2027 is a Sunday: the changes of 2026 are due by Monday, 1 February. -/
+example : registrationUpdateDue ⟨2026, 5, 4⟩ false = ⟨2027, 2, 1⟩ := by decide +kernel
 
 /-- Source: DL 176/2006 [decreto] art. 72-A n.º 2 (vigor 2013-09-06). The registration application must contain name/domicile, the substances, facilities and equipment details, and an e-mail address (the list is not exhaustive: "entre outras"). -/
 def registrationApplicationHasMandatoryItems (nameAndDomicile substances facilities email : Bool) : Prop :=
@@ -519,20 +576,21 @@ def correctionDeadlineValid (fixedDays : Nat) : Prop := fixedDays ≤ 45
 
 /-- Source: DL 176/2006 [decreto] art. 108 n.º 2 (vigor 1900-01-01). If the holder does not correct within the deadline the AIM is suspended until labelling and leaflet comply. -/
 def aimSuspended (notified : Date) (fixedDays : Nat) (correctedBy : Option Date) (asOf : Date) : Prop :=
-  notified.addDays fixedDays < asOf ∧
+  actEnd notified fixedDays < asOf ∧
   (match correctedBy with
    | none => True
-   | some c => notified.addDays fixedDays < c ∧ asOf < c)
+   | some c => actEnd notified fixedDays < c ∧ asOf < c)
 
 /-- Source: DL 176/2006 [decreto] art. 108 n.º 3 (vigor 1900-01-01). Suspension implies withdrawal from the market within the period fixed in the decision (or in an INFARMED regulation). -/
-def withdrawalDue (suspensionDecision : Date) (fixedDays : Nat) : Date := suspensionDecision.addDays fixedDays
+def withdrawalDue (suspensionDecision : Date) (fixedDays : Nat) : Date :=
+  actEnd suspensionDecision fixedDays
 
 /-- A holder who corrects exactly on the last day is never suspended. -/
 theorem corrected_on_deadline_not_suspended (n : Date) (k : Nat) (c asOf : Date)
-    (h : c ≤ n.addDays k) : ¬ aimSuspended n k (some c) asOf := by
+    (h : c ≤ actEnd n k) : ¬ aimSuspended n k (some c) asOf := by
   intro ⟨_, h2, _⟩
-  have h' : c.key ≤ (n.addDays k).key := h
-  have h2' : (n.addDays k).key < c.key := h2
+  have h' : c.key ≤ (actEnd n k).key := h
+  have h2' : (actEnd n k).key < c.key := h2
   omega
 
 /-! ## Art. 113 — classificação -/
