@@ -45,7 +45,8 @@ All 24 articles of the batch are formalized; none is triaged.
 * Art. 87 n.º 5 (IGFSS, 52 000 000 €): IGFSS is a public legal person, so its guarantees may fall inside the 110 000 000 €
   of n.º 4 (`limites87`) or be separate (`limites87Separado`); `leituras87_diferem`.
 * Art. 94 n.º 2: IHRU borrowing counts toward the art. 93 ceiling (`endividamento93_94Licito`).
-* Art. 57 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
+* Art. 57 n.º 2 (the 15th) and art. 80 n.º 4 (the 90 days, consecutive by DL 220/2006 art. 72 n.º 1,
+  through n.º 11): an end on a Sunday or a holiday passes to the next working day
   (Código Civil, art. 279 e), `passaFim`).
   The other fixed dates of the module are still nominal.
 
@@ -323,7 +324,11 @@ def condicoes80 (cessacao requerimento : Date) (involuntario disponivelInscrito 
 /-- Source: Lei 7-A/2016 [corpo] art. 80 n.º 4, n.º 6 (vigor 1900-01-01). The request must be filed within 90 days from
 the day after the end of the 360-day period; otherwise the right is lost. -/
 def tempestivo80 (cessacao requerimento : Date) : Bool :=
-  decide (requerimento ≤ cessacao.addDays 450)
+  decide (requerimento ≤ passaFim (cessacao.addDays 450))
+
+/-- The 450th day after 5 June 2015 is 28 August 2016, a Sunday. -/
+example : [⟨2016, 8, 29⟩, ⟨2016, 8, 30⟩].map (tempestivo80 ⟨2015, 6, 5⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2016 [corpo] art. 80 n.º 7 (vigor 1900-01-01). For those unsubsidised at entry into force: covered only
 if the 360-day period had not yet been exceeded on that date. -/
@@ -353,7 +358,7 @@ closes 2016-06-07), yet excluded by n.º 7 because the 360 days had elapsed on 2
 theorem n7_exclui_dentro_do_prazo :
     tempestivo80 ⟨2015, 3, 15⟩ entradaEmVigor = true ∧
     condicoes80 ⟨2015, 3, 15⟩ entradaEmVigor true true true = true ∧
-    abrangidoN7_80 ⟨2015, 3, 15⟩ = false := by decide
+    abrangidoN7_80 ⟨2015, 3, 15⟩ = false := by decide +kernel
 
 /-! ## Art. 84 -/
 
