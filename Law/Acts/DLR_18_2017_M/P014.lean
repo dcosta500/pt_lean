@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DLR 18/2017/M (Madeira): regional land-use management system, articles 107 to 171 (batch 014)
@@ -25,6 +27,18 @@ import Law.Common
 * Dates use `Law.Date`; "N anos/meses" are added by calendar (`addYears`, `addMonths`), with the day clamped to the
   last day of the target month (modelling choice; the statute does not say how to count). A period "ends" on the
   computed date: a state ceases once `today ≥ end`; a deadline is met when the act happens `≤ deadline`.
+* The periods in days for an act (107 n.º 2, 115 n.º 6, 140 n.º 2, 164 and 168 n.º 7) are working
+  days, `workingDays`. The act has no rule of its own, and the Código do Procedimento Administrativo
+  applies: DL 4/2015 [anexo] art. 87 c).
+* The 18 months of 133 n.º 3 and the four years of 159 are periods for an act: an end on a Sunday or
+  holiday passes to the next working day (Código Civil, art. 279 e)), `passaFim`.
+* 119 n.º 3: the 180 days are consecutive, the last day counts and the end does not pass, because
+  they are the length of an effect and not a period for an act. The other reading: they run inside a
+  procedure, they are not more than six months, and so they are working days (DL 4/2015 [anexo] art.
+  87 c)). `Law/Acts/DL_80_2015/P002.lean` reads the same text of the national regime (art. 145)
+  alike.
+* 159 n.º 4: the minimum length of the public discussion is given in working days, because it runs
+  inside the procedure. The other reading: consecutive days, as the length of an effect.
 * Judgment facts ("interesse regional", "motivo legítimo", "casos excecionais devidamente fundamentados",
   "encargo ou dano anormal", imputability) are `Bool` inputs.
 * 119 n.º 3 "regras urbanísticas em vigor à data da sua prática" is read as the rules in force at the date of the
@@ -70,19 +84,17 @@ import Law.Common
 namespace Law.Acts.DLR_18_2017_M.P014
 
 open Law Law.Date
+open Law.Prazos (addMonths calendario cpaEnd passaFim)
 
 /-! ### Date helpers -/
 
 /-- Add `k` calendar years; day clamped to month length (modelling choice). -/
-def addYears (t : Date) (k : Nat) : Date :=
-  ⟨t.y + k, t.m, min t.d (daysInMonth (t.y + k) t.m)⟩
+def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
 
-/-- Add `k` calendar months; day clamped to month length (modelling choice). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (daysInMonth y m)⟩
+/-- The last of `n` working days after `start`, in the administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def workingDays (start : Date) (n : Nat) : Date :=
+  ofDays (cpaEnd calendario false start.toDays n)
 
 /-- An optional event that has happened on or before `t`. -/
 def doneBy (o : Option Date) (t : Date) : Bool :=
@@ -106,8 +118,11 @@ def mayOrderEmbargo (a : Authority) (violatesMunicipalPlan regionalInterest : Bo
   | .regionalSecretariat => regionalInterest
 
 /-- Source: DLR 18/2017/M [corpo] art. 107 n.º 2 (vigor 1900-01-01). Last day for voluntary payment of the
-demolition costs by the owner: 20 days after notification. -/
-def demolitionPaymentDeadline (notified : Date) : Date := addDays notified 20
+demolition costs by the owner: 20 working days after notification. -/
+def demolitionPaymentDeadline (notified : Date) : Date := workingDays notified 20
+
+/-- Notified on 1 March 2024: the 20th working day is 1 April, because 29 March was Good Friday. -/
+example : demolitionPaymentDeadline ⟨2024, 3, 1⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
 
 /-- Source: DLR 18/2017/M [corpo] art. 107 n.º 2 (vigor 1900-01-01). Coercive collection (with the services'
 certificate as executive title) is available on `today` iff the 20 days have run and the owner has not paid. -/
@@ -164,7 +179,8 @@ def mayReimpose (previousLapse today : Date) (exceptionalReasoned : Bool) : Bool
 
 /-- Source: DLR 18/2017/M [corpo] art. 115 n.º 6 (vigor 1900-01-01). On extension, the regional directorate's
 opinion counts only if issued within 10 days. -/
-def extensionOpinionConsidered (requested issued : Date) : Bool := decide (issued ≤ addDays requested 10)
+def extensionOpinionConsidered (requested issued : Date) : Bool :=
+  decide (issued ≤ workingDays requested 10)
 
 /-! ### Art. 119 — suspension of procedures -/
 
@@ -181,7 +197,7 @@ but never beyond 180 days from that start. -/
 def procedureSuspended (inArea exempt : Bool) (discussionStart : Date) (planInForce : Option Date) (today : Date) :
     Bool :=
   inArea && !exempt && decide (discussionStart ≤ today) && !doneBy planInForce today
-    && decide (today < addDays discussionStart 180)
+    && decide (today ≤ addDays discussionStart 180)
 
 inductive DecisionRules
   | newPlanRules
@@ -193,15 +209,20 @@ suspension: the new rules if it ended with the plan's entry into force within 18
 at the decision. -/
 def rulesAfterSuspension (discussionStart : Date) (planInForce : Option Date) : DecisionRules :=
   match planInForce with
-  | some d => if d < addDays discussionStart 180 then .newPlanRules else .rulesInForceAtDecision
+  | some d => if d ≤ addDays discussionStart 180 then .newPlanRules else .rulesInForceAtDecision
   | none => .rulesInForceAtDecision
+
+/-- The 180th day after 1 January 2024 is 29 June: a plan that enters into force on that day still
+governs. -/
+example : rulesAfterSuspension ⟨2024, 1, 1⟩ (some ⟨2024, 6, 29⟩) = .newPlanRules ∧
+    rulesAfterSuspension ⟨2024, 1, 1⟩ (some ⟨2024, 6, 30⟩) = .rulesInForceAtDecision := by decide
 
 /-- Source: DLR 18/2017/M [corpo] art. 119 n.º 5 (vigor 1900-01-01). A new request under the discussed plan may be
 filed during the suspension; its final decision waits for the rules to enter into force. -/
 def newRequestDecidable (suspended : Bool) (plannedRulesInForce : Bool) : Bool := suspended && plannedRulesInForce
 
 theorem suspension_at_most_180_days (a e : Bool) (s t : Date) (p : Option Date)
-    (h : procedureSuspended a e s p t = true) : t < addDays s 180 := by
+    (h : procedureSuspended a e s p t = true) : t ≤ addDays s 180 := by
   simp only [procedureSuspended, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.2
 
@@ -287,10 +308,19 @@ inductive ExpropriationGround
   | substandardBuilding
   deriving DecidableEq, Repr
 
-/-- Source: DLR 18/2017/M [corpo] art. 133 n.º 3 b) (vigor 1900-01-01), c) and n.º 4. Owner's default: no start of
-works within 18 months of the notification, without legitimate reason. -/
-def ownerInDefault (notified : Date) (worksStarted : Option Date) (legitimateReason : Bool) (today : Date) : Bool :=
-  !legitimateReason && decide (addMonths notified 18 < today) && !doneBy worksStarted (addMonths notified 18)
+/-- Source: DLR 18/2017/M [corpo] art. 133 n.º 3 b), c) and n.º 4 (vigor 1900-01-01). Last day to
+start the works: 18 months after the notification, or the next working day. -/
+def worksStartDeadline (notified : Date) : Date := passaFim (addMonths notified 18)
+
+/-- Source: DLR 18/2017/M [corpo] art. 133 n.º 3 b) (vigor 1900-01-01), c) and n.º 4. Owner's
+default: no start of works within 18 months of the notification, without legitimate reason. -/
+def ownerInDefault (notified : Date) (worksStarted : Option Date) (legitimateReason : Bool)
+    (today : Date) : Bool :=
+  !legitimateReason && decide (worksStartDeadline notified < today) &&
+    !doneBy worksStarted (worksStartDeadline notified)
+
+/-- Notified on 10 February 2024: the 18 months end on Sunday, 10 August 2025. -/
+example : worksStartDeadline ⟨2024, 2, 10⟩ = ⟨2025, 8, 11⟩ := by decide +kernel
 
 /-- Source: DLR 18/2017/M [corpo] art. 133 n.º 1 (vigor 1900-01-01), n.º 3 and n.º 5. Expropriation is possible on a
 listed ground (b, c require the owner's default) and only when an administrative servitude or other less
@@ -317,7 +347,7 @@ def reparcelAcquisition (notified : Date) (disagreedOn : Option Date) (privateLa
     Option AcquisitionRoute :=
   match disagreedOn with
   | some d =>
-    if notified ≤ d ∧ d ≤ addDays notified 15 then
+    if notified ≤ d ∧ d ≤ workingDays notified 15 then
       some (if privateLawPossible then .privateLaw else .expropriation)
     else none
   | none => none
@@ -366,7 +396,7 @@ theorem excluded_ground_only_via_n2_n3 (c : IndemnityClaim) (h : c.excludedGroun
 
 /-- Source: DLR 18/2017/M [corpo] art. 159 n.º 1 (vigor 1900-01-01) and n.º 2. The regional government and each
 municipal council report every four years. -/
-def nextReportDue (lastReport : Date) : Date := addYears lastReport 4
+def nextReportDue (lastReport : Date) : Date := passaFim (addYears lastReport 4)
 
 /-- Source: DLR 18/2017/M [corpo] art. 159 n.º 4 (vigor 1900-01-01). Public discussion of not less than 30 days. -/
 def reportDiscussionValid (days : Nat) : Bool := decide (30 ≤ days)
@@ -375,13 +405,14 @@ def reportDiscussionValid (days : Nat) : Bool := decide (30 ≤ days)
 if the report was made on time, and the need for revision rests on it or on a specific evaluation report. -/
 def revisionAllowed (lastReport today : Date) (reportMadeSince : Bool) (foundedInReport evaluationReport : Bool) :
     Bool :=
-  (decide (today < nextReportDue lastReport) || reportMadeSince) && (foundedInReport || evaluationReport)
+  (decide (today ≤ nextReportDue lastReport) || reportMadeSince) &&
+    (foundedInReport || evaluationReport)
 
 /-! ### Art. 164 — deposit -/
 
 /-- Source: DLR 18/2017/M [corpo] art. 164 n.º 1 (vigor 2023-08-02) and n.º 2. Programmes, plans and preventive
 measures go to the regional directorate within 15 days of publication in the JORAM. -/
-def depositDeadline (published : Date) : Date := addDays published 15
+def depositDeadline (published : Date) : Date := workingDays published 15
 
 structure PlanDossier where
   fullDocuments : Bool
@@ -448,7 +479,7 @@ def planNormsSuspended (classified : Option Date) (imputable : Bool) (today : Da
 
 /-- Source: DLR 18/2017/M [corpo] art. 168 n.º 7 (vigor 2025-12-31). The municipality has 30 days from the
 identification of the suspended provisions to answer. -/
-def municipalReplyDeadline (identified : Date) : Date := addDays identified 30
+def municipalReplyDeadline (identified : Date) : Date := workingDays identified 30
 
 /-- Note: on 2027-12-31 a municipality that classifies later that same deadline day is still within n.º 2, but
 the literal n.º 6 already suspends its norms. -/
