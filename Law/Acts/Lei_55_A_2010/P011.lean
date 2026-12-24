@@ -38,10 +38,21 @@ EUR 22 479 000 000); art. 85 (IHRU EUR 20 M). No article is triaged.
   the amounts at or below EUR 4165 follow n.º 1 even for the n.º 2 persons. n.º 5 caps the reduction so that pay is not
   taken below EUR 1500. n.º 4 c): the holiday and Christmas subsidies are separate months. n.º 6: the contribution base
   is the part subject to contributions times (1 - global reduction rate), rounded down.
+* Art. 19 n.º 6: "a taxa de redução prevista no n.º 1" is read as the reduction after the limit of
+  n.º 5, so the contribution base follows what is really paid. The other reading is to the letter,
+  the rate of n.º 1 without that limit. They differ only between EUR 1500 and about EUR 1554: for a
+  total of EUR 1510, of which EUR 1400 are subject to contributions, the base is EUR 1390,73 here
+  and EUR 1351 to the letter.
+* Art. 41: only n.º 1 asks for a mobility that exists at the entry into force, 1 January 2011 (art.
+  187). One that ended on 31 December 2010 (n.º 2) no longer exists on that day.
+* Later law: Lei 64-B/2011 art. 20 n.º 1 kept arts. 19, 35 and 43 in force in 2012. The definitions
+  follow the text of 2010, so `art43Banned` applies art. 43 n.º 2 only in 2011.
 * Art. 53: the amortisations of 2009 "corrigido ... pelos valores das amortizações efectuadas em 2010" is taken as an
   input (the global amount after correction): the text does not say whether 2010 replaces or is added to 2009. The n.º 4
   exceptions (other loans and amortisations authorised by despacho) are read as removed from the n.º 1 comparison
   (loans subtracted, amortisations added back). The rateio is proportional to available borrowing capacity, rounded down.
+* Art. 53 n.º 1 cites Lei "66-A/2007, de 31 de Dezembro", where the other articles cite Lei
+  67-A/2007. It is a slip of the text, without effect.
 * Art. 66: the term of three years is counted from the effective start; the end date is the same day three years later
   (or the last day of the month if that day does not exist); the n.º 4 interval is `[1 Jan 2011, start)`; the n.º 3
   succession holds from start to end inclusive.
@@ -69,12 +80,14 @@ EUR 22 479 000 000); art. 85 (IHRU EUR 20 M). No article is triaged.
     is EUR 3748,51).
 
 ## Left out
-Art. 8 n.º 4 and 5 (budget-change authorisations); art. 12 n.º 3 (refers to
-Lei 2/2007 for local authorities; a flag); art. 19 n.º 3 (information duty), n.º 4 a) b) (which payments make up the total: the caller passes the total), n.º 9 (the list of persons is a flag), n.º 11
-(imperative character); art. 35 n.º 1 and 3 (maintenance of careers, cross-references); art. 43 n.º 4, 5, 8, 9; art. 48 n.º 1,
-3, 4 (authorisations, publication); art. 53 n.º 3 (correction mechanism); art. 66 n.º 2 and 5; art. 72 n.º 3 to 5; art. 76
-n.º 5; art. 79 n.º 2 and 3; art. 80 n.º 2 (EU operations: the caller excludes them from the amounts), n.º 6; art. 81 n.º 2 is only the closing deadline.
--/
+Art. 4 n.º 6 (rules that the article does not affect); art. 8 n.º 4 and 5 (budget-change
+authorisations); art. 12 n.º 3 (refers to Lei 2/2007 for local authorities; a flag); art. 19 n.º 3
+(information duty), n.º 4 a) b) (which payments make up the total: the caller passes the total), n.º
+9 (the list of persons is a flag), n.º 11 (imperative character); art. 35 n.º 1 and 3 (maintenance
+of careers, cross-references); art. 43 n.º 4, 5, 8, 9; art. 48 n.º 1, 3, 4 (authorisations,
+publication); art. 53 n.º 3 (correction mechanism); art. 66 n.º 2 and 5; art. 72 n.º 3 to 5; art. 76
+n.º 5; art. 79 n.º 2 and 3; art. 80 n.º 2 (EU operations: the caller excludes them from the
+amounts), n.º 6; art. 81 n.º 2 is only the closing deadline. -/
 
 namespace Law.Acts.Lei_55_A_2010.P011
 
@@ -404,16 +417,29 @@ def art35n2RevisionCompliant (organisationRules repositioningNoIncrease quotaBas
 /-- Last day of the exceptional extension of mobility (art. 41). -/
 def art41End : Date := ⟨2011, 12, 31⟩
 
-/-- Source: Lei 55-A/2010 [decreto] art. 41 n.º 1 e 2 (vigor 1900-01-01). A mobility existing at the entry into force of the law whose maximum duration ends during 2011 (n.º 1), or whose term is 31 Dec 2010 (n.º 2), may by agreement be extended until 31 Dec 2011. -/
-def art41CanExtend (existedAtEntryIntoForce : Bool) (maxDurationEnds : Date) (agreement : Bool) (newEnd : Date) : Bool :=
-  existedAtEntryIntoForce && agreement &&
-    (decide (maxDurationEnds.y = 2011) || decide (maxDurationEnds = ⟨2010, 12, 31⟩)) &&
+/-- Source: Lei 55-A/2010 [decreto] art. 41 n.º 1 e 2 (vigor 1900-01-01). By agreement, a mobility
+may be extended until 31 Dec 2011 if it exists at the entry into force of the law and its maximum
+duration ends during 2011 (n.º 1), or if its term is 31 Dec 2010 (n.º 2). -/
+def art41CanExtend (existedAtEntryIntoForce : Bool) (maxDurationEnds : Date) (agreement : Bool)
+    (newEnd : Date) : Bool :=
+  agreement &&
+    ((existedAtEntryIntoForce && decide (maxDurationEnds.y = 2011)) ||
+      decide (maxDurationEnds = ⟨2010, 12, 31⟩)) &&
     decide (newEnd ≤ art41End)
 
-/-- A mobility ending on 31 Dec 2010 can be extended (n.º 2 covers the day just before 2011). -/
+/-- A mobility that ended on 31 Dec 2010 no longer exists on 1 Jan 2011 and may still be
+extended. -/
 theorem art41_end_2010_covered (newEnd : Date) (h : newEnd ≤ art41End) :
-    art41CanExtend true ⟨2010, 12, 31⟩ true newEnd = true := by
+    art41CanExtend false ⟨2010, 12, 31⟩ true newEnd = true := by
   simp [art41CanExtend, h]
+
+/-- A mobility with its limit in 2011 is covered only if it exists at the entry into force. -/
+theorem art41_limit_2011_iff (existed : Bool) (d newEnd : Date) (hd : d.y = 2011)
+    (h : newEnd ≤ art41End) : art41CanExtend existed d true newEnd = existed := by
+  have hne : d ≠ ⟨2010, 12, 31⟩ := by
+    rintro rfl
+    simp at hd
+  simp [art41CanExtend, h, hd, hne]
 
 /-! ## Article 43 -/
 
@@ -473,7 +499,9 @@ def art53n1Complies (debt2011 debt2010 exceptedLoans exceptedAmortisations : Int
 def art53n2Cap (globalAmortisations capacity totalCapacity : Int) : Int :=
   if totalCapacity ≤ 0 then 0 else globalAmortisations * capacity / totalCapacity
 
-/-- Source: Lei 55-A/2010 [decreto] art. 53 n.º 2 (vigor 2011-12-01). New loans respect the ceiling, not counting those allowed by art. 39 n.º 1, 5 to 7 of Lei 2/2007. -/
+/-- Source: Lei 55-A/2010 [decreto] art. 53 n.º 2 (vigor 2011-12-01). New loans respect the ceiling,
+not counting the loans that art. 39 n.º 5 to 7 of Lei 2/2007 takes out of the general limit. Art. 53
+n.º 2 also leaves art. 39 n.º 1 untouched, but that is the ceiling of the short-term loans. -/
 def art53n2Allowed (newLoans allowedByLei2_2007Art39 cap : Int) : Bool :=
   decide (newLoans - allowedByLei2_2007Art39 ≤ cap)
 

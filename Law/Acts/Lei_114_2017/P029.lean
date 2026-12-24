@@ -417,10 +417,16 @@ def promocaoValida (adm : Administracao) (emissor : Emissor18) (favoravel : Bool
 
 /-! ## Art. 26 -/
 
-/-- Source: Lei 114/2017 [corpo] art. 26 n.º 1, n.º 2 (vigor 1900-01-01). A mobility existing at the entry into force of
-the law may be extended to 2018-12-31 if its maximum duration ends during 2018 or its term is 2017-12-31. -/
+/-- Source: Lei 114/2017 [corpo] art. 26 n.º 1, n.º 2 (vigor 1900-01-01). A mobility may be extended
+to 2018-12-31 if it exists at the entry into force of the law and its maximum duration ends during
+2018 (n.º 1), or if it ended on 2017-12-31 (n.º 2). -/
 def mobilidadeProrrogavel (existiaEntradaVigor : Bool) (termo : Date) : Bool :=
-  existiaEntradaVigor && (termo.y == 2018 || termo == ⟨2017, 12, 31⟩)
+  (existiaEntradaVigor && termo.y == 2018) || termo == ⟨2017, 12, 31⟩
+
+/-- A mobility that ended on 2017-12-31 no longer exists on 2018-01-01 and may still be extended.
+One whose limit is in 2018 has to exist on that day. -/
+example : mobilidadeProrrogavel false ⟨2017, 12, 31⟩ = true ∧
+    mobilidadeProrrogavel false ⟨2018, 6, 30⟩ = false := by decide
 
 /-- Source: Lei 114/2017 [corpo] art. 26 n.º 3, n.º 4 (vigor 1900-01-01). For an assignment of public interest (LTFP art.
 243) the extension also needs a favourable parecer: of the Finance and Public Administration members, or in local

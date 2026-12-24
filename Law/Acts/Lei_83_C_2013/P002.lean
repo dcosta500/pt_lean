@@ -366,11 +366,11 @@ theorem continuation_not_due_on_last_day (a : Date) (s h : Bool) :
 
 /-! ## Article 52 -/
 
-/-- A mobility situation existing at the entry into force of the law. -/
+/-- A mobility situation. -/
 structure Mobility where
   /-- last day permitted by the maximum duration -/
   maxEnd : Date
-  /-- the maximum duration ends in 2013-12-31 or during 2014 -/
+  /-- it exists at the entry into force of the law, 1 January 2014 -/
   existsAtEntry : Bool
   /-- agreement of the parties to extend -/
   partiesAgree : Bool
@@ -379,13 +379,18 @@ structure Mobility where
   /-- favourable opinion of the Government members for finance and public administration -/
   governmentOpinion : Bool
 
-/-- Source: Lei 83-C/2013 [decreto] art. 52 n.º 1, 2 e 3 (vigor 1900-01-01). Exceptional extension, by agreement, of a
-mobility existing at the entry into force whose maximum duration ends during 2014 or on 31 December 2013, up to 31
-December 2014; for a public-interest secondment the opinion of the Government members is also needed. -/
+/-- Source: Lei 83-C/2013 [decreto] art. 52 n.º 1, 2 e 3 (vigor 1900-01-01). Exceptional extension,
+by agreement, up to 31 December 2014, of a mobility that exists at the entry into force and whose
+maximum duration ends during 2014 (n.º 1), or that ended on 31 December 2013 (n.º 2). For a
+public-interest secondment the opinion of the Government members is also needed. -/
 def mobilityExtensionAllowed (m : Mobility) : Bool :=
-  m.existsAtEntry && m.partiesAgree &&
-    (in2014 m.maxEnd || m.maxEnd == ⟨2013, 12, 31⟩) &&
+  ((m.existsAtEntry && in2014 m.maxEnd) || m.maxEnd == ⟨2013, 12, 31⟩) && m.partiesAgree &&
     (!m.publicInterestSecondment || m.governmentOpinion)
+
+/-- A mobility that ended on 31 December 2013 no longer exists on 1 January 2014 and may still be
+extended. One whose limit is in 2014 has to exist on that day. -/
+example : mobilityExtensionAllowed ⟨⟨2013, 12, 31⟩, false, true, false, false⟩ = true ∧
+    mobilityExtensionAllowed ⟨⟨2014, 6, 30⟩, false, true, false, false⟩ = false := by decide
 
 /-- Source: Lei 83-C/2013 [decreto] art. 52 n.º 1 (vigor 1900-01-01). Latest end of an extended mobility. -/
 def mobilityExtensionLimit : Date := ⟨2014, 12, 31⟩
