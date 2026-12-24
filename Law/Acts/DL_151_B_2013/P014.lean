@@ -31,13 +31,27 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   State, in months.
 * 26 n.º 7: tacit approval needs the condition of n.º 5 ("Caso a decisão ... possa condicionar ..."), an input.
 * 27 n.º 2 "outra três anos após o início da entrada em exploração": read as an audit dated on or after the third
-  anniversary (exact date "nos termos a definir pela autoridade de AIA").
+  anniversary (exact date "nos termos a definir pela autoridade de AIA"). The text gives no last day
+  for it: `art27Compliant` asks for it from the day after the anniversary. The other reading: it is
+  late only after the date that the authority sets. The first audit is asked for once the
+  construction has ended.
 * 31-C n.º 7: the 2 days run «a contar do prazo estabelecido no número anterior», read as two
   periods in sequence, each with its own end (`art31CElementsRequestBy`). The consultation of n.º 8
   is counted as a period in days as well.
 * 31-C: submission (13) and receipt (9, 11) are separate inputs with `submitted ≤ received`.
 * 31-E: the period of extension is not stated; it is an input. No suspension of the 40 days is stated (none read).
+* 31-E n.os 6 and 7: when the elements are not delivered in time «o pedido de prorrogação é
+  indeferido», so there is no tacit approval if their period ends by the last of the 40 days. The
+  other reading: n.º 7 looks only at the notification of a decision, and the request is granted all
+  the same (`art31ETacit` with `none` for the elements).
 * 33 n.º 4 "Na situação prevista no número anterior" is read as a declaration made within the 30 days.
+* 39 n.os 2 d) and 3 d): the database text (vigor 2018-01-01) makes the breach of the measures of
+  art. 21 n.º 5 muito grave («O não cumprimento das medidas fixadas na decisão sobre a conformidade
+  ambiental do projeto de execução nos termos do n.º 5 do artigo 21.º»), and `art39Class` follows
+  it. The republication of DL 11/2023 (anexo XII), the latest official text, has that conduct in n.º
+  3 d), grave, and in n.º 2 d) the execution of a project whose conformity decision «tenha caducado»
+  (`art39ClassRepublished`, `art39LapsedConformityRepublished`). Not a finding: the consolidation
+  differs from the official text.
 * 39: the frame is `Law.Coimas.Ambiente.t15` (art. 22 of Lei 50/2006, not redefined); the "coima abstrata" of
   n.º 6 is the unmodified table maximum. 39 n.º 6 "previstas nos n.os 1 e 2": n.º 1 creates no offence, so only the
   muito graves of n.º 2 qualify.
@@ -58,15 +72,12 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   additional measures («medidas adicionais») in n.º 9. Both references name numbers that do not
   contain what the alínea describes. Art. 39 has the same text in `DL 11/2023 [anexo12]`, whose art.
   26 has the same n.os 5-9. `art26In2017` records the numbering of an earlier text (`DL 152-B/2017
-  [anexo2]`), in which n.º 5 was the data/access duty and n.º 6 the additional measures. The literal
-  effect that these offences designate nothing (`art39_3e_literal_empty`, `art39_4b_literal_empty`)
-  is not taken: the alíneas describe the conduct.
+  [anexo2]`), in which n.º 5 was the data/access duty and n.º 6 the additional measures; that act is
+  no longer in the database, so its text could not be checked again. Only the change of number is
+  claimed (`art39_3e_number_moved`, `art39_4b_number_moved`): the alíneas describe the conduct, so
+  the offences are not empty.
 
 ## Notes (not findings)
-* DB artefact: the consolidated art. 39 (vigor 2018-01-01) has n.º 2 d) «não cumprimento das medidas ... n.º 5 do
-  artigo 21.º» and n.º 3 d) «... n.º 3 do artigo 21.º», while both republications (DL 152-B/2017 anexo2, DL 11/2023
-  anexo12) have n.º 2 d) = execution with a lapsed conformity decision and n.º 3 d) = n.º 5 of art. 21. The
-  consolidated text is encoded (as `show` gives it) and the republished 2 d) is added as `execCaducatedConformity`.
 * 31-C timeline: with the elements requested at the end of the 15 + 2 days and a delivery period of
   `d` working days fixed by APA, the consultation ends by the n.º 9 deadline in the worst case iff
   `d ≤ 30`, with or without AAE (`art31C_consult_fits_iff`, on a calendar without tolerância de
@@ -78,8 +89,12 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   (`art26_entity_fits`), and not if it asks on the 21st or later (`art26_entity_does_not_fit`).
 
 ## Left out
-26 n.ºs 1, 2, 4, 9, 10 and 31-D n.ºs 2, 3, 5 (competence and qualitative duties), 30 n.ºs 3, 5 (availability with
-no condition), 34 n.ºs 3–4 (transmission). Art. 44 is triaged (reference to Lei 50/2006 arts. 70 and 73).
+26 n.ºs 1, 2, 4, 9, 10 and 31-D n.ºs 2, 3, 5 (competence and qualitative duties; 26 n.º 1 also has
+the proponent tell the authority the dates of each phase, with no period), 30 n.ºs 3, 5
+(availability with no condition), 31-C n.os 1 to 4 and 10 (who may submit the EAAC, its content and
+channel, the draft decision), 33 n.os 2 and 5 (content and channel of the notices), 34 n.ºs 3–4
+(transmission), 39 n.º 5 on attempts (punishable «nos termos da Lei n.º 50/2006», whose rule is not
+in the batch). Art. 44 is triaged (reference to Lei 50/2006 arts. 70 and 73).
 -/
 
 namespace Law.Acts.DL_151_B_2013.P014
@@ -145,6 +160,8 @@ structure ProponentConduct where
   suppliesRequestedData : Bool
   givesAccess : Bool
 
+/-- Source: DL 151-B/2013 [decreto] art. 26 n.os 3 and 8 (vigor 2023-02-11). Whether the proponent
+meets all those duties. -/
 def art26ProponentCompliant (c : ProponentConduct) : Bool :=
   c.compliesConditions && c.monitors && c.sendsReports && c.suppliesRequestedData && c.givesAccess
 
@@ -206,13 +223,38 @@ structure Audit where
   date : Date
   qualifiedVerifier : Bool
 
-/-- Source: DL 151-B/2013 [decreto] art. 27 n.ºs 1–3 (vigor 1900-01-01). When the authority requests audits, one
-must be held during construction and another three years after the start of exploitation, both by verifiers
-qualified by APA. -/
-def art27Compliant (requested : Bool) (constrStart constrEnd startExpl : Date) (audits : List Audit) : Bool :=
-  !requested ||
-    (audits.any (fun a => a.qualifiedVerifier && decide (constrStart ≤ a.date) && decide (a.date ≤ constrEnd)) &&
-     audits.any (fun a => a.qualifiedVerifier && decide (art27SecondAuditFrom startExpl ≤ a.date)))
+/-- Source: DL 151-B/2013 [decreto] art. 27 n.os 2 and 3 (vigor 1900-01-01). The audit held during
+the construction, by a verifier qualified by APA, once the construction has ended (`none`: it has
+not). -/
+def art27FirstAuditOk (constrStart : Date) (constrEnd : Option Date) (audits : List Audit)
+    (today : Date) : Bool :=
+  constrEnd.all fun fim =>
+    decide (today ≤ fim) || audits.any fun audit =>
+      audit.qualifiedVerifier && decide (constrStart ≤ audit.date) && decide (audit.date ≤ fim)
+
+/-- Source: DL 151-B/2013 [decreto] art. 27 n.os 2 and 3 (vigor 1900-01-01). The audit held three
+years after the start of exploitation, by a verifier qualified by APA, once those years have passed
+(`none`: exploitation has not started). -/
+def art27SecondAuditOk (startExpl : Option Date) (audits : List Audit) (today : Date) : Bool :=
+  startExpl.all fun start =>
+    decide (today ≤ art27SecondAuditFrom start) || audits.any fun audit =>
+      audit.qualifiedVerifier && decide (art27SecondAuditFrom start ≤ audit.date) &&
+        decide (audit.date ≤ today)
+
+/-- Source: DL 151-B/2013 [decreto] art. 27 n.os 1 to 3 (vigor 1900-01-01). When the authority
+requests audits, the proponent complies `today` if neither of the two is missing. -/
+def art27Compliant (requested : Bool) (constrStart : Date) (constrEnd startExpl : Option Date)
+    (audits : List Audit) (today : Date) : Bool :=
+  !requested || (art27FirstAuditOk constrStart constrEnd audits today &&
+    art27SecondAuditOk startExpl audits today)
+
+/-- Construction audited and exploitation started on 5 January 2026: nothing is missing in December
+2026, nor on 5 January 2029; the second audit is missing from the next day. -/
+example :
+    let audits : List Audit := [⟨⟨2025, 6, 2⟩, true⟩]
+    [(⟨2026, 12, 15⟩ : Date), ⟨2029, 1, 5⟩, ⟨2029, 1, 6⟩].map
+      (art27Compliant true ⟨2025, 1, 6⟩ (some ⟨2025, 12, 19⟩) (some ⟨2026, 1, 5⟩) audits) =
+      [true, true, false] := by decide
 
 /-! ## Art. 30 — divulgação -/
 
@@ -376,6 +418,8 @@ may be submitted at the execution-project stage during that validity. -/
 def art31DValidUntil (notified : Date) (extensionMonths : Nat) : Date :=
   Law.Prazos.addMonths notified (48 + extensionMonths)
 
+/-- Source: DL 151-B/2013 [decreto] art. 31-D n.º 4 (vigor 2023-02-11). Whether an AIA for the
+approved corridor may be submitted on that day: within the validity, the last day included. -/
 def art31DAiaAllowed (notified : Date) (extensionMonths : Nat) (submission : Date) : Bool :=
   decide (notified ≤ submission) && decide (submission ≤ art31DValidUntil notified extensionMonths)
 
@@ -393,16 +437,27 @@ elements requested (once, n.º 5) ends without them and without a request for it
 def art31EDefaultRefusal (elemsDeadline today : Nat) (delivered extensionAsked : Bool) : Bool :=
   decide (elemsDeadline < today) && !delivered && !extensionAsked
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-E n.º 7 (vigor 2023-02-11) and art. 46 (vigor
-2018-01-01). Tacit approval when APA's decision is not notified within the 40 days. -/
-def art31ETacit (C : Cal) (requested today : Nat) (notified : Option Nat) : Bool :=
+/-- Source: DL 151-B/2013 [decreto] art. 31-E n.os 6 and 7 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Tacit approval when APA's decision is not notified within the 40 days, unless the
+request was refused before for lack of the elements. `elementsFailed`: last day of the period for
+the elements, when it ended without them and without a request for more time. -/
+def art31ETacit (C : Cal) (requested today : Nat) (notified elementsFailed : Option Nat) : Bool :=
   decide (art31EDeadline C requested < today) &&
-    (match notified with | some n => decide (art31EDeadline C requested < n) | none => true)
+    (match notified with | some n => decide (art31EDeadline C requested < n) | none => true) &&
+    elementsFailed.all (fun last => decide (art31EDeadline C requested < last))
+
+/-- When the period for the elements ends by the last of the 40 days, the request is refused and
+never tacitly granted. -/
+theorem art31E_refusal_excludes_tacit (C : Cal) (requested last today : Nat) (n : Option Nat)
+    (h : last ≤ art31EDeadline C requested) :
+    art31ETacit C requested today n (some last) = false := by
+  simp [art31ETacit]
+  omega
 
 /-- If APA fixes an elements period ending after the 40 days and does not decide, tacit approval
 occurs on a day on which the default refusal of n.º 6 is not yet available. -/
 theorem art31E_tacit_precedes_default (C : Cal) (q e : Nat) (he : art31EDeadline C q < e) :
-    art31ETacit C q (art31EDeadline C q + 1) none = true ∧
+    art31ETacit C q (art31EDeadline C q + 1) none (some e) = true ∧
     art31EDefaultRefusal e (art31EDeadline C q + 1) false false = false := by
   simp [art31ETacit, art31EDefaultRefusal]
   omega
@@ -421,6 +476,8 @@ def art33Participates (C : Cal) (notified : Nat) (declared : Option Nat) : Bool 
   | some d => decide (notified ≤ d) && decide (d ≤ cpaEnd C false notified 30)
   | none => false
 
+/-- Source: DL 151-B/2013 [decreto] art. 33 n.º 4 (vigor 2023-10-11). No tacit approval in the
+procedure when the affected State declared in time that it wishes to participate. -/
 def art33TacitAvailable (C : Cal) (notified : Nat) (declared : Option Nat) : Bool :=
   !art33Participates C notified declared
 
@@ -434,10 +491,9 @@ def art34AnnexVIItems : List Char := ['a', 'b', 'd', 'f', 'h', 'i', 'j', 'l', 'm
 
 /-! ## Art. 39 — contraordenações -/
 
-/-- The offences of art. 39 n.ºs 2–4 (consolidated text; `execCaducatedConformity` is n.º 2 d) of the
-republications). -/
+/-- The offences of art. 39 n.ºs 2–4, as the database text has them. -/
 inductive Offence
-  | execNoDIA | execNoConformity | execDIACaducated | breachConformity21_5 | execCaducatedConformity
+  | execNoDIA | execNoConformity | execDIACaducated | breachConformity21_5
   | breachDispensa | breachDIAContent | breachDIAConditions | breachConformity21_3 | breachAdditional26_6
   | noAudit
   | noReports | noData26_5 | obstructAccess
@@ -446,10 +502,30 @@ inductive Offence
 /-- Source: DL 151-B/2013 [decreto] art. 39 n.ºs 1–4 (vigor 2018-01-01). Class of each offence: n.º 2 muito
 grave, n.º 3 grave, n.º 4 leve. -/
 def art39Class : Offence → Grav
-  | .execNoDIA | .execNoConformity | .execDIACaducated | .breachConformity21_5 | .execCaducatedConformity => .mg
+  | .execNoDIA | .execNoConformity | .execDIACaducated | .breachConformity21_5 => .mg
   | .breachDispensa | .breachDIAContent | .breachDIAConditions | .breachConformity21_3
   | .breachAdditional26_6 | .noAudit => .grave
   | .noReports | .noData26_5 | .obstructAccess => .leve
+
+/-- Source: DL 11/2023 [anexo12] art. 39 n.os 2 to 4 (vigor 1900-01-01). Class of the same conducts
+in the republication: the measures of art. 21 n.º 5 are in n.º 3 d), grave, and those «nos termos do
+n.º 3 do artigo 21.º» are not there. -/
+def art39ClassRepublished : Offence → Option Grav
+  | .breachConformity21_5 => some .grave
+  | .breachConformity21_3 => none
+  | offence => some (art39Class offence)
+
+/-- Source: DL 11/2023 [anexo12] art. 39 n.º 2 d) (vigor 1900-01-01). Execution of a project whose
+conformity decision has lapsed under art. 23: muito grave. The database text has no such offence. -/
+def art39LapsedConformityRepublished : Grav := .mg
+
+/-- The breach of the measures of art. 21 n.º 5, by a legal person with intent: at most 5 000 000 €
+in the database text and 216 000 € in the republication. -/
+theorem art39_21_5_max_by_text :
+    (t15 (art39Class .breachConformity21_5) .col .dolo).hi = 500000000 ∧
+      (art39ClassRepublished .breachConformity21_5).map (fun g => (t15 g .col .dolo).hi) =
+        some 21600000 := by
+  decide
 
 /-- Source: DL 151-B/2013 [decreto] art. 39 n.ºs 1 e 5 (vigor 2018-01-01). The coima frame is that of Lei 50/2006
 art. 22 for the class; negligence is punishable (frame by culpa). -/
@@ -465,7 +541,7 @@ unreachable. -/
 theorem art39_publicity_inside_frame :
     ∀ w ∈ allW, ∀ c ∈ allC, 2 * (t15 .mg w c).lo < (t15 .mg w c).hi := by decide
 
-/-- The provision of art. 26 that each offence of n.ºs 3 e) and 4 b) designates. -/
+/-- The number of art. 26 that each offence of n.os 3 e), 4 a) and 4 b) cites. -/
 def art39Cites : Offence → Option Nat
   | .breachAdditional26_6 => some 6
   | .noData26_5 => some 5
@@ -475,13 +551,13 @@ def art39Cites : Offence → Option Nat
 /-- In the 2017 text n.º 6 of art. 26 imposed the additional measures; in force it is the entities'
 10-day period and the measures are in n.º 9, so the number cited by 39 n.º 3 e) no longer holds
 them. -/
-theorem art39_3e_literal_empty :
+theorem art39_3e_number_moved :
     art26In2017 6 = .additionalMeasures ∧ art26Now 6 = .entityPeriod ∧ art26Now 9 = .additionalMeasures := by
   decide
 
 /-- In the 2017 text n.º 5 of art. 26 was the data duty; in force it is the authority's own
 pronouncement and the duty is in n.º 8, so the number cited by 39 n.º 4 b) no longer holds it. -/
-theorem art39_4b_literal_empty :
+theorem art39_4b_number_moved :
     art26In2017 5 = .dataAndAccess ∧ art26Now 5 = .authorityPronouncement ∧ art26Now 8 = .dataAndAccess := by
   decide
 

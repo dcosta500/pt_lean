@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DL 151-B/2013 (regime jurídico da avaliação de impacte ambiental, AIA), batch 013
@@ -19,10 +20,26 @@ before), 20 (RECAPE: when required, rejection, 15-day consultation, report in 7 
 before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 40 days, suspension, tacit).
 
 ## Modelling choices and readings
-* Day periods are abstract day indices counted as art. 46 directs («contam-se nos termos previstos no CPA», read
-  from the DB); the CPA count itself is not applied. So the «30 dias úteis» of 3 n.º 9 are 30 counted days, the
-  same unit as every other period. Periods in months and years (16 n.º 3, 12 n.º 10, 23) use `Date`; a term ending
-  on 29 February of a non-leap year is compared by key, which is the same as ending on 1 March for `≥`.
+* Art. 46: «Os prazos previstos no presente decreto-lei contam-se nos termos previstos no CPA.» The
+  periods in days are counted by `cpaEnd C false` on the calendar `C`, as in batch 014: working
+  days, the day of the event not counted, and an end on a day on which the service is closed moves
+  to the next one on which it is open (DL 4/2015 [anexo] art. 87).
+* The periods counted back from an end (9 n.º 5, 16 n.º 1, 19 n.º 8, 20 n.º 8 and 21 n.º 8) and the
+  suspension of 19 n.º 5 stay in indices of counted days: working days numbered in sequence, and not
+  days of `C`. The days of suspension are then added to the period.
+* Periods in months and years use `Date` and `addMonths` (the corresponding day, or the last day of
+  the month). The two years of 12 n.º 10 and the terms of 23 are validities: the last day counts,
+  and the end does not pass from a Sunday or holiday.
+* A silence has effect only after the last day, and a late act does not undo it (`tacitAfter`). So 3
+  n.º 7, 9 n.º 7 and 24 n.º 8 take the present day, and give `none` or `false` before the end.
+* 19 n.º 2, 21 n.º 7, 24 n.º 8 and 25 n.º 7: what must come in time is the decision, as the articles
+  say («é emitida», «proferida decisão»). The other reading looks at the notification: 22 n.º 1 lets
+  the licence be given after the term «sem que a decisão expressa seja notificada», and CPA art. 130
+  n.º 2 asks that it be sent by the first working day after the term (`tacitByNotification`).
+* 20 n.os 2 b) and 3: a project of a kind with no licensing procedure defined goes straight to the
+  AIA authority, and this exception comes first. One that is only not subject to the procedure that
+  exists goes through SILiAmb. The text does not say how to tell the two cases apart, so they are
+  inputs.
 * Facts left to judgment (significant impact on a case-by-case analysis, «circunstâncias excecionais», «motivo
   fundamentado», conditions still valid) are `Bool` inputs. Annex I-IV contents and thresholds are not in the batch:
   being in an annex, a typology, or above a threshold are inputs; thresholds are a number in the typology's unit.
@@ -55,16 +72,19 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
   vez concluído o período de consulta pública», and n.º 5 sets no period. Declaração de Retificação
   7-A/2023, n.º 1, corrected it to «o prazo referido no n.º 4», the 25 days of the screening
   decision, and the database text of DL 11/2023 (art. 3 and the republication, anexo XII) already
-  has «n.º 4». So the 25 days start when the consultation ends, and no silence counts before that.
-  `art3_hydrocarbon_deadline_before_consultation_end` and
-  `art3_hydrocarbon_silence_subjects_during_consultation` stay as properties of the uncorrected
-  text.
+  has «n.º 4». So the 25 days start when the consultation ends (`screeningDeadline`), and no silence
+  counts before that.
+* 19 n.º 4 reads «(Revogado.)» in the database. Declaração de Retificação 7-A/2023, n.º 3, corrected
+  that, and the republication of DL 11/2023 (anexo XII) has the text of the n.º 4: on tacit
+  approval, the licensing decision gives the reasons of fact and law. It has no period and is not
+  formalized.
 * 1 n.º 3 a) «sem prejuízo do disposto no n.º 5»: n.º 5 is about alterations of annex II projects, so it never
   limits a new annex I project; harmless.
 * 3 n.º 9 «documentação referida no n.º 1» (the elements are in n.º 3) and 3 n.º 11 «decisões a que se referem os
   n.os 1 e 3» (decisions are in n.ºs 1 and 6): slips with no effect on a period.
 * 4 n.º 11: the 50 / 95 days equal the sum of the steps 10 + 20 + 20 and 10 + 65 + 20 when the AIA authority receives
-  the request with the entity's opinion (`art4_chain_fits_n11`, `art4_chain_tight`).
+  the request with the entity's opinion (`art4_chain_fits_n11`, `art4_chain_tight`), on a calendar
+  without tolerância de ponto.
 * 12 n.º 9 matches n.ºs 7-8 (30 + 5, 40 + 5) (`art12_tacit_matches_steps`).
 * 19 n.º 5 lets 7 days of an elements request run against the DIA term; on the 90-day route the steps of
   arts. 14-15 at their maxima plus those 7 days reach exactly the CA final-opinion date of 16 n.º 1
@@ -76,9 +96,41 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
 ## Left out
 * Duties to remit, publish or communicate without a period (7 a)-c), 9 n.º 1, 18 n.º 3, 20 n.º 5,
   21 n.ºs 1, 4-6), the content of portarias, and the art. 17 hearing referred to in 21 n.º 3.
+* 3 n.os 3, 8 and 11 (elements of the request, notice, content of the decision); 4 n.os 8 to 10
+  (communication and publicity of the exemption); 14 n.º 13, except for its effect on the DIA term;
+  18 n.os 4, 5, 8 and 9 (content and grounds of the conditions); 19 n.º 7 (shorter periods in the
+  schedule of a PIN project, which are not in the text); 21 n.º 9; 25 n.º 8.
 -/
 
 namespace Law.Acts.DL_151_B_2013.P013
+
+open Law.Prazos (Adequate Cal addC_add addC_ge addC_lt addC_mono_s addMonths calendario
+  cpaEnd cpa_transfer_idle roll_ge roll_mono)
+
+/-! ## Art. 46 — counting of periods -/
+
+/-- A later start never brings the end forward. -/
+theorem cpaEnd_mono_start (C : Cal) {start later : Nat} (h : start ≤ later) (days : Nat) :
+    cpaEnd C false start days ≤ cpaEnd C false later days :=
+  roll_mono C.opn (addC_mono_s C.biz h days)
+
+/-- Two periods in sequence end with their sum, on a calendar without tolerância de ponto. -/
+theorem cpaEnd_chain (C : Cal) (hC : ∀ z, C.tol z = false) (hA : Adequate C.biz)
+    (start j k : Nat) :
+    cpaEnd C false (cpaEnd C false start (j + 1)) (k + 1) =
+      cpaEnd C false start (j + 1 + (k + 1)) := by
+  rw [cpa_transfer_idle C hC hA start j, cpa_transfer_idle C hC hA _ k, ← addC_add]
+  exact (cpa_transfer_idle C hC hA start (j + 1 + k)).symm
+
+/-- A silence has effect when the term has ended and no act was done by its last day. An act done
+later does not undo it. -/
+def tacitAfter (termEnd : Nat) (act : Option Nat) (today : Nat) : Bool :=
+  decide (termEnd < today) && act.all (fun day => decide (termEnd < day))
+
+/-- Source: DL 4/2015 [anexo] art. 130 n.º 2 (vigor 2023-02-11). The other reading of the tacit
+approvals: the notification must be sent (`sent`) by the first working day after the term. -/
+def tacitByNotification (C : Cal) (termEnd : Nat) (sent : Option Nat) (today : Nat) : Bool :=
+  tacitAfter (cpaEnd C false termEnd 1) sent today
 
 /-! ## Art. 1 — subjection to AIA -/
 
@@ -124,7 +176,8 @@ inductive Annex | I | II
 structure Alteration where
   annex : Annex
   previouslyAIA : Bool
-  authorisedOrExecuted : Bool    -- «já autorizados, executados ou em execução»
+  authorised : Bool              -- «já autorizados»
+  executedOrUnderway : Bool      -- «executados ou em execução»
   threshold : Option Nat         -- `none` when no threshold is fixed for the typology
   size : Nat                     -- the alteration in itself
   existing : Nat                 -- installed capacity / area of the existing project
@@ -137,27 +190,32 @@ structure Alteration where
   equipmentReplacement : Bool
   priorFavourableDia : Bool
   diaConditionsMet : Bool
+  defenceOrCivilProtectionOnly : Bool
+  ministersRecogniseAdverse : Bool
 
 /-- Source: DL 151-B/2013 [decreto] art. 1 n.º 4 (vigor 2023-02-11). Alterations subject to AIA under a), b) i)-iii), c) i)-ii). -/
 def subjectN4 (a : Alteration) : Bool :=
   let aI := match a.annex, a.threshold with
     | .I, some t => decide (t ≤ a.size)
     | _, _ => false
-  let b := !a.previouslyAIA && a.authorisedOrExecuted &&
+  let b := !a.previouslyAIA && (a.authorised || a.executedOrUnderway) &&
     (match a.threshold with
      | some t => decide (t ≤ a.size) ||
          (decide (t ≤ a.existing + a.size) &&
            (decide (20 * a.existing ≤ 100 * a.size) || a.caseByCaseSignificant))
      | none => a.caseByCaseSignificant)
-  let c := a.previouslyAIA && a.authorisedOrExecuted &&
+  let c := a.previouslyAIA && (a.authorised || a.executedOrUnderway) &&
     (match a.threshold with
      | some t => (decide (20 * t ≤ 100 * a.size) || a.size == 0) && a.caseByCaseSignificant
      | none => a.caseByCaseSignificant)
   aI || b || c
 
-/-- Source: DL 151-B/2013 [decreto] art. 1 n.º 5 (vigor 2023-02-11). Alterations of annex II n.ºs 3-9 projects already assessed and authorised, meeting a)-d) cumulatively, escape AIA and case-by-case analysis. -/
+/-- Source: DL 151-B/2013 [decreto] art. 1 n.º 5 (vigor 2023-02-11). Alterations of annex II n.ºs
+3-9 projects, executed or under way, that were assessed and authorised («executados ou em execução,
+que, tendo sido submetidos a AIA, já foram autorizados») and meet a)-d) cumulatively, escape AIA and
+case-by-case analysis. -/
 def exemptN5 (a : Alteration) : Bool :=
-  a.annexII3to9 && a.previouslyAIA && a.authorisedOrExecuted &&
+  a.annexII3to9 && a.previouslyAIA && a.authorised && a.executedOrUnderway &&
   !a.sensitiveArea && a.withinDiaArea && !a.activityChange && !a.otherTypology
 
 /-- Source: DL 151-B/2013 [decreto] art. 1 n.º 6 (vigor 2023-02-11). Equipment replacement in projects with a favourable (conditional) DIA, meeting a)-e), escapes AIA and case-by-case analysis. -/
@@ -165,25 +223,38 @@ def exemptN6 (a : Alteration) : Bool :=
   a.priorFavourableDia && a.equipmentReplacement && a.annexII3to9 && a.withinDiaArea &&
   a.diaConditionsMet && !a.sensitiveArea && !a.activityChange
 
-/-- Source: DL 151-B/2013 [decreto] art. 1 n.º 4 (vigor 2023-02-11). Subjection of an alteration, after the exclusions of n.ºs 5 and 6. -/
+/-- Source: DL 151-B/2013 [decreto] art. 1 n.º 4 (vigor 2023-02-11). Subjection of an alteration,
+after the exclusions of n.ºs 5, 6 and 10 (defence and civil protection). -/
 def alterationSubject (a : Alteration) : Bool :=
-  subjectN4 a && !exemptN5 a && !exemptN6 a
+  subjectN4 a && !exemptN5 a && !exemptN6 a &&
+  !(a.defenceOrCivilProtectionOnly && a.ministersRecogniseAdverse)
 
-/-- Source: DL 151-B/2013 [decreto] art. 1 n.º 2 (vigor 2023-02-11). The licensing entity must refuse when the project is subject and no express or tacit AIA decision was obtained. -/
-def mustRefuseLicence (subject decisionObtained : Bool) : Bool := subject && !decisionObtained
+/-- Source: DL 151-B/2013 [decreto] art. 1 n.º 2 (vigor 2023-02-11). The licensing entity must
+refuse when the project is subject, no express or tacit AIA decision was obtained and there is no
+full exemption from the procedure under art. 4 (`exempted`). -/
+def mustRefuseLicence (subject exempted decisionObtained : Bool) : Bool :=
+  subject && !exempted && !decisionObtained
 
-/-- 4 b) ii): a 20 % cliff. An alteration that takes a non-assessed project over the threshold is subject at
-20 % of the existing size but needs a case-by-case finding at 19 %. -/
+/-- 4 b) ii): a 20 % cliff. An alteration of a non-assessed project that is at the threshold is
+subject at 20 % of the existing size but needs a case-by-case finding at 19 %. -/
 theorem art1_twenty_percent_cliff :
-    let base : Alteration := ⟨.II, false, true, some 1000, 190, 1000, false, false, false, false, false,
-      false, false, false, false⟩
+    let base : Alteration := ⟨.II, false, true, true, some 1000, 190, 1000, false, false, false,
+      false, false, false, false, false, false, false, false⟩
     subjectN4 base = false ∧ subjectN4 { base with size := 200 } = true := by decide
+
+/-- An assessed project extended by 20 % of the threshold, with a case-by-case finding: n.º 5
+excludes it when it is authorised and under way, and not with only one of the two. -/
+example :
+    let base : Alteration := ⟨.II, true, true, true, some 1000, 200, 1000, true, true, false, true,
+      false, false, false, false, false, false, false⟩
+    [base, { base with executedOrUnderway := false }, { base with authorised := false }].map
+      alterationSubject = [false, true, true] := by decide
 
 /-- For an annex II project already assessed, even an alteration ten times the threshold is subject only on a
 case-by-case finding (4 c) i)), while the same alteration of a never-assessed project is subject outright
 (4 b) i)). -/
 theorem art1_prior_aia_needs_case (t s : Nat) (h : t ≤ s) (r : Alteration)
-    (hII : r.annex = Annex.II) (hA : r.authorisedOrExecuted = true) (hT : r.threshold = some t)
+    (hII : r.annex = Annex.II) (hA : r.authorised = true) (hT : r.threshold = some t)
     (hS : r.size = s) (hC : r.caseByCaseSignificant = false) :
     subjectN4 { r with previouslyAIA := true } = false ∧
     subjectN4 { r with previouslyAIA := false } = true := by
@@ -210,43 +281,55 @@ def screeningDecider (sensitiveArea : Bool) : Decider :=
 def mandatoryAiaOpinion (licensingIsProponent : Bool) (sensitiveArea : Bool) : Bool :=
   licensingIsProponent && screeningDecider sensitiveArea == .licensingEntity
 
-/-- Source: DL 151-B/2013 [decreto] art. 3 n.º 4 (vigor 2023-02-11). Screening decision within 25 days of receipt of the request. -/
-def screeningDeadline (receipt : Nat) : Nat := receipt + 25
+/-- Source: DL 151-B/2013 [decreto] art. 3 n.º 4 (vigor 2023-02-11). Screening decision within 25
+days of receipt of the request. In the cases of n.º 9 they start when the public consultation ends
+(n.º 10, corrected by Declaração de Retificação 7-A/2023, n.º 1). -/
+def screeningDeadline (C : Cal) (receipt : Nat) (consultationEnd : Option Nat) : Nat :=
+  cpaEnd C false (consultationEnd.getD receipt) 25
 
-/-- Source: DL 151-B/2013 [decreto] art. 3 n.º 7 (vigor 2023-02-11). Without a decision within the n.º 4 period, a project in a sensitive area is subject to AIA; outside sensitive areas the text gives no effect (`none`). -/
-def screeningOutcome (sensitiveArea : Bool) (decision : Option Bool) (decidedOn receipt : Nat) : Option Bool :=
-  match decision with
-  | some d => if decidedOn ≤ screeningDeadline receipt then some d
-              else if sensitiveArea then some true else none
-  | none => if sensitiveArea then some true else none
+/-- Source: DL 151-B/2013 [decreto] art. 3 n.º 7 (vigor 2023-02-11). Without a decision within the
+n.º 4 period, a project in a sensitive area is subject to AIA. Outside sensitive areas silence has
+no effect, and a late decision (day, subject or not) still counts. `none`: nothing decided yet. -/
+def screeningOutcome (C : Cal) (sensitiveArea : Bool) (decision : Option (Nat × Bool))
+    (receipt : Nat) (consultationEnd : Option Nat) (today : Nat) : Option Bool :=
+  let due := screeningDeadline C receipt consultationEnd
+  if sensitiveArea && tacitAfter due (decision.map Prod.fst) today then some true
+  else decision.map Prod.snd
 
-/-- Source: DL 151-B/2013 [decreto] art. 3 n.º 9 (vigor 2023-02-11). Hydrocarbon survey / prospecting (annex II 2 b), e)), unless academic or non-profit: public consultation of at least 30 working days starting within 10 days of receipt. -/
-structure HydrocarbonConsultation where
+/-- Hydrocarbon prospecting in a sensitive area: request of 2 March 2026, consultation until 28
+April and decision of non-subjection on 20 May. The 25 days end on 3 June. Counted from the request,
+they would have ended in April. -/
+example :
+    let day (month number : Nat) : Nat := Date.toDays ⟨2026, month, number⟩
+    let outcome (decision : Option (Nat × Bool)) (today : Nat) : Option Bool :=
+      screeningOutcome calendario true decision (day 3 2) (some (day 4 28)) today
+    outcome (some (day 5 20, false)) (day 5 20) = some false ∧
+      outcome none (day 6 3) = none ∧ outcome none (day 6 5) = some true := by
+  decide +kernel
+
+/-- Source: DL 151-B/2013 [decreto] art. 3 n.º 9 (vigor 2023-02-11). Hydrocarbon survey /
+prospecting (annex II 2 b), e)), unless academic or non-profit: public consultation of at least 30
+working days starting within 10 days of receipt. -/
+structure HydrocarbonConsultation (C : Cal) where
   receipt : Nat
   start : Nat
   finish : Nat
-  start_ok : receipt ≤ start ∧ start ≤ receipt + 10
-  length_ok : start + 30 ≤ finish
+  start_ok : receipt ≤ start ∧ start ≤ cpaEnd C false receipt 10
+  length_ok : cpaEnd C false start 30 ≤ finish
 
 /-- Source: DL 151-B/2013 [decreto] art. 3 n.º 9 (vigor 2023-02-11). The consultation applies to hydrocarbon surveying / prospecting except academic or non-profit projects. -/
 def hydrocarbonConsultationRequired (hydrocarbon academicOrNonProfit : Bool) : Bool :=
   hydrocarbon && !academicOrNonProfit
 
-/-- Not a finding: Declaração de Retificação 7-A/2023, n.º 1, corrected «n.º 5» to «n.º 4» in 3
-n.º 10, so the 25 days start when the consultation ends. In the uncorrected text, which defers no
-period, the 25-day screening term of n.º 4 counted from the receipt always ends before the mandatory
-consultation of n.º 9 does. -/
-theorem art3_hydrocarbon_deadline_before_consultation_end (c : HydrocarbonConsultation) :
-    screeningDeadline c.receipt < c.finish := by
-  have := c.start_ok; have := c.length_ok; unfold screeningDeadline; omega
-
-/-- Not a finding, for the same reason. In the uncorrected text, in a sensitive area, if the AIA
-authority waits for the consultation to end before deciding, n.º 7 has already made the project
-subject to AIA. -/
-theorem art3_hydrocarbon_silence_subjects_during_consultation (c : HydrocarbonConsultation) (d : Bool) :
-    screeningOutcome true (some d) c.finish c.receipt = some true := by
-  have := art3_hydrocarbon_deadline_before_consultation_end c
-  simp [screeningOutcome]; omega
+/-- The screening period always ends after the consultation does. -/
+theorem art3_deadline_after_consultation (C : Cal) (c : HydrocarbonConsultation C) :
+    c.finish < screeningDeadline C c.receipt (some c.finish) := by
+  have h1 : c.finish + 25 ≤ Law.Prazos.addC C.biz c.finish 25 := addC_ge C.biz c.finish 25
+  have h2 := roll_ge C.opn (Law.Prazos.addC C.biz c.finish 25)
+  have h3 : screeningDeadline C c.receipt (some c.finish) =
+      Law.Prazos.roll C.opn (Law.Prazos.addC C.biz c.finish 25) := by
+    simp [screeningDeadline, cpaEnd]
+  omega
 
 /-- The case-by-case routes of art. 1. -/
 inductive Art1Route | n3b_iii | n4b_ii | n4b_iii | n4c | n5 | n7
@@ -270,40 +353,55 @@ theorem art3_n1_omits_rd_route : art1HasCaseByCase .n7 = true ∧ Art1Route.n7 �
 /-! ## Art. 4 — exemption from AIA -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 4 n.º 3 (vigor 2023-10-11). The licensing entity's opinion is due 10 days after the request is filed. -/
-def art4EntityDeadline (filed : Nat) : Nat := filed + 10
+def art4EntityDeadline (C : Cal) (filed : Nat) : Nat := cpaEnd C false filed 10
 
 /-- Source: DL 151-B/2013 [decreto] art. 4 n.º 4 (vigor 2023-10-11). The AIA authority's opinion is due 20 days after it receives the request. Source: DL 151-B/2013 [decreto] art. 4 n.º 6 (vigor 2023-10-11). 65 days when other Member States are consulted. -/
-def art4AiaDeadline (aiaReceipt : Nat) (transboundary : Bool) : Nat :=
-  aiaReceipt + if transboundary then 65 else 20
+def art4AiaDeadline (C : Cal) (aiaReceipt : Nat) (transboundary : Bool) : Nat :=
+  cpaEnd C false aiaReceipt (if transboundary then 65 else 20)
 
 /-- Source: DL 151-B/2013 [decreto] art. 4 n.º 7 (vigor 2023-10-11). The ministers decide within 20 days of receiving the AIA authority's opinion. -/
-def art4MinisterDeadline (opinionReceipt : Nat) : Nat := opinionReceipt + 20
+def art4MinisterDeadline (C : Cal) (opinionReceipt : Nat) : Nat := cpaEnd C false opinionReceipt 20
 
-/-- Source: DL 151-B/2013 [decreto] art. 4 n.º 11 (vigor 2023-10-11). Without a decision within 95 or 50 days of filing (with / without consultation of other Member States), the applicant may sue for the due act. -/
-def art4MayActInCourt (filed today : Nat) (transboundary decided : Bool) : Bool :=
-  !decided && decide (filed + (if transboundary then 95 else 50) < today)
+/-- Source: DL 151-B/2013 [decreto] art. 4 n.º 11 (vigor 2023-10-11). End of the 95 or 50 days from
+the filing (with / without consultation of other Member States). -/
+def art4DecisionTerm (C : Cal) (filed : Nat) (transboundary : Bool) : Nat :=
+  cpaEnd C false filed (if transboundary then 95 else 50)
+
+/-- Source: DL 151-B/2013 [decreto] art. 4 n.º 11 (vigor 2023-10-11). Without a decision by that
+end, the applicant may sue for the due act. The absence of a decision is judged today: this is not a
+tacit approval, and a late decision ends it. -/
+def art4MayActInCourt (C : Cal) (filed today : Nat) (transboundary decided : Bool) : Bool :=
+  !decided && decide (art4DecisionTerm C filed transboundary < today)
 
 /-- Source: DL 151-B/2013 [decreto] art. 4 n.º 1 (vigor 2023-10-11). Exemption may be granted, on the proponent's initiative, in exceptional reasoned circumstances when AIA would defeat the project's aim and the regime's aims are met. -/
 def art4ExemptionPossible (proponentRequest exceptional defeatsAim aimsMet : Bool) : Bool :=
   proponentRequest && exceptional && defeatsAim && aimsMet
 
-/-- Each step on time, with the AIA authority receiving the request no later than the entity's opinion, keeps
-the ministers' decision within the n.º 11 period. -/
-theorem art4_chain_fits_n11 (filed aiaReceipt opinion decision : Nat) (tb : Bool)
-    (h1 : aiaReceipt ≤ art4EntityDeadline filed) (h2 : opinion ≤ art4AiaDeadline aiaReceipt tb)
-    (h3 : decision ≤ art4MinisterDeadline opinion) :
-    decision ≤ filed + (if tb then 95 else 50) := by
-  cases tb <;> simp [art4EntityDeadline, art4AiaDeadline, art4MinisterDeadline] at * <;> omega
-
 /-- The n.º 11 periods equal the sum of the maxima. -/
-theorem art4_chain_tight (filed : Nat) (tb : Bool) :
-    art4MinisterDeadline (art4AiaDeadline (art4EntityDeadline filed) tb) = filed + (if tb then 95 else 50) := by
-  cases tb <;> simp [art4EntityDeadline, art4AiaDeadline, art4MinisterDeadline] <;> omega
+theorem art4_chain_tight (C : Cal) (hC : ∀ z, C.tol z = false) (hA : Adequate C.biz)
+    (filed : Nat) (tb : Bool) :
+    art4MinisterDeadline C (art4AiaDeadline C (art4EntityDeadline C filed) tb) =
+      art4DecisionTerm C filed tb := by
+  cases tb
+  · exact (congrArg (cpaEnd C false · 20) (cpaEnd_chain C hC hA filed 9 19)).trans
+      (cpaEnd_chain C hC hA filed 29 19)
+  · exact (congrArg (cpaEnd C false · 20) (cpaEnd_chain C hC hA filed 9 64)).trans
+      (cpaEnd_chain C hC hA filed 74 19)
+
+/-- Each step on time, with the AIA authority receiving the request no later than the entity's
+opinion, keeps the ministers' decision within the n.º 11 period. -/
+theorem art4_chain_fits_n11 (C : Cal) (hC : ∀ z, C.tol z = false) (hA : Adequate C.biz)
+    (filed aiaReceipt opinion decision : Nat) (tb : Bool)
+    (h1 : aiaReceipt ≤ art4EntityDeadline C filed) (h2 : opinion ≤ art4AiaDeadline C aiaReceipt tb)
+    (h3 : decision ≤ art4MinisterDeadline C opinion) :
+    decision ≤ art4DecisionTerm C filed tb := by
+  rw [← art4_chain_tight C hC hA filed tb]
+  exact Nat.le_trans h3 (cpaEnd_mono_start C (Nat.le_trans h2 (cpaEnd_mono_start C h1 _)) 20)
 
 /-! ## Art. 7 -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 7 d) (vigor 2023-02-11). The licensing entity informs the AIA authority of its subjection decision within five days. -/
-def art7NoticeDeadline (decision : Nat) : Nat := decision + 5
+def art7NoticeDeadline (C : Cal) (decision : Nat) : Nat := cpaEnd C false decision 5
 
 /-! ## Art. 9 — CA -/
 
@@ -355,64 +453,86 @@ def sectoralOpinionDeadline (stage : OpinionStage) (mainTermEnd : Nat) : Nat :=
   | .assessment => mainTermEnd - 30
   | .conformity => mainTermEnd - 20
 
-/-- Source: DL 151-B/2013 [decreto] art. 9 n.º 6 (vigor 2018-01-01). One extension only, on a reasoned request, if the other periods are not compromised. Source: DL 151-B/2013 [decreto] art. 9 n.º 7 (vigor 2018-01-01). Missing opinion counts as favourable. -/
-def sectoralOpinion (stage : OpinionStage) (mainTermEnd : Nat) (extensionsGranted : Nat)
-    (extendedTo : Nat) (reasoned othersSafe : Bool) (issuedOn : Option Nat) (content : Bool) : Bool :=
+/-- Source: DL 151-B/2013 [decreto] art. 9 n.os 6 and 7 (vigor 2018-01-01). One extension only, on a
+reasoned request, if the other periods are not compromised. An opinion not given in time counts as
+favourable, from the day after the last; `none` before that. All days are indices of counted days.
+-/
+def sectoralOpinion (stage : OpinionStage) (mainTermEnd extensionsGranted extendedTo : Nat)
+    (reasoned othersSafe : Bool) (opinion : Option (Nat × Bool)) (today : Nat) : Option Bool :=
   let due := if extensionsGranted = 1 && reasoned && othersSafe then extendedTo
              else sectoralOpinionDeadline stage mainTermEnd
-  match issuedOn with
-  | some t => if t ≤ due then content else true
-  | none => true
+  if tacitAfter due (opinion.map Prod.fst) today then some true else opinion.map Prod.snd
+
+/-- Scoping term ending on day 30, so the opinion is due on day 20. Unfavourable on day 20: it
+counts. On day 25: too late. Nothing yet on day 20: no effect. -/
+example : [(some (20, false), 21), (some (25, false), 26), (none, 20), (none, 21)].map (fun given =>
+    sectoralOpinion .scoping 30 0 0 false false given.1 given.2) =
+    [some false, some true, none, some true] := by decide
 
 /-! ## Art. 12 — scoping -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 12 n.º 1 (vigor 2024-12-18). The PDA is optional, except for renewable power plants and connected infrastructure. -/
 def pdaMandatory (renewablePowerPlant : Bool) : Bool := renewablePowerPlant
 
-/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 3 (vigor 2024-12-18). CA set up within 5 days. Source: DL 151-B/2013 [decreto] art. 12 n.º 4 (vigor 2024-12-18). External opinions in 15 days. -/
-def scopingSetupDeadline (receipt : Nat) : Nat := receipt + 5
+/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 3 (vigor 2024-12-18). CA set up, and external
+opinions asked for, within 5 days. -/
+def scopingSetupDeadline (C : Cal) (receipt : Nat) : Nat := cpaEnd C false receipt 5
 
 /-- Source: DL 151-B/2013 [decreto] art. 12 n.º 4 (vigor 2024-12-18). External opinions within 15 days. -/
-def scopingExternalDeadline (requested : Nat) : Nat := requested + 15
+def scopingExternalDeadline (C : Cal) (requested : Nat) : Nat := cpaEnd C false requested 15
 
 /-- Source: DL 151-B/2013 [decreto] art. 12 n.º 5 (vigor 2024-12-18). Optional consultation of 15 days. Source: DL 151-B/2013 [decreto] art. 12 n.º 6 (vigor 2024-12-18). Report to the CA within 5 days of its end. -/
-def scopingReportDeadline (consultationStart : Nat) : Nat := consultationStart + 15 + 5
+def scopingReportDeadline (C : Cal) (consultationStart : Nat) : Nat :=
+  cpaEnd C false (cpaEnd C false consultationStart 15) 5
 
 /-- Source: DL 151-B/2013 [decreto] art. 12 n.º 7 (vigor 2024-12-18). CA opinion within 30 days of receipt of the PDA, 40 with consultation. -/
-def scopingCaDeadline (receipt : Nat) (consultation : Bool) : Nat :=
-  receipt + if consultation then 40 else 30
+def scopingCaDeadline (C : Cal) (receipt : Nat) (consultation : Bool) : Nat :=
+  cpaEnd C false receipt (if consultation then 40 else 30)
 
 /-- Source: DL 151-B/2013 [decreto] art. 12 n.º 8 (vigor 2024-12-18). Decision communicated within 5 days of the end of the n.º 7 periods. -/
-def scopingDecisionDeadline (receipt : Nat) (consultation : Bool) : Nat :=
-  scopingCaDeadline receipt consultation + 5
+def scopingDecisionDeadline (C : Cal) (receipt : Nat) (consultation : Bool) : Nat :=
+  cpaEnd C false (scopingCaDeadline C receipt consultation) 5
 
-/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 9 (vigor 2024-12-18). Without a decision within 45 / 35 days of receipt, the scope is the proponent's proposal. -/
-def scopingTacitAt (receipt : Nat) (consultation : Bool) : Nat :=
-  receipt + if consultation then 45 else 35
+/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 9 (vigor 2024-12-18). Last of the 45 / 35 days from
+the receipt, with / without public consultation. -/
+def scopingTacitTerm (C : Cal) (receipt : Nat) (consultation : Bool) : Nat :=
+  cpaEnd C false receipt (if consultation then 45 else 35)
 
-/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 10 (vigor 2024-12-18). The scope binds for two years unless facts or law change manifestly and substantially. -/
+/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 9 (vigor 2024-12-18). Without a decision (`decided`:
+its day) by that day, the scope is the proponent's proposal, from the next day on. -/
+def scopingTacit (C : Cal) (receipt : Nat) (consultation : Bool) (decided : Option Nat)
+    (today : Nat) : Bool :=
+  tacitAfter (scopingTacitTerm C receipt consultation) decided today
+
+/-- Source: DL 151-B/2013 [decreto] art. 12 n.º 10 (vigor 2024-12-18). The scope binds for two
+years, the last day included, unless facts or law change manifestly and substantially. -/
 def scopingBinding (decided now : Date) (manifestChange : Bool) : Bool :=
-  !manifestChange && decide (now.key < ({ decided with y := decided.y + 2 } : Date).key)
+  !manifestChange && decide (now ≤ addMonths decided 24)
 
-theorem art12_tacit_matches_steps (r : Nat) (c : Bool) :
-    scopingDecisionDeadline r c = scopingTacitAt r c := by
-  cases c <;> simp [scopingDecisionDeadline, scopingCaDeadline, scopingTacitAt] <;> omega
+theorem art12_tacit_matches_steps (C : Cal) (hC : ∀ z, C.tol z = false) (hA : Adequate C.biz)
+    (receipt : Nat) (consultation : Bool) :
+    scopingDecisionDeadline C receipt consultation = scopingTacitTerm C receipt consultation := by
+  cases consultation
+  · exact cpaEnd_chain C hC hA receipt 29 4
+  · exact cpaEnd_chain C hC hA receipt 39 4
 
 /-! ## Art. 14 — instruction -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 14 n.º 2 (vigor 2023-02-11). SILiAmb forwards the EIA to the licensing entity within one day. -/
-def siliambForwardDeadline (submitted : Nat) : Nat := submitted + 1
+def siliambForwardDeadline (C : Cal) (submitted : Nat) : Nat := cpaEnd C false submitted 1
 
 /-- Source: DL 151-B/2013 [decreto] art. 14 n.º 3 (vigor 2023-02-11). Missing mandatory elements not obtainable ex officio, not cured in the period fixed: preliminary rejection. -/
 def art14Rejected (missingMandatory obtainableExOfficio curedInTime : Bool) : Bool :=
   missingMandatory && !obtainableExOfficio && !curedInTime
 
 /-- Source: DL 151-B/2013 [decreto] art. 14 n.º 4 (vigor 2023-02-11). Elements sent to the entities within 3 days. Source: DL 151-B/2013 [decreto] art. 14 n.º 5 (vigor 2023-02-11). CA constituted at the end of a further 3 days. -/
-def caConstitutedAt (allElements sent : Nat) (_ : sent ≤ allElements + 3) : Nat := sent + 3
+def caConstitutedAt (C : Cal) (allElements sent : Nat)
+    (_ : sent ≤ cpaEnd C false allElements 3) : Nat :=
+  cpaEnd C false sent 3
 
 /-- Source: DL 151-B/2013 [decreto] art. 14 n.º 7 (vigor 2023-02-11). Conformity in 30 days from the CA's constitution. Source: DL 151-B/2013 [decreto] art. 14 n.º 8 (vigor 2023-02-11). 20 days for projects under the industrial activity regime. -/
-def conformityDeadline (constituted : Nat) (industrial : Bool) : Nat :=
-  constituted + if industrial then 20 else 30
+def conformityDeadline (C : Cal) (constituted : Nat) (industrial : Bool) : Nat :=
+  cpaEnd C false constituted (if industrial then 20 else 30)
 
 /-- Source: DL 151-B/2013 [decreto] art. 14 n.º 10 (vigor 2023-02-11). Period for the reformulated RNT / elements: never under 10 days; otherwise the procedure does not proceed. -/
 def elementsPeriodValid (period : Nat) : Bool := 10 ≤ period
@@ -422,26 +542,27 @@ def art14Proceeds (elementsRequested elementsOnTime conforming : Bool) : Bool :=
   (!elementsRequested || elementsOnTime) && conforming
 
 /-- Source: DL 151-B/2013 [decreto] art. 14 n.º 12 (vigor 2023-02-11). External entities give their opinion within 20 days. -/
-def art14ExternalDeadline (requested : Nat) : Nat := requested + 20
+def art14ExternalDeadline (C : Cal) (requested : Nat) : Nat := cpaEnd C false requested 20
 
 /-! ## Arts. 15, 16 — consultation, final opinion, DIA after interruption -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 15 n.º 1 (vigor 2018-01-01). Publicity within 5 days of the conformity decision; 30-day consultation. Source: DL 151-B/2013 [decreto] art. 15 n.º 2 (vigor 2018-01-01). Report to the CA within 7 days of its end. -/
-def consultationReportDeadline (conformityDecision : Nat) : Nat := conformityDecision + 5 + 30 + 7
+def consultationReportDeadline (C : Cal) (conformityDecision : Nat) : Nat :=
+  cpaEnd C false (cpaEnd C false (cpaEnd C false conformityDecision 5) 30) 7
 
 /-- Source: DL 151-B/2013 [decreto] art. 16 n.º 1 (vigor 2018-01-01). CA final opinion due 15 days before the end of the art. 19 n.º 2 period. -/
 def caFinalOpinionDeadline (diaTermEnd : Nat) : Nat := diaTermEnd - 15
 
 /-- Source: DL 151-B/2013 [decreto] art. 16 n.º 3 (vigor 2018-01-01). Interruption for reformulation fixed at most six months. -/
 def interruptionValid (start fixedEnd : Date) : Bool :=
-  let six : Date := if start.m ≤ 6 then { start with m := start.m + 6 } else { start with y := start.y + 1, m := start.m - 6 }
-  decide (fixedEnd.key ≤ six.key)
+  decide (fixedEnd ≤ addMonths start 6)
 
 /-- Source: DL 151-B/2013 [decreto] art. 16 n.º 6 (vigor 2018-01-01). DIA within 50 days of the end of the interruption or of delivery of the elements, if earlier. Source: DL 151-B/2013 [decreto] art. 16 n.º 4 (vigor 2018-01-01). Delivery ends the suspension. -/
-def diaAfterInterruptionDeadline (interruptionEnd : Nat) (delivered : Option Nat) : Nat :=
-  (match delivered with
-   | some d => min d interruptionEnd
-   | none => interruptionEnd) + 50
+def diaAfterInterruptionDeadline (C : Cal) (interruptionEnd : Nat) (delivered : Option Nat) : Nat :=
+  let restart := match delivered with
+    | some d => min d interruptionEnd
+    | none => interruptionEnd
+  cpaEnd C false restart 50
 
 /-- Source: DL 151-B/2013 [decreto] art. 16 n.º 5 (vigor 2018-01-01). A repeated public consultation lasts 10 days. -/
 def repeatedConsultationDays : Nat := 10
@@ -482,14 +603,22 @@ def diaTermDays (industrialOrPin accredited : Bool) : Nat :=
 def suspendedDays (received : Nat) (compliedOn : Nat) : Nat := compliedOn - (received + 7)
 
 /-- Source: DL 151-B/2013 [decreto] art. 19 n.º 2 (vigor 2023-02-11). End of the DIA term, with the suspension of n.º 5. Source: DL 151-B/2013 [decreto] art. 19 n.º 6 (vigor 2023-02-11). No term (`none`) under reciprocal consultation. -/
-def diaDeadline (submitted : Nat) (industrialOrPin accredited reciprocal : Bool) (suspension : Nat) : Option Nat :=
-  if reciprocal then none else some (submitted + diaTermDays industrialOrPin accredited + suspension)
+def diaDeadline (C : Cal) (submitted : Nat) (industrialOrPin accredited reciprocal : Bool)
+    (suspension : Nat) : Option Nat :=
+  if reciprocal then none
+  else some (cpaEnd C false submitted (diaTermDays industrialOrPin accredited + suspension))
 
-/-- Source: DL 151-B/2013 [decreto] art. 19 n.º 2 (vigor 2023-02-11). No DIA by the end of the term: tacit approval. -/
-def diaTacit (deadline : Option Nat) (issued : Bool) (today : Nat) : Bool :=
+/-- Source: DL 151-B/2013 [decreto] art. 19 n.º 2 (vigor 2023-02-11). No DIA issued (`issued`: its
+day) by the end of the term: tacit approval («sob pena de deferimento tácito»). -/
+def diaTacit (deadline issued : Option Nat) (today : Nat) : Bool :=
   match deadline with
-  | some e => !issued && decide (e < today)
+  | some termEnd => tacitAfter termEnd issued today
   | none => false
+
+/-- Term ending on day 150. A DIA of day 170 does not undo the approval; one of day 150 prevents it.
+-/
+example : [some 170, some 150, none].map (fun issued => diaTacit (some 150) issued 180) =
+    [true, false, true] := by decide
 
 /-- Source: DL 151-B/2013 [decreto] art. 19 n.º 1 (vigor 2023-02-11). The AIA authority issues the DIA, the environment minister when the AIA authority is the proponent. -/
 def diaIssuer (aiaIsProponent : Bool) : Decider := if aiaIsProponent then .environmentMinister else .aiaAuthority
@@ -501,12 +630,25 @@ def diaProposalDeadline (termEnd : Nat) : Nat := termEnd - 10
 theorem art19_b_c_overlap : diaTermDays true true = 70 ∧ diaTermDays true false - diaTermDays true true = 20 := by
   decide
 
-/-- On the 90-day route, the maximal steps of arts. 14-15 (3 + 3 + 20 days, then 5 + 30 + 7) plus the 7 days of an
-elements request that 19 n.º 5 does not suspend reach exactly the CA final-opinion date of 16 n.º 1. -/
-theorem industrial_route_no_slack (s : Nat) :
-    consultationReportDeadline (conformityDeadline (s + 3 + 3) true) + 7 =
-      caFinalOpinionDeadline (s + diaTermDays true false) := by
-  simp [consultationReportDeadline, conformityDeadline, caFinalOpinionDeadline, diaTermDays]
+/-- On the 90-day route, the maximal steps of arts. 14-15 (3 + 3 + 20 days, then 5 + 30 + 7) plus
+the 7 days of an elements request that 19 n.º 5 does not suspend leave exactly the 15 days before
+the end of the DIA term at which 16 n.º 1 places the CA final opinion. -/
+theorem industrial_route_no_slack (C : Cal) (hC : ∀ z, C.tol z = false) (hA : Adequate C.biz)
+    (submitted : Nat) :
+    let constituted := cpaEnd C false (cpaEnd C false submitted 3) 3
+    let report := consultationReportDeadline C (conformityDeadline C constituted true)
+    some (cpaEnd C false (cpaEnd C false report 7) 15) =
+      diaDeadline C submitted true false false 0 := by
+  have h1 := cpaEnd_chain C hC hA submitted 2 2
+  have h2 := cpaEnd_chain C hC hA submitted 5 19
+  have h3 := cpaEnd_chain C hC hA submitted 25 4
+  have h4 := cpaEnd_chain C hC hA submitted 30 29
+  have h5 := cpaEnd_chain C hC hA submitted 60 6
+  have h6 := cpaEnd_chain C hC hA submitted 67 6
+  have h7 := cpaEnd_chain C hC hA submitted 74 14
+  simp only [Nat.reduceAdd] at h1 h2 h3 h4 h5 h6 h7
+  simp [consultationReportDeadline, conformityDeadline, diaDeadline, diaTermDays,
+    h1, h2, h3, h4, h5, h6, h7]
 
 /-! ## Arts. 20, 21 — conformity of the execution project (RECAPE) -/
 
@@ -519,30 +661,43 @@ def recapeRequired (p : Phase) : Bool := p == .studyOrPreliminary
 /-- Source: DL 151-B/2013 [decreto] art. 20 n.º 4 (vigor 2023-02-11). Missing n.º 2 elements: preliminary rejection. -/
 def recapeRejected (projectPresent recapePresent : Bool) : Bool := !(projectPresent && recapePresent)
 
-/-- Source: DL 151-B/2013 [decreto] art. 20 n.º 2 (vigor 2023-02-11). Channel: licensing platform, SILiAmb when there is none or no licensing (forwarded in one day); n.º 3: directly to the AIA authority when no licensing procedure is defined. -/
+/-- Where the RECAPE is submitted. -/
 inductive RecapeChannel | licensingPlatform | siliamb | aiaAuthorityDirect
   deriving DecidableEq, Repr
 
-/-- Source: DL 151-B/2013 [decreto] art. 20 n.º 2 (vigor 2023-02-11). Submission channel for the RECAPE; n.º 3 direct submission when no licensing procedure is defined. -/
-def recapeChannel (licensingProcedureDefined licensingHasPlatform : Bool) : RecapeChannel :=
-  if !licensingProcedureDefined then .aiaAuthorityDirect
-  else if licensingHasPlatform then .licensingPlatform else .siliamb
+/-- Source: DL 151-B/2013 [decreto] art. 20 n.os 2 and 3 (vigor 2023-02-11). Directly to the AIA
+authority when no licensing procedure is defined for such projects (n.º 3). Otherwise through the
+licensing platform (n.º 2 a)), or SILiAmb when there is none or the project is not subject to
+licensing (n.º 2 b)). -/
+def recapeChannel (procedureDefined subjectToLicensing licensingHasPlatform : Bool) :
+    RecapeChannel :=
+  if !procedureDefined then .aiaAuthorityDirect
+  else if subjectToLicensing && licensingHasPlatform then .licensingPlatform
+  else .siliamb
 
 /-- Source: DL 151-B/2013 [decreto] art. 20 n.º 6 (vigor 2023-02-11). 15-day consultation. Source: DL 151-B/2013 [decreto] art. 20 n.º 7 (vigor 2023-02-11). Report within 7 days of its end. -/
-def recapeReportDeadline (consultationStart : Nat) : Nat := consultationStart + 15 + 7
+def recapeReportDeadline (C : Cal) (consultationStart : Nat) : Nat :=
+  cpaEnd C false (cpaEnd C false consultationStart 15) 7
 
 /-- Source: DL 151-B/2013 [decreto] art. 20 n.º 8 (vigor 2023-02-11). The CA's final opinion reaches the AIA authority 10 days before the end of the art. 21 n.º 7 period. -/
 def recapeCaOpinionDeadline (decisionTermEnd : Nat) : Nat := decisionTermEnd - 10
 
 /-- Source: DL 151-B/2013 [decreto] art. 21 n.º 7 (vigor 2023-02-11). Conformity decision within 50 days of receipt of the documentation, else tacit approval. -/
-def conformityDecisionDeadline (receipt : Nat) : Nat := receipt + 50
+def conformityDecisionDeadline (C : Cal) (receipt : Nat) : Nat := cpaEnd C false receipt 50
 
-/-- Source: DL 151-B/2013 [decreto] art. 21 n.º 7 (vigor 2023-02-11). Tacit approval after the 50 days without a decision. -/
-def conformityTacit (receipt today : Nat) (decided : Bool) : Bool :=
-  !decided && decide (conformityDecisionDeadline receipt < today)
+/-- Source: DL 151-B/2013 [decreto] art. 21 n.º 7 (vigor 2023-02-11). Tacit approval after the 50
+days without a decision (`decided`: its day). -/
+def conformityTacit (C : Cal) (receipt : Nat) (decided : Option Nat) (today : Nat) : Bool :=
+  tacitAfter (conformityDecisionDeadline C receipt) decided today
 
-/-- Source: DL 151-B/2013 [decreto] art. 21 n.º 2 (vigor 2023-02-11). The environment minister decides when the AIA authority is the proponent; n.º 8: proposal 5 days before the end of the term. -/
-def conformityProposalDeadline (receipt : Nat) : Nat := conformityDecisionDeadline receipt - 5
+/-- Source: DL 151-B/2013 [decreto] art. 21 n.os 1 and 2 (vigor 2023-02-11). The AIA authority
+decides, or the environment minister when the AIA authority is the proponent. -/
+def conformityIssuer (aiaIsProponent : Bool) : Decider :=
+  if aiaIsProponent then .environmentMinister else .aiaAuthority
+
+/-- Source: DL 151-B/2013 [decreto] art. 21 n.º 8 (vigor 2023-02-11). In that case the proposal
+reaches the minister 5 days before the end of the term (indices of counted days). -/
+def conformityProposalDeadline (termEnd : Nat) : Nat := termEnd - 5
 
 /-! ## Art. 23 — lapse -/
 
@@ -554,40 +709,80 @@ def lapseYears : Decision → Nat
   | .scopingDecision => 2
   | _ => 4
 
-/-- Source: DL 151-B/2013 [decreto] art. 23 n.ºs 1-4 (vigor 2014-03-29). A decision lapses when the period ends without the required step (AIA started; execution started; conformity check requested) and without an extension under n.º 5. Source: DL 151-B/2013 [decreto] art. 23 n.º 6 (vigor 2014-03-29). Lapse requires a new AIA procedure. -/
-def lapsed (d : Decision) (from_ now : Date) (stepTaken extended : Bool) : Bool :=
-  !stepTaken && !extended && decide (({ from_ with y := from_.y + lapseYears d } : Date).key ≤ now.key)
+/-- Source: DL 151-B/2013 [decreto] art. 23 n.os 1 to 5 (vigor 2014-03-29). Last day of the
+validity: 2 or 4 years, plus the months of an extension (n.º 5 and art. 24). The law does not say
+how long an extension is: `extensionMonths` is what the decision gives, 0 without one. -/
+def validUntil (d : Decision) (start : Date) (extensionMonths : Nat) : Date :=
+  addMonths start (12 * lapseYears d + extensionMonths)
+
+/-- Source: DL 151-B/2013 [decreto] art. 23 n.os 1 to 4 (vigor 2014-03-29). A decision lapses when
+the validity ends («decorridos quatro anos») without the required step: AIA started, execution
+started, or conformity check requested (`step`: its day). A later step does not undo it: a new AIA
+procedure is needed (n.º 6). -/
+def lapsed (d : Decision) (start : Date) (extensionMonths : Nat) (step : Option Date)
+    (now : Date) : Bool :=
+  let last := validUntil d start extensionMonths
+  decide (last < now) && step.all (fun day => decide (last < day))
+
+/-- DIA of 10 March 2022: the last day is 10 March 2026. A start of the works on 12 March is too
+late; an extension of one year keeps the decision valid. -/
+example :
+    let start : Date := ⟨2022, 3, 10⟩
+    lapsed .diaExecution start 0 none ⟨2026, 3, 10⟩ = false ∧
+      lapsed .diaExecution start 0 none ⟨2026, 3, 11⟩ = true ∧
+      lapsed .diaExecution start 0 (some ⟨2026, 3, 12⟩) ⟨2026, 4, 1⟩ = true ∧
+      lapsed .diaExecution start 0 (some ⟨2026, 3, 10⟩) ⟨2026, 4, 1⟩ = false ∧
+      lapsed .diaExecution start 12 none ⟨2026, 4, 1⟩ = false := by
+  decide
 
 /-! ## Art. 24 — extension -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 24 n.º 3 (vigor 2023-02-11). Extension of the DIA decided in at most 60 days; n.º 4: of the conformity decision in 50 days. -/
 def extensionDecisionDays (ofDia : Bool) : Nat := if ofDia then 60 else 50
 
-/-- Source: DL 151-B/2013 [decreto] art. 24 (vigor 2023-02-11). Outcome of an extension request: filed before lapse (n.º 1), elements delivered if requested (n.º 6), granted only once and if the conditions remain valid (n.º 7), tacitly granted without a decision in time (n.º 8). -/
-def extensionGranted (filedBeforeLapse elementsRequested elementsDelivered : Bool)
-    (priorExtensions : Nat) (conditionsValid : Bool) (decision : Option Bool) (decidedOn requested : Nat)
-    (ofDia : Bool) : Bool :=
-  filedBeforeLapse && (!elementsRequested || elementsDelivered) &&
-  match decision with
-  | some d => if decidedOn ≤ requested + extensionDecisionDays ofDia then
-                d && priorExtensions == 0 && conditionsValid
-              else true
-  | none => true
+/-- Source: DL 151-B/2013 [decreto] art. 24 n.os 1, 6, 7 and 8 (vigor 2023-02-11). Whether the
+extension is granted: filed before lapse (n.º 1); elements delivered, or more time asked for, when
+the period for them has ended (n.º 6); only once and if the conditions remain valid (n.º 7);
+tacitly, without a decision (its day, granted or not) in time (n.º 8). -/
+def extensionGranted (C : Cal)
+    (filedBeforeLapse elementsPeriodEnded elementsDelivered extensionAsked : Bool)
+    (priorExtensions : Nat) (conditionsValid : Bool) (decision : Option (Nat × Bool))
+    (requested : Nat) (ofDia : Bool) (today : Nat) : Bool :=
+  let due := cpaEnd C false requested (extensionDecisionDays ofDia)
+  filedBeforeLapse && (!elementsPeriodEnded || elementsDelivered || extensionAsked) &&
+    (tacitAfter due (decision.map Prod.fst) today ||
+      decision.any (fun given =>
+        decide (given.1 ≤ due) && given.2 && priorExtensions == 0 && conditionsValid))
 
-/-- Note: a second request left undecided is tacitly granted under n.º 8 although n.º 7 allows one extension. -/
-theorem art24_second_request_tacit (r : Nat) (ofDia : Bool) :
-    extensionGranted true false false 1 false none 0 r ofDia = true := rfl
+/-- Note: a second request left undecided is tacitly granted under n.º 8, once the period ends,
+although n.º 7 allows one extension. -/
+theorem art24_second_request_tacit (C : Cal) (requested today : Nat) (ofDia : Bool)
+    (h : cpaEnd C false requested (extensionDecisionDays ofDia) < today) :
+    extensionGranted C true false false false 1 false none requested ofDia today = true := by
+  simp [extensionGranted, tacitAfter, h]
+
+/-- Request of 2 March 2026. On the same day nothing is granted yet. With the elements missing, more
+time asked for and a favourable decision on 1 April, the extension is granted. -/
+example :
+    let day (month number : Nat) : Nat := Date.toDays ⟨2026, month, number⟩
+    extensionGranted calendario true false false false 0 true none (day 3 2) true (day 3 2) =
+        false ∧
+      extensionGranted calendario true true false true 0 true (some (day 4 1, true)) (day 3 2) true
+        (day 4 2) = true := by
+  decide +kernel
 
 /-! ## Art. 25 — alteration of the DIA -/
 
 /-- Source: DL 151-B/2013 [decreto] art. 25 n.º 3 (vigor 2018-01-01). Alteration of the DIA decided in 45 days; n.º 4: of the conformity decision in 40 days; n.º 5: suspended while requested elements are unanswered. -/
-def alterationDeadline (requested : Nat) (ofDia : Bool) (suspension : Nat) : Nat :=
-  requested + (if ofDia then 45 else 40) + suspension
+def alterationDeadline (C : Cal) (requested : Nat) (ofDia : Bool) (suspension : Nat) : Nat :=
+  cpaEnd C false requested ((if ofDia then 45 else 40) + suspension)
 
-/-- Source: DL 151-B/2013 [decreto] art. 25 n.º 6 (vigor 2018-01-01). Elements not delivered in time and no extension asked: request void. Source: DL 151-B/2013 [decreto] art. 25 n.º 7 (vigor 2018-01-01). No decision in time: tacitly granted. -/
-def alterationTacit (requested today : Nat) (ofDia : Bool) (suspension : Nat)
-    (elementsFailed decided : Bool) : Bool :=
-  !elementsFailed && !decided && decide (alterationDeadline requested ofDia suspension < today)
+/-- Source: DL 151-B/2013 [decreto] art. 25 n.os 6 and 7 (vigor 2018-01-01). Elements not delivered
+in time and no extension asked: request void. No decision in time (`decided`: its day): tacitly
+granted. -/
+def alterationTacit (C : Cal) (requested : Nat) (ofDia : Bool) (suspension : Nat)
+    (elementsFailed : Bool) (decided : Option Nat) (today : Nat) : Bool :=
+  !elementsFailed && tacitAfter (alterationDeadline C requested ofDia suspension) decided today
 
 /-- Source: DL 151-B/2013 [decreto] art. 25 n.º 2 (vigor 2018-01-01). Alteration on the AIA authority's initiative only after hearing the proponent on feasibility, or on the proponent's request; n.º 1: reasoned grounds required. -/
 def alterationMayStart (aiaInitiative proponentHeard proponentRequest grounded : Bool) : Bool :=
