@@ -5,19 +5,21 @@ import Law.Prazos.Counting
 # Portaria 207-A/2022 (Regulamento eleitoral dos representantes dos beneficiários no CGS da ADSE), part 7
 
 ## Articles formalized
-Anexo: 4 (comissão eleitoral: start and end of functions, convocation, quorum, simple majority, casting vote),
-5 (caderno eleitoral: who is on it, consultation by 80 days before, final caderno by 60 days before),
-6 (reclamações: consultation period of at least 15 days, decision within 2 days, no appeal),
-7 (marcação: in August, working day, at least 90 days ahead, number of e-voting days),
-8 (listas: 4 + 4 candidates, 40 % gender threshold, 100 proponents, filing 60 days before, one list per subscriber,
-the documents of n.º 3), 10 (admissão: 7-day verification, 3-day remedy, 2-day admission, insanable grounds, 2 + 2-day
-reclamação), 11 (publication within 2 days, communication channel per beneficiary), 12 (campanha 15-30 days ending at
-0 h of the eve, two communications per list, 2-day lead, none after e-voting starts), 13 (who votes, one vote per
-beneficiary, e-voting up to 4 days, voting hours), 15 (secções de voto: at least one per place, three members
-designated by 15 days before, one representative per list indicated by 5 days before), 17 (voto por correspondência:
-request by 15 days before, late notice within 2 days, mailing by 12 days before, annulment rules, receipt by the eve),
-21 (impugnação: 5 days, remittance in 2 days, decision in 7 days), 22 (proclamation and publication of results).
-Triaged: none.
+Anexo: 4 (comissão eleitoral: start and end of functions, convocation, quorum, simple majority,
+casting vote), 5 (caderno eleitoral: who is on it, consultation by 80 days before, final caderno
+by 60 days before), 6 (reclamações: consultation period of at least 15 days, decision within 2
+days, no appeal), 7 (marcação: in August, working day, at least 90 days ahead, number of e-voting
+days), 8 (listas: 4 + 4 candidates, 40 % gender threshold, 100 proponents, filing 60 days before,
+one list per subscriber, the documents of n.º 3), 10 (admissão: 7-day verification, 3-day remedy,
+2-day admission, insanable grounds, 2 + 2-day reclamação), 11 (publication within 2 days,
+communication channel per beneficiary), 12 (campanha 15-30 days ending at 0 h of the eve, two
+communications per list, 2-day lead, none after e-voting starts), 13 (who votes, one vote per
+beneficiary, e-voting up to 4 days, voting hours), 15 (secções de voto: at least one per place,
+three members designated by 15 days before, one representative per list indicated by 5 days
+before), 17 (voto por correspondência: request by 15 days before, late notice within 2 days,
+mailing by 12 days before, annulment rules, receipt by the eve), 21 (impugnação: 5 days,
+remittance in 2 days, decision in 7 days), 22 (proclamation and publication of results), 23
+(counting of the periods, `termoPrazo`). Triaged: none.
 
 ## Modelling choices and readings
 * Days are `Nat` day numbers (e.g. `Date.toDays`). Periods are counted by art. 23: «Os prazos
@@ -32,6 +34,10 @@ Triaged: none.
   a later end would leave fewer than N days for what comes next. The alternative is that n.º 2 also
   moves these ends. For the filing of the lists, where being late means refusal, both are given
   (`prazoEntrega`, `prazoEntregaTransferido`), and they differ (`leituras_prazo_entrega_diferem`).
+  The alternative also reaches the request to vote by post, where being late loses a right too («sob
+  pena de não poder exercer o direito de voto por esta via», 17 n.º 2); there only the first reading
+  is encoded. The receipt of the postal vote «até ao dia anterior ao da eleição» (17 n.º 7) cannot
+  move in either: for an election on a Monday, its end would pass to the day of the election itself.
   The «antecedência mínima» of arts. 7 n.º 1 and 12 n.º 3 is counted in the same way.
 * The five days of art. 4 n.º 1 are when the commission takes up its functions, and the 15 to 30
   days of art. 12 n.º 1 are how long the campaign lasts. They are not periods for an act, and do not
