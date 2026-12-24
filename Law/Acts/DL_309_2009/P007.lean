@@ -18,7 +18,11 @@ Articles formalized (context `corpo`): 7, 8, 9, 17, 22, 25, 26, 28, 34, 42, 45, 
     Civil, art. 279: "15 dias" are two weeks (al. d)), and an end on a Sunday or holiday passes to
     the next working day (al. e)), `reportDeadline`;
   - the periods in months and years (arts. 42 and 72 n.º 3) and the fixed date of art. 78 n.º 2 pass
-    the end by the same al. e).
+    the end by the same al. e). They are limits set on the calendar and not in working days, and the
+    Código Civil is the general rule for the periods and terms fixed by law (art. 296). The other
+    reading: DL 4/2015 [anexo] art. 87 d) and f) apply, and an end on a Saturday passes too.
+* The dilação of DL 4/2015 [anexo] art. 88, for interested parties who live outside the mainland, is
+  not modelled. It would delay the start of the periods of arts. 7 n.º 4, 26 and 45 n.º 3.
 * The limits of 10 and 45 days (art. 7 n.º 4) and of 30 days (arts. 26 and 45 n.º 3) are about the
   length of the period that IGESPAR fixes, so they do not depend on the dates. The period fixed is
   then counted in working days.
@@ -346,7 +350,7 @@ within the 120 (working) days after the denunciation of the mora. -/
 def validExtension (g : Grade) (reasoned ministerApproved : Bool) (denunciation endDay : Date) :
     Bool :=
   reasoned && (!needsMinisterialApproval g || ministerApproved) &&
-    decide (endDay ≤ workingDays denunciation extensionCapDays)
+    decide (denunciation ≤ endDay) && decide (endDay ≤ workingDays denunciation extensionCapDays)
 
 /-- Source: DL 309/2009 [corpo] art. 34 n.º 3 (vigor 1900-01-01). Coordinated reading: the last day
 before the lapse is the end of a valid extension, or else that of the 60 days of Lei 107/2001 art.
@@ -363,17 +367,15 @@ def lapseDayLiteral (denunciation : Date) (extensionEnd : Option Date) : Date :=
 def mayReopen (g : Grade) (expressGrounds ministerApproved : Bool) : Bool :=
   expressGrounds && (!needsMinisterialApproval g || ministerApproved)
 
-/-- Finding that depends on the reading: on the literal reading of art. 34 n.º 3, with no extension
-the procedure lapses at day 120, not at day 60 as Lei 107/2001 art. 24 n.º 5 requires. No defect on
-the coordinated reading, which gives 60 days. -/
-theorem literal_no_extension_differs_from_lei107 (d : Date) :
-    lapseDayLiteral d none = workingDays d 120 ∧
-      lapseDayCoordinated d none = workingDays d 60 := ⟨rfl, rfl⟩
-
-/-- Denounced on 6 January 2025, with no extension: 31 March or 30 June, depending on the
-reading. -/
-example : lapseDayCoordinated ⟨2025, 1, 6⟩ none = ⟨2025, 3, 31⟩ ∧
-    lapseDayLiteral ⟨2025, 1, 6⟩ none = ⟨2025, 6, 30⟩ := by decide +kernel
+/-- Finding that depends on the reading. Delay denounced on 6 January 2025, with no extension: on
+the literal reading of art. 34 n.º 3 the procedure lapses after 30 June, and not after 31 March, as
+the 60 days of Lei 107/2001 art. 24 n.º 5 require. No defect on the coordinated reading, which gives
+31 March. -/
+theorem literal_no_extension_differs_from_lei107 :
+    lapseDayCoordinated ⟨2025, 1, 6⟩ none = ⟨2025, 3, 31⟩ ∧
+      lapseDayLiteral ⟨2025, 1, 6⟩ none = ⟨2025, 6, 30⟩ ∧
+      lapseDayCoordinated ⟨2025, 1, 6⟩ none < lapseDayLiteral ⟨2025, 1, 6⟩ none := by
+  decide +kernel
 
 /-- On the same literal reading, a valid extension never gives more time than having no extension at
 all. -/
@@ -469,12 +471,13 @@ theorem interior_with_subsoil_needs_opinion (w : Works)
 /-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). Days to decide the complaint or hierarchical appeal against the unfavourable prior opinion. -/
 def challengeDecisionDays : Nat := 30
 
-/-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). Last day to decide the complaint
-or appeal of day `challenge`. -/
-def challengeDecisionDeadline (challenge : Date) : Date :=
-  workingDays challenge challengeDecisionDays
+/-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). Last day to decide. The article
+does not say what the period starts from, so `start` is an input. In the recurso tutelar it is the
+day on which the process is sent to the body that decides (DL 4/2015 [anexo] arts. 198 n.º 1 and 199
+n.º 5); in the reclamação it is read as the day on which it is filed. -/
+def challengeDecisionDeadline (start : Date) : Date := workingDays start challengeDecisionDays
 
-/-- Challenge of 6 January 2025: 30 consecutive days would end on 5 February. -/
+/-- From 6 January 2025: 30 consecutive days would end on 5 February. -/
 example : challengeDecisionDeadline ⟨2025, 1, 6⟩ = ⟨2025, 2, 17⟩ := by decide +kernel
 
 /-- Source: DL 309/2009 [corpo] art. 52 n.º 3 (vigor 1900-01-01). The complaint or appeal does not suspend the opinion: whether the opinion blocks the works does not depend on a pending challenge. -/
