@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Majorias.Votes
 
 /-!
@@ -14,16 +15,36 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
 
 ## Modelling choices and readings
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`, Código Civil 279 c)); the day of the event is
-  not counted. The transfer of an end that falls on a closed day (279 e)) is in `Law.Prazos.Counting` and is not applied here.
-* A right "no prazo de ... a contar de" an event is open from the day of the event to the last day, both included.
+  not counted.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in the
+  periods to go to court without a reference to the Código de Processo Civil (129-G n.º 1 and 6,
+  129-H, 140-J).
+* "Oito" and "quinze" days, where the Code has them, are one and two weeks for the Código Civil,
+  art. 279 d). No period of this module has that length.
+* 129-I and 140-K: the period of the registry is one of an administrative service, and its end
+  passes a Saturday too (DL 4/2015 art. 87 f)). The months are counted by the dates. The other
+  reading applies art. 87 c) as well: the period would stop on Saturdays, Sundays and holidays.
+* 140-K n.º 11: the company's own period to ask for the registration follows the Código Civil, as
+  the other periods for an act of its own. Under the CPA an end on a Saturday would pass too.
+* 140-I n.º 5 sends to arts. 1068 and 1069 of the Código de Processo Civil. It is read as a period
+  of that Code: the end passes a Saturday, Sunday or holiday, and six months do not stop in the
+  judicial holidays (art. 138 n.º 1 and 2). The other reading keeps the reference to those two
+  articles only, and the end does not pass.
+* 129-H n.º 1 and 140-J n.º 1: a request made before the publication is accepted, because the text
+  does not exclude it. The other reading takes "a contar da publicação" as the start of the right.
+* Any other right "no prazo de ... a contar de" an event is open from the day of the event to the
+  last day, both included.
 * "Com a antecedência mínima de" / "pelo menos ... antes": the period is counted back from the
   meeting. In months (`Law.Prazos.mesesAntes`) the last day is the corresponding one, or the end of
   that month. "Decorrido, pelo menos, um mês" (140-G n.º 2): the meeting is after the last day of
   the month. "Seis semanas" = 42 days.
-* An extension of three months by the registry gives one period of six months from receipt (129-I n.º 6, 140-K n.º 8).
+* An extension by the registry, of up to three months, makes the same period longer: the months are
+  added in one count from the receipt (129-I n.º 6, 140-K n.º 8).
 * 129-A n.ºs 3 and 4: one participant of another type, or one excluded, puts the whole operation outside the section.
 * 129-A n.º 2 c): no cash payment is foreseen in a division by separation, so it must be zero.
 * 129-D n.º 7, 129-E n.º 7, 140-E n.º 4, 140-F n.º 5: lists of `Bool`, one entry for each person whose waiver is needed.
+  An empty list is no waiver.
 * 129-I n.ºs 4 and 5, 140-K n.ºs 6 and 7: an abusive, fraudulent or criminal purpose prevents the certificate even if all the
   formalities were fulfilled.
 * 132 n.º 1: the consolidated text prints two versions of alínea a). The first is the one given by art. 2 of DL 76-A/2006, which
@@ -74,11 +95,24 @@ open Law Law.Prazos
 /-- `x` is inside the period of `n` months that starts with the event of day `d`. -/
 def noPrazoMeses (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x ≤ addMonths d n)
 
+/-- As `noPrazoMeses`, for an act: the end passes from a Sunday or holiday to the next working
+day. -/
+def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
+
+/-- Length in months of a control by the registry: three, plus an extension of up to three. -/
+def mesesDeControlo (informacoesOuInvestigacao : Bool) (mesesDeProrrogacao : Nat) : Nat :=
+  if informacoesOuInvestigacao then 3 + min mesesDeProrrogacao 3 else 3
+
+/-- Last day of a period of an administrative service, passed to the next working day. -/
+def fimAdministrativo (d : Date) (n : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths d n).toDays)
+
 /-- Every item of `l` that is required is present. -/
 def completo {α : Type} (l : List α) (exigido presente : α → Bool) : Bool := l.all fun e => !exigido e || presente e
 
-/-- All the persons concerned agree (one entry for each). -/
-def todos (l : List Bool) : Bool := l.all id
+/-- All the persons concerned agree (one entry for each, and at least one). -/
+def todos (l : List Bool) : Bool := !l.isEmpty && l.all id
 
 theorem le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 
@@ -197,10 +231,12 @@ shares in any of the companies involved; b) total, with dissolution without liqu
 separation, with the shares given to the divided company. -/
 def permitida129A (o : Operacao129A) : Bool :=
   match o.modalidade with
-  | .parcial => !o.transfereTodoOPatrimonio && decide (1 ≤ o.beneficiarias) && o.atribuidasAosSocios && dinheiroNoLimite129A o
+  | .parcial => !o.transfereTodoOPatrimonio && !o.dissolvidaSemLiquidacao &&
+      decide (1 ≤ o.beneficiarias) && o.atribuidasAosSocios && dinheiroNoLimite129A o
   | .total => o.transfereTodoOPatrimonio && decide (2 ≤ o.beneficiarias) && o.atribuidasAosSocios &&
       o.soParticipacoesDasBeneficiarias && o.dissolvidaSemLiquidacao && dinheiroNoLimite129A o
-  | .separacao => !o.transfereTodoOPatrimonio && decide (1 ≤ o.beneficiarias) && !o.atribuidasAosSocios &&
+  | .separacao => !o.transfereTodoOPatrimonio && !o.dissolvidaSemLiquidacao &&
+      decide (1 ≤ o.beneficiarias) && !o.atribuidasAosSocios &&
       o.soParticipacoesDasBeneficiarias && decide (o.dinheiro = 0)
 
 /-- N.º 1 says "um Estado-Membro", not "outro Estado-Membro": two Portuguese companies satisfy its conditions, and only the word
@@ -348,12 +384,12 @@ against, shares now ruled by the law of another Member State, request within one
 withdrawal in the law or in the contract. Art. 105 applies. -/
 def aquisicaoDaParticipacao129G (m : Modalidade129A) (s : Socio129G) (deliberacao pedido : Date) : Bool :=
   decide (m ≠ .separacao) && s.sociedadeComSedeEmPortugal && s.votouContra && s.recebeuParticipacoesDeLeiEstrangeira &&
-    noPrazoMeses deliberacao 1 pedido
+    atoEmMeses deliberacao 1 pedido
 
 /-- Source: DL 262/1986 [anexo] art. 129-G n.ºs 5, 7 (vigor 1900-01-01). Last day for the resulting company to pay the price stated in the
 draft: two months from the registration of the division. -/
 def termoDoPagamento129G (m : Modalidade129A) (inscricao : Date) : Option Date :=
-  if m = .separacao then none else some (addMonths inscricao 2)
+  if m = .separacao then none else some (passaFim (addMonths inscricao 2))
 
 /-- Source: DL 262/1986 [anexo] art. 129-G n.ºs 6, 7 (vigor 1900-01-01). The member who decided to sell may ask the court for a supplementary
 price within six months from the resolution. -/
@@ -366,7 +402,11 @@ def contrapartidaSuplementar129G (m : Modalidade129A) (s : Socio129G) (exerceuDi
 /-- Source: DL 262/1986 [anexo] art. 129-H n.º 1 (vigor 1900-01-01). A creditor may ask the court for adequate guarantees within three months
 from the publication of the draft, if he shows that the division endangers his claim and that the company did not offer them. -/
 def pedidoDeGarantias129H (demonstraPerigoParaOCredito garantiasAdequadasOferecidas : Bool) (publicacao pedido : Date) : Bool :=
-  demonstraPerigoParaOCredito && !garantiasAdequadasOferecidas && noPrazoMeses publicacao 3 pedido
+  demonstraPerigoParaOCredito && !garantiasAdequadasOferecidas &&
+    decide (pedido ≤ addMonths publicacao 3)
+
+/-- Draft published on 10 March 2027: a request of the 9th is accepted. -/
+example : pedidoDeGarantias129H true false ⟨2027, 3, 10⟩ ⟨2027, 3, 9⟩ = true := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 129-H n.º 2 (vigor 1900-01-01). The guarantees are due only once the division takes effect. -/
 def garantiasDevidas129H (reconhecidas cisaoProduziuEfeitos : Bool) : Bool := reconhecidas && cisaoProduziuEfeitos
@@ -412,10 +452,17 @@ theorem letra129H_nao_protege_credor (m : Modalidade129A) (devedora : Sociedade1
 
 /-! ## CSC 129-I — certificate before the division -/
 
-/-- Source: DL 262/1986 [anexo] art. 129-I n.ºs 2, 6 (vigor 1900-01-01). Last day for the registry to control the legality: three months from
-the receipt of the documents on the approval, extended by at most three more if further information or enquiries are needed. -/
-def termoDoControlo129I (recepcao : Date) (informacoesOuInvestigacao : Bool) : Date :=
-  addMonths recepcao (if informacoesOuInvestigacao then 6 else 3)
+/-- Last day for the registry to control the legality: three months from the receipt of the
+documents on the approval, extended by at most three more if further information or enquiries are
+needed. Source: DL 262/1986 [anexo] art. 129-I n.ºs 2, 6 (vigor 1900-01-01); DL 4/2015 [anexo] art.
+87 f) (vigor 1900-01-01). -/
+def termoDoControlo129I (recepcao : Date) (informacoesOuInvestigacao : Bool)
+    (mesesDeProrrogacao : Nat) : Date :=
+  fimAdministrativo recepcao (mesesDeControlo informacoesOuInvestigacao mesesDeProrrogacao)
+
+/-- Received on 12 January 2027. One more month ends on Wednesday, 12 May; three end on 12 July. -/
+example : termoDoControlo129I ⟨2027, 1, 12⟩ true 1 = ⟨2027, 5, 12⟩ ∧
+    termoDoControlo129I ⟨2027, 1, 12⟩ true 5 = ⟨2027, 7, 12⟩ := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 129-I n.º 3 (vigor 1900-01-01). What the registry must examine: the documents and, if it applies, the
 information that the procedure for the participation of the workers has started. -/
@@ -440,8 +487,9 @@ def certificado129I (formalidadesCumpridas finsAbusivosFraudulentosOuCriminosos 
 
 /-- Source: DL 262/1986 [anexo] art. 129-I n.º 7 (vigor 1900-01-01). If the control will not be done in time because of its technical
 complexity, the applicant is told the reasons before the period ends. -/
-def notificacaoDoAtraso129I (recepcao : Date) (prorrogado : Bool) (notificacao : Date) : Bool :=
-  decide (notificacao ≤ termoDoControlo129I recepcao prorrogado)
+def notificacaoDoAtraso129I (recepcao : Date) (prorrogado : Bool) (mesesDeProrrogacao : Nat)
+    (notificacao : Date) : Bool :=
+  decide (notificacao ≤ termoDoControlo129I recepcao prorrogado mesesDeProrrogacao)
 
 /-! ## CSC 132 — report on the transformation -/
 
@@ -511,7 +559,7 @@ def documentosDisponiveis132 (nosTermosDo54 : Bool) (disponibilizacao convocacao
 /-- Source: DL 262/1986 [anexo] art. 137 n.º 1 (vigor 1900-01-01). The member may demand that the company acquire his share if the law or the
 contract gives that right to those who voted against, he did so, and he asks within one month from the approval. -/
 def exoneracao137 (direitoNaLeiOuNoContrato votouContra : Bool) (aprovacao pedido : Date) : Bool :=
-  direitoNaLeiOuNoContrato && votouContra && noPrazoMeses aprovacao 1 pedido
+  direitoNaLeiOuNoContrato && votouContra && atoEmMeses aprovacao 1 pedido
 
 /-- Source: DL 262/1986 [anexo] art. 137 n.º 2 (vigor 1900-01-01). The member who withdraws receives the value of his share under art. 105
 (`valorSegundo105`, cents). -/
@@ -659,10 +707,13 @@ def relatorioCompleto140F (haDificuldades : Bool) (presente : PontoRelatorio140F
 
 /-! ## CSC 140-G — registration, publication and meeting -/
 
-/-- Source: DL 262/1986 [anexo] art. 140-G n.ºs 1, 2 (vigor 1900-01-01). The draft is registered and published, and the meeting takes place only
-after at least one month has passed since the publication of the notice. -/
-def assembleiaRegular140G (projectoRegistado projectoPublicado : Bool) (publicacaoDaConvocatoria assembleia : Date) : Bool :=
-  projectoRegistado && projectoPublicado && decide (addMonths publicacaoDaConvocatoria 1 < assembleia)
+/-- Source: DL 262/1986 [anexo] art. 140-G n.ºs 1, 2, 3 (vigor 1900-01-01). The draft is registered
+and published, the notice says that it can be consulted at the seat, and the meeting takes place
+only after at least one month has passed since the publication of the notice. -/
+def assembleiaRegular140G (projectoRegistado projectoPublicado convocatoriaIndicaConsulta : Bool)
+    (publicacaoDaConvocatoria assembleia : Date) : Bool :=
+  projectoRegistado && projectoPublicado && convocatoriaIndicaConsulta &&
+    decide (addMonths publicacaoDaConvocatoria 1 < assembleia)
 
 /-- Source: DL 262/1986 [anexo] art. 140-G n.ºs 3, 7 (vigor 1900-01-01). Persons who may consult the draft and its documents at the seat, as the
 notice must say: members, creditors, and the workers' representatives or, if there are none, the workers. -/
@@ -681,20 +732,31 @@ def observacoesTempestivas140G (C : Cal) (legitimado : Bool) (apresentacao assem
 
 /-- Source: DL 262/1986 [anexo] art. 140-I n.ºs 1, 3 (vigor 1900-01-01). Any member who voted against may, within one month from the resolution,
 give up his shares for the cash compensation of the draft; art. 105 n.ºs 1 and 5 apply. It adds to the cases in the law or contract. -/
-def alienacao140I (votouContra : Bool) (deliberacao pedido : Date) : Bool := votouContra && noPrazoMeses deliberacao 1 pedido
+def alienacao140I (votouContra : Bool) (deliberacao pedido : Date) : Bool :=
+  votouContra && atoEmMeses deliberacao 1 pedido
 
 /-- Source: DL 262/1986 [anexo] art. 140-I n.º 4 (vigor 1900-01-01). Last day to pay the compensation: two months after the registration of the
 transformation. -/
-def termoDoPagamento140I (inscricao : Date) : Date := addMonths inscricao 2
+def termoDoPagamento140I (inscricao : Date) : Date := passaFim (addMonths inscricao 2)
 
-/-- Source: DL 262/1986 [anexo] art. 140-I n.º 5 (vigor 1900-01-01). The member who gave up his shares and finds the compensation inadequate may ask
-the court for a supplement within six months from the resolution. -/
-def contrapartidaSuplementar140I (exerceuODireito consideraInadequada : Bool) (deliberacao pedido : Date) : Bool :=
-  exerceuODireito && consideraInadequada && noPrazoMeses deliberacao 6 pedido
+/-- The member who gave up his shares and finds the compensation inadequate may ask the court for a
+supplement within six months from the resolution, passed to the next working day. Source: DL
+262/1986 [anexo] art. 140-I n.º 5 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138 n.º 1 and 2
+(vigor 1900-01-01). -/
+def contrapartidaSuplementar140I (exerceuODireito consideraInadequada : Bool)
+    (deliberacao pedido : Date) : Bool :=
+  exerceuODireito && consideraInadequada && decide (deliberacao ≤ pedido) &&
+    decide (pedido.toDays ≤ roll calendario.opn (addMonths deliberacao 6).toDays)
+
+/-- Resolution of 14 August 2026: 14 February 2027 is a Sunday, and the request of Monday is in
+time. -/
+example : [15, 16].map (fun d =>
+    contrapartidaSuplementar140I true true ⟨2026, 8, 14⟩ ⟨2027, 2, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- With no ground in the law or in the contract, the member who votes against may leave in a cross-border transformation but not in a
 domestic one. -/
-theorem saida_so_na_transfronteirica (d p : Date) (h : noPrazoMeses d 1 p = true) :
+theorem saida_so_na_transfronteirica (d p : Date) (h : atoEmMeses d 1 p = true) :
     alienacao140I true d p = true ∧ exoneracao137 false true d p = false := by
   simp [alienacao140I, exoneracao137, h]
 
@@ -703,14 +765,15 @@ theorem saida_so_na_transfronteirica (d p : Date) (h : noPrazoMeses d 1 p = true
 /-- A claim against the company to be transformed. -/
 structure Credito140J where
   constituicao : Date
-  vencimento : Date
+  /-- `none`: the claim has no due date and was not demanded yet. -/
+  vencimento : Option Date
 
 /-- Source: DL 262/1986 [anexo] art. 140-J n.º 1 (vigor 1900-01-01). Within three months from the publication of the draft, creditors whose claim is
 older and not yet due on that day may ask the court for adequate guarantees, if they find those of the draft insufficient and the
 transformation harms the satisfaction of their rights. -/
 def pedidoDeGarantias140J (c : Credito140J) (consideraInsuficientes prejuizoDaTransformacao : Bool) (publicacao pedido : Date) : Bool :=
-  decide (c.constituicao < publicacao) && decide (publicacao < c.vencimento) && consideraInsuficientes &&
-    prejuizoDaTransformacao && noPrazoMeses publicacao 3 pedido
+  decide (c.constituicao < publicacao) && c.vencimento.all (fun v => decide (publicacao < v)) &&
+    consideraInsuficientes && prejuizoDaTransformacao && decide (pedido ≤ addMonths publicacao 3)
 
 /-- Source: DL 262/1986 [anexo] art. 140-J n.ºs 2, 3 (vigor 1900-01-01). Guarantees of the draft or ordered by the court depend on the
 transformation taking effect. -/
@@ -724,10 +787,12 @@ def accaoEmPortugal140J (c : Credito140J) (publicacao producaoDeEfeitos accao : 
 
 /-- A claim already due when the draft is published never gives guarantees under n.º 1; if older than the publication, it keeps the two years
 of n.º 4. -/
-theorem credito_vencido140J (c : Credito140J) (i p : Bool) (pub pedido ef : Date) (h1 : c.constituicao < pub)
-    (h2 : ¬ pub < c.vencimento) (accao : Date) (h3 : noPrazoMeses ef 24 accao = true) :
-    pedidoDeGarantias140J c i p pub pedido = false ∧ accaoEmPortugal140J c pub ef accao false = true := by
-  simp [pedidoDeGarantias140J, accaoEmPortugal140J, h1, h2, h3]
+theorem credito_vencido140J (c : Credito140J) (i p : Bool) (pub pedido ef v accao : Date)
+    (h1 : c.constituicao < pub) (hv : c.vencimento = some v) (h2 : ¬ pub < v)
+    (h3 : noPrazoMeses ef 24 accao = true) :
+    pedidoDeGarantias140J c i p pub pedido = false ∧
+    accaoEmPortugal140J c pub ef accao false = true := by
+  simp [pedidoDeGarantias140J, accaoEmPortugal140J, h1, hv, h2, h3]
 
 /-! ## CSC 140-K — certificate and registration of the transformation -/
 
@@ -750,10 +815,14 @@ elements of art. 74-C n.º 2 of the Código do Registo Comercial and, if it appl
 def verificacao140K (formalidadesPrevias elementosConformes participacaoAplicavel informacaoDeInicio : Bool) : Bool :=
   formalidadesPrevias && elementosConformes && (!participacaoAplicavel || informacaoDeInicio)
 
-/-- Source: DL 262/1986 [anexo] art. 140-K n.ºs 5, 8 (vigor 1900-01-01). Last day of the control for the certificate: three months from the receipt of
-the request with all its documents, extended by at most three more if further information or enquiries are needed. -/
-def termoDoControlo140K (recepcaoDoPedidoCompleto : Date) (informacoesOuInvestigacao : Bool) : Date :=
-  addMonths recepcaoDoPedidoCompleto (if informacoesOuInvestigacao then 6 else 3)
+/-- Last day of the control for the certificate: three months from the receipt of the request with
+all its documents, extended by at most three more if further information or enquiries are needed.
+Source: DL 262/1986 [anexo] art. 140-K n.ºs 5, 8 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 f)
+(vigor 1900-01-01). -/
+def termoDoControlo140K (recepcaoDoPedidoCompleto : Date) (informacoesOuInvestigacao : Bool)
+    (mesesDeProrrogacao : Nat) : Date :=
+  fimAdministrativo recepcaoDoPedidoCompleto
+    (mesesDeControlo informacoesOuInvestigacao mesesDeProrrogacao)
 
 /-- Source: DL 262/1986 [anexo] art. 140-K n.ºs 6, 7 (vigor 1900-01-01). The certificate is issued if all acts and formalities were fulfilled and the
 transformation has no abusive, fraudulent or criminal purpose. -/
@@ -764,8 +833,9 @@ def certificado140K (formalidadesCumpridas finsAbusivosFraudulentosOuCriminosos 
 
 /-- Source: DL 262/1986 [anexo] art. 140-K n.º 9 (vigor 1900-01-01). If the control cannot be done in time because of its complexity, the company is
 told the reasons before the period ends. -/
-def informacaoDoAtraso140K (recepcao : Date) (prorrogado : Bool) (informacao : Date) : Bool :=
-  decide (informacao ≤ termoDoControlo140K recepcao prorrogado)
+def informacaoDoAtraso140K (recepcao : Date) (prorrogado : Bool) (mesesDeProrrogacao : Nat)
+    (informacao : Date) : Bool :=
+  decide (informacao ≤ termoDoControlo140K recepcao prorrogado mesesDeProrrogacao)
 
 /-- Source: DL 262/1986 [anexo] art. 140-K n.º 10 (vigor 1900-01-01). Points checked for a transformation into Portugal: approval of the draft by the
 meeting and, when needed, the rules on the participation of the workers. -/
@@ -787,7 +857,7 @@ by the Portuguese registry, counts. -/
 def pedidoDeRegisto140K (aLetra : Bool) (emissor : Emissor) (apresentadoPelaSociedade projectoAprovadoJunto : Bool)
     (emissaoDoCertificado pedido : Date) : Bool :=
   apresentadoPelaSociedade && projectoAprovadoJunto && (!aLetra || decide (emissor = .registoPortugues)) &&
-    noPrazoMeses emissaoDoCertificado 6 pedido
+    atoEmMeses emissaoDoCertificado 6 pedido
 
 /-- **Finding (depends on the literal reading).** N.º 11 asks for the "certificado referido na alínea a) do mesmo número". If that means the
 certificate issued by the Portuguese registry as State of departure (`aLetra`), a company that comes from another Member State cannot have it
@@ -852,7 +922,8 @@ structure Situacao142 where
   /-- A member is a public legal person or an entity treated as one for this purpose. -/
   socioPublico : Bool
   objectoImpossivelDeFacto : Bool
-  /-- Last day with activity, if the company has none since then. -/
+  /-- Last day with activity, if the company has none since then. For a company that never had any,
+  the day it was formed. -/
   ultimaActividade : Option Date
   actividadeForaDoObjecto : Bool
 
@@ -977,7 +1048,7 @@ inductive Obrigado149 | administracao | liquidatarios
 dissolution, then the liquidators. -/
 def obrigadoAsContas149 (dissolucao hoje : Date) (cumprido : Bool) : Option Obrigado149 :=
   if cumprido then none
-  else if hoje ≤ dissolucao.addDays 60 then some .administracao
+  else if hoje ≤ passaFim (dissolucao.addDays 60) then some .administracao
   else some .liquidatarios
 
 /-- Source: DL 262/1986 [anexo] art. 149 n.º 3 (vigor 1900-01-01). A refusal to hand over to the liquidators all the books, documents and assets is an
@@ -1012,27 +1083,34 @@ def meses150 (convencionado : Option Nat) (prorrogacao : Option (Bool × Nat)) :
 /-- Source: DL 262/1986 [anexo] art. 150 n.ºs 1, 2 (vigor 2006-06-30). Last day to close the liquidation and approve the division of the assets, counted from
 the day on which the company is considered dissolved. -/
 def termo150 (dissolucao : Date) (convencionado : Option Nat) (prorrogacao : Option (Bool × Nat)) : Date :=
-  addMonths dissolucao (meses150 convencionado prorrogacao)
+  passaFim (addMonths dissolucao (meses150 convencionado prorrogacao))
 
 /-- Source: DL 262/1986 [anexo] art. 150 n.º 3 (vigor 2006-06-30). The registry itself starts the administrative liquidation when the periods have passed and
 the registration of the closing has not been requested. -/
 def liquidacaoOficiosa150 (termo hoje : Date) (registoDoEncerramentoRequerido : Bool) : Bool :=
   decide (termo < hoje) && !registoDoEncerramentoRequerido
 
-/-- Whatever the contract says and the members resolve, the registry must act once three years from the dissolution have passed with no request. -/
-theorem limite_de_tres_anos150 (d hoje : Date) (conv : Option Nat) (pr : Option (Bool × Nat)) (h : addMonths d 36 < hoje) :
-    liquidacaoOficiosa150 (termo150 d conv pr) hoje false = true := by
-  have hm : meses150 conv pr ≤ 36 := by
-    unfold meses150 prorrogacaoValida150
-    split
-    · split
-      · rename_i hv; simp at hv; omega
-      · omega
+/-- Dissolved on 14 March 2025: the two years end on Sunday, 14 March 2027, and pass to Monday. The
+registry acts from Tuesday on. -/
+example : [15, 16].map (fun d => liquidacaoOficiosa150 (termo150 ⟨2025, 3, 14⟩ none none)
+    ⟨2027, 3, d⟩ false) = [false, true] := by decide +kernel
+
+theorem meses150_le (conv : Option Nat) (pr : Option (Bool × Nat)) :
+    meses150 conv pr ≤ 36 := by
+  unfold meses150 prorrogacaoValida150
+  split
+  · split
+    · rename_i hv
+      simp at hv
+      omega
     · omega
-  have h1 : (addMonths d (meses150 conv pr)).key ≤ (addMonths d 36).key := addMonths_mono d hm
-  have h2 : (addMonths d 36).key < hoje.key := h
-  have h3 : addMonths d (meses150 conv pr) < hoje := Nat.lt_of_le_of_lt h1 h2
-  simp [liquidacaoOficiosa150, termo150, h3]
+  · omega
+
+/-- Whatever the contract says and the members resolve, the period ends at most three years after
+the dissolution, before any passing of the end. -/
+theorem prazo_ate_tres_anos150 (d : Date) (conv : Option Nat) (pr : Option (Bool × Nat)) :
+    addMonths d (meses150 conv pr) ≤ addMonths d 36 :=
+  addMonths_mono d (meses150_le conv pr)
 
 /-! ## CSC 157 — final accounts -/
 

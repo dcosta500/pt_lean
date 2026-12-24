@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Societario.CSC
 
 /-!
@@ -21,8 +22,22 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
 ## Modelling choices and readings
 * Money is in cents. A period in months ends on the corresponding day (`Law.Prazos.addMonths`), that day included.
   A period of `n` days after day `d` has `d + n` as last day, and "há pelo menos `n` dias" is true from day `d + n` on.
-  Two rules of the Código Civil 279 are not applied here: d) (in case of doubt "quinze dias" are two weeks, one day
-  less) and e) (transfer of an end that falls on a closed day). Both are in `Law.Prazos.Counting`.
+  "Oito" and "quinze" days are counted as such; the Código Civil, art. 279 d), treats them as one
+  and two weeks, which end one day earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in a
+  duration (91), in the lapse of a resolution (89 n.º 3), nor in the periods to go to court without
+  a reference to the Código de Processo Civil (96, 101-A, 101-B, 117, 117-F n.º 7 and 11).
+* 117-G n.º 5 and 9: the period of the registry is one of an administrative service, and its end
+  passes a Saturday too (DL 4/2015 art. 87 f)). The months are counted by the dates. The other
+  reading applies art. 87 c) as well: the period would stop on Saturdays, Sundays and holidays.
+* 117-G n.º 13: the companies' own period to ask for the registration follows the Código Civil, as
+  the other periods for an act of theirs. Under the CPA an end on a Saturday would pass too.
+* 117-G n.º 9: the extension makes the same period longer, so the months are added in one count from
+  the complete request. The other reading counts them from the end of the first three months.
+* 96 n.º 1, 101-A and 115 n.º 4: a request or claim made before the publication or notice is
+  accepted, because no text excludes it. The other reading takes "após a publicação" as the start.
+* 87 n.º 5: for the same reason, an opposition made before the communication counts.
 * "Decorrido um mês" (100 n.º 2) is true only after the corresponding day has ended (Código Civil 279 c)).
 * Business days depend on a calendar `Cal` (input). "Até cinco dias úteis antes" means that at least five business days
   lie between the act (its own day counted) and the date of the meeting (not counted).
@@ -48,6 +63,9 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
 * 101-B: a successful opposition does not lift the block by itself; it is lifted by payment, security or deposit.
 * 105 n.º 4: "o prazo" is the period for the second valuation. CSC 105 does not fix it but sends to the Código de
   Processo Civil (its art. 487 n.º 1: 10 days from knowledge of the first result), so its length is an input.
+  "Nos termos do Código de Processo Civil" is read as covering the count too: the period stops in
+  the judicial holidays and its end passes (CPC 138). The other reading counts running days,
+  because the first valuation is made out of court.
 * 115: the text does not say how to share an insufficient indemnity among the creditors; only the totals are computed.
   Expenses and remuneration (n.º 5) are fixed by the court and are outside the computation.
 * 116 n.º 3 d) and n.º 4: holdings are measured on the capital of the incorporated company; "detentores de 5%" is
@@ -88,6 +106,14 @@ def ateMeses (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decid
 /-- `x` is within the `n` days that follow `d`. -/
 def ateDias (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x.toDays ≤ d.toDays + n)
 
+/-- As `ateMeses`, for an act: the end passes from a Sunday or holiday to the next working day. -/
+def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
+
+/-- As `ateDias`, for an act: the end passes from a Sunday or holiday to the next working day. -/
+def atoEmDias (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (d ≤ x) && decide (x ≤ passaFim (d.addDays n))
+
 /-- On day `x`, event `d` happened at least `n` days ago. -/
 def haPeloMenos (n : Nat) (d x : Date) : Bool := decide (d.toDays + n ≤ x.toDays)
 
@@ -124,14 +150,6 @@ theorem tres_meses (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
     simp [Date.daysInMonth, addMonths, Date.toDays, h1, h2, Nat.min_def] at hv ⊢ <;> (repeat' split) <;> omega
 
-/-- A period of at least one month ends after the day on which it starts. -/
-theorem le_addMonths (t : Date) (hv : t.valid = true) {k : Nat} (hk : 1 ≤ k) : t ≤ addMonths t k := by
-  rw [le_iff]
-  have h1 := daysInMonth_bounds t.y t.m
-  simp [Date.valid] at hv
-  simp only [addMonths, Date.key]
-  omega
-
 /-! ## CSC 87 — resolution to increase the capital -/
 
 /-- Who takes part in the increase, by the generic descriptions of n.º 2, or persons named one by one. -/
@@ -151,30 +169,37 @@ structure Mencoes87 where
   prazosSupridos89 : Bool
   pessoas : Option Participantes87
 
-/-- Source: DL 262/1986 [anexo] art. 87 n.º 1 and 2 (vigor 2024-01-04). The resolution has all the mentions: the premium
-only if there is one; the participants by name or by the generic description that fits the case. -/
-def mencoesCompletas87 (haAgio : Bool) (caso : Participantes87) (m : Mencoes87) : Bool :=
-  m.modalidade && m.montante && m.nominalNovas && m.naturezaEntradas && (m.agio || !haAgio) &&
-  (m.prazos || m.prazosSupridos89) &&
-  (decide (m.pessoas = some .pessoasIdentificadas) || decide (m.pessoas = some caso))
-
 /-- Source: DL 262/1986 [anexo] art. 87 n.º 6 (vigor 2024-01-04). The article does not apply within resolution
 instruments, nor while a restructuring under the CIRE is pending. -/
 def aplicavel87 (resolucao reestruturacaoPendente : Bool) : Bool := !resolucao && !reestruturacaoPendente
 
-/-- Source: DL 262/1986 [anexo] art. 87 n.º 3 (vigor 2024-01-04). An increase by new contributions may be voted only if no
-earlier increase waits for definitive registration and all instalments of capital are due. Other increases are free. -/
-def podeDeliberar87 (novasEntradas aumentoAnteriorPorRegistar prestacoesPorVencer : Bool) : Bool :=
-  !novasEntradas || (!aumentoAnteriorPorRegistar && !prestacoesPorVencer)
+/-- Source: DL 262/1986 [anexo] art. 87 n.º 1, 2 and 6 (vigor 2024-01-04). The resolution has all
+the mentions: the premium only if there is one; the participants by name or by the generic
+description that fits the case. `aplicavel`: see `aplicavel87`. -/
+def mencoesCompletas87 (aplicavel haAgio : Bool) (caso : Participantes87) (m : Mencoes87) : Bool :=
+  !aplicavel ||
+  (m.modalidade && m.montante && m.nominalNovas && m.naturezaEntradas && (m.agio || !haAgio) &&
+    (m.prazos || m.prazosSupridos89) &&
+    (decide (m.pessoas = some .pessoasIdentificadas) || decide (m.pessoas = some caso)))
+
+/-- Source: DL 262/1986 [anexo] art. 87 n.º 3 and 6 (vigor 2024-01-04). An increase by new
+contributions may be voted only if no earlier increase waits for definitive registration and all
+instalments of capital are due. Other increases are free. -/
+def podeDeliberar87
+    (aplicavel novasEntradas aumentoAnteriorPorRegistar prestacoesPorVencer : Bool) : Bool :=
+  !aplicavel || !novasEntradas || (!aumentoAnteriorPorRegistar && !prestacoesPorVencer)
 
 /-- The other reading of n.º 3: the ban lasts only while both obstacles exist ("não [...] nem [...]"). -/
-def podeDeliberar87_alternativa (novasEntradas aumentoAnteriorPorRegistar prestacoesPorVencer : Bool) : Bool :=
-  !novasEntradas || !(aumentoAnteriorPorRegistar && prestacoesPorVencer)
+def podeDeliberar87Alternativa
+    (aplicavel novasEntradas aumentoAnteriorPorRegistar prestacoesPorVencer : Bool) : Bool :=
+  !aplicavel || !novasEntradas || !(aumentoAnteriorPorRegistar && prestacoesPorVencer)
 
-/-- The readings differ exactly for new contributions with one, and only one, of the two obstacles. -/
-theorem leituras87 (n r p : Bool) :
-    podeDeliberar87 n r p ≠ podeDeliberar87_alternativa n r p ↔ n = true ∧ r ≠ p := by
-  cases n <;> cases r <;> cases p <;> decide
+/-- The readings differ exactly where the article applies, for new contributions with one, and only
+one, of the two obstacles. -/
+theorem leituras87 (a n r p : Bool) :
+    podeDeliberar87 a n r p ≠ podeDeliberar87Alternativa a n r p ↔
+      a = true ∧ n = true ∧ r ≠ p := by
+  revert a n r p; decide
 
 /-- Source: DL 262/1986 [anexo] art. 87 n.º 4 (vigor 2024-01-04). In a sociedade por quotas, a member who alone or with
 others has the votes needed to amend the contract may communicate to the management an increase by conversion of his own
@@ -188,7 +213,7 @@ def podeConverterSuprimentos87 (sociedadePorQuotas : Bool) (votos votosTotais vo
 /-- Source: DL 262/1986 [anexo] art. 87 n.º 5 (vigor 2024-01-04). The management writes to the members who did not take
 part, within 10 days, with the warning that the increase depends on no express opposition. -/
 def comunicacaoRegular87 (recebidaPelaGerencia enviada : Date) (escrita comAdvertencia : Bool) : Bool :=
-  ateDias recebidaPelaGerencia 10 enviada && escrita && comAdvertencia
+  atoEmDias recebidaPelaGerencia 10 enviada && escrita && comAdvertencia
 
 /-- A member who did not take part: when the conversion was communicated to him, and when he opposed it expressly and
 in writing. -/
@@ -196,26 +221,33 @@ structure NaoParticipante where
   comunicado : Option Date
   oposicao : Option Date
 
-def opostoEmTempo (s : NaoParticipante) : Bool :=
-  match s.comunicado, s.oposicao with
-  | some c, some o => ateDias c 10 o
-  | _, _ => false
+/-- By `hoje` he opposed it, not later than the 10 days that follow the communication. -/
+def opostoEmTempo (hoje : Date) (s : NaoParticipante) : Bool :=
+  s.oposicao.any fun o =>
+    decide (o ≤ hoje) && s.comunicado.all fun c => decide (o ≤ passaFim (c.addDays 10))
 
 def prazoFindoSemOposicao (hoje : Date) (s : NaoParticipante) : Bool :=
   match s.comunicado with
-  | some c => decide (c.toDays + 10 < hoje.toDays) && !opostoEmTempo s
+  | some c => decide (passaFim (c.addDays 10) < hoje) && !opostoEmTempo hoje s
   | none => false
 
 inductive Estado87 | ineficaz | pendente | eficaz
   deriving DecidableEq
 
 /-- Source: DL 262/1986 [anexo] art. 87 n.º 5 (vigor 2024-01-04). State of the conversion on day `hoje`: ineffective if
-any non-participating member opposed it within 10 days of the communication; effective when all were told and their
+any non-participating member has already opposed it in time; effective when all were told and their
 periods ended without opposition; pending otherwise. (The date of the increase itself is in CSC 88 n.º 2.) -/
 def estado87 (hoje : Date) (outros : List NaoParticipante) : Estado87 :=
-  if outros.any opostoEmTempo then .ineficaz
+  if outros.any (opostoEmTempo hoje) then .ineficaz
   else if outros.all (prazoFindoSemOposicao hoje) then .eficaz
   else .pendente
+
+/-- Told on 10 March 2027. An opposition of the 9th counts from the start; one dated the 15th does
+not count on the 12th. The 10 days end on Saturday, 20 March, which does not pass. -/
+example :
+    estado87 ⟨2027, 3, 22⟩ [⟨some ⟨2027, 3, 10⟩, some ⟨2027, 3, 9⟩⟩] = .ineficaz ∧
+    estado87 ⟨2027, 3, 12⟩ [⟨some ⟨2027, 3, 10⟩, some ⟨2027, 3, 15⟩⟩] = .pendente ∧
+    estado87 ⟨2027, 3, 21⟩ [⟨some ⟨2027, 3, 10⟩, none⟩] = .eficaz := by decide +kernel
 
 /-- While one member has not received the communication the conversion is never effective: there is no default date. -/
 theorem sem_comunicacao_nao_eficaz87 (hoje : Date) (outros : List NaoParticipante) (s : NaoParticipante)
@@ -297,7 +329,12 @@ structure PedidoCredor where
 distributions within one month of the publication of the registration of the reduction, if he asked the company for
 payment or security at least 15 days before, without success. `aplicavel`: no resolution and no pending restructuring. -/
 def pedidoAdmissivel96 (aplicavel : Bool) (publicacao : Date) (p : PedidoCredor) : Bool :=
-  aplicavel && ateMeses publicacao 1 p.pedido && haPeloMenos 15 p.solicitacao p.pedido && !p.atendida
+  aplicavel && decide (p.pedido ≤ addMonths publicacao 1) &&
+    haPeloMenos 15 p.solicitacao p.pedido && !p.atendida
+
+/-- Registration published on 10 March 2027: a request of the 9th is accepted. -/
+example : pedidoAdmissivel96 true ⟨2027, 3, 10⟩ ⟨⟨2027, 2, 1⟩, false, ⟨2027, 3, 9⟩⟩ = true := by
+  decide
 
 /-- Source: DL 262/1986 [anexo] art. 96 n.º 1 (vigor 2024-01-04). The ban or limit is avoided by paying the credit if it is
 already due, and by adequate security in the other cases. -/
@@ -314,8 +351,7 @@ theorem solicitacao_a_tempo96 (pub s : Date) (hv : pub.valid = true) (hy : 1 ≤
     (hs : s.toDays ≤ pub.toDays + 13) : ∃ x, pedidoAdmissivel96 true pub ⟨s, false, x⟩ = true := by
   refine ⟨addMonths pub 1, ?_⟩
   have h1 := um_mes pub hv hy
-  have h2 := le_addMonths pub hv (k := 1) (by omega)
-  simp [pedidoAdmissivel96, ateMeses, haPeloMenos, h2, le_iff]
+  simp [pedidoAdmissivel96, haPeloMenos, le_iff]
   omega
 
 /-- The 13 days cannot be extended: for a publication on 1 February of a common year, a demand made on the 14th day after
@@ -535,7 +571,8 @@ def anexarParecer101 (recebido assembleia : Date) : Bool := decide (recebido ≤
 the publication of the registration of the plan if his credit is older than that publication, the merger harms his
 rights, and he asked the company for payment or security at least 15 days before, without success. -/
 def oposicaoAdmissivel101A (publicacao constituicaoDoCredito : Date) (prejuizo : Bool) (p : PedidoCredor) : Bool :=
-  decide (constituicaoDoCredito < publicacao) && prejuizo && ateMeses publicacao 3 p.pedido &&
+  decide (constituicaoDoCredito < publicacao) && prejuizo &&
+  decide (p.pedido ≤ addMonths publicacao 3) &&
   haPeloMenos 15 p.solicitacao p.pedido && !p.atendida
 
 /-- A creditor who makes his demand up to 74 days after the publication can always oppose in time; the three months do not
@@ -544,8 +581,7 @@ theorem solicitacao_a_tempo101A (pub cred s : Date) (hv : pub.valid = true) (hy 
     (hs : s.toDays ≤ pub.toDays + 74) : ∃ x, oposicaoAdmissivel101A pub cred true ⟨s, false, x⟩ = true := by
   refine ⟨addMonths pub 3, ?_⟩
   have h1 := tres_meses pub hv hy
-  have h2 := le_addMonths pub hv (k := 3) (by omega)
-  simp [oposicaoAdmissivel101A, ateMeses, haPeloMenos, h2, hc, le_iff]
+  simp [oposicaoAdmissivel101A, haPeloMenos, hc, le_iff]
   omega
 
 /-- Where an opposition stands. -/
@@ -623,10 +659,12 @@ structure Especie101D where
   favor : Nat
 
 /-- Source: DL 262/1986 [anexo] art. 101-D a) (vigor 1900-01-01). Absolute majority of the number of securities of each species. -/
-def alteracaoDeliberada101D (especies : List Especie101D) : Prop := ∀ e ∈ especies, 2 * e.favor > e.total
+def alteracaoDeliberada101D (especies : List Especie101D) : Prop :=
+  especies ≠ [] ∧ ∀ e ∈ especies, 2 * e.favor > e.total
 
 /-- Source: DL 262/1986 [anexo] art. 101-D c) (vigor 1900-01-01). Majority of the holders present and represented. -/
-def aquisicaoAprovada101D (especies : List Especie101D) : Prop := ∀ e ∈ especies, 2 * e.favor > e.presentes
+def aquisicaoAprovada101D (especies : List Especie101D) : Prop :=
+  especies ≠ [] ∧ ∀ e ∈ especies, 2 * e.favor > e.presentes
 
 /-- Source: DL 262/1986 [anexo] art. 101-D (vigor 1900-01-01). Holders of securities with special rights, other than shares, keep
 rights at least equivalent, unless a) the meeting voted that they may be changed; b) no special meeting exists in the law or
@@ -642,9 +680,9 @@ def mantemDireitosEquivalentes101D (votacaoAlteracao votacaoAquisicao : Option (
 single security, alone at the meeting, approves the purchase of all, but cannot approve a change. -/
 theorem aquisicao_com_um_presente101D (n : Nat) (h : 2 ≤ n) :
     aquisicaoAprovada101D [⟨n, 1, 1⟩] ∧ ¬ alteracaoDeliberada101D [⟨n, 1, 1⟩] := by
-  refine ⟨fun e he => ?_, fun h' => ?_⟩
+  refine ⟨⟨by simp, fun e he => ?_⟩, fun h' => ?_⟩
   · simp at he; subst he; simp
-  · have := h' _ (List.mem_singleton.mpr rfl)
+  · have := h'.2 _ (List.mem_singleton.mpr rfl)
     simp at this; omega
 
 /-! ## CSC 105 — exit of members who voted against -/
@@ -653,7 +691,11 @@ theorem aquisicao_com_um_presente101D (n : Nat) (h : 2 ≤ n) :
 contract gives the right to leave, may demand within one month of the resolution that the company buys his holding or has
 it bought. -/
 def podeExigirAquisicao105 (direitoNaLeiOuNoContrato votouContra : Bool) (deliberacao exigencia : Date) : Bool :=
-  direitoNaLeiOuNoContrato && votouContra && ateMeses deliberacao 1 exigencia
+  direitoNaLeiOuNoContrato && votouContra && atoEmMeses deliberacao 1 exigencia
+
+/-- Resolution of 28 January 2027: the month ends on Sunday, 28 February, and passes to Monday. -/
+example : podeExigirAquisicao105 true true ⟨2027, 1, 28⟩ ⟨2027, 3, 1⟩ = true ∧
+    podeExigirAquisicao105 true true ⟨2027, 1, 28⟩ ⟨2027, 3, 2⟩ = false := by decide +kernel
 
 /-- Who computes the price. -/
 inductive Avaliador105 | conformeEstipulado | revisorPorAcordo | revisorDesignadoPelaOrdem
@@ -666,17 +708,26 @@ def avaliador105 (estipulacaoDiversa acordoNoRevisor : Bool) : Avaliador105 :=
   if estipulacaoDiversa then .conformeEstipulado
   else if acordoNoRevisor then .revisorPorAcordo else .revisorDesignadoPelaOrdem
 
-/-- Source: DL 262/1986 [anexo] art. 105 n.º 3 and 4 (vigor 1900-01-01). Last day (as a day number) to ask for the second valuation,
-which either party may do. `prazo`: its length in days under the Código de Processo Civil. It starts with the knowledge of
-the first result or, if the company offered no price or not regularly, 20 days after the member's demand. -/
-def fimSegundaAvaliacao105 (prazo : Nat) (contrapartidaRegular : Bool) (conhecimentoDaPrimeira exigencia : Date) : Nat :=
-  if contrapartidaRegular then conhecimentoDaPrimeira.toDays + prazo else exigencia.toDays + 20 + prazo
+/-- Last day (as a day number) to ask for the second valuation, which either party may do. `prazo`:
+its length in days under the Código de Processo Civil. It starts with the knowledge of the first
+result or, if the company offered no price or not regularly, 20 days after the member's demand.
+Source: DL 262/1986 [anexo] art. 105 n.º 3 and 4 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138
+(vigor 1900-01-01). -/
+def fimSegundaAvaliacao105 (prazo : Nat) (contrapartidaRegular : Bool)
+    (conhecimentoDaPrimeira exigencia : Date) : Nat :=
+  let inicio :=
+    if contrapartidaRegular then conhecimentoDaPrimeira.toDays else exigencia.toDays + 20
+  cpcEnd calendario false inicio prazo
+
+/-- Known on 18 December 2026: the ten days stop in the judicial holidays and end on 11 January. -/
+example : Date.ofDays (fimSegundaAvaliacao105 10 true ⟨2026, 12, 18⟩ ⟨2026, 11, 2⟩) =
+    ⟨2027, 1, 11⟩ := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 105 n.º 5 (vigor 1900-01-01). The member may also sell his holding to others; if he does it
 within the month of n.º 1, the limits of the contract on transfers do not bind him. `socioComDireito`: he has the right to
 leave of n.º 1. -/
 def limitesDoContratoOponiveis105 (socioComDireito : Bool) (deliberacao alienacao : Date) : Bool :=
-  !(socioComDireito && ateMeses deliberacao 1 alienacao)
+  !(socioComDireito && atoEmMeses deliberacao 1 alienacao)
 
 /-! ## CSC 115 — claims of the extinguished company -/
 
@@ -690,7 +741,8 @@ appointment any member or creditor may ask of the court; the period he gives for
 def prazoValido115 (dias : Nat) : Bool := decide (30 ≤ dias)
 
 /-- Source: DL 262/1986 [anexo] art. 115 n.º 4 (vigor 1900-01-01). Only those who claimed in the period take part. -/
-def emTempo115 (aviso : Date) (dias : Nat) (r : Reclamante115) : Bool := r.reclamou.any (ateDias aviso dias)
+def emTempo115 (aviso : Date) (dias : Nat) (r : Reclamante115) : Bool :=
+  r.reclamou.any fun x => decide (x ≤ passaFim (aviso.addDays dias))
 
 /-- Source: DL 262/1986 [anexo] art. 115 n.º 3 and 4 (vigor 1900-01-01). Division of an indemnity in cents: first the creditors who
 claimed in time, for what is not paid or secured; the rest to the members who claimed in time, by the rules for the
@@ -717,19 +769,28 @@ def aplicaveis116 (r : Regras116) : Bool := decide (r = .restantes)
 /-- Source: DL 262/1986 [anexo] art. 116 n.º 3 d) (vigor 1900-01-01). Members with 5 % of the capital asked for a meeting on the
 merger within 15 days of the publication of the registration of the plan. -/
 def assembleiaRequerida116 (capital detidoPelosRequerentes : Int) (publicacao pedido : Date) : Prop :=
-  20 * detidoPelosRequerentes ≥ capital ∧ ateDias publicacao 15 pedido = true
+  20 * detidoPelosRequerentes ≥ capital ∧ atoEmDias publicacao 15 pedido = true
 
-/-- Source: DL 262/1986 [anexo] art. 116 n.º 3 (vigor 1900-01-01). The merger may be registered without a resolution of the general
-meetings: the plan says so; the members could see the documents at the seat from, at the latest, the 8th day after the
-publication, and were told of it in the plan or together with it; and no meeting was requested under d). -/
-def semAssembleia116 (indicadoNoProjeto : Bool) (publicacao documentosDesde : Date) (sociosAvisados : Bool)
-    (assembleiaRequerida : Bool) : Bool :=
-  indicadoNoProjeto && decide (documentosDesde.toDays ≤ publicacao.toDays + 8) && sociosAvisados && !assembleiaRequerida
+/-- The merger may be registered on day `registo` without a resolution of the general meetings: the
+plan says so; the members could see the documents at the seat from, at the latest, the 8th day after
+the publication, and were told of it in the plan or together with it; and the 15 days of d) are over
+with no meeting requested. Source: DL 262/1986 [anexo] art. 116 n.º 3 (vigor 1900-01-01). -/
+def semAssembleia116 (indicadoNoProjeto : Bool) (publicacao documentosDesde : Date)
+    (sociosAvisados assembleiaRequerida : Bool) (registo : Date) : Bool :=
+  indicadoNoProjeto && decide (documentosDesde.toDays ≤ publicacao.toDays + 8) && sociosAvisados &&
+    !assembleiaRequerida && decide (passaFim (publicacao.addDays 15) < registo)
 
-/-- Source: DL 262/1986 [anexo] art. 116 n.º 4 and 5 (vigor 1900-01-01). Right to leave, under CSC 105: members with 10 % or less of
-the incorporated company who voted against the plan in a meeting requested under n.º 3 d). -/
-def podeExonerarse116 (capital detido : Int) (assembleiaConvocadaPelaAlineaD votouContra : Bool) : Prop :=
-  10 * detido ≤ capital ∧ assembleiaConvocadaPelaAlineaD = true ∧ votouContra = true
+/-- Published on 1 March 2027: the members may ask for the meeting until the 16th. -/
+example : [5, 16, 17].map (fun d => semAssembleia116 true ⟨2027, 3, 1⟩ ⟨2027, 3, 1⟩ true false
+    ⟨2027, 3, d⟩) = [false, false, true] := by decide +kernel
+
+/-- Right to leave, under CSC 105 and so within one month of the resolution: members with 10 % or
+less of the incorporated company who voted against the plan in a meeting requested under n.º 3 d).
+Source: DL 262/1986 [anexo] art. 116 n.º 4 and 5 (vigor 1900-01-01). -/
+def podeExonerarse116 (capital detido : Int) (assembleiaConvocadaPelaAlineaD votouContra : Bool)
+    (deliberacao exigencia : Date) : Prop :=
+  10 * detido ≤ capital ∧ assembleiaConvocadaPelaAlineaD = true ∧ votouContra = true ∧
+    atoEmMeses deliberacao 1 exigencia = true
 
 /-- The limit of 10 % never excludes anyone: where the simplified merger applies, no other member can hold more. -/
 theorem limite_de_10_nao_exclui116 (capital d p q : Int) (hs : simplificada116 capital d p) (hq : d + p + q ≤ capital) :
@@ -856,7 +917,7 @@ structure Aprovacao117F where
 /-- Source: DL 262/1986 [anexo] art. 117-F n.º 1 and 4 (vigor 2024-01-04). Every participating company approves the common plan and the
 draft contract or amendment. A meeting may make the merger depend on its approval of the workers' participation rules. -/
 def fusaoAprovada117F (sociedades : List Aprovacao117F) : Bool :=
-  sociedades.all fun s => s.projetoComum && s.projetoDeContrato &&
+  !sociedades.isEmpty && sociedades.all fun s => s.projetoComum && s.projetoDeContrato &&
     (!s.condicaoDeParticipacaoDosTrabalhadores || s.disposicoesDeParticipacaoAprovadas)
 
 /-- Grounds to attack the approval. -/
@@ -870,7 +931,8 @@ def fundamentoAutonomo117F (i : Impugnacao117F) : Bool := decide (i = .outroVici
 
 /-- Source: DL 262/1986 [anexo] art. 117-F n.º 6 (vigor 2024-01-04). The resulting company pays all the prices offered in the plan up to
 this day: two months after the definitive registration. -/
-def fimPagamento117F (inscricaoDefinitiva : Date) : Date := addMonths inscricaoDefinitiva 2
+def fimPagamento117F (inscricaoDefinitiva : Date) : Date :=
+  passaFim (addMonths inscricaoDefinitiva 2)
 
 /-- Source: DL 262/1986 [anexo] art. 117-F n.º 7 (vigor 2024-01-04). Any member of a participant with seat in Portugal who finds the price
 offered in the plan inadequate may ask the court, within six months of the resolution, to fix an adequate one (CSC 105, at the
@@ -883,7 +945,8 @@ participant with seat in Portugal who voted against may leave for an adequate pr
 resolution and the merger gives him holdings governed by the law of another Member State. CSC 105 applies. -/
 def podeExonerarse117F (sedeEmPortugal votouContra recebeParticipacoesSobLeiDeOutroEstadoMembro : Bool)
     (deliberacao exigencia : Date) : Bool :=
-  sedeEmPortugal && votouContra && recebeParticipacoesSobLeiDeOutroEstadoMembro && ateMeses deliberacao 1 exigencia
+  sedeEmPortugal && votouContra && recebeParticipacoesSobLeiDeOutroEstadoMembro &&
+    atoEmMeses deliberacao 1 exigencia
 
 /-- Source: DL 262/1986 [anexo] art. 117-F n.º 11 (vigor 2024-01-04). A member who asked to leave and finds the price badly fixed may ask
 the court for a supplement within six months of the resolution. -/
@@ -913,16 +976,30 @@ def competencia117G (c : Controlo117G) (participanteComSedeEmPortugal pedido res
   | .certificadoPrevio => participanteComSedeEmPortugal && pedido
   | .fiscalizacaoNoRegisto => resultanteComSedeEmPortugal
 
-/-- Source: DL 262/1986 [anexo] art. 117-G n.º 5 and 9 (vigor 2024-01-04). Last day of the control for the certificate: three months from the
-receipt of the request with all its documents, plus an extension of up to three months when signs of abusive, fraudulent or
-criminal purposes make further information or inquiries necessary. -/
-def fimControlo117G (pedidoCompleto : Date) (indicios diligenciasNecessarias : Bool) (mesesDeProrrogacao : Nat) : Date :=
-  let fim := addMonths pedidoCompleto 3
-  if indicios && diligenciasNecessarias then addMonths fim (min mesesDeProrrogacao 3) else fim
+/-- Length of the control for the certificate, in months: three, plus an extension of up to three
+when signs of abusive, fraudulent or criminal purposes make further information or inquiries
+necessary. Source: DL 262/1986 [anexo] art. 117-G n.º 5 and 9 (vigor 2024-01-04). -/
+def mesesDeControlo117G (indicios diligenciasNecessarias : Bool) (mesesDeProrrogacao : Nat) : Nat :=
+  if indicios && diligenciasNecessarias then 3 + min mesesDeProrrogacao 3 else 3
 
-/-- Source: DL 262/1986 [anexo] art. 117-G n.º 10 (vigor 2024-01-04). If complexity prevents a decision in time, the registry must tell the
-companies why before the period ends. The text gives no new end and no tacit decision. -/
-def informouAtraso117G (fim informacao : Date) : Bool := decide (informacao < fim)
+/-- Last day of that control, counted from the receipt of the request with all its documents and
+passed to the next working day. Source: DL 262/1986 [anexo] art. 117-G n.º 5 and 9 (vigor
+2024-01-04); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def fimControlo117G (pedidoCompleto : Date) (indicios diligenciasNecessarias : Bool)
+    (mesesDeProrrogacao : Nat) : Date :=
+  let meses := mesesDeControlo117G indicios diligenciasNecessarias mesesDeProrrogacao
+  Date.ofDays (roll calendario.opn (addMonths pedidoCompleto meses).toDays)
+
+/-- Request of 30 November 2026, with the three months more: 30 May 2027 is a Sunday. Request of 10
+April 2026: 10 July is a Friday. Request of 11 April: Saturday passes to Monday. -/
+example : fimControlo117G ⟨2026, 11, 30⟩ true true 3 = ⟨2027, 5, 31⟩ ∧
+    fimControlo117G ⟨2026, 4, 10⟩ false false 0 = ⟨2026, 7, 10⟩ ∧
+    fimControlo117G ⟨2026, 4, 11⟩ false false 0 = ⟨2026, 7, 13⟩ := by decide +kernel
+
+/-- Source: DL 262/1986 [anexo] art. 117-G n.º 10 (vigor 2024-01-04). If complexity prevents a
+decision in time, the registry must tell the companies why before the period ends: its last day is
+still in time. The text gives no new end and no tacit decision. -/
+def informouAtraso117G (fim informacao : Date) : Bool := decide (informacao ≤ fim)
 
 /-- What the registry knows when it decides. -/
 structure Situacao117G where
@@ -949,36 +1026,11 @@ where an extension needs them. -/
 theorem indicios_sem_estatuicao117G :
     (∀ atos fins i j c, decisao117G ⟨atos, fins, i⟩ c = decisao117G ⟨atos, fins, j⟩ c) ∧
     fimControlo117G ⟨2026, 1, 15⟩ true true 3 ≠ fimControlo117G ⟨2026, 1, 15⟩ false true 3 := by
-  refine ⟨fun _ _ _ _ _ => rfl, by decide⟩
+  refine ⟨fun _ _ _ _ _ => rfl, by decide +kernel⟩
 
-/-- Three months plus three months never end after six months from the request. -/
-theorem prorrogado_ate_seis_meses117G (r : Date) (i d : Bool) (n : Nat) : fimControlo117G r i d n ≤ addMonths r 6 := by
-  rw [le_iff]
-  have key : ∀ k, k ≤ 3 → (addMonths (addMonths r 3) k).key ≤ (addMonths r 6).key := by
-    intro k hk
-    have h1 := daysInMonth_bounds (r.y + (r.m - 1 + 3) / 12) ((r.m - 1 + 3) % 12 + 1)
-    rcases Nat.lt_or_ge k 3 with hlt | hge
-    · simp only [addMonths, Date.key]
-      have h2 := daysInMonth_bounds (r.y + (r.m - 1 + 3) / 12 + ((r.m - 1 + 3) % 12 + 1 - 1 + k) / 12)
-        (((r.m - 1 + 3) % 12 + 1 - 1 + k) % 12 + 1)
-      omega
-    · have : k = 3 := by omega
-      subst this
-      have e1 : r.y + (r.m - 1 + 3) / 12 + ((r.m - 1 + 3) % 12 + 1 - 1 + 3) / 12 = r.y + (r.m - 1 + 6) / 12 := by omega
-      have e2 : ((r.m - 1 + 3) % 12 + 1 - 1 + 3) % 12 + 1 = (r.m - 1 + 6) % 12 + 1 := by omega
-      simp only [addMonths, Date.key, e1, e2]
-      omega
-  unfold fimControlo117G
-  simp only []
-  split
-  · exact key _ (Nat.min_le_right _ _)
-  · have h1 := daysInMonth_bounds (r.y + (r.m - 1 + 3) / 12) ((r.m - 1 + 3) % 12 + 1)
-    simp only [addMonths, Date.key]
-    omega
-
-/-- They can end earlier: a request of 30 November 2026 gives 28 May 2027, not 30 May. -/
-theorem prorrogado_pode_acabar_antes117G :
-    fimControlo117G ⟨2026, 11, 30⟩ true true 3 = ⟨2027, 5, 28⟩ ∧ addMonths ⟨2026, 11, 30⟩ 6 = ⟨2027, 5, 30⟩ := by decide
+theorem controlo_ate_seis_meses117G (i d : Bool) (n : Nat) : mesesDeControlo117G i d n ≤ 6 := by
+  unfold mesesDeControlo117G
+  split <;> omega
 
 /-- Source: DL 262/1986 [anexo] art. 117-G n.º 12 (vigor 2024-01-04). Control at registration: all participants approved the common plan in the
 same terms, and the workers' participation rules are fixed where they are necessary. -/
@@ -989,7 +1041,8 @@ def fiscalizacao117G (aprovadoNosMesmosTermosPorTodas participacaoNecessaria par
 issue of the certificate, with the certificate (which the registry accepts as proof for a company of another Member State too)
 and the common plan approved by the meeting. `certificados`: day of issue for each participant. -/
 def pedidoDeRegisto117G (certificados : List (Option Date)) (projetoAprovadoJunto : Bool) (pedido : Date) : Bool :=
-  projetoAprovadoJunto && certificados.all fun c => c.any fun e => ateMeses e 6 pedido
+  projetoAprovadoJunto && !certificados.isEmpty &&
+    certificados.all fun c => c.any fun e => atoEmMeses e 6 pedido
 
 /-! ## CSC 117-I — cross-border incorporation of a wholly owned company -/
 
@@ -1024,7 +1077,8 @@ c) (vigor 1900-01-01), counted back. When no general meeting approves, the plan,
 observations and the reports that exist are available at least one month before the decision.
 `disponiveis`: for each of these documents, the first day on which it was available. -/
 def disponibilizacao117I (nenhumaAssembleiaAprova : Bool) (disponiveis : List Date) (decisao : Date) : Bool :=
-  !nenhumaAssembleiaAprova || disponiveis.all fun d => decide (d ≤ mesesAntes decisao 1)
+  !nenhumaAssembleiaAprova ||
+    (!disponiveis.isEmpty && disponiveis.all fun d => decide (d ≤ mesesAntes decisao 1))
 
 /-- Available on 31 January for a decision on 28 February: the last day was 28 January. -/
 example : disponibilizacao117I true [⟨2026, 1, 31⟩] ⟨2026, 2, 28⟩ = false := by decide
