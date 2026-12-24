@@ -11,7 +11,7 @@ the rest either only amend another act or are superseded copies. Only the first 
 independent review.
 
 - **[New issues found in the law](ISSUES.md)**, with links to the articles in the Diário da República
-- **[Every claim](results/FINDINGS_ACTS.md)** from the article-by-article round (1 207, of which 1 058 not reviewed)
+- **[Every claim](results/FINDINGS_ACTS.md)** from the article-by-article round (1 191, of which 63 not reviewed)
 - **[Video](video/pt_lean_21.mp4)** (52 s, in Portuguese) and its [description](video/DESCRIPTION.md)
 
 The repository has two layers:
@@ -49,10 +49,11 @@ State on 2026-12-17:
 - All 2 200 modules compile, with no `sorry`, `axiom` or `native_decide`. Lake cannot name the 10 modules in the three
   folders with accented names (`Regimento_da_Assembleia_da_República_1_2023`, …), so the build command below skips
   them; compile those with `lake env lean <file>`.
-- 75 batches have had the independent review, which made 232 corrections. The other 2 149 batches and their findings are
-  unreviewed, so expect transcription errors in them.
-- The modules record 1 207 claims about the law; see [`results/REPORT_ACTS.md`](results/REPORT_ACTS.md) for their kinds
-  and [`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md) for the list.
+- 75 batches have had the independent review, which made 232 corrections. The other 2 149 have not had it, so expect
+  transcription errors in them. This fork reviewed 18 of those whole, and single findings in 810.
+- On 2026-12-24 the list has 1 191 claims about the law, 63 of them not reviewed; see
+  [`results/REPORT_ACTS.md`](results/REPORT_ACTS.md) for their kinds and
+  [`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md) for the list.
 
 | Module | Law |
 |---|---|
