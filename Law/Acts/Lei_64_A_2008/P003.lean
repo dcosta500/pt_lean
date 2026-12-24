@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 64-A/2008: prescrição de depósitos judiciais (art. 172) e redução dos prazos de pagamento (art. 173)
@@ -15,6 +16,12 @@ import Law.Common
   (or the last day of the month when that day does not exist, 29 February). The right is extinguished once the
   period has run, i.e. on every day strictly after the last day. A special law to the contrary ("lei especial") is a
   `Bool` input. If the holder was never notified, the period never starts (`none`).
+  The end of a prescription does not move from a Sunday or holiday to the next working day.
+* Art. 172 n.º 1, holders notified before 1 January 2009 (entry into force, art. 174): "ou tenha
+  sido" is read to the letter, so the five years run from the notification, and a right notified
+  in 2003 is prescribed on the first day of the law. In the other reading
+  (`prescriptionLastDay297`), CC art. 297 n.º 1 applies: the new and shorter period only runs from
+  the entry into force, unless less time was left under the old law.
 * Art. 172 n.º 2: the sum is lost to the IGFIJ exactly when n.º 1 prescribed it.
 * Art. 173 n.º 1 (budget-change authorisation to the Government), n.º 5 (the general loan limit of Lei 2/2007 art. 39
   n.º 2 does not prevent the loan) and n.º 6 (municipalities remain bound by Lei 2/2007 art. 37 n.º 2) are not
@@ -38,30 +45,49 @@ Art. 173 n.º 1, 5 (as a standalone rule) and 6, see above.
 namespace Law.Acts.Lei_64_A_2008.P003
 
 open Law
+open Law.Prazos (addMonths)
 
-/-- Last day of the period of five years starting on the notification date, with the notification day excluded
-(same day and month five years later, clamped to the end of the month). -/
-def prescriptionLastDay (notified : Date) : Date :=
-  let y := notified.y + 5
-  { y := y, m := notified.m, d := min notified.d (Date.daysInMonth y notified.m) }
+/-- Source: Lei 64-A/2008 [decreto] art. 174 (vigor 1900-01-01). The Lei enters into force on
+1 January 2009. -/
+def entryIntoForce : Date := ⟨2009, 1, 1⟩
 
-/-- Source: Lei 64-A/2008 [decreto] art. 172 n.º 1 (vigor 1900-01-01). Right to the return of sums deposited in
-judicial proceedings prescribes five years after the holder was notified of the right to request it, unless a special
-law provides otherwise. -/
+/-- Last day of the five years from the notification, that day excluded. -/
+def prescriptionLastDay (notified : Date) : Date := addMonths notified 60
+
+/-- The other reading, for a notification before the entry into force: the five years run from the
+entry into force, unless the period of the old law ends earlier (`oldLawEnd`).
+Source: DL 47344/1966 [anexo] art. 297 n.º 1 (vigor 1900-01-01). -/
+def prescriptionLastDay297 (notified oldLawEnd : Date) : Date :=
+  if entryIntoForce ≤ notified then prescriptionLastDay notified
+  else if oldLawEnd < prescriptionLastDay entryIntoForce then oldLawEnd
+  else prescriptionLastDay entryIntoForce
+
+/-- Notified on 10 March 2003, with an old period of 20 years: to the letter the five years were
+over before the law existed; under CC art. 297 they end on 1 January 2014. -/
+theorem prescription_readings_differ :
+    prescriptionLastDay ⟨2003, 3, 10⟩ = ⟨2008, 3, 10⟩ ∧
+    prescriptionLastDay297 ⟨2003, 3, 10⟩ ⟨2023, 3, 10⟩ = ⟨2014, 1, 1⟩ := by decide
+
+/-- Source: Lei 64-A/2008 [decreto] art. 172 n.º 1 (vigor 1900-01-01). Right to the return of sums
+deposited in judicial proceedings prescribes five years after the holder was notified of the right
+to request it, unless a special law provides otherwise. Nothing prescribes by this article before
+the entry into force. -/
 def depositPrescribed (notified : Option Date) (today : Date) (specialLawOtherwise : Bool) : Bool :=
   match notified with
   | none => false
-  | some n => !specialLawOtherwise && decide (prescriptionLastDay n < today)
+  | some n => !specialLawOtherwise && decide (entryIntoForce ≤ today) &&
+      decide (prescriptionLastDay n < today)
 
 /-- Source: Lei 64-A/2008 [decreto] art. 172 n.º 2 (vigor 1900-01-01). Sums prescribed under n.º 1 are considered
 lost in favour of the IGFIJ, I. P. -/
 def lostToIGFIJ (notified : Option Date) (today : Date) (specialLawOtherwise : Bool) : Bool :=
   depositPrescribed notified today specialLawOtherwise
 
-/-- The right is still alive on the last day of the period and dies the day after. -/
-theorem prescribed_only_after_last_day (n today : Date) :
+/-- With the law in force, the right is still alive on the last day of the period and dies the day
+after. -/
+theorem prescribed_only_after_last_day (n today : Date) (h : entryIntoForce ≤ today) :
     depositPrescribed (some n) today false = true ↔ prescriptionLastDay n < today := by
-  simp [depositPrescribed]
+  simp [depositPrescribed, h]
 
 /-- A special law excluding the rule prevents the loss to the IGFIJ in all cases. -/
 theorem special_law_prevents_loss (n : Option Date) (today : Date) :
@@ -89,23 +115,31 @@ debt for goods, services and capital goods of a region, respectively the debt to
 at the end of the first semester of 2008 (the amount, as communicated, is the input). -/
 def loanCeiling (_b : Borrower) (registeredDebt : Cents) : Cents := registeredDebt
 
-/-- Source: Lei 64-A/2008 [decreto] art. 173 n.º 3 (vigor 1900-01-01). During 2009 regions and municipalities may take
-medium and long-term loans to pay suppliers, under a contract with the State in a debt-regularisation programme, if the
-operation does not raise net debt; n.º 4: amount within the ceiling; n.º 5: the general limit of Lei 2/2007 art. 39
-n.º 2 is not consulted. -/
-def loanAllowed (b : Borrower) (signing : Date) (mediumLongTerm : Bool) (stateContract : Bool)
+/-- Source: Lei 64-A/2008 [decreto] art. 173 n.º 3 (vigor 1900-01-01). During 2009 regions and
+municipalities may take medium and long-term loans to pay debts to suppliers (`paysSuppliers`),
+under a contract with the State, if they do not raise net debt; n.º 4: within the ceiling; n.º 5:
+the general limit of Lei 2/2007 art. 39 n.º 2 is not consulted. -/
+def loanAllowed (b : Borrower) (signing : Date)
+    (mediumLongTerm paysSuppliers stateContract : Bool)
     (netDebtBefore netDebtAfter : Cents) (registeredDebt amount : Cents) : Bool :=
-  decide (signing.y = 2009) && mediumLongTerm && stateContract &&
+  decide (signing.y = 2009) && mediumLongTerm && paysSuppliers && stateContract &&
   decide (netDebtAfter ≤ netDebtBefore) && decide (amount ≤ loanCeiling b registeredDebt)
 
+/-- A loan for anything else, such as public works, is not allowed by this article. -/
+theorem no_loan_for_other_purposes (b : Borrower) (d : Date) (m s : Bool) (n1 n2 r a : Cents) :
+    loanAllowed b d m false s n1 n2 r a = false := by
+  simp [loanAllowed]
+
 /-- No loan is allowed outside 2009. -/
-theorem no_loan_outside_2009 (b : Borrower) (d : Date) (h : d.y ≠ 2009) (m s : Bool) (n1 n2 r a : Cents) :
-    loanAllowed b d m s n1 n2 r a = false := by
+theorem no_loan_outside_2009 (b : Borrower) (d : Date) (h : d.y ≠ 2009) (m p s : Bool)
+    (n1 n2 r a : Cents) :
+    loanAllowed b d m p s n1 n2 r a = false := by
   simp [loanAllowed, h]
 
 /-- A loan that raises net debt is never allowed. -/
-theorem no_loan_raising_net_debt (b : Borrower) (d : Date) (m s : Bool) (n1 n2 r a : Cents) (h : n1 < n2) :
-    loanAllowed b d m s n1 n2 r a = false := by
+theorem no_loan_raising_net_debt (b : Borrower) (d : Date) (m p s : Bool)
+    (n1 n2 r a : Cents) (h : n1 < n2) :
+    loanAllowed b d m p s n1 n2 r a = false := by
   have : ¬ n2 ≤ n1 := Int.not_le.mpr h
   simp [loanAllowed, this]
 
