@@ -15,6 +15,8 @@ licences), 136 and 138 (classification, accessory sanction), 150 (insurance), 15
 * A coima is a pair (minimum, maximum) in cents; `Option Coima` is the frame of one infraction or `none`. "Se sanção mais
   grave não for aplicável" is the input `maisGrave`, which switches the frame off. Facts left to judgment are `Bool` inputs.
 * Dates use `Law.Date`. "N anos" of an anniversary is the same day and month N years later (`maisAnos`); comparison is by date order.
+  The two years of 128 n.º 7 c) and d) are counted with `addMonths` instead: from 29 February they
+  end on 28 February, where `maisAnos` would give a day that does not exist.
   Where the text counts days, `Date.addDays` is used; the statute does not say whether the day of the event counts, so the
   deadline is the date reached by adding the days (day of the event not counted).
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código

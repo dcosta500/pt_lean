@@ -1075,9 +1075,10 @@ theorem designacao_com_via_judicial (f : Falta393) (fim : Date)
     cases h1
   simp [nomeacaoJudicial394, ateDias, h2]
 
-/-- When day 60 is neither a Sunday nor a holiday, the two open together: on every day on which the
-shareholders may go to court, the supervisory body may designate, if there is no substitute, no
-election under the special rules and no failure of that body. -/
+/-- When day 60 is neither a Sunday nor a holiday, the two open together when the board cannot meet
+from the day of the absence: on every day on which the shareholders may go to court, the supervisory
+body may designate, if there is no substitute, no election under the special rules and no failure of
+that body. -/
 theorem via_judicial_com_designacao (f : Falta393) (fim : Date)
     (h0 : f.haSuplente = false) (h1 : f.eleitoPelasRegrasDo392 = false)
     (h2 : f.orgaoDeFiscalizacaoNaoDesignou = false)
