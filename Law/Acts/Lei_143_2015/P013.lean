@@ -31,8 +31,9 @@ Triaged: none.
   are not modelled. Month periods (art. 33, 34, 42, 44, 50) are whole elapsed months given as `Nat` inputs.
 * Art. 46 n.º 1: the appeal is presented to the entity that gave the decision (n.º 2), so the end of
   the 30 days passes from a Sunday or a holiday (Código Civil, arts. 279 e) and 296), and the
-  judicial holidays do not count. The other reading: it is an act in court, and they also move the
-  end.
+  judicial holidays do not count. Two other readings: it is an act in court, and they also move the
+  end; or the rules of civil procedure apply to what the law omits (decreto art. 6), and an end on a
+  Saturday passes too (Código de Processo Civil, art. 138 n.º 2).
 * Ages are completed years. "maioridade" (art. 4 n.º 2) is 18 completed years; emancipation is not majority.
 * Decreto art. 11 "90 dias após a data da sua publicação": publication date 2015-09-08 (DR header shown by the DB)
   plus 90 days = 2015-12-07; decreto art. 7 n.º 1 adds 30 days to that date.

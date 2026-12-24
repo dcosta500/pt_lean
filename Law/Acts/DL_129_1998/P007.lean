@@ -30,10 +30,11 @@ import Law.Prazos.Suspensos
   art. 64 is computed by a counting function `count start n` left as a parameter (art. 66 sends the
   recurso hierárquico to the CPA, so `count` is then `cpaEnd`). Art. 49's "cinco dias úteis" uses
   `Law.Prazos.addC` over a business-day predicate.
-* Art. 69: art. 66 covers only the recurso hierárquico, and nothing says how the 30 days of the
-  impugnação judicial end, so the end passes from a Sunday or a holiday (Código Civil, arts. 279 e)
-  and 296). It is presented at the RNPC (art. 70 n.º 1), so the judicial holidays do not count. The
-  other reading: it is an act in court, and they also move the end.
+* Art. 69: art. 92 applies the Código do Registo Comercial to what the act does not settle, and its
+  art. 115 leads to the Código do Registo Predial, art. 155 n.º 3: an end on a Saturday, a Sunday or
+  a holiday passes to the next working day. The impugnação is presented at the RNPC (art. 70 n.º 1),
+  so the judicial holidays do not count. The other reading: it is an act in court, and they also
+  move the end.
 * Art. 13 "decurso de 30 dias sobre a data da sua publicação" = publication day + 30 calendar days; entry into force is
   the 1st of the following month.
 * Art. 4 seniority is counted in months; "mais de oito / três anos" = strictly more than 96 / 36 months.
@@ -381,10 +382,10 @@ def recursoDeadline (count : Nat → Nat → Nat) (t : AppealTrigger) : Nat := c
 /-- Source: DL 129/1998 [anexo] art. 69 n.os 1-2 (vigor 2009-06-30). Last day of the impugnação judicial: 30 days from
 the trigger, or, after a recurso hierárquico, from notification of its decision. -/
 def impugnacaoDeadline (t : AppealTrigger) (hierarchicalDecisionNotified : Option Nat) : Nat :=
-  Law.Prazos.ccEnd Law.Prazos.calendario (hierarchicalDecisionNotified.getD t.day) appealDays
+  Law.Prazos.roll Law.Prazos.calendario.opn (hierarchicalDecisionNotified.getD t.day + appealDays)
 
-/-- The 30 days end on Sunday, 6 July 2025: the last day is Monday the 7th. -/
-example : impugnacaoDeadline (.notification (toDays ⟨2025, 6, 6⟩)) none =
+/-- The 30 days end on Saturday, 5 July 2025: the last day is Monday the 7th. -/
+example : impugnacaoDeadline (.notification (toDays ⟨2025, 6, 5⟩)) none =
     toDays ⟨2025, 7, 7⟩ := by decide +kernel
 
 /-- Source: DL 129/1998 [anexo] art. 65 n.os 2-3 (vigor 2009-06-30); DL 129/1998 [anexo] art. 70 n.os 4-5 (vigor

@@ -16,7 +16,8 @@ import Law.Prazos.Auxiliares
 
 ## Modelling choices and readings
 * Days are calendar days added to a `Date` (`Date.addDays`); no CPA or CC counting rule is applied, because
-  the statute does not state one and the text says only "dias". A period "a contar da notificação" ends
+  the statute does not state one and the text says only "dias", except in the challenges of anexo
+  III, arts. 12 n.º 1 and 25 n.º 3 (next point). A period "a contar da notificação" ends
   on the notification date plus its length, and an act is on time when done on or before that date.
 * Anexo III art. 12 n.º 1 (and 25 n.º 3): the challenge is filed at the serviço de registo (art. 12
   n.º 2), so the end passes from a Saturday, a Sunday or a holiday, as in the registo comercial

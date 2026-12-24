@@ -27,10 +27,12 @@ international trade and in the private sector) and Lei 22/2012.
 * Day counts are calendar days via `Date.addDays`. Procedural rules on counting (CPC suspension in judicial
   holidays, transfer to the next working day; Lei 22/2012 art. 20 sends counting to the CPC) are left out:
   the computed dates are the nominal ones, except in DL 34/2021 anexo art. 19 n.º 1 a).
-* DL 34/2021 anexo art. 19 n.º 1 a): the action is brought in court, so the end passes from a
-  Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). Two other
-  readings: the application may be filed during the judicial holidays, so they are not equated to
-  Sundays; or it is a procedural period (Lei 34/2004, art. 38), suspended during them.
+* DL 34/2021 anexo art. 19 n.º 1 a): the periods of this procedure follow the Código de Processo
+  Civil (art. 21) and the procedure is urgent (art. 20 n.º 2), so the judicial holidays do not
+  suspend the 10 days, and an end on a Saturday, a Sunday or a holiday passes (art. 138 n.os 1 and
+  2 of the Code, `cpcEnd`). The other reading: it is a period to bring an action, outside the
+  procedure, and its end passes from a Sunday, a holiday or the judicial holidays (Código Civil,
+  arts. 279 e) and 296).
 * Judgment facts (essential service, deficit caused by COVID measures, "motivo fundado de urgência", "justo
   impedimento", adequate financing of a pension fund) are `Bool` inputs.
 * IAS is a parameter. DL 57-C/2022 art. 4 n.º 4 does not say which year's IAS; art. 4-A n.º 4 says the 2022 IAS
@@ -66,7 +68,7 @@ arts. 2 n.os 6-8, 4 n.os 5-7, 4-A n.os 5-11 (tax withholding, funding and paymen
 namespace Law.Acts.Varios.P1854
 
 open Law
-open Law.Prazos (passaFimEmJuizo)
+open Law.Prazos (calendario cpcEnd)
 
 /-! ## DL 255/2009 art. 21 -/
 
@@ -377,10 +379,12 @@ def desistencia (notified : Date) (docsJoinedOn : Option Date) : Bool :=
 /-- Source: DL 34/2021 [anexo] art. 19 n.º 1 a), b) (vigor 2023-10-07). Deadline to bring the action under legal aid: 10 days, not extendable
 (an extension request has no effect). -/
 def aidActionDeadline (start : Date) (_extensionRequested : Bool) : Date :=
-  passaFimEmJuizo (start.addDays 10)
+  Date.ofDays (cpcEnd calendario true start.toDays 10)
 
-/-- The ten days end on 24 July 2025, in the judicial holidays: the last day is 1 September. -/
-example : aidActionDeadline ⟨2025, 7, 14⟩ false = ⟨2025, 9, 1⟩ := by decide +kernel
+/-- The ten days end on 24 July 2025, in the judicial holidays, which do not count. Those from the
+16th end on Saturday the 26th: the last day is Monday the 28th. -/
+example : aidActionDeadline ⟨2025, 7, 14⟩ false = ⟨2025, 7, 24⟩ ∧
+    aidActionDeadline ⟨2025, 7, 16⟩ false = ⟨2025, 7, 28⟩ := by decide +kernel
 
 theorem aidActionDeadline_not_extendable (d : Date) : aidActionDeadline d true = aidActionDeadline d false := rfl
 

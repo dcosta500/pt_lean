@@ -18,8 +18,8 @@ Nothing is triaged.
   except to the impugnação (arts. 102 and 134 n.ºs 1 and 3).
 * The impugnação is an act in court: its end passes from a Saturday, a Sunday, a holiday or the
   judicial holidays (art. 20 n.º 1, which refers to Código Civil, art. 279; `CPPT.shiftCourt`). The
-  other reading: the petition may be filed during the judicial holidays, so they are not equated to
-  Sundays (`CPPT.shiftService`).
+  other reading: the petition may also be presented at the serviço periférico local (art. 103 n.º
+  1), which is open during the judicial holidays, so they do not move the end (`CPPT.shiftService`).
 * Where an article gives a period without saying what starts it, the trigger chosen is: art. 77-A n.º 3, the end of the
   instruction; art. 90-A n.º 3, the request, and n.º 4, the enquiry of the tax authority; art. 95-C n.º 3, the filing;
   art. 110 n.ºs 1 and 3, the notification of the representative of the Fazenda; art. 126, the judgment; art. 127 n.º 2,
@@ -55,7 +55,8 @@ Nothing is triaged.
 * `apensacao_completa`: arts. 111 n.ºs 3 and 4 and 68 n.º 2 together leave no admissible graciosa unjoined.
 * `alternancia_nao_comunicada`: years of omission alternating with years declared inactive trigger neither art. 83
   n.º 1 nor n.º 2 a); only an official declaration of cessation (n.º 2 b)) does.
-* `dispensa131_encurta`: when the prior graciosa is not necessary (art. 131 n.º 3), the direct impugnação must be filed in
+* `dispensa131_encurta_571_dias`: when the prior graciosa is not necessary (art. 131 n.º 3), the
+  direct impugnação must be filed in
   the three months of art. 102, long before the two years of the necessary graciosa end. The theorem does not cover an
   optional graciosa, which n.º 3 does not exclude.
 
@@ -650,7 +651,8 @@ def primeiroPasso131 (direito orientacoes : Bool) (apresentacao facto : Date) : 
 the exempt taxpayer must be filed at least `571 - k` days before the necessary reclamação of the
 other one ends. The figure counts a shift of the first end by up to 64 days, more than the judicial
 holidays give. -/
-theorem dispensa131_encurta (ap facto : Date) (hf : ValidDate facto) (ha : ValidDate ap) (k : Nat)
+theorem dispensa131_encurta_571_dias (ap facto : Date) (hf : ValidDate facto)
+    (ha : ValidDate ap) (k : Nat)
     (hk : toDays facto ≤ toDays ap + k) (b : Bool) :
     primeiroPasso131 true true ap facto + 571 ≤ primeiroPasso131 false b ap facto + k := by
   have h3 := months3 facto hf

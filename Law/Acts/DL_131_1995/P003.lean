@@ -20,12 +20,13 @@ Ministério Público step and homologation), 278 n.º 4 (criminal record request
 * Coimas are frames in cents.
 
 ## Readings
-* Arts. 286 n.º 5, 288 n.º 1 and 292 n.º 3: the Code has no rule on how these periods end, so the
-  end passes from a Sunday or a holiday (Código Civil, arts. 279 e) and 296). The petition is
-  delivered at the conservatória (art. 288 n.º 1), so the judicial holidays do not count. Two other
-  readings: it is an act in court, and they also move the end; or art. 231, on the processes of
-  Título III, brings in the Código de Processo Civil here too, and the period is suspended during
-  them.
+* Arts. 286 n.º 5, 288 n.º 1 and 292 n.º 3: by art. 228 the periods of the Code's processes run
+  during the judicial holidays, Saturdays, Sundays and holidays, so nothing suspends them. The Code
+  does not say what happens when the last day is one of these, so the end passes from a Sunday or a
+  holiday (Código Civil, arts. 279 e) and 296). The petition is delivered at the conservatória
+  (art. 288 n.º 1), so the judicial holidays do not move the end. Two other readings: it is an act
+  in court, and they do; or art. 231 brings in the Código de Processo Civil here too, and an end on
+  a Saturday also passes (art. 138 n.º 2 of that Code).
 * Arts. 288 n.º 1 and 292 n.º 3: "15 dias" and "oito dias" are kept as that number of days. The
   other reading: they are two weeks and one week (Código Civil, art. 279 d)).
 * Art. 288 n.º 1: "ou à notificação da decisão" is read as the alternative start of the 15 days when there was no note
