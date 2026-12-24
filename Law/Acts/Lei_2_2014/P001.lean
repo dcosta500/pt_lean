@@ -28,7 +28,7 @@ Unqualified articles below are those of the Código do IRC (ctx `anexo`).
 * Art. 42 n.º 2 does not state the amount of the correction: both the missing investment and the whole deduction
   are given (`correcaoFalta`, `correcaoTotal`).
 
-## Finding
+## Findings
 * Art. 8 n.º 4 d), outdated cross-reference (depends on reading). It allows the short transition period when a
   different period is adopted "de acordo com o n.º 3", but n.º 3 only lifts the five-period lock of n.º 2, so it
   matters only to a taxpayer that has already left the calendar year (`art8_n3_so_releva_no_bloqueio`); adoption

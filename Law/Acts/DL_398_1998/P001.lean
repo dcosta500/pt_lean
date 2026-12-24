@@ -7,7 +7,8 @@ import Law.Fiscal.CIVA_LGT
 # LGT (DL 398/1998, anexo): interest, payment, guarantees, duty to decide, cooperation, hearing,
 # inspection, tax havens, general guidelines, indicators, effects of a favourable decision
 
-Articles formalized: 35, 40, 44, 52, 53, 56, 59, 60, 61, 63, 63-D, 67, 68-A, 89, 100. None triaged.
+## Articles formalized
+35, 40, 44, 52, 53, 56, 59, 60, 61, 63, 63-D, 67, 68-A, 89, 100. None triaged.
 
 ## Units and counting
 Days are `Date.toDays` numbers. Interest is returned exactly, as `principal (cents) · annual rate
@@ -37,7 +38,7 @@ the next day on which the services are open (20.º n.º 1 CPPT). `C : Cal` is an
 * 63-D n.º 2: the list is a ministerial decision guided by non-exhaustive criteria, so listing is an input.
 * 100.º n.º 2 does not say when the 60 days start; the start is an input.
 
-## Finding
+## Findings
 * `juros_60_ou_90`: 100.º LGT includes indemnity interest in the reconstitution due within 60 days, 61.º n.º 3
   CPPT gives 90 days to pay the same interest. Depends on three readings: "nos termos e condições previstos na
   lei" (100.º n.º 1) does not refer to the CPPT deadline; "reposição da legalidade" (n.º 2) covers the payment of
