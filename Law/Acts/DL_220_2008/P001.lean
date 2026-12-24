@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Regime jurídico da segurança contra incêndios em edifícios (DL 220/2008): definições, utilizações-tipo,
@@ -19,26 +20,49 @@ anexo IV art. 3 (drawings of the SCIE project).
 * art. 2 e) and h): the coefficients ("grau de perigosidade", "índice de ativação") are fixed by despacho of the
   ANEPC/ANPC (art. 12 n.ºs 4 and 5, outside this batch), so each item carries one combined coefficient in milli-units
   and the modified load is the sum of energy times coefficient (exact, no rounding).
+* art. 2 d) and e): the modified fire load in MJ, which arts. 10 n.º 3 n) and 11 n.º 3 use, includes
+  the linings. Letter d) leaves them out only «para efeitos de cálculo da densidade de carga de
+  incêndio modificada», and names the linings «das paredes, pavimentos e tetos»: those of the
+  partitions stay in (`cargaParaDensidadeModificada`).
+* art. 2 j): the evacuation condition is read as one only for the parts of a building with a common
+  structure. The text puts it in the second half of the sentence, after «bem como as partes de um
+  mesmo edifício».
 * art. 2 a) iii): "poderá considerar-se" is an option, modelled by the input `usaCotaEntrada`.
 * art. 2 q): "plano mais favorável" is a rank given by the caller (lower is better for the firefighters).
 * art. 8 n.º 3 a): "10 % da área bruta afeta à utilização-tipo" is tested as `100 * espaço ≤ pct * áreaAfeta`.
 * art. 10: a place may satisfy several of the letters (A and B exclude each other, but e.g. C and D can coincide);
   each letter is a separate predicate. Letters D and E need an "estabelecimento". The lists of n.ºs 4 to 6 are
   "designadamente"/"nomeadamente", so they are not encoded; the n.º 3 list is encoded as sufficient conditions.
-* art. 10 n.º 1 a) iii) / b) i): "mais de 90 % dos ocupantes não limitados" is `100 * limitados < 10 * efetivo`.
+* art. 10 n.º 1 a) iii) / b) i): "mais de 90 % dos ocupantes não limitados" is tested as
+  `100 * limitados < 10 * efetivo`, and holds when nobody is limited, even in a place without
+  occupants.
+* art. 10 n.º 1 d): the place is D because it is meant for people with limitations («destinado a
+  receber»), not because one of the occupants has them: letter a) iii) admits up to 10 % of them in
+  a local de risco A.
 * art. 11 n.º 2 a): "a diferença de cotas pode corresponder à média ponderada das cotas das saídas" is read as: the
   6 m test of n.º 1 b) is made against the weighted mean level of the exits instead of against one exit.
   Under the other reading (amphitheatres are exempt from the 6 m) the test would simply be dropped.
 * art. 13: the quadros of annex III are not in this batch, so the criteria of each category are the parameter `sat`.
   n.º 3 raises the maximum effective by 50 % (tested as `2 * efetivo ≤ 3 * limite`).
 * art. 19 n.º 4: the statute gives a maximum period but not what starts it; the start is an input date.
+* arts. 19 n.º 4 and 34 n.º 2 b): the end of a period in years, for an act in an administrative
+  procedure, passes to the first day on which the service is open (`fimEmServicoAberto`). In 2010
+  the rule was that of the CPA of 1991, DL 442/1991 [anexo] art. 72. By the Código Civil, art. 279
+  e), alone, 1 January 2010 would pass only to Saturday, the 2nd.
+* arts. 21 n.º 3 and 34 n.º 2 a): the 30 days are an advance notice, counted back in consecutive
+  days. They do not pass.
 * art. 28: shares are in whole percent; the amount is given in hundredths of a cent (`coima * pct`), so no rounding.
-* art. 34 n.º 1: "até à data da entrada em vigor" includes that day (2009-01-01).
+* art. 34 n.º 1: a request of 1 January 2009 follows this decree-law. The text sends to «a
+  legislação vigente à data da sua apresentação», and on that day this decree-law was already in
+  force (art. 38 n.º 1) and the old rules revoked (art. 36), whether or not «até à data da entrada
+  em vigor» includes that day.
 * art. 38 n.º 2: 180 days are counted nominally from 2009-01-01 (`Date.addDays`).
 
 ## Findings
-None. The thresholds of art. 11 n.º 3 are above those of art. 10 n.º 3 (`agravado_acima_de_C`), the percentages of
-art. 28 add to 100 % in both branches (`art28_soma_cem`), art. 8 n.º 3 a) i) and ii) cover exactly the types III to XII
+None. The thresholds of art. 11 n.º 3 for liquids, modified load, electrical power and, in the
+places of letter g), volume are above those of art. 10 n.º 3; that of gas is the same 70 kW as in
+letter j) (`agravado_acima_de_C`). The percentages of art. 28 add to 100 % in both
+branches (`art28_soma_cem`), art. 8 n.º 3 a) i) and ii) cover exactly the types III to XII
 (`art8_3a_cobre_III_a_XII`), and A and B of art. 10 exclude each other (`A_B_exclusivos`).
 
 ## Left out
@@ -50,7 +74,7 @@ n.º 2 (content of the measures is in the technical regulation); art. 19 n.ºs 6
 
 namespace Law.Acts.DL_220_2008.P001
 
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths calendario cpaEnd)
 open Law (Date Cents)
 
 /-! ## Common vocabulary -/
@@ -73,6 +97,11 @@ inductive UT
 def UT.n : UT → Nat
   | .I => 1 | .II => 2 | .III => 3 | .IV => 4 | .V => 5 | .VI => 6
   | .VII => 7 | .VIII => 8 | .IX => 9 | .X => 10 | .XI => 11 | .XII => 12
+
+/-- The end `d` of a period, or the first day after it on which the service is open.
+Source: DL 442/1991 [anexo] art. 72 (vigor 2015-04-07); DL 4/2015 [anexo] art. 87 f) (vigor
+1900-01-01). -/
+def fimEmServicoAberto (d : Date) : Date := Date.ofDays (cpaEnd calendario true d.toDays 0)
 
 /-! ## Art. 2 — definitions -/
 
@@ -103,15 +132,22 @@ def alturaCorpo (planoRef : Int) (pisos : List Piso) (duplexUltimosDois usaCotaE
     let topo := cs.foldl max c
     if duplexUltimosDois && usaCotaEntrada then some (cotaEntrada - planoRef) else some (topo - planoRef)
 
-/-- A body of a utilização-tipo in a building: its height (cm) and whether it is independent of the others. -/
+/-- A body of a utilização-tipo in a building: its height (cm) and whether it is independent of all
+the others. The bodies that are not are taken as one connected group. -/
 structure Corpo where
   altura : Int
   independente : Bool
 
 /-- Source: DL 220/2008 [decreto] art. 2 a) iv) (vigor 2019-10-23). Height whose provisions apply to a body: that of the
-tallest body, except that a lower body independent of the rest keeps its own height. -/
+tallest body among the connected ones; a body independent of the rest keeps its own height. -/
 def alturaAplicavel (todos : List Corpo) (c : Corpo) : Int :=
-  if c.independente then c.altura else todos.foldl (fun m x => max m x.altura) c.altura
+  if c.independente then c.altura else
+    (todos.filter fun x => !x.independente).foldl (fun m x => max m x.altura) c.altura
+
+/-- An independent tower of 50 m does not raise two connected bodies of 9 and 12 m. -/
+example :
+    let corpos : List Corpo := [⟨5000, true⟩, ⟨900, false⟩, ⟨1200, false⟩]
+    corpos.map (alturaAplicavel corpos) = [5000, 1200, 1200] := by decide
 
 /-- Kinds of compartment for the useful area. -/
 inductive Compartimento
@@ -131,7 +167,8 @@ wall cupboards and similar. -/
 def areaUtil (cs : List Comp) : Nat :=
   (cs.filter fun c => match c.tipo with | .util => true | _ => false).foldl (fun s c => s + c.area) 0
 
-/-- Something that burns in a space; `revestimento` is a wall, partition, floor or ceiling lining; `coef` is the combined
+/-- Something that burns in a space; `revestimento` is a lining of the walls, floors or
+ceilings (not of the partitions, which letter d) does not exclude); `coef` is the combined
 coefficient (grau de perigosidade, índice de ativação) in milli-units, 1000 = 1. -/
 structure Combustivel where
   energia : Nat
@@ -139,14 +176,24 @@ structure Combustivel where
   coef : Nat
 
 /-- Source: DL 220/2008 [decreto] art. 2 d) (vigor 2019-10-23). Fire load (MJ): the energy of everything in the space,
-linings included. For the modified density the linings are excluded (`semRevestimentos`). -/
-def cargaIncendio (semRevestimentos : Bool) (xs : List Combustivel) : Nat :=
-  (xs.filter fun x => !(semRevestimentos && x.revestimento)).foldl (fun s x => s + x.energia) 0
+linings included. -/
+def cargaIncendio (xs : List Combustivel) : Nat := xs.foldl (fun s x => s + x.energia) 0
 
-/-- Source: DL 220/2008 [decreto] art. 2 e) (vigor 2019-10-23). Modified fire load, in milli-MJ: sum of energy times the
-coefficient, linings excluded as required by d) for the density. -/
+/-- Source: DL 220/2008 [decreto] art. 2 e) (vigor 2019-10-23). Modified fire load, in milli-MJ: the
+fire load, linings included, with the coefficient of each item. -/
 def cargaModificada (xs : List Combustivel) : Nat :=
-  ((xs.filter fun x => !x.revestimento).foldl (fun s x => s + x.energia * x.coef) 0)
+  xs.foldl (fun s x => s + x.energia * x.coef) 0
+
+/-- Source: DL 220/2008 [decreto] art. 2 d), h) (vigor 2019-10-23). The load, in milli-MJ, for the
+modified fire load density: without the linings of the walls, floors and ceilings. -/
+def cargaParaDensidadeModificada (xs : List Combustivel) : Nat :=
+  cargaModificada (xs.filter fun x => !x.revestimento)
+
+/-- Contents of 9 000 MJ and linings of 2 000 MJ: the modified load is 11 000 MJ, and the density
+uses 9 000. -/
+example :
+    let xs : List Combustivel := [⟨9000, false, 1000⟩, ⟨2000, true, 1000⟩]
+    cargaModificada xs = 11000 * 1000 ∧ cargaParaDensidadeModificada xs = 9000 * 1000 := by decide
 
 /-- Source: DL 220/2008 [decreto] art. 2 g) (vigor 2019-10-23). Fire load density per m² of useful area is at most
 `lim` MJ/m² (tested without division: `carga ≤ lim * area`). -/
@@ -156,12 +203,20 @@ def densidadeNaoExcede (carga area lim : Nat) : Bool := decide (carga ≤ lim * 
 excluding staff and other persons assigned to the operation. -/
 def efetivoPublico (efetivoTotal pessoalAfeto : Nat) : Nat := efetivoTotal - pessoalAfeto
 
-/-- Source: DL 220/2008 [decreto] art. 2 j) (vigor 2019-10-23). Independent buildings (or parts of one building with a
-common structure): independent structures, no interior communication (or only through a fire-lock chamber), SCIE
-fire-resistance of the separating elements met, and no part depends on the other to meet evacuation conditions. -/
+/-- Source: DL 220/2008 [decreto] art. 2 j) (vigor 2019-10-23). Independent buildings, or parts of
+one building with a common structure: no interior communication (or only through a fire-lock
+chamber) and the SCIE fire-resistance of the separating elements met. The parts with a common
+structure must also not depend on each other for evacuation. -/
 def edificiosIndependentes (estruturasIndependentes semComunicacaoOuSoCamaraCortaFogo cumpreResistenciaFogo
     nenhumaDependeParaEvacuacao : Bool) : Bool :=
-  estruturasIndependentes && semComunicacaoOuSoCamaraCortaFogo && cumpreResistenciaFogo && nenhumaDependeParaEvacuacao
+  semComunicacaoOuSoCamaraCortaFogo && cumpreResistenciaFogo &&
+    (estruturasIndependentes || nenhumaDependeParaEvacuacao)
+
+/-- The evacuation condition only decides for the parts with a common structure. -/
+theorem evacuacao_so_com_estrutura_comum :
+    edificiosIndependentes false true true true = true ∧
+      edificiosIndependentes false true true false = false ∧
+      edificiosIndependentes true true true false = true := by decide
 
 /-- Source: DL 220/2008 [decreto] art. 2 q) (vigor 2019-10-23). Reference plane: among the candidate planes (level of
 the pavement of the access for rescue vehicles, with a rank where lower is more favourable to firefighting
@@ -250,15 +305,18 @@ structure Local where
   acessivelPublicoOuPessoal : Bool
   /-- belongs to an "estabelecimento" -/
   emEstabelecimento : Bool
-  /-- people lying in bed, children aged 3 or less -/
+  /-- people lying in bed stay there, or it is meant to receive children aged 3 or less -/
   acamadosOuCriancasAte3 : Bool
+  /-- meant to receive people limited in mobility or in perceiving and reacting to an alarm -/
+  destinadoALimitados : Bool
   /-- intended for sleeping -/
   destinadoADormida : Bool
   /-- has means and systems essential to the continuity of relevant social activities -/
   essencialContinuidade : Bool
 
-/-- More than 90 % of the occupants are not limited. -/
-def maisDe90NaoLimitados (l : Local) : Bool := decide (100 * l.limitados < 10 * l.efetivo)
+/-- More than 90 % of the occupants are not limited, or nobody is. -/
+def maisDe90NaoLimitados (l : Local) : Bool :=
+  decide (l.limitados = 0) || decide (100 * l.limitados < 10 * l.efetivo)
 
 /-- Source: DL 220/2008 [decreto] art. 10 n.º 1 a) (vigor 2019-10-23). Local de risco A: effective at most 100, public
 effective at most 50, more than 90 % of occupants not limited, no aggravated risk. -/
@@ -272,9 +330,9 @@ def riscoB (l : Local) : Bool :=
     maisDe90NaoLimitados l && !l.riscoAgravado
 
 /-- Source: DL 220/2008 [decreto] art. 10 n.º 1 d) (vigor 2019-10-23). Local de risco D: in an establishment, with bedridden
-people, children aged 3 or less, or people limited in mobility or perception (any `limitados > 0`). -/
+people, or meant to receive children aged 3 or less or people limited in mobility or perception. -/
 def riscoD (l : Local) : Bool :=
-  l.emEstabelecimento && (l.acamadosOuCriancasAte3 || decide (0 < l.limitados))
+  l.emEstabelecimento && (l.acamadosOuCriancasAte3 || l.destinadoALimitados)
 
 /-- Source: DL 220/2008 [decreto] art. 10 n.º 1 e) (vigor 2019-10-23). Local de risco E: in an establishment, for sleeping,
 where the occupants lack the limitations of D. -/
@@ -359,9 +417,17 @@ theorem A_ou_B (l : Local) (h1 : l.acessivelPublicoOuPessoal = true) (h2 : l.ris
 
 /-- A place of 100 people and 50 public is A; one more of either is B (cliff of art. 10 n.º 1). -/
 theorem A_B_limite :
-    let l : Local := ⟨100, 50, 0, false, true, false, false, false, false⟩
+    let l : Local := ⟨100, 50, 0, false, true, false, false, false, false, false⟩
     riscoA l = true ∧ riscoB { l with efetivo := 101 } = true ∧ riscoB { l with efetivoPublico := 51 } = true := by
   decide
+
+/-- An office with 50 people, one of them limited, is A and not D. A storeroom without occupants is
+A too. -/
+example :
+    let escritorio : Local := ⟨50, 0, 1, false, true, true, false, false, false, false⟩
+    riscoA escritorio = true ∧ riscoD escritorio = false ∧
+      riscoD { escritorio with destinadoALimitados := true } = true ∧
+      riscoA { escritorio with efetivo := 0, limitados := 0 } = true := by decide
 
 /-- Art. 10 n.º 2 turns three A places of 40 persons into a B. -/
 theorem art10_2_exemplo : conjuntoAComoB [(40, 10), (40, 10), (40, 10)] = true := by decide
@@ -379,23 +445,55 @@ structure Saida where
   cota : Int
   unidades : Nat
 
-/-- Source: DL 220/2008 [decreto] art. 11 n.º 2 a) (vigor 2019-10-23). Amphitheatre: the 6 m depth is measured against
-the weighted mean level of the exits, weights being the units of passage. Tested without division:
-`(Σ u) * (cotaLocal) + 600 * (Σ u) ≥ Σ u*cota`. -/
+/-- Source: DL 220/2008 [decreto] art. 11 n.º 2 a) (vigor 2019-10-23). Amphitheatre: the 6 m depth
+is measured against the weighted mean level of the exits, weights being the units of passage. Tested
+without division: `(Σ u) * (cotaLocal) + 600 * (Σ u) ≥ Σ u*cota`. Without exits there is no mean,
+and the test fails. -/
 def anfiteatroDentroDe6m (cotaLocal : Int) (saidas : List Saida) : Bool :=
   let u : Int := (saidas.map fun s => (s.unidades : Int)).foldl (· + ·) 0
   let soma : Int := (saidas.map fun s => (s.unidades : Int) * s.cota).foldl (· + ·) 0
-  decide (soma - u * cotaLocal ≤ 600 * u)
+  decide (0 < u) && decide (soma - u * cotaLocal ≤ 600 * u)
 
 /-- Source: DL 220/2008 [decreto] art. 11 n.º 2 b) (vigor 2019-10-23). Boarding platforms of UT VIII are exempt from n.º 1. -/
 def plataformaEmbarqueIsenta (ut : UT) (plataformaEmbarque : Bool) : Bool := plataformaEmbarque && ut == .VIII
 
-/-- Source: DL 220/2008 [decreto] art. 11 n.º 3 (vigor 2019-10-23). A local de risco C becomes "agravado" if its volume
-exceeds 600 m³, or its modified fire load 20 000 MJ, or its installed electrical/electromechanical power 250 kW, or its
-gas-fired power 70 kW, or it holds, produces or handles flammable liquids above 100 l. -/
-def agravado (volumeM3 cargaModMJ potenciaKW potenciaGasKW liquidosL : Nat) : Bool :=
-  decide (600 < volumeM3) || decide (20000 < cargaModMJ) || decide (250 < potenciaKW) ||
-    decide (70 < potenciaGasKW) || decide (100 < liquidosL)
+/-- Kinds of local de risco B for the depth rule of art. 11. -/
+inductive TipoLocalB
+  | geral
+  /-- n.º 2 a) amphitheatre, with its exits -/
+  | anfiteatro (saidas : List Saida)
+  /-- n.º 2 b) boarding platform -/
+  | plataformaEmbarque
+
+/-- Source: DL 220/2008 [decreto] art. 11 n.os 1, 2 (vigor 2019-10-23). Placement of a local de
+risco B open to the public. The amphitheatre changes only the depth of n.º 1 b); the boarding
+platforms of UT VIII are out of n.º 1. -/
+def localBBemSituado (ut : UT) (tipo : TipoLocalB) (possivelPertoSaida pertoDaSaida : Bool)
+    (cotaLocal cotaSaida : Int) : Bool :=
+  match tipo with
+  | .geral => b_ok_geral possivelPertoSaida pertoDaSaida cotaLocal cotaSaida
+  | .anfiteatro saidas =>
+      (!possivelPertoSaida || pertoDaSaida) && anfiteatroDentroDe6m cotaLocal saidas
+  | .plataformaEmbarque =>
+      plataformaEmbarqueIsenta ut true ||
+        b_ok_geral possivelPertoSaida pertoDaSaida cotaLocal cotaSaida
+
+/-- A boarding platform 10 m below the exits is allowed in UT VIII and not in UT VI. -/
+example : localBBemSituado .VIII .plataformaEmbarque false false 0 1000 = true ∧
+    localBBemSituado .VI .plataformaEmbarque false false 0 1000 = false ∧
+    localBBemSituado .VI (.anfiteatro []) false false 0 0 = false := by decide
+
+/-- Source: DL 220/2008 [decreto] art. 11 n.º 3 (vigor 2019-10-23). A local de risco C (`riscoC`)
+becomes "agravado" if its volume exceeds 600 m³, or its modified fire load 20 000 MJ, or its
+installed electrical/electromechanical power 250 kW, or its gas-fired power 70 kW, or it holds,
+produces or handles flammable liquids above 100 l. -/
+def agravado (riscoC : Bool)
+    (volumeM3 cargaModMJ potenciaKW potenciaGasKW liquidosL : Nat) : Bool :=
+  riscoC && (decide (600 < volumeM3) || decide (20000 < cargaModMJ) || decide (250 < potenciaKW) ||
+    decide (70 < potenciaGasKW) || decide (100 < liquidosL))
+
+/-- A lobby of 700 m³ that is not a local de risco C is not agravado. -/
+example : agravado false 700 0 0 0 0 = false ∧ agravado true 700 0 0 0 0 = true := by decide
 
 /-- Source: DL 220/2008 [decreto] art. 11 n.º 3 a) and b) (vigor 2019-10-23). Placement rules for local de risco C agravado:
 a) at the reference plane level and on the periphery "sempre que possível" (`possivel` = it is possible),
@@ -407,13 +505,16 @@ def agravadoColocacaoOk (possivel aoNivelENaPeriferia comunicaDEF comunicaViaVer
 level to a safe place outside (`cotaLocal ≥ cotaSaidaExterior`, in cm). -/
 def DE_ok (cotaLocal cotaSaidaExterior : Int) : Bool := decide (cotaSaidaExterior ≤ cotaLocal)
 
-/-- Whatever is agravado by liquids (100 l), modified load (20 000 MJ) or installed electrical power (250 kW) is already
-listed as C in art. 10 n.º 3 b), n) and j) (thresholds 10 l, 10 000 MJ, 70 kW), so n.º 3 of art. 11 only refines C. -/
+/-- What is agravado by liquids, modified load or installed power is already listed as C in art. 10
+n.º 3 b), n) and j). The volume is so only for the places of letter g), and the 70 kW of gas are the
+same limit as in letter j). -/
 theorem agravado_acima_de_C :
     (∀ l, 100 < l → listadoComoC (.liquidosInflamaveis l) = true) ∧
     (∀ kw, 250 < kw → listadoComoC (.tecnicos kw) = true) ∧
-    (∀ mj, 20000 < mj → listadoComoC (.outros mj true false) = true) := by
-  refine ⟨?_, ?_, ?_⟩ <;> intro x hx <;> simp [listadoComoC] <;> omega
+    (∀ mj, 20000 < mj → listadoComoC (.outros mj true false) = true) ∧
+    (∀ v, 600 < v → listadoComoC (.armazem v) = true) ∧
+    (∀ kw, 70 < kw → listadoComoC (.tecnicos kw) = true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro x hx <;> simp [listadoComoC] <;> omega
 
 /-- Exactly 6 m below the exit is allowed, 601 cm is not. -/
 theorem art11_1_limite_6m :
@@ -458,8 +559,16 @@ theorem categoria_minima (sat : Categoria → Bool) (c : Categoria) (h : sat c =
     ∃ r, categoria sat = some r ∧ r.n ≤ c.n ∧ sat r = true := by
   cases c <;> simp [categoria, Categoria.n] at * <;> grind
 
-/-- The 50 % rise in art. 13 n.º 3 never lowers a limit, and does not apply to the 1.ª and 4.ª categories. -/
-theorem art13_3_nunca_reduz (ut : UT) (de : Bool) (c : Categoria) (e l : Nat) :
+/-- The 50 % rise in art. 13 n.º 3 never lowers a limit: what meets the limit of the annex
+passes. -/
+theorem art13_3_nunca_reduz (ut : UT) (de : Bool) (c : Categoria) (e l : Nat) (h : e ≤ l) :
+    efetivoDentroDoLimite ut de c e l = true := by
+  unfold efetivoDentroDoLimite
+  split <;> simp <;> omega
+
+/-- Above the limit of the annex, only UT IV without D or E, in the 2.ª and 3.ª categories,
+passes. -/
+theorem art13_3_so_IV_sem_DE (ut : UT) (de : Bool) (c : Categoria) (e l : Nat) :
     efetivoDentroDoLimite ut de c e l = true →
       e ≤ l ∨ (ut = .IV ∧ de = false ∧ (c = .c2 ∨ c = .c3)) := by
   intro h
@@ -490,9 +599,15 @@ for UT I, II, III, VI, VII, VIII, IX, X, XI and XII in the 1.ª category, nor fo
 def inspecaoRegularObrigatoria (ut : UT) (c : Categoria) (edificioDeUtilizacaoExclusivaI : Bool) : Bool :=
   !((c == .c1 && ut != .IV && ut != .V) || (c == .c2 && ut == .I && edificioDeUtilizacaoExclusivaI))
 
-/-- Source: DL 220/2008 [decreto] art. 19 n.º 4 (vigor 2019-10-23). Last date of the next regular inspection, counting
-the period in years (as months) from `inicio` (the statute does not say what starts it). -/
-def prazoMaximoInspecao (inicio : Date) (c : Categoria) : Date := addMonths inicio (12 * periodoInspecaoAnos c)
+/-- Source: DL 220/2008 [decreto] art. 19 n.º 4 (vigor 2019-10-23). Last date of the next regular
+inspection, counting the period in years (as months) from `inicio` (the statute does not say what
+starts it), or the next working day. -/
+def prazoMaximoInspecao (inicio : Date) (c : Categoria) : Date :=
+  fimEmServicoAberto (addMonths inicio (12 * periodoInspecaoAnos c))
+
+/-- Three years from 15 March 2023 end on Sunday, 15 March 2026: the inspection may still take place
+on Monday. -/
+example : prazoMaximoInspecao ⟨2023, 3, 15⟩ .c4 = ⟨2026, 3, 16⟩ := by decide +kernel
 
 /-- Who carries out the inspection. -/
 inductive EntidadeInspetora
@@ -616,26 +731,28 @@ inductive Regime
   | presente
   deriving DecidableEq
 
-/-- Source: DL 220/2008 [decreto] art. 34 n.º 1 (vigor 2019-10-23). Projects whose licensing or prior communication was
-requested up to the date of entry into force are decided under the law in force when presented; later ones under this
-decree-law. -/
+/-- Source: DL 220/2008 [decreto] art. 34 n.º 1 (vigor 2019-10-23). Projects whose licensing or
+prior communication was requested up to the entry into force are decided under the law in force when
+presented: the old one before 1 January 2009, this decree-law from that day on. -/
 def regimeDoProjeto (pedido : Date) : Regime :=
-  if pedido ≤ entradaEmVigor then .anterior else .presente
+  if pedido < entradaEmVigor then .anterior else .presente
 
 /-- Source: DL 220/2008 [decreto] art. 34 n.º 2 a) (vigor 2019-10-23). New works, alteration, enlargement or change of use:
 the file for the opinion on autoprotection is sent (electronically) at the latest 30 days before entering into use. -/
 def prazoEnvioNovas (entradaEmUtilizacao : Date) : Date := Date.ofDays (entradaEmUtilizacao.toDays - 30)
 
-/-- Source: DL 220/2008 [decreto] art. 34 n.º 2 b) (vigor 2019-10-23). Buildings and enclosures existing at the entry
-into force: at the latest one year after it. -/
-def prazoEnvioExistentes : Date := addMonths entradaEmVigor 12
+/-- Source: DL 220/2008 [decreto] art. 34 n.º 2 b) (vigor 2019-10-23). Buildings and enclosures
+existing at the entry into force: at the latest one year after it, or the first day after it on
+which the service is open. -/
+def prazoEnvioExistentes : Date := fimEmServicoAberto (addMonths entradaEmVigor 12)
 
-/-- The request on the very day of entry into force still goes under the old law; the next day does not. -/
+/-- The request on the very day of entry into force already follows this decree-law. -/
 theorem art34_1_fronteira :
-    regimeDoProjeto ⟨2009, 1, 1⟩ = .anterior ∧ regimeDoProjeto ⟨2009, 1, 2⟩ = .presente := by decide
+    regimeDoProjeto ⟨2008, 12, 31⟩ = .anterior ∧
+      regimeDoProjeto ⟨2009, 1, 1⟩ = .presente := by decide
 
-/-- Existing buildings had until 2010-01-01. -/
-theorem prazoExistentes_data : prazoEnvioExistentes = ⟨2010, 1, 1⟩ := by decide
+/-- 1 January 2010 was a holiday and a Friday: existing buildings had until Monday, the 4th. -/
+theorem prazoExistentes_data : prazoEnvioExistentes = ⟨2010, 1, 4⟩ := by decide +kernel
 
 /-- The 30-day deadline of art. 34 n.º 2 a) is the same as that of art. 21 n.º 3 (the transitional text repeats the rule). -/
 theorem art34_igual_art21 (d : Date) : prazoEnvioNovas d = prazoEntregaParecer d := rfl
