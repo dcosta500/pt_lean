@@ -427,6 +427,11 @@ theorem titulo_desde_a_decisao :
       temTitulo false true ⟨2026, 3, 2⟩ (some (⟨2026, 3, 20⟩, true)) ⟨2026, 3, 20⟩ true = true := by
   decide +kernel
 
+/-- Without the proofs of n.º 3, a grant given late still gives no title before its date. -/
+example :
+    temTitulo false true ⟨2026, 3, 2⟩ (some (⟨2026, 4, 15⟩, true)) ⟨2026, 4, 10⟩ false = false := by
+  decide +kernel
+
 /-- A refusal given after the 20 working days does not undo the tacit grant (reading in the
 header). -/
 theorem recusa_tardia_nao_desfaz :

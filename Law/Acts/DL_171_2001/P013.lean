@@ -18,14 +18,15 @@ Decree (`[decreto]`, vigor 2026-02-17):
 * **art. 6-F** five-yearly and two-yearly reports from the revision outorga; final report by 30 June of the last
   year; independent audit unless the asset-management system is certified; indicators published ≤ 60 days.
 * **art. 7-A** tariff calendar: f)–i) update proposals by 31 July of the preceding year, decisions by 30 September,
-  communication by 10 October.
+  communication by 10 October; yearly HICP update between them (n.º 3).
 * **art. 7-B** desvio de recuperação de gastos: annual difference, window up to half the remaining concession
   period, deficit / surplus nature, exclusion of inefficiency, one-year capitalisation.
 * **art. 7-D** economic-financial rebalancing: 180-day decision period, ERSAR opinion, closed list of modalities
   plus agreed ones.
 * **art. 8-A** prior authorisation: transfer / encumbrance of assets > 250 000,00 €, unplanned investment
   > 250 000,00 € (index-updated), budget deviation > 25 %; force-majeure exemption.
-* **art. 8-B** caução = three months of average monthly billing (n.º 6); release ≤ 30 days after extinction.
+* **art. 8-B** caução = three months of average monthly billing (n.º 6); release of the investment
+  guarantee (n.º 8); release ≤ 30 days after extinction.
 * **art. 9, 10, 17** start-up timeline: entry into force the day after publication (2001-05-25 per the DB
   header), GA on the first business day after it, initial capital within 5 days, concession contract within 60
   days of the GA.
@@ -97,14 +98,13 @@ None.
 ## Left out
 Numbers that no definition cites: ownership, scope of the concession and duties with no figure or
 condition of their own. Decreto: 5 n.º 1; 6 n.ºs 2 to 4; 6-C n.ºs 1 to 3; 6-D n.ºs 1, 3, 4, 12, 14
-and 15; 6-F n.º 1; 7-A n.ºs 1, 3 and 7; 7-B n.ºs 2, 4 to 6 and 10; 8-A n.ºs 3, 4 and 9 to 11; 8-B
-n.ºs 1, 4, 5, 7 and 8; 10 n.º 2; 13-A n.ºs 4 and 7; 14-A n.ºs 1 and 4 to 6; 15 n.ºs 1, 5 and 6; 16
+and 15; 6-F n.º 1; 7-A n.ºs 1 and 7; 7-B n.ºs 2, 4 to 6 and 10; 8-A n.ºs 3, 4 and 9 to 11; 8-B
+n.ºs 1, 4, 5 and 7; 10 n.º 2; 13-A n.ºs 4 and 7; 14-A n.ºs 1 and 4 to 6; 15 n.ºs 1, 5 and 6; 16
 n.º 7; 17 n.º 3. Annex: 6 n.º 4 (who may hold class A shares), 8 n.ºs 4 and 6, 11 n.º 1, 13 n.º 2.
-Among them, three have a condition of their own, and are left out for another reason:
-* Decreto, 7-A n.º 3: the yearly update by the «variações médias anuais do índice harmonizado de
-  preços no consumidor» follows what the concession contract sets, which is not in the act.
-* Decreto, 8-B n.º 8: the caução «é liberada uma vez concluída a fase de construção e formalizado o
-  contrato». Both conditions are facts, with no period or amount.
+Some do have a condition of their own, and are left out for another reason:
+* Decreto, 15 n.ºs 5 and 6: who keeps the link to the CGA pays on the salary of the category in
+  the public service, with its progressions, and to the social security on the difference. Those
+  salaries are not in the act.
 * Annex, 8 n.º 6: the preference over class B shares, «a sociedade primeiro e depois todos os
   accionistas», follows the conditions of n.ºs 3 to 5 «com as devidas adaptações», which the text
   does not say.
@@ -373,7 +373,13 @@ def auditRequired (certified : Bool) : Bool := !certified
 determination or knowledge. -/
 def indicatorsOnTime (determined published : Nat) : Bool := decide (published ≤ determined + 60)
 
-/-! ## Art. 7-A — tariff calendar -/
+/-! ## Art. 7-A — tariff calendar and yearly update -/
+
+/-- Source: DL 171/2001 [decreto] art. 7-A n.º 3 (vigor 2026-02-17). Tariff of an intermediate
+year of the five-year period, `v` the average annual variation of the HICP in milli-percent;
+exact, in units of 10⁻⁵ cent. What the concession contract adds («conforme estabelecido no
+contrato») is not here. -/
+def tarifaAtualizada (anterior : Cents) (v : Rate) : Int := anterior * (100000 + v)
 
 /-- Source: DL 171/2001 [decreto] art. 7-A n.º 2, 4, 5, 6 (vigor 2026-02-17). For tariffs applying in year `y`:
 proposal (alíneas f)–i)) by 31 July of `y-1`, decision by 30 September, communication to users by 10 October. -/
@@ -473,6 +479,11 @@ proportion of the user's contracted annual volume to the installation's total ca
 exact as a pair (numerator, denominator). -/
 def caucaoInvestment (investment : Cents) (userVolume : Nat) (volumes : List Nat) : Int × Nat :=
   (investment * userVolume, volumes.foldl (· + ·) 0)
+
+/-- Source: DL 171/2001 [decreto] art. 8-B n.º 8 (vigor 2026-02-17). The investment guarantee of
+n.º 2 is released once the construction is over and the contract of art. 7 n.º 10 is signed. -/
+def caucaoInvestimentoLiberada (construcaoConcluida contratoFormalizado : Bool) : Bool :=
+  construcaoConcluida && contratoFormalizado
 
 /-- Source: DL 171/2001 [decreto] art. 8-B n.º 9 (vigor 2026-02-17). After the contract ends with no credits owed,
 the guarantee is released within 30 days. -/

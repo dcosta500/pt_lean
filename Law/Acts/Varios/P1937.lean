@@ -43,7 +43,8 @@ Triaged: Portaria 105/2024 art. 4 (organisational).
   bind if majorações were cumulated (`cumulative_would_exceed`). Note, not a finding. Large firms (art. 3 n.º 2) get
   no size majoração.
 * Portaria 282/2023 art. 3 d): the turnover drops of the single quarters inside the window are an
-  input list. h): bar lasts max(3 years, sanction period) from the conviction. i): a non-imputable
+  input list. h): a conviction bars from the corresponding day 3 years before the
+  submission, or the period of the sanction if longer, that day included. i): a non-imputable
   dismissal bars from the corresponding day 3 months before the submission, that day included.
   Art. 10 b) counts its 12 months in the same way.
 * Portaria 105/2024 arts. 6/11: the day-counting rule for the 60 days is not in these articles; the elapsed counted

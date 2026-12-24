@@ -21,9 +21,9 @@ DL 287/83 (temporary registration of bareboat-chartered ships)
   (composition and pay of the conselho diretivo), art. 11 (CD meetings, no abstentions), art. 18
   (conselho consultivo meetings, one-third request), art. 21-E (internal competition: eligibility,
   method, 30-day opening deadline), art. 26 (60-day regulation deadline).
-* DL 625/1971 art. 2 (surface rent band per km² or fraction), art. 3 (royalty rates), art. 4
-  (45 % petroleum income tax, PRJ cap, loss carry-forward, credit), art. 7 (customs exemption and
-  6-month temporary import).
+* DL 625/1971 art. 2 (surface rent band per km² or fraction), art. 3 (royalty rates), art. 4 (45 %
+  petroleum income tax, cap on the depreciation of the cost of the concession, PRJ cap, loss
+  carry-forward, credit), art. 7 (customs exemption and 6-month temporary import).
 * DL 287/1983 art. 1 (temporary registration, ≤ 5 years, extendable).
 
 ## Modelling choices
@@ -84,11 +84,9 @@ Numbers that no definition encodes: appointments, procedure and references to ot
 * DLR 13/2021/M: 13-A n.º 5; 15 n.ºs 2 to 4 and 7; 19 n.º 2; 30 n.ºs 1, 4 and 5.
 * DLR 6/2022/A: 7 n.ºs 1, 2, 5 to 7, 9 and 10; 8 n.ºs 4, 6 and 7; 11 n.ºs 3 and 4; 18 n.ºs 2 and 3;
   21-E n.º 2.
-* DL 625/1971: 2 n.º 2 (update of the rent every three years); 4 n.ºs 2 to 6 and 7 (what counts as
-  income and as cost; n.º 6-A is encoded). The taxable income is an input here, and so the «taxa
-  máxima de 25%» of 4 n.º 6 g), for the depreciation of the cost of the concession, is not
-  computed. 7 n.ºs 1 and 2 (agreement of the Secretary of State and jurisdiction over the
-  installations).
+* DL 625/1971: 2 n.º 2 (update of the rent every three years); 4 n.ºs 2 to 5, 6 except g), and 7
+  (what counts as income and as cost; n.º 6-A is encoded). The taxable income is an input here. 7
+  n.ºs 1 and 2 (agreement of the Secretary of State and jurisdiction over the installations).
 -/
 
 namespace Law.Acts.Varios.P1968
@@ -406,6 +404,19 @@ theorem gasoline_ge_crude :
 
 /-- Source: DL 625/1971 [corpo] art. 4 n.º 1 (vigor 1981-09-06). Petroleum income tax: 45 % of taxable income (10⁻⁵ cent; zero if income ≤ 0). -/
 def grossTax (taxable : Cents) : Int := max 0 (scaled taxable 45000)
+
+/-- Source: DL 625/1971 [corpo] art. 4 n.º 6 g) (vigor 1981-09-06). The depreciation of a year is at
+most 25 % of the part of the cost of the concession that falls to the areas definitively demarcated
+for production and the areas abandoned, in proportion to the whole. Areas in one unit. -/
+def amortizacaoConcessaoOk (amortizacao custo : Cents)
+    (areaTotal areaDemarcada areaAbandonada : Nat) : Bool :=
+  decide (0 < areaTotal) && decide (0 ≤ amortizacao) &&
+    decide (amortizacao * 4 * areaTotal ≤ custo * (areaDemarcada + areaAbandonada))
+
+/-- With 200 of 1000 km² demarcated and 300 abandoned, half the cost counts: 12.5 % a year. -/
+example :
+    amortizacaoConcessaoOk 125000 1000000 1000 200 300 = true ∧
+    amortizacaoConcessaoOk 125001 1000000 1000 200 300 = false := by decide
 
 /-- Source: DL 625/1971 [corpo] art. 4 n.º 6-A a) (vigor 1981-09-06). The PRJ may not exceed the lower of 25 % of gross petroleum sales and 40 % of declared taxable income computed without the PRJ. -/
 def prjAllowed (prj sales taxableBeforePrj : Cents) : Bool :=

@@ -423,13 +423,21 @@ owner or possessor, proof that the third-party interested informed the competent
 def exigeProvaDeConhecimentoDadoAEntidades (feitoPeloProprietarioOuPossuidor : Bool) : Bool :=
   !feitoPeloProprietarioOuPossuidor
 
-/-- Source: DL 224/1984 [decreto] art. 31 n.º 5 (vigor 2013-09-01). The proof of n.º 1 is dispensed for cancellations and
-if it was already made before a registry service or in the act subject to registo less than a year ago. -/
+/-- The proof of n.º 1 is dispensed for cancellations and if it was already made, before a registry
+service or in the act subject to registo, «há menos de um ano».
+
+Source: DL 224/1984 [decreto] art. 31 n.º 5 (vigor 2013-09-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def provaMatricialDispensada (cancelamento : Bool) (provaFeitaEm : Option Date) (hoje : Date) : Bool :=
   cancelamento ||
     (match provaFeitaEm with
-     | some d => decide (hoje < addMonths d 12)
+     | some d => decide (mesesAntes hoje 12 < d) && decide (d ≤ hoje)
      | none => false)
+
+/-- On 28 February 2025 a proof made on 29 February 2024 is less than a year old. -/
+example :
+    provaMatricialDispensada false (some ⟨2024, 2, 29⟩) ⟨2025, 2, 28⟩ = true ∧
+    provaMatricialDispensada false (some ⟨2024, 2, 28⟩) ⟨2025, 2, 28⟩ = false := by decide
 
 /-! ## Art. 38: averbamentos às descrições -/
 

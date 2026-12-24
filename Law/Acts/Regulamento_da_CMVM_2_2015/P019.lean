@@ -533,8 +533,8 @@ average of broadcast bids, else independent models. -/
 def unlistedMethod (firmBids broadcastBids : Bool) : UnlistedMethod :=
   if firmBids then .firmBids else if broadcastBids then .broadcastBidAverage else .model
 
-/-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 6 a)-b) (vigor 2021-07-01). Real-estate companies:
-acquisition value usable up to 12 months after acquisition; transactions usable if within the last six months. -/
+/-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 6 a) (vigor 2021-07-01). Real-estate
+companies: the acquisition value is usable up to 12 months after the acquisition. -/
 def acquisitionValueUsable (acq valuation : Date) : Bool := decide (valuation ≤ Law.Prazos.addMonths acq 12)
 
 /-- Transactions «materialmente relevantes, efetuadas nos últimos seis meses face ao momento da

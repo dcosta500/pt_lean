@@ -25,7 +25,8 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`).
 * The periods of arts. 5 n.º 1 and 8 n.º 2 of the decree are for an act of the Government, outside
   any procedure: an end on a Sunday or a holiday passes to the first working day (CC arts. 279 e)
-  and 296).
+  and 296). There a Saturday counts as a working day (`ccEnd`), unlike in the rest of the module. In
+  the other reading (`ccEndR2`) the end passes to a day from Monday to Friday.
 * CPA 80 n.º 3: a compulsory public hearing held while the conference runs suspends the period of
   81 n.º 1. `prazoConferencia` and `fimConferencia` give the last day without that suspension.
 * Facts left to judgment ("circunstâncias excecionais", "graves prejuízos", "justo impedimento") are `Bool` inputs.

@@ -20,10 +20,15 @@ Nothing in the batch is triaged.
   for an act that ends on a Sunday or a holiday passes to the first working day (art. 279 e)):
   `ccEnd`, with the calendar `C`. So do the periods of 13-A n.º 7, 19 n.º 1, 22-A n.º 2, 23 n.º 5,
   23-B n.º 2, 23-D n.º 2 and CSC 378 n.º 2. "15 dias" in 23-D n.º 2 are two weeks (art. 279 d)).
-* Notices counted back from the meeting or from another act (21 and 10 days, 23 n.º 4, CSC 378
-  n.º 3) do not move, nor do durations (25). The 30 days of 23-E n.º 5 do not move either: at their
-  end n.º 7 changes the owner of the shares "automaticamente". Other reading: they are also a period
-  for the company to buy or sell, and an end on a Sunday or a holiday would pass.
+  Other reading: 15 days to the letter, one day more, because d) is only for cases of doubt. The 15
+  days of 23-E n.º 9 d) are a minimum before the effective date and stay to the letter.
+* Notices counted back from the meeting or from another act (21 and 10 days, 23 n.º 4, CSC 378 n.º
+  3) do not move, nor do durations (25). The 12 months of 21-E n.º 8 are read as a duration, the
+  longest time for which the data may be kept: the text calls the longer one a «prazo de
+  conservação». Other reading: a period to erase them, whose end would pass. The 30 days of 23-E
+  n.º 5 do not move either: at their end n.º 7 changes the owner of the shares "automaticamente".
+  Other reading: they are also a period for the company to buy or sell, and an end on a Sunday or
+  a holiday would pass.
 * A period in months ends on the same day number, or on the last day of a shorter month.
 * Trading days are an arbitrary predicate `T : Nat → Bool`; theorems hold for every calendar unless a
   hypothesis says otherwise.
@@ -1060,14 +1065,19 @@ example :
     minutesDeadline Law.Prazos.pt (Date.toDays ⟨2026, 5, 27⟩) none = Date.toDays ⟨2026, 6, 11⟩ := by
   decide +kernel
 
-/-- The final count is due by the 8th day after the meeting (CSC 384 n.º 9 b)), so the data are
-public, in every case, by the end of the two weeks that start on that day. -/
+/-- The final count is due by the 8th day after the meeting (CSC 384 n.º 9 b)), which passes to a
+working day if it is a Sunday or a holiday. So the data are public, in every case, by the end of the
+two weeks that start on that day. -/
 theorem minutes_two_weeks_after_day_8 (C : Cal) (closed : Nat) (finalCount : Option Nat)
-    (h : ∀ d, finalCount = some d → d ≤ closed + 8) :
-    minutesDeadline C closed finalCount ≤ ccEnd C (closed + 8) 15 := by
+    (h : ∀ d, finalCount = some d → d ≤ Law.Prazos.roll (Law.Prazos.ccOpen C) (closed + 8)) :
+    minutesDeadline C closed finalCount ≤
+      ccEnd C (Law.Prazos.roll (Law.Prazos.ccOpen C) (closed + 8)) 15 := by
   apply Law.Prazos.roll_mono
+  have base := Law.Prazos.roll_ge (Law.Prazos.ccOpen C) (closed + 8)
   cases finalCount with
-  | none => simp
+  | none =>
+    simp only [Option.getD_none]
+    omega
   | some d => simpa using h d rfl
 
 /-! ## 8. Reverse split (23-E) -/
@@ -1130,7 +1140,7 @@ incorporation of reserves (artigo 324 n.º 1 a) CSC).
 
 `false` after the 30 days says only that n.º 6 no longer applies. The shares not sold are then the
 company's own (n.º 7), and CSC 324 n.º 1 a) suspends the same rights directly. -/
-def oddShareRightSuspended (effective t : Nat) (isRightToBonusShares : Bool) : Bool :=
+def oddShareRightSuspendedByN6 (effective t : Nat) (isRightToBonusShares : Bool) : Bool :=
   !isRightToBonusShares && decide (effective ≤ t ∧ t ≤ effective + 30)
 
 /-- Source: DL 486/1999 [anexo] art. 23-E n.º 8 (vigor 1900-01-01). What the holder receives for odd shares: the full price, the transfer costs being borne by the
