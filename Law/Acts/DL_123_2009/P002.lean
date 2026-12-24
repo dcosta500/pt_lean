@@ -26,8 +26,10 @@ professional associations); 103 (updating of ITED technicians).
   between the interested person and the owners (CC art. 279 b) and e), `ccEnd`), the five days
   before the meeting of art. 64 n.º 4, and the 30 days of art. 100, which bound the application of
   a regime.
-* Months and years are added on the calendar without clamping the day (`addMonths`), so
-  "decorridos seis meses sobre 31 de Agosto" is reached on 1 March.
+* The six months of art. 94-A n.º 4 keep the day of the month (`addMonths`), which only serves to
+  compare dates: «decorridos seis meses sobre 31 de Agosto» is reached on 1 March. The year of art.
+  103, counted in days, ends on the last day of the month when the day does not exist (DL 47344/1966
+  [anexo] art. 279 c), `Law.Prazos.addMonths`).
 * Facts that the text leaves to judgment ("mesmos serviços e mesma tecnologia", "gravidade da infracção e a culpa",
   "danos para terceiros", habilitation of the technician) are `Bool` inputs.
 * Data the statute takes from elsewhere (date of the "aviso" of artigo 106 n.º 2, date of entry into force) are parameters.
@@ -815,9 +817,14 @@ def acordoNoPrazo (entradaEmVigor acordo : Date) : Bool :=
 n.º 2. The last day is inside and, if the service is closed on it, passes to the next working day.
 
 Source: DL 123/2009 [decreto] art. 103 n.ºs 3 e 4 (vigor 1900-01-01); DL 123/2009 [decreto] art. 107
-(vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+(vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01). -/
 def prazoFormacaoFim (aviso : Date) : Date :=
-  Date.ofDays (roll pt.opn (addMonths aviso 12).toDays)
+  Date.ofDays (roll pt.opn (Law.Prazos.addMonths aviso 12).toDays)
+
+/-- Aviso of 29 February 2024: the year ends on Friday, 28 February 2025. -/
+example : prazoFormacaoFim ⟨2024, 2, 29⟩ = ⟨2025, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: DL 123/2009 [decreto] art. 103 n.º 3, n.º 4 (vigor 1900-01-01). A technician not covered by a professional association must prove
 to ICP-ANACOM, within that year, that he did the training, otherwise his registration is liable to revocation. `prova` is the date of

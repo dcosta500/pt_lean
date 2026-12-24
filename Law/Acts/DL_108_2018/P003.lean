@@ -20,7 +20,10 @@ remediation plan: 90 and 40 days), 147 and 148 (radon at workplaces), 150 n.º 3
 ## Modelling choices and readings
 * Doses are natural numbers in microsievert (1 mSv = 1000 µSv). Limits of other articles (art. 67 for workers, the
   national radon reference level, the reference level for crews) are parameters.
-* Dates use `Law.Date`; "N anos" is added to the year field (`addYears`); the 29 February corner case is ignored.
+* Dates use `Law.Date`. Where a period in years is counted in days (150 n.º 3, 167 n.º 4, and the
+  term of 166 n.º 1 for the notice of n.º 2), it ends on the corresponding day, or on the last day
+  of the month when there is none (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`).
+  `addYears` keeps month and day, and only serves to compare dates (88 n.º 1, 161 n.º 2, 166 n.º 1).
 * General rule, art. 189 (vigor 1900-01-01): «Os prazos previstos no presente decreto-lei contam-se
   nos termos previstos no Código do Procedimento Administrativo.» By DL 4/2015 [anexo] art. 87, the
   day of the event is not counted (b)), the period is suspended on Saturdays, Sundays and holidays
@@ -84,7 +87,7 @@ list of the plan, "regularmente"); art. 157-A n.º 5; art. 159 n.os 1-5, 8; art.
 namespace Law.Acts.DL_108_2018.P003
 
 open Law
-open Law.Prazos (Cal cpaEnd roll addC pt)
+open Law.Prazos (Cal cpaEnd roll addC pt addMonths)
 
 /-- Add whole years to a date (29 February is not corrected). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -422,7 +425,11 @@ theorem six_mSv_boundary :
 plan must be presented within three years of the decree-law's entry into force (a parameter: the
 date is not in these articles); an end on a closed day moves to the next working day. -/
 def radonPlanDeadline (C : Cal) (entryIntoForce : Date) : Nat :=
-  roll C.opn (addYears entryIntoForce 3).toDays
+  roll C.opn (addMonths entryIntoForce 36).toDays
+
+/-- From 29 February 2020 the three years end on Tuesday, 28 February 2023. -/
+example : radonPlanDeadline pt ⟨2020, 2, 29⟩ = Date.toDays ⟨2023, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: DL 108/2018 [decreto] art. 150 n.º 3 and art. 189 (vigor 1900-01-01). Compliance with
 the three-year deadline.
@@ -539,8 +546,18 @@ def decisionInTime (C : Cal) (request decision : Date) : Bool :=
 def recognitionTerm (recognition : Date) : Date := addYears recognition 5
 
 /-- Source: DL 108/2018 [decreto] art. 166 n.º 2 and art. 189 (vigor 1900-01-01). Renewal must be
-requested at least 90 days before the end of the term. -/
-def renewalRequestInTime (C : Cal) (request term : Date) : Bool := noticeGiven C request 90 term
+requested at least 90 days before the end of the term.
+
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). A `term` on a day that does not exist
+(`recognitionTerm` of a 29 February) is the last day of that month before counting back. -/
+def renewalRequestInTime (C : Cal) (request term : Date) : Bool :=
+  noticeGiven C request 90 (addMonths term 0)
+
+/-- Recognised on 29 February 2024, the term is 28 February 2029: the last day for the renewal
+request is 18 October 2028. -/
+example : [18, 19].map (fun d =>
+    renewalRequestInTime pt ⟨2028, 10, d⟩ (recognitionTerm ⟨2024, 2, 29⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Valências of art. 163 n.º 2, named by letter. -/
 inductive Valencia | a | b | c | d | e
@@ -555,7 +572,11 @@ def needsAccreditation : Valencia → Bool
 the recognition to present accreditation to the authority; without it by then the recognition
 lapses. An end on a closed day moves to the next working day. -/
 def accreditationDeadline (C : Cal) (recognition : Date) : Nat :=
-  roll C.opn (addYears recognition 2).toDays
+  roll C.opn (addMonths recognition 24).toDays
+
+/-- From 29 February 2020 the two years end on Monday, 28 February 2022. -/
+example : accreditationDeadline pt ⟨2020, 2, 29⟩ = Date.toDays ⟨2022, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: DL 108/2018 [decreto] art. 166 n.º 3; DL 108/2018 [decreto] art. 167 n.º 5;
 DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). Whether the recognition for a valência is in
