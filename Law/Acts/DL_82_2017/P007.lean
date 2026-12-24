@@ -49,7 +49,8 @@ none.
   DRAP), n.º 4 a) (data to identify) and n.º 5 (communication of changes).
 * art. 18 n.º 2, first part (validity set by the RT test periodicity), n.os 3 and 4 (which tests,
   who pays) and, of n.º 5, the general ground of annulment («quando deixar de cumprir o definido no
-  presente decreto-lei») for certified material: only the missing tests of n.º 2 are encoded.
+  presente decreto-lei») for certified material and for CAC mother-plant parcels: only the missing
+  tests of n.º 2 are encoded.
 * art. 20 n.º 1 (duty to control during the growing cycle), n.º 2 a) (critical points) and c)
   (access for inspections).
 * art. 22 n.os 1 and 2 (who may be an inspector or authorised technician), n.º 4 b) (inspecting as

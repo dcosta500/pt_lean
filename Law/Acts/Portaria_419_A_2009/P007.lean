@@ -209,8 +209,8 @@ def dilacao (r : Residence) (v : Venue) : Nat :=
   | .abroad => 30
   | _ => if caseB r v then 15 else 5
 
-/-- «Nestas» as any island, with a) winning whenever it matches: 5 days from island to island. It is
-neither of the two readings of the finding, which give 15 days. -/
+/-- «Nestas» as any island, with a) winning whenever it matches: 5 days from one island to
+another. It is neither of the two readings of the finding, which give 15 days. -/
 def dilacaoAFirst (r : Residence) (v : Venue) : Nat :=
   match r with
   | .abroad => 30
