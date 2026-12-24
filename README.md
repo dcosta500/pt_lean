@@ -52,7 +52,7 @@ State on 2026-12-17:
 - 75 batches have had the independent review, which made 232 corrections. The other 2 149 have not had it, so expect
   transcription errors in them. This fork reviewed 18 of those whole, and single findings in 810.
 - On 2026-12-24 the list has 1 191 claims about the law, 63 of them not reviewed; see
-  [`results/REPORT_ACTS.md`](results/REPORT_ACTS.md) for their kinds and
+  [`results/REPORT_ACTS.md`](results/REPORT_ACTS.md) for the report and
   [`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md) for the list.
 
 | Module | Law |

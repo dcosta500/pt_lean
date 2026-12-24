@@ -8,6 +8,7 @@ import Law.Prazos.Counting
 ## Articles formalized (source: `LO 2/2013 [corpo]`, consolidated text in `data/dre.sqlite3`)
 Art. 16 (n.ºs 1-4), 17 (n.ºs 1, 4, 5), 20 (n.ºs 2, 3, 4, 5), 22 (n.ºs 1-4), 24 (n.ºs 3, 4, 5), 49 (n.ºs 1-3),
 51 (n.ºs 3, 4, 5, 7, 8, 9, 10, 11), 53, 58, 59 (n.º 2), 71 (n.ºs 2, 5).
+From outside the batch: arts. 48 (n.ºs 3, 4) and 74 of this law, and Código Civil art. 279 e).
 
 ## Modelling choices and readings
 * Money is in cents and rates in milli-percent, both plain `Int` (the aliases `Cents`/`Rate` of `Law.Common` are not used because `omega` does not see through them). A percentage of an amount is kept exact, in units of 10⁻⁵ cent
@@ -33,13 +34,17 @@ Art. 16 (n.ºs 1-4), 17 (n.ºs 1, 4, 5), 20 (n.ºs 2, 3, 4, 5), 22 (n.ºs 1-4), 
   10 %" is read relative to the programmed amount.
 * Fixed dates (arts. 20 n.º 2, 22 n.º 1, 24 n.º 3, 51 n.os 5 and 8, 53 n.º 3) and the periods of
   art. 71: an end on a Sunday or holiday passes to the first working day (Código Civil art. 279 e),
-  with art. 296). The calendar is the national one, without regional or municipal holidays.
+  with art. 296), and Saturday counts as a working day. The calendar is the national one, without
+  regional or municipal holidays.
+* Art. 51 n.º 8: «até ao 15.º dia de cada mês» is only a limit, so an earlier payment is allowed.
 * Art. 53 n.º 1: the article says «diferença entre as receitas e as despesas», but the result is
   «Os meios financeiros para fazer face aos encargos». In the order of the letter, a service that
   costs more than it collects would give a negative amount. So the function is expenditure minus
   receipts. The mean of the last three years is the sum divided by 3, rounded towards zero.
 * Art. 53 n.º 2: the yearly adjustment is the rate of art. 48 n.os 3 and 4: the change in the
-  State's current expenditure, and at most the change in GDP, both of year t-2 and both inputs.
+  State's current expenditure, and at most the change in GDP, both of year t-2 and both inputs. The
+  expenditure is «excluindo a transferência do Estado para a segurança social e a contribuição do
+  Estado para a Caixa Geral de Aposentações», and the GDP is «a preços de mercado correntes».
 * Art. 59 n.º 2: "diminuir as taxas ... até ao limite de 30 %" has two readings: a relative reduction (regional rate at
   least 70 % of the national rate) or a reduction by 30 percentage points. Both are defined and compared.
 * Art. 71: the law was published on 2 September 2013 and is in force from 1 January 2014 (art. 74).
@@ -48,8 +53,9 @@ Art. 16 (n.ºs 1-4), 17 (n.ºs 1, 4, 5), 20 (n.ºs 2, 3, 4, 5), 22 (n.ºs 1-4), 
 * Art. 16 was suspended, together with art. 40, and this module does not encode it: in Madeira in
   2014 (Lei 83-C/2013 art. 142) and 2015 (Lei 82-B/2014 art. 143); in both regions in 2020 (Lei
   27-A/2020 art. 3), 2021 (Lei 75-B/2020 art. 82) and 2022 (Lei 12/2022 art. 68), and again by the
-  2023 budget (Lei 24-D/2022 art. 48). The DB note on art. 16 says 2014 for Lei 82-B/2014; the text
-  of that art. 143 says 2015.
+  2023 budget (Lei 24-D/2022 art. 48), which names no year. For Madeira in 2016, Lei 7-A/2016 art.
+  42 only allows it: «pode ser suspensa». The DB note on art. 16 says 2014 for Lei 82-B/2014; the
+  text of that art. 143 says 2015.
 * Facts left to judgment (interest, strategy, adequacy) are `Bool` inputs.
 
 ## Findings
@@ -303,9 +309,11 @@ theorem adjustedFinancing_within_cap (c a e : Int) :
   omega
 
 /-- Source: LO 2/2013 [corpo] art. 51 n.º 8 (vigor 1900-01-01). The transfer of month `(y, m)` is
-made by the 15th day of that month, and only after the previous amount has been justified. -/
-def monthlyTransferAllowed (y m : Nat) (paid : Date) (previousJustified : Bool) : Prop :=
-  paid.y = y ∧ paid.m = m ∧ paid ≤ dataParaAto ⟨y, m, 15⟩ ∧ previousJustified = true
+made at the latest on the 15th day of that month, «de acordo com o plano de trabalhos dos respetivos
+projetos» (`perWorkPlan`), and only after the previous amount has been justified. -/
+def monthlyTransferAllowed (y m : Nat) (paid : Date) (perWorkPlan previousJustified : Bool) :
+    Prop :=
+  paid ≤ dataParaAto ⟨y, m, 15⟩ ∧ perWorkPlan = true ∧ previousJustified = true
 
 /-- Source: LO 2/2013 [corpo] art. 51 n.º 9 (vigor 1900-01-01). With a late State Budget, the monthly transfer for multi-year projects approved in earlier years takes as reference the amount transferred in the same period of the previous year. -/
 def lateBudgetTransfer (samePeriodLastYear : Int) : Int := samePeriodLastYear
@@ -342,7 +350,8 @@ theorem funding_cobre_encargos :
       (200000000, 1000000000) = 800000000 := by decide
 
 /-- Source: LO 2/2013 [corpo] art. 48 n.os 3 and 4 (vigor 1900-01-01). Yearly rate (milli-percent):
-the change in the State's current expenditure in year t-2, and at most the change in GDP. -/
+the change in the State's current expenditure in year t-2, without the transfers to social security
+and to the Caixa Geral de Aposentações, and at most the change in GDP at current market prices. -/
 def updateRate (expenditureGrowth gdpGrowth : Int) : Int := min expenditureGrowth gdpGrowth
 
 /-- Source: LO 2/2013 [corpo] art. 53 n.º 2 (vigor 1900-01-01). The amount after one yearly
@@ -357,7 +366,7 @@ def instalmentDateOk (d : Date) : Prop :=
 
 /-- 15 March 2015 and 15 April 2018 are Sundays. -/
 theorem transferencias_domingo_passa :
-    monthlyTransferAllowed 2015 3 ⟨2015, 3, 16⟩ true ∧ instalmentDateOk ⟨2018, 4, 16⟩ ∧
+    monthlyTransferAllowed 2015 3 ⟨2015, 3, 16⟩ true true ∧ instalmentDateOk ⟨2018, 4, 16⟩ ∧
       ¬ instalmentDateOk ⟨2018, 4, 17⟩ := by
   unfold monthlyTransferAllowed instalmentDateOk
   decide +kernel
@@ -409,7 +418,8 @@ theorem pp_not_implies_rel :
 
 /-! ## Art. 71 -/
 
-/-- Source: LO 2/2013 [corpo] art. 74 (vigor 1900-01-01). -/
+/-- Source: LO 2/2013 [corpo] art. 74 (vigor 1900-01-01). The day on which the law enters into
+force. -/
 def entradaEmVigor : Date := ⟨2014, 1, 1⟩
 
 /-- Source: LO 2/2013 [corpo] art. 71 n.º 2 (vigor 1900-01-01) «nos 180 dias após a entrada em vigor
@@ -417,7 +427,8 @@ da presente lei». Last day for the protocol between the national and the region
 -/
 def protocolDeadline : Date := Date.ofDays (ccEnd pt entradaEmVigor.toDays 180)
 
-/-- Source: LO 2/2013 [corpo] art. 71 n.º 2 (vigor 1900-01-01). -/
+/-- Source: LO 2/2013 [corpo] art. 71 n.º 2 (vigor 1900-01-01). The protocol is concluded in time.
+-/
 def protocolOnTime (signed : Date) : Prop := signed ≤ protocolDeadline
 
 /-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01) «no prazo de 90 dias a contar do 1.º
@@ -425,7 +436,7 @@ dia útil seguinte ao da publicação da presente lei». Last day for the diplom
 def diplomaDeadline (publication : Date) : Date :=
   Date.ofDays (ccEnd pt (next pt.biz publication.toDays) 90)
 
-/-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01). -/
+/-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01). The diploma is published in time. -/
 def diplomaOnTime (publication published : Date) : Prop := published ≤ diplomaDeadline publication
 
 /-- The law was published on 2 September 2013. -/
