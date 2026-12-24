@@ -51,7 +51,8 @@ contract with the insurer), 60 (communication of changes).
 * `prazo60_dentro_do_prazo34c`: annex 34 n.º 1 c) gives «no prazo de 30 dias» to inform the ASF of
   changes relevant to the conditions of access, and annex 60 n.º 1 «num prazo nunca superior a 15
   dias». They are two maximum periods for the same report, of the same person to the same authority:
-  whoever reports within 15 days meets both.
+  whoever reports within 15 days meets both maximums. Annex 60 n.º 1 also asks for the report «sem
+  demora», which the number of days does not show.
 * `presuncao_fechada_em_2019`: decree 9 n.º 3 counts only experience after the entry into force, so in 2019 the presumption
   of annex 13 based on the preceding year could not be used without conformity with the new rules.
 * `acessorio_sem_presuncao_geral`: a salesperson of an ancillary intermediary benefits from annex 13 n.º 1 c), because
@@ -707,7 +708,7 @@ def emTempo60 (semDemora : Bool) (alteracao comunicacao : Dia) : Bool :=
 inductive Consequencia60
   | alteracaoDosElementos | averbamento | suspensao | cancelamento
 
-theorem aux_conflito (a c : Nat) :
+theorem aux_prazo60_dentro_do_prazo34c (a c : Nat) :
     ((decide (c ≤ a + 30) = true ∧ ∀ s : Bool, (s && decide (c ≤ a + 14)) = false) ↔ (a + 14 < c ∧ c ≤ a + 30)) ∧
     (∀ s : Bool, (s && decide (c ≤ a + 14)) = true → decide (c ≤ a + 30) = true) := by
   constructor
@@ -734,7 +735,7 @@ theorem prazo60_dentro_do_prazo34c (a c : Dia) :
   have e : ccEff 15 = 14 := by decide
   unfold emTempo34c emTempo60
   rw [e]
-  exact aux_conflito a c
+  exact aux_prazo60_dentro_do_prazo34c a c
 
 /-! ## Annex 35: duties of the broker -/
 
