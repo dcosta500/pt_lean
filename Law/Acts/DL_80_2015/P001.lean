@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # RJIGT (DL 80/2015): procedure rules of programmes and plans (arts. 29, 36-37, 44, 47-50, 58, 66, 72, 72-A, 72-B, 78, 81, 83, 85-86, 88-89, 91-92)
@@ -10,17 +12,27 @@ import Law.Common
 78 n.os 1, 4, 81 n.os 2-3, 83 n.º 5, 85 n.º 1, 86 n.º 3, 88 n.º 2, 89 n.os 2-3, 7, 91 n.os 2-3, 92.
 
 ## Modelling choices and readings
-* Periods in days are nominal calendar days: the last day is trigger + n (`Date.addDays`), with no suspension rule, except
-  art. 29 n.º 2 where the statute says "dia útil" and a caller-supplied calendar `isBD` is used (holidays are not in the text).
-  "Prazo de n dias" for the duration of a public discussion is a `Nat` number of days (the text does not say whether the
-  first day counts).
+* The periods in days of the procedures are working days, `lastDay`. The act has no rule of its own,
+  and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c).
+* Art. 29 n.º 2: the hearing takes place until the 20th "dia útil" before the end of the period,
+  counted back on a calendar `isBD` that the caller supplies. The declaration "no dia seguinte" is
+  due on the next working day; the suspension starts on the next day, whatever it is (n.º 3).
+* The minimum length of a public consultation or discussion (arts. 37, 50, 72-A, 81, 88 and 89) is
+  given as a number of working days, because it runs inside the procedure. The other reading:
+  consecutive days, as the length of an effect. The days of advance notice are a number of days.
 * "Sob pena de não serem considerados" (arts. 47, 48, 49, 66, 78): an opinion issued after trigger + 20 days is not considered.
-* "Sob pena de se considerar favorável" (arts. 49 n.º 11, 58 n.º 4): a binding CNT opinion not issued within 30 days of
-  receipt of the request is deemed favourable; an opinion issued late is read as no longer displacing the deemed
-  favourable one (`cntOutcome`).
+* "Sob pena de se considerar favorável" (arts. 49 n.º 11, 58 n.º 4): a binding CNT opinion not
+  issued within 30 days of receipt of the request is deemed favourable; an opinion issued late is
+  read as no longer displacing the deemed favourable one (`deemedOutcome`), and one dated after
+  `today` does not count yet. The silence of art. 48 n.º 1 follows the same rule.
 * Art. 85 n.º 1 does not say from when the 15 days run; the trigger is a caller-supplied date (the end of the
   consultative committee's follow-up).
-* Art. 72 n.º 12: "quatro anos a contar da data de publicação" uses `addYears`, which clamps 29 February.
+* Art. 72 n.os 2 and 12: the deliberation fixes the period for the works, and four years from its
+  publication are only the ceiling (`addYears` clamps 29 February). A longer period is read as cut
+  to the ceiling, because the classification lapses at the end of «os prazos referidos nos números
+  anteriores» (n.º 14).
+* The end of the periods in years for the works (arts. 72 n.os 12, 13 and 72-A n.º 7) passes from a
+  Sunday or holiday to the next working day (Código Civil, art. 279 e)), `passaFim`.
 * Art. 72 n.º 14 and 72-A n.º 7: lapse is automatic once the deadline has passed with the operations not carried out;
   the "total or partial" extent and the acquired urban titles are separate inputs/outputs, not decided.
 * Art. 72-B n.os 2-3 exclusions are `Bool` inputs (the area falls in the excluded class); the lists of classes are not
@@ -30,26 +42,32 @@ import Law.Common
 * Art. 72-B n.º 1 b): "pelo menos 700/1000" is `1000 * public ≥ 700 * total`.
 
 ## Findings
-None. (Art. 72 n.º 10 says "a reclassificação a que se refere o número anterior" while n.º 9 is revoked; this is a dangling
-reference left by the revocation, not a rule that can be tested.)
+* `execution_unit_depends_on_reading`: art. 72 n.º 10 says that «Nos procedimentos de
+  reclassificação para solo urbano não sujeitos a plano de pormenor, a reclassificação a que se
+  refere o número anterior fica sujeita à delimitação de uma unidade de execução», but the previous
+  one says «9 - (Revogado.)». The text does not say any more to which cases the rule applies.
+  - N.º 8, the last one still in force. N.º 15 supports it: for the reclassifications of n.º 8, it
+    registers «a delimitação da unidade de execução […] previstos no n.º 10».
+  - All those without a detail plan, from the first words of n.º 10, those of n.º 7 included.
+  - None, because the provision referred to no longer exists.
 
 ## Left out
-Art. 29 n.º 2 publicity medium; art. 36 n.os 1, 3; art. 37 n.os 1, 2, 4; art. 44 n.os 1-3, 5; art. 47 n.os 1-2; art. 48 n.os 3-5;
-art. 49 n.os 1-2, 4-8, 12 (composition, content of opinions); art. 50 n.os 3-5; art. 58 n.º 2; art. 66 n.os 1-2; art. 72 n.os 3, 5,
-6, 7, 8, 9, 10, 11 (partly), 15, 16; art. 72-A n.os 2 b), 4-6, 9; art. 72-B n.os 4-5, 6, 8-10, 13-15, 17; art. 78 n.os 2-3;
-art. 81 n.º 1, 4; art. 83 n.os 1-4, 6-8; art. 85 n.os 2-4; art. 86 n.os 4; art. 88 n.º 1; art. 89 n.os 1, 4-6;
-art. 91 n.os 1, 4-6; art. 92 n.º 1 (completion).
--/
+Art. 29 n.º 2 publicity medium; art. 36 n.os 1, 3; art. 37 n.os 1, 2, 4; art. 44 n.os 1-3, 5; art.
+47 n.os 1-2; art. 48 n.os 3-5; art. 49 n.os 1-2, 4-8, 12 (composition, content of opinions); art. 50
+n.os 3-5; art. 58 n.º 2; art. 66 n.os 1-2; art. 72 n.os 3, 5, 6, 7, 8, 11 (partly), 15, 16; art.
+72-A n.os 2 b), 4-6, 9; art. 72-B n.os 4-5, 6, 8-10, 13-15, 17; art. 78 n.os 2-3; art. 81 n.º 1, 4;
+art. 83 n.os 1-4, 6-8; art. 85 n.os 2-4; art. 86 n.os 4; art. 88 n.º 1; art. 89 n.os 1, 4-6; art. 91
+n.os 1, 4-6; art. 92 n.º 1 (completion). -/
 
 namespace Law.Acts.DL_80_2015.P001
 
 open Law
+open Law.Prazos (addMonths calendario cpaEnd passaFim)
 
 /-! ## Helpers -/
 
 /-- Date `k` years later; 29 February is clamped to the last day of the target February. -/
-def addYears (t : Date) (k : Nat) : Date :=
-  ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
+def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
 
 /-- `a` is not after `b`. -/
 def onOrBefore (a b : Date) : Bool := decide (a ≤ b)
@@ -57,8 +75,15 @@ def onOrBefore (a b : Date) : Bool := decide (a ≤ b)
 /-- `a` is strictly before `b`. -/
 def strictlyBefore (a b : Date) : Bool := decide (a < b)
 
-/-- Last day of a period of `n` days counted from `trigger`. -/
-def lastDay (trigger : Date) (n : Nat) : Date := trigger.addDays n
+/-- The last of `n` working days after `trigger`, in the administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def lastDay (trigger : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false trigger.toDays n)
+
+/-- Requests of 12 September 2025: 20 days end on 10 October and 30 days on the 24th. -/
+example : lastDay ⟨2025, 9, 12⟩ 20 = ⟨2025, 10, 10⟩ ∧
+    lastDay ⟨2025, 9, 12⟩ 30 = ⟨2025, 10, 24⟩ := by
+  decide +kernel
 
 /-- Previous business day strictly before day number `d` (days since 0000-03-01), with a search budget. -/
 def prevBDDay (isBD : Date → Bool) : Nat → Nat → Nat
@@ -99,13 +124,19 @@ inductive Sense where
   | unfavourable
   deriving DecidableEq, Repr
 
-/-- Binding opinion with a deadline of `n` days from receipt of the request: an opinion issued in time has the sense
-given; otherwise, once the deadline has passed, it is deemed favourable; before that it is still pending. -/
+/-- Binding opinion with a deadline of `n` days from receipt of the request: an opinion issued in
+time has the sense given, from its date on; otherwise, once the deadline has passed, it is deemed
+favourable; before that it is still pending. -/
 def deemedOutcome (n : Nat) (received : Date) (issued : Option (Date × Sense)) (today : Date) : Option Sense :=
   match issued with
-  | some (d, s) => if onOrBefore d (lastDay received n) then some s
+  | some (d, s) => if onOrBefore d (lastDay received n) && onOrBefore d today then some s
                    else if strictlyBefore (lastDay received n) today then some .favourable else none
   | none => if strictlyBefore (lastDay received n) today then some .favourable else none
+
+/-- Request of 1 September 2025, opinion of the 10th: on the 5th it does not count yet. -/
+example : deemedOutcome 30 ⟨2025, 9, 1⟩ (some (⟨2025, 9, 10⟩, .unfavourable)) ⟨2025, 9, 5⟩ = none ∧
+    deemedOutcome 30 ⟨2025, 9, 1⟩ (some (⟨2025, 9, 10⟩, .unfavourable)) ⟨2025, 9, 10⟩ =
+      some .unfavourable := by decide +kernel
 
 /-! ## Art. 29 -/
 
@@ -126,12 +157,12 @@ até à atualização": it starts the day after the deadline and ends on the upd
 def suspensionStart (deadline : Date) : Date := deadline.addDays 1
 
 /-- Source: DL 80/2015 [corpo] art. 29 n.º 2 (vigor 2021-04-01). The CCDR must issue the declaration identifying the
-suspended norms on the day after the end of the update period. -/
-def declarationDay (deadline : Date) : Date := deadline.addDays 1
+suspended norms on the working day after the end of the update period. -/
+def declarationDay (deadline : Date) : Date := lastDay deadline 1
 
 /-- Source: DL 80/2015 [corpo] art. 29 n.º 2 (vigor 2021-04-01). The declaration must be published in the Diário da República
 and on the collaborative platform within 10 days (of its issue). -/
-def declarationPublicationLimit (declaration : Date) : Date := declaration.addDays 10
+def declarationPublicationLimit (declaration : Date) : Date := lastDay declaration 10
 
 /-- Source: DL 80/2015 [corpo] art. 29 n.º 2 (vigor 2021-04-01). The câmara municipal must be heard at the latest on the 20th
 business day before the end of the update period (day numbers; `isBD` is the business-day calendar). -/
@@ -149,7 +180,7 @@ def fundingSuspended (noInitiative delayAttributable processConcluded : Bool) : 
 
 /-- Source: DL 80/2015 [corpo] art. 29 n.º 5 (vigor 2021-04-01). The entity has 15 days from the CCDR request to present
 documents proving initiative and that the delay is not attributable to it. -/
-def proofDocumentsDue (request : Date) : Date := request.addDays 15
+def proofDocumentsDue (request : Date) : Date := lastDay request 15
 
 /-- Source: DL 80/2015 [corpo] art. 29 n.º 6 (vigor 2021-04-01). If the documents were not presented (in time), the CCDR
 communicates the suspension to the entities and to the funding bodies. -/
@@ -159,10 +190,12 @@ def suspensionMustBeCommunicated (request : Date) (documentsOn : Option Date) (t
     | none => true
     | some d => strictlyBefore (proofDocumentsDue request) d
 
-/-- The declaration is due after the update period ends, so the suspension (art. 29 n.º 3) starts the same day the CCDR
-must issue the declaration: the declaration is declaratory, the suspension does not wait for it. -/
-theorem declaration_same_day_as_suspension_start (deadline : Date) :
-    declarationDay deadline = suspensionStart deadline := rfl
+/-- The suspension (art. 29 n.º 3) does not wait for the declaration: with the period ending on
+Friday, 12 September 2025, it starts on Saturday, and the declaration is due on Monday. -/
+theorem suspension_starts_before_declaration :
+    suspensionStart ⟨2025, 9, 12⟩ = ⟨2025, 9, 13⟩ ∧
+      declarationDay ⟨2025, 9, 12⟩ = ⟨2025, 9, 15⟩ := by
+  decide +kernel
 
 /-- If the hearing was timely it was before the end of the update period. -/
 theorem hearingTimely_before_deadline (isBD : Date → Bool) (deadline hearing : Date)
@@ -192,7 +225,8 @@ def nationalProgrammeDiscussionValid (noticeDays durationDays : Nat) : Bool :=
 
 /-- Source: DL 80/2015 [corpo] art. 44 n.º 4 (vigor 1900-01-01). The management regulation must be approved by the
 responsible entity within 30 days of publication of the programme. -/
-def regulationApprovalDeadline (programmePublished : Date) : Date := programmePublished.addDays 30
+def regulationApprovalDeadline (programmePublished : Date) : Date :=
+  lastDay programmePublished 30
 
 /-- Source: DL 80/2015 [corpo] art. 44 n.º 4 (vigor 1900-01-01). The regulation is regular if it went through public
 discussion and was approved in time. -/
@@ -209,12 +243,20 @@ def specialProgrammeNormValid (classifiesOrQualifiesSoil : Bool) : Bool := !clas
 programme are issued within 20 days, otherwise they are not considered. -/
 def art47Counted (request issued : Date) : Bool := opinionCounted request issued 20
 
-/-- Source: DL 80/2015 [corpo] art. 48 n.º 1 (vigor 1900-01-01). Entities consulted on a sectoral programme have 20 days;
-after that, they are deemed to have nothing to oppose. -/
+/-- Source: DL 80/2015 [corpo] art. 48 n.º 1 (vigor 1900-01-01). Entities consulted on a sectoral
+programme have 20 days; after that, without an opinion issued in time, they are deemed to have
+nothing to oppose. -/
 def sectoralNothingToOppose (request : Date) (issued : Option Date) (today : Date) : Bool :=
-  match issued with
-  | some _ => false
-  | none => strictlyBefore (lastDay request 20) today
+  strictlyBefore (lastDay request 20) today &&
+    match issued with
+    | some d => strictlyBefore (lastDay request 20) d
+    | none => true
+
+/-- Request of 12 September 2025: an opinion of 1 December is late and does not stop the silence.
+One of 8 October is in time. -/
+example : sectoralNothingToOppose ⟨2025, 9, 12⟩ (some ⟨2025, 12, 1⟩) ⟨2025, 12, 2⟩ = true ∧
+    sectoralNothingToOppose ⟨2025, 9, 12⟩ (some ⟨2025, 10, 8⟩) ⟨2025, 12, 2⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 80/2015 [corpo] art. 48 n.º 2 (vigor 1900-01-01). Environmental-assessment opinions on a sectoral programme
 are issued within 20 days, otherwise not considered. -/
@@ -288,23 +330,73 @@ with the charges of reinforcing and maintaining them (a), and the economic and f
 def reclassificationPublicInterestShown (infrastructureImpactShown viabilityShown : Bool) : Bool :=
   infrastructureImpactShown && viabilityShown
 
-/-- Source: DL 80/2015 [corpo] art. 72 n.º 12 (vigor 2025-04-14). The urbanisation works must be completed within four years
-of the publication of the deliberation in the 2.ª série (before any extension). -/
-def urbanisationWorksDeadline (published : Date) : Date := addYears published 4
+/-- Source: DL 80/2015 [corpo] art. 72 n.os 12, 13 (vigor 2025-04-14). The period for the
+urbanisation works cannot go beyond four years from the publication of the deliberation in the 2.ª
+série, plus the year of the extension. -/
+def urbanisationWorksCeiling (published : Date) (extended : Bool) : Date :=
+  addYears published (if extended then 5 else 4)
+
+/-- Source: DL 80/2015 [corpo] art. 72 n.os 2, 12 (vigor 2025-04-14). The end `fixed` that the
+deliberation sets for the works is within the ceiling. -/
+def worksPeriodValid (published fixed : Date) : Bool :=
+  onOrBefore published fixed && onOrBefore fixed (urbanisationWorksCeiling published false)
 
 /-- Source: DL 80/2015 [corpo] art. 72 n.º 13 (vigor 2025-04-14). The period may be extended once, by one year, for
 exceptional, duly grounded reasons, and only if the operations have already begun. -/
 def urbanisationExtensionAllowed (alreadyExtended exceptionalGrounded operationsBegun : Bool) : Bool :=
   !alreadyExtended && exceptionalGrounded && operationsBegun
 
-/-- Source: DL 80/2015 [corpo] art. 72 n.º 13 (vigor 2025-04-14). The deadline after at most one extension. -/
-def urbanisationEffectiveDeadline (published : Date) (extended : Bool) : Date :=
-  addYears published (if extended then 5 else 4)
+/-- Source: DL 80/2015 [corpo] art. 72 n.os 2, 12, 13 (vigor 2025-04-14). Last day for the works:
+the end that the deliberation fixes, up to the ceiling, plus one year if extended, or the next
+working day. -/
+def urbanisationEffectiveDeadline (published fixed : Date) (extended : Bool) : Date :=
+  let ceiling := urbanisationWorksCeiling published false
+  let term := if fixed ≤ ceiling then fixed else ceiling
+  passaFim (if extended then addYears term 1 else term)
+
+/-- Published on 16 June 2025 with two years for the works: they end on 16 June 2027, and not in
+2029. A period of six years counts only up to the ceiling, 16 June 2029, a Saturday. -/
+example :
+    urbanisationEffectiveDeadline ⟨2025, 6, 16⟩ ⟨2027, 6, 16⟩ false = ⟨2027, 6, 16⟩ ∧
+    urbanisationEffectiveDeadline ⟨2025, 6, 16⟩ ⟨2027, 6, 16⟩ true = ⟨2028, 6, 16⟩ ∧
+    worksPeriodValid ⟨2025, 6, 16⟩ ⟨2031, 6, 16⟩ = false ∧
+    urbanisationEffectiveDeadline ⟨2025, 6, 16⟩ ⟨2031, 6, 16⟩ false = ⟨2029, 6, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 80/2015 [corpo] art. 72 n.º 14 (vigor 2025-04-14). After the (extended) period, failure to carry out the planned
 operations automatically lapses the urban classification, in whole or in part (acquired urban titles unaffected). -/
 def urbanClassificationLapses (effectiveDeadline today : Date) (operationsCarriedOut : Bool) : Bool :=
   strictlyBefore effectiveDeadline today && !operationsCarriedOut
+
+/-- What «a reclassificação a que se refere o número anterior» of art. 72 n.º 10 covers, with n.º 9
+revoked. -/
+inductive PreviousNumberReading where
+  /-- n.º 8, the last one still in force -/
+  | number8
+  /-- every reclassification without a detail plan -/
+  | allWithoutDetailPlan
+  /-- nothing: the provision no longer exists -/
+  | revokedNumber
+  deriving DecidableEq, Repr
+
+/-- Source: DL 80/2015 [corpo] art. 72 n.os 9 (revogado), 10 (vigor 2025-04-14). The
+reclassification depends on the delimitation of an execution unit and on the infrastructures and
+services being ensured. -/
+def executionUnitRequired (reading : PreviousNumberReading) (subjectToDetailPlan ofNumber8 : Bool) :
+    Bool :=
+  !subjectToDetailPlan &&
+    match reading with
+    | .number8 => ofNumber8
+    | .allWithoutDetailPlan => true
+    | .revokedNumber => false
+
+/-- **Finding.** Art. 72 n.º 10 refers to n.º 9, which is revoked. Without a detail plan, the
+execution unit is or is not required depending on what replaces the reference. -/
+theorem execution_unit_depends_on_reading :
+    executionUnitRequired .number8 false false = false ∧
+      executionUnitRequired .allWithoutDetailPlan false false = true ∧
+      executionUnitRequired .number8 false true = true ∧
+      executionUnitRequired .revokedNumber false true = false := by decide
 
 /-- Source: DL 80/2015 [corpo] art. 72 n.º 11 (vigor 2025-04-14). In the cases of n.os 5 and 6, the PDM adaptation update is
 carried out only after the urbanisation operations of the detail plan have been executed. -/
@@ -326,10 +418,15 @@ sending of the draft for publication and must take place during the public consu
 def simplifiedConferenceValid (convened sentForPublication consultationStart consultationEnd conference : Date) : Bool :=
   decide (convened = sentForPublication) && onOrBefore consultationStart conference && onOrBefore conference consultationEnd
 
-/-- Source: DL 80/2015 [corpo] art. 72-A n.º 7 (vigor 1900-01-01). Five years from publication to carry out the operations,
-else the urban classification lapses automatically. -/
-def simplifiedDeadline (published : Date) (extended : Bool) : Date :=
+/-- Source: DL 80/2015 [corpo] art. 72-A n.os 7, 8 (vigor 1900-01-01). Five years from publication
+to carry out the operations, or ten with the extension. -/
+def simplifiedPeriodEnd (published : Date) (extended : Bool) : Date :=
   addYears published (if extended then 10 else 5)
+
+/-- Source: DL 80/2015 [corpo] art. 72-A n.º 7 (vigor 1900-01-01). Last day to carry out the
+operations, or the next working day; after it, the urban classification lapses automatically. -/
+def simplifiedDeadline (published : Date) (extended : Bool) : Date :=
+  passaFim (simplifiedPeriodEnd published extended)
 
 /-- Source: DL 80/2015 [corpo] art. 72-A n.º 8 (vigor 1900-01-01). The period may be extended once for an equal period by the
 municipal assembly; the extension is mandatory if the operations hold the necessary title. -/
@@ -340,7 +437,8 @@ def simplifiedExtensionGranted (alreadyExtended assemblyDeliberated operationsHa
 
 /-- Source: DL 80/2015 [corpo] art. 72-B n.º 1 b) (vigor 2025-04-14). At least 700/1000 of the above-ground construction area
 is for public housing, affordable rent or controlled-cost housing. -/
-def housingShareSufficient (qualifyingArea totalArea : Nat) : Bool := decide (700 * totalArea ≤ 1000 * qualifyingArea)
+def housingShareSufficient (qualifyingArea totalArea : Nat) : Bool :=
+  decide (0 < totalArea) && decide (700 * totalArea ≤ 1000 * qualifyingArea)
 
 /-- Source: DL 80/2015 [corpo] art. 72-B n.º 1 (vigor 2025-04-14). The five cumulative conditions of the housing
 reclassification: contiguity (a), housing share (b), execution unit (c), infrastructure (d), compatibility with local housing
@@ -350,31 +448,36 @@ def housingReclassificationConditions (contiguous : Bool) (qualifyingArea totalA
   contiguous && housingShareSufficient qualifyingArea totalArea && executionUnit && infrastructureGuaranteed &&
     compatibleWithHousingStrategy
 
-/-- Source: DL 80/2015 [corpo] art. 72-B n.os 2-3 (vigor 2025-04-14). Excluded areas: classified areas, hazard zones of
-major-accident establishments, special coastal programmes/reservoirs/estuaries, flood-risk areas, hydro-agricultural works
-(n.º 2) and the REN classes and RAN land of n.º 3. -/
+/-- Source: DL 80/2015 [corpo] art. 72-B n.os 2-3 (vigor 2025-04-14). Excluded areas: n.º 2 a) to
+e), and the classes of the REN and the RAN soils of n.º 3. -/
 structure Exclusions where
-  classifiedArea : Bool
+  /-- n.º 2 a): in the Sistema Nacional de Áreas Classificadas and under a protection regime -/
+  classifiedProtectedArea : Bool
   majorAccidentHazardZone : Bool
   coastalReservoirEstuaryProgramme : Bool
   floodRisk : Bool
   hydroAgricultural : Bool
   renExcludedClass : Bool
-  ranLand : Bool
+  /-- n.º 3 b): land of class A1, or soils of classes A and B, that must stay in the RAN -/
+  ranBestSoil : Bool
 
 /-- Source: DL 80/2015 [corpo] art. 72-B n.os 2-3 (vigor 2025-04-14). The area is eligible only if none of the exclusions applies. -/
 def exclusionsClear (e : Exclusions) : Bool :=
-  !e.classifiedArea && !e.majorAccidentHazardZone && !e.coastalReservoirEstuaryProgramme && !e.floodRisk &&
-    !e.hydroAgricultural && !e.renExcludedClass && !e.ranLand
+  !e.classifiedProtectedArea && !e.majorAccidentHazardZone &&
+    !e.coastalReservoirEstuaryProgramme && !e.floodRisk &&
+    !e.hydroAgricultural && !e.renExcludedClass && !e.ranBestSoil
 
 /-- Source: DL 80/2015 [corpo] art. 72-B n.º 1 (vigor 2025-04-14). A municipality may reclassify under this article iff the
 conditions of n.º 1 hold and no exclusion of n.os 2-3 applies. -/
 def housingReclassificationAllowed (conditionsHold : Bool) (e : Exclusions) : Bool := conditionsHold && exclusionsClear e
 
-/-- Source: DL 80/2015 [corpo] art. 72-B n.º 7 (vigor 2025-04-14). The urban classification lapses under art. 72 n.os 12 to 14
-with the necessary adaptations: four years (plus at most one year once) from publication. -/
-def housingLapses (published : Date) (extended : Bool) (today : Date) (operationsCarriedOut : Bool) : Bool :=
-  urbanClassificationLapses (urbanisationEffectiveDeadline published extended) today operationsCarriedOut
+/-- Source: DL 80/2015 [corpo] art. 72-B n.º 7 (vigor 2025-04-14). The urban classification lapses
+under art. 72 n.os 12 to 14 with the necessary adaptations: after the period fixed for the works,
+with the ceiling of four years from publication and one extension of a year. -/
+def housingLapses (published fixed : Date) (extended : Bool) (today : Date)
+    (operationsCarriedOut : Bool) : Bool :=
+  urbanClassificationLapses (urbanisationEffectiveDeadline published fixed extended) today
+    operationsCarriedOut
 
 /-- Source: DL 80/2015 [corpo] art. 72-B n.º 11 (vigor 2025-04-14). Transfers or encumbrances of the affordable/controlled-cost
 buildings are voidable (anulabilidade) if made without the mention of those facts and of the definitive registration, or in
@@ -390,22 +493,23 @@ def municipalPreemption (transferNumber : Nat) : Bool := decide (2 ≤ transferN
 art. 72 n.º 4 are dispensed with. -/
 def art72n4Required (exclusivelyPublic : Bool) : Bool := !exclusivelyPublic
 
-/-- With no extension the general regime allows 4 years, the simplified procedure 5 years; with the single extension 5 versus
-10 years. The simplified procedure is more permissive in both cases. -/
+/-- The general regime allows at most 4 years and the simplified procedure 5; with the single
+extension, 5 and 10. The simplified procedure is more permissive in both cases. -/
 theorem simplified_longer_than_general (p : Date) :
-    (urbanisationEffectiveDeadline p false).y + 1 = (simplifiedDeadline p false).y ∧
-    (urbanisationEffectiveDeadline p true).y + 5 = (simplifiedDeadline p true).y := by
-  simp [urbanisationEffectiveDeadline, simplifiedDeadline, addYears]
+    urbanisationWorksCeiling p false = addYears p 4 ∧ simplifiedPeriodEnd p false = addYears p 5 ∧
+      urbanisationWorksCeiling p true = addYears p 5 ∧
+      simplifiedPeriodEnd p true = addYears p 10 := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The housing share condition is monotone in the qualifying area. -/
 theorem housingShare_mono (q q' t : Nat) (h : q ≤ q') (hs : housingShareSufficient q t = true) :
     housingShareSufficient q' t = true := by
-  simp only [housingShareSufficient, decide_eq_true_eq] at *
+  simp only [housingShareSufficient, Bool.and_eq_true, decide_eq_true_eq] at *
   omega
 
 /-- Exactly 70 % qualifies (the threshold is inclusive: "pelo menos"). -/
-theorem housingShare_70 (t : Nat) (h : t % 10 = 0) : housingShareSufficient (7 * (t / 10)) t = true := by
-  simp only [housingShareSufficient, decide_eq_true_eq]
+theorem housingShare_70 (t : Nat) (h : t % 10 = 0) (hp : 0 < t) :
+    housingShareSufficient (7 * (t / 10)) t = true := by
+  simp only [housingShareSufficient, Bool.and_eq_true, decide_eq_true_eq]
   omega
 
 /-- The exclusions are unconditional: any single one blocks the reclassification even when the n.º 1 conditions hold. -/
@@ -456,9 +560,11 @@ def forwardingDeadline (received : Date) : Date := lastDay received 5
 dispatch of the documents. -/
 def conferenceDeadline (dispatched : Date) : Date := lastDay dispatched 15
 
-/-- If the CCDR forwards on its deadline, the conference falls at the latest 20 days after receipt of the plan. -/
-theorem conference_at_most_20_days_after_receipt (received : Date) :
-    conferenceDeadline (forwardingDeadline received) = (received.addDays 5).addDays 15 := rfl
+/-- Plan received on Friday, 12 September 2025: the CCDR forwards the documents until the 19th. If
+it does so on that day, the conference takes place until 10 October. -/
+theorem conference_after_forwarding_on_last_day :
+    forwardingDeadline ⟨2025, 9, 12⟩ = ⟨2025, 9, 19⟩ ∧
+      conferenceDeadline ⟨2025, 9, 19⟩ = ⟨2025, 10, 10⟩ := by decide +kernel
 
 /-- Source: DL 80/2015 [corpo] art. 88 n.º 2 (vigor 1900-01-01). The deliberation to elaborate the plan sets a period of at
 least 15 days for suggestions and information. -/
@@ -508,17 +614,17 @@ def ratificationOpinionDeadline (received : Date) : Date := lastDay received 15
 
 /-! ## Art. 92 (publication deadline) -/
 
-/-- Source: DL 80/2015 [corpo] art. 92 n.º 2 (vigor 2024-03-04). Maximum days between approval and publication: PDM 45,
-urbanisation plan 30, detail plan 25. -/
+/-- Source: DL 80/2015 [corpo] art. 92 n.º 2 (vigor 2024-03-04). Maximum working days between
+approval and publication: PDM 45, urbanisation plan 30, detail plan 25. -/
 def maxDaysToPublish : MunicipalPlan → Nat
   | .pdm => 45
   | .urbanisation => 30
   | .detail => 25
 
 /-- Source: DL 80/2015 [corpo] art. 92 n.º 3 (vigor 2024-03-04). The periods are suspended in the cases of art. 91 n.º 2
-(ratification); suspended days do not count. -/
-def publicationInTime (k : MunicipalPlan) (elapsedDays suspendedDays : Nat) : Bool :=
-  decide (elapsedDays - suspendedDays ≤ maxDaysToPublish k)
+(ratification); suspended days do not count. Both numbers are of working days after the approval. -/
+def publicationInTime (k : MunicipalPlan) (elapsedWorkingDays suspendedWorkingDays : Nat) : Bool :=
+  decide (elapsedWorkingDays - suspendedWorkingDays ≤ maxDaysToPublish k)
 
 /-- The maximum periods strictly decrease from PDM to urbanisation plan to detail plan. -/
 theorem publication_limits_decrease :
