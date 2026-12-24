@@ -15,9 +15,10 @@ import Law.Prazos.Counting
   (ASAE → AdC communication for art. 24 n.º 1 e)–g); DGAE report by end of 2022 and then every three years),
   art. 25 n.º 9 (60 / 40 split of municipal coimas), art. 28 (safety measures against a provider established in another
   Member State: pressupostos, 15 business days after notification, urgency exception).
-* DL 296-A/1998 [corpo] art. 10 (CNAES: 3 + 2 members, president, 4-year mandate renewable once, replacement starts a new
-  mandate), art. 20-A (substitution of entrance exams by foreign exams; n.º 5 bar; CNAES decisions by 31 May),
-  art. 25 (minimum entrance-exam score ≥ 95 / 200), art. 26 (weights of the nota de candidatura, conversion of the
+* DL 296-A/1998 [corpo] art. 10 (CNAES: 3 + 2 members, president, 4-year mandate renewable once,
+  replacement starts a new mandate; the wording in force from 2027-01-05), art. 20-A (substitution
+  of entrance exams by foreign exams; n.º 5 bar; CNAES decisions by 31 May), art. 25 (minimum
+  entrance-exam score ≥ 95 / 200), art. 26 (weights of the nota de candidatura, conversion of the
   secondary grade), art. 47 n.º 2 (validity of grade improvements obtained up to 2002-2003).
 * DL 382/1999 [decreto] art. 1 (coverage: > 500 inhabitants or > 100 m³/day for all zones; every public-supply
   abstraction for the immediate zone), art. 10 (offences, coima frames in escudos, 60 / 40 split).
@@ -53,11 +54,15 @@ import Law.Prazos.Counting
   (request date strictly after the end of that period). n.º 3: «remetido após a entrada em vigor»
   read as on or after that date.
 * DL 92/2010 art. 28 n.º 1 b) (answer of the State of establishment) is modelled as a pressuposto, as the chapeau says.
+* DL 296-A/1998 art. 10 is formalized in the wording that DL 214/2026 gives it, in force only from
+  2027-01-05. The DB does not have the wording in force until then.
 * DL 296-A/1998 art. 26: weights in milli-percent (`Rate`, 1 % = 1000), summing to 100 % because the formula integrates
   «exclusivamente» the three components; pré-requisitos weigh 0 when not required. The 0–20 → 0–200 conversion of
   n.º 4 is read as linear (the text does not give the formula), so a grade in hundredths gives `hundredths / 10` points.
 * DL 382/1999 art. 1: flow in litres per day; thresholds strict («mais de», «superior a»).
 * DL 382/1999 art. 10: amounts in escudos as written in the DB (no euro conversion in the text).
+  N.º 3 punishes negligence and n.º 2 does not tell it from intent in the maximum, so DL 433/1982
+  art. 17 n.º 4 halves the maximum for negligence (`coimaMaxEsc`); it says nothing of the minimum.
 
 ## Findings
 * `single_exam_course_has_no_valid_formula` (depends on the reading), with
@@ -80,6 +85,9 @@ import Law.Prazos.Counting
   nothing: extinct courses are only converted.
 * DL 329-A/1995 art. 6 never shortens a period and lengthens it by at most 15 days (25 → 40) (`adapted_never_shorter`,
   `adapted_increase_le_15`), and is monotone (`adapted_monotone`).
+* DL 382/1999 art. 10 n.º 1 b) still speaks of the «resolução do Conselho de Ministros prevista no
+  n.º 1 do artigo 4.º», but since 2007-06-01 that n.º 1 says «através de portaria». The reference
+  is out of date; `Breach.rcmCondition` stands for the act of art. 4 n.º 1, whatever its form.
 * DL 382/1999 art. 10: the collective frame is 10× the individual minimum and 12× the individual maximum.
 * DL 111-B/2017 art. 9: every transitional period had ended by the DB snapshot (`all_periods_expired_at_snapshot`).
 * DL 92/2010 art. 25: n.º 8 sends the proceeds of coimas for «contraordenações económicas» to the RJCE split while n.º 9
@@ -418,7 +426,7 @@ inductive Breach
   | rcmCondition    -- interdiction or condition of the RCM of art. 4 n.º 1
 
 /-- Source: DL 382/1999 [decreto] art. 10 n.ºs 1, 3 (vigor 1900-01-01). Offences: breach of art. 6 n.ºs 1, 3, 5, 6 or of
-the RCM conditions; negligence is punishable, so intent is irrelevant. -/
+the RCM conditions; negligence is punishable, and only lowers the maximum (`coimaMaxEsc`). -/
 def isOffence : Breach → Bool
   | .art6 n => n == 1 || n == 3 || n == 5 || n == 6
   | .rcmCondition => true
@@ -426,14 +434,23 @@ def isOffence : Breach → Bool
 /-- Source: DL 382/1999 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Coima minimum in escudos. -/
 def coimaMinEsc (collective : Bool) : Nat := if collective then 50000 else 5000
 
-/-- Source: DL 382/1999 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Coima maximum in escudos. -/
-def coimaMaxEsc (collective : Bool) : Nat := if collective then 9000000 else 750000
+/-- Source: DL 382/1999 [decreto] art. 10 n.os 2 and 3 (vigor 1900-01-01); DL 433/1982 [corpo]
+art. 17 n.º 4 (vigor 2002-01-01). Coima maximum in escudos, half of it for negligence. -/
+def coimaMaxEsc (collective negligent : Bool) : Nat :=
+  let maximo := if collective then 9000000 else 750000
+  if negligent then maximo / 2 else maximo
 
 /-- Source: DL 382/1999 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Admissible coima. -/
-def coimaValid (collective : Bool) (c : Nat) : Bool := coimaMinEsc collective ≤ c && c ≤ coimaMaxEsc collective
+def coimaValid (collective negligent : Bool) (c : Nat) : Bool :=
+  coimaMinEsc collective ≤ c && c ≤ coimaMaxEsc collective negligent
 
-theorem collective_frame_ratios :
-    coimaMinEsc true = 10 * coimaMinEsc false ∧ coimaMaxEsc true = 12 * coimaMaxEsc false := by decide
+theorem collective_frame_ratios (negligent : Bool) :
+    coimaMinEsc true = 10 * coimaMinEsc false ∧
+      coimaMaxEsc true negligent = 12 * coimaMaxEsc false negligent := by
+  cases negligent <;> decide
+
+/-- The coima of 750 000$00 is within the frame of a natural person only for intent. -/
+example : coimaValid false false 750000 = true ∧ coimaValid false true 750000 = false := by decide
 
 /-- Source: DL 382/1999 [decreto] art. 10 n.º 5 (vigor 1900-01-01). Proceeds: 60 % to the State, 40 % to the
 processing entity (exact, units of 10⁻⁵ of the currency unit). -/
@@ -467,11 +484,19 @@ theorem all_periods_expired_at_snapshot (s : Bool) : mayUseOtherInvoicing s snap
 
 /-! ## Lei 58/2020 -/
 
-/-- Source: Lei 58/2020 [decreto] art. 21 (vigor 1900-01-01). Last day for the coordination commission to propose
-measures or amendments: three years from the entry into force of the law (`entry`, a parameter). -/
-def proposalDeadline (entry : Date) : Date := addYears entry 3
+/-- Source: Lei 58/2020 [decreto] art. 25 (vigor 1900-01-01). «no dia seguinte ao da sua
+publicação», which was on 2020-08-31 (title of the act in the DB). -/
+def lei58Entry : Date := ⟨2020, 9, 1⟩
+
+/-- Source: Lei 58/2020 [decreto] art. 21 (vigor 1900-01-01). Last day for the coordination
+commission to propose measures or amendments: three years from the entry into force of the law. -/
+def proposalDeadline : Date := addYears lei58Entry 3
+
+/-- The period is over. -/
+theorem proposalDeadline_eq : proposalDeadline = ⟨2023, 9, 1⟩ := by decide
 
 /-- Source: Lei 58/2020 [decreto] art. 21 (vigor 1900-01-01). A proposal made on `d` is within the period. -/
-def proposalTimely (entry d : Date) : Bool := decide (entry ≤ d) && decide (d ≤ proposalDeadline entry)
+def proposalTimely (d : Date) : Bool :=
+  decide (lei58Entry ≤ d) && decide (d ≤ proposalDeadline)
 
 end Law.Acts.Varios.P1783
