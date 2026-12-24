@@ -29,7 +29,8 @@ import Law.Prazos.Auxiliares
   number, clamped to month end). Working days skip Saturday/Sunday and an input holiday predicate `hol`.
 * Lei 114/1997 art. 4 n.ºs 1 and 2: the end of the period to sue passes from a Sunday, a holiday or
   the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may
-  be filed during the judicial holidays, so they are not equated to Sundays.
+  be filed during the judicial holidays, so they are not equated to Sundays. The judicial holidays
+  are those of today's calendar (Lei 62/2013, art. 28), in every year.
 * Money: DL 119/2026 amounts in cents × milli-percent × 48 (exact: the pro-rata block is `rem/48` of a block, and the
   statute does not say how to round). Lei 114/1997 amounts are kept in escudos (`Nat`), as in the text.
 * DL 119/2026 art. 4 n.º 3: blocks are counted only over the hours above the n.º 2 threshold ("quando excedidos os
@@ -501,7 +502,8 @@ Source: Lei 114/1997 [corpo] art. 4 n.º 1-2 (vigor 1997-11-25). -/
 def civilActionInTime (notification filed : Date) : Bool :=
   ateFimEmJuizo (addMonths notification 12) filed
 
-/-- The year ends on 3 August 1999, in the judicial holidays: the last day is 1 September. -/
+/-- The year ends on 3 August 1999, in the judicial holidays: with today's calendar of them, the
+last day is 1 September. -/
 example : [⟨1999, 9, 1⟩, ⟨1999, 9, 2⟩].map (civilActionInTime ⟨1998, 8, 3⟩) = [true, false] := by
   decide +kernel
 

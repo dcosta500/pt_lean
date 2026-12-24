@@ -38,9 +38,9 @@ import Law.Prazos.Auxiliares
   calendar supplied by the caller; calendar-day periods use `Date.addDays`, trigger day not counted; months and years
   use `addMonths` (day clamped to the end of the month).
 * DL 383/1989 art. 12: the end of the period to sue passes from a Sunday, a holiday or the judicial
-  holidays (Código Civil, arts. 279 e) and 296). The three years of art. 11 are a prescription, and
-  do not pass. The other reading: the application may be filed during the judicial holidays, so they
-  are not equated to Sundays.
+  holidays (Código Civil, arts. 279 e) and 296). The end of the three years of
+  art. 11 (prescription) is the nominal one in this module. The other reading: the application may
+  be filed during the judicial holidays, so they are not equated to Sundays.
 * Publication dates (1988-04-28, 1990-10-02) are those shown in the DB header of each act.
 * DLR 38/2023/M art. 17 n.ºs 3–4: annex I is not in the DB text, so the table is a parameter (ascending list of
   amounts). Reading A (`repositionA`): n.º 4 applies also to the position "automaticamente criada" of n.º 3, whose
