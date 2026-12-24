@@ -44,16 +44,21 @@ Arts. 55, 57, 61, 63, 64, 66, 70, 74, 75, 78, 79, 80, 83, 84 and 85.
 * Art. 64 n.º 3: the "seis meses" end on the same day of the sixth following month, or on its last
   day if it has no such day. It is a period of an administrative procedure, so an end on a closed
   day passes to the next working day (CPA, art. 87 f)).
+  The six months are counted without a stop on weekends and holidays. To the letter, CPA art. 87 c)
+  and d) only leave out that stop above six months, but the CPA does not say how to suspend a period
+  in months, and the reading followed gives the earliest end.
+* Corpo de Deus, 5 October, 1 November and 1 December were not holidays from 2013 to 2015 (Lei
+  23/2012 art. 10 n.º 1), so the periods are counted with `calendario`.
 * Art. 63: the required reduction is the number of workers rounded up (`ceil`), as one cannot
   dismiss a fraction; "dívida total ultrapasse" 2,25 times the average is strict (exactly 2,25
   gives 2 %). The remuneration cut of n.º 2/5 is the sum of the lowest annual remunerations, as
   many as the missing workers; the list is sorted inside the definition. To the letter, n.º 2
   takes the saving of the whole reduction "prevista", even if part of it was made
-  (`art63CorteLiteral`); the two differ whenever part was made (`art63_leituras_diferem`).
+  (`art63CorteLiteral`); the two can differ when part was made (`art63_leituras_diferem`).
 * Art. 61 n.º 1 a): "EBITDA nulo" is read as at least zero: it asks for a balanced budget, and a
   profit meets it. The hospitals E. P. E. are excepted only from n.º 1, where the exception is
-  written; n.os 3 to 5 speak of "as empresas públicas". In the other reading the exception covers
-  the whole article, and n.os 3 to 5 do not apply to them.
+  written; n.os 4 and 5 speak of "empresas públicas", and n.º 3 names no one. In the other reading
+  the exception covers the whole article, and n.os 3 to 5 do not apply to them.
 * Art. 61 n.º 1 b): "redução do peso" is read as strictly smaller opex/volume ratio than in the reference year the
   caller gives (the article does not fix it); compared by cross-multiplication.
 * Art. 75 n.º 1: the reduction is only for contracts of the entities of n.º 3 that are renewed in
@@ -100,9 +105,22 @@ open Law.Prazos (addMonths ccOpen cpaEnd pt roll)
 
 /-! ## Date helpers -/
 
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
+
 /-- A fixed date for an act: a Sunday or holiday passes to the next working day.
 Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def dataParaAto (d : Date) : Date := Date.ofDays (roll (ccOpen pt) d.toDays)
+def dataParaAto (d : Date) : Date := Date.ofDays (roll (ccOpen calendario) d.toDays)
 
 /-- Day `d` (clamped) of the month following the end of quarter `q` (1 to 4) of year `y`. -/
 def dayOfMonthAfterQuarter (y q d : Nat) : Date :=
@@ -281,12 +299,17 @@ deliberation, passed from a closed day to the next working day (renewal, if duly
 modelled). Source: Lei 82-B/2014 [corpo] art. 64 n.º 3 (vigor 1900-01-01); DL 4/2015 [anexo] art.
 87 f) (vigor 1900-01-01). -/
 def art64PrazoHomologacao (deliberacao : Date) : Date :=
-  Date.ofDays (roll pt.opn (addMonths deliberacao 6).toDays)
+  Date.ofDays (roll calendario.opn (addMonths deliberacao 6).toDays)
 
 /-- Authorised on 11 April 2015: the end falls on Sunday, 11 October, and passes to Monday. -/
 example : art64PrazoHomologacao ⟨2015, 4, 11⟩ = ⟨2015, 10, 12⟩ := by decide +kernel
 
 example : art64PrazoHomologacao ⟨2015, 8, 31⟩ = ⟨2016, 2, 29⟩ := by decide +kernel
+
+/-- 5 October and 1 December 2015 were working days. -/
+example :
+    art64PrazoHomologacao ⟨2015, 4, 5⟩ = ⟨2015, 10, 5⟩ ∧
+    art64PrazoHomologacao ⟨2015, 6, 1⟩ = ⟨2015, 12, 1⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 64 n.º 3 (vigor 1900-01-01). The homologation is on time if by the deadline. -/
 def art64HomologacaoEmPrazo (deliberacao homologacao : Date) : Bool :=
@@ -627,11 +650,14 @@ def art84DiaRelevante (nascimento dia : Date)
 /-- Source: Lei 82-B/2014 [corpo] art. 85 n.º 1 (vigor 1900-01-01). Last day to ask the CGA to use the remuneration in force
 at 2010-12-31: 90 working days from `inicio` (not fixed by the text, so an input).
 Source: DL 4/2015 [anexo] art. 87 b), c) and f) (vigor 1900-01-01). -/
-def art85Prazo (inicio : Date) : Date := Date.ofDays (cpaEnd pt false inicio.toDays 90)
+def art85Prazo (inicio : Date) : Date := Date.ofDays (cpaEnd calendario false inicio.toDays 90)
 
 /-- Counted from the entry into force. -/
 theorem art85_prazo_desde_entrada_em_vigor : art85Prazo entradaEmVigor = ⟨2015, 5, 11⟩ := by
   decide +kernel
+
+/-- Counted from 4 May 2015, across 4 June (Corpo de Deus), a working day in 2015. -/
+example : art85Prazo ⟨2015, 5, 4⟩ = ⟨2015, 9, 8⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 85 n.º 1 (vigor 1900-01-01). The remuneration used in the pension: that of
 31 December 2010 if the subscriber already met the conditions then, the regime uses the remuneration at retirement, and
