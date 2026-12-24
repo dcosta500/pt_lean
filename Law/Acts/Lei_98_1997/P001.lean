@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei de Organização e Processo do Tribunal de Contas (Lei 98/1997): organisation, programmes, prior scrutiny, accounts, fines
@@ -15,19 +16,30 @@ Article 76 (permanent committee) is triaged as organisational.
 ## Modelling choices and readings
 * Money is in cents. The unit of account (UC) is a parameter `uc` (cents). Fine frames are computed in half-UC (`Nat`)
   because halving 25 UC gives 12,5 UC; conversion to cents is `h * uc / 2` (floor, the text says nothing on rounding).
-* Dates are `Law.Date`; periods of days are nominal (last day = trigger + n, trigger not counted). The court's own rules of
-  counting (feriados, férias) are not in this text, so they are not applied.
+* Dates are `Law.Date` or day numbers (`Dia`), on `calendario`. The trigger day is not counted.
+  - Arts. 37 to 40, 43, 47 and 52: the fixed dates and the periods in days follow the Código Civil,
+    art. 279 (`passaFim`, `ccEnd`). An end on a Sunday or holiday passes to the next working day.
+  - Art. 81 n.os 2 and 3: the Código de Processo Civil, art. 138 (`cpcEnd`), with suspension in the
+    judicial holidays. Art. 80 says that «O processo no Tribunal de Contas rege-se pelo disposto na
+    presente lei, pelo Regulamento do Tribunal e, supletivamente, pelo Código de Processo Civil»,
+    and art. 81 is in that chapter. The other reading (`prazoRemessaProcessoSeguidos`): consecutive
+    days, by the Código Civil, because it is the service that sends the file, which is not yet in
+    the Court.
+  - Durations and limitation periods (arts. 17, 18, 51 n.º 5 and 70) are not periods for an act and
+    do not pass.
 * Art. 15 n.º 5: "três anos" is 36 completed months in the section.
 * Art. 17 n.º 3: a majority is strictly more than half of the valid votes. N.º 4 gives no majority requirement for the
   second ballot; it is encoded as: more votes wins, tie goes to the more senior. The text does not say what happens with a
   tie for second place in the first ballot (left out).
-* Art. 19: the DB text has two alíneas "b)"; the second one (masters or graduates with 10 years of public administration) is
-  clearly alínea c) (alínea d) refers to "a alínea anterior" and the order of n.º 3 follows n.º 1). It is called `alineaC`.
-  "idade superior a 35 anos" is 35 completed years plus one more (age in completed years > 35). In `alineaC` the "3 daqueles
-  anos" in leading or teaching functions are the sum of the two kinds. "classificação de Muito bom" is read as at least
-  Muito bom; "superior a Bom" in a) is strictly above Bom. Facts such as "área adequada", "reconhecido mérito" are `Bool`.
-  Art. 19 n.º 3: slots are filled round by round over the areas in the order a) to e); an area with no candidates left is
-  skipped (the text does not say, this is the natural reading of "e assim sucessivamente").
+* Art. 19: the DB text has two alíneas "b)"; the second one (masters or graduates with 10 years of
+  public administration) is clearly alínea c) (alínea d) refers to "a alínea anterior" and the order
+  of n.º 3 follows n.º 1). It is called `alineaC`. "idade superior a 35 anos" is 35 completed years
+  plus one more (age in completed years > 35). The other reading: from the day after the 35th
+  birthday. In `alineaC` the "3 daqueles anos" in leading or teaching functions are the sum of the
+  two kinds. "classificação de Muito bom" is read as at least Muito bom; "superior a Bom" in a) is
+  strictly above Bom. Facts such as "área adequada", "reconhecido mérito" are `Bool`. Art. 19 n.º 3:
+  slots are filled round by round over the areas in the order a) to e); an area with no candidates
+  left is skipped (the text does not say, this is the natural reading of "e assim sucessivamente").
 * Art. 23: the limit of 25 % is `4 * extra ≤ places` (exact). Art. 23 n.º 1 creates one extra place per commissioned
   judge automatically, so the cap of n.º 4 can be exceeded by commissions alone (`alemQuadro_conflito`); the text does not
   say which prevails, so it is not a finding, but it means that n.º 4 can only work as a bar on the appointment.
@@ -38,14 +50,20 @@ Article 76 (permanent committee) is triaged as organisational.
   differ (`ciclos_diferem`: a control in the first year of one block and the last of the next leaves seven years without
   one). The thresholds of art. 40 d) and 51 n.º 3 ("receita ou despesa") are read as: dispensed only when both are below
   the limit.
+* Art. 45 n.º 2: «Nos casos previstos no número anterior» are those that may take effect before the
+  visa. The contracts of n.º 4 have no effect until the visa, and a refusal leaves them without any
+  (`eficazNoDia`).
 * Art. 45 n.º 4: the value is not said to include or exclude VAT, while art. 48 excludes it; `iva_leituras_diferem`. Here the
   value is the one given as input. N.º 3: what can be paid after the refusal is the executed value capped by the programme.
 * Art. 46 n.º 1 b): "que impliquem despesa nos termos do artigo 48.º" is read as: not dispensed by art. 48. N.º 1 e) with
   n.º 3: the exceeding value is initial value + earlier modifications + this one; the narrower reading (this modification
   alone) is `modificacaoIsolada`, which implies the first (`isolada_implica_acumulada`).
-* Art. 48: the dispensation applies if the contract is below 750 000 € without VAT and, when related contracts exist, their
-  global value is below 950 000 € (the text says "o limite é 950 000", read as "inferior a" like n.º 1).
-* Art. 51 n.º 5: the five years are counted from the end of the economic year of the account (the text gives no start).
+* Art. 48: the dispensation applies if the contract is below 750 000 € without VAT and, when related
+  contracts exist, their global value is below 950 000 € (the text says "o limite é 950 000", read
+  as "inferior a" like n.º 1). The other reading: for related contracts only the second limit
+  counts, and one of 800 000 € in a group of 900 000 € is dispensed too.
+* Art. 51 n.º 5: the five years are counted from the end of the economic year of the account (the
+  text gives no start), and end on 31 December of the fifth year after it.
 * Art. 65: dolo and negligence are exclusive; special attenuation (n.º 7) halves the limits already adjusted by n.º 4 or 5.
   Payment before the requerimento (n.º 3) brings the fine to the minimum of the applicable frame.
 * Art. 70: an interruption by citação restarts the whole period (the text says only "interrompe"), but never beyond the
@@ -68,10 +86,14 @@ art. 81 n.ºs 1 and 4.
 
 namespace Law.Acts.Lei_98_1997.P001
 
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths calendario ccEnd ccOpen cpcEnd passaFim roll)
 
 /-- A day number, as given by `Date.toDays`. -/
 abbrev Dia := Nat
+
+/-- A day, or the next working day if it is a Sunday or a holiday.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaDia (d : Dia) : Dia := roll (ccOpen calendario) d
 
 /-! ## Artigo 15 -/
 
@@ -241,7 +263,11 @@ def suplementoDisponibilidadeValido (decretoLeiEmVigor : Bool) (vencimentoIliqui
 
 /-- Source: Lei 98/1997 [corpo] art. 37 n.º 1 (vigor 1900-01-01). Last day to approve the triennial programme: 30 October of
 the year before the first year of the triennium. -/
-def prazoProgramaTrienal (anoInicioTrienio : Nat) : Date := ⟨anoInicioTrienio - 1, 10, 30⟩
+def prazoProgramaTrienal (anoInicioTrienio : Nat) : Date :=
+  passaFim ⟨anoInicioTrienio - 1, 10, 30⟩
+
+/-- The programme for 2023 to 2025: 30 October 2022 was a Sunday. -/
+example : prazoProgramaTrienal 2023 = ⟨2022, 10, 31⟩ := by decide +kernel
 
 /-- Source: Lei 98/1997 [corpo] art. 37 n.º 1 (vigor 1900-01-01). The programme was approved in time. -/
 def programaTrienalEmTempo (anoInicioTrienio : Nat) (aprovacao : Date) : Bool :=
@@ -249,7 +275,7 @@ def programaTrienalEmTempo (anoInicioTrienio : Nat) (aprovacao : Date) : Bool :=
 
 /-- Source: Lei 98/1997 [corpo] art. 38 n.º 1 (vigor 1900-01-01). Last day for the first section to approve its annual
 programme: 15 December of the year of approval. -/
-def prazoProgramaAnual (anoAprovacao : Nat) : Date := ⟨anoAprovacao, 12, 15⟩
+def prazoProgramaAnual (anoAprovacao : Nat) : Date := passaFim ⟨anoAprovacao, 12, 15⟩
 
 /-- Source: Lei 98/1997 [corpo] art. 38 n.º 2 (vigor 1900-01-01). The dispensation from prior scrutiny can be revoked at
 any time if an audit finds the internal control system unreliable. -/
@@ -261,7 +287,8 @@ def dispensadoDeFiscalizacaoPreviaNoAno (naRelacao revogada : Bool) : Bool := na
 
 /-- Source: Lei 98/1997 [corpo] art. 39 n.º 1 (vigor 1900-01-01). Last day for the second section to decide the areas of
 responsibility: 15 November of the year in which the triennial programme was approved. -/
-def prazoAreasResponsabilidade (anoAprovacaoTrienal : Nat) : Date := ⟨anoAprovacaoTrienal, 11, 15⟩
+def prazoAreasResponsabilidade (anoAprovacaoTrienal : Nat) : Date :=
+  passaFim ⟨anoAprovacaoTrienal, 11, 15⟩
 
 inductive Atribuicao
   | consenso | sorteio
@@ -273,17 +300,16 @@ def atribuicaoAreas (haConsenso : Bool) : Atribuicao := if haConsenso then .cons
 
 /-- Source: Lei 98/1997 [corpo] art. 40 (vigor 1900-01-01). Last day for the second section to approve its annual
 programme: 15 December of the year of approval. -/
-def prazoProgramaAnual2aSeccao (anoAprovacao : Nat) : Date := ⟨anoAprovacao, 12, 15⟩
+def prazoProgramaAnual2aSeccao (anoAprovacao : Nat) : Date := passaFim ⟨anoAprovacao, 12, 15⟩
 
-/-- The three deadlines in the year before a triennium follow each other: triennial programme (30 October), areas of
-responsibility (15 November), annual programmes (15 December). -/
-theorem prazos_em_ordem (y : Nat) :
-    prazoProgramaTrienal (y + 1) < prazoAreasResponsabilidade y ∧
-    prazoAreasResponsabilidade y < prazoProgramaAnual y ∧
-    prazoProgramaAnual y = prazoProgramaAnual2aSeccao y := by
-  refine ⟨?_, ?_, rfl⟩ <;>
-  · show Date.key _ < Date.key _
-    simp [prazoProgramaTrienal, prazoAreasResponsabilidade, prazoProgramaAnual, Date.key]
+/-- The three deadlines in the year before a triennium follow each other, from 1998 to 2047:
+triennial programme (30 October), areas of responsibility (15 November), annual programmes (15
+December). -/
+theorem prazos_em_ordem :
+    ∀ k < 50, prazoProgramaTrienal (1998 + k + 1) < prazoAreasResponsabilidade (1998 + k) ∧
+      prazoAreasResponsabilidade (1998 + k) < prazoProgramaAnual (1998 + k) ∧
+      prazoProgramaAnual (1998 + k) = prazoProgramaAnual2aSeccao (1998 + k) := by
+  decide +kernel
 
 /-- Is there a control of the entity in the four years starting at `s`? -/
 def controladaNoCiclo (anosControlo : List Nat) (s : Nat) : Bool :=
@@ -320,20 +346,16 @@ def dispensadaPorValor (receita despesa limiteReceita limiteDespesa : Law.Cents)
 
 /-- Source: Lei 98/1997 [corpo] art. 43 n.º 2 (vigor 1900-01-01). Last day to publish and present the annual report on the
 activity of `ano`: 31 May of the following year. -/
-def prazoRelatorioAnual (ano : Nat) : Date := ⟨ano + 1, 5, 31⟩
+def prazoRelatorioAnual (ano : Nat) : Date := passaFim ⟨ano + 1, 5, 31⟩
 
 /-- Source: Lei 98/1997 [corpo] art. 43 n.º 3 (vigor 1900-01-01). Last day for the judges of the regional sections to send
 their report to the President: 30 April of the following year. -/
-def prazoRelatorioRegional (ano : Nat) : Date := ⟨ano + 1, 4, 30⟩
+def prazoRelatorioRegional (ano : Nat) : Date := passaFim ⟨ano + 1, 4, 30⟩
 
-/-- The regional report is due before the report of the Court: 31 days earlier. -/
-theorem relatorio_regional_antes (ano : Nat) :
-    prazoRelatorioRegional ano < prazoRelatorioAnual ano ∧
-    (prazoRelatorioAnual ano).toDays = (prazoRelatorioRegional ano).toDays + 31 := by
-  refine ⟨?_, ?_⟩
-  · show Date.key _ < Date.key _
-    simp [prazoRelatorioRegional, prazoRelatorioAnual, Date.key]
-  · simp [prazoRelatorioRegional, prazoRelatorioAnual, Date.toDays]
+/-- The regional report is due before the report of the Court, for the years 1998 to 2047. -/
+theorem relatorio_regional_antes :
+    ∀ k < 50, prazoRelatorioRegional (1998 + k) < prazoRelatorioAnual (1998 + k) := by
+  decide +kernel
 
 /-! ## Artigos 45 a 48: prior scrutiny -/
 
@@ -354,8 +376,8 @@ def dispensadoArt48 (valorSemIVA : Law.Cents) (valorGlobalRelacionados : Option 
      | none => true
      | some g => decide (g < limiteGlobal))
 
-/-- Splitting does not escape the dispensation: two related contracts of 700 000 € each are not dispensed, and a single
-one of 749 999,99 € is. -/
+/-- Splitting a contract does not take it out of the prior scrutiny: two related contracts of 700
+000 € each are not dispensed, and a single one of 749 999,99 € is. -/
 theorem fraccionamento :
     dispensadoArt48 70000000 (some 140000000) = false ∧ dispensadoArt48 74999999 none = true := by decide
 
@@ -427,7 +449,13 @@ def excluidoDeFiscalizacaoPrevia (a : Bool) (e : Exclusoes47) : Bool :=
 
 /-- Source: Lei 98/1997 [corpo] art. 47 n.º 2 (vigor 2023-10-07). Extra works and corrections of errors (alínea d) must be sent
 to the Court within 60 days of the start of their execution. -/
-def remessaAlineaDEmTempo (inicioExecucao remessa : Dia) : Bool := decide (remessa ≤ inicioExecucao + 60)
+def remessaAlineaDEmTempo (inicioExecucao remessa : Dia) : Bool :=
+  decide (remessa ≤ ccEnd calendario inicioExecucao 60)
+
+/-- Execution since 13 August 2025: the 60 days end on Sunday, 12 October, and pass to the 13th. -/
+example : remessaAlineaDEmTempo (Date.toDays ⟨2025, 8, 13⟩) (Date.toDays ⟨2025, 10, 13⟩) = true ∧
+    remessaAlineaDEmTempo (Date.toDays ⟨2025, 8, 13⟩) (Date.toDays ⟨2025, 10, 14⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 98/1997 [corpo] art. 45 n.º 4 and n.º 5 (vigor 2011-12-17). May the act, contract or instrument produce effects
 before the visa? Not if its value exceeds 950 000 €, except contracts by direct award for imperious urgency (n.º 5). Below
@@ -454,12 +482,31 @@ def montantePagavel (e : EstadoVisto) (executadoAteNotificacao programadoNoPerio
   | .concedido => executadoAteNotificacao
   | .recusado => min executadoAteNotificacao programadoNoPeriodo
 
-/-- Source: Lei 98/1997 [corpo] art. 45 n.º 2 (vigor 2011-12-17). After a refusal the act is legally ineffective only from the
-date of the notification of the decision (effective up to and including that date). -/
-def eficazNoDia (notificacaoRecusa : Option Dia) (dia : Dia) : Bool :=
-  match notificacaoRecusa with
-  | none => true
-  | some n => decide (dia ≤ n)
+/-- The decision on the visa, with its day. -/
+inductive DecisaoVisto
+  | pendente
+  | concedido (dia : Dia)
+  /-- The day is that of the notification to the service. -/
+  | recusado (notificacao : Dia)
+
+/-- Source: Lei 98/1997 [corpo] art. 45 n.os 1, 2, 4, 5 (vigor 2011-12-17). Is the act effective on
+`dia`? What may take effect before the visa stays effective up to and including the day on which a
+refusal is notified. The rest has no effect before the visa. -/
+def eficazNoDia (valor : Law.Cents) (ajusteDirectoUrgenciaImperiosa : Bool) (visto : DecisaoVisto)
+    (dia : Dia) : Bool :=
+  let antes := podeProduzirEfeitosAntesDoVisto valor ajusteDirectoUrgenciaImperiosa
+  match visto with
+  | .pendente => antes
+  | .concedido v => antes || decide (v ≤ dia)
+  | .recusado n => antes && decide (dia ≤ n)
+
+/-- A contract of 2 000 000 €, without urgency, has no effect while the visa is pending or after a
+refusal. -/
+theorem sem_efeitos_antes_do_visto (d n : Dia) :
+    eficazNoDia 200000000 false .pendente d = false ∧
+      eficazNoDia 200000000 false (.recusado n) d = false ∧
+      eficazNoDia 200000000 true .pendente d = true := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp [eficazNoDia, podeProduzirEfeitosAntesDoVisto]
 
 /-! ## Artigos 51 e 52: accounts -/
 
@@ -469,10 +516,15 @@ of its internal control or of the selection criteria. -/
 def dispensadaDeRemeterContas (abaixoDoLimitePorValor dispensaDeliberada : Bool) : Bool :=
   abaixoDoLimitePorValor || dispensaDeliberada
 
-/-- Source: Lei 98/1997 [corpo] art. 51 n.º 5 (vigor 2015-04-01). Accounts dispensed may still be verified, and the entity audited,
-by decision of the second section, during five years (counted here from the end of the economic year of the account). -/
-def podeVerificarContaDispensada (deliberacao : Bool) (anosDesdeFimDoAno : Nat) : Bool :=
-  deliberacao && decide (anosDesdeFimDoAno ≤ 5)
+/-- Source: Lei 98/1997 [corpo] art. 51 n.º 5 (vigor 2015-04-01). Accounts of `ano` that were
+dispensed may still be verified on `dia`, and the entity audited, by decision of the second section,
+during five years (counted here from the end of that economic year). -/
+def podeVerificarContaDispensada (deliberacao : Bool) (ano : Nat) (dia : Date) : Bool :=
+  deliberacao && decide (dia ≤ ⟨ano + 5, 12, 31⟩)
+
+/-- Accounts of 2018: until 31 December 2023. -/
+example : podeVerificarContaDispensada true 2018 ⟨2023, 12, 31⟩ = true ∧
+    podeVerificarContaDispensada true 2018 ⟨2024, 6, 30⟩ = false := by decide
 
 inductive CasoContas
   /-- Accounts of the economic year. -/
@@ -482,29 +534,48 @@ inductive CasoContas
   /-- Accounts due after the replacement (day number of the replacement) of the persons responsible. -/
   | substituicao (diaSubstituicao : Dia)
 
-/-- Source: Lei 98/1997 [corpo] art. 52 n.º 4 and n.º 5 (vigor 2015-04-01). Last day to send the accounts: 30 April of the next
-year (30 June for consolidated accounts); 45 days from the replacement in the cases of n.ºs 2 and 3. -/
+/-- Source: Lei 98/1997 [corpo] art. 52 n.º 4 and n.º 5 (vigor 2015-04-01). Last day to send the
+accounts: 30 April of the next year (30 June for consolidated accounts); 45 days from the
+replacement in the cases of n.ºs 2 and 3; or the next working day. -/
 def prazoRemessaContas : CasoContas → Dia
-  | .anual ano => Date.toDays ⟨ano + 1, 4, 30⟩
-  | .consolidada ano => Date.toDays ⟨ano + 1, 6, 30⟩
-  | .substituicao d => d + 45
+  | .anual ano => passaDia (Date.toDays ⟨ano + 1, 4, 30⟩)
+  | .consolidada ano => passaDia (Date.toDays ⟨ano + 1, 6, 30⟩)
+  | .substituicao d => ccEnd calendario d 45
+
+/-- The accounts of 2022 were due on Tuesday, 2 May 2023: 30 April was a Sunday and 1 May a holiday.
+The consolidated ones of 2023 were due on 1 July 2024. -/
+example : prazoRemessaContas (.anual 2022) = Date.toDays ⟨2023, 5, 2⟩ ∧
+    prazoRemessaContas (.consolidada 2023) = Date.toDays ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-- Source: Lei 98/1997 [corpo] art. 52 n.º 2 (vigor 2015-04-01). When in one economic year the responsible person, or all of
 them in a collegiate administration, is replaced, accounts are rendered for each gerência: one more than the replacements. -/
 def numeroDeContasNoAno (substituicoesTotais : Nat) : Nat := substituicoesTotais + 1
 
 /-- Source: Lei 98/1997 [corpo] art. 52 n.º 7 (vigor 2015-04-01). The unjustified failure to send the accounts by the deadlines of
-n.ºs 4 and 5 may lead to an audit (`remessa = none` means not yet sent). -/
+n.ºs 4 and 5 may lead to an audit (`remessa = none` means not yet sent). Until the deadline
+ends there is no failure, whatever the day of a later sending. -/
 def auditoriaPorFaltaDeContasPossivel (caso : CasoContas) (remessa : Option Dia) (hoje : Dia) (justificada : Bool) : Bool :=
   !justificada &&
+    decide (prazoRemessaContas caso < hoje) &&
     (match remessa with
-     | none => decide (prazoRemessaContas caso < hoje)
+     | none => true
      | some r => decide (prazoRemessaContas caso < r))
 
-/-- Consolidated accounts are due two months after the others. -/
-theorem consolidada_dois_meses (ano : Nat) :
-    prazoRemessaContas (.anual ano) < prazoRemessaContas (.consolidada ano) := by
-  simp [prazoRemessaContas, Date.toDays]
+/-- Accounts of 2022 sent on 2 May 2023 are in time. Those sent only on 1 June do not count as a
+failure on 15 April. -/
+example :
+    auditoriaPorFaltaDeContasPossivel (.anual 2022) (some (Date.toDays ⟨2023, 5, 2⟩))
+        (Date.toDays ⟨2023, 6, 1⟩) false = false ∧
+      auditoriaPorFaltaDeContasPossivel (.anual 2022) (some (Date.toDays ⟨2023, 6, 1⟩))
+        (Date.toDays ⟨2023, 4, 15⟩) false = false ∧
+      auditoriaPorFaltaDeContasPossivel (.anual 2022) (some (Date.toDays ⟨2023, 6, 1⟩))
+        (Date.toDays ⟨2023, 5, 3⟩) false = true := by decide +kernel
+
+/-- Consolidated accounts are never due before the others. -/
+theorem consolidada_depois_da_anual (ano : Nat) :
+    prazoRemessaContas (.anual ano) ≤ prazoRemessaContas (.consolidada ano) := by
+  apply Law.Prazos.roll_mono
+  simp [Date.toDays]
 
 /-! ## Artigos 65 e 66: fines -/
 
@@ -558,8 +629,10 @@ def podeRelevar66 (negligencia condicoesDoN9 : Bool) : Bool := negligencia && co
 theorem quadro65_ordenado (c : FormaCulpa) (a : Bool) : (quadroMulta65 c a).1 ≤ (quadroMulta65 c a).2 := by
   cases c <;> cases a <;> decide
 
-/-- The attenuated frame lies within the ordinary frame, for every form of fault. -/
-theorem atenuacao_dentro (c : FormaCulpa) :
+/-- The attenuated minimum is not below half of the ordinary one, and the attenuated maximum does
+not go above the ordinary one. The attenuated minimum itself (12,5 UC) is below the ordinary (25
+UC). -/
+theorem atenuacao_limites (c : FormaCulpa) :
     (quadroMulta65 c false).1 / 2 ≤ (quadroMulta65 c true).1 ∧ (quadroMulta65 c true).2 ≤ (quadroMulta65 c false).2 := by
   cases c <;> decide
 
@@ -688,24 +761,42 @@ theorem designados_dao_quorum (presentes membros : Nat) (h : presentes ≤ quoru
 
 /-! ## Artigo 81: sending of the files -/
 
-/-- Source: Lei 98/1997 [corpo] art. 81 n.º 2 (vigor 2006-09-03). Last day to send the files of acts and contracts that take effect
-before the visa: 20 days from the start of the effects. -/
-def prazoRemessaProcesso (inicioEfeitos : Dia) : Dia := inicioEfeitos + 20
+/-- Source: Lei 98/1997 [corpo] art. 81 n.º 2 (vigor 2006-09-03). Last day to send the files of
+acts and contracts that take effect before the visa: 20 days from the start of the effects,
+suspended in the judicial holidays. -/
+def prazoRemessaProcesso (inicioEfeitos : Dia) : Dia := cpcEnd calendario false inicioEfeitos 20
 
-/-- Source: Lei 98/1997 [corpo] art. 81 n.º 3 (vigor 2006-09-03). Last day after the extension granted by the President, at the
-request of the service and for a reason that justifies it, up to 45 days (reading: 45 days in total from the start). -/
+/-- Source: Lei 98/1997 [corpo] art. 81 n.º 2 (vigor 2006-09-03). Other reading: the 20 days are
+consecutive. -/
+def prazoRemessaProcessoSeguidos (inicioEfeitos : Dia) : Dia := ccEnd calendario inicioEfeitos 20
+
+/-- Effects from 10 July 2025: 15 September with the suspension, and 30 July with consecutive
+days. -/
+theorem contagens81_diferem :
+    prazoRemessaProcesso (Date.toDays ⟨2025, 7, 10⟩) = Date.toDays ⟨2025, 9, 15⟩ ∧
+      prazoRemessaProcessoSeguidos (Date.toDays ⟨2025, 7, 10⟩) = Date.toDays ⟨2025, 7, 30⟩ := by
+  decide +kernel
+
+/-- Source: Lei 98/1997 [corpo] art. 81 n.º 3 (vigor 2006-09-03). Last day after the extension
+granted by the President, at the request of the service and for a reason that justifies it, up to 45
+days (reading: 45 days in total from the start). -/
 def prazoProrrogado (inicioEfeitos : Dia) (diasPedidos : Nat) (razaoJustificada : Bool) : Dia :=
-  if razaoJustificada then inicioEfeitos + max 20 (min diasPedidos 45) else prazoRemessaProcesso inicioEfeitos
+  if razaoJustificada then cpcEnd calendario false inicioEfeitos (max 20 (min diasPedidos 45))
+  else prazoRemessaProcesso inicioEfeitos
 
-/-- Source: Lei 98/1997 [corpo] art. 81 n.º 3 (vigor 2006-09-03). Other reading: the extension is up to 45 days added to the
-20. -/
-def prazoProrrogadoSomando (inicioEfeitos : Dia) (diasExtraPedidos : Nat) (razaoJustificada : Bool) : Dia :=
-  if razaoJustificada then inicioEfeitos + 20 + min diasExtraPedidos 45 else prazoRemessaProcesso inicioEfeitos
+/-- Source: Lei 98/1997 [corpo] art. 81 n.º 3 (vigor 2006-09-03). Other reading: the extension is up
+to 45 days added to the 20. -/
+def prazoProrrogadoSomando (inicioEfeitos : Dia) (diasExtraPedidos : Nat)
+    (razaoJustificada : Bool) : Dia :=
+  if razaoJustificada then cpcEnd calendario false inicioEfeitos (20 + min diasExtraPedidos 45)
+  else prazoRemessaProcesso inicioEfeitos
 
-/-- The readings differ: asking for 45 days extra gives day 45 or day 65. -/
-theorem leituras81_diferem (d : Dia) :
-    prazoProrrogado d 45 true = d + 45 ∧ prazoProrrogadoSomando d 45 true = d + 65 := by
-  simp [prazoProrrogado, prazoProrrogadoSomando]
+/-- The readings differ: with effects from 12 September 2025, asking for 45 days gives 27 October,
+or 17 November if they are added to the 20. -/
+theorem leituras81_diferem :
+    prazoProrrogado (Date.toDays ⟨2025, 9, 12⟩) 45 true = Date.toDays ⟨2025, 10, 27⟩ ∧
+      prazoProrrogadoSomando (Date.toDays ⟨2025, 9, 12⟩) 45 true = Date.toDays ⟨2025, 11, 17⟩ := by
+  decide +kernel
 
 /-- Source: Lei 98/1997 [corpo] art. 81 n.º 2 (vigor 2006-09-03). The files were sent in time. -/
 def remessaProcessoEmTempo (inicioEfeitos remessa : Dia) : Bool := decide (remessa ≤ prazoRemessaProcesso inicioEfeitos)
