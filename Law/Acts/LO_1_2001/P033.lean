@@ -103,22 +103,23 @@ structure Momento where
 /-- Minutes since 00:00 of day 0. -/
 def Momento.instante (m : Momento) : Nat := m.dia * 1440 + m.minuto
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1, art. 231; Lei 41/2013 [anexo] art. 138 n.º 2 (vigor
-1900-01-01). Last day of a period of `dias` consecutive days for an act in court, moved to the next
-day on which the court is open if it is closed on the last one. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01), art. 231 (vigor 2017-05-03); Lei
+41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). Last day of a period of `dias` consecutive days
+for an act in court, moved to the next day on which the court is open if it is closed on the last
+one. -/
 def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court with
-a period in days is in time from the day of the event on, before the last day or, on it, until the
-court closes. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2 (vigor 1900-01-01), art. 231 (vigor 2017-05-03).
+An act in court with a period in days is in time from the day of the event on, before the last day
+or, on it, until the court closes. -/
 def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
   decide (evento ≤ ato.dia) && (decide (ato.dia < termoPrazo T evento dias) ||
     (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho)))
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231;
-Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). End of a period of `horas` hours for an act
-in court, counted hour by hour. If the court is then closed, it is the opening of the next day on
-which it is open. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01); LO 1/2001 [anexo] art. 231 (vigor
+2017-05-03); Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). End of a period of `horas`
+hours for an act in court, counted hour by hour. If the court is then closed, it is the opening of
+the next day on which it is open. -/
 def termoHoras (T : Tribunal) (evento : Momento) (horas : Nat) : Momento :=
   let fim := evento.instante + 60 * horas
   let dia := fim / 1440
@@ -126,8 +127,9 @@ def termoHoras (T : Tribunal) (evento : Momento) (horas : Nat) : Momento :=
   let util := roll T.aberto (if T.fecho < minuto then dia + 1 else dia)
   if util = dia then ⟨dia, max minuto T.abertura⟩ else ⟨util, T.abertura⟩
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231 (vigor 1900-01-01). An act
-in court with a period in hours is in time from the event until `termoHoras`. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01); LO 1/2001 [anexo] art. 231 (vigor
+2017-05-03). An act in court with a period in hours is in time from the event until `termoHoras`.
+-/
 def atoNasHoras (T : Tribunal) (evento : Momento) (horas : Nat) (ato : Momento) : Bool :=
   decide (evento.instante ≤ ato.instante) &&
     decide (ato.instante ≤ (termoHoras T evento horas).instante)
@@ -477,14 +479,14 @@ argued by telegraph, telex or fax up to the day before the Constitutional Court'
 def remoteFilingInTime (filingDay courtDecisionDeadlineDay : Nat) (assemblyInAutonomousRegion : Bool) : Prop :=
   assemblyInAutonomousRegion = true ∧ filingDay + 1 ≤ courtDecisionDeadlineDay
 
-/-- Source: LO 1/2001 [anexo] art. 159 n.º 3, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01).
-Representatives are notified at once and answer within one day. -/
+/-- Source: LO 1/2001 [anexo] art. 159 n.º 3, art. 229 n.ºs 1, 2 (vigor 1900-01-01), art. 231
+(vigor 2017-05-03). Representatives are notified at once and answer within one day. -/
 def answerInTime (T : Tribunal) (notificacao : Nat) (resposta : Momento) : Prop :=
   atoNoPrazo T notificacao 1 resposta = true
 
-/-- Source: LO 1/2001 [anexo] art. 159 n.º 4, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). The
-Tribunal Constitucional decides definitively in plenary within two days after the end of the answer
-period (`termoResposta`). -/
+/-- Source: LO 1/2001 [anexo] art. 159 n.º 4, art. 229 n.ºs 1, 2 (vigor 1900-01-01), art. 231
+(vigor 2017-05-03). The Tribunal Constitucional decides definitively in plenary within two days
+after the end of the answer period (`termoResposta`). -/
 def courtDecisionInTime (T : Tribunal) (termoResposta : Nat) (acordao : Momento)
     (inPlenary : Bool) : Prop :=
   atoNoPrazo T termoResposta 2 acordao = true ∧ inPlenary = true

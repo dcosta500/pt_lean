@@ -46,7 +46,10 @@ import Law.Prazos.Counting
 * Acts of the câmara and the juntas de freguesia are not in court, so art. 231 and the case law
   above do not reach them, and their periods do not move: the edital within two days (art. 78 n.º 1)
   and the draw within 24 hours (art. 77 n.º 2). The draw is held at the câmara, a public service, so
-  art. 229 n.º 2 rules the end: the câmara closes on the day after the proposals. The text gives the
+  art. 229 n.º 2 rules the end: the câmara closes on the day after the proposals. This departs from
+  the general sentence of Acórdãos 486/2017 and 491/2017, «não se aplicando aos prazos eleitorais em
+  horas o disposto no n.º 2 do artigo 229.º da LEOAL» (486/2017, point 10): they judged a complaint
+  lodged in court, and the draw is not an act in court. The text gives the
   proposals a last day, and no hour. The alternative is 24 hours from the minute they come in. The
   20 days of art. 66 n.º 1 are how long a right lasts, and do not move either.
 * The periods are those of the general elections. In by-elections art. 228 shortens by 25 % «os
@@ -97,22 +100,23 @@ structure Momento where
 /-- Minutes since 00:00 of day 0. -/
 def Momento.instante (m : Momento) : Nat := m.dia * 1440 + m.minuto
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1, art. 231; Lei 41/2013 [anexo] art. 138 n.º 2 (vigor
-1900-01-01). Last day of a period of `dias` consecutive days for an act in court, moved to the next
-day on which the court is open if it is closed on the last one. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01), art. 231 (vigor 2017-05-03); Lei
+41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). Last day of a period of `dias` consecutive days
+for an act in court, moved to the next day on which the court is open if it is closed on the last
+one. -/
 def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court with
-a period in days is in time from the day of the event on, before the last day or, on it, until the
-court closes. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2 (vigor 1900-01-01), art. 231 (vigor 2017-05-03).
+An act in court with a period in days is in time from the day of the event on, before the last day
+or, on it, until the court closes. -/
 def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
   decide (evento ≤ ato.dia) && (decide (ato.dia < termoPrazo T evento dias) ||
     (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho)))
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231;
-Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). End of a period of `horas` hours for an act
-in court, counted hour by hour. If the court is then closed, it is the opening of the next day on
-which it is open. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01); LO 1/2001 [anexo] art. 231 (vigor
+2017-05-03); Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). End of a period of `horas`
+hours for an act in court, counted hour by hour. If the court is then closed, it is the opening of
+the next day on which it is open. -/
 def termoHoras (T : Tribunal) (evento : Momento) (horas : Nat) : Momento :=
   let fim := evento.instante + 60 * horas
   let dia := fim / 1440
@@ -120,8 +124,9 @@ def termoHoras (T : Tribunal) (evento : Momento) (horas : Nat) : Momento :=
   let util := roll T.aberto (if T.fecho < minuto then dia + 1 else dia)
   if util = dia then ⟨dia, max minuto T.abertura⟩ else ⟨util, T.abertura⟩
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231 (vigor 1900-01-01). An act
-in court with a period in hours is in time from the event until `termoHoras`. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01); LO 1/2001 [anexo] art. 231 (vigor
+2017-05-03). An act in court with a period in hours is in time from the event until `termoHoras`.
+-/
 def atoNasHoras (T : Tribunal) (evento : Momento) (horas : Nat) (ato : Momento) : Bool :=
   decide (evento.instante ≤ ato.instante) &&
     decide (ato.instante ≤ (termoHoras T evento horas).instante)
