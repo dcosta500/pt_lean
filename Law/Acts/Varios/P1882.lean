@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1882: Portaria 91/2020 (COVID-19 rent support: income drop, IHRU loans, sworn statements),
@@ -27,6 +28,12 @@ import Law.Common
 ## Modelling choices and readings
 * Money in `Cents`, shares in `Rate` (milli-percent). Months as a single index `year * 12 + (month - 1)`.
 * Day counts in working days are inputs counted by the caller; calendar periods from a date exclude the start day.
+* The periods of Portaria 91/2020 are «contados em dias seguidos nos termos do artigo 279.º do
+  Código Civil» (art. 8 n.º 2), so an end on a Sunday or holiday passes to the next working day
+  (`fimDoPrazo`). It is the same for the year of DLR 18/2004/A art. 15 n.º 1, a period for an act.
+  The six months of art. 15 n.º 2, to be «nas condições previstas», do not pass.
+* DLR 12/2009/M art. 10 n.º 1: the «quinze dias» are counted as fifteen days, and the end passes.
+  The other reading: two weeks, by art. 279.º d) of the Código Civil, one day less.
 * "um ano", "seis meses" after a date: same day of the month `n` years / months later (`addMonths`); the caller
   supplies valid dates (an end-of-month overflow is not normalised).
 * Portaria 91/2020 art. 4: the household chooses one basis (February 2020 or previous month); a member with
@@ -76,6 +83,13 @@ conditions); DLR 5/2023/A art. 3 a)-p), r) (definitions). Triaged: DLR 12/2009/M
 namespace Law.Acts.Varios.P1882
 
 open Law
+open Law.Prazos (calendario ccEnd emFalta passaFim)
+
+/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
+passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- Same day of the month, `k` months later (caller supplies a valid result date). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -189,22 +203,25 @@ def loanAmountCovered (granted supportEnd : Date) (meetsConversionReqs : Bool) :
 /-- Source: Portaria 91/2020 [corpo] art. 6-A n.º 7 (vigor 2021-12-30). Conversion requests are instructed with full proofs: the art. 7 sworn-statement option is not available. -/
 def sworn7Available (isConversionRequest : Bool) : Bool := !isConversionRequest
 
-/-- Source: Portaria 91/2020 [corpo] art. 6-A n.º 8 (vigor 2021-12-30). The request is not assessed if IHRU's request for clarification is not answered within 30 days. -/
-def requestNotAssessed (requested : Bool) (answeredOnDay : Option Nat) : Bool :=
-  requested && match answeredOnDay with
-    | none => true
-    | some d => d > 30
+/-- Source: Portaria 91/2020 [corpo] art. 6-A n.º 8 (vigor 2021-12-30). On the day `hoje` the
+request may be left unassessed: the 30 days to answer IHRU's request for clarification, of day
+`asked`, are over without an answer. -/
+def requestNotAssessed (asked hoje : Date) (answered : Option Date) : Bool :=
+  emFalta (fimDoPrazo asked 30) hoje answered
 
 /-- Source: Portaria 91/2020 [corpo] art. 7 n.º 2 (vigor 2021-02-03). After a sworn statement (n.º 1: by the tenant, or by a certified accountant for self-employed with organised accounts), the proofs are due within 60 days of submission. -/
-def proofDeadline (submission : Date) : Date := submission.addDays 60
+def proofDeadline (submission : Date) : Date := fimDoPrazo submission 60
 
-/-- Source: Portaria 91/2020 [corpo] art. 7 n.º 3 (vigor 2021-02-03). Amounts already paid must be refunded if the proofs are late, the declarations false, or an error in the sworn statement affects access. -/
-def mustRefund (usedSwornStatement : Bool) (submission : Date) (proofsDelivered : Option Date)
+/-- A request of 29 July 2020: the 60th day is Sunday, 27 September, and passes to Monday. -/
+example : proofDeadline ⟨2020, 7, 29⟩ = ⟨2020, 9, 28⟩ := by decide +kernel
+
+/-- Source: Portaria 91/2020 [corpo] art. 7 n.º 3 (vigor 2021-02-03). On the day `hoje`, amounts
+already paid must be refunded if the period for the proofs is over without them, the declarations
+are false, or an error in the sworn statement affects access. -/
+def mustRefund (usedSwornStatement : Bool) (submission hoje : Date) (proofsDelivered : Option Date)
     (falseDeclaration errorAffectingAccess : Bool) : Bool :=
-  let late := match proofsDelivered with
-    | none => true
-    | some d => decide (proofDeadline submission < d)
-  (usedSwornStatement && late) || falseDeclaration || errorAffectingAccess
+  (usedSwornStatement && emFalta (proofDeadline submission) hoje proofsDelivered) ||
+    falseDeclaration || errorAffectingAccess
 
 /-! ## DLR 18/2004/A (Azores vehicle inspection) -/
 
@@ -308,11 +325,11 @@ theorem reduced_frame_is_half :
     2 * (inspCoimaFrame .noDocuments true).1 = (inspCoimaFrame .noDocuments false).1 ∧
     2 * (inspCoimaFrame .noDocuments true).2 = (inspCoimaFrame .noDocuments false).2 := by decide
 
-/-- Source: DLR 18/2004/A [decreto] art. 15 n.º 1 (vigor 1900-01-01). Authorised entities must prove compliance within one year of entry into force, or the authorisation is revoked. -/
-def authorisationRevoked (entryIntoForce : Date) (proofDate : Option Date) : Bool :=
-  match proofDate with
-  | none => true
-  | some p => decide (addMonths entryIntoForce 12 < p)
+/-- Source: DLR 18/2004/A [decreto] art. 15 n.º 1 (vigor 1900-01-01). Authorised entities must prove
+compliance within one year of entry into force. On the day `hoje` the year is over without that
+proof, and the authorisation is revoked. -/
+def authorisationRevoked (entryIntoForce hoje : Date) (proofDate : Option Date) : Bool :=
+  emFalta (passaFim (addMonths entryIntoForce 12)) hoje proofDate
 
 /-- Source: DLR 18/2004/A [decreto] art. 15 n.º 2 (vigor 1900-01-01). Centres operating at entry into force must meet DL 550/99 art. 26 n.º 6 within six months. -/
 def centreCompliantInTime (entryIntoForce compliance : Date) : Bool :=
@@ -331,9 +348,17 @@ def agroturismoOk (existingBuildingWorks integrated organicFarmForGuests : Bool)
   existingBuildingWorks && integrated && organicFarmForGuests &&
   decide (100 * farmM2 ≥ 80 * (totalM2 - mainFootprintM2))
 
-/-- Source: DLR 12/2009/M [corpo] art. 10 n.º 1 (vigor 2017-06-28). The municipality informs the Direção Regional do Turismo within fifteen days of issuing the permit. -/
+/-- The municipality informs the Direção Regional do Turismo within fifteen days of issuing the
+permit. Source: DLR 12/2009/M [corpo] art. 10 n.º 1 (vigor 2017-06-28). -/
 def permitCommunicatedInTime (issued communicated : Date) : Bool :=
-  decide (communicated ≤ issued.addDays 15)
+  decide (communicated ≤ passaFim (issued.addDays 15))
+
+/-- Issued on 1 March 2021, the fifteenth day is Tuesday the 16th. Issued on 6 March 2021, it is
+Sunday the 21st, and the end passes to the 22nd. -/
+example : [⟨2021, 3, 16⟩, ⟨2021, 3, 17⟩].map (permitCommunicatedInTime ⟨2021, 3, 1⟩) =
+      [true, false] ∧
+    [⟨2021, 3, 22⟩, ⟨2021, 3, 23⟩].map (permitCommunicatedInTime ⟨2021, 3, 6⟩) =
+      [true, false] := by decide +kernel
 
 /-- Kinds relevant to arts. 10-11. -/
 inductive DevKind | campsite | turismoHabitacao | turismoRural | other
