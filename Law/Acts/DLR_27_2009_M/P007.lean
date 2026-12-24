@@ -30,7 +30,8 @@ fallback cascade), 55 (composition and elections of the comissão paritária), 6
   "(Revogado.)" in the DB (read this session). We model a) as replacing an existing cap; with no cap it has no effect
   (`art24a_void_without_cap`). This is a dead clause after the repeal, not a finding: reading it as creating a cap would make the
   distinguished services the only ones with a quota, which no text supports.
-* Art. 25 n.º 3, art. 4 h), art. 39, art. 39-A: "seis meses" counted in whole months, an input. Art. 39-A n.º 2 needs "inferior a seis
+* Art. 25 n.º 3, art. 4 h), art. 39: "seis meses" counted in whole months, an input. In art. 39-A
+  n.º 2 only the period until the end of the cycle is. Art. 39-A n.º 2 needs "inferior a seis
   meses" and "mais de seis meses"; exactly six months of service falls outside n.º 2 (it is covered by art. 39 n.º 2 "pelo menos seis
   meses" for the following cycle); see `art39A_six_month_edge`. Note only.
   In art. 39-A n.º 2 the service is an input in months and days: six months and a day are more

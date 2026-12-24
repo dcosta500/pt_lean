@@ -44,7 +44,11 @@ import Law.Prazos.Counting
 * Arts. 11 n.º 2 and 27 n.º 2 «salvo o disposto no artigo 61.º»: art. 61 speaks only of «A aprovação
   das opções do plano e da proposta de orçamento», so it is an input of the budget sessions
   (`anoArt61`, the year of the budget) and not of the accounts. The approval may then come in any
-  session «até ao final do mês de abril do referido ano» (`fimArt61`).
+  session «até ao final do mês de abril do referido ano» (`fimArt61`). The end passes when 30 April
+  is a day on which the service is closed: in 2028 it is a Sunday, 1 May is a holiday, and a session
+  of 2 May is accepted. The other reading: art. 61 fixes the days on which a meeting may be held, as
+  in 12 n.º 3, and the end does not pass. The condition that the session is of the «órgão
+  deliberativo que resultar do ato eleitoral» is not modelled.
 * Art. 25 n.º 1 i) «sem prejuízo do disposto no n.º 2 do artigo 33.º», the special legislation on
   artistic goods, is not modelled. An artistic immovable needs the authorisation to be sold or
   encumbered even in hasta pública: the exception of art. 33 n.º 1 h) is read as lifting only the
@@ -260,7 +264,8 @@ the first session. -/
 def fregAccountsSession (i : Nat) : Bool := i == 1
 
 /-- Source: Lei 75/2013 [anexo] art. 61 (vigor 1900-01-01). After by-elections in November or
-December, last day to approve the plan and the budget of the year `ano`: the end of April. -/
+December, last day to approve the plan and the budget of the year `ano`: the end of April, passed to
+the next working day if the service is closed on the 30th. -/
 def fimArt61 (C : Cal) (ano : Nat) : Nat := fimPrazo C (Date.toDays ⟨ano, 4, 30⟩) 0
 
 /-- Source: Lei 75/2013 [anexo] art. 11 n.º 2 (vigor 1900-01-01). Plan and budget for next year in
