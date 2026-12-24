@@ -32,7 +32,9 @@ converted by a calendar parameter `Cal` whose admissible ranges (`Cal.ok`) are t
 lengths of such spans under art. 279.º c) in the proleptic Gregorian calendar (computed outside Lean
 over a full 400-year cycle: 1 m ∈ [28,31], 3 m ∈ [89,92], 6 m ∈ [181,184], 1 a ∈ [365,366],
 2 a ∈ [730,731], 3 a ∈ [1095,1096], 5 a ∈ [1825,1827], 20 a ∈ [7304,7305]); every theorem about
-them holds for *all* calendars in these ranges.
+them holds for *all* calendars in these ranges. With no dates, the end of the periods to sue (178.º,
+1410.º and 1433.º n.º 4) is the nominal one: 279.º e) and 296.º, which pass it from a Sunday, a
+holiday or the judicial holidays, are not applied.
 
 ## FINDINGS
 Ausência

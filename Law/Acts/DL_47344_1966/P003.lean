@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -15,8 +16,12 @@ Article 1276 is in the triage file.
 
 ## Modelling choices and readings
 * Dates are `Law.Date`. Periods in months and years end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)) and
-  an act on the last day is in time. Periods in days are nominal (trigger + n). The transfer of a period that ends on a
-  Sunday or holiday (CC 279 e)) and the causes that prevent lapse (CC 331) are not applied here.
+  an act on the last day is in time. Periods in days are nominal (trigger + n). The causes that
+  prevent lapse (CC 331) are not applied here.
+* The end of the period to sue (CC 1282 and 1379 n.º 4) passes from a Sunday, a holiday or the
+  judicial holidays (CC 279 e) and 296, `ateFimEmJuizo`). The other reading: the application may be
+  filed during the judicial holidays, so they are not equated to Sundays. The other periods are
+  nominal: CC 1220, 1224 and 1225 do not say that the right is exercised in court.
 * CC 1224: the two-year limit counted from delivery ("em nenhum caso") is applied to n.º 1 as well as to n.º 2. A thing
   accepted without reserve with knowledge of the defects gives no right (CC 1219), so no period starts.
 * CC 1225 n.º 1: the five years and the agreed guarantee are joined by "ou", so either one is enough.
@@ -49,7 +54,8 @@ Article 1276 is in the triage file.
   who knows the owner, which is not the case of CC 1324 n.º 1 (`remissao_1324_sem_objeto`).
 * CC 1267 n.º 2 and CC 1282: when a public dispossession is kept up by violence, the old possessor keeps the possession
   until one year after the violence ends, but his action for restitution lapses one year after the dispossession
-  (`posse_sem_acao`). Without violence the two periods end on the same day (`posse_e_acao_coincidem`). Depends on
+  (`posse_sem_acao`). Without violence he can sue for as long as he has the possession
+  (`com_posse_pode_agir`). Depends on
   reading "facto … do esbulho" in CC 1282 as the moment of the taking.
 * CC 1225 n.º 3 extends the longer periods only to the elimination of defects. Price reduction and termination, which
   CC 1222 allows when the defects are not eliminated, stay under the two-year limit of CC 1224 n.º 2
@@ -63,7 +69,7 @@ that CC 1366 n.º 2, 1239 and 1419 n.º 1 preserve (inputs).
 
 namespace Law.Acts.DL_47344_1966.P003
 
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths ateFimEmJuizo ccEndJuizo roll_mono)
 
 /-! ## Dates -/
 
@@ -116,6 +122,106 @@ theorem anos_anos_le (t : Date) (m n : Nat) (h : t.valid = true) : anos (anos t 
     anos_eq t (m + n) h1 h2, le_iff]
   simp only [Date.key, Nat.add_assoc]
   omega
+
+theorem daysInMonth_ge (y m : Nat) : 28 ≤ Date.daysInMonth y m := by
+  unfold Date.daysInMonth
+  split <;> (try split) <;> omega
+
+theorem anos_valid (t : Date) (n : Nat) (h : t.valid = true) : (anos t n).valid = true := by
+  obtain ⟨h1, h2, _⟩ := valid_bounds t h
+  have g := daysInMonth_ge (t.y + n) t.m
+  rw [anos_eq t n h1 h2]
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  omega
+
+/-- Days before 1 March of the year `y`, in the count of `Date.toDays`. -/
+def ateMarco (y : Nat) : Nat := 365 * y + y / 4 - y / 100 + y / 400
+
+theorem ateMarco_mono (a b : Nat) (h : a ≤ b) : ateMarco a ≤ ateMarco b := by
+  have c : a / 400 ≤ b / 400 := Nat.div_le_div_right h
+  have d : b / 100 - a / 100 ≤ b - a := by omega
+  unfold ateMarco
+  generalize a / 400 = p at *
+  generalize b / 400 = q at *
+  omega
+
+theorem ateMarco_succ (y : Nat) :
+    ateMarco y + 337 + Date.daysInMonth (y + 1) 2 ≤ ateMarco (y + 1) := by
+  have h4 : (y + 1) / 4 = y / 4 + (if (y + 1) % 4 = 0 then 1 else 0) := by split <;> omega
+  have h100 : (y + 1) / 100 = y / 100 + (if (y + 1) % 100 = 0 then 1 else 0) := by split <;> omega
+  have h400 : (y + 1) / 400 = y / 400 + (if (y + 1) % 400 = 0 then 1 else 0) := by split <;> omega
+  have hs : y / 100 ≤ y / 4 := by omega
+  simp only [ateMarco, Date.daysInMonth, Date.isLeap, h4, h100, h400]
+  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne]
+  by_cases a : (y + 1) % 4 = 0 <;> by_cases b : (y + 1) % 100 = 0 <;>
+    by_cases c : (y + 1) % 400 = 0 <;> simp [a, b, c] <;> omega
+
+theorem ano_marco (y : Nat) : ateMarco y + 365 ≤ ateMarco (y + 1) := by
+  have h := ateMarco_succ y
+  have : 28 ≤ Date.daysInMonth (y + 1) 2 := daysInMonth_ge (y + 1) 2
+  omega
+
+theorem toDays_eq (y m d : Nat) : (Date.mk y m d).toDays =
+    if m ≤ 2 then ateMarco (y - 1) + (153 * (m + 9) + 2) / 5 + (d - 1)
+    else ateMarco y + (153 * (m - 3) + 2) / 5 + (d - 1) := by
+  unfold Date.toDays ateMarco
+  split <;> rfl
+
+theorem mes_seguinte (y m : Nat) (hy : 1 ≤ y) (h1 : 1 ≤ m) (h2 : m ≤ 11) :
+    (Date.mk y m 1).toDays + Date.daysInMonth y m ≤ (Date.mk y (m + 1) 1).toDays := by
+  have hf := ateMarco_succ (y - 1)
+  rw [Nat.sub_add_cancel hy] at hf
+  rw [toDays_eq, toDays_eq]
+  match m, h1, h2 with
+  | 1, _, _ | 3, _, _ | 4, _, _ | 5, _, _ | 6, _, _ | 7, _, _ | 8, _, _ | 9, _, _ | 10, _, _
+  | 11, _, _ => simp [Date.daysInMonth]; try omega
+  | 2, _, _ => simp; omega
+
+theorem meses_seguintes (y m k : Nat) (hy : 1 ≤ y) (h1 : 1 ≤ m) (h2 : m + 1 + k ≤ 12) :
+    (Date.mk y m 1).toDays + Date.daysInMonth y m ≤ (Date.mk y (m + 1 + k) 1).toDays := by
+  induction k with
+  | zero => exact mes_seguinte y m hy h1 (by omega)
+  | succ k ih =>
+    exact Nat.le_trans (ih (by omega))
+      (Nat.le_trans (Nat.le_add_right _ _) (mes_seguinte y (m + 1 + k) hy (by omega) (by omega)))
+
+theorem toDays_dia (y m d : Nat) (h : 1 ≤ d) :
+    (Date.mk y m d).toDays + 1 = (Date.mk y m 1).toDays + d := by
+  simp only [Date.toDays]
+  omega
+
+/-- The day number follows the order of the dates. -/
+theorem toDays_mono (a b : Date) (ha : a.valid = true) (hb : b.valid = true) (hy : 1 ≤ a.y)
+    (h : a ≤ b) : a.toDays ≤ b.toDays := by
+  obtain ⟨y, m, d⟩ := a
+  obtain ⟨y', m', d'⟩ := b
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at ha hb
+  rw [le_iff] at h
+  simp only [Date.key] at h hy
+  have l := daysInMonth_le y m
+  have l' := daysInMonth_le y' m'
+  by_cases c : y = y'
+  · subst c
+    have e := toDays_dia y m d ha.1.2
+    have e' := toDays_dia y m' d' hb.1.2
+    by_cases c2 : m = m'
+    · subst c2; omega
+    · have := meses_seguintes y m (m' - (m + 1)) hy ha.1.1.1 (by omega)
+      rw [show m + 1 + (m' - (m + 1)) = m' by omega] at this
+      omega
+  · have g := ateMarco_mono y (y' - 1) (by omega)
+    have s1 := ano_marco (y - 1)
+    have s2 := ano_marco (y' - 1)
+    rw [Nat.sub_add_cancel hy] at s1
+    rw [Nat.sub_add_cancel (by omega : 1 ≤ y')] at s2
+    rw [toDays_eq, toDays_eq]
+    split <;> split <;> omega
+
+/-- An act in court within a period is within any period that ends later. -/
+theorem ateFimEmJuizo_mono (a b x : Date) (ha : a.valid = true) (hb : b.valid = true)
+    (hy : 1 ≤ a.y) (h : a ≤ b) (hx : ateFimEmJuizo a x = true) : ateFimEmJuizo b x = true := by
+  simp only [ateFimEmJuizo, ccEndJuizo, decide_eq_true_eq] at hx ⊢
+  exact Nat.le_trans hx (roll_mono _ (Nat.add_le_add_right (toDays_mono a b ha hb hy h) _))
 
 /-! ## CC 1220, 1224 — lapse of the rights of the owner of the works -/
 
@@ -434,44 +540,56 @@ def perdePosse (abandono perdaOuDestruicao foraDoComercio cedencia : Bool) (outr
     | some p => perdidaParaOutrem p hoje
     | none => false)
 
-/-- Source: DL 47344/1966 [anexo] art. 1282 (vigor 1900-01-01). The action for restitution is in time: brought within the
-year after the dispossession, or after it became known if it was hidden (no knowledge: the year has not started). -/
+/-- The action for restitution is in time: brought within the year after the dispossession, or after
+it became known if it was hidden (no knowledge: the year has not started).
+Source: DL 47344/1966 [anexo] art. 1282 (vigor 1900-01-01). -/
 def acaoEmTempo1282 (p : NovaPosse) (hoje : Date) : Bool :=
   if p.oculta then
     match p.conhecida with
-    | some c => decide (hoje ≤ anos c 1)
+    | some c => ateFimEmJuizo (anos c 1) hoje
     | none => true
-  else decide (hoje ≤ anos p.inicio 1)
+  else ateFimEmJuizo (anos p.inicio 1) hoje
 
-/-- Without violence the former possessor can sue exactly as long as he still has the possession. -/
-theorem posse_e_acao_coincidem (p : NovaPosse) (h : Date) (hv : p.violenta = false) :
-    acaoEmTempo1282 p h = !perdidaParaOutrem p h := by
+/-- Without violence the former possessor can sue for as long as he still has the possession. He may
+sue for a little longer: the end of the year to sue passes, and that of the possession does not. -/
+theorem com_posse_pode_agir (p : NovaPosse) (h : Date) (hv : p.violenta = false)
+    (hi : p.inicio.valid = true) (hc : ∀ c, p.conhecida = some c → c.valid = true)
+    (hh : h.valid = true ∧ 1 ≤ h.y) (h0 : perdidaParaOutrem p h = false) :
+    acaoEmTempo1282 p h = true := by
   obtain ⟨i, o, c, v, f⟩ := p
-  simp only at hv; subst hv
-  have key : ∀ a : Date, decide (h ≤ a) = !decide (a < h) := by
-    intro a
-    by_cases q : h ≤ a
-    · have : ¬ a < h := by rw [lt_iff]; rw [le_iff] at q; omega
-      simp [q, this]
-    · have : a < h := by rw [lt_iff]; rw [le_iff] at q; omega
-      simp [q, this]
-  cases o <;> cases c <;> simp [acaoEmTempo1282, perdidaParaOutrem, inicioDaContagem1267, key]
+  simp only at hv hi hc
+  subst hv
+  have key : ∀ a : Date, a.valid = true → ¬ anos a 1 < h → ateFimEmJuizo (anos a 1) h = true := by
+    intro a ha q
+    rw [lt_iff] at q
+    exact Law.Prazos.ateFimEmJuizo_of_le _ _
+      (toDays_mono _ _ hh.1 (anos_valid a 1 ha) hh.2 (by rw [le_iff]; omega))
+  cases o <;> cases c <;>
+    simp_all [acaoEmTempo1282, perdidaParaOutrem, inicioDaContagem1267]
 
-/-- Finding: in a public dispossession kept up by violence until `f`, from one year after the taking to one year after the
-violence ended the former possessor still has the possession, but his action has lapsed. -/
-theorem posse_sem_acao (i f h : Date) (c : Option Date) (hif : i ≤ f) (h1 : anos i 1 < h) (h2 : h ≤ anos f 1) :
+/-- Taken on 5 August 2024: on 1 September 2025 the possession is lost, and the action still in
+time. -/
+example : let p : NovaPosse := ⟨⟨2024, 8, 5⟩, false, none, false, none⟩
+    perdidaParaOutrem p ⟨2025, 9, 1⟩ = true ∧ acaoEmTempo1282 p ⟨2025, 9, 1⟩ = true ∧
+    acaoEmTempo1282 p ⟨2025, 9, 2⟩ = false := by decide +kernel
+
+/-- Finding: in a public dispossession kept up by violence until `f`, from the end of the year to
+sue, counted from the taking, to one year after the violence ended the former possessor still has
+the possession, but his action has lapsed. -/
+theorem posse_sem_acao (i f h : Date) (c : Option Date) (hif : i ≤ f)
+    (h1 : ateFimEmJuizo (anos i 1) h = false) (h2 : h ≤ anos f 1) :
     let p : NovaPosse := ⟨i, false, c, true, some f⟩
     acaoEmTempo1282 p h = false ∧ perdidaParaOutrem p h = false := by
-  have a : ¬ h ≤ anos i 1 := by rw [le_iff]; rw [lt_iff] at h1; omega
   have b : ¬ anos f 1 < h := by rw [lt_iff]; rw [le_iff] at h2; omega
-  simp [acaoEmTempo1282, perdidaParaOutrem, inicioDaContagem1267, maisTarde, hif, a, b]
+  simp [acaoEmTempo1282, perdidaParaOutrem, inicioDaContagem1267, maisTarde, hif, h1, b]
 
-/-- If the violence never ends the possession is never lost this way, yet the action lapses after one year. -/
-theorem violencia_permanente (i h : Date) (c : Option Date) (h1 : anos i 1 < h) :
+/-- If the violence never ends the possession is never lost this way, yet the action lapses at the
+end of the year. -/
+theorem violencia_permanente (i h : Date) (c : Option Date)
+    (h1 : ateFimEmJuizo (anos i 1) h = false) :
     let p : NovaPosse := ⟨i, false, c, true, none⟩
     acaoEmTempo1282 p h = false ∧ perdidaParaOutrem p h = false := by
-  have a : ¬ h ≤ anos i 1 := by rw [le_iff]; rw [lt_iff] at h1; omega
-  simp [acaoEmTempo1282, perdidaParaOutrem, inicioDaContagem1267, a]
+  simp [acaoEmTempo1282, perdidaParaOutrem, inicioDaContagem1267, h1]
 
 /-- A possession to be compared under CC 1278 n.º 3. -/
 structure Posse where
@@ -788,15 +906,25 @@ voidable act, standing, and no more than three years since the end of the period
 def acaoDeAnulacaoProcede (a : AtoRustico) (ministerioPublico proprietarioComPreferencia1380 : Bool) (hoje : Date) :
     Bool :=
   decide (sancao1379 a hoje = .anulavel) && legitimidade1379 ministerioPublico proprietarioComPreferencia1380 &&
-  decide (hoje ≤ anos (fimDoPrazoDeConstrucao a) 3)
+  ateFimEmJuizo (anos (fimDoPrazoDeConstrucao a) 3) hoje
 
-/-- Six years after the act the split can no longer be annulled, even if nothing was ever built. -/
+/-- Six years after the act, once that end has passed to a day on which the court is open, the split
+can no longer be annulled, even if nothing was ever built. -/
 theorem anulacao_seis_anos (a : AtoRustico) (mp pr : Bool) (h : Date) (hv : a.data.valid = true)
-    (hh : anos a.data 6 < h) : acaoDeAnulacaoProcede a mp pr h = false := by
-  have : anos (anos a.data 3) 3 ≤ anos a.data 6 := anos_anos_le a.data 3 3 hv
-  have q : ¬ h ≤ anos (anos a.data 3) 3 := by
-    rw [le_iff] at *; rw [lt_iff] at hh; omega
+    (hh : ateFimEmJuizo (anos a.data 6) h = false) : acaoDeAnulacaoProcede a mp pr h = false := by
+  have q : ateFimEmJuizo (anos (anos a.data 3) 3) h = false := by
+    cases e : ateFimEmJuizo (anos (anos a.data 3) 3) h
+    · rfl
+    · have := ateFimEmJuizo_mono _ (anos a.data 6) h (anos_valid _ 3 (anos_valid _ 3 hv))
+        (anos_valid _ 6 hv) (by simp only [anos, addMonths]; omega) (anos_anos_le a.data 3 3 hv) e
+      rw [this] at hh
+      exact hh
   simp [acaoDeAnulacaoProcede, fimDoPrazoDeConstrucao, q]
+
+/-- A split of 1 August 2019 with no construction: the action ends on 1 September 2025, after the
+judicial holidays. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (acaoDeAnulacaoProcede
+    ⟨⟨2019, 8, 1⟩, false, some .construcao, none⟩ true false) = [true, false] := by decide +kernel
 
 /-! ## CC 1386, 1392, 1400, 1402 — waters -/
 

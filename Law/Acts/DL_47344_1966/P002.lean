@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Civil.ReaisContratos
 
@@ -14,7 +15,13 @@ of the right to repurchase), 986, 988, 991, 993, 1013 (civil partnership), 1024,
 * Periods in months and years end at the end of the corresponding day (CC 279 c), `Law.Prazos.addMonths`): an act is in
   time up to that day, and a period "has elapsed" from the next day on (`decorrido`). "Quinze dias" is two weeks and an
   end on a Sunday or holiday moves to the first open day (CC 279 d) and e), `Law.Prazos.ccEnd`, on `Date.toDays` day
-  numbers). For periods in months the transfer of CC 279 e) is not applied. Money is in cents.
+  numbers). For periods in months the transfer of CC 279 e) is applied only to the challenge in
+  court of CC 993. Money is in cents.
+* CC 993 n.º 2: the article does not say where the division is challenged. It is read as an action
+  in court, as n.º 1 leaves to the court the division that fails, so the end also passes from the
+  judicial holidays (`ateFimEmJuizo`). Two other readings: out of court, it passes only from a
+  Sunday or holiday; in court, the application may be filed during the judicial holidays, so they
+  are not equated to Sundays.
 * CC 730 b): suspension and interruption of the prescription are outside the file; the dates given are those from
   which the two periods run without interruption. Prescription must be invoked (CC 303), so this is an input.
 * CC 829-A n.º 4: interest is simple, on a 365-day year, and nothing runs before a condemnation is final, even for
@@ -52,7 +59,7 @@ shows them.
 
 namespace Law.Acts.DL_47344_1966.P002
 
-open Law.Prazos (addMonths ccEnd Cal)
+open Law.Prazos (addMonths ateFimEmJuizo ccEnd Cal)
 
 /-- A period of `meses` months from `inicio` has fully elapsed on the day `hoje` (CC 279 c): it ends at the end of the
 corresponding day. -/
@@ -346,13 +353,18 @@ challenge, unless there was an earlier protest or the grounds were unknown. -/
 def recebimentoExtingue (r : Recebimento) : Bool :=
   !((match r.protesto with | some p => decide (p < r.data) | none => false) || r.causasDesconhecidas)
 
-/-- Source: DL 47344/1966 [anexo] art. 993 n.ºs 2 and 3 (vigor 1900-01-01). Challenge, on the day `acto`, of a division
-made by a third person: within six months of the day the partner learnt of it, and not barred by a previous receipt. -/
+/-- Challenge in court, on the day `acto`, of a division made by a third person: within six months
+of the day the partner learnt of it, and not barred by a previous receipt.
+Source: DL 47344/1966 [anexo] art. 993 n.ºs 2 and 3 (vigor 1900-01-01). -/
 def podeImpugnar (conhecimento acto : Date) (recebimento : Option Recebimento) : Bool :=
-  dentroDe conhecimento 6 acto &&
+  ateFimEmJuizo (addMonths conhecimento 6) acto &&
     match recebimento with
     | some r => !(decide (r.data ≤ acto) && recebimentoExtingue r)
     | none => true
+
+/-- The six months end on 10 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (podeImpugnar ⟨2025, 2, 10⟩ · none) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 47344/1966 [anexo] art. 1013 n.º 2 (vigor 1900-01-01). Decisions of the liquidators: by majority, unless
 the partners agreed on another rule (from votes in favour and number of liquidators). By n.º 1 their position is

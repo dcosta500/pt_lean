@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -19,8 +20,12 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
 * Art. 279 d) ("oito" and "quinze dias" are one and two weeks "em caso de dúvida") is applied to art. 1805 n.º 2 and to
   art. 1957 n.º 2 through `Law.Prazos.ccEff`. Both functions take the number of days as a parameter; the literal
   readings differ by one day (`dia_quinze_leituras`, `antecedencia_leituras`).
-* The transfer of art. 279 e) (last day a Sunday, holiday or, for acts in court, judicial vacation) is not modelled:
-  every final day below is the one before that transfer.
+* The end of the periods to sue or to apply to the court (arts. 1809, 1841 to 1845, 1866, 1890, 1940
+  and 1947) passes from a Sunday, a holiday or the judicial holidays (arts. 279 e) and 296,
+  `ateFimEmJuizo`, `dentroDeDiasEmJuizo`). The other reading: the application may be filed during
+  the judicial holidays, so they are not equated to Sundays. The acceptance of art. 1890 is not done
+  in court, and passes only from a Sunday or holiday. Every other final day below is the nominal
+  one.
 * "maior de n anos" / "mais de n anos" is read continuously: from the day after the n-th birthday (`maisDeAnos`).
   Majority is reached on the 18th birthday (arts. 122, 130).
 * Matters left to judgment are `Bool` inputs whose names say what has to be established.
@@ -69,10 +74,16 @@ annotations of 1805 n.º 2 and 1857 n.º 2 a) as separate acts.
 namespace Law.Acts.DL_47344_1966.P005
 open Law Date
 open Law.Civil.GeralObrigacoes (addMonths addYears majorityDate Valid le_addMonths)
-open Law.Prazos (mesesAntes)
+open Law.Prazos (ateFimEmJuizo calendario ccEnd ccEndJuizo mesesAntes)
 
 /-- `t` is not later than `k` days after `inicio` (the starting day is not counted). -/
 def dentroDeDias (inicio : Date) (k : Nat) (t : Date) : Bool := decide (t.toDays ≤ inicio.toDays + k)
+
+/-- An act in court on `t` is not later than `k` days after `inicio`, with the end passed from a
+Sunday, a holiday or the judicial holidays.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def dentroDeDiasEmJuizo (inicio : Date) (k : Nat) (t : Date) : Bool :=
+  decide (t.toDays ≤ ccEndJuizo calendario inicio.toDays k)
 
 /-- Not yet 18 on day `t`. -/
 def menorEm (nasc t : Date) : Bool := decide (t < majorityDate nasc)
@@ -158,19 +169,27 @@ def relacaoImpeditiva : Relacao → Bool
 brought if there is a perfilhação and the alleged mother and the perfilhante are so related, or once two years have
 passed since the birth. `perfilhante` is `none` when there is no perfilhação. -/
 def maternidadeOficiosaVedada (perfilhante : Option Relacao) (nasc propositura : Date) : Bool :=
-  perfilhante.any relacaoImpeditiva || decide (addYears nasc 2 < propositura)
+  perfilhante.any relacaoImpeditiva || !ateFimEmJuizo (addYears nasc 2) propositura
 
 /-- Source: DL 47344/1966 [anexo] art. 1866 a), b) (vigor 1978-04-01). The official paternity action (art. 1865) cannot be
 brought if the mother and the alleged father are so related, or once two years have passed since the birth. -/
 def paternidadeOficiosaVedada (maeEPretensoPai : Relacao) (nasc propositura : Date) : Bool :=
-  relacaoImpeditiva maeEPretensoPai || decide (addYears nasc 2 < propositura)
+  relacaoImpeditiva maeEPretensoPai || !ateFimEmJuizo (addYears nasc 2) propositura
+
+/-- The second birthday is 1 August 2025: the actions are open until the end of the judicial
+holidays. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (maternidadeOficiosaVedada none ⟨2023, 8, 1⟩) =
+      [false, true] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (paternidadeOficiosaVedada .outra ⟨2023, 8, 1⟩) =
+      [false, true] := by decide +kernel
 
 /-- The two bars differ only where the parents are closely related, there is no perfilhação and the two years are still
 running: then the official maternity action is open and the paternity one is not. -/
 theorem vedacoes_diferem_iff (r : Relacao) (n p : Date) :
     (paternidadeOficiosaVedada r n p = true ∧ maternidadeOficiosaVedada none n p = false) ↔
-      (relacaoImpeditiva r = true ∧ ¬ addYears n 2 < p) := by
-  by_cases h : addYears n 2 < p <;> simp [paternidadeOficiosaVedada, maternidadeOficiosaVedada, h]
+      (relacaoImpeditiva r = true ∧ ateFimEmJuizo (addYears n 2) p = true) := by
+  cases h : ateFimEmJuizo (addYears n 2) p <;>
+    simp [paternidadeOficiosaVedada, maternidadeOficiosaVedada, h]
 
 /-! ## Arts. 1841, 1843, 1844, 1845: challenging the husband's paternity -/
 
@@ -187,18 +206,29 @@ structure RequerimentoPai where
 challenge (and the court sends it the file) when the self-declared father applied to the court within 60 days of the
 husband's paternity appearing on the register and the court recognised the viability of the claim. -/
 def mpPodeImpugnar (r : RequerimentoPai) : Bool :=
-  r.declaraSePai && dentroDeDias r.paternidadeNoRegisto 60 r.requerimento && r.viabilidadeReconhecida
+  r.declaraSePai && dentroDeDiasEmJuizo r.paternidadeNoRegisto 60 r.requerimento &&
+    r.viabilidadeReconhecida
+
+/-- The sixty days end on 1 August 2025. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun d => mpPodeImpugnar ⟨true, ⟨2025, 6, 2⟩, d, true⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 47344/1966 [anexo] art. 1843 n.º 1 (vigor 1978-04-01). Early challenge by the husband of the alleged mother:
 the register does not mention the maternity and no more than six months have passed since he learned of the birth. -/
 def impugnacaoAntecipada (registoOmisso : Bool) (soubeDoNascimento accao : Date) : Bool :=
-  registoOmisso && decide (accao ≤ addMonths soubeDoNascimento 6)
+  registoOmisso && ateFimEmJuizo (addMonths soubeDoNascimento 6) accao
 
 /-- Source: DL 47344/1966 [anexo] art. 1842 n.º 1 a), n.º 2 (vigor 2025-04-02). Husband's general action: three years from
 knowledge of the circumstances pointing to his non-paternity or, where the register did not mention the maternity
 (`maternidadeEstabelecida = some e`), three years from its establishment. -/
 def impugnacaoGeralMarido (conhecimento : Date) (maternidadeEstabelecida : Option Date) (accao : Date) : Bool :=
-  decide (accao ≤ addYears (maternidadeEstabelecida.getD conhecimento) 3)
+  ateFimEmJuizo (addYears (maternidadeEstabelecida.getD conhecimento) 3) accao
+
+/-- The six months end on 10 August 2025 and the three years on 1 August 2025. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (impugnacaoAntecipada true ⟨2025, 2, 10⟩) =
+      [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (impugnacaoGeralMarido ⟨2022, 8, 1⟩ none) =
+      [true, false] := by decide +kernel
 
 /-- Source: DL 47344/1966 [anexo] art. 1843 n.º 1, n.º 2 (vigor 1978-04-01). The husband of the alleged mother, when the
 register was silent at his knowledge of the birth: early action while it remains silent; once the maternity is
@@ -212,7 +242,8 @@ def maridoPodeImpugnar (soubeDoNascimento : Date) (maternidadeEstabelecida : Opt
 
 /-- Letting the six months pass costs the husband nothing once the maternity is established: the action is open for the
 three years that follow, however long ago he learned of the birth. -/
-theorem antecipada_nao_preclude (s c e a : Date) (h1 : e ≤ a) (h2 : a ≤ addYears e 3) :
+theorem antecipada_nao_preclude (s c e a : Date) (h1 : e ≤ a)
+    (h2 : ateFimEmJuizo (addYears e 3) a = true) :
     maridoPodeImpugnar s (some e) c a = true := by
   have : ¬ a < e := fun h => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (lt_iff_key.1 h) (le_iff_key.1 h1))
   simp [maridoPodeImpugnar, impugnacaoGeralMarido, this, h2]
@@ -264,19 +295,29 @@ def podeProsseguir (m : MorteTitular) (f : Familiar) : Bool := legitimado1844 m.
 he must have died before his own period ended, and the right lapses 90 days after `inicio90`. -/
 def podeIntentar (m : MorteTitular) (f : Familiar) (accao : Date) : Bool :=
   legitimado1844 m.titular f && !m.accaoPendente && m.fimDoPrazoProprio.all (fun fim => decide (m.morte ≤ fim)) &&
-    dentroDeDias (inicio90 m) 90 accao
+    dentroDeDiasEmJuizo (inicio90 m) 90 accao
 
 /-- Source: DL 47344/1966 [anexo] art. 1845 (vigor 1978-04-01). Justified absence of the holder: the same persons may bring
 the action within 180 days of the judgment becoming final. -/
 def podeIntentarPorAusencia (ausente : Titular) (f : Familiar) (transito accao : Date) : Bool :=
-  legitimado1844 ausente f && dentroDeDias transito 180 accao
+  legitimado1844 ausente f && dentroDeDiasEmJuizo transito 180 accao
+
+/-- The ninety days end on 10 August 2025 and the hundred and eighty on 9 August 2025. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+      (podeIntentar ⟨.filho, ⟨2025, 5, 12⟩, false, none, none⟩ .descendente) = [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+      (podeIntentarPorAusencia .filho .descendente ⟨2025, 2, 10⟩) = [true, false] := by
+  decide +kernel
 
 /-- The relatives' 90 days replace what was left of the holder's period: if the child was already born and the holder died
-more than 90 days before his own last day, an action on that last day, open to him, is closed to them. -/
+so early that the 90 days end before his own last day, an action on that last day, open to him, is
+closed to them. -/
 theorem noventa_dias_encurtam (m : MorteTitular) (f : Familiar) (fim : Date) (hp : m.nascimentoPostumo = none)
-    (h : m.morte.toDays + 90 < fim.toDays) : podeIntentar m f fim = false := by
+    (h : ccEndJuizo calendario m.morte.toDays 90 < fim.toDays) : podeIntentar m f fim = false := by
   have : inicio90 m = m.morte := by unfold inicio90; split <;> simp [hp]
-  simp [podeIntentar, dentroDeDias, this]; intros; omega
+  simp [podeIntentar, dentroDeDiasEmJuizo, this]
+  intros
+  omega
 
 /-- ... and if he died on his last day they get 90 days that he did not have. -/
 theorem noventa_dias_alongam (m : MorteTitular) (f : Familiar) (a : Date) (hp : m.nascimentoPostumo = none)
@@ -284,7 +325,10 @@ theorem noventa_dias_alongam (m : MorteTitular) (f : Familiar) (a : Date) (hp : 
     (hf : m.fimDoPrazoProprio = some m.morte) (h : a.toDays ≤ m.morte.toDays + 90) : podeIntentar m f a = true := by
   have : inicio90 m = m.morte := by unfold inicio90; split <;> simp [hp]
   have hr : m.morte ≤ m.morte := Nat.le_refl _
-  simp [podeIntentar, dentroDeDias, this, hl, hn, hf, hr, h]
+  have hd : dentroDeDiasEmJuizo m.morte 90 a = true := by
+    simp only [dentroDeDiasEmJuizo, ccEndJuizo, decide_eq_true_eq]
+    exact Nat.le_trans h (Law.Prazos.roll_ge _ _)
+  simp [podeIntentar, this, hl, hn, hf, hr, hd]
 
 /-! ## Art. 1857: perfilhação of adults -/
 
@@ -414,21 +458,37 @@ inductive ProvidenciaPais
   /-- application to the court for authorisation to accept or to reject -/
   | requeremAutorizacao
 
-/-- Source: DL 47344/1966 [anexo] art. 1890 n.º 1 (vigor 1995-03-01). What discharges the parents' duty: accepting, if they may
-lawfully do so alone, or applying to the court for authorisation to accept or reject, within 30 days of the opening of
-the succession or the offer of donation (`inicio`, n.º 2). -/
-def cumpremDever (podemAceitarLegalmente : Bool) (inicio : Date) (p : ProvidenciaPais) (t : Date) : Bool :=
-  dentroDeDias inicio 30 t && (match p with | .aceitam => podemAceitarLegalmente | .requeremAutorizacao => true)
+/-- What discharges the parents' duty: accepting, if they may lawfully do so alone, or applying to
+the court for authorisation to accept or reject, within 30 days of the opening of the succession or
+the offer of donation (`inicio`, n.º 2). Only the application passes from the judicial holidays.
+Source: DL 47344/1966 [anexo] art. 1890 n.ºs 1 and 2 (vigor 1995-03-01). -/
+def cumpremDever (podemAceitarLegalmente : Bool) (inicio : Date) (p : ProvidenciaPais) (t : Date) :
+    Bool :=
+  match p with
+  | .aceitam => podemAceitarLegalmente && decide (t.toDays ≤ ccEnd calendario inicio.toDays 30)
+  | .requeremAutorizacao => dentroDeDiasEmJuizo inicio 30 t
+
+/-- The thirty days end on Wednesday, 6 August 2025: the acceptance ends there, and the application
+to the court on 1 September. -/
+example : [⟨2025, 8, 6⟩, ⟨2025, 8, 7⟩].map (cumpremDever true ⟨2025, 7, 7⟩ .aceitam) =
+      [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (cumpremDever true ⟨2025, 7, 7⟩ .requeremAutorizacao) =
+      [true, false] := by decide +kernel
 
 inductive Requerente1890 | filho | parenteDoFilho | ministerioPublico | doador | interessadoNosBensDeixados | outro
 
-/-- Source: DL 47344/1966 [anexo] art. 1890 n.º 2 (vigor 1995-03-01). Request that the court notify the parents to act: open to the
-child, any relative, the Ministério Público, the donor or a person interested in the property, once the 30 days have
-passed without any step by the parents. -/
+/-- Request that the court notify the parents to act: open to the child, any relative, the
+Ministério Público, the donor or a person interested in the property, once the 30 days have passed
+without any step by the parents, who until then may still apply to the court.
+Source: DL 47344/1966 [anexo] art. 1890 n.º 2 (vigor 1995-03-01). -/
 def podeRequererNotificacao (l : Liberalidade) (inicio : Date) (paisProvidenciaram : Bool) (q : Requerente1890)
     (t : Date) : Bool :=
-  exigeProvidencia l && !dentroDeDias inicio 30 t && !paisProvidenciaram &&
+  exigeProvidencia l && !dentroDeDiasEmJuizo inicio 30 t && !paisProvidenciaram &&
     (match q with | .outro => false | _ => true)
+
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+    (podeRequererNotificacao .heranca ⟨2025, 7, 7⟩ false .filho) = [false, true] := by
+  decide +kernel
 
 inductive Desfecho1890 | pendente | segueDeclaracaoDosPais | aceite | rejeitada
   deriving DecidableEq
@@ -759,9 +819,14 @@ def podeAnular (al : Alinea1938) (autorizado : Bool) (nasc : Date) (morte : Opti
   anulavel1940 al && !autorizado &&
   (match q with
   | .tribunalOficiosamente => menorEm nasc t && morte.all (fun m => decide (t ≤ m))
-  | .vogalDoConselhoDeFamilia => decide (t ≤ addYears (majorityDate nasc) 5)
-  | .pupilo => decide (t ≤ addYears (majorityDate nasc) 5) && morte.all (fun m => decide (t ≤ m))
-  | .herdeiroDoPupilo => morte.any (fun m => decide (m ≤ t) && decide (t ≤ addYears m 5)))
+  | .vogalDoConselhoDeFamilia => ateFimEmJuizo (addYears (majorityDate nasc) 5) t
+  | .pupilo => ateFimEmJuizo (addYears (majorityDate nasc) 5) t &&
+      morte.all (fun m => decide (t ≤ m))
+  | .herdeiroDoPupilo => morte.any (fun m => decide (m ≤ t) && ateFimEmJuizo (addYears m 5) t))
+
+/-- Of age on 3 August 2020: the five years end on a Sunday in the judicial holidays. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (podeAnular .a false ⟨2002, 8, 3⟩ none .pupilo) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 47344/1966 [anexo] art. 1940 n.º 3 (vigor 2025-04-02). The court must of its own motion stay an action that the tutor brought in
 breach of art. 1938 n.º 1 e), from the service of process until the authorisation is granted. -/
@@ -779,26 +844,40 @@ inductive Impugnante1947 | pupilo | herdeiroDoPupilo
 majority; by the heirs within two years of his death, if he died before his own period had run out. -/
 def podeImpugnarContas (nasc : Date) (morte : Option Date) (q : Impugnante1947) (t : Date) : Bool :=
   match q with
-  | .pupilo => decide (majorityDate nasc ≤ t) && decide (t ≤ addYears (majorityDate nasc) 2) &&
+  | .pupilo => decide (majorityDate nasc ≤ t) && ateFimEmJuizo (addYears (majorityDate nasc) 2) t &&
       morte.all (fun m => decide (t ≤ m))
   | .herdeiroDoPupilo => morte.any (fun m =>
-      decide (m ≤ addYears (majorityDate nasc) 2) && decide (m ≤ t) && decide (t ≤ addYears m 2))
+      ateFimEmJuizo (addYears (majorityDate nasc) 2) m && decide (m ≤ t) &&
+        ateFimEmJuizo (addYears m 2) t)
+
+/-- Of age on 1 August 2023: the two years end on 1 August 2025. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (podeImpugnarContas ⟨2005, 8, 1⟩ none .pupilo) =
+    [true, false] := by decide +kernel
+
+/-- Five years after a date are not before it, in day numbers. -/
+theorem toDays_le_cinco_anos (m : Date) (hm : Valid m) : m.toDays ≤ (addYears m 5).toDays := by
+  obtain ⟨h1, h2, _, h4⟩ := hm
+  have hd := Law.Civil.GeralObrigacoes.dim_le m.y m.m
+  have e1 : (m.y * 12 + (m.m - 1) + 12 * 5) / 12 = m.y + 5 := by omega
+  have e2 : (m.y * 12 + (m.m - 1) + 12 * 5) % 12 + 1 = m.m := by omega
+  simp only [addYears, addMonths, Law.Civil.GeralObrigacoes.monthIndex, e1, e2, toDays]
+  split <;> omega
 
 /-- **Finding**: literally, when the pupil dies after his five years have run out, the annulment he could no longer seek on
 that day is open to his heirs; for the accounts (art. 1947) a death after the pupil's period gives the heirs nothing. -/
 theorem herdeiros_reabrem_prazo_extinto (al : Alinea1938) (hal : anulavel1940 al = true) (nasc m : Date) (hm : Valid m)
-    (h5 : addYears (majorityDate nasc) 5 < m) :
+    (h5 : ateFimEmJuizo (addYears (majorityDate nasc) 5) m = false) :
     podeAnular al false nasc (some m) .pupilo m = false ∧
     podeAnular al false nasc (some m) .herdeiroDoPupilo m = true := by
-  have h1 : ¬ m ≤ addYears (majorityDate nasc) 5 := fun h => absurd (lt_iff_key.1 h5) (Nat.not_lt.2 (le_iff_key.1 h))
-  have h2 : m ≤ addYears m 5 := le_addMonths hm _
+  have h2 : ateFimEmJuizo (addYears m 5) m = true :=
+    Law.Prazos.ateFimEmJuizo_of_le _ _ (toDays_le_cinco_anos m hm)
   have h3 : m ≤ m := Nat.le_refl _
-  simp [podeAnular, hal, h1, h2, h3]
+  simp [podeAnular, hal, h5, h2, h3]
 
-theorem contas_nao_reabrem (nasc m t : Date) (h : addYears (majorityDate nasc) 2 < m) :
+theorem contas_nao_reabrem (nasc m t : Date)
+    (h : ateFimEmJuizo (addYears (majorityDate nasc) 2) m = false) :
     podeImpugnarContas nasc (some m) .herdeiroDoPupilo t = false := by
-  have h1 : ¬ m ≤ addYears (majorityDate nasc) 2 := fun h' => absurd (lt_iff_key.1 h) (Nat.not_lt.2 (le_iff_key.1 h'))
-  simp [podeImpugnarContas, h1]
+  simp [podeImpugnarContas, h]
 
 /-! ## Art. 1957: convening the family council -/
 
