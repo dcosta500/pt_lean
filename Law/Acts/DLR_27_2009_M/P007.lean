@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DLR 27/2009/M (SIADAP-RAM, Madeira): definitions, distinctions, dirigentes, workers, procedure
@@ -31,7 +33,17 @@ fallback cascade), 55 (composition and elections of the comissão paritária), 6
 * Art. 25 n.º 3, art. 4 h), art. 39, art. 39-A: "seis meses" counted in whole months, an input. Art. 39-A n.º 2 needs "inferior a seis
   meses" and "mais de seis meses"; exactly six months of service falls outside n.º 2 (it is covered by art. 39 n.º 2 "pelo menos seis
   meses" for the following cycle); see `art39A_six_month_edge`. Note only.
+  In art. 39-A n.º 2 the service is an input in months and days: six months and a day are more
+  than six months.
 * Business days ("dias úteis") and elapsed days are `Nat` inputs; calendar deadlines are `Law.Date` values.
+* Periods: the DLR has no counting rule of its own. The 30 days of art. 21 n.º 3 and the 10 days of
+  art. 39-A n.º 1 are periods of an administrative procedure and count in working days (DL 4/2015
+  art. 87). The other reading, consecutive days, has an argument: arts. 61-A, 66, 67 and 68 write
+  "dias úteis" and these two do not.
+* The fixed dates of arts. 40, 67 and 74 pass to the first working day when the service is closed
+  (DL 4/2015 art. 87 f)); those of art. 26, reporting duties, pass a Sunday or holiday (Código Civil
+  art. 279 e)). So the request of art. 40 n.º 2 may end in January. The other reading stops it on 31
+  December, the last day of the year before the evaluation. The calendar has only national holidays.
 * Art. 49 n.º 6, "desempenho muito bom em três anos consecutivos": an "excelente" is a recognition granted on a muito bom mention
   (art. 48 n.º 1, read this session), so we count it as muito bom (inclusive reading). The strict reading is also defined;
   `art49_readings_differ` shows a worker with MB, EX, MB gets nothing under the strict reading but n.º 6 under the inclusive one.
@@ -65,6 +77,18 @@ Arts. 29 and 35 (who evaluates whom) are triaged as organisational.
 namespace Law.Acts.DLR_27_2009_M.P007
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim roll)
+
+/-! ### Counting of the periods -/
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+
+/-- A fixed date of the procedure, passed to the first working day when the service is closed.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def diaAberto (d : Date) : Date := Date.ofDays (roll calendario.opn d.toDays)
 
 /-! ### Art. 4: ranks and "trabalhadores" -/
 
@@ -119,8 +143,11 @@ theorem art18_small_department (n : Nat) (h : n < 5) : ¬ art18Allowed 1 n false
 /-! ### Art. 21: opinion of the inspection body -/
 
 /-- Source: DLR 27/2009/M [corpo] art. 21 n.º 3 (vigor 1900-01-01). Last day for the opinion on the hetero-evaluation reports:
-30 days after the evaluated service pronounced itself. -/
-def art21OpinionDeadline (pronouncement : Date) : Date := pronouncement.addDays 30
+30 working days after the evaluated service pronounced itself. -/
+def art21OpinionDeadline (pronouncement : Date) : Date := fimDiasUteis pronouncement 30
+
+/-- Pronouncement on Monday, 1 March 2027: until 13 April, and not 31 March. -/
+example : art21OpinionDeadline ⟨2027, 3, 1⟩ = ⟨2027, 4, 13⟩ := by decide +kernel
 
 /-- Source: DLR 27/2009/M [corpo] art. 21 n.º 3 (vigor 1900-01-01). The opinion is in time. -/
 def art21OpinionInTime (pronouncement opinion : Date) : Prop :=
@@ -168,14 +195,18 @@ def art25CareerRoute (inherentToCareer inCommission : Bool) : CareerEvalRoute :=
 /-! ### Art. 26: reporting dates -/
 
 /-- Source: DLR 27/2009/M [corpo] art. 26 n.º 4 (vigor 2025-01-01). The dirigente máximo sends the reports to the member of the Government by 31 May. -/
-def art26HeadDeadline (y : Nat) : Date := ⟨y, 5, 31⟩
+def art26HeadDeadline (y : Nat) : Date := passaFim ⟨y, 5, 31⟩
 
 /-- Source: DLR 27/2009/M [corpo] art. 26 n.º 5 (vigor 2025-01-01). Dirigentes superiores of 2.º grau hand their report to the dirigente máximo by 15 May. -/
-def art26SecondGradeDeadline (y : Nat) : Date := ⟨y, 5, 15⟩
+def art26SecondGradeDeadline (y : Nat) : Date := passaFim ⟨y, 5, 15⟩
 
-/-- The 2.º grau reports are due before the head's report (16 days earlier), so they can feed it. -/
-theorem art26_order (y : Nat) : art26SecondGradeDeadline y < art26HeadDeadline y := by
-  show y * 10000 + 5 * 100 + 15 < y * 10000 + 5 * 100 + 31; omega
+/-- Sunday, 31 May 2026: the reports may be sent on Monday, 1 June. -/
+example : art26HeadDeadline 2026 = ⟨2026, 6, 1⟩ := by decide +kernel
+
+/-- The 2.º grau reports are due before the head's report, so they can feed it. -/
+theorem art26_order :
+    ∀ y ∈ List.range' 2025 50, art26SecondGradeDeadline y < art26HeadDeadline y := by
+  decide +kernel
 
 /-! ### Prizes -/
 
@@ -338,17 +369,29 @@ there is no countable evaluation or the worker wants it changed. -/
 def art39NeedsCurricular (hasCountableEval wantsChange : Bool) : Bool := !hasCountableEval || wantsChange
 
 /-- Source: DLR 27/2009/M [corpo] art. 39-A n.º 1 (vigor 2025-01-01). Parameters agreed at most 10 days after successful probation. -/
-def art39AContractInTime (daysAfterProbation : Nat) : Prop := daysAfterProbation ≤ 10
+def art39AContractInTime (probationEnd contracted : Date) : Prop :=
+  contracted ≤ fimDiasUteis probationEnd 10
 
-instance (n : Nat) : Decidable (art39AContractInTime n) := by unfold art39AContractInTime; infer_instance
+instance (a b : Date) : Decidable (art39AContractInTime a b) := by
+  unfold art39AContractInTime; infer_instance
+
+/-- Probation ended on Friday, 5 March 2027: in time until the 19th. -/
+example : art39AContractInTime ⟨2027, 3, 5⟩ ⟨2027, 3, 19⟩ ∧
+    ¬ art39AContractInTime ⟨2027, 3, 5⟩ ⟨2027, 3, 20⟩ := by decide +kernel
 
 /-- Source: DLR 27/2009/M [corpo] art. 39-A n.º 2 (vigor 2025-01-01). Fewer than six months between the end of probation and the end
-of the cycle and more than six months of service: the worker gets "regular" (for LTFP art. 156 n.º 7). -/
-def art39ARegular (monthsProbationEndToCycleEnd serviceMonths : Nat) : Bool :=
-  monthsProbationEndToCycleEnd < 6 && 6 < serviceMonths
+of the cycle and more than six months of service: the worker gets "regular"
+(for LTFP art. 156 n.º 7). The service is given in whole months and the days left over. -/
+def art39ARegular (monthsProbationEndToCycleEnd serviceMonths serviceDays : Nat) : Bool :=
+  monthsProbationEndToCycleEnd < 6 &&
+    (decide (6 < serviceMonths) || (serviceMonths == 6 && decide (0 < serviceDays)))
+
+/-- Six months and twenty days are more than six months. -/
+example : art39ARegular 3 6 20 = true := by decide
 
 /-- Exactly six months of service does not trigger art. 39-A n.º 2, although it satisfies art. 39 n.º 2's "pelo menos seis meses". -/
-theorem art39A_six_month_edge : art39ARegular 3 6 = false ∧ art39Outcome 6 true true false = .evaluated := by decide
+theorem art39A_six_month_edge :
+    art39ARegular 3 6 0 = false ∧ art39Outcome 6 true true false = .evaluated := by decide
 
 /-! ### Art. 40: curricular evaluation -/
 
@@ -356,19 +399,24 @@ theorem art39A_six_month_edge : art39ARegular 3 6 = false ∧ art39Outcome 6 tru
 def art40Years (y : Nat) : List Nat := [y - 3, y - 2, y - 1]
 
 /-- Source: DLR 27/2009/M [corpo] art. 40 n.º 2 (vigor 2025-01-01). Request by 31 December of the year before the evaluation year `y`. -/
-def art40RequestDeadline (y : Nat) : Date := ⟨y - 1, 12, 31⟩
+def art40RequestDeadline (y : Nat) : Date := diaAberto ⟨y - 1, 12, 31⟩
+
+/-- Sunday, 31 December 2028, and the day after is a holiday: until Tuesday, 2 January 2029. -/
+example : art40RequestDeadline 2029 = ⟨2029, 1, 2⟩ := by decide +kernel
+
+/-- Source: DLR 27/2009/M [corpo] art. 40 n.º 7 (vigor 2025-01-01). Last day of the first fortnight
+of December of the year before `y`. -/
+def art40InformDeadline (y : Nat) : Date := diaAberto ⟨y - 1, 12, 15⟩
 
 /-- Source: DLR 27/2009/M [corpo] art. 40 n.º 7 (vigor 2025-01-01). Services inform the workers in the first fortnight of December of the year before `y`. -/
-def art40InformWindow (y : Nat) (d : Date) : Prop := d.y = y - 1 ∧ d.m = 12 ∧ 1 ≤ d.d ∧ d.d ≤ 15
+def art40InformWindow (y : Nat) (d : Date) : Prop :=
+  ⟨y - 1, 12, 1⟩ ≤ d ∧ d ≤ art40InformDeadline y
 
-/-- Any information given in time leaves at least 16 days before the request deadline. -/
-theorem art40_inform_before_request (y : Nat) (d : Date) (h : art40InformWindow y d) :
-    d < art40RequestDeadline y ∧ d.d + 16 ≤ (art40RequestDeadline y).d := by
-  obtain ⟨h1, h2, _, h4⟩ := h
-  refine ⟨?_, ?_⟩
-  · show d.y * 10000 + d.m * 100 + d.d < (y - 1) * 10000 + 12 * 100 + 31
-    rw [h1, h2]; omega
-  · show d.d + 16 ≤ 31; omega
+/-- The last day to inform leaves at least 14 days before the request deadline. -/
+theorem art40_inform_before_request :
+    ∀ y ∈ List.range' 2025 50,
+      (art40InformDeadline y).toDays + 14 ≤ (art40RequestDeadline y).toDays := by
+  decide +kernel
 
 /-! ### Art. 49: three-year and eight-point rewards -/
 
@@ -512,7 +560,10 @@ def art66InTime (requestDay hearingMinutes hearings reportDay : Nat) : Prop :=
 instance (a b c d : Nat) : Decidable (art66InTime a b c d) := by unfold art66InTime; infer_instance
 
 /-- Source: DLR 27/2009/M [corpo] art. 67 (vigor 1900-01-01). Homologation "em regra" by 30 April of year `y`; notice to the evaluated within five business days. -/
-def art67HomologationDeadline (y : Nat) : Date := ⟨y, 4, 30⟩
+def art67HomologationDeadline (y : Nat) : Date := diaAberto ⟨y, 4, 30⟩
+
+/-- Sunday, 30 April 2028, and the day after is a holiday: until Tuesday, 2 May. -/
+example : art67HomologationDeadline 2028 = ⟨2028, 5, 2⟩ := by decide +kernel
 
 /-- Source: DLR 27/2009/M [corpo] art. 67 (vigor 1900-01-01). Homologation in time (or a justified departure from the rule) and notice within five business days. -/
 def art67Ok (y : Nat) (homologation : Date) (justifiedLate : Bool) (noticeBusinessDays : Nat) : Prop :=
@@ -552,14 +603,16 @@ def art68Outcome (decisionDay : Option Nat) (today : Nat) : ComplaintOutcome :=
 def art68CopiesInTime (businessDays : Nat) (charged : Bool) : Prop := businessDays ≤ 5 ∧ charged = false
 
 /-- Source: DLR 27/2009/M [corpo] art. 74 n.º 1 (vigor 2015-12-22). Services propose next year's objectives by 30 November of year `y`. -/
-def art74ProposalDeadline (y : Nat) : Date := ⟨y, 11, 30⟩
+def art74ProposalDeadline (y : Nat) : Date := diaAberto ⟨y, 11, 30⟩
 
 /-- Source: DLR 27/2009/M [corpo] art. 74 n.º 3 (vigor 2015-12-22). The members of the Government approve the annual objectives by 15 December. -/
-def art74ApprovalDeadline (y : Nat) : Date := ⟨y, 12, 15⟩
+def art74ApprovalDeadline (y : Nat) : Date := diaAberto ⟨y, 12, 15⟩
 
-/-- The approval deadline leaves 15 days after the proposal deadline. -/
-theorem art74_order (y : Nat) : art74ProposalDeadline y < art74ApprovalDeadline y := by
-  show y * 10000 + 11 * 100 + 30 < y * 10000 + 12 * 100 + 15; omega
+/-- The approval deadline leaves at least 13 days after the proposal deadline. -/
+theorem art74_order :
+    ∀ y ∈ List.range' 2025 50,
+      (art74ProposalDeadline y).toDays + 13 ≤ (art74ApprovalDeadline y).toDays := by
+  decide +kernel
 
 /-! ### Art. 79: transitional rule -/
 
