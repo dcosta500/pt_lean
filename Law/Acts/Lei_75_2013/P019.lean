@@ -41,8 +41,15 @@ import Law.Prazos.Counting
   members; it does not change the finding below (which lives in the 7-member bracket).
 * The number of members of the assembleia de freguesia is taken from Lei 169/1999 art. 5, and the plenário
   replacing it for ≤ 150 electors from Lei 169/1999 art. 21 n.º 1 (both read from the DB, both defined locally).
-* Art. 11 n.º 2 / 27 n.º 2 "salvo o disposto no artigo 61.º" and art. 25 n.º 1 i) "sem prejuízo do n.º 2 do
-  artigo 33.º" are Bool inputs (`art61Applies`, ...), not modelled.
+* Arts. 11 n.º 2 and 27 n.º 2 «salvo o disposto no artigo 61.º»: art. 61 speaks only of «A aprovação
+  das opções do plano e da proposta de orçamento», so it is an input of the budget sessions
+  (`art61Applies`) and not of the accounts.
+* Art. 25 n.º 1 i) «sem prejuízo do disposto no n.º 2 do artigo 33.º», the special legislation on
+  artistic goods, is not modelled. An artistic immovable needs the authorisation to be sold or
+  encumbered even in hasta pública: the exception of art. 33 n.º 1 h) is read as lifting only the
+  limit of value. The other reading: it lifts both.
+* Arts. 13 n.º 2 and 29 n.º 2: whoever asks for the justification before the session is in time. The
+  other reading: the request only exists after the absence «se tenha verificado».
 * Judgement facts ("justo impedimento", "circunstâncias excecionais") are Bool inputs.
 
 ## Findings
@@ -191,16 +198,34 @@ theorem art16d_twoThirds_reuse (E f : Nat) :
 
 /-! ## Art. 9: assembleia de freguesia -/
 
-/-- Source: Lei 75/2013 [anexo] art. 9 n.º 1 e) (vigor 1900-01-01). Assembly authorisation is required for an
-immovable worth more than the junta limit of art. 16 c); `none` where that alínea names no bracket
-(20 000 electors). -/
-def freguesiaAuthNeeded (rmmg voters value : Nat) : Option Bool :=
-  (juntaLimit rmmg voters).map (fun lim => decide (value > lim))
+/-- What is done with a good of the autarquia. -/
+inductive Operacao where
+  | aquisicao | alienacao | oneracao
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 75/2013 [anexo] arts. 9 n.º 1 e), 16 n.º 1 d) (vigor 1900-01-01). Assembly
+authorisation is required for an immovable worth more than the junta limit of art. 16 c), except for
+a sale that art. 16 d) allows (`hastaPublica16d`, see `art16dSaleAllowed`); `none` where alínea c)
+names no bracket (20 000 electors). -/
+def freguesiaAuthNeeded (rmmg voters value : Nat) (operacao : Operacao)
+    (hastaPublica16d : Bool) : Option Bool :=
+  (juntaLimit rmmg voters).map fun lim =>
+    decide (value > lim) && !(operacao == .alienacao && hastaPublica16d)
+
+/-- Above the limit (220 × 870 €), a sale in hasta pública that follows from a plan approved by 6 of
+9 members needs no authorisation; with 5 votes it does, and so does a purchase. -/
+example :
+    freguesiaAuthNeeded 87000 4000 20000000 .alienacao (art16dSaleAllowed true true 9 6) =
+        some false ∧
+      freguesiaAuthNeeded 87000 4000 20000000 .alienacao (art16dSaleAllowed true true 9 5) =
+        some true ∧
+      freguesiaAuthNeeded 87000 4000 20000000 .aquisicao true = some true := by decide
 
 /-- Consequence of `juntaLimitFactor_eq_none_iff` in the encoding only: the law does have a limit
 for such a freguesia, by the criterion of Lei 169/1999 art. 5 n.º 1. -/
-theorem freguesiaAuthNeeded_eq_none_at_20000 (rmmg value : Nat) :
-    freguesiaAuthNeeded rmmg 20000 value = none := by
+theorem freguesiaAuthNeeded_eq_none_at_20000 (rmmg value : Nat) (operacao : Operacao)
+    (hastaPublica16d : Bool) :
+    freguesiaAuthNeeded rmmg 20000 value operacao hastaPublica16d = none := by
   simp [freguesiaAuthNeeded, juntaLimit, juntaLimitFactor]
 
 /-- Source: Lei 75/2013 [anexo] art. 9 n.º 2 e) (vigor 1900-01-01). The president's written information must reach
@@ -229,9 +254,12 @@ def fregOrdinaryOk (i month : Nat) (convDay sessionDay : Nat) (editalAndLetter :
     | 4 => month == 11 || month == 12 | _ => false
   monthOk && editalAndLetter && decide (convDay + 8 ≤ sessionDay)
 
-/-- Source: Lei 75/2013 [anexo] art. 11 n.º 2 (vigor 1900-01-01). Accounts of the previous year in the first session,
-plan and budget for next year in the fourth, save art. 61. -/
-def fregAccountsSession (art61Applies : Bool) (i : Nat) : Bool := art61Applies || i == 1
+/-- Source: Lei 75/2013 [anexo] art. 11 n.º 2 (vigor 1900-01-01). Accounts of the previous year in
+the first session. -/
+def fregAccountsSession (i : Nat) : Bool := i == 1
+
+/-- Source: Lei 75/2013 [anexo] art. 11 n.º 2 (vigor 1900-01-01). Plan and budget for next year in
+the fourth session, save art. 61. -/
 def fregBudgetSession (art61Applies : Bool) (i : Nat) : Bool := art61Applies || i == 4
 
 /-- Source: Lei 75/2013 [anexo] art. 27 n.º 1 (vigor 2020-11-05). The five ordinary sessions of the assembleia
@@ -242,10 +270,16 @@ def munOrdinaryOk (i month : Nat) (convDay sessionDay : Nat) (editalAndLetter : 
     | 5 => month == 11 || month == 12 | _ => false
   monthOk && editalAndLetter && decide (convDay + 8 ≤ sessionDay)
 
-/-- Source: Lei 75/2013 [anexo] art. 27 n.º 2 (vigor 2020-11-05). Accounts in the April session; plan and budget in
-the November/December session, save art. 61. -/
-def munAccountsMonth (art61Applies : Bool) (month : Nat) : Bool := art61Applies || month == 4
+/-- Source: Lei 75/2013 [anexo] art. 27 n.º 2 (vigor 2020-11-05). Accounts in the April session. -/
+def munAccountsMonth (month : Nat) : Bool := month == 4
+
+/-- Source: Lei 75/2013 [anexo] art. 27 n.º 2 (vigor 2020-11-05). Plan and budget in the
+November/December session, save art. 61. -/
 def munBudgetMonth (art61Applies : Bool) (month : Nat) : Bool := art61Applies || month == 11 || month == 12
+
+/-- After by-elections in November or December, art. 61 frees the session of the budget, not that of
+the accounts. -/
+example : munBudgetMonth true 4 = true ∧ munAccountsMonth 9 = false := by decide
 
 /-- Both bodies examine the accounts in April: the freguesia's first session and the municipal April session. -/
 theorem accounts_both_in_april (c d : Nat) :
@@ -335,9 +369,15 @@ theorem extra_session_after_17_days :
 /-! ## Art. 13 and 29: the mesa -/
 
 /-- Source: Lei 75/2013 [anexo] art. 13 n.º 2, art. 29 n.º 2 and art. 137 (vigor 1900-01-01).
-Absence justification: in writing to the mesa within five days of the session or meeting. -/
+Absence justification: in writing to the mesa, until five days after the session or meeting. -/
 def justificationTimely (C : Cal) (written : Bool) (sessionDay requestDay : Nat) : Bool :=
-  written && decide (sessionDay ≤ requestDay) && decide (requestDay ≤ fimPrazo C sessionDay 5)
+  written && decide (requestDay ≤ fimPrazo C sessionDay 5)
+
+/-- Session on Monday, 2 March 2026: a request of the Friday before is in time; the last day is
+Monday, the 9th. -/
+example : justificationTimely pt true (D 2026 3 2) (D 2026 2 27) = true ∧
+    justificationTimely pt true (D 2026 3 2) (D 2026 3 9) = true ∧
+    justificationTimely pt true (D 2026 3 2) (D 2026 3 10) = false := by decide +kernel
 
 /-- Source: Lei 75/2013 [anexo] art. 13 n.º 3 (vigor 1900-01-01). Appeal from the mesa's deliberations lies to the
 plenary; same in art. 29 n.º 3 (vigor 1900-01-01). -/
@@ -392,6 +432,11 @@ the meeting is on one of the eight following days, convened at least five days a
 def juntaExtraOk (editalAndLetter : Bool) (convDay meetingDay : Nat) : Bool :=
   editalAndLetter && decide (1 ≤ meetingDay) && decide (meetingDay ≤ 8) && decide (convDay + 5 ≤ meetingDay)
 
+/-- Source: Lei 75/2013 [anexo] art. 22 n.ºs 1, 2 (vigor 1900-01-01). A meeting on the president's
+own initiative has the five days of notice, by edital and letter, and no window of eight days. -/
+def juntaOwnInitiativeOk (editalAndLetter : Bool) (convDay meetingDay : Nat) : Bool :=
+  editalAndLetter && decide (convDay + 5 ≤ meetingDay)
+
 /-- Source: Lei 75/2013 [anexo] art. 22 n.º 4 (vigor 1900-01-01). Requesters may convene directly if the president
 does not. -/
 def juntaRequestersMayConvene (presidentConvened : Bool) : Bool := !presidentConvened
@@ -401,9 +446,21 @@ theorem junta_extra_convocation_by_day3 (c m : Nat) (h : juntaExtraOk true c m =
 
 /-! ## Art. 25: assembleia municipal -/
 
-/-- Source: Lei 75/2013 [anexo] art. 25 n.º 1 i) (vigor 1900-01-01). Assembly authorisation is required for
-immovables above 1000 × RMMG and for artistic goods or values whatever their value. -/
-def munAuthNeeded (rmmg value : Nat) (artistic : Bool) : Bool := artistic || decide (value > 1000 * rmmg)
+/-- Source: Lei 75/2013 [anexo] art. 25 n.º 1 i) (vigor 1900-01-01), art. 33 n.º 1 h) (vigor
+2024-01-01). Assembly authorisation is required for immovables above 1000 × RMMG, except for a sale
+that art. 33 n.º 1 h) allows (`hastaPublica33h`, an input), and to sell or encumber artistic goods
+or values, whatever their value. -/
+def munAuthNeeded (rmmg value : Nat) (imovel artistico : Bool) (operacao : Operacao)
+    (hastaPublica33h : Bool) : Bool :=
+  (imovel && decide (value > 1000 * rmmg) && !(operacao == .alienacao && hastaPublica33h)) ||
+    (artistico && operacao != .aquisicao)
+
+/-- Buying a painting of 5 000 € needs no authorisation, and selling it does. An immovable of
+1 000 000 € needs it, unless it is sold as art. 33 n.º 1 h) allows. -/
+example : munAuthNeeded 87000 500000 false true .aquisicao false = false ∧
+    munAuthNeeded 87000 500000 false true .alienacao false = true ∧
+    munAuthNeeded 87000 100000000 true false .alienacao false = true ∧
+    munAuthNeeded 87000 100000000 true false .alienacao true = false := by decide
 
 /-- Source: Lei 75/2013 [anexo] art. 25 n.º 2 c) (vigor 1900-01-01). The mayor's written information reaches the
 assembly president at least five days before the session. -/
