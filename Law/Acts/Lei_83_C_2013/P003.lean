@@ -53,6 +53,10 @@ import Law.Common
 * Art. 82: the 10 days of n.º 2 and the 60 days of art. 86 are counted from the day after the start (`addDays`).
   "Pensão total inferior a uma vez e meia o valor do IAS" is `2 * pension < 3 * IAS`. The terça parte is a floor.
   The médicos ressalvados keep the regime of the DL 89/2010 (outside the article).
+* Art. 84 n.º 1 c): the transfer is the municipality's participation of 5 % (column 5 of map XIX)
+  times the deliberated percentage over 5 %. The database only has the title of map XIX. The words
+  "indicada na col. 7" can go with "percentagem" or with "participação"; with the second, the amount
+  to use is the one in column 7, and the calculation is the same.
 * Art. 84 n.º 2: "inferior 1,25 vezes àquela média durante aquele ano" is read as the capitação of the last of the three
   years; a municipality in neither class gets no limit from this paragraph.
 * Art. 85: "um quarto do valor global" is a floor division; n.º 5 is read as applying to parishes whose act was
@@ -841,10 +845,14 @@ def subvencaoEspecificaFSM : Cents := 14056188600
 (cents). -/
 def participacaoIRSMunicipios : Cents := 38456860800
 
-/-- Source: Lei 83-C/2013 [decreto] art. 84 n.º 1 c) (vigor 1900-01-01). The IRS amount transferred to a municipality: the
-deliberated percentage (milli-percent) applied to the 5 % share of the IRS participation of the 2013 budget (column 7 of
-the map, `base`), in 10⁻⁵ cent. -/
-def irsMunicipio (base : Cents) (percentagemDeliberada : Rate) : Int := scaled base percentagemDeliberada
+/-- Source: Lei 83-C/2013 [decreto] art. 84 n.º 1 c) (vigor 1900-01-01); Lei 73/2013 [corpo] art. 26
+n.os 1 e 2 (vigor 2019-01-01). Transfer to a municipality: its participation of 5 % times the
+deliberated percentage (milli-percent, at most 5000) over 5 % (result in 10⁻⁵ cent). -/
+def irsMunicipio (participacao : Cents) (percentagemDeliberada : Rate) : Int :=
+  scaled participacao (20 * percentagemDeliberada)
+
+/-- With the full 5 %, a participation of 1 000 000 € is transferred whole. -/
+example : irsMunicipio 100000000 5000 = scaled 100000000 100000 := by decide
 
 /-- Source: Lei 83-C/2013 [decreto] art. 84 n.º 2 (vigor 1900-01-01). The maximum decrease of the municipality's participation
 in 2014 (milli-percent): 5,5 % if the capitação of local taxes was above 1,25 times the national average in three

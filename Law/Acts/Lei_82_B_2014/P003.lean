@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 82-B/2014 (Orçamento do Estado para 2015), arts. 86 to 158, batch 003
@@ -14,6 +15,7 @@ import Law.Common
   Greece).
 * arts. 132 to 136 and 138 (net debt increase, housing finance, general conditions, foreign currency, floating debt,
   debt management).
+* art. 139 (extraordinary State guarantees). It is in no batch; art. 127 n.º 1 depends on it.
 * art. 141 (transfers to the autonomous regions), art. 154 (local authorities and the SNS), art. 156 (data exchange
   deadlines), art. 158 (redefinition of land use).
 
@@ -27,8 +29,20 @@ import Law.Common
 * Art. 86: the date of entry into force of the revised Estatuto dos Militares das Forças Armadas (n.º 3) is a
   parameter; "após a entrada em vigor" is read as strictly after that date. Persons outside the corps listed in
   n.º 1 are `Corpo.outro` and are never suspended.
-* Art. 89 n.º 1: the 60 days run from a start date the article does not give (parameter). "não exceda um prazo
-  superior a cinco anos" is read as: the agreement lasts at most 60 months.
+* Periods and fixed dates for an act end on the next working day if the end is a Sunday or a holiday
+  (DL 47344/1966 [anexo] art. 279 e)); a Saturday does not move. The 60 days of art. 158 n.º 2 are
+  for a decision in an administrative procedure and count working days (CPA of 1991, art. 72 n.º 1
+  b), and DL 4/2015 [anexo] art. 87 c) from 7 April 2015).
+* Corpo de Deus, 5 October, 1 November and 1 December were not holidays from 2013 to 2015 (Lei
+  23/2012 art. 10 n.º 1), so the periods are counted with `calendario`. Municipal holidays are not
+  modelled.
+* Art. 87 n.º 1 c): the transfer is the municipality's participation of 5 % (column 5 of map XIX)
+  times the deliberated percentage over 5 %. The database only has the title of map XIX. The words
+  "indicada na coluna 7" can go with "percentagem" or with "participação"; with the second, the
+  amount to use is the one in column 7, and the calculation is the same.
+* Art. 89 n.º 1: the 60 days are read as running from the entry into force of the law, 1 January
+  2015 (art. 261 n.º 1); the article itself names no start. "não exceda um prazo superior a cinco
+  anos" is read as: the agreement lasts at most 60 months.
 * Art. 98 n.º 4: the increase in the transfers of art. 87 n.º 1 a) and c) is the increase of their sum over the sum
   forecast in Lei 83-C/2013, floored at zero. n.º 7: the limit of art. 39 of Lei 73/2013 bounds the retention from the
   State Budget transfers only; any excess falls on the IMI revenue, which is not computed. n.º 8: the contribution to
@@ -36,12 +50,13 @@ import Law.Common
 * Art. 118: only pensions listed in the Portaria 378-B/2013 and awarded before 2014-01-01 are frozen; a pension
   indexed to the pay of active workers is outside n.º 1 (n.º 2) and is subject to the pay cut, except those updated
   under art. 12 n.º 1 of DL 43/76, which therefore are neither frozen nor cut.
-* Art. 119: the family conditions are those of n.º 1 and n.º 3; a spouse who stopped being a holder keeps the
-  increase of the other holder only if the n.º 3 conditions hold. The 10 % applies to the daily amount.
+* Art. 119: the family conditions are those of n.º 1 and n.º 3. When a spouse stops being a holder,
+  the other keeps the increase ("mantém-se") only if there was one before and the n.º 3 conditions
+  hold. The 10 % applies to the daily amount.
 * Art. 124 n.º 3: with the authorization of the minister the two ceilings of n.º 2 are pooled; without it each holds.
   n.º 4: advances made up to 2014 count against the ceilings.
 * Art. 127: operations under n.º 2 are left out of the inputs; the Fundo de Resolução guarantees of n.º 8 count against
-  the n.º 1 ceiling.
+  the n.º 1 ceiling. The guarantees of art. 139 have their own ceiling, which adds to that of n.º 1.
 * Art. 134 n.º 1 b): amortisations at maturity count at contractual value, anticipated ones at forecast market cost,
   and those the FRDP pays out of privatisation receipts count for nothing (n.º 2).
 * Art. 154: the payment is for the whole period, not per month. The capitation model applies if the NIFs were not
@@ -71,8 +86,29 @@ art. 158 n.º 1 content of the new land-use rules.
 namespace Law.Acts.Lei_82_B_2014.P003
 
 open Law
+open Law.Prazos (pt ccOpen ccEnd cpaEnd roll)
 
 /-! ## Helpers -/
+
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
+
+/-- The end of a period or a fixed date, passed from a Sunday or holiday to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaFim (d : Date) : Date := Date.ofDays (roll (ccOpen calendario) d.toDays)
+
+/-- Source: Lei 82-B/2014 [corpo] art. 261 n.º 1 (vigor 1900-01-01). Entry into force. -/
+def entradaEmVigor : Date := ⟨2015, 1, 1⟩
 
 /-- `n` euros in cents. -/
 def eur (n : Int) : Cents := n * 100
@@ -106,6 +142,8 @@ structure Passagem where
   idade : Nat
   reestruturacao : Bool
   exclusaoPromocao : Bool
+  /-- N.º 2 d): only "ao abrigo de regimes transitórios de passagem", for a subscriber of the CGA.
+  -/
   condicoesJaReunidasNaEntrada : Bool
 
 /-- Source: Lei 82-B/2014 [corpo] art. 86 n.º 2 (vigor 1900-01-01). The exceptions a) to d) to the suspension. -/
@@ -152,10 +190,17 @@ structure Participacoes where
 def participacoes2015 : Participacoes :=
   ⟨eur 1726798036, eur 163497360, eur 467096081⟩
 
-/-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 1 c) (vigor 1900-01-01). Transfer to a municipality: the deliberated
-percentage (milli-percent) of its 5 % IRS share in column 7 of the map (result in 10⁻⁵ cent). -/
-def transferenciaIRSMunicipio (coluna7 : Cents) (percentagemDeliberada : Rate) : Int :=
-  scaled coluna7 percentagemDeliberada
+/-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 1 c) (vigor 1900-01-01); Lei 73/2013 [corpo] art. 26
+n.os 1 e 2 (vigor 2019-01-01). Transfer to a municipality: its participation of 5 % times the
+deliberated percentage (milli-percent, at most 5000) over 5 % (result in 10⁻⁵ cent). -/
+def transferenciaIRSMunicipio (participacao : Cents) (percentagemDeliberada : Rate) : Int :=
+  scaled participacao (20 * percentagemDeliberada)
+
+/-- A participation of 1 000 000 €: the full 5 % transfers all of it, and 2,5 % transfers half. -/
+example :
+    transferenciaIRSMunicipio (eur 1000000) 5000 = scaled (eur 1000000) 100000 ∧
+    transferenciaIRSMunicipio (eur 1000000) 2500 = scaled (eur 500000) 100000 := by
+  decide
 
 /-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 3 (vigor 1900-01-01). The IRS adjustments (2013 versus 2014 net tax)
 are made in the 2015 budget period. -/
@@ -172,12 +217,16 @@ def fsmFinanciavel (u : UsoFSM) : Bool := u != UsoFSM.outro
 
 /-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 5 (vigor 1900-01-01). Deadline to prove eligible FSM spending to the
 CCDR: the last day of quarter `q` (1 to 4) of year `ano`. -/
-def prazoDemonstracaoFSM (ano q : Nat) : Date := fimDoMes ano (3 * q)
+def prazoDemonstracaoFSM (ano q : Nat) : Date := passaFim (fimDoMes ano (3 * q))
 
 /-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 6 a) b) c) d) (vigor 1900-01-01). The four amounts that the
 freguesias subvention "inclui", in cents (c is 68 507 242,31 €). -/
 def freguesiasComponentes : List Cents :=
   [eur 184038450, eur 3067931, 6850724231, eur 6503793]
+
+/-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 6 d) (vigor 1900-01-01). The amounts of d) are asked
+from the DGAL "até ao final do 1.º trimestre de 2015". -/
+def pedidoFreguesiaEmTempo (pedido : Date) : Bool := decide (pedido ≤ passaFim ⟨2015, 3, 31⟩)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 6 (vigor 1900-01-01). Global subvention for the freguesias in 2015. -/
 def freguesiasTotal : Cents := eur 261641199
@@ -193,14 +242,21 @@ theorem art87_n6_soma_excede_total :
 
 /-! ## Art. 89 — settlement of debts of local authorities -/
 
-/-- Source: Lei 82-B/2014 [corpo] art. 89 n.º 1 (vigor 1900-01-01). A local authority with overdue debt to the entities
-described must hand in a settlement plan within 60 days of `inicio` (not given in the article), for an agreement of
-at most five years (60 months). -/
-def planoRegularizacaoConforme (dividaVencida : Bool) (inicio : Date) (entrega : Option Date) (acordoMeses : Nat) : Bool :=
+/-- Source: Lei 82-B/2014 [corpo] art. 89 n.º 1 (vigor 1900-01-01). Last day to hand in the
+settlement plan: 60 days, read as running from the entry into force. -/
+def prazoPlanoRegularizacao : Date := Date.ofDays (ccEnd calendario entradaEmVigor.toDays 60)
+
+/-- The 60th day is a Monday. -/
+example : prazoPlanoRegularizacao = ⟨2015, 3, 2⟩ := by decide +kernel
+
+/-- Source: Lei 82-B/2014 [corpo] art. 89 n.º 1 (vigor 1900-01-01). A local authority with overdue
+debt to the entities described hands in a plan in time, for an agreement of at most five years. -/
+def planoRegularizacaoConforme (dividaVencida : Bool) (entrega : Option Date)
+    (acordoMeses : Nat) : Bool :=
   !dividaVencida ||
   (match entrega with
    | none => false
-   | some e => decide (e ≤ inicio.addDays 60)) && decide (acordoMeses ≤ 60)
+   | some e => decide (e ≤ prazoPlanoRegularizacao)) && decide (acordoMeses ≤ 60)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 89 n.º 2 (vigor 1900-01-01). Agreements with creditors to pay debts recognised
 in a final judgment are excluded from art. 49 n.º 7 c) of Lei 73/2013; every other agreement stays under it. -/
@@ -264,7 +320,14 @@ def transferenciaIRSVariavel : Cents := eur 412310566
 
 /-- Source: Lei 82-B/2014 [corpo] art. 100 n.º 2 (vigor 1900-01-01). Transferred in duodécimos, each by day 15 of month
 `mes` (1 to 12) of the budget year `ano`. -/
-def prazoDuodecimo (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazoDuodecimo (ano mes : Nat) : Date := passaFim ⟨ano, mes, 15⟩
+
+/-- In 2015, day 15 is a Sunday in February, March and November and a holiday, on a Saturday, in
+August. -/
+example :
+    (List.range 12).map (fun m => (prazoDuodecimo 2015 (m + 1)).d) =
+      [15, 16, 16, 15, 15, 15, 15, 17, 15, 15, 16, 15] := by
+  decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 100 n.º 2 (vigor 1900-01-01). One duodécimo in whole cents (floor). -/
 def duodecimoBase : Cents := transferenciaIRSVariavel / 12
@@ -318,14 +381,16 @@ def congelada (p : Pensao) (ano : Nat) : Bool :=
   p.naPortaria378B && decide (p.atribuicao < ⟨2014, 1, 1⟩) &&
   !p.indexadaARemuneracaoDeAtivos && p.excecaoN3.isNone
 
-/-- Source: Lei 82-B/2014 [corpo] art. 118 n.º 2 (vigor 1900-01-01). A pension indexed to active pay takes the pay cut,
-unless updated under art. 12 n.º 1 of DL 43/76. -/
-def sujeitaAReducaoRemuneratoria (p : Pensao) : Bool :=
-  p.indexadaARemuneracaoDeAtivos && !p.atualizadaPorArt12DL43_76
+/-- Source: Lei 82-B/2014 [corpo] art. 118 n.º 2 (vigor 1900-01-01). A pension indexed to active pay
+takes the cut "prevista na presente lei", so in 2015, unless updated under art. 12 n.º 1 of DL
+43/76. -/
+def sujeitaAReducaoRemuneratoria (p : Pensao) (ano : Nat) : Bool :=
+  decide (ano = 2015) && p.indexadaARemuneracaoDeAtivos && !p.atualizadaPorArt12DL43_76
 
 /-- An indexed pension updated under art. 12 DL 43/76 is neither frozen nor cut. -/
-theorem art118_dl43_nem_congelada_nem_reduzida (p : Pensao) (ano : Nat) (hi : p.indexadaARemuneracaoDeAtivos = true)
-    (hd : p.atualizadaPorArt12DL43_76 = true) : congelada p ano = false ∧ sujeitaAReducaoRemuneratoria p = false := by
+theorem art118_dl43_nem_congelada_nem_reduzida (p : Pensao) (ano : Nat)
+    (hi : p.indexadaARemuneracaoDeAtivos = true) (hd : p.atualizadaPorArt12DL43_76 = true) :
+    congelada p ano = false ∧ sujeitaAReducaoRemuneratoria p ano = false := by
   simp [congelada, sujeitaAReducaoRemuneratoria, hi, hd]
 
 /-- A pension awarded on or after 2014-01-01 is not frozen by n.º 1. -/
@@ -335,7 +400,7 @@ theorem art118_atribuida_em_2014_livre (p : Pensao) (ano : Nat) (h : ¬ p.atribu
 
 /-- A pension indexed to active pay is never both frozen and cut: the two outcomes are exclusive. -/
 theorem art118_congelada_nao_reduzida (p : Pensao) (ano : Nat) (h : congelada p ano = true) :
-    sujeitaAReducaoRemuneratoria p = false := by
+    sujeitaAReducaoRemuneratoria p ano = false := by
   simp [congelada] at h
   simp [sujeitaAReducaoRemuneratoria, h.1.2]
 
@@ -349,17 +414,20 @@ inductive SituacaoConjuge
 
 /-- Household of the holder. -/
 inductive Agregado
-  | casal (conjuge : SituacaoConjuge) (filhosACargo : Bool)
+  /-- `jaMajorado`: the holder had the increase when the partner stopped being a holder. -/
+  | casal (conjuge : SituacaoConjuge) (filhosACargo jaMajorado : Bool)
   | monoparental (recebePensaoAlimentos : Bool)
   | outro
 
-/-- Source: Lei 82-B/2014 [corpo] art. 119 n.º 1 a) b) e n.º 3 (vigor 1900-01-01). Household condition (the holder
-is a holder): a couple with children where the partner also holds, or (n.º 3) stopped holding under the n.º 3
-conditions; or a lone parent who gets no court-ordered alimony. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 119 n.º 1 a) b) e n.º 3 (vigor 1900-01-01). Household
+condition: a couple with children where the partner also holds, or (n.º 3) stopped holding under
+the n.º 3 conditions while the increase was being paid; or a lone parent who gets no court-ordered
+alimony. -/
 def condicaoAgregado : Agregado → Bool
-  | .casal c filhos =>
-      filhos && (c == SituacaoConjuge.titular || c == SituacaoConjuge.cessouComSubsidioSocialSubsequente ||
-        c == SituacaoConjuge.cessouEmDesempregoSemPrestacao)
+  | .casal c filhos jaMajorado =>
+      filhos && (c == SituacaoConjuge.titular ||
+        jaMajorado && (c == SituacaoConjuge.cessouComSubsidioSocialSubsequente ||
+          c == SituacaoConjuge.cessouEmDesempregoSemPrestacao))
   | .monoparental alimentos => !alimentos
   | .outro => false
 
@@ -385,9 +453,14 @@ theorem art119_alimentos_excluem (r a : Bool) : temMajoracao (.monoparental true
   simp [temMajoracao, condicaoAgregado]
 
 /-- A couple with no dependent children never gets it, whatever the partner's situation. -/
-theorem art119_casal_sem_filhos (c : SituacaoConjuge) (r a : Bool) :
-    temMajoracao (.casal c false) r a = false := by
+theorem art119_casal_sem_filhos (c : SituacaoConjuge) (j r a : Bool) :
+    temMajoracao (.casal c false j) r a = false := by
   simp [temMajoracao, condicaoAgregado]
+
+/-- N.º 3 keeps an increase that existed; it does not give a new one. -/
+theorem art119_n3_so_mantem (c : SituacaoConjuge) (f r a : Bool)
+    (h : c ≠ SituacaoConjuge.titular) : temMajoracao (.casal c f false) r a = false := by
+  simp [temMajoracao, condicaoAgregado, h]
 
 /-! ## Arts. 123, 124, 127, 128, 130 — limits and authorizations -/
 
@@ -427,6 +500,8 @@ structure Garantias2015 where
   outrasPessoasPublicas : Int
   igfss : Int
   igfssReforcaSolidariedade : Bool
+  /-- Art. 139: for financial stability and liquidity in the financial markets. -/
+  extraordinarias : Int
 
 /-- Source: Lei 82-B/2014 [corpo] art. 127 n.º 1 a n.º 6 e n.º 8 (vigor 2015-12-31). State guarantees in 2015: general
 and Fundo de Resolução together at most 3 000 M€; credit insurance at most 1 000 M€ on top; Fundo de Contragarantia
@@ -439,16 +514,21 @@ def garantiasDentroDosLimites (g : Garantias2015) : Prop :=
   g.outrasPessoasPublicas ≤ eur 860000000 ∧
   g.igfss ≤ eur 100000000 ∧ (0 < g.igfss → g.igfssReforcaSolidariedade = true)
 
-/-- Whatever the split, the State cannot guarantee more than 4 127 M€ in 2015 (3 000 + 1 000 + 127), outside the
-operations of n.º 2. -/
-theorem art127_teto_do_estado (g : Garantias2015) (h : garantiasDentroDosLimites g) :
-    g.gerais + g.fundoResolucao + g.seguroCredito + g.contragarantia ≤ eur 4127000000 := by
+/-- Source: Lei 82-B/2014 [corpo] art. 139 n.º 1 e n.º 2 (vigor 1900-01-01). Extraordinary
+guarantees in 2015: at most 24 670 M€, which "acresce ao limite fixado no n.º 1 do artigo 127.º".
+-/
+def extraordinariasDentroDoLimite (g : Garantias2015) : Prop :=
+  g.extraordinarias ≤ eur 24670000000
+
+/-- Outside the operations of art. 127 n.º 2, the State cannot guarantee more than 28 797 M€ in
+2015: 4 127 M€ under art. 127 (3 000 + 1 000 + 127) and 24 670 M€ under art. 139. -/
+theorem teto_garantias_do_estado (g : Garantias2015) (h : garantiasDentroDosLimites g)
+    (hx : extraordinariasDentroDoLimite g) :
+    g.gerais + g.fundoResolucao + g.seguroCredito + g.contragarantia + g.extraordinarias ≤
+      eur 28797000000 := by
   obtain ⟨h1, h2, h3, -⟩ := h
-  simp only [eur] at h1 h2 h3 ⊢
-  have e1 : g.gerais + g.fundoResolucao ≤ (3000000000 : Int) * 100 := h1
-  have e2 : g.seguroCredito ≤ (1000000000 : Int) * 100 := h2
-  have e3 : g.contragarantia ≤ (127000000 : Int) * 100 := h3
-  show g.gerais + g.fundoResolucao + g.seguroCredito + g.contragarantia ≤ (4127000000 : Int) * 100
+  unfold extraordinariasDentroDoLimite at hx
+  unfold eur at *
   omega
 
 /-- A spending of a chapter-60 balance. -/
@@ -629,20 +709,28 @@ theorem art154_menos_nifs_capitacao (a : Autarquia) (h : a.nifsReportados < a.tr
 
 /-- Source: Lei 82-B/2014 [corpo] art. 156 n.º 1 (vigor 1900-01-01). Social security and CGA send the AT, by the end of
 February of year `anoEnvio`, the benefits paid in the previous year. -/
-def prazoEnvioPrestacoes (anoEnvio : Nat) : Date := fimDoMes anoEnvio 2
+def prazoEnvioPrestacoes (anoEnvio : Nat) : Date := passaFim (fimDoMes anoEnvio 2)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 156 n.º 2 (vigor 1900-01-01). The AT sends the incomes of annexes A, B, C, D and J of
 the IRS return: within 60 days after the filing deadline. -/
-def prazoEnvioRendimentosAT (prazoEntregaIRS : Date) : Date := prazoEntregaIRS.addDays 60
+def prazoEnvioRendimentosAT (prazoEntregaIRS : Date) : Date :=
+  Date.ofDays (ccEnd calendario prazoEntregaIRS.toDays 60)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 156 n.º 2 (vigor 1900-01-01). After any alteration, by the end of the 2nd month
 following. -/
-def prazoEnvioAlteracaoAT (alteracao : Date) : Date := fimDoMesApos alteracao 2
+def prazoEnvioAlteracaoAT (alteracao : Date) : Date := passaFim (fimDoMesApos alteracao 2)
 
-/-- Source: Lei 82-B/2014 [corpo] art. 158 n.º 1 n.º 2 (vigor 1900-01-01). After the end of public use or purpose of an
-asset in a special-use or public-equipment area, and its reassignment, the municipality redefines the land use, and its
-chamber decides within 60 days of the date the end of use is found. -/
-def prazoDeliberacaoCamara (verificacaoDesafetacao : Date) : Date := verificacaoDesafetacao.addDays 60
+/-- 31 May 2015 is a Sunday, so a change of March is sent by 1 June. -/
+example : prazoEnvioAlteracaoAT ⟨2015, 3, 10⟩ = ⟨2015, 6, 1⟩ := by decide +kernel
+
+/-- Source: Lei 82-B/2014 [corpo] art. 158 n.º 2 (vigor 1900-01-01); DL 442/1991 [anexo] art. 72
+n.º 1 b) (vigor 2015-04-07); DL 4/2015 [anexo] art. 87 c) (vigor 1900-01-01). The câmara decides
+within 60 working days of the date the end of public use is found. -/
+def prazoDeliberacaoCamara (verificacaoDesafetacao : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false verificacaoDesafetacao.toDays 60)
+
+/-- Found on 2 March 2015: Good Friday and 1 May do not count, and the period ends on 27 May. -/
+example : prazoDeliberacaoCamara ⟨2015, 3, 2⟩ = ⟨2015, 5, 27⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 158 n.º 1 (vigor 1900-01-01). The municipality must redefine the land use. -/
 def deveRedefinirUso (areaDeUsoEspecialOuEquipamentos desafetada reafetada : Bool) : Bool :=
