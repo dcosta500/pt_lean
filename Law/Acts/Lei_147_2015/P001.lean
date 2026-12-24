@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Civil.GeralObrigacoes
 
 /-!
@@ -33,11 +34,18 @@ Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
   a Saturday is not a working day; if it is, as in `ccEnd`, the last day is Saturday, 2 January. The
   same date in the body of n.º 1 is when the company must have stopped writing contracts, and does
   not move.
-* Not moved, because no act before the ASF ends them: the publication of the report (17.º), the
-  change of the contracts of existing funds (29.º), the assessment of persons already performing
-  functions, which the undertaking makes (30.º n.º 3), and the periods in which a transitional
-  rule is in force (15.º n.º 3, 17.º n.º 3, 18.º, 20.º to 22.º, 24.º, 25.º). The date of 22.º, 31
-  March 2022, was a Thursday.
+* Publication of the report (17.º): no act before the ASF ends the period, so the rule is the
+  Código Civil, arts. 279 e) and 296: an end on a Sunday or holiday passes to the next working day
+  (`passaFim`). The other reading keeps the last day of the weeks, because the text counts them
+  «até» a day and says nothing of moving it. For exercises that end on 31 December they differ
+  only in 2017.
+* The change of the contracts of existing funds (29.º) and the assessment of persons already
+  performing functions, which the undertaking makes (30.º n.º 3), follow the same rule. Their
+  definitions give the date without moving it, because neither period ended on a Sunday or holiday:
+  14 September 2016 (the law has no date of entry into force, so it is the fifth day after its
+  publication on 9 September 2015) was a Wednesday, and 1 April 2016 a Friday.
+* Not moved: the periods in which a transitional rule is in force (15.º n.º 3, 17.º n.º 3, 18.º,
+  20.º to 22.º, 24.º, 25.º). The date of 22.º, 31 March 2022, was a Thursday.
 * Assessments left to the ASF or to other authorities ("essencial à gestão sã e prudente", "progressos significativos",
   "suficientes") are Boolean inputs. A `pode...` definition says that the legal conditions of a power are met.
 * "Até 1 de janeiro de X" is read as including that day.
@@ -61,6 +69,11 @@ Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
 * RJASR 4.º n.º 2 a): "um dos montantes ... excedido durante três anos consecutivos" has two readings: the same amount
   exceeded in three consecutive years (`tresAnosMesmoMontante`), or in each of three consecutive years at least one of the
   two (`tresAnosQualquerMontante`). They differ (`leituras4_diferem`).
+* RJASR 4.º n.º 3 a): "nenhum dos montantes ... tenha sido excedido durante três anos
+  consecutivos" is read as the opposite of n.º 2 a): there were not three consecutive years of
+  excess (`deixaDeAplicar4n3`). It can also be read as three consecutive years without any excess,
+  and then one or two years of excess are enough to keep the entity in the regime.
+* RJASR 43.º n.º 5: the refusal comes only after the day that the ASF set.
 * RJASR 39.º n.º 5 is applied also to the insurances brought in by n.º 6 ("regime previsto nos números anteriores").
 * RJASR 43.º n.º 8: the registration is deemed made on the day after the 30 days when the ASF has not pronounced in
   them; the period runs from the receipt of the duly filed application or, if more information was requested, from the
@@ -88,7 +101,7 @@ None.
 namespace Law.Acts.Lei_147_2015.P001
 open Law
 open Law.Civil.GeralObrigacoes (addMonths)
-open Law.Prazos (Cal cpaEnd roll pt)
+open Law.Prazos (Cal cpaEnd passaFim roll pt)
 
 /-! ## Dates -/
 
@@ -247,8 +260,18 @@ def limite16 (C : Cal) (p : Periodicidade) (grupo : Bool) (fim : Date) : Option 
 /-- Source: Lei 147/2015 [decreto] art. 17 n.º 1, n.º 2 (vigor 1900-01-01). Last day to publish the
 annual report on solvency and financial condition (art. 83.º RJASR) for the exercise that ends on
 `fim`, individually or at group level (six weeks more); the weeks are those of the annual
-information of 16.º. -/
-def limite17 (grupo : Bool) (fim : Date) : Option Date := fimSemanas16 .anual grupo fim
+information of 16.º. An end on a Sunday or holiday passes (Código Civil, art. 279 e)). -/
+def limite17 (grupo : Bool) (fim : Date) : Option Date :=
+  (fimSemanas16 .anual grupo fim).map passaFim
+
+/-- The 18 weeks of 2017 end on Sunday, 6 May 2018, and the 24 of the group on Sunday, 17 June: both
+pass to Monday. -/
+example : limite17 false (dt 2017 12 31) = some (dt 2018 5 7) ∧
+    limite17 true (dt 2017 12 31) = some (dt 2018 6 18) := by decide +kernel
+
+/-- In the other three exercises nothing moves. -/
+example : ∀ ano ∈ [2016, 2018, 2019], ∀ g ∈ [false, true],
+    limite17 g (dt ano 12 31) = fimSemanas16 .anual g (dt ano 12 31) := by decide +kernel
 
 /-- Source: Lei 147/2015 [decreto] art. 17 n.º 3 (vigor 1900-01-01). Disclosure is complete on `dia` if the total solvency
 capital requirement is disclosed and the add-ons and specific parameters are either disclosed or the day is not after
@@ -341,7 +364,8 @@ with sufficient solvency margin on 2016-01-01 that does not meet the solvency ca
 def elegivel20n4 (margemSuficiente2016 cumpreSCRPrimeiroAno : Bool) : Bool := margemSuficiente2016 && !cumpreSCRPrimeiroAno
 
 /-- Source: Lei 147/2015 [decreto] art. 20 n.º 5; [anexo] art. 13 (vigor 1900-01-01). Quarterly
-progress report to the ASF: next one due three months after the previous one. -/
+progress report to the ASF: next one due three months after the previous one. `anterior` is the day
+on which the previous period ended, before any transfer: otherwise the dates would slide. -/
 def proximoRelatorio20 (C : Cal) (anterior : Date) : Date := fimMeses C anterior 3
 
 /-- Source: Lei 147/2015 [decreto] art. 20 n.º 4, n.º 6 (vigor 1900-01-01). On day `t` the company is still given until
@@ -598,10 +622,18 @@ def registoRoc43 (requisitosGerais meiosAdequados independencia : Bool) : Bool :
 the ASF exceptionally authorised transitional performance before registration. -/
 def podeExercer43 (registado autorizadoTransitoriamente : Bool) : Bool := registado || autorizadoTransitoriamente
 
-/-- Source: Lei 147/2015 [anexo] art. 43 n.º 5 (vigor 2021-07-01). Registration is refused when the applicant, notified to
-cure deficiencies in a reasonable period, did not do so by the day set. -/
-def recusaPorInsuficiencia43 (insuficiente : Bool) (prazoFixado : Date) (supriuEm : Option Date) : Bool :=
-  insuficiente && (match supriuEm with | some d => !ate d prazoFixado | none => true)
+/-- Source: Lei 147/2015 [anexo] art. 43 n.º 5 (vigor 2021-07-01). Registration is refused when
+the applicant, notified to cure deficiencies in a reasonable period, did not do so by the day set.
+On `hoje` that day is over. -/
+def recusaPorInsuficiencia43 (insuficiente : Bool) (prazoFixado hoje : Date)
+    (supriuEm : Option Date) : Bool :=
+  insuficiente && antes prazoFixado hoje && !supriuEm.any fun d => ate d prazoFixado
+
+/-- With a period until 30 June 2027 and a document still missing: no refusal on the 10th nor on the
+30th, but only from 1 July. -/
+example : recusaPorInsuficiencia43 true (dt 2027 6 30) (dt 2027 6 10) none = false ∧
+    recusaPorInsuficiencia43 true (dt 2027 6 30) (dt 2027 6 30) none = false ∧
+    recusaPorInsuficiencia43 true (dt 2027 6 30) (dt 2027 7 1) none = true := by decide
 
 /-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Day
 the 30 days end: counted from the receipt of the duly instructed application or, if more information
@@ -693,12 +725,14 @@ structure Pedido52 where
   relacoesEstreitas : Bool
   semEntravesRelacoes : Bool
   semEntravesPaisTerceiro : Bool
+  /-- It will cover the liability branch of art. 8.º j), beyond the liability of the carrier, which
+  l) leaves out. -/
   cobreRamoJ : Bool
   representantesSinistros : Bool
 
 /-- Source: Lei 147/2015 [anexo] art. 52 (vigor 1900-01-01). All conditions a) to l) are met: the minimum capital of art. 60.º
 (a parameter) is covered and, if there are close links, no obstacle exists; if the insurer covers the liability branch
-of art. 8.º j), claims representatives were appointed. -/
+of art. 8.º j), other than the liability of the carrier, claims representatives were appointed. -/
 def cumpre52 (minimo60 : Cents) (p : Pedido52) : Bool :=
   p.sociedadeAnonima && p.objetoExclusivo && decide (minimo60 ≤ p.capitalSocial) && p.capitalSubscritoERealizado &&
   p.acionistasQualificadosIdoneos && p.sedeEAdministracaoEmPortugal && p.programaAtividades &&
