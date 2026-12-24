@@ -40,8 +40,9 @@ Nothing is triaged.
 * 305.º n.º 6: "deliberada e manifestamente infundadas" is a conjunction. 305.º n.º 5: the five years run from the
   creation of the record (the text does not say from when).
 * 311.º n.º 5: the two-year cap is counted from the first designation, also across renewals and replacements ("desde que
-  observado aquele limite"). 312.º n.º 1: "os restantes" are the members that are not the ROC; one or more members may be
-  ROC. 312.º n.º 4: the extension is at most as long as the first period.
+  observado aquele limite"). 312.º n.º 1: one member is the ROC, and "os restantes" are all the
+  others, who may also be ROC: they meet the two requirements. 312.º n.º 4: the
+  extension is at most as long as the first period.
 * 318.º: holders "em conjunto" reach 10 % either of the capital or of the votes, counting the holdings of the group together.
 * 15.º n.º 5 and n.º 6: the decision becomes definitive on acceptance (or payment) and adoption of the ordered behaviour,
   unless one of the five cases of n.º 6 occurs; n.º 6 prevails where both apply (acceptance without timely payment).
@@ -54,7 +55,8 @@ Nothing is triaged.
 * 26.º n.º 1: the five years run from the day the decision becomes definitive or res judicata, an input.
 * 8.º n.º 5 (annex III): capital out of participant contributions is not capped; only the rest is subject to one third.
 * 20.º n.º 4 (annex III): the authorisation is deemed given on the day after the ninetieth day, with
-  the period running from the latest of the filings.
+  the period running from the latest of the filings. A decision of the ASF after that day does
+  not undo it.
 
 ## Findings
 None.
@@ -86,7 +88,9 @@ None.
   regulation). 311.º n.º 3 (list of powers, except d)), n.º 6, n.º 8, n.º 10 (remuneration, duty to inform, publication).
   312.º n.º 2, n.º 3, n.º 5, n.º 6, n.º 8, n.º 10. 318.º n.º 1 (reference to the administrative courts).
 * Annex II 3.º n.º 1 a) to c), n.º 2, n.º 3 (powers without a computable condition), 9.º n.º 3 (appeal with immediate rise and
-  no suspensive effect), n.º 7, 14.º n.º 1, n.º 3, n.º 4, 17.º n.os 3 to 5, 20.º n.º 1 d) to f), 22.º n.º 3, 26.º n.º 2,
+  no suspensive effect), n.º 7, 14.º n.º 1, n.º 3, n.º 4, 17.º n.os 3 to 5, 20.º n.º 1 d) to f),
+  22.º n.º 3, 26.º n.º 1 the start of the disclosure («decorrido o prazo de impugnação judicial»;
+  only its five years are here), 26.º n.º 2,
   28.º n.os 3 and 4. Annex III 8.º n.º 1, n.º 4, n.º 6, n.º 9, 19.º n.º 1, 22.º n.º 1, n.º 3, n.º 6.
 -/
 
@@ -134,9 +138,13 @@ def decisaoRegular299 (consultou segueCriterios contrariaAto alteracoesSignifica
 
 /-- Source: Lei 147/2015 [anexo] art. 299 n.º 6 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
 authorities that disagree may submit the dispute to EIOPA within three months after the notification
-of the decision, and not before it. -/
+of the decision. The text sets only the end: an authority that knew the decision earlier may ask
+before being notified. -/
 def diferendoEmPrazo299 (C : Cal) (notificacao dia : Date) : Bool :=
-  decide (notificacao ≤ dia) && decide (dia.toDays ≤ roll C.opn (addMonths notificacao 3).toDays)
+  decide (dia.toDays ≤ roll C.opn (addMonths notificacao 3).toDays)
+
+/-- Decision notified on 10 March 2027: a request of the 5th is in time. -/
+example : diferendoEmPrazo299 pt ⟨2027, 3, 10⟩ ⟨2027, 3, 5⟩ = true := by decide +kernel
 
 /-- Source: Lei 147/2015 [anexo] art. 299 n.º 7 (vigor 2018-01-01). Without a delegated act determining equivalence under
 n.os 3 or 5, 301.º applies. -/
@@ -238,11 +246,21 @@ structure Membro312 where
   /-- Knowledge of auditing or accounting. -/
   auditoriaContabilidade : Bool
 
-/-- Source: Lei 147/2015 [anexo] art. 312 n.º 1 (vigor 2018-01-01). At least three members, one a ROC, the others with adequate
-higher education and at least one of them with knowledge of auditing or accounting. -/
+/-- Source: Lei 147/2015 [anexo] art. 312 n.º 1 (vigor 2018-01-01). At least three members, one a
+ROC, the others (ROC or not) with adequate higher education and at least one of them with knowledge
+of auditing or accounting. -/
 def composicao312 (ms : List Membro312) : Bool :=
-  decide (3 ≤ ms.length) && ms.any (·.roc) &&
-  (ms.filter (fun m => !m.roc)).all (·.cursoAdequado) && (ms.filter (fun m => !m.roc)).any (·.auditoriaContabilidade)
+  decide (3 ≤ ms.length) && (List.range ms.length).any fun i =>
+    let restantes := ms.eraseIdx i
+    ms[i]?.any (·.roc) && restantes.all (·.cursoAdequado) &&
+      restantes.any (·.auditoriaContabilidade)
+
+/-- Three ROC with the two requirements are a valid committee. A single ROC does not count twice:
+without another member who knows auditing or accounting, it is not. -/
+example : composicao312 [⟨true, true, true⟩, ⟨true, true, true⟩, ⟨true, true, true⟩] = true ∧
+    composicao312 [⟨true, false, true⟩, ⟨false, true, true⟩, ⟨false, true, false⟩] = true ∧
+    composicao312 [⟨true, true, true⟩, ⟨false, true, false⟩, ⟨false, true, false⟩] = false := by
+  decide
 
 /-- Source: Lei 147/2015 [anexo] art. 312 n.º 4 (vigor 2018-01-01). The committee serves for the period set by the ASF, at most
 one year (`duracao`, in months), extendable by an equal period (`prorrogacao`). -/
@@ -554,18 +572,31 @@ does not attend and does not justify the absence within the following five worki
 the ASF up to 10 units of account (`uc`, in cents).
 
 Whoever justifies the absence before the day of the act is not fined: n.º 1 fines those who «nem
-justificarem a falta». -/
-def sancaoFalta17 (notificado compareceu : Bool) (diaDaDiligencia diaJustificacao : Nat) : Bool :=
-  notificado && !compareceu && !noPrazoUteis diaDaDiligencia 5 diaJustificacao
+justificarem a falta». `diaJustificacao` is `none` if there was no justification. There is no fine
+while the five days run. -/
+def sancaoFalta17 (notificado compareceu : Bool) (diaDaDiligencia hoje : Nat)
+    (diaJustificacao : Option Nat) : Bool :=
+  notificado && !compareceu && !noPrazoUteis diaDaDiligencia 5 hoje &&
+    !diaJustificacao.any (noPrazoUteis diaDaDiligencia 5)
+
+/-- Act on Monday, 1 March 2027, without justification: the fine is possible from the 9th. -/
+example :
+    let sancao := fun hoje : Date =>
+      sancaoFalta17 true false (Date.toDays ⟨2027, 3, 1⟩) hoje.toDays none
+    sancao ⟨2027, 3, 8⟩ = false ∧ sancao ⟨2027, 3, 9⟩ = true := by decide +kernel
 
 /-- Source: Lei 147/2015 [anexo2] art. 17 n.º 1 (vigor 2019-01-21). The fine is at most 10 units of account. -/
 def sancaoFalta17Regular (uc valor : Cents) : Bool := decide (0 ≤ valor) && decide (valor ≤ 10 * uc)
 
 /-- Source: Lei 147/2015 [anexo2] art. 17 n.º 2 (vigor 2019-01-21). Payment is due within 10 working days of notification, on pain
-of enforcement; enforcement is possible after that day if the sum was not paid by it. -/
+of enforcement; enforcement is possible after that day while the sum is not paid. -/
 def executavel17 (notificacao hoje : Nat) (pagoEm : Option Nat) : Bool :=
-  decide (uteis notificacao 10 < hoje) &&
-  (match pagoEm with | some p => decide (uteis notificacao 10 < p) | none => true)
+  decide (uteis notificacao 10 < hoje) && !pagoEm.any (fun p => decide (p ≤ hoje))
+
+/-- Whatever the day of the payment, once it is made there is no enforcement. -/
+theorem pago_nao_se_executa17 (n p hoje : Nat) (h : p ≤ hoje) :
+    executavel17 n hoje (some p) = false := by
+  simp [executavel17, h]
 
 /-- Source: Lei 147/2015 [anexo2] art. 17 n.º 3 (vigor 2019-01-21). The statements are recorded in a signed document, unless the
 ASF records them in audio or audiovisual form (n.os 4 and 5), in which case the document is not drawn up. -/
@@ -599,21 +630,23 @@ def podeSuspender21 (lesouSignificativamente perigoGrave prejuizosImportantes : 
   !(lesouSignificativamente || perigoGrave || prejuizosImportantes)
 
 /-- Source: Lei 147/2015 [anexo2] art. 21 n.º 2 (vigor 2019-01-21). The suspension is fixed between two and five years from the
-end of the period for judicial challenge. -/
-def duracaoSuspensaoRegular21 (anos : Nat) : Bool := decide (2 ≤ anos) && decide (anos ≤ 5)
+end of the period for judicial challenge; here in months, so 30 months are also valid. -/
+def duracaoSuspensaoRegular21 (meses : Nat) : Bool := decide (24 ≤ meses) && decide (meses ≤ 60)
 
 /-- Source: Lei 147/2015 [anexo2] art. 21 n.º 2 (vigor 2019-01-21). The last day of the suspension, counted from the day the period
 for challenge ends. -/
-def fimSuspensao21 (fimImpugnacao : Date) (anos : Nat) : Date := addMonths fimImpugnacao (12 * anos)
+def fimSuspensao21 (fimImpugnacao : Date) (meses : Nat) : Date := addMonths fimImpugnacao meses
 
 /-- Outcome of a suspended sanction. -/
 inductive Desfecho21
   | extinta | executaImediatamente
   deriving DecidableEq, Repr
 
-/-- Source: Lei 147/2015 [anexo2] art. 21 n.º 4 (vigor 2019-01-21). If the period runs without the accused being convicted of a
-crime under the law applicable to the supervised entities or of a misdemeanour in the same diploma processed by the ASF, and the
-injunctions were complied with, the sanction is extinguished; otherwise it is executed at once, including the suspended part. -/
+/-- To be used only when the period of suspension is over (`fimSuspensao21`).
+Source: Lei 147/2015 [anexo2] art. 21 n.º 4 (vigor 2019-01-21). The sanction is extinguished if in
+that period the accused was not convicted of a crime under the law applicable to the supervised
+entities or of a misdemeanour in the same diploma processed by the ASF, and complied with the
+injunctions; otherwise it is executed at once, including the suspended part. -/
 def desfecho21 (condenadoNovamente cumpriuInjuncoes : Bool) : Desfecho21 :=
   if !condenadoNovamente && cumpriuInjuncoes then .extinta else .executaImediatamente
 
@@ -809,9 +842,18 @@ def ultimoRecebimento20 (datas : List Date) : Option Date :=
 
 /-- Source: Lei 147/2015 [anexo3] art. 20 n.º 4, art. 5-B (vigor 1900-01-01). If the ASF does not
 decide within 90 days of receiving the requests, or their amendments or complementary documents, the
-setting up is deemed authorised as requested. -/
-def autorizadoTacitamente20 (C : Cal) (ultimo hoje : Date) (asfPronunciou : Bool) : Bool :=
-  !asfPronunciou && decide (cpaEnd C false ultimo.toDays 90 < hoje.toDays)
+setting up is deemed authorised as requested. `pronuncia` is the day of the decision of the ASF, if
+any: it counts only within the 90 days. -/
+def autorizadoTacitamente20 (C : Cal) (ultimo hoje : Date) (pronuncia : Option Date) : Bool :=
+  let fim := cpaEnd C false ultimo.toDays 90
+  decide (fim < hoje.toDays) && !pronuncia.any (fun d => decide (d.toDays ≤ fim))
+
+/-- A decision after the 90 days does not undo the tacit authorisation. -/
+theorem pronuncia_tardia_nao_desfaz20 (C : Cal) (ultimo hoje d : Date)
+    (h : cpaEnd C false ultimo.toDays 90 < hoje.toDays)
+    (hd : cpaEnd C false ultimo.toDays 90 < d.toDays) :
+    autorizadoTacitamente20 C ultimo hoje (some d) = true := by
+  simp [autorizadoTacitamente20, h, hd]
 
 /-- Source: Lei 147/2015 [anexo3] art. 20 n.º 6, art. 5-B (vigor 1900-01-01). Last day (day number)
 to notify the ASF of the setting up of a closed fund financing a defined-contribution plan not
