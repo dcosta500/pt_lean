@@ -395,9 +395,22 @@ def art80SuspensionAdmits (months : Nat) : Bool := decide (6 ≤ months ∧ mont
 /-- Same day and month `n` years later. -/
 def plusYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
 
-/-- Source: Lei 13/1999 [decreto] art. 81 (vigor 1900-01-01). Proceedings are time-barred three years after the act or one year after knowledge of it, whichever comes first. -/
+/-- Source: Lei 13/1999 [decreto] art. 81 (vigor 1900-01-01). Proceedings are time-barred three
+years after the act or one year after knowledge of it, whichever comes first.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def art81Prescribed (act knowledge now : Date) : Bool :=
-  decide (plusYears act 3 ≤ now) || decide (plusYears knowledge 1 ≤ now)
+  decide (plusYears act 3 < now) || decide (plusYears knowledge 1 < now)
+
+/-- Act on 10 March 2022: known on 1 May 2022, the last day is 1 May 2023; known on 1 February
+2025, it is 10 March 2025. -/
+example :
+    art81Prescribed ⟨2022, 3, 10⟩ ⟨2022, 5, 1⟩ ⟨2023, 5, 1⟩ = false ∧
+    art81Prescribed ⟨2022, 3, 10⟩ ⟨2022, 5, 1⟩ ⟨2023, 5, 2⟩ = true ∧
+    art81Prescribed ⟨2022, 3, 10⟩ ⟨2025, 2, 1⟩ ⟨2025, 3, 10⟩ = false ∧
+    art81Prescribed ⟨2022, 3, 10⟩ ⟨2025, 2, 1⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- A sentence: months of prison and days of fine (0 = not imposed). -/
 structure Sentence where
@@ -509,8 +522,9 @@ theorem tc_filing_outside_freeze_iff (k : Nat) :
     art65DecisionDay, art60DecisionDay]
   omega
 
-/-- Art. 81: whatever the date of knowledge, proceedings are time-barred three years after the act. -/
-theorem art81_three_year_cap (act knowledge now : Date) (h : plusYears act 3 ≤ now) :
+/-- Art. 81: whatever the date of knowledge, proceedings are time-barred once three years have
+passed since the act. -/
+theorem art81_three_year_cap (act knowledge now : Date) (h : plusYears act 3 < now) :
     art81Prescribed act knowledge now = true := by
   simp [art81Prescribed, h]
 

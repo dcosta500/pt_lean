@@ -289,12 +289,24 @@ def priceLawful (published detailedInvoice : Bool) (cap : Option Nat) (price : N
 
 /-- Source: DL 3/2004 [corpo] art. 83 (vigor 1900-01-01). A CIRVER credit is prescribed at `now` once two years
 have elapsed since its invoicing or three years since the service, whichever comes first (if never invoiced,
-only the three-year leg runs). -/
+only the three-year leg runs).
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def creditPrescribed (service : Date) (invoiced : Option Date) (now : Date) : Bool :=
-  decide (addYears service 3 ≤ now) ||
+  decide (addYears service 3 < now) ||
     match invoiced with
-    | some i => decide (addYears i 2 ≤ now)
+    | some i => decide (addYears i 2 < now)
     | none => false
+
+/-- The two years from the invoice end on 10 March 2026, and the three from the service on 1
+February 2027. -/
+example :
+    creditPrescribed ⟨2024, 2, 1⟩ (some ⟨2024, 3, 10⟩) ⟨2026, 3, 10⟩ = false ∧
+    creditPrescribed ⟨2024, 2, 1⟩ (some ⟨2024, 3, 10⟩) ⟨2026, 3, 11⟩ = true ∧
+    creditPrescribed ⟨2024, 2, 1⟩ none ⟨2027, 2, 1⟩ = false ∧
+    creditPrescribed ⟨2024, 2, 1⟩ none ⟨2027, 2, 2⟩ = true := by
+  decide
 
 /-- When the invoice is issued at most one year after the service, the two-year-from-invoice leg always runs out
 no later than the three-year leg: the latter is idle. -/
@@ -304,7 +316,7 @@ theorem presc_invoice_governs (service inv : Date) (h : inv.key ≤ service.key 
 
 /-- A late invoice cannot extend the life of the credit beyond three years from the service. -/
 theorem presc_cap_three_years (service now : Date) (inv : Option Date)
-    (h : addYears service 3 ≤ now) : creditPrescribed service inv now = true := by
+    (h : addYears service 3 < now) : creditPrescribed service inv now = true := by
   simp [creditPrescribed, h]
 
 /-! ## Art. 86 — annual report and accounts -/

@@ -434,29 +434,47 @@ structure Diligence where
   towardsLiquidationOrCollection : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 47344/1966 [anexo] art. 326 n.º 1-2 (vigor 1900-01-01). Interruption starts a new period of the same
-length from the interrupting act. Given the current start, apply an interruption occurring before expiry. -/
+/-- Source: DL 47344/1966 [anexo] arts. 326 n.º 1-2 and 279 c) (vigor 1900-01-01). Interruption
+starts a new period of the same length from the interrupting act. Given the current start, apply
+an interruption occurring before expiry, that is, up to the last day. -/
 def applyInterruption (years : Nat) (start : Date) (d : Diligence) : Date :=
   if d.knownToDebtor && d.towardsLiquidationOrCollection &&
-      decide (start ≤ d.date) && decide (d.date < Law.Prazos.addMonths start (12 * years))
+      decide (start ≤ d.date) && decide (d.date ≤ Law.Prazos.addMonths start (12 * years))
   then d.date else start
 
 /-- Source: Lei 4/2007 [corpo] art. 60 n.º 3-4 (vigor 1900-01-01). Contributions prescribe five years after they were
 due; any administrative diligence known to the debtor towards liquidation or collection interrupts (diligences in
-chronological order). -/
+chronological order).
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def contributionsPrescribed (due : Date) (ds : List Diligence) (now : Date) : Bool :=
   let start := ds.foldl (applyInterruption 5) due
-  decide (Law.Prazos.addMonths start 60 ≤ now)
+  decide (Law.Prazos.addMonths start 60 < now)
 
 /-- Source: Lei 4/2007 [corpo] art. 69 (vigor 1900-01-01). Matured benefits prescribe five years after being put to
-payment with the creditor's knowledge. -/
-def benefitPrescribed (putToPaymentKnown : Date) (now : Date) : Bool :=
-  decide (Law.Prazos.addMonths putToPaymentKnown 60 ≤ now)
+payment with the creditor's knowledge.
 
-example : contributionsPrescribed ⟨2015, 1, 15⟩ [] ⟨2020, 1, 15⟩ = true := by decide +kernel
-example : contributionsPrescribed ⟨2015, 1, 15⟩ [⟨⟨2019, 6, 1⟩, true, true⟩] ⟨2020, 1, 15⟩ = false := by decide +kernel
-/-- An interruption the debtor did not know of has no effect. -/
-example : contributionsPrescribed ⟨2015, 1, 15⟩ [⟨⟨2019, 6, 1⟩, false, true⟩] ⟨2020, 1, 15⟩ = true := by decide +kernel
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def benefitPrescribed (putToPaymentKnown : Date) (now : Date) : Bool :=
+  decide (Law.Prazos.addMonths putToPaymentKnown 60 < now)
+
+/-- Due on 15 January 2015: the last day is 15 January 2020, and a diligence on that day still
+interrupts. An interruption the debtor did not know of has no effect. -/
+example :
+    contributionsPrescribed ⟨2015, 1, 15⟩ [] ⟨2020, 1, 15⟩ = false ∧
+    contributionsPrescribed ⟨2015, 1, 15⟩ [] ⟨2020, 1, 16⟩ = true ∧
+    contributionsPrescribed ⟨2015, 1, 15⟩ [⟨⟨2019, 6, 1⟩, true, true⟩] ⟨2020, 1, 16⟩ = false ∧
+    contributionsPrescribed ⟨2015, 1, 15⟩ [⟨⟨2020, 1, 15⟩, true, true⟩] ⟨2020, 1, 16⟩ = false ∧
+    contributionsPrescribed ⟨2015, 1, 15⟩ [⟨⟨2019, 6, 1⟩, false, true⟩] ⟨2020, 1, 16⟩ = true := by
+  decide +kernel
+
+/-- Put to payment on 10 March 2020: the last day is 10 March 2025. -/
+example :
+    benefitPrescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    benefitPrescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- Source: Lei 4/2007 [corpo] art. 91 n.º 1 e n.º 3 (vigor 1900-01-01). Transfer to the stabilisation fund of 2 to 4
 points (milli-percent) of the employees' quota rate is due while the fund covers less than two years of expected

@@ -367,7 +367,7 @@ def architectRouteB (minTraineeMonths : Nat) (t : ArchitectTraining) : Bool :=
     | some s => s.certificate && traineeshipValid s && decide (minTraineeMonths ≤ s.months)
 
 /-- Source: Lei 9/2009 [decreto] art. 43 n.º 1 (vigor 2017-06-01). The training is architect training if route a) or route b)
-holds, with the reading of b) chosen by `minTraineeMonths`. -/
+holds. `minTraineeMonths` is the minimum traineeship checked in route b) (`architectRouteB`). -/
 def architectTrainingConforms (minTraineeMonths : Nat) (t : ArchitectTraining) : Bool :=
   architectRouteA t || architectRouteB minTraineeMonths t
 

@@ -359,7 +359,8 @@ theorem designation_after_extended_deadline_cpa (C : Cal) (posting convocation t
   cases h3 : decide (addC C.biz (convocation - 1) 10 < testDay) <;> simp_all <;> omega
 
 /-- Calendar reading, weekdays only: the 30th business day after any posting is at most 44 days
-later, so a designation on day 60 (lawful under art. 5) is at least 16 days late for art. 17 n.º 3. -/
+later. That is the period of art. 17 n.º 3 to apply the methods, not to designate the jury: a
+designation on day 60, lawful under art. 5, comes at least 16 days after that period ends. -/
 theorem designation_after_method_deadline_weekdays (s : Nat) : addC bizW s 30 ≤ s + 44 := by
   if h : s < 7 then
     have : ∀ i, i < 7 → addC bizW i 30 ≤ i + 44 := by decide +kernel

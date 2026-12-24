@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 104/98 (Estatuto da Ordem dos Enfermeiros, anexo), batch 014
@@ -24,8 +25,12 @@ Triaged: none.
 ## Modelling choices and readings
 * Durations of sanctions are in months (5 years = 60, 2 years = 24). Money is `Cents`; the 10 % of art. 118 is kept
   exact with `Law.scaled` (10 % = 10 000 milli-percent).
-* Year periods add years to the date (`addYears`) and are compared by `Date.key`; a 29 February start falls on the
-  (non-existent) 29 February, i.e. between 28 February and 1 March, which is the usual civil reading.
+* Year periods add years to the date (`addYears`) and are compared by `Date.key`; a 29 February
+  start falls on the (non-existent) 29 February, i.e. between 28 February and 1 March, which is
+  the usual civil reading. Where days are added to the end of the years (`deadline1`), that end is
+  28 February (`Law.Prazos.addMonths`).
+* A period in years lasts until 24:00 of the corresponding day (Código Civil, art. 279 c)): a
+  prescription is complete, and the 10 years of art. 94 have passed, only on the next day.
 * Art. 70: n.º 2 is read as "the longer of 3 years and the criminal period". An interruption (n.º 8) restarts the
   whole period from the notification; suspension days (n.os 6–7) after the last restart push the deadline. The same
   restart applies to the one-year period of n.º 5, as n.º 8 says.
@@ -132,35 +137,54 @@ def restart (base : Date) : List Date → Date
   | [] => base
   | d :: ds => restart (later base d) ds
 
-/-- Source: DL 104/1998 [anexo] art. 70 n.º 8 (vigor 1900-01-01). Interruption by notification restarts the
-periods of n.os 1 and 5. Source: DL 104/1998 [anexo] art. 70 n.º 6 (vigor 1900-01-01). Suspension while the
-process awaits the criminal accusation/pronúncia; n.º 7: it runs again afterwards. Deadline of n.º 1. -/
+/-- Source: DL 104/1998 [anexo] art. 70 n.º 8 (vigor 1900-01-01). Interruption by notification
+restarts the periods of n.os 1 and 5.
+Source: DL 104/1998 [anexo] art. 70 n.º 6 (vigor 1900-01-01). Suspension while the process awaits
+the criminal accusation/pronúncia; n.º 7: it runs again afterwards. Last day of n.º 1. -/
 def deadline1 (f : ProcFacts) : Date :=
   Date.addDays
-    (addYears (restart (prescriptionStart f.kind f.practice f.lastAct f.cessation) f.interruptions)
-      (procedureYears f.criminalYears))
+    (Law.Prazos.addMonths
+      (restart (prescriptionStart f.kind f.practice f.lastAct f.cessation) f.interruptions)
+      (12 * procedureYears f.criminalYears))
     f.suspendedDays
 
 /-- Source: DL 104/1998 [anexo] art. 70 n.º 5 (vigor 1900-01-01). One year from knowledge without the
-disciplinary process being initiated (restarted by the interruptions of n.º 8). -/
+disciplinary process being initiated (restarted by the interruptions of n.º 8).
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed5 (f : ProcFacts) (t : Date) : Bool :=
   let dl := addYears (restart f.knowledge f.interruptions) 1
-  dl.key ≤ t.key &&
+  dl.key < t.key &&
     (match f.processStarted with
      | none => true
-     | some s => dl.key ≤ s.key)
+     | some s => dl.key < s.key)
+
+/-- Knowledge on 1 March 2024: the last day to start the process is 1 March 2025. -/
+example :
+    let f : ProcFacts := ⟨.instantanea, ⟨2024, 2, 1⟩, ⟨2024, 2, 1⟩, ⟨2024, 2, 1⟩, none,
+      ⟨2024, 3, 1⟩, none, [], 0⟩
+    prescribed5 f ⟨2025, 3, 1⟩ = false ∧ prescribed5 f ⟨2025, 3, 2⟩ = true ∧
+    prescribed5 { f with processStarted := some ⟨2025, 3, 1⟩ } ⟨2025, 6, 1⟩ = false ∧
+    prescribed5 { f with processStarted := some ⟨2025, 3, 2⟩ } ⟨2025, 6, 1⟩ = true := by
+  decide
 
 /-- Source: DL 104/1998 [anexo] art. 70 n.º 1 (vigor 1900-01-01). The procedure is extinguished at `t` when
-either period has run. -/
-def procedureExtinct (f : ProcFacts) (t : Date) : Bool :=
-  (deadline1 f).key ≤ t.key || prescribed5 f t
+either period has run.
 
-/-- An instantaneous infraction of 2020-01-10, instauração notified on 2022-06-01: not prescribed on 2024-01-10
-(it would have been without the interruption), prescribed on 2025-06-01. -/
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def procedureExtinct (f : ProcFacts) (t : Date) : Bool :=
+  (deadline1 f).key < t.key || prescribed5 f t
+
+/-- An instantaneous infraction of 2020-01-10, instauração notified on 2022-06-01: not prescribed
+on 2024-01-10 (it would have been without the interruption), nor on 2025-06-01, the last day;
+prescribed on the next day. -/
 example :
     let f : ProcFacts := ⟨.instantanea, ⟨2020,1,10⟩, ⟨2020,1,10⟩, ⟨2020,1,10⟩, none, ⟨2020,3,1⟩,
       some ⟨2020,9,1⟩, [⟨2022,6,1⟩], 0⟩
-    procedureExtinct f ⟨2024,1,10⟩ = false ∧ procedureExtinct f ⟨2025,6,1⟩ = true ∧
+    procedureExtinct f ⟨2024,1,10⟩ = false ∧ procedureExtinct f ⟨2025,6,1⟩ = false ∧
+    procedureExtinct f ⟨2025,6,2⟩ = true ∧
     procedureExtinct { f with interruptions := [] } ⟨2024,1,10⟩ = true := by
   decide
 
@@ -374,9 +398,20 @@ theorem sanctionPrescription_monotone (s t : Sanction) (h : s.rank ≤ t.rank) :
     sanctionPrescriptionYears s ≤ sanctionPrescriptionYears t := by
   cases s <;> cases t <;> simp_all [Sanction.rank, sanctionPrescriptionYears]
 
-/-- Source: DL 104/1998 [anexo] art. 86 (vigor 1900-01-01). Whether the sanction has prescribed at `t`. -/
+/-- Source: DL 104/1998 [anexo] art. 86 (vigor 1900-01-01). Whether the sanction has prescribed at
+`t`.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def sanctionPrescribed (s : Sanction) (unchallengeable t : Date) : Bool :=
-  decide ((addYears unchallengeable (sanctionPrescriptionYears s)).key ≤ t.key)
+  decide ((addYears unchallengeable (sanctionPrescriptionYears s)).key < t.key)
+
+/-- With a decision unchallengeable since 10 March 2023, an advertência can be enforced until 10
+March 2025. -/
+example :
+    sanctionPrescribed .advertencia ⟨2023, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    sanctionPrescribed .advertencia ⟨2023, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-! ## Art. 91 — preventive suspension -/
 
@@ -402,14 +437,24 @@ theorem no_preventive_for_negligent_leve (c : Case76) (h1 : c.sev = .leve) (h2 :
 
 /-- Source: DL 104/1998 [anexo] art. 94 (vigor 1900-01-01). Cumulative requirements: 10 years since the
 expulsion became definitive, request to the president of the conselho jurisdicional, exemplary conduct proved,
-opinion of the conselho jurisdicional issued after the 10 years. -/
+opinion of the conselho jurisdicional issued after the 10 years.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def rehabilitationAdmissible (expulsionDefinitive t : Date) (request exemplaryConduct : Bool)
     (opinion : Option Date) : Bool :=
   let ten := (addYears expulsionDefinitive 10).key
-  decide (ten ≤ t.key) && request && exemplaryConduct &&
+  decide (ten < t.key) && request && exemplaryConduct &&
     (match opinion with
      | none => false
-     | some o => decide (ten ≤ o.key ∧ o.key ≤ t.key))
+     | some o => decide (ten < o.key ∧ o.key ≤ t.key))
+
+/-- Expulsion definitive on 10 March 2015: an opinion of 10 March 2025 is early, one of the 11th
+is not. -/
+example :
+    rehabilitationAdmissible ⟨2015, 3, 10⟩ ⟨2025, 4, 1⟩ true true (some ⟨2025, 3, 10⟩) = false ∧
+    rehabilitationAdmissible ⟨2015, 3, 10⟩ ⟨2025, 4, 1⟩ true true (some ⟨2025, 3, 11⟩) = true := by
+  decide
 
 /-! ## Art. 97 — dated duties of effective members -/
 

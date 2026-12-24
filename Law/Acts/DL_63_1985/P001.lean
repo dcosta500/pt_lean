@@ -21,8 +21,9 @@ import Law.Prazos.Counting
   unknown) or, for `collectiveLapse`, "this rule does not apply".
 * Art. 33 n.º 2: identity "sem dúvidas" and revelation inside the 70 years are Boolean/date inputs.
 * Art. 38 n.º 2: public domain after 70 years from creation unless lawfully published within them (deadline day inclusive).
-* "Within N years/months" deadlines (art. 44-C n.º 4, 70 n.º 3, 90) include the anniversary day; "decorridos N" periods
-  (art. 5, 43 n.º 5, 44-E, 51 n.º 2) are elapsed when `now ≥ anniversary`.
+* "Within N years/months" deadlines (art. 44-C n.º 4, 70 n.º 3, 90) include the anniversary day. The
+  "decorridos N" periods (art. 5, 43 n.º 5, 44-E, 51 n.º 2) last until the end of that day (Código
+  Civil, art. 279 c)): they have elapsed when `anniversary < now`.
 * Art. 26-A n.º 1: a work is orphan iff no holder is both identified and located (a mixed set of unidentified and
   identified-but-unlocated holders is read as orphan). n.º 2 (non-exhaustive list of covered works), n.º 4 (non-exhaustive
   list of sources), n.os 3, 7-10 (duties of the institutions) are not modelled.
@@ -106,15 +107,25 @@ theorem latestAux_ge (ds : List Date) : ∀ a : Date,
 regular and the title is registered with the competent registry. -/
 def titleProtected (registered publishedRegularly : Bool) : Bool := registered && publishedRegularly
 
-/-- Source: DL 63/1985 [anexo] art. 5 n.º 2 (vigor 1900-01-01). A similar publication may use the title only 1 year after
-the (announced) extinction of the right to publish, or 3 years after the interruption of publication. -/
+/-- Source: DL 63/1985 [anexo] art. 5 n.º 2 (vigor 1900-01-01). A similar publication may use the
+title only 1 year after the (announced) extinction of the right to publish, or 3 years after the
+interruption of publication.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def titleReusable (now : Date) (extinctionAnnounced interruption : Option Date) : Bool :=
   (match extinctionAnnounced with
-    | some e => (addYears e 1).key ≤ now.key
+    | some e => (addYears e 1).key < now.key
     | none => false) ||
   (match interruption with
-    | some i => (addYears i 3).key ≤ now.key
+    | some i => (addYears i 3).key < now.key
     | none => false)
+
+/-- One year after an extinction on 10 March 2024, the title can be used from 11 March 2025. -/
+example :
+    titleReusable ⟨2025, 3, 10⟩ (some ⟨2024, 3, 10⟩) none = false ∧
+    titleReusable ⟨2025, 3, 11⟩ (some ⟨2024, 3, 10⟩) none = true := by
+  decide
 
 /-! ## Art. 26-A -/
 
@@ -294,9 +305,18 @@ last at most 25 years, or 10 years for photographic work or applied art. -/
 def presumedMaxYears (photographicOrAppliedArt : Bool) : Nat := if photographicOrAppliedArt then 10 else 25
 
 /-- Source: DL 63/1985 [anexo] art. 43 n.º 5 (vigor 1900-01-01). The exclusive lapses if, after 7 years, the work has not
-been used. -/
+been used.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def exclusiveLapsed (granted now : Date) (workUsed : Bool) : Bool :=
-  (addYears granted 7).key ≤ now.key && !workUsed
+  (addYears granted 7).key < now.key && !workUsed
+
+/-- The seven years of an exclusive granted on 10 March 2018 end on 10 March 2025. -/
+example :
+    exclusiveLapsed ⟨2018, 3, 10⟩ ⟨2025, 3, 10⟩ false = false ∧
+    exclusiveLapsed ⟨2018, 3, 10⟩ ⟨2025, 3, 11⟩ false = true := by
+  decide
 
 /-! ## Art. 44-C -/
 
@@ -315,10 +335,11 @@ def additionalRemunerationTimely (knowledge exercisedOn : Date) : Bool :=
 
 /-! ## Art. 44-E -/
 
-/-- Source: DL 63/1985 [anexo] art. 44-E n.os 2 and 3 (vigor 2023-07-04). Earliest date of revocation: five years after the
-contract or one third of its initial duration (in days), whichever occurs first; for future works the base is the
-completion of the work or the fixing of the performance. -/
-def earliestRevocation (base : Date) (initialDurationDays : Option Nat) : Date :=
+/-- Source: DL 63/1985 [anexo] art. 44-E n.os 2 and 3 (vigor 2023-07-04). Last day of the waiting
+period, after which the right may be exercised: five years after the contract or one third of its
+initial duration (in days), whichever occurs first; for future works the base is the completion of
+the work or the fixing of the performance. -/
+def waitingPeriodEnd (base : Date) (initialDurationDays : Option Nat) : Date :=
   match initialDurationDays with
   | none => addYears base 5
   | some dd => minDate (addYears base 5) (base.addDays (dd / 3))
@@ -348,12 +369,24 @@ def revocationMechanismApplies (r : Revocation) : Bool :=
 
 /-- Source: DL 63/1985 [anexo] art. 44-E n.os 5 and 6 (vigor 2023-07-04). The author must notify the counterparty in
 writing with proof of receipt, giving at least six months to exploit; after that deadline, if non-exploitation persists, he may
-revoke or end the exclusivity. Also requires the n.º 2 waiting period. -/
+revoke or end the exclusivity. Also requires the n.º 2 waiting period to be over.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def mayRevokeNow (r : Revocation) (base : Date) (initialDurationDays : Option Nat) (now : Date)
     (stillNotExploited : Bool) : Bool :=
-  revocationMechanismApplies r && (earliestRevocation base initialDurationDays).key ≤ now.key &&
+  revocationMechanismApplies r && (waitingPeriodEnd base initialDurationDays).key < now.key &&
     r.notifiedInWritingWithReceipt && (addMonths r.noticeDate 6).key ≤ r.deadlineGiven.key &&
     r.deadlineGiven.key < now.key && stillNotExploited
+
+/-- Contract of 10 March 2015, notice of 1 June 2019 with a deadline of 1 December 2019: the five
+years last until 10 March 2020, and the author may revoke from the 11th. -/
+example :
+    let aviso : Revocation :=
+      ⟨true, true, false, false, false, false, true, ⟨2019, 6, 1⟩, ⟨2019, 12, 1⟩⟩
+    mayRevokeNow aviso ⟨2015, 3, 10⟩ none ⟨2020, 3, 10⟩ true = false ∧
+    mayRevokeNow aviso ⟨2015, 3, 10⟩ none ⟨2020, 3, 11⟩ true = true := by
+  decide
 
 /-- Source: DL 63/1985 [anexo] art. 44-E n.º 7 (vigor 2023-07-04). In works with several authors the consent of authors whose
 contribution is not significant is dispensed. -/
@@ -364,9 +397,9 @@ acquired rights earlier, unless the non-exploitation is attributable to that thi
 def revocationOpposableToThirdParty (priorValidAcquirer nonExploitationAttributableToThird : Bool) : Bool :=
   !priorValidAcquirer || nonExploitationAttributableToThird
 
-theorem earliest_le_five_years (base : Date) (dd : Option Nat) :
-    (earliestRevocation base dd).key ≤ (addYears base 5).key := by
-  unfold earliestRevocation
+theorem waiting_period_le_five_years (base : Date) (dd : Option Nat) :
+    (waitingPeriodEnd base dd).key ≤ (addYears base 5).key := by
+  unfold waitingPeriodEnd
   cases dd with
   | none => simp
   | some n => simp only [minDate]; split <;> omega
@@ -396,9 +429,18 @@ theorem future_remuneration_le (t : Nat) (r : Int) (hr : 0 ≤ r) : futureWorksR
 /-! ## Art. 51 -/
 
 /-- Source: DL 63/1985 [anexo] art. 51 n.º 2 (vigor 1900-01-01). If 10 years pass from the vacancy of the inheritance without
-the State using or authorising use of the work, it falls into the public domain. -/
+the State using or authorising use of the work, it falls into the public domain.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def escheatedWorkPublicDomain (vacancy now : Date) (stateUsedOrAuthorised : Bool) : Bool :=
-  (addYears vacancy 10).key ≤ now.key && !stateUsedOrAuthorised
+  (addYears vacancy 10).key < now.key && !stateUsedOrAuthorised
+
+/-- The ten years from a vacancy on 10 March 2015 end on 10 March 2025. -/
+example :
+    escheatedWorkPublicDomain ⟨2015, 3, 10⟩ ⟨2025, 3, 10⟩ false = false ∧
+    escheatedWorkPublicDomain ⟨2015, 3, 10⟩ ⟨2025, 3, 11⟩ false = true := by
+  decide
 
 /-- Source: DL 63/1985 [anexo] art. 51 n.º 3 (vigor 1900-01-01). If a collaborator's inheritance goes to the State, the
 copyright on the work as a whole belongs only to the remaining collaborators. -/
@@ -471,9 +513,19 @@ inductive ResalePayer
 market agent through whom the sale took place. -/
 def resalePayers : List ResalePayer := [.seller, .marketAgent]
 
-/-- Source: DL 63/1985 [anexo] art. 54 n.os 3, 9, 10 (vigor 1900-01-01). The right is inalienable and unwaivable; the claim for
-information prescribes 3 years after knowledge of each transaction; heirs may exercise the right until the copyright lapses. -/
-def informationClaimPrescribed (knowledge now : Date) : Bool := (addYears knowledge 3).key ≤ now.key
+/-- Source: DL 63/1985 [anexo] art. 54 n.os 3, 9, 10 (vigor 1900-01-01). The right is inalienable
+and unwaivable; the claim for information prescribes 3 years after knowledge of each transaction;
+heirs may exercise the right until the copyright lapses.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def informationClaimPrescribed (knowledge now : Date) : Bool := (addYears knowledge 3).key < now.key
+
+/-- With knowledge on 10 March 2022, the last day is 10 March 2025. -/
+example :
+    informationClaimPrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    informationClaimPrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- The share never exceeds 12 500 €. -/
 theorem resaleShare_le_cap (p : Int) : resaleShare p ≤ shareCap := by

@@ -233,11 +233,22 @@ def ordinaryEnd (s : ProcState) : Nat :=
 def absoluteEnd (s : ProcState) : Nat :=
   yearsAfter s.practice absoluteYears + effectiveSuspension s
 
-/-- Source: DL 66/2015 [anexo] art. 76 n.ºs 1–5 (vigor 1900-01-01). Day on which the procedure is extinguished. -/
+/-- Source: DL 66/2015 [anexo] art. 76 n.ºs 1–5 (vigor 1900-01-01). Last day of the prescription
+period. -/
 def prescriptionDay (s : ProcState) : Nat := min (ordinaryEnd s) (absoluteEnd s)
 
-/-- Source: DL 66/2015 [anexo] art. 76 n.ºs 1–5 (vigor 1900-01-01). Procedure prescribed on day `today`. -/
-def procedurePrescribed (s : ProcState) (today : Nat) : Bool := prescriptionDay s ≤ today
+/-- Source: DL 66/2015 [anexo] art. 76 n.ºs 1–5 (vigor 1900-01-01). Procedure prescribed on day
+`today`.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def procedurePrescribed (s : ProcState) (today : Nat) : Bool := prescriptionDay s < today
+
+/-- Practice on 1 June 2016, no accusation: the last day is 1 June 2024. -/
+example :
+    procedurePrescribed ⟨⟨2016, 6, 1⟩, none, 0⟩ (Date.toDays ⟨2024, 6, 1⟩) = false ∧
+    procedurePrescribed ⟨⟨2016, 6, 1⟩, none, 0⟩ (Date.toDays ⟨2024, 6, 2⟩) = true := by
+  decide
 
 /-- Whatever the interruption and suspension, the procedure is extinguished at the latest 10 years plus 3 years
 of suspension after the practice. -/
@@ -263,8 +274,17 @@ theorem early_interruption_example :
 /-! ## Art. 77 — prescription of coimas and accessory sanctions -/
 
 /-- Source: DL 66/2015 [anexo] art. 77 (vigor 1900-01-01). Coimas and accessory sanctions prescribe 5 years after the
-conviction becomes definitive or res judicata (`finality`). -/
-def sanctionPrescribed (finality : Date) (today : Nat) : Bool := yearsAfter finality 5 ≤ today
+conviction becomes definitive or res judicata (`finality`).
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def sanctionPrescribed (finality : Date) (today : Nat) : Bool := yearsAfter finality 5 < today
+
+/-- With a decision definitive on 10 March 2020, the last day is 10 March 2025. -/
+example :
+    sanctionPrescribed ⟨2020, 3, 10⟩ (Date.toDays ⟨2025, 3, 10⟩) = false ∧
+    sanctionPrescribed ⟨2020, 3, 10⟩ (Date.toDays ⟨2025, 3, 11⟩) = true := by
+  decide
 
 /-! ## Art. 81 — appeal of the final decision -/
 

@@ -486,7 +486,7 @@ def fullTime25 (g : GPTraining) : Prop := g.fullTime = true
 
 /-- Source: Lei 9/2009 [decreto] art. 25 n.º 2 (vigor 1900-01-01). The duration requirement, with
 the credit of n.º 3, which only counts for the three years of alínea b). Where n.º 2 sets
-no minimum, only that of n.º 5 a) is left. -/
+no minimum, nothing is required here; the minimum of n.º 5 a) is in `practicalTraining25`. -/
 def durationOk25 (l : Leitura25) (g : GPTraining) : Prop :=
   match minMonths25 l g.issued with
   | none => True

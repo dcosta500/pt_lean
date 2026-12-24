@@ -491,8 +491,19 @@ theorem art9A_amounts :
 
 /-! ## Lei 28/2006 art. 10-A — prescription and collection -/
 
-/-- Source: Lei 28/2006 [corpo] art. 10-A n.º 1 (vigor 2017-09-13). The procedure is extinguished once three years have passed since the offence. -/
-def art10APrescribed (offence now : Date) : Bool := decide ((addYears offence 3).toDays ≤ now.toDays)
+/-- Source: Lei 28/2006 [corpo] art. 10-A n.º 1 (vigor 2017-09-13). The procedure is extinguished
+once three years have passed since the offence.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def art10APrescribed (offence now : Date) : Bool :=
+  decide ((addYears offence 3).toDays < now.toDays)
+
+/-- The three years from 10 March 2022 end on 10 March 2025. -/
+example :
+    art10APrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    art10APrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- Source: Lei 28/2006 [corpo] art. 10-A n.º 2 (vigor 2017-09-13). In coercive collection of coimas for simple offences, seizure of goods (penhora) is barred. -/
 def art10ASeizureAllowed (o : Offence) : Bool := !art7IsSimple o

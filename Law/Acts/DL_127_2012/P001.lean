@@ -43,6 +43,9 @@ import Law.Prazos.Counting
   are the length of the transitional period, so their end does not move to an open day.
 * Art. 23 n.º 4: "até ao início dos pagamentos previstos" is read as the last date of the
   commitments covered, as "até à data da entrada em vigor" is in n.º 3.
+* Art. 23 n.º 5: only the authorisation «conferida mediante portaria de extensão de encargos»
+  dispenses with the prior opinion. The act of exception, which is an authorisation of art. 11 n.º 1
+  too, does not (`so_a_portaria_dispensa_parecer`).
 
 ## Findings
 None.

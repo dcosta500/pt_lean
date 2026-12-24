@@ -25,9 +25,12 @@ anexo arts. 65, 113 and 115. What changed (new article in brackets):
 * 72 n.º 1 [151]: adds «nos termos e prazos decorrentes do Tratado da União Europeia».
 * 72 n.ºs 2 and 3 [113 to 115]: long-term loans may also «substituir e amortizar empréstimos
   anteriormente contraídos»; short-term loans are allowed for cash difficulties; above one year, the
-  Assembleia Legislativa Regional authorizes.
-* Same rule: 14 n.º 1 [21 n.º 1], 32 n.ºs 3 and 4 [84 n.ºs 1 and 2], 35 n.º 4 [50 n.º 4], 41 [59],
-  43 [61], 44 [62], 46 n.ºs 1 and 3 [64 n.º 1 and 65 n.º 2] and 51 n.º 2 [84 n.º 3].
+  Assembleia Legislativa Regional authorizes. The prior authorisation of the Assembleia da República
+  for external loans (n.º 3, `emprestimoAutorizado`) is no longer written: 113 n.º 3 says only «é
+  feita nos termos deste Estatuto e da lei».
+* Same rule: 10 n.º 1 [15 n.º 1], 14 n.º 1 [21 n.º 1], 20 n.º 1 [23 n.º 1], 32 n.ºs 3 and 4 [84
+  n.ºs 1 and 2], 35 n.º 4 [50 n.º 4], 41 [59], 43 [61], 44 [62], 46 n.ºs 1 and 3 [64 n.º 1 and 65
+  n.º 2] and 51 n.º 2 [84 n.º 3].
 
 ## Articles formalized
 All [corpo]: 10, 14, 20, 32, 35, 36, 41, 43, 44, 46, 51, 72. No article is triaged.
@@ -42,6 +45,13 @@ All [corpo]: 10, 14, 20, 32, 35, 36, 41, 43, 44, 46, 51, 72. No article is triag
 * By Código Civil art. 279 d), "em caso de dúvida", eight and fifteen days are one and two weeks.
   Both counts are written (`LeituraDias`), for 32 n.ºs 2, 3 and 4. An end on a Sunday or holiday
   (279 e)) is not modelled.
+* 32 n.º 2: the request to the Tribunal Constitucional has special rules in Lei 28/1982 art. 56
+  (text of 1998-02-27). By n.º 1 the periods «são contínuos». By n.º 2 an end on a day on which
+  the Tribunal is closed passes to the first working day. N.º 4 adds «aos mesmos prazos» two days,
+  in the preventive review, for a body «fora do continente da República»; whether that reaches
+  this request depends on the reading (`dilacaoLiteral` and `dilacaoAll` in
+  `Law/CRP/LeiTribunalConstitucional.lean`). `pedidoFiscalizacaoTempestivo` has neither the
+  transfer nor the two days. The article does not say whether eight days are a week.
 * Money in cents (`Cents`).
 * Penalties are given as the maximum of the abstract penalty in months, so "superior a três anos" is `> 36`.
 * Facts left to judgment (justification of an absence, whether a loan is "exclusivamente destinado" to
@@ -182,7 +192,8 @@ def decisaoTCTempestiva (pedido decisao : Nat) : Prop :=
   pedido ≤ decisao ∧ decisao ≤ pedido + 25
 
 /-- State of the preventive review of a decree on the day considered. `semInconstitucionalidade`
-carries the day on which the decision was published. -/
+carries the day on which the decision was published. All but `semPedido` suppose a request in time
+(`pedidoFiscalizacaoTempestivo`); a late one counts as `semPedido`. -/
 inductive FiscalizacaoPreventiva
   | semPedido
   | pendente
@@ -203,7 +214,8 @@ def ultimoDiaAssinarOuVetar (l : LeituraDias) (recepcao : Nat) (f : Fiscalizacao
     Option Nat :=
   (inicioPrazoAssinarOuVetar recepcao f).map (· + duracaoPrazo l 15)
 
-/-- The Minister has let the period of art. 32 n.º 3 go by. -/
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). The Minister has let the 15 days
+go by. -/
 def prazoMinistroExcedido (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva)
     (dia : Nat) : Prop :=
   ∃ ultimo, ultimoDiaAssinarOuVetar l recepcao f = some ultimo ∧ ultimo < dia
@@ -233,7 +245,9 @@ def atoTempestivo (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva
     recepcao ≤ inicio ∧ inicio ≤ dia ∧ dia ≤ inicio + duracaoPrazo l 15
 
 /-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). The Minister's act is in time and,
-if it is a veto, has a reasoned message. -/
+if it is a veto, has a reasoned message. It says only whether the act is one of n.º 3: after a
+decision that finds unconstitutionality it is false for every act, which does not exclude the veto
+that the new text requires then (Lei 130/1999 [anexo] art. 99 n.º 3). -/
 def atoMinistroValido (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva) (dia : Nat)
     (ato : AtoMinistro) : Prop :=
   atoTempestivo l recepcao f dia ∧ ato ≠ .vetoSolicitaNovaApreciacao false
@@ -262,7 +276,7 @@ theorem prazo_nao_encurta_com_TC (l : LeituraDias) (r p a b : Nat) (h : r ≤ p)
     Option.some.injEq] at ha hb
   omega
 
-/-- While the Tribunal has not decided, the Minister is never late. -/
+/-- While the Tribunal has not decided on a request made in time, the Minister is never late. -/
 theorem pendente_nunca_excedido (l : LeituraDias) (r dia : Nat) :
     ¬ prazoMinistroExcedido l r .pendente dia := by
   simp [prazoMinistroExcedido, ultimoDiaAssinarOuVetar, inicioPrazoAssinarOuVetar]

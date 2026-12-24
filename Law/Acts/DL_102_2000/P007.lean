@@ -193,9 +193,18 @@ def deliveryDeadline (depositDay : Nat) : Nat := depositDay + 30
 
 /-- Source: DL 102/2000 [corpo] art. 16 n.º 6 (vigor 1900-01-01). The right to the deposited amounts is time-barred
 two years after the worker's notification (`Date` arithmetic: same day two years later); the amounts revert to the
-Instituto de Gestão Financeira da Segurança Social. -/
+Instituto de Gestão Financeira da Segurança Social.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed (workerNotified today : Date) : Bool :=
-  decide (({ workerNotified with y := workerNotified.y + 2 } : Date) ≤ today)
+  decide (({ workerNotified with y := workerNotified.y + 2 } : Date) < today)
+
+/-- Notified on 10 March 2023, the worker has until 10 March 2025. -/
+example :
+    prescribed ⟨2023, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    prescribed ⟨2023, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- Consequence of the deposit stage. -/
 inductive DepositNext
