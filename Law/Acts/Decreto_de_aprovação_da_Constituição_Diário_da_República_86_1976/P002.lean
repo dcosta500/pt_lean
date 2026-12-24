@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Constituição da República Portuguesa (act `Decreto de aprovação da Constituição - Diário da República 86/1976`), batch 002
 
-Text read from `data/dre.sqlite3`, ctx `corpo`; citations below abbreviate the act as "CRP".
+Text read from `data/dre.sqlite3`, ctx `corpo`.
 
 ## Articles formalized
 * art. 192 (programa do Governo: 10-day declaration, convening, 3-day debate, who may move, rejection majority).
@@ -60,15 +60,18 @@ open Law
 
 /-! ## Art. 192 — Apreciação do programa do Governo -/
 
-/-- Source: CRP [corpo] art. 192 n.º 1 (vigor 1997-10-05). The declaration of the Prime Minister submitting the
-programme must be made at most ten days after his appointment (`days` since the nomeação). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 192
+n.º 1 (vigor 1997-10-05). The declaration of the Prime Minister submitting the programme must be
+made at most ten days after his appointment (`days` since the nomeação). -/
 def programDeclarationInTime (days : Nat) : Prop := days ≤ 10
 
-/-- Source: CRP [corpo] art. 192 n.º 2 (vigor 1997-10-05). If the Assembleia is not in effective functioning, the
-President of the Assembleia must convene it for the debate; otherwise no convocation is needed. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 192
+n.º 2 (vigor 1997-10-05). If the Assembleia is not in effective functioning, the President of the
+Assembleia must convene it for the debate; otherwise no convocation is needed. -/
 def mustConveneAssembly (inEffectiveFunctioning : Bool) : Bool := !inEffectiveFunctioning
 
-/-- Source: CRP [corpo] art. 192 n.º 3 (vigor 1997-10-05). The debate may not exceed three days. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 192
+n.º 3 (vigor 1997-10-05). The debate may not exceed three days. -/
 def debateLengthOk (days : Nat) : Prop := days ≤ 3
 
 /-- Who may act in the debate on the programme. -/
@@ -84,9 +87,10 @@ inductive ProgramMotion
   | confidenceVote
   deriving DecidableEq, Repr
 
-/-- Source: CRP [corpo] art. 192 n.º 3 (vigor 1997-10-05). Until the debate is closed, any parliamentary group may
-move the rejection of the programme and the Government may ask for a vote of confidence; nobody else, nothing else,
-and nothing after the closing. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 192
+n.º 3 (vigor 1997-10-05). Until the debate is closed, any parliamentary group may move the rejection
+of the programme and the Government may ask for a vote of confidence; nobody else, nothing else, and
+nothing after the closing. -/
 def programMotionAdmissible (actor : ProgramActor) (m : ProgramMotion) (debateClosed : Bool) : Bool :=
   !debateClosed &&
     match actor, m with
@@ -94,8 +98,9 @@ def programMotionAdmissible (actor : ProgramActor) (m : ProgramMotion) (debateCl
     | .government, .confidenceVote => true
     | _, _ => false
 
-/-- Source: CRP [corpo] art. 192 n.º 4 (vigor 1997-10-05). The programme is rejected only by an absolute majority
-of the Deputados in office (`rejecting` votes against the programme out of `inOffice`). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 192
+n.º 4 (vigor 1997-10-05). The programme is rejected only by an absolute majority of the Deputados in
+office (`rejecting` votes against the programme out of `inOffice`). -/
 def programRejected (inOffice rejecting : Nat) : Prop := 2 * rejecting > inOffice
 
 instance (n r : Nat) : Decidable (programRejected n r) := inferInstanceAs (Decidable (2 * r > n))
@@ -117,23 +122,26 @@ theorem no_motion_after_closing (a : ProgramActor) (m : ProgramMotion) :
 
 /-! ## Art. 194 — Moções de censura -/
 
-/-- Source: CRP [corpo] art. 194 n.º 1 (vigor 1997-10-05). A censure motion may be started by one quarter of the
-Deputados in office (`signatories`, `inOffice`) or by any parliamentary group (`byGroup`). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 194
+n.º 1 (vigor 1997-10-05). A censure motion may be started by one quarter of the Deputados in office
+(`signatories`, `inOffice`) or by any parliamentary group (`byGroup`). -/
 def censureInitiativeOk (inOffice signatories : Nat) (byGroup : Bool) : Prop :=
   byGroup = true ∨ 4 * signatories ≥ inOffice
 
 instance (n s : Nat) (g : Bool) : Decidable (censureInitiativeOk n s g) :=
   inferInstanceAs (Decidable (_ ∨ _))
 
-/-- Source: CRP [corpo] art. 194 n.º 2 (vigor 1997-10-05). The motion may be debated only 48 hours after its
-presentation (`hoursSincePresentation`), in a debate of at most three days. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 194
+n.º 2 (vigor 1997-10-05). The motion may be debated only 48 hours after its presentation
+(`hoursSincePresentation`), in a debate of at most three days. -/
 def censureDebateTimingOk (hoursSincePresentation debateDays : Nat) : Prop :=
   hoursSincePresentation ≥ 48 ∧ debateDays ≤ 3
 
 instance (h d : Nat) : Decidable (censureDebateTimingOk h d) := inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Source: CRP [corpo] art. 194 n.º 3 (vigor 1997-10-05). A signatory of a censure motion that was not approved
-may not present another in the same legislative session. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 194
+n.º 3 (vigor 1997-10-05). A signatory of a censure motion that was not approved may not present
+another in the same legislative session. -/
 def maySignAnotherCensure (signedFailedMotionThisSession : Bool) : Bool := !signedFailedMotionThisSession
 
 /-- With `n` Deputados in office, a motion started by a quarter has at least `⌈n/4⌉` signatories. If each failed
@@ -160,18 +168,21 @@ structure GovernmentFacts where
   /-- f) a censure motion was approved by an absolute majority of the Deputados in office. -/
   censureApprovedAbsolute : Bool
 
-/-- Source: CRP [corpo] art. 195 n.º 1 (vigor 1997-10-05). The Government is dismissed ("demissão") if and only if
-one of the six listed events happened. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 195
+n.º 1 (vigor 1997-10-05). The Government is dismissed ("demissão") if and only if one of the six
+listed events happened. -/
 def governmentDismissed (f : GovernmentFacts) : Bool :=
   f.newLegislature || f.resignationAccepted || f.primeMinisterDeadOrIncapacitated ||
   f.programmeRejected || f.confidenceNotApproved || f.censureApprovedAbsolute
 
-/-- Source: CRP [corpo] art. 195 n.º 1 f) (vigor 1997-10-05). A censure motion implies the demissão only if it is
-approved by more than half of the Deputados in office. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 195
+n.º 1 f) (vigor 1997-10-05). A censure motion implies the demissão only if it is approved by more
+than half of the Deputados in office. -/
 def censureApprovedAbsoluteMajority (inOffice yes : Nat) : Bool := decide (2 * yes > inOffice)
 
-/-- Source: CRP [corpo] art. 195 n.º 2 (vigor 1997-10-05). The President may dismiss the Government only when this
-is necessary to ensure the regular functioning of the democratic institutions (a judgment, an input) and after
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 195
+n.º 2 (vigor 1997-10-05). The President may dismiss the Government only when this is necessary to
+ensure the regular functioning of the democratic institutions (a judgment, an input) and after
 hearing the Conselho de Estado. -/
 def presidentMayDismiss (necessaryForInstitutions councilOfStateHeard : Bool) : Bool :=
   necessaryForInstitutions && councilOfStateHeard
@@ -198,20 +209,26 @@ theorem no_event_no_dismissal :
 
 /-! ## Art. 196 — Responsabilidade criminal dos membros do Governo -/
 
-/-- Source: CRP [corpo] art. 196 n.º 1 (vigor 1997-10-05). The crime type that allows detention without
-authorisation and, by n.º 2, forces suspension: a wilful crime ("doloso") whose maximum prison penalty is above
-three years (`maxPenaltyMonths > 36`). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 196
+n.º 1 (vigor 1997-10-05). The crime type that allows detention without authorisation and, by n.º 2,
+forces suspension: a wilful crime ("doloso") whose maximum prison penalty is above three years
+(`maxPenaltyMonths > 36`). -/
 def seriousWilfulCrime (doloso : Bool) (maxPenaltyMonths : Nat) : Bool := doloso && decide (maxPenaltyMonths > 36)
 
-/-- Source: CRP [corpo] art. 196 n.º 1 (vigor 1997-10-05). A member of the Government may be detained or arrested
-only with the authorisation of the Assembleia, or without it for a serious wilful crime and in flagrante delito. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 196
+n.º 1 (vigor 1997-10-05). A member of the Government may be detained or arrested only with the
+authorisation of the Assembleia, or without it for a serious wilful crime and in flagrante delito.
+-/
 def mayDetainMinister (authorizedByAssembly doloso : Bool) (maxPenaltyMonths : Nat) (flagrante : Bool) : Bool :=
   authorizedByAssembly || (seriousWilfulCrime doloso maxPenaltyMonths && flagrante)
 
-/-- Source: CRP [corpo] art. 196 n.º 2 (vigor 1997-10-05). After a final accusation ("acusado definitivamente") the
-Assembleia decides whether the minister is suspended for the trial; the suspension is mandatory for the crime type
-of n.º 1 (`assemblyDecidesSuspension` is the Assembleia's free decision otherwise). Without a final accusation
-there is nothing to decide. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 196
+n.º 2 (vigor 1997-10-05).
+
+After a final accusation ("acusado definitivamente") the Assembleia decides whether the minister is
+suspended for the trial; the suspension is mandatory for the crime type of n.º 1
+(`assemblyDecidesSuspension` is the Assembleia's free decision otherwise). Without a final
+accusation there is nothing to decide. -/
 def ministerSuspended (finallyAccused doloso : Bool) (maxPenaltyMonths : Nat) (assemblyDecidesSuspension : Bool) : Bool :=
   finallyAccused && (seriousWilfulCrime doloso maxPenaltyMonths || assemblyDecidesSuspension)
 
@@ -226,14 +243,16 @@ theorem three_years_not_enough : mayDetainMinister false true 36 true = false :=
 
 /-! ## Art. 214 n.º 2 and art. 220 n.º 3 — mandates -/
 
-/-- Source: CRP [corpo] art. 214 n.º 2 (vigor 1997-10-05). The president of the Tribunal de Contas has a four-year
-(48-month) mandate, "sem prejuízo" of his exoneration by the President of the Republic on the Government's
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 214
+n.º 2 (vigor 1997-10-05). The president of the Tribunal de Contas has a four-year (48-month)
+mandate, "sem prejuízo" of his exoneration by the President of the Republic on the Government's
 proposal (art. 133 m)). `true` while the mandate is running. -/
 def courtOfAuditorsPresidentInOffice (monthsElapsed : Nat) (exoneratedUnder133m : Bool) : Bool :=
   decide (monthsElapsed < 48) && !exoneratedUnder133m
 
-/-- Source: CRP [corpo] art. 220 n.º 3 (vigor 1997-10-05). The Procurador-Geral da República has a six-year
-(72-month) mandate, "sem prejuízo" of his exoneration under art. 133 m). `true` while the mandate is running. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 220
+n.º 3 (vigor 1997-10-05). The Procurador-Geral da República has a six-year (72-month) mandate, "sem
+prejuízo" of his exoneration under art. 133 m). `true` while the mandate is running. -/
 def attorneyGeneralInOffice (monthsElapsed : Nat) (exoneratedUnder133m : Bool) : Bool :=
   decide (monthsElapsed < 72) && !exoneratedUnder133m
 
@@ -256,16 +275,18 @@ structure CourtComposition where
   coJurists : Nat
   deriving Repr
 
-/-- Source: CRP [corpo] art. 222 n.ºs 1 e 2 (vigor 1997-10-05). Thirteen judges, ten designated by the Assembleia and
-three co-opted; six of them (designated or co-opted) are chosen from the judges of the other courts and the other
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 222
+n.ºs 1 e 2 (vigor 1997-10-05). Thirteen judges, ten designated by the Assembleia and three co-opted;
+six of them (designated or co-opted) are chosen from the judges of the other courts and the other
 seven from jurists. -/
 def CourtComposition.valid (c : CourtComposition) : Prop :=
   c.arJudges + c.arJurists = 10 ∧ c.coJudges + c.coJurists = 3 ∧ c.arJudges + c.coJudges = 6 ∧
   c.arJurists + c.coJurists = 7
 
-/-- Source: CRP [corpo] art. 222 n.º 3 (vigor 1997-10-05). The mandate lasts nine years (108 months) and is not
-renewable: a person may take office only if he has no earlier mandate (`priorMandates`), and the mandate ends once
-108 months have elapsed. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 222
+n.º 3 (vigor 1997-10-05). The mandate lasts nine years (108 months) and is not renewable: a person
+may take office only if he has no earlier mandate (`priorMandates`), and the mandate ends once 108
+months have elapsed. -/
 def constitutionalJudgeMandate (priorMandates monthsElapsed : Nat) : Prop :=
   priorMandates = 0 ∧ monthsElapsed < 108
 
@@ -293,32 +314,37 @@ inductive RepAct
   | refuseSignature
   deriving DecidableEq, Repr
 
-/-- Source: CRP [corpo] art. 233 n.º 2 (vigor 2004-07-29). Last day on which the Representante may sign or veto a
-decree of the Assembleia Legislativa: 15 days from receipt, or from the publication of the Constitutional Court's
-decision that does not find unconstitutionality when preventive review took place (`publication = some d`). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 233
+n.º 2 (vigor 2004-07-29). Last day on which the Representante may sign or veto a decree of the
+Assembleia Legislativa: 15 days from receipt, or from the publication of the Constitutional Court's
+decision that does not find unconstitutionality when preventive review took place (`publication =
+some d`). -/
 def repVetoDeadline (receiptDay : Nat) (publicationDay : Option Nat) : Nat :=
   (publicationDay.getD receiptDay) + 15
 
-/-- Source: CRP [corpo] art. 233 n.º 2 (vigor 2004-07-29). On `day` the Representante signs, or vetoes with a
-reasoned message requesting a new appraisal (`reasoned`); refusing without veto is not allowed for a decree of the
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 233
+n.º 2 (vigor 2004-07-29). On `day` the Representante signs, or vetoes with a reasoned message
+requesting a new appraisal (`reasoned`); refusing without veto is not allowed for a decree of the
 Assembleia, and the act must be within the period. -/
 def repLawfulOnAssemblyDecree (act : RepAct) (day receiptDay : Nat) (publicationDay : Option Nat)
     (reasoned : Bool) : Prop :=
   day ≤ repVetoDeadline receiptDay publicationDay ∧
   (act = .sign ∨ (act = .veto ∧ reasoned = true))
 
-/-- Source: CRP [corpo] art. 233 n.º 3 (vigor 2004-07-29). If the Assembleia Legislativa confirms the vetoed
-decree by an absolute majority of its members in office (`2·yes > inOffice`) the Representante must sign within eight
-days of receiving it; the signature is then the only lawful act. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 233
+n.º 3 (vigor 2004-07-29). If the Assembleia Legislativa confirms the vetoed decree by an absolute
+majority of its members in office (`2·yes > inOffice`) the Representante must sign within eight days
+of receiving it; the signature is then the only lawful act. -/
 def repMustSignConfirmed (inOffice yes : Nat) : Prop := 2 * yes > inOffice
 
-/-- Source: CRP [corpo] art. 233 n.º 3 (vigor 2004-07-29). Lawful conduct on a confirmed decree: sign by
-`receiptDay + 8`. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 233
+n.º 3 (vigor 2004-07-29). Lawful conduct on a confirmed decree: sign by `receiptDay + 8`. -/
 def repLawfulOnConfirmedDecree (act : RepAct) (day receiptDay : Nat) : Prop :=
   act = .sign ∧ day ≤ receiptDay + 8
 
-/-- Source: CRP [corpo] art. 233 n.º 4 (vigor 2004-07-29). On a decree of the Governo Regional the Representante has
-20 days from receipt to sign it or refuse the signature, communicating the refusal in writing to the Governo
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 233
+n.º 4 (vigor 2004-07-29). On a decree of the Governo Regional the Representante has 20 days from
+receipt to sign it or refuse the signature, communicating the refusal in writing to the Governo
 Regional (`inWriting`); a veto is not available for these decrees. -/
 def repLawfulOnGovernmentDecree (act : RepAct) (day receiptDay : Nat) (inWriting : Bool) : Prop :=
   day ≤ receiptDay + 20 ∧ (act = .sign ∨ (act = .refuseSignature ∧ inWriting = true))
@@ -335,17 +361,21 @@ theorem no_veto_on_government_decree (day r : Nat) (w : Bool) : ¬ repLawfulOnGo
 
 /-! ## Art. 256 — Instituição em concreto das regiões administrativas -/
 
-/-- Source: CRP [corpo] art. 256 n.ºs 1 e 2 (vigor 1997-10-05). A region is instituted only if (i) the framework law
-of art. 255 exists, (ii) a majority of the voters who pronounced themselves in the national question favours
-institution (`nationalYes > nationalNo`), and (iii) the same holds in that region's own question (`regionYes >
-regionNo`). If the national answer is not favourable, the regional answers have no effects (n.º 2). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 256
+n.ºs 1 e 2 (vigor 1997-10-05).
+
+A region is instituted only if (i) the framework law of art. 255 exists, (ii) a majority of the
+voters who pronounced themselves in the national question favours institution (`nationalYes >
+nationalNo`), and (iii) the same holds in that region's own question (`regionYes > regionNo`). If
+the national answer is not favourable, the regional answers have no effects (n.º 2). -/
 def regionInstituted (framework255Law : Bool) (nationalYes nationalNo regionYes regionNo : Nat) : Prop :=
   framework255Law = true ∧ nationalYes > nationalNo ∧ regionYes > regionNo
 
 instance (f : Bool) (a b c d : Nat) : Decidable (regionInstituted f a b c d) := inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 
-/-- Source: CRP [corpo] art. 256 n.º 2 (vigor 1997-10-05). The regional answers produce effects only when the
-national answer was favourable. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 256
+n.º 2 (vigor 1997-10-05). The regional answers produce effects only when the national answer was
+favourable. -/
 def regionalAnswersHaveEffect (nationalYes nationalNo : Nat) : Prop := nationalYes > nationalNo
 
 instance (a b : Nat) : Decidable (regionalAnswersHaveEffect a b) := inferInstanceAs (Decidable (a > b))
@@ -380,10 +410,13 @@ inductive Requester278
   | deputies (signatories : Nat)
   deriving Repr
 
-/-- Source: CRP [corpo] art. 278 n.ºs 1, 2 e 4 (vigor 2004-07-29). Who may ask for preventive review of which
-diploma: the President of the Republic for treaties, laws and decree-laws (organic laws included, n.º 7) and
-international agreements; the Representantes for regional legislative decrees; for decrees sent for promulgation as
-organic laws, besides the President, the Prime Minister or one fifth of the Deputados in office (`inOffice`). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 278
+n.ºs 1, 2 e 4 (vigor 2004-07-29).
+
+Who may ask for preventive review of which diploma: the President of the Republic for treaties, laws
+and decree-laws (organic laws included, n.º 7) and international agreements; the Representantes for
+regional legislative decrees; for decrees sent for promulgation as organic laws, besides the
+President, the Prime Minister or one fifth of the Deputados in office (`inOffice`). -/
 def mayRequestPreventive (who : Requester278) (d : Diploma) (inOffice : Nat) : Prop :=
   match who, d with
   | .president, .treaty => True
@@ -395,28 +428,33 @@ def mayRequestPreventive (who : Requester278) (d : Diploma) (inOffice : Nat) : P
   | .deputies s, .organicLawDecree => 5 * s ≥ inOffice
   | _, _ => False
 
-/-- Source: CRP [corpo] art. 278 n.ºs 3 e 6 (vigor 2004-07-29). Day by which the request must be filed: eight days
-from the receipt of the diploma (President, Representantes), or, for requests of the Prime Minister or the Deputados
-on an organic law, eight days from the date on which the President of the Assembleia sent the decree to the
-President of the Republic (n.º 5). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 278
+n.ºs 3 e 6 (vigor 2004-07-29).
+
+Day by which the request must be filed: eight days from the receipt of the diploma (President,
+Representantes), or, for requests of the Prime Minister or the Deputados on an organic law, eight
+days from the date on which the President of the Assembleia sent the decree to the President of the
+Republic (n.º 5). -/
 def requestDeadline (who : Requester278) (receiptDay sentDay : Nat) : Nat :=
   match who with
   | .primeMinister => sentDay + 8
   | .deputies _ => sentDay + 8
   | _ => receiptDay + 8
 
-/-- Source: CRP [corpo] art. 278 n.ºs 3 e 6 (vigor 2004-07-29). The request is timely if made on or before the
-deadline. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 278
+n.ºs 3 e 6 (vigor 2004-07-29). The request is timely if made on or before the deadline. -/
 def requestTimely (who : Requester278) (receiptDay sentDay requestDay : Nat) : Prop :=
   requestDay ≤ requestDeadline who receiptDay sentDay
 
-/-- Source: CRP [corpo] art. 278 n.º 7 (vigor 2004-07-29). The President may promulgate an organic law decree only
-on a day after the eight days following receipt, and, if review was requested, only after the Court has ruled. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 278
+n.º 7 (vigor 2004-07-29). The President may promulgate an organic law decree only on a day after the
+eight days following receipt, and, if review was requested, only after the Court has ruled. -/
 def mayPromulgateOrganic (receiptDay promulgationDay : Nat) (reviewRequested courtRuled : Bool) : Prop :=
   promulgationDay > receiptDay + 8 ∧ (reviewRequested = true → courtRuled = true)
 
-/-- Source: CRP [corpo] art. 278 n.º 8 (vigor 2004-07-29). Maximum days the Court has: 25, which, for requests under
-n.º 1 (the President's), the President may shorten for urgency to `shortenedTo`. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 278
+n.º 8 (vigor 2004-07-29). Maximum days the Court has: 25, which, for requests under n.º 1 (the
+President's), the President may shorten for urgency to `shortenedTo`. -/
 def courtDeadlineDays (who : Requester278) (shortenedTo : Option Nat) : Nat :=
   match who, shortenedTo with
   | .president, some k => min k 25
@@ -450,29 +488,34 @@ theorem n7_weak_reading_leaves_race :
 
 /-! ## Art. 279 — Efeitos da decisão -/
 
-/-- Source: CRP [corpo] art. 279 n.º 1 (vigor 2004-07-29). If the Court finds a norm unconstitutional the diploma
-must be vetoed (by the President or the Representante, as the case may be) and returned to the organ that approved
-it. `true` means the veto is mandatory. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 279
+n.º 1 (vigor 2004-07-29). If the Court finds a norm unconstitutional the diploma must be vetoed (by
+the President or the Representante, as the case may be) and returned to the organ that approved it.
+`true` means the veto is mandatory. -/
 def mustVeto (courtFindsUnconstitutional : Bool) : Bool := courtFindsUnconstitutional
 
-/-- Source: CRP [corpo] art. 279 n.º 2 (vigor 2004-07-29). Confirmation of a vetoed decree: two thirds of the
-Deputados present, provided that this is also more than an absolute majority of those in office. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 279
+n.º 2 (vigor 2004-07-29). Confirmation of a vetoed decree: two thirds of the Deputados present,
+provided that this is also more than an absolute majority of those in office. -/
 def confirmedAfterUnconstitutionality (inOffice present yes : Nat) : Prop :=
   3 * yes ≥ 2 * present ∧ 2 * yes > inOffice
 
 instance (n p y : Nat) : Decidable (confirmedAfterUnconstitutionality n p y) := inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Source: CRP [corpo] art. 279 n.º 2 (vigor 2004-07-29). After a finding of unconstitutionality the decree may be
-promulgated or signed only if the organ expunged the norm or confirmed the decree by the majority above. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 279
+n.º 2 (vigor 2004-07-29). After a finding of unconstitutionality the decree may be promulgated or
+signed only if the organ expunged the norm or confirmed the decree by the majority above. -/
 def mayPromulgateAfterFinding (expunged : Bool) (confirmed : Prop) : Prop := expunged = true ∨ confirmed
 
-/-- Source: CRP [corpo] art. 279 n.º 3 (vigor 2004-07-29). If the diploma is reformulated, the President or the
-Representante may again request preventive review of any of its norms. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 279
+n.º 3 (vigor 2004-07-29). If the diploma is reformulated, the President or the Representante may
+again request preventive review of any of its norms. -/
 def mayRequestAgainAfterReformulation (reformulated : Bool) : Bool := reformulated
 
-/-- Source: CRP [corpo] art. 279 n.º 4 (vigor 2004-07-29). A treaty with a norm found unconstitutional may be
-ratified only if the Assembleia approves it by two thirds of the Deputados present, provided this exceeds the
-absolute majority of those in office. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 279
+n.º 4 (vigor 2004-07-29). A treaty with a norm found unconstitutional may be ratified only if the
+Assembleia approves it by two thirds of the Deputados present, provided this exceeds the absolute
+majority of those in office. -/
 def treatyMayBeRatifiedAfterFinding (inOffice present yes : Nat) : Prop :=
   confirmedAfterUnconstitutionality inOffice present yes
 
@@ -508,10 +551,13 @@ inductive Ground281
   | violatesRegionRightsInStatute
   deriving DecidableEq, Repr
 
-/-- Source: CRP [corpo] art. 281 n.º 1 (vigor 2004-07-29). The Court declares, with generally binding force:
-a) unconstitutionality of any norm; b) illegality of a norm of a legislative act for violating a law with reinforced
-value; c) illegality of a norm of a regional diploma for violating the regional statute; d) illegality of a norm of
-a diploma of the organs of sovereignty for violating a region's rights in its statute. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 281
+n.º 1 (vigor 2004-07-29).
+
+The Court declares, with generally binding force: a) unconstitutionality of any norm; b) illegality
+of a norm of a legislative act for violating a law with reinforced value; c) illegality of a norm of
+a regional diploma for violating the regional statute; d) illegality of a norm of a diploma of the
+organs of sovereignty for violating a region's rights in its statute. -/
 def mayDeclareGenerally (g : Ground281) (n : NormOrigin) : Bool :=
   match g with
   | .unconstitutional => true
@@ -550,10 +596,13 @@ inductive Requester281
   | regional (r : RegionalRequester)
   deriving Repr
 
-/-- Source: CRP [corpo] art. 281 n.º 2 (vigor 2004-07-29). The listed holders may ask for a declaration with
-general binding force. One tenth of the Deputados (no "em efectividade de funções" here; the caller passes the
-relevant count) is `10·s ≥ n`. The regional requesters of g) may do so only when the request is based on the rights of
-the regions or on the regional statute. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 281
+n.º 2 (vigor 2004-07-29).
+
+The listed holders may ask for a declaration with general binding force. One tenth of the Deputados
+(no "em efectividade de funções" here; the caller passes the relevant count) is `10·s ≥ n`. The
+regional requesters of g) may do so only when the request is based on the rights of the regions or
+on the regional statute. -/
 def mayRequestAbstract (who : Requester281) (basis : Basis281) : Prop :=
   match who with
   | .president => True
@@ -568,8 +617,9 @@ def mayRequestAbstract (who : Requester281) (basis : Basis281) : Prop :=
        | .assemblyDeputies s m => 10 * s ≥ m
        | _ => True)
 
-/-- Source: CRP [corpo] art. 281 n.º 3 (vigor 2004-07-29). The Court also declares, with general binding force, any
-norm it has judged unconstitutional or illegal in three concrete cases (read as: at least three). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 281
+n.º 3 (vigor 2004-07-29). The Court also declares, with general binding force, any norm it has
+judged unconstitutional or illegal in three concrete cases (read as: at least three). -/
 def mustDeclareFromConcreteCases (concreteFindings : Nat) : Prop := concreteFindings ≥ 3
 
 /-- A regional organ cannot ask on a general ground. -/
@@ -585,44 +635,51 @@ theorem tenth_weaker_than_fifth (n s : Nat) (h : 5 * s ≥ n) : 10 * s ≥ n := 
 
 /-! ## Art. 284, 285, 286 — Revisão constitucional -/
 
-/-- Source: CRP [corpo] art. 284 n.º 1 (vigor 1992-11-30). Ordinary revision is allowed once five years have elapsed
-on the publication date of the last ordinary revision law: read as strictly after the fifth anniversary day. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 284
+n.º 1 (vigor 1992-11-30). Ordinary revision is allowed once five years have elapsed on the
+publication date of the last ordinary revision law: read as strictly after the fifth anniversary
+day. -/
 def ordinaryRevisionAllowed (lastPublication today : Date) : Prop :=
   (Date.mk (lastPublication.y + 5) lastPublication.m lastPublication.d).key < today.key
 
 instance (p t : Date) : Decidable (ordinaryRevisionAllowed p t) := inferInstanceAs (Decidable (_ < _))
 
-/-- Source: CRP [corpo] art. 284 n.º 2 (vigor 1992-11-30). At any time the Assembleia may assume extraordinary
-revision powers by four fifths of the Deputados in office. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 284
+n.º 2 (vigor 1992-11-30). At any time the Assembleia may assume extraordinary revision powers by
+four fifths of the Deputados in office. -/
 def extraordinaryRevisionPowers (inOffice yes : Nat) : Prop := 5 * yes ≥ 4 * inOffice
 
 instance (n y : Nat) : Decidable (extraordinaryRevisionPowers n y) := inferInstanceAs (Decidable (_ ≥ _))
 
-/-- Source: CRP [corpo] art. 284 n.ºs 1 e 2 (vigor 1992-11-30). Revision may proceed if five years passed since the
-last ordinary revision law, or the extraordinary powers were assumed. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 284
+n.ºs 1 e 2 (vigor 1992-11-30). Revision may proceed if five years passed since the last ordinary
+revision law, or the extraordinary powers were assumed. -/
 def revisionMayProceed (lastPublication today : Date) (inOffice yesExtraordinary : Nat) : Prop :=
   ordinaryRevisionAllowed lastPublication today ∨ extraordinaryRevisionPowers inOffice yesExtraordinary
 
-/-- Source: CRP [corpo] art. 285 n.º 1 (vigor 1989-08-07). Only Deputados have the initiative of revision. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 285
+n.º 1 (vigor 1989-08-07). Only Deputados have the initiative of revision. -/
 def mayInitiateRevision (isDeputy : Bool) : Bool := isDeputy
 
-/-- Source: CRP [corpo] art. 285 n.º 2 (vigor 1989-08-07). Once a revision project has been presented on
-`firstDay`, other projects must be presented within thirty days of it. The window is anchored on the first project
-only. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 285
+n.º 2 (vigor 1989-08-07). Once a revision project has been presented on `firstDay`, other projects
+must be presented within thirty days of it. The window is anchored on the first project only. -/
 def revisionProjectTimely (firstDay otherDay : Nat) : Prop := firstDay ≤ otherDay ∧ otherDay ≤ firstDay + 30
 
-/-- Source: CRP [corpo] art. 286 n.º 1 (vigor 1989-08-07). Constitutional amendments are approved by two thirds of
-the Deputados in office. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 286
+n.º 1 (vigor 1989-08-07). Constitutional amendments are approved by two thirds of the Deputados in
+office. -/
 def revisionApproved (inOffice yes : Nat) : Prop := 3 * yes ≥ 2 * inOffice
 
 instance (n y : Nat) : Decidable (revisionApproved n y) := inferInstanceAs (Decidable (_ ≥ _))
 
-/-- Source: CRP [corpo] art. 286 n.ºs 2 e 3 (vigor 1989-08-07). All approved amendments are gathered in one single
-revision law, and the President of the Republic may not refuse to promulgate it. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 286
+n.ºs 2 e 3 (vigor 1989-08-07). All approved amendments are gathered in one single revision law, and
+the President of the Republic may not refuse to promulgate it. -/
 def revisionLawValid (numberOfRevisionLaws : Nat) : Prop := numberOfRevisionLaws = 1
 
-/-- Source: CRP [corpo] art. 286 n.º 3 (vigor 1989-08-07). The President may refuse to promulgate the revision law:
-never. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 286
+n.º 3 (vigor 1989-08-07). The President may refuse to promulgate the revision law: never. -/
 def mayRefusePromulgationOfRevisionLaw : Bool := false
 
 /-- Extraordinary powers need more than the revision itself: 4/5 implies 2/3 implies absolute majority. -/
@@ -674,32 +731,38 @@ structure Reprivatization where
   workersPreferentialSubscription : Bool
   independentValuers : Nat
 
-/-- Source: CRP [corpo] art. 293 n.º 1 a) (vigor 2004-07-29). Tender, stock-exchange offer or public subscription
-as a rule and preferably; another method only when justified (a judgment, input). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 293
+n.º 1 a) (vigor 2004-07-29). Tender, stock-exchange offer or public subscription as a rule and
+preferably; another method only when justified (a judgment, input). -/
 def methodOk (r : Reprivatization) : Prop :=
   (r.method = .publicTender ∨ r.method = .stockExchangeOffer ∨ r.method = .publicSubscription) ∨
   r.exceptionJustified = true
 
-/-- Source: CRP [corpo] art. 293 n.º 1 b) (vigor 2004-07-29). Proceeds may be used only for amortising the public
-debt and the debt of the state enterprise sector, for servicing the debt arising from nationalisations, or for new
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 293
+n.º 1 b) (vigor 2004-07-29). Proceeds may be used only for amortising the public debt and the debt
+of the state enterprise sector, for servicing the debt arising from nationalisations, or for new
 capital in the productive sector. -/
 def proceedsOk (r : Reprivatization) : Prop := ∀ u ∈ r.proceedsUses, u ≠ .otherUse
 
-/-- Source: CRP [corpo] art. 293 n.º 1 c) e d) (vigor 2004-07-29). Workers keep all their rights and duties in the
-process and acquire the right to preferential subscription of a percentage of the share capital. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 293
+n.º 1 c) e d) (vigor 2004-07-29). Workers keep all their rights and duties in the process and
+acquire the right to preferential subscription of a percentage of the share capital. -/
 def workersOk (r : Reprivatization) : Prop :=
   r.workersKeepRightsAndDuties = true ∧ r.workersPreferentialSubscription = true
 
-/-- Source: CRP [corpo] art. 293 n.º 1 e) (vigor 2004-07-29). Prior valuation by more than one independent entity. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 293
+n.º 1 e) (vigor 2004-07-29). Prior valuation by more than one independent entity. -/
 def valuationOk (r : Reprivatization) : Prop := r.independentValuers ≥ 2
 
-/-- Source: CRP [corpo] art. 293 n.º 1 (vigor 2004-07-29). The framework law is approved by an absolute majority of
-the Deputados in office and must observe principles a) to e) in every reprivatisation it regulates. -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 293
+n.º 1 (vigor 2004-07-29). The framework law is approved by an absolute majority of the Deputados in
+office and must observe principles a) to e) in every reprivatisation it regulates. -/
 def frameworkLawValid (inOffice yes : Nat) (rs : List Reprivatization) : Prop :=
   2 * yes > inOffice ∧ ∀ r ∈ rs, methodOk r ∧ proceedsOk r ∧ workersOk r ∧ valuationOk r
 
-/-- Source: CRP [corpo] art. 293 n.º 2 (vigor 2004-07-29). Small and medium enterprises indirectly nationalised and
-outside the basic sectors of the economy may be reprivatised under the law (a permission, not an obligation). -/
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 293
+n.º 2 (vigor 2004-07-29). Small and medium enterprises indirectly nationalised and outside the basic
+sectors of the economy may be reprivatised under the law (a permission, not an obligation). -/
 def smeMayBeReprivatized (isSME indirectlyNationalized outsideBasicSectors : Bool) : Bool :=
   isSME && indirectlyNationalized && outsideBasicSectors
 

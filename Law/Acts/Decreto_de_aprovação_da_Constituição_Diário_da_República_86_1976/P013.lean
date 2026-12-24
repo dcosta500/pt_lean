@@ -504,11 +504,23 @@ theorem mandatory_inquiries_le_five (n : Nat) (hn : 0 < n) (sizes : List Nat)
 
 /-! ## Arts. 192 and 194 — Programme and censure -/
 
-/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 192 n.ºs 1-4 (vigor 1997-10-05).
-Programme: declaration within ten days of the appointment; debate of at most three days; rejection needs an absolute
-majority of Deputados in office (the convening of n.º 2 is a duty, not a condition). -/
-def programmeRejected (declDays debateDays : Nat) (v : Vote) : Prop :=
-  declDays ≤ 10 ∧ debateDays ≤ 3 ∧ absInOffice v
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo]
+art. 192 n.ºs 1 e 3 (vigor 1997-10-05). Declaration of the Prime Minister within ten days of the
+appointment; debate of at most three days. The convening of n.º 2 is a duty, not a condition. -/
+def programmeOnTime (declDays debateDays : Nat) : Prop := declDays ≤ 10 ∧ debateDays ≤ 3
+
+/-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo]
+art. 192 n.º 4 (vigor 1997-10-05). "A rejeição do programa do Governo exige maioria absoluta dos
+Deputados em efectividade de funções": nothing else, so the periods of `programmeOnTime` do not
+count. `v.yes` are the votes for the rejection. -/
+def programmeRejected (v : Vote) : Prop := absInOffice v
+
+/-- A debate of four days is late; 116 votes out of 230 still reject the programme, and 115
+do not. -/
+example : ¬ programmeOnTime 10 4 ∧ programmeRejected ⟨230, 230, 116, 114⟩ ∧
+    ¬ programmeRejected ⟨230, 230, 115, 115⟩ := by
+  unfold programmeOnTime programmeRejected absInOffice
+  decide
 
 /-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 194 n.ºs 1-2 (vigor 1997-10-05).
 A censure motion may be moved by one quarter of the Deputados in office or by any parliamentary group; it is debated
