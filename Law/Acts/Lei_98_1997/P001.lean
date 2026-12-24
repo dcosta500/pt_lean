@@ -761,7 +761,7 @@ theorem designados_dao_quorum (presentes membros : Nat) (h : presentes ≤ quoru
 
 /-! ## Artigo 81: sending of the files -/
 
-/-- Source: Lei 98/1997 [corpo] arts. 80, 81 n.º 2 (vigor 2006-09-03). Last day to send the files of
+/-- Source: Lei 98/1997 [corpo] art. 81 n.º 2 (vigor 2006-09-03). Last day to send the files of
 acts and contracts that take effect before the visa: 20 days from the start of the effects,
 suspended in the judicial holidays. -/
 def prazoRemessaProcesso (inicioEfeitos : Dia) : Dia := cpcEnd calendario false inicioEfeitos 20
