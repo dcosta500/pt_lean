@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 3-B/2010 (Orçamento do Estado para 2010), batch 013: arts. 2 to 72
@@ -27,15 +29,26 @@ Triaged (`superseded`, text limited to 2010): arts. 33, 42, 55.
   and d) and changes nothing (`n3_exclusao_propria_redundante`). N.º 5 is "adicionalmente à cativação referida no n.º 2",
   but n.º 2 excludes rubric 020214, the only rubric n.º 5 touches, so on any one line there is never an n.º 2 cativação
   to add to (`n5_nunca_soma_a_n2`): a drafting slip with no effect on the amounts, not a finding.
+  DL 72-A/2010, art. 3 n.º 2, later froze another 7,5 % of chapter 50. It is not in these rates.
+* Arts. 5, 27 and 65: an act not yet done is only missing when its last day has passed (`emFalta`).
 * Art. 4: the ceilings of n.os 1 to 4 are alternatives selected by the case (n.º 1 opens with "Sem prejuízo do disposto
   nos números seguintes", so n.os 2 to 4 prevail where they apply). N.º 7 lets the finance minister exceed the n.º 1 and
   n.º 4 ceilings only; the module then sets no statutory ceiling other than 100 % of the proceeds.
+* Art. 8 n.º 3: «Do disposto dos números anteriores não pode resultar um aumento do número de cargos
+  de dirigentes» binds only what n.os 1 and 2 govern, that is, until 31 December 2010. The other
+  reading: the limit has no date of its own and goes on after that day.
 * Art. 19: the ceiling is counted from the position of the pay currently received; n.º 4 reduces the two-position margin
   by the number of positions gained under art. 48 of Lei 12-A/2008 during the two-year period (saturating at zero).
-* Art. 23 n.º 1: "um trabalhador por, pelo menos, duas saídas" is read as `2 × hires ≤ exits`. The n.º 2 exception lifts
-  only this ratio; the cost ceiling of n.º 3 binds every recruitment "a que se referem os números anteriores".
-* Art. 27: the loading for each half-year is due on 15 January and 15 July; failure is a loading after that day (or none)
-  and the retention falls in the following month.
+* Art. 23 n.º 1: "um trabalhador por, pelo menos, duas saídas" is read as `2 × hires ≤ exits`. The
+  n.º 2 exception lifts only this ratio; the cost ceiling of n.º 3 binds every recruitment "a que se
+  referem os números anteriores". Two later acts of 2010 change its effect, and the module does not
+  apply them. Lei 12-A/2010, art. 9, forbade opening competitions for candidates without a permanent
+  public employment, except with an authorisation, so the ratio is no longer enough. DL 72-A/2010,
+  art. 39 n.º 2, says that placements in «mobilidade especial» are not exits.
+* Art. 27: the loading for each half-year is due on 15 January and 15 July, or on the next working
+  day (Código Civil, art. 279 e)). Lei 57/2011, art. 6 n.º 2, later created its own quarterly
+  loading, without revoking this article in words; the module does not say which one applies after
+  it; failure is a loading after that day (or none) and the retention falls in the following month.
 * Art. 30 n.º 1: "deduzida da percentagem da quota ..., com um limite máximo correspondente a 12 vezes o IAS": the main
   reading caps the pay after deducting the contribution (`remuneracao30`); the alternative caps first and deducts after
   (`remuneracao30Alt`). They differ whenever the gross pay exceeds 12 × IAS (`art30_leituras_diferem`) and the main reading
@@ -44,21 +57,28 @@ Triaged (`superseded`, text limited to 2010): arts. 33, 42, 55.
 * Art. 51: the reduced rates apply to plans concluded on or before 2010-12-31; the text gives no rate for other cases
   (`none`).
 * Art. 62 n.º 3: with authorisation the two ceilings of n.º 2 may be compensated, so only their sum binds.
-* Art. 65 n.º 2: "no prazo de cinco dias a contar da data da autorização" is counted in calendar days.
+* Art. 65 n.º 2: "no prazo de cinco dias a contar da data da autorização" is a duty to report
+  between organs of the State, not a step of an administrative procedure: consecutive days, by the
+  Código Civil, art. 279. The other reading: working days, by the Código do Procedimento
+  Administrativo. The substitution is valid without the notice.
+* Art. 71: the ceiling is that of the article alone. Art. 79, in batch 014, adds 9 146 200 000 € to
+  it.
 * Art. 72 n.º 2: the IHRU loans count inside the art. 71 ceiling (`art72_concorre_para_art71`).
 
 ## Findings
 None.
 
 ## Left out
-Art. 2 n.os 11, 12 (redistribution and choice of projects); art. 8 n.os 4, 5 (budget changes); art. 10 n.os 1, 3;
-art. 12 n.º 3 (refers to Lei 2/2007: an input); art. 21 n.os 1 b) i) and iii), 2, 3; art. 23 n.os 6, 9, 10, 13;
-art. 27 n.os 1 to 3 (content of the data); art. 33, 42, 55 (triaged); art. 60 n.º 2; art. 62 n.º 5; art. 66 n.os 2, 3.
+Art. 2 n.os 11, 12 (redistribution and choice of projects); art. 4 n.º 6; art. 8 n.os 4, 5 (budget
+changes); art. 10 n.os 1, 3; art. 12 n.º 3 (refers to Lei 2/2007: an input); art. 21 n.os 1 b) i)
+and iii), 2, 3; art. 23 n.os 6, 8, 9, 10, 13; art. 27 n.os 1 to 3 (content of the data); art. 33,
+42, 55 (triaged); art. 60 n.os 1 a), b) and 2; art. 62 n.º 5; art. 66 n.os 2, 3.
 -/
 
 namespace Law.Acts.Lei_3_B_2010.P013
 
 open Law
+open Law.Prazos (calendario ccEnd passaFim)
 
 /-- `x` is at most the share `r` (milli-percent) of `base`, exactly. -/
 def withinShare (x base : Cents) (r : Rate) : Prop := x * 100000 ≤ base * r
@@ -68,6 +88,15 @@ instance (x base : Cents) (r : Rate) : Decidable (withinShare x base r) :=
 
 /-- One euro in cents. -/
 def euro : Cents := 100
+
+/-- On the day `hoje`, the last day has passed and the act was not done by it. -/
+def emFalta (limite hoje : Date) (ato : Option Date) : Bool :=
+  decide (limite < hoje) && !(ato.any fun a => decide (a ≤ limite))
+
+/-- Nothing is missing until the last day has passed. -/
+theorem nada_em_falta_no_prazo (limite hoje : Date) (ato : Option Date) (h : ¬ limite < hoje) :
+    emFalta limite hoje ato = false := by
+  simp [emFalta, h]
 
 /-! ## Art. 2: cativações -/
 
@@ -198,34 +227,46 @@ theorem receita4_nao_negativa (c : Caso4) (e i : Bool) (produto afetado : Cents)
 /-- The 2010-06-30 deadline of art. 5. -/
 def prazo5 : Date := ⟨2010, 6, 30⟩
 
-/-- Source: Lei 3-B/2010 [decreto] art. 5 n.º 1 (vigor 1900-01-01). Duties a) (evaluation programme) and b) (registration
-information) by 2010-06-30, c) half-yearly information, d) inventory information.
-Source: Lei 3-B/2010 [decreto] art. 5 n.º 2 (vigor 1900-01-01). Occupation and conservation plans by 2010-06-30.
-Source: Lei 3-B/2010 [decreto] art. 5 n.º 4 (vigor 1900-01-01). Breach of n.os 1 to 3 triggers disciplinary penalties
-(this predicate is true when there is a breach). -/
-def violacao5 (entregaA entregaB entregaN2 : Option Date) (informacaoSemestralC informacaoD : Bool) : Bool :=
-  let tarde : Option Date → Bool := fun o => match o with
-    | none => true
-    | some d => decide (prazo5 < d)
-  tarde entregaA || tarde entregaB || tarde entregaN2 || !informacaoSemestralC || !informacaoD
+/-- Source: Lei 3-B/2010 [decreto] art. 5 n.os 1, 2, 4 (vigor 1900-01-01). On `hoje` there is a
+breach, with disciplinary penalties, if the programme (a), the registration information (b) or the
+plans of n.º 2 were not delivered by the deadline, or if the information of c) or d) is missing. -/
+def violacao5 (entregaA entregaB entregaN2 : Option Date) (hoje : Date)
+    (informacaoSemestralC informacaoD : Bool) : Bool :=
+  emFalta prazo5 hoje entregaA || emFalta prazo5 hoje entregaB || emFalta prazo5 hoje entregaN2 ||
+    !informacaoSemestralC || !informacaoD
+
+/-- With nothing delivered, there is no breach on 1 June nor on 30 June 2010, and there is one on 1
+July. -/
+example : violacao5 none none none ⟨2010, 6, 1⟩ true true = false ∧
+    violacao5 none none none ⟨2010, 6, 30⟩ true true = false ∧
+    violacao5 none none none ⟨2010, 7, 1⟩ true true = true := by decide
 
 /-! ## Art. 8: reorganisation of services -/
 
 /-- End of the suspension period of art. 8. -/
 def fim8 : Date := ⟨2010, 12, 31⟩
 
-/-- Source: Lei 3-B/2010 [decreto] art. 8 n.º 1 (vigor 1900-01-01). Reorganisations are suspended until 2010-12-31 unless
-indispensable to comply with the law or they reduce expenditure.
-Source: Lei 3-B/2010 [decreto] art. 8 n.º 3 (vigor 1900-01-01). They may not increase the number of senior posts, unless
-expenditure decreases. -/
-def reorganizacaoPermitida (d : Date) (indispensavelLei diminuiDespesa aumentaDirigentes : Bool) : Bool :=
-  (decide (fim8 < d) || indispensavelLei || diminuiDespesa) && (!aumentaDirigentes || diminuiDespesa)
+/-- Source: Lei 3-B/2010 [decreto] art. 8 n.os 1, 3 (vigor 1900-01-01). Reorganisations are
+suspended until 2010-12-31, unless indispensable to comply with the law or they reduce expenditure.
+In that period they may not increase the number of senior posts, unless expenditure decreases. -/
+def reorganizacaoPermitida (d : Date)
+    (indispensavelLei diminuiDespesa aumentaDirigentes : Bool) : Bool :=
+  decide (fim8 < d) ||
+    ((indispensavelLei || diminuiDespesa) && (!aumentaDirigentes || diminuiDespesa))
 
-/-- Source: Lei 3-B/2010 [decreto] art. 8 n.º 2 (vigor 1900-01-01). Until 2010-12-31 a new service needs compensation by
-extinction or rationalisation in the same ministry with lower expenditure.
-Source: Lei 3-B/2010 [decreto] art. 8 n.º 3 (vigor 1900-01-01). Same senior-posts limit. -/
-def criacaoPermitida (d : Date) (compensadaMesmoMinisterio diminuiDespesa aumentaDirigentes : Bool) : Bool :=
-  (decide (fim8 < d) || (compensadaMesmoMinisterio && diminuiDespesa)) && (!aumentaDirigentes || diminuiDespesa)
+/-- Source: Lei 3-B/2010 [decreto] art. 8 n.os 2, 3 (vigor 1900-01-01). Until 2010-12-31 a new
+service needs compensation by extinction or rationalisation in the same ministry with lower
+expenditure, with the same senior-posts limit. -/
+def criacaoPermitida (d : Date)
+    (compensadaMesmoMinisterio diminuiDespesa aumentaDirigentes : Bool) : Bool :=
+  decide (fim8 < d) ||
+    (compensadaMesmoMinisterio && diminuiDespesa && (!aumentaDirigentes || diminuiDespesa))
+
+/-- More senior posts without lower expenditure: not allowed on 31 December 2010, and free in March
+2011. -/
+example : reorganizacaoPermitida ⟨2010, 12, 31⟩ true false true = false ∧
+    reorganizacaoPermitida ⟨2011, 3, 1⟩ true false true = true ∧
+    criacaoPermitida ⟨2011, 3, 1⟩ false false true = true := by decide
 
 /-- A creation allowed in 2010 always reduces expenditure, so n.º 3 never stops it on the senior-posts count. -/
 theorem criacao2010_dirigentes_livres (d : Date) (h : ¬ fim8 < d) (c dd a : Bool)
@@ -346,39 +387,48 @@ theorem excepcao_nao_afasta_custo (n s : Nat) (ea es : Cents) (h : es < ea) :
 /-! ## Art. 27: data on staff -/
 
 /-- Source: Lei 3-B/2010 [decreto] art. 27 n.º 4 (vigor 1900-01-01). Half-yearly loading due by 15 January and 15 July
-(`primeiro` = the January loading). -/
-def prazo27 (ano : Nat) (primeiro : Bool) : Date := if primeiro then ⟨ano, 1, 15⟩ else ⟨ano, 7, 15⟩
+(`primeiro` = the January loading), or by the next working day. -/
+def prazo27 (ano : Nat) (primeiro : Bool) : Date :=
+  passaFim (if primeiro then ⟨ano, 1, 15⟩ else ⟨ano, 7, 15⟩)
 
 /-- Kind of service under art. 27 n.º 5. -/
 inductive Servico27 where
   | fundoAutonomo | integrado
   deriving DecidableEq, Repr
 
-/-- Source: Lei 3-B/2010 [decreto] art. 27 n.º 4 (vigor 1900-01-01). The loading is late if made after the deadline or
-not at all. -/
-def atraso27 (ano : Nat) (primeiro : Bool) : Option Date → Bool
-  | none => true
-  | some d => decide (prazo27 ano primeiro < d)
+/-- Source: Lei 3-B/2010 [decreto] art. 27 n.º 4 (vigor 1900-01-01). On `hoje` the loading is late
+if the deadline has passed and it was not made by then. -/
+def atraso27 (ano : Nat) (primeiro : Bool) (carregamento : Option Date) (hoje : Date) : Bool :=
+  emFalta (prazo27 ano primeiro) hoje carregamento
 
 /-- Source: Lei 3-B/2010 [decreto] art. 27 n.º 5 (vigor 1900-01-01). Failure: 10 % of the next month's duodécimo
 (autonomous services and funds) or of each credit-release request of the next month (integrated services); the base is
 the input. Returns the month of retention and the amount in units of 10⁻⁵ cent. -/
-def retencao27 (ano : Nat) (primeiro : Bool) (carregamento : Option Date) (base : Cents) : Option (Nat × Int) :=
-  if atraso27 ano primeiro carregamento then some (if primeiro then 2 else 8, scaled base 10000) else none
+def retencao27 (ano : Nat) (primeiro : Bool) (carregamento : Option Date) (hoje : Date)
+    (base : Cents) : Option (Nat × Int) :=
+  if atraso27 ano primeiro carregamento hoje then
+    some (if primeiro then 2 else 8, scaled base 10000)
+  else none
 
 /-- Source: Lei 3-B/2010 [decreto] art. 27 n.º 5 a) (vigor 1900-01-01). Autonomous services also have DGO analysis of
 their requests blocked until the situation is remedied. -/
 def bloqueioDGO27 (s : Servico27) (incumprimento sanado : Bool) : Bool :=
   s == .fundoAutonomo && incumprimento && !sanado
 
-/-- A loading on the deadline itself is on time; one day later it is late. -/
+/-- In 2010 the deadline is Friday, 15 January: that day there is no delay, and on the 16th there is
+one. -/
 theorem atraso27_no_prazo :
-    atraso27 2010 true (some ⟨2010, 1, 15⟩) = false ∧ atraso27 2010 true (some ⟨2010, 1, 16⟩) = true := by
-  decide
+    atraso27 2010 true none ⟨2010, 1, 15⟩ = false ∧
+      atraso27 2010 true (some ⟨2010, 1, 16⟩) ⟨2010, 1, 16⟩ = true := by
+  decide +kernel
+
+/-- 15 January and 15 July 2012 are Sundays: a loading on Monday, the 16th, is on time. -/
+example : atraso27 2012 true (some ⟨2012, 1, 16⟩) ⟨2012, 2, 1⟩ = false ∧
+    atraso27 2012 false (some ⟨2012, 7, 16⟩) ⟨2012, 8, 1⟩ = false := by decide +kernel
 
 /-- The retention always falls in February or August. -/
-theorem retencao27_mes (ano : Nat) (p : Bool) (c : Option Date) (b : Cents) (m : Nat) (x : Int)
-    (h : retencao27 ano p c b = some (m, x)) : m = 2 ∨ m = 8 := by
+theorem retencao27_mes (ano : Nat) (p : Bool) (c : Option Date) (hoje : Date) (b : Cents)
+    (m : Nat) (x : Int) (h : retencao27 ano p c hoje b = some (m, x)) : m = 2 ∨ m = 8 := by
   unfold retencao27 at h
   split at h
   · cases p <;> simp_all
@@ -487,16 +537,26 @@ def regularizacao62Tempestiva (d : Date) : Bool := decide (d ≤ ⟨2011, 12, 31
 
 /-! ## Art. 65, 66 -/
 
-/-- Source: Lei 3-B/2010 [decreto] art. 65 n.º 1 (vigor 1900-01-01). Substitution of guaranteed operations or beneficiary
-only if the guarantor's exposure decreases.
-Source: Lei 3-B/2010 [decreto] art. 65 n.º 2 (vigor 1900-01-01). Needs finance authorisation preceded by a Banco de
-Portugal opinion, and notice to the Assembly within five days of the authorisation. -/
-def substituicao65Valida (exposicaoAntes exposicaoDepois : Cents) (parecerBdP autorizacao : Bool)
-    (dataAutorizacao : Date) (comunicacaoAR : Option Date) : Bool :=
-  decide (exposicaoDepois < exposicaoAntes) && parecerBdP && autorizacao &&
-  match comunicacaoAR with
-  | none => false
-  | some c => decide (c ≤ dataAutorizacao.addDays 5)
+/-- Source: Lei 3-B/2010 [decreto] art. 65 n.os 1, 2 (vigor 1900-01-01). Substitution of guaranteed
+operations or beneficiary only if the guarantor's exposure decreases, with finance authorisation
+preceded by a Banco de Portugal opinion. -/
+def substituicao65Valida (exposicaoAntes exposicaoDepois : Cents)
+    (parecerBdP autorizacao : Bool) : Bool :=
+  decide (exposicaoDepois < exposicaoAntes) && parecerBdP && autorizacao
+
+/-- Source: Lei 3-B/2010 [decreto] art. 65 n.º 2 (vigor 1900-01-01). Last day to give notice of the
+substitution to the Assembly. -/
+def prazoConhecimento65 (autorizacao : Date) : Date :=
+  Date.ofDays (ccEnd calendario autorizacao.toDays 5)
+
+/-- Source: Lei 3-B/2010 [decreto] art. 65 n.º 2 (vigor 1900-01-01). On `hoje` the notice to the
+Assembly is missing. -/
+def conhecimento65EmFalta (autorizacao hoje : Date) (comunicacaoAR : Option Date) : Bool :=
+  emFalta (prazoConhecimento65 autorizacao) hoje comunicacaoAR
+
+/-- Authorised on Tuesday, 1 June 2010: the fifth day is Sunday, the 6th, and the period ends on the
+7th. -/
+example : prazoConhecimento65 ⟨2010, 6, 1⟩ = ⟨2010, 6, 7⟩ := by decide +kernel
 
 /-- Source: Lei 3-B/2010 [decreto] art. 66 n.º 1 (vigor 1900-01-01). The State may leave a company where it holds at most
 10 % of the capital, worth at most 2 500 €, with reduced liquidity, and with negative results or no dividends in the
