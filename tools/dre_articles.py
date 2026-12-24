@@ -120,9 +120,31 @@ def source_files():
         with open(f, "rb") as s:
             pointers += s.read(len(LFS_POINTER)) == LFS_POINTER
     if pointers:
-        sys.exit(f"{pointers} of {len(files)} source files are git-lfs pointers: run `git lfs pull` in the main checkout. "
-                 f"{DB} was not changed.")
+        sys.exit(f"{pointers} of {len(files)} source files are git-lfs pointers: run `git lfs pull` and then this script, both in "
+                 f"the main checkout. {DB} was not changed.")
     return files
+
+
+def swap(tmp):
+    """Put `tmp` in the place of the database.
+
+    A program that died while it wrote to the old one leaves a journal, which SQLite would apply to the new one. Opening
+    the old database makes SQLite use it up. If it is still there, another program is writing, or the file is damaged."""
+    logs = [DB + "-journal", DB + "-wal"]
+    error = None
+    if any(map(os.path.exists, logs)):
+        old = sqlite3.connect(DB)
+        try:
+            old.execute("select count(*) from sqlite_master").fetchone()
+        except sqlite3.Error as e:
+            error = e
+        finally:
+            old.close()
+    left = [f for f in logs if os.path.exists(f)]
+    if error or left:
+        sys.exit(f"{DB} has an unfinished write ({error or left[0]}): close the programs that use it and run this again; "
+                 f"if it goes on, move the database and its journal away. The new database was not put in place.")
+    os.replace(tmp, DB)  # in a worktree this replaces the link, not the shared database
 
 
 def main():
@@ -135,7 +157,7 @@ def main():
             build(db, files)
         finally:
             db.close()
-        os.replace(tmp, DB)  # in a worktree this replaces the link, not the shared database
+        swap(tmp)
     finally:
         for f in (tmp, tmp + "-journal"):
             if os.path.exists(f):
