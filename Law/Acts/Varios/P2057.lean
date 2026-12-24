@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 2057: assorted portarias 2017-2020 (credit-recovery fund guarantee, CRI hospital teams, Startup Visa
@@ -68,16 +69,12 @@ printing); Portaria 410/2019 art. 5 n.os 2 d), e) definitions in other acts and 
 namespace Law.Acts.Varios.P2057
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Calendar helpers -/
 
 /-- A business day: Monday to Friday and not a holiday (holidays are a parameter). -/
 def isBusinessDay (holiday : Date → Bool) (d : Date) : Bool := decide (d.weekday < 5) && !holiday d
-
-/-- Number of business days in (a, b]. -/
-def businessDaysAfter (holiday : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun k => isBusinessDay holiday (Date.ofDays (a.toDays + k + 1)))).length
 
 /-- First business day strictly after `d` (searching at most 30 days ahead). -/
 def nextBusinessDay (holiday : Date → Bool) (d : Date) : Date :=
@@ -201,7 +198,12 @@ def certificationValid (granted d : Date) (renewals : Nat) : Bool :=
 /-- Source: Portaria 344/2017 [corpo] art. 7 n.º 1 (vigor 1900-01-01). Evaluation and decision within at most 10
 business days (from the close of candidatures). -/
 def decisionInTime (holiday : Date → Bool) (closes decision : Date) : Bool :=
-  decide (closes ≤ decision) && decide (businessDaysAfter holiday closes decision ≤ 10)
+  decide (closes ≤ decision) &&
+    dentroDeDiasUteis (semFeriados holiday) closes 10 decision
+
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => decisionInTime (fun _ => false)
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: Portaria 344/2017 [corpo] art. 7 n.º 1 (vigor 1900-01-01). The selected list is published online on the
 first business day after the decision. -/

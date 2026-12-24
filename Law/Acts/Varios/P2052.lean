@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 2052 — toll exemption costs, radio support, airport servitude, rural social security,
@@ -88,6 +89,7 @@ None.
 namespace Law.Acts.Varios.P2052
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## DL 40-B/2026 art. 3 — sharing of the exemption cost -/
 
@@ -115,20 +117,6 @@ theorem state_bears_more (t : Cents) (h : 0 < t) : concessionaireShare t < state
 
 /-! ## DL 40-B/2026 art. 3-A — computation and payment deadlines -/
 
-/-- A working day: Monday–Friday and not a holiday (`hol`, supplied by the caller). -/
-def isWorkingDay (hol : Date → Bool) (d : Date) : Bool := decide (Date.weekday d < 5) && !hol d
-
-/-- Number of working days among the `n` days after `start`. -/
-def countWorkingDays (hol : Date → Bool) (start : Date) : Nat → Nat
-  | 0 => 0
-  | n + 1 => countWorkingDays hol start n + (if isWorkingDay hol (start.addDays (n + 1)) then 1 else 0)
-
-theorem countWorkingDays_le (hol : Date → Bool) (s : Date) (n : Nat) :
-    countWorkingDays hol s n ≤ n := by
-  induction n with
-  | zero => simp [countWorkingDays]
-  | succ n ih => simp only [countWorkingDays]; split <;> omega
-
 /-- Source: DL 40-B/2026 [corpo] art. 3-A n.º 1 (vigor 2026-08-05). Concessionaires compute the
 amount after the end of the exemption period and up to 210 days after that date. -/
 def computationInTime (endExemption computed : Date) : Bool :=
@@ -142,12 +130,19 @@ def transferDeadline (ipCommunication : Date) : Date := ipCommunication.addDays 
 IP pays the concessionaires' invoices within at most 10 working days. -/
 def ipPaymentInTime (hol : Date → Bool) (received paid : Date) : Bool :=
   decide (received ≤ paid) &&
-    decide (countWorkingDays hol received (paid.toDays - received.toDays) ≤ 10)
+    dentroDeDiasUteis (semFeriados hol) received 10 paid
+
+/-- Transfer received on Friday, 7 August 2026: the last day is Friday the 21st. -/
+example : [21, 22].map (fun d => ipPaymentInTime (fun _ => false) ⟨2026, 8, 7⟩ ⟨2026, 8, d⟩) =
+    [true, false] := by decide +kernel
 
 theorem paid_within_10_calendar_days_in_time (hol : Date → Bool) (r p : Date)
     (h1 : r ≤ p) (h2 : p.toDays - r.toDays ≤ 10) : ipPaymentInTime hol r p = true := by
-  have := countWorkingDays_le hol r (p.toDays - r.toDays)
-  simp [ipPaymentInTime, h1]
+  have hc := List.countP_le_length (p := fun i => semFeriados hol (r.toDays + 1 + i))
+    (l := List.range (p.toDays - 1 - r.toDays))
+  rw [List.length_range] at hc
+  simp only [ipPaymentInTime, dentroDeDiasUteis, Law.Prazos.dentroDeUteis, Law.Prazos.uteisEntre,
+    h1, decide_true, Bool.true_and, decide_eq_true_eq]
   omega
 
 /-! ## DL 140/2026 art. 3 — support to radio operators -/

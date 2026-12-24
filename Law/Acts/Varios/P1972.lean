@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1972: DL 134/2023, DL 80-A/2026, DL 82/2026, DRR 4/2021/M
@@ -63,6 +64,7 @@ DR 14/2012 art. 3 and 8, DR 31/2012 art. 3 and 10, DRR 4/2011/A art. 33, DRR 17/
 namespace Law.Acts.Varios.P1972
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis semFeriados)
 
 /-- Same day `k` years later, 29 February clamped to the end of February. -/
 def addYears (t : Date) (k : Nat) : Date :=
@@ -78,11 +80,6 @@ def isWorkingDay (holiday : Date → Bool) (t : Date) : Bool := t.weekday < 5 &&
 def workingDaysAfter (holiday : Date → Bool) (start stop : Date) : Nat :=
   ((List.range (stop.toDays - start.toDays)).filter
     (fun i => isWorkingDay holiday (Date.ofDays (start.toDays + i + 1)))).length
-
-theorem workingDaysAfter_le (h : Date → Bool) (s t : Date) :
-    workingDaysAfter h s t ≤ t.toDays - s.toDays := by
-  unfold workingDaysAfter
-  exact Nat.le_trans (List.length_filter_le _ _) (by simp)
 
 /-! ## DL 134/2023 art. 3 -/
 
@@ -365,17 +362,29 @@ theorem fiscal_max_ten_years (s e : Date) (r : Nat) (h : fiscalTermEnd s r = som
 /-- Source: DL 82/2026 [anexo] art. 18 n.º 4 (vigor 1900-01-01). Restitution within 30 working days of the
 notification; afterwards default interest accrues. -/
 def art18Timely (holiday : Date → Bool) (notified paid : Date) : Bool :=
-  decide (workingDaysAfter holiday notified paid ≤ 30)
+  dentroDeDiasUteis (semFeriados holiday) notified 30 paid
 
 /-- Source: DL 82/2026 [anexo] art. 18 n.º 4, 5 (vigor 1900-01-01). A debt certificate for coercive collection may be
 issued once the 30 working days have run out without restitution. -/
 def art18CertificateAllowed (holiday : Date → Bool) (notified today : Date) (restituted : Bool) : Bool :=
-  !restituted && decide (30 < workingDaysAfter holiday notified today)
+  !restituted && !dentroDeDiasUteis (semFeriados holiday) notified 30 today
+
+/-- Notified on Wednesday, 9 December 2026, with the national holidays: the last day is Friday, 22
+January 2027, and the certificate may be issued from Saturday. -/
+example :
+    let feriado := fun t : Date => calendario.hol t.toDays
+    [22, 23].map (fun d => art18Timely feriado ⟨2026, 12, 9⟩ ⟨2027, 1, d⟩) = [true, false] ∧
+    [22, 23].map (fun d => art18CertificateAllowed feriado ⟨2026, 12, 9⟩ ⟨2027, 1, d⟩ false) =
+      [false, true] := by decide +kernel
 
 theorem art18_calendar30_is_timely (h : Date → Bool) (n p : Date) (hp : p.toDays - n.toDays ≤ 30) :
     art18Timely h n p = true := by
-  have := workingDaysAfter_le h n p
-  simp [art18Timely]; omega
+  have hc := List.countP_le_length (p := fun i => semFeriados h (n.toDays + 1 + i))
+    (l := List.range (p.toDays - 1 - n.toDays))
+  rw [List.length_range] at hc
+  simp only [art18Timely, dentroDeDiasUteis, Law.Prazos.dentroDeUteis, Law.Prazos.uteisEntre,
+    decide_eq_true_eq]
+  omega
 
 /-! ## DRR 4/2021/M art. 7, 8, 10, 26, 27 -/
 

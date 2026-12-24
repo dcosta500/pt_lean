@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1904: DL 74/2010, DL 25/2011, DL 127/2011, DL 65/2012, DL 30/2012, DL 42/2013, DL 54/2013,
@@ -77,6 +78,7 @@ n.º 4-6; DL 140/2013 art. 8 n.º 1-2, 4-5; DL 65/2012 art. 11 n.º 2, art. 12 n
 namespace Law.Acts.Varios.P1904
 
 open Law
+open Law.Prazos (dentroDeUteis)
 
 /-! ## Helpers -/
 
@@ -88,10 +90,8 @@ def addMonths (t : Date) (k : Nat) : Date :=
 /-- Add `k` years, keeping month and day. -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
-/-- Business days in `(start, stop]` (day numbers): not Saturday/Sunday and not in `holidays`. -/
-def businessDays (start stop : Nat) (holidays : List Nat) : Nat :=
-  ((List.range (stop - start)).map (fun i => start + 1 + i)).filter
-    (fun d => (d + 2) % 7 < 5 && !holidays.contains d) |>.length
+/-- Business day (day number): not Saturday/Sunday and not in `holidays`. -/
+def isBusinessDay (holidays : List Nat) (d : Nat) : Bool := (d + 2) % 7 < 5 && !holidays.contains d
 
 /-! ## DL 74/2010 art. 5 — labelling of foods for special diets -/
 
@@ -317,7 +317,11 @@ def requestInstructed (cessationInfo dvSituation dvDeclaration : Bool) : Bool :=
 /-- Source: DL 65/2012 [corpo] art. 12 n.º 2 (vigor 2023-12-01). Contracting entity issues the cessation statement
 within 5 business days of the end of the contract. -/
 def statementTimely (contractEnd issued : Nat) (holidays : List Nat) : Bool :=
-  contractEnd ≤ issued && businessDays contractEnd issued holidays ≤ 5
+  contractEnd ≤ issued && dentroDeUteis (isBusinessDay holidays) contractEnd 5 issued
+
+/-- Contract ended on Friday, 9 January 2026: the last day is Friday the 16th. -/
+example : [16, 17].map (fun d => statementTimely (Date.toDays ⟨2026, 1, 9⟩)
+    (Date.toDays ⟨2026, 1, d⟩) []) = [true, false] := by decide +kernel
 
 /-- Source: DL 65/2012 [corpo] art. 12 n.º 4 (vigor 2023-12-01). Originals of evidence kept for 5 years. -/
 def retentionEnd (from_ : Date) : Date := addYears from_ 5

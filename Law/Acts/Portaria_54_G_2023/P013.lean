@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 54-G/2023 (Intervenção Setorial da Apicultura, PEPAC 2023-2027), part 13
@@ -79,20 +80,25 @@ decision itself (art. 59 n.º 4), art. 60 n.º 1 and n.º 8 (procedural), the EU
 namespace Law.Acts.Portaria_54_G_2023.P013
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
 
 /-- `r` milli-percent of `x` cents, floored to the cent. -/
 def pct (x : Cents) (r : Rate) : Cents := x * r / 100000
 
-/-- Number of working days `d` with `a < d ≤ b` under the calendar `isWorkingDay`. -/
-def wdCount (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
-
-/-- An act on `b` is within `k` working days of the trigger `a`. -/
+/-- `b` is not before the trigger `a`, nor after the last of the `k` working days that follow it. -/
 def withinWd (isWorkingDay : Date → Bool) (a b : Date) (k : Nat) : Bool :=
-  a ≤ b && wdCount isWorkingDay a b ≤ k
+  decide (a ≤ b) && dentroDeDiasUteis (porData isWorkingDay) a k b
+
+/-- The periods of 5, 7 and 10 working days used below end here on a Friday, and Saturday is late.
+-/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (withinWd util ⟨2026, 1, 9⟩ · 5) = [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (withinWd util ⟨2026, 1, 7⟩ · 7) = [true, false] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (withinWd util ⟨2026, 1, 9⟩ · 10) = [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 54-G/2023 [decreto] art. 3 n.º 1 (vigor 1900-01-01). Apicultural year Y: 1 August of Y-1 to
 31 July of Y. -/
@@ -326,7 +332,15 @@ def disponibilizacaoTempestiva57 (cal : Date → Bool) (fimJanela t : Date) : Bo
 /-- Source: Portaria 54-G/2023 [decreto] art. 58 n.º 1 e n.º 3 (vigor 1900-01-01). The EA opinion is due within 10
 working days from availability; the working days of a clarification notice (at most 5) suspend the period. -/
 def parecerTempestivo58 (cal : Date → Bool) (disponibilizacao parecer : Date) (wdSuspensos : Nat) : Bool :=
-  disponibilizacao ≤ parecer && decide (wdCount cal disponibilizacao parecer ≤ 10 + min wdSuspensos 5)
+  withinWd cal disponibilizacao parecer (10 + min wdSuspensos 5)
+
+/-- Available on Friday, 9 January 2026: the opinion is due by Friday the 23rd, or by Friday the
+30th with five suspended working days. The Saturdays are late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [23, 24].map (fun d => parecerTempestivo58 util ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ 0) = [true, false] ∧
+    [30, 31].map (fun d => parecerTempestivo58 util ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ 5) =
+      [true, false] := by decide +kernel
 
 /-- Source: Portaria 54-G/2023 [decreto] art. 58 n.º 3 (vigor 1900-01-01). The applicant must reply within the period
 fixed in the notice (at most 5 working days), under pain of rejection. Returns `true` if the application survives. -/

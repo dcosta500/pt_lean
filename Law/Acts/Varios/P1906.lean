@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1906: DL 7/2017 (ADSE, I. P.), DL 84/2018 (national emission ceilings), DL 15/2019 (land with no
@@ -72,6 +73,7 @@ DL 84/2018 art. 16 is triaged (expired on 31 December 2019).
 namespace Law.Acts.Varios.P1906
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Date helpers -/
 
@@ -236,7 +238,12 @@ def oldRulesInForce (processesConcluded newStructureApproved : Bool) : Bool × B
 /-- Source: DL 7/2017 [decreto] art. 23 n.º 3 (vigor 1900-01-01). The election is launched within 10 working days
 of the publication of the art. 14 n.º 9 portaria. -/
 def electionLaunchedInTime (wd : Date → Bool) (portariaPub launch : Date) : Bool :=
-  portariaPub.toDays ≤ launch.toDays && workingDaysBetween wd portariaPub launch ≤ 10
+  portariaPub.toDays ≤ launch.toDays &&
+    dentroDeDiasUteis (porData wd) portariaPub 10 launch
+
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => electionLaunchedInTime (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 7/2017 [decreto] art. 23 n.º 4 (vigor 1900-01-01). Processes concluded within 180 days of entry into
 force. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 816/1997 — anti-doping control procedures, batch 007
@@ -45,6 +46,8 @@ organisational, no decidable condition beyond what is encoded.
 
 namespace Law.Acts.Portaria_816_1997.P007
 
+open Law.Prazos (dentroDeUteis)
+
 /-! ## Working days -/
 
 /-- A day number is a working day: Monday–Friday (`Law.Date.weekday` convention) and not a holiday. -/
@@ -53,10 +56,6 @@ def isWorking (hol : Nat → Bool) (n : Nat) : Bool := (n + 2) % 7 < 5 && !hol n
 /-- Number of working days strictly between day numbers `a` and `b`. -/
 def workingBetween (hol : Nat → Bool) (a b : Nat) : Nat :=
   ((List.range (b - a - 1)).filter (fun i => isWorking hol (a + 1 + i))).length
-
-/-- Number of working days in `(a, b]`. -/
-def workingUpTo (hol : Nat → Bool) (a b : Nat) : Nat :=
-  ((List.range (b - a)).filter (fun i => isWorking hol (a + 1 + i))).length
 
 theorem workingBetween_le (hol : Nat → Bool) (a b : Nat) :
     workingBetween hol a b ≤ b - a - 1 := by
@@ -200,14 +199,21 @@ theorem one_marker_suffices (a : Bool) (p d : Nat) (h : 700 < p ∨ d < 1010) :
 
 /-- Source: Portaria 816/1997 [decreto] art. 22 n.º 2 (vigor 1900-01-01). The second analysis is set for a day no
 later than the 10th working day after knowledge of the first result. -/
-def art22_secondAnalysisInTime (hol : Nat → Bool) (knowledgeDay analysisDay : Nat) : Bool :=
-  decide (knowledgeDay < analysisDay) && decide (workingUpTo hol knowledgeDay analysisDay ≤ 10)
+def secondAnalysisInTime22 (hol : Nat → Bool) (knowledgeDay analysisDay : Nat) : Bool :=
+  decide (knowledgeDay < analysisDay) &&
+    dentroDeUteis (isWorking hol) knowledgeDay 10 analysisDay
+
+/-- First result known on Friday, 9 January 2026: the last day is Friday the 23rd. -/
+example : [23, 24].map (fun d => secondAnalysisInTime22 (fun _ => false)
+    (Date.toDays ⟨2026, 1, 9⟩) (Date.toDays ⟨2026, 1, d⟩)) = [true, false] := by decide +kernel
 
 /-- With no holidays, knowledge on Monday 1997-09-08: Monday 1997-09-22 (10th working day) is in time,
 Tuesday 1997-09-23 is not. -/
 theorem art22_example :
-    art22_secondAnalysisInTime (fun _ => false) (Date.toDays ⟨1997, 9, 8⟩) (Date.toDays ⟨1997, 9, 22⟩) = true ∧
-    art22_secondAnalysisInTime (fun _ => false) (Date.toDays ⟨1997, 9, 8⟩) (Date.toDays ⟨1997, 9, 23⟩) = false := by
+    secondAnalysisInTime22 (fun _ => false) (Date.toDays ⟨1997, 9, 8⟩)
+      (Date.toDays ⟨1997, 9, 22⟩) = true ∧
+    secondAnalysisInTime22 (fun _ => false) (Date.toDays ⟨1997, 9, 8⟩)
+      (Date.toDays ⟨1997, 9, 23⟩) = false := by
   decide
 
 /-- Source: Portaria 816/1997 [decreto] art. 24 n.º 1 (vigor 1900-01-01). A federation not represented at the

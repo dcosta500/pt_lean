@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 50/2016 (Regulamento do regime de apoio à aquicultura, Mar 2020), part 7
@@ -18,9 +19,9 @@ guarantee, availability cap, total payments ≤ aid), 18 (start within 90 days, 
   (`pfX10`) so the weights 0,3 / 0,4 / 0,5 stay exact.
 * Judgement calls (market prospects, "motivo justificado", "imprescindíveis", EU-law compliance timing, significant
   environmental impact) are `Bool` inputs.
-* "Dias úteis" are counted with an input calendar `isWorkingDay` (`diasUteisEntre`). Art. 18 n.º 1 a) says "90 dias"
-  without qualification: read as calendar days; the general counting rules of other acts are not applied here.
-  "Três anos" adds three to the calendar year.
+* "Dias úteis" are counted with an input calendar, and a period ends on its last one. Art. 18 n.º
+  1 a) says "90 dias" without qualification: read as calendar days; the general counting rules of
+  other acts are not applied here. "Três anos" adds three to the calendar year.
 * Art. 9: precedence is 100 % (n.º 2 c)) > 75 % (b), "sem prejuízo da alínea seguinte" in a)) > 60 % (a)) > 50 %;
   n.º 3 (non-SME undertakings, 30 %) is read as overriding n.º 2 for undertakings. A public-law body is not an
   undertaking. Whether a non-SME producer organisation gets 75 % or 30 % is not settled by the text; we apply n.º 3.
@@ -54,13 +55,9 @@ procedure of art. 14 n.os 1, 4, 5, 7.
 namespace Law.Acts.Portaria_50_2016.P007
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
-
-/-- Working days strictly after `a` up to and including `b`, under the calendar `isWorkingDay`. -/
-def diasUteisEntre (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
 
 /-- Same day and month, `k` years later. -/
 def addYears (t : Date) (k : Nat) : Date := { t with y := t.y + k }
@@ -358,18 +355,19 @@ def fundamentoIndeferimento (pedidoFeito entregouNoPrazo : Bool) : Bool := pedid
 /-- Source: Portaria 50/2016 [anexo] art. 14 n.º 3 (vigor 1900-01-01). The intermediate body's opinion is due within
 40 working days of the application deadline. -/
 def parecerNoPrazo (cal : Date → Bool) (dataLimite emissao : Date) : Bool :=
-  decide (diasUteisEntre cal dataLimite emissao ≤ 40)
+  dentroDeDiasUteis (porData cal) dataLimite 40 emissao
 
 /-- Source: Portaria 50/2016 [anexo] art. 14 n.º 8 (vigor 1900-01-01). Decision within 60 working days of the
 application deadline, communicated to applicants within 5 working days of issuance. -/
 def decisaoNoPrazo (cal : Date → Bool) (dataLimite decisao comunicacao : Date) : Bool :=
-  decide (diasUteisEntre cal dataLimite decisao ≤ 60) && decide (decisao ≤ comunicacao)
-  && decide (diasUteisEntre cal decisao comunicacao ≤ 5)
+  dentroDeDiasUteis (porData cal) dataLimite 60 decisao && decide (decisao ≤ comunicacao) &&
+    dentroDeDiasUteis (porData cal) decisao 5 comunicacao
 
 /-- Source: Portaria 50/2016 [anexo] art. 14 n.º 9 (vigor 1900-01-01). Approval decisions reach IFAP within 5
 working days of issuance. -/
 def comunicacaoIFAPNoPrazo (cal : Date → Bool) (decisao comunicacao : Date) : Bool :=
-  decide (decisao ≤ comunicacao) && decide (diasUteisEntre cal decisao comunicacao ≤ 5)
+  decide (decisao ≤ comunicacao) &&
+    dentroDeDiasUteis (porData cal) decisao 5 comunicacao
 
 /-! ## Art. 15 — acceptance -/
 
@@ -380,9 +378,24 @@ def aprovacaoCaduca (cal : Date → Bool) (notificacao submissao : Option Date) 
     (hoje : Date) : Bool :=
   !motivoJustificadoAceite &&
   match notificacao, submissao with
-  | some n, some s => decide (30 < diasUteisEntre cal n s)
-  | some n, none => decide (30 < diasUteisEntre cal n hoje)
+  | some n, some s => !dentroDeDiasUteis (porData cal) n 30 s
+  | some n, none => !dentroDeDiasUteis (porData cal) n 30 hoje
   | none, _ => false
+
+/-- With the national holidays, each period ends on a Friday. On Saturday the opinion, the decision
+and its notices are late, and the approval has lapsed. -/
+example :
+    let util := fun t : Date => calendario.biz t.toDays
+    [⟨2026, 3, 6⟩, ⟨2026, 3, 7⟩].map (parecerNoPrazo util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 4, 10⟩, ⟨2026, 4, 11⟩].map (fun d => decisaoNoPrazo util ⟨2026, 1, 15⟩ d d) =
+      [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (decisaoNoPrazo util ⟨2026, 1, 9⟩ ⟨2026, 1, 9⟩) =
+      [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (comunicacaoIFAPNoPrazo util ⟨2026, 1, 9⟩) =
+      [true, false] ∧
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (aprovacaoCaduca util (some ⟨2026, 1, 9⟩) none false) =
+      [false, true] := by
+  decide +kernel
 
 /-! ## Art. 17 — advance payments -/
 

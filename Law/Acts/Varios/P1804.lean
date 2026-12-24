@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1804: DL 495/1988, DL 145/2009, DL 247-B/2008, DL 152/2009, DL 83/2023, Portaria 851/2010
@@ -78,6 +79,7 @@ transitional rules), DL 152/2009 art. 58 (competence).
 namespace Law.Acts.Varios.P1804
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Date helpers -/
 
@@ -89,10 +91,6 @@ def addMonths (t : Date) (k : Nat) : Date :=
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
-
-/-- Number of days `d` with `wd d` in the interval (`start`, `stop`]. -/
-def workingDaysAfter (wd : Date → Bool) (start stop : Date) : Nat :=
-  ((List.range (stop.toDays - start.toDays)).filter fun i => wd (Date.ofDays (start.toDays + 1 + i))).length
 
 /-! ## DL 495/1988: SGPS -/
 
@@ -195,7 +193,11 @@ def annualInventoryTimely (year : Nat) (sent : Date) : Bool := decide (sent ≤ 
 /-- Source: DL 495/1988 [corpo] art. 9 n.ºs 3-4 (vigor 1998-12-02). After IGF's notification the SGPS must send the
 inventory within 10 working days from the notification. -/
 def inventoryAfterNotificationTimely (wd : Date → Bool) (notified sent : Date) : Bool :=
-  decide (notified ≤ sent) && decide (workingDaysAfter wd notified sent ≤ 10)
+  decide (notified ≤ sent) && dentroDeDiasUteis (porData wd) notified 10 sent
+
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => inventoryAfterNotificationTimely (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 495/1988 [corpo] art. 10 n.º 2 (vigor 1998-12-02). An SGPS must have an auditor (ROC or SROC) from the
 start of activity, unless already required by other provisions (then this rule adds nothing). -/

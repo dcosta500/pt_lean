@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1879: DL 3/2010 arts. 3-D, 4, 5 (bank fees), DL 122/2010 (nursing career), DL 220/2012 (CLP),
@@ -83,6 +84,7 @@ None.
 
 namespace Law.Acts.Varios.P1879
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-- `act` is on or before the last day of a period of `n` days counted from `event` (event day not counted). -/
 def withinDays (event act : Date) (n : Nat) : Bool := decide (act.toDays ≤ event.toDays + n)
@@ -448,18 +450,15 @@ theorem consumer_pays_at_least_half (price available : Cents) :
   unfold Cents at *
   simp only [benefitUsed]; omega
 
-/-- Business day: Monday-Friday and not a holiday. -/
-def isBusinessDay (holiday : Date → Bool) (d : Date) : Bool := decide (Date.weekday d < 5) && !holiday d
-
-/-- Number of business days in (from, to]. -/
-def businessDaysAfter (holiday : Date → Bool) (fromD toD : Date) : Nat :=
-  ((List.range (toD.toDays - fromD.toDays)).filter
-    (fun k => isBusinessDay holiday (fromD.addDays (k + 1)))).length
-
 /-- Source: DR 2-A/2021 [decreto] art. 9 n.º 4 (vigor 2021-09-09). Refund to the bank account within two business
 days after the payment. -/
 def refundInTime (holiday : Date → Bool) (paid refunded : Date) : Bool :=
-  decide (paid.toDays ≤ refunded.toDays) && decide (businessDaysAfter holiday paid refunded ≤ 2)
+  decide (paid.toDays ≤ refunded.toDays) &&
+    dentroDeDiasUteis (semFeriados holiday) paid 2 refunded
+
+/-- Paid on Wednesday, 7 January 2026: the last day is Friday the 9th, and Saturday is late. -/
+example : [9, 10].map (fun d => refundInTime (fun _ => false)
+    ⟨2026, 1, 7⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- A Friday payment may be refunded on the following Tuesday (weekend not counted), not on Wednesday. -/
 theorem refund_friday :
