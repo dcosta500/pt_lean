@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Processo.Administrativo
 import Law.Prazos.Auxiliares
+import Law.Fiscal.CPPT
 
 /-!
 # CPTA (Lei 15/2002 [anexo]), articles 87-B to 121: hearing, judgment, urgent actions, injunctions
@@ -13,13 +14,19 @@ Nothing is triaged.
 
 ## Modelling choices and readings
 * Days are `Date.toDays` day numbers; the event day is not counted. `fimUrgente s k` is a continuous
-  period whose last day, if a weekend, moves to the next dia útil (CPC 138 n.º 1-2; urgent proceedings
-  are not suspended in férias, CPTA 36 n.º 2). `fimOrdinario s k f` adds the `f` days of férias
-  judiciais that fall inside the period. Public holidays are not modelled.
+  period whose last day, if the courts are closed (weekend or holiday), moves to the next working
+  day (CPC 138 n.º 1-2; urgent proceedings are not suspended in férias, CPTA 36 n.º 2, so an end in
+  the férias does not move: 103-A n.º 3, 107, 110-A, 114, 115, 117, 119, 121).
+  `fimOrdinario s k f` adds the `f` days of férias judiciais that fall inside the period. The
+  calendar is the national one (`Law.Prazos.calendario`): municipal holidays and tolerância de ponto
+  are left out. The dias úteis of 103-A n.º 1 are counted with `Law.Prazos.cpaEnd`.
 * Periods in hours (48 h, 24 h) are kept in hours.
-* Periods to *bring* an action (98 n.º 2, 99 n.º 2) have a parameter saying whether an end that
-  falls in férias judiciais is transferred (58 n.º 2) or not; the text of 98 and 99 does not say so
-  itself (97 n.º 1 refers residually to the chapter that contains 58).
+* The periods to *bring* the actions of 98 n.º 2 and 99 n.º 2 have a parameter saying whether an end
+  that falls in férias judiciais is transferred (58 n.º 2) or not; the text of 98 and 99 does not
+  say so itself (97 n.º 1 refers residually to the chapter that contains 58).
+* 103-A n.º 1 and 105 n.º 2: these are also periods to go to court, so an end in the férias
+  judiciais is transferred like that of 101 (`fimAtraso58`). The other reading: the proceedings are
+  urgent and may be filed in the férias, so only a day on which the courts are closed moves the end.
 * 101: the end of the month is transferred from the judicial holidays and from a day on which the
   courts are closed, public holidays included, in both readings of its reference to 58 n.º 3
   (`fimMes101`): by 58 n.º 2, directly or through 97 n.º 1, and also by Código Civil, art. 279 e).
@@ -28,10 +35,9 @@ Nothing is triaged.
 * Judgment-laden facts ("manifesta", "complexidade", "desculpável", "especial urgência", balancing of
   interests) are `Bool` inputs, or amounts already weighed by the court in 103-A n.º 4.
 * 58 n.º 3 b) and c): these periods end as those of 58 n.º 1, so an end in the judicial holidays or
-  on a day on which the courts are closed is transferred (58 n.º 2; `fimAtraso58`). Public holidays
-  count here. The other reading: n.º 2 speaks only of the periods «estabelecidos no número
-  anterior», and the application may be filed
-  during the judicial holidays.
+  on a day on which the courts are closed is transferred (58 n.º 2; `fimAtraso58`). The other
+  reading: n.º 2 speaks only of the periods «estabelecidos no número anterior», and the application
+  may be filed during the judicial holidays.
 * 93 n.º 2 does not say how "dois terços" is rounded: `interv` takes the rounding as a parameter.
 * 102 n.º 4: two readings of "requerida ou produzida prova com a contestação" (`Leitura102`).
 * 117 n.º 7: whether the 30 days of 82 (through 81 n.º 7) or the 10 days of 117 n.º 1 apply to
@@ -54,7 +60,7 @@ Drafting note (not a finding, no effect): 93 n.º 3 says "alínea b) do número 
 Other properties (not defects): `colegio_reduzido_*` (the bench shrinks when a court passes from 9 to 10
 judges), `massa_perde_58_dias`, `massa_mais_lenta_que_metade`, `janela_sem_suspensao` (an action can be
 in time and yet get no automatic stay), `janela60_excede_mes`, `caducidade_antes_do_prazo`,
-`intimacao_decidida_em_19_dias`, `alegacoes102_divergem_iff`.
+`intimacao_19_dias_sem_feriados`, `alegacoes102_divergem_iff`.
 
 ## Left out
 Content requirements of the judgment (94 n.º 2-3), registration (94 n.º 6), the pleading template
@@ -67,25 +73,51 @@ open Law Law.Date Law.Processo.Administrativo
 
 /-! ## 0. Periods -/
 
-/-- Continuous period of `k` days from event day `s`, last day moved to the next dia útil. Used for
-urgent proceedings, which are not suspended in férias. -/
-def fimUrgente (s k : Nat) : Nat := rollUtil (s + k)
+/-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Continuous period of `k`
+days from event day `s`, for urgent proceedings, which are not suspended in férias: a last day on
+which the courts are closed moves to the next working day. -/
+def fimUrgente (s k : Nat) : Nat := Prazos.roll Prazos.calendario.opn (s + k)
 
 /-- The same for non-urgent proceedings: `f` is the number of days of férias judiciais inside the
 period, during which it is suspended. -/
-def fimOrdinario (s k f : Nat) : Nat := rollUtil (s + k + f)
+def fimOrdinario (s k f : Nat) : Nat := Prazos.roll Prazos.calendario.opn (s + k + f)
 
-theorem fimUrgente_bounds (s k : Nat) : s + k ≤ fimUrgente s k ∧ fimUrgente s k ≤ s + k + 2 :=
-  rollUtil_bounds _
+theorem fimUrgente_bounds (s k : Nat) : s + k ≤ fimUrgente s k ∧ fimUrgente s k ≤ s + k + 9 := by
+  obtain ⟨z, h1, h2, h3⟩ := Fiscal.CPPT.open_within_ten (s + k)
+  have := Prazos.firstFrom_le_of _ Prazos.W _ z h1 h3
+  exact ⟨Prazos.roll_ge _ _, Nat.le_trans this (by omega)⟩
 
 theorem fimUrgente_mono (s : Nat) {k k' : Nat} (h : k ≤ k') : fimUrgente s k ≤ fimUrgente s k' :=
-  rollUtil_mono (by omega)
+  Prazos.roll_mono _ (by omega)
 
-/-- End of a period to bring an action whose raw end is `t`: with `transf`, an end in férias judiciais is
-transferred as in CPTA 58 n.º 2 (`palm` = day number of Palm Sunday); without it, only a weekend end
-moves. -/
-def fimAcao (transf : Bool) (palm : Nat) (t : Date) : Nat :=
-  if transf then transfer58 palm t else rollUtil (toDays t)
+/-- With no holiday on the nominal end or on the two days after it, the end moves at most two
+days. -/
+theorem fimUrgente_sem_feriados (s k : Nat)
+    (h : ∀ z, s + k ≤ z → z ≤ s + k + 2 → Prazos.calendario.hol z = false) :
+    fimUrgente s k ≤ s + k + 2 := by
+  have hu : ∃ z, s + k ≤ z ∧ z ≤ s + k + 2 ∧ Prazos.wd z < 5 := by
+    by_cases h0 : Prazos.wd (s + k) < 5
+    · exact ⟨s + k, by omega, by omega, h0⟩
+    by_cases h1 : Prazos.wd (s + k + 1) < 5
+    · exact ⟨s + k + 1, by omega, by omega, h1⟩
+    refine ⟨s + k + 2, by omega, by omega, ?_⟩
+    unfold Prazos.wd at *
+    omega
+  obtain ⟨z, h1, h2, h3⟩ := hu
+  have hz : Prazos.calendario.opn z = true :=
+    (Bool.and_true _).trans (by simp [Prazos.Cal.biz, h3, h z h1 h2])
+  exact Nat.le_trans (Prazos.firstFrom_le_of _ Prazos.W _ z h1 hz) h2
+
+/-- Source: Lei 15/2002 [anexo] art. 58 n.º 2 (vigor 2019-11-16). The end `fim`, transferred from
+the judicial holidays and from a day on which the courts are closed to the next working day. -/
+def fimAtraso58 (fim : Nat) : Nat :=
+  Prazos.roll (fun n => Prazos.calendario.opn n && !Prazos.calendario.fer n) fim
+
+/-- Source: Lei 15/2002 [anexo] art. 58 n.º 2 (vigor 2019-11-16). End of a period to bring an action
+whose raw end is `t`: with `transf`, an end in férias judiciais or on a day on which the courts are
+closed is transferred; without it, only the latter moves (Lei 41/2013, art. 138 n.º 2). -/
+def fimAcao (transf : Bool) (t : Date) : Nat :=
+  if transf then fimAtraso58 (toDays t) else Prazos.roll Prazos.calendario.opn (toDays t)
 
 /-- "Sessão … que tenha lugar após o despacho": the first session day strictly after `despacho`. -/
 def primeiraSessao (sessoes : List Nat) (despacho : Nat) : Option Nat :=
@@ -516,8 +548,15 @@ def legitimidade98 (eleitor elegivel acaoPorOmissaoNosCadernos inscricaoOmitida 
 
 /-- Source: Lei 15/2002 [anexo] art. 98 n.º 2 (vigor 2015-12-01). Last day to sue: seven days from the day on
 which the act or omission could be known, unless a special provision (`especial`) sets another period. -/
-def fimPropositura98 (transf : Bool) (palm : Nat) (especial : Option Nat) (conhecimentoPossivel : Date) : Nat :=
-  fimAcao transf palm (conhecimentoPossivel.addDays (especial.getD 7))
+def fimPropositura98 (transf : Bool) (especial : Option Nat) (conhecimentoPossivel : Date) : Nat :=
+  fimAcao transf (conhecimentoPossivel.addDays (especial.getD 7))
+
+/-- Seven days from 27 March 2026 end on Good Friday, in the Easter judicial holidays: the 6th of
+April, or the 7th with the transfer. Seven days from 3 June end on the 10th, a holiday. -/
+example : [true, false].map (fimPropositura98 · none ⟨2026, 3, 27⟩) =
+      [toDays ⟨2026, 4, 7⟩, toDays ⟨2026, 4, 6⟩] ∧
+    fimPropositura98 false none ⟨2026, 6, 3⟩ = toDays ⟨2026, 6, 11⟩ := by
+  decide +kernel
 
 /-- Earlier acts whose non-challenge precludes: 98 n.º 3. -/
 inductive AtoAnterior98
@@ -561,6 +600,17 @@ def massa (participantes : Nat) (dom : Dominio99) (leiEspecial : Bool) : Bool :=
 law provides otherwise (`especial`, in months). Literally it covers every action of the section, with no
 exception for null acts. -/
 def fimPropositura99 (especial : Option Nat) (inicio : Date) : Date := addMonths inicio (especial.getD 1)
+
+/-- Source: Lei 15/2002 [anexo] art. 99 n.º 2 (vigor 2019-11-16). Last day to sue: the raw end,
+transferred as in `fimAcao`. -/
+def fimTransferido99 (transf : Bool) (especial : Option Nat) (inicio : Date) : Nat :=
+  fimAcao transf (fimPropositura99 especial inicio)
+
+/-- The month ends on 10 June 2026, a holiday, and on 20 July, in the judicial holidays. -/
+example : fimTransferido99 false none ⟨2026, 5, 10⟩ = toDays ⟨2026, 6, 11⟩ ∧
+    [true, false].map (fimTransferido99 · none ⟨2026, 6, 20⟩) =
+      [toDays ⟨2026, 9, 1⟩, toDays ⟨2026, 7, 20⟩] := by
+  decide +kernel
 
 /-- Raw end of the period for an interested party (not the Ministério Público) to challenge an annullable act:
 99 n.º 2 in mass procedures, artigo 58 n.º 1 b) (three months) otherwise. -/
@@ -612,11 +662,6 @@ def fimBase101 (inicio : Date) : Date := addMonths inicio 1
 /-- Late-filing cases of artigo 58 n.º 3: a) justo impedimento, b) error induced by the Administration (with the date it
 ceased), c) excusable delay (with the date of the act or publication; the year is over after its last day, as in CC 279 c)). -/
 inductive Atraso58 | justoImpedimento | erroInduzido (cessacao : Date) | desculpavel (ato : Date)
-
-/-- Source: Lei 15/2002 [anexo] art. 58 n.º 2 (vigor 2019-11-16). The end `fim`, transferred from
-the judicial holidays and from a day on which the courts are closed to the next working day. -/
-def fimAtraso58 (fim : Nat) : Nat :=
-  Prazos.roll (fun n => Prazos.calendario.opn n && !Prazos.calendario.fer n) fim
 
 /-- Source: Lei 15/2002 [anexo] art. 58 n.º 3 (vigor 2019-11-16). Whether an action filed on day `d`
 is admitted after the period. -/
@@ -711,11 +756,11 @@ Without a suspension (59 n.º 4), a request made in that excess comes when the m
 and there is nothing left to interrupt (`inicio101`), unless the end of the month passed to a later
 day (`fimMes101`): notified on 22 February 2027, a request of 23 March still interrupts. -/
 theorem janela60_excede_mes (t : Date) (h : VDate t) :
-    toDays (fimBase101 t) < addUtil (toDays t) 30 ∧
+    toDays (fimBase101 t) < Prazos.cpaEnd Prazos.calendario false (toDays t) 30 ∧
     toDays (fimBase101 ⟨2027, 1, 31⟩) < toDays ⟨2027, 1, 31⟩ + 30 := by
   refine ⟨?_, by decide⟩
   have := addMonths1_bounds t h
-  have := addUtil_bounds (toDays t) 30 (by omega)
+  have := Prazos.cpa_weekend_floor Prazos.calendario (toDays t) 30 (by omega)
   unfold fimBase101; omega
 
 /-- The month from 22 February 2027 ends in the Easter judicial holidays and passes to 30 March. -/
@@ -782,6 +827,15 @@ def aplicaRegime45 (pressupostos45ou45A cumuladoPedidoInvalidadeContrato afastaI
 inductive Suspenso103A | efeitosDoAto | execucaoDoContrato
   deriving DecidableEq, Repr
 
+/-- Source: Lei 15/2002 [anexo] art. 103-A n.º 1 (vigor 2021-06-20) e art. 58 n.º 2 (vigor
+2019-11-16). Last day to bring the action with an automatic stay: 10 dias úteis from the last
+notification, transferred from the judicial holidays. -/
+def fimSuspensivo103A (ultima : Nat) : Nat :=
+  fimAtraso58 (Prazos.cpaEnd Prazos.calendario false ultima 10)
+
+/-- Notified on 3 July 2026, the 10th dia útil is the 17th, in the judicial holidays. -/
+example : fimSuspensivo103A (toDays ⟨2026, 7, 3⟩) = toDays ⟨2026, 9, 1⟩ := by decide +kernel
+
 /-- Source: Lei 15/2002 [anexo] art. 103-A n.º 1 (vigor 2021-06-20). Automatic stay: the action challenges an adjudicação, the
 procedure is one to which CCP artigo 95 n.º 3 or artigo 104 n.º 1 a) (10-day standstill) applies, and it is brought within 10
 dias úteis of the notification of the adjudicação to all the concorrentes, so counted from the last one notified. It
@@ -791,7 +845,8 @@ def efeitoSuspensivo (impugnaAdjudicacao procedimentoComStandstill : Bool) (noti
   match notificacoes.max? with
   | none => none
   | some ultima =>
-    if impugnaAdjudicacao && procedimentoComStandstill && decide (propositura ≤ addUtil ultima 10) then
+    if impugnaAdjudicacao && procedimentoComStandstill &&
+        decide (propositura ≤ fimSuspensivo103A ultima) then
       some (if contratoCelebrado then .execucaoDoContrato else .efeitosDoAto)
     else none
 
@@ -808,24 +863,28 @@ keeping it is greater than the harm of lifting it (amounts stand for the court's
 def levantaSuspensao (prejuizoDaManutencao prejuizoDoLevantamento : Int) : Bool :=
   decide (prejuizoDoLevantamento < prejuizoDaManutencao)
 
-/-- When all concorrentes were notified on the same day `t`, the action remains in time (one month, 101) for at least 14 days after the
-last day that gives the automatic stay: filed then, it is admissible but suspends nothing. Weekends only; every public holiday
-inside the 10 dias úteis would shorten the 14 days. -/
-theorem janela_sem_suspensao (t : Date) (h : VDate t) (d : Nat) (contrato : Bool)
-    (h1 : addUtil (toDays t) 10 < d) (h2 : d ≤ toDays (fimBase101 t)) (a : Option Atraso58) :
-    addUtil (toDays t) 10 + 14 ≤ toDays (fimBase101 t) ∧
+/-- When all concorrentes were notified on the same day `t`, an action filed after the period of
+103-A n.º 1 and within the month of 101 is admissible but suspends nothing. -/
+theorem janela_sem_suspensao (t : Date) (d : Nat) (contrato : Bool)
+    (h1 : fimSuspensivo103A (toDays t) < d)
+    (h2 : d ≤ toDays (fimBase101 t)) (a : Option Atraso58) :
     efeitoSuspensivo true true [toDays t] d contrato = none ∧
     tempestiva101 .n3Literal t a d = true := by
-  have b1 := addMonths1_bounds t h
-  have b2 := addUtil_bounds (toDays t) 10 (by omega)
   have b3 : toDays (fimBase101 t) ≤ fimMes101 t 0 := by
     unfold fimMes101 fimAtraso58
     exact Prazos.roll_ge _ _
-  refine ⟨by unfold fimBase101; omega, ?_, ?_⟩
-  · have : ¬ d ≤ addUtil (toDays t) 10 := by omega
+  refine ⟨?_, ?_⟩
+  · have : ¬ d ≤ fimSuspensivo103A (toDays t) := by omega
     simp [efeitoSuspensivo, this]
   · have : d ≤ fimMes101 t 0 := by omega
     simp [tempestiva101, this]
+
+/-- Notified on 1 June 2026, with Corpo de Deus and 10 June among the days, the stay is had up to
+the 17th; an action of the 18th is still in time and suspends nothing. -/
+example : [17, 18].map (fun d => efeitoSuspensivo true true [toDays ⟨2026, 6, 1⟩]
+        (toDays ⟨2026, 6, d⟩) false) = [some .efeitosDoAto, none] ∧
+    tempestiva101 .n3Literal ⟨2026, 6, 1⟩ none (toDays ⟨2026, 6, 18⟩) = true := by
+  decide +kernel
 
 /-! ## 10. Intimação for information, consultation or certificates: 105, 107, 108 -/
 
@@ -841,7 +900,17 @@ administrative archives and records, the request must be made within 20 days of 
 satisfaction, refusal, partial satisfaction. Each fact is read as opening its own 20 days ("qualquer dos seguintes factos").
 For other rights (`false`) n.º 2 sets no period. -/
 def tempestiva105 (informacaoProcedimentalOuArquivo : Bool) (factos : List (Facto105 × Nat)) (d : Nat) : Bool :=
-  !informacaoProcedimentalOuArquivo || factos.any fun f => decide (f.2 ≤ d) && decide (d ≤ fimUrgente f.2 20)
+  !informacaoProcedimentalOuArquivo ||
+    factos.any fun f => decide (f.2 ≤ d) && decide (d ≤ fimAtraso58 (f.2 + 20))
+
+/-- Refused on 21 May 2026, the 20th day is 10 June, a holiday; refused on 1 July, the 20th day is
+in the judicial holidays. -/
+example :
+    let aTempo := fun (facto pedido : Date) =>
+      tempestiva105 true [(.indeferimento, toDays facto)] (toDays pedido)
+    aTempo ⟨2026, 5, 21⟩ ⟨2026, 6, 11⟩ = true ∧ aTempo ⟨2026, 5, 21⟩ ⟨2026, 6, 12⟩ = false ∧
+      aTempo ⟨2026, 7, 1⟩ ⟨2026, 9, 1⟩ = true ∧ aTempo ⟨2026, 7, 1⟩ ⟨2026, 9, 2⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 107 n.º 1 (vigor 2015-12-01). The secretaria cites the defendant and the contrainteressados of its
 own motion; they have 10 days to answer. -/
@@ -853,13 +922,22 @@ def fimDecisao107 (citacao : Nat) (resposta diligencias : Option Nat) : Nat :=
   let r := min (resposta.getD (fimResposta107 citacao)) (fimResposta107 citacao)
   fimUrgente (max r (diligencias.getD 0)) 5
 
-/-- Without evidence measures, the decision is due at most 19 days after the citation, whenever the answer comes. -/
-theorem intimacao_decidida_em_19_dias (c : Nat) (r : Option Nat) : fimDecisao107 c r none ≤ c + 19 := by
-  have h1 := fimUrgente_bounds c 10
-  have h2 := fimUrgente_bounds (max (min (r.getD (fimResposta107 c)) (fimResposta107 c)) 0) 5
-  unfold fimDecisao107 fimResposta107 at *
-  simp only [Option.getD_none] at *
+/-- Without evidence measures, and with no holiday from the 10th to the 19th day after the citation,
+the decision is due at most 19 days after it, whenever the answer comes. -/
+theorem intimacao_19_dias_sem_feriados (c : Nat) (r : Option Nat)
+    (h : ∀ z, c + 10 ≤ z → z ≤ c + 19 → Prazos.calendario.hol z = false) :
+    fimDecisao107 c r none ≤ c + 19 := by
+  have h1 := fimUrgente_sem_feriados c 10 (fun z a b => h z a (by omega))
+  have h2 := fimUrgente_sem_feriados (c + 12) 5 (fun z a b => h z (by omega) (by omega))
+  have h3 : max (min (r.getD (fimUrgente c 10)) (fimUrgente c 10)) 0 ≤ c + 12 := by omega
+  have h4 : fimDecisao107 c r none ≤ fimUrgente (c + 12) 5 :=
+    Prazos.roll_mono _ (Nat.add_le_add_right h3 5)
   omega
+
+/-- With holidays it can be later: cited on 24 March 2026, the answer is due on 6 April, after Good
+Friday, and the decision on the 13th, 20 days after the citation. -/
+example : fimDecisao107 (toDays ⟨2026, 3, 24⟩) none none = toDays ⟨2026, 4, 13⟩ := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 108 n.º 1 (vigor 1900-01-01). If the request succeeds, the judge sets a period to comply of at most
 10 days. -/
@@ -935,20 +1013,32 @@ def decretamentoCaduca (notif : Nat) (requereu : Option Nat) : Bool :=
   | some d => decide (fimUrgente notif 5 < d)
   | none => true
 
-/-- The judge's period of n.º 1 (`p` days) and the 5 days of n.º 3 are independent. With both counted from the same notification, if the judge
-grants 8 days or more there is always a day on which the petition can still be replaced although the provisional decree
-has lapsed; if he grants 5 or fewer there is none (6 and 7 depend on the weekend). -/
+/-- The judge's period of n.º 1 (`p` days) and the 5 days of n.º 3 are independent. With both
+counted from the same notification: if the courts are open on a day from the 5th to the one before
+the `p`-th, the petition can still be replaced after the provisional decree has lapsed (always so
+from 15 days on); with 5 days or fewer it cannot. -/
 theorem caducidade_antes_do_prazo (s p : Nat) :
-    (8 ≤ p → ∃ d, d ≤ fimUrgente s p ∧ decretamentoCaduca s (some d) = true) ∧
+    ((∃ z, s + 5 ≤ z ∧ z < s + p ∧ Prazos.calendario.opn z = true) →
+      ∃ d, d ≤ fimUrgente s p ∧ decretamentoCaduca s (some d) = true) ∧
+    (15 ≤ p → ∃ d, d ≤ fimUrgente s p ∧ decretamentoCaduca s (some d) = true) ∧
     (p ≤ 5 → ∀ d, d ≤ fimUrgente s p → decretamentoCaduca s (some d) = false) := by
-  have b5 := fimUrgente_bounds s 5
   have bp := fimUrgente_bounds s p
-  constructor
-  · intro h
+  have aberto : (∃ z, s + 5 ≤ z ∧ z < s + p ∧ Prazos.calendario.opn z = true) →
+      ∃ d, d ≤ fimUrgente s p ∧ decretamentoCaduca s (some d) = true := by
+    rintro ⟨z, h1, h2, h3⟩
+    have : fimUrgente s 5 ≤ z := Prazos.firstFrom_le_of _ Prazos.W _ z h1 h3
     exact ⟨fimUrgente s p, Nat.le_refl _, by simp [decretamentoCaduca]; omega⟩
-  · intro h d hd
-    have := fimUrgente_mono s h
+  refine ⟨aberto, fun h => ?_, fun h d hd => ?_⟩
+  · obtain ⟨z, h1, h2, h3⟩ := Fiscal.CPPT.open_within_ten (s + 5)
+    exact aberto ⟨z, h1, by omega, h3⟩
+  · have := fimUrgente_mono s h
     simp [decretamentoCaduca]; omega
+
+/-- Eight days are not always enough: notified on Sunday, 29 March 2026, the 5th day is Good Friday
+and both periods end on 6 April. -/
+example : fimUrgente (toDays ⟨2026, 3, 29⟩) 5 = toDays ⟨2026, 4, 6⟩ ∧
+    fimUrgente (toDays ⟨2026, 3, 29⟩) 8 = toDays ⟨2026, 4, 6⟩ := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 111 n.º 1 (vigor 2015-12-01). Days for the decision after the necessary measures: what is needed to keep
 it useful (`efeitoUtil`), never more than 5; at once when there was an oral hearing (110 n.º 3 c)). -/

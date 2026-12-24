@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Processo.Administrativo
+import Law.Prazos.Suspensos
 
 /-!
 # CPTA (Lei 15/2002 [anexo]), arts. 123–173: cautelares, recursos, execução de sentenças
@@ -20,8 +21,11 @@ import Law.Processo.Administrativo
   `Cal.emJuizo`). The request of 161 n.º 3 goes to the public entity, and they do not count. The
   other reading: the application may be filed during the judicial holidays, so they are not equated
   to Sundays.
-* "Prazo procedimental" (162, 170) is counted in dias úteis (CPA 87 c), `addUtil`), so public
-  holidays are not modelled there.
+* "Prazo procedimental" (162, 170) is counted in dias úteis (CPA 87 b), c) and f),
+  `Law.Prazos.cpaEnd`), with the national calendar (`Law.Prazos.calendario`): municipal holidays and
+  tolerância de ponto are left out.
+* 172 n.º 4: the 30 days of the CSTAF are dias úteis or continuous days (`fimOrdem172`). Continuous,
+  an end on a Sunday or holiday passes to the next working day (CC 279 e)).
 * What the statute leaves to judgment (urgência especial, identidade dos casos, gravidade dos danos,
   justo receio, ...) is a named `Bool`; the two sides of a weighing of damages are abstract `Int`s.
 * Where the text does not say from when the court's own deadline runs (123 n.º 5, 131 n.º 1,
@@ -725,13 +729,19 @@ theorem janela161_fecha_antes (c : Cal) (transito quinta t : Nat)
 spontaneously a judgment ordering it to do something or hand over a thing: the period fixed by the
 judgment itself (`fixado`, its last day) or 90 procedural days from `inicio`, the trânsito em
 julgado, or the notification giving the appeal merely devolutive effect (art. 160). -/
-def fim162 (inicio : Nat) (fixado : Option Nat) : Nat := fixado.getD (addUtil inicio 90)
+def fimCumprimento162 (inicio : Nat) (fixado : Option Nat) : Nat :=
+  fixado.getD (Prazos.cpaEnd Prazos.calendario false inicio 90)
+
+/-- From 2 March 2026, with Good Friday, 1 May, Corpo de Deus and 10 June on the way, the 90 dias
+úteis end on 10 July, 130 days later. -/
+example : fimCumprimento162 (Date.toDays ⟨2026, 3, 2⟩) none = Date.toDays ⟨2026, 7, 10⟩ := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 162 n.º 1 (vigor 2015-12-01). On day `t` the Administration is in breach:
 the period has passed, the judgment is not executed and there is no legitimate cause of
 non-execution (art. 163). -/
 def incumpre162 (inicio : Nat) (fixado : Option Nat) (executada causaLegitima : Bool) (t : Nat) : Prop :=
-  fim162 inicio fixado < t ∧ executada = false ∧ causaLegitima = false
+  fimCumprimento162 inicio fixado < t ∧ executada = false ∧ causaLegitima = false
 
 /-- Source: Lei 15/2002 [anexo] art. 162 n.º 2 (vigor 2015-12-01). Organ bound to execute: if the competent one
 was extinguished or lost the competence, its successor or the organ now competent. -/
@@ -757,14 +767,18 @@ def peticao164ATempo (c : Cal) (fim : Nat) (invocacaoNotificada : Option Nat) (t
     aTempoFim c.emJuizo (fimMeses (inicio164 fim invocacaoNotificada) 12) t
 
 /-- Because 163 n.º 3 requires the cause to be notified within the period of 162 n.º 1, invoking it
-never delays the start of the creditor's year: it brings it forward, by up to 90 dias úteis (at most
-126 calendar days). -/
-theorem invocacao_antecipa (inicio i : Nat) (h0 : inicio ≤ i) (h : i ≤ fim162 inicio none) :
-    inicio164 (fim162 inicio none) (some i) ≤ inicio164 (fim162 inicio none) none ∧
-    inicio164 (fim162 inicio none) none ≤ inicio164 (fim162 inicio none) (some i) + 126 := by
-  have := addUtil_bounds inicio 90 (by decide)
-  simp only [inicio164, fim162, Option.getD_some, Option.getD_none] at *
-  omega
+never delays the start of the creditor's year: it brings it forward, by up to 90 dias úteis counted
+from the notification. -/
+theorem invocacao_antecipa (inicio i : Nat) (h0 : inicio ≤ i)
+    (h : i ≤ fimCumprimento162 inicio none) :
+    inicio164 (fimCumprimento162 inicio none) (some i) ≤
+      inicio164 (fimCumprimento162 inicio none) none ∧
+    inicio164 (fimCumprimento162 inicio none) none ≤
+      Prazos.cpaEnd Prazos.calendario false
+        (inicio164 (fimCumprimento162 inicio none) (some i)) 90 := by
+  simp only [inicio164, fimCumprimento162, Option.getD_some, Option.getD_none, Prazos.cpaEnd,
+    Bool.false_eq_true, ↓reduceIte] at *
+  exact ⟨h, Prazos.roll_mono _ (Prazos.addC_mono_s _ h0 90)⟩
 
 /-- What was ordered by the judgment, for the requests of 164 n.º 4. -/
 inductive Prestacao164
@@ -896,13 +910,18 @@ theorem sancao_atinge_rmmg (rmmg x : Int) (n : Nat) (h : montanteDiario169 rmmg 
 /-- Source: Lei 15/2002 [anexo] art. 170 n.º 1 (vigor 2015-12-01). Last day for the Administration to pay
 spontaneously a fixed sum it was ordered to pay: the period fixed by the judgment or 30 procedural
 days from `inicio` (art. 160). -/
-def fim170 (inicio : Nat) (fixado : Option Nat) : Nat := fixado.getD (addUtil inicio 30)
+def fimPagamento170 (inicio : Nat) (fixado : Option Nat) : Nat :=
+  fixado.getD (Prazos.cpaEnd Prazos.calendario false inicio 30)
+
+/-- From 2 March 2026 the 30 dias úteis end on 14 April: Good Friday does not count. -/
+example : fimPagamento170 (Date.toDays ⟨2026, 3, 2⟩) none = Date.toDays ⟨2026, 4, 14⟩ := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 170 n.º 2 (vigor 2015-12-01). If it did not, the interested person has one
 year from the end of that period to ask for execution. -/
 def peticao170ATempo (c : Cal) (inicio : Nat) (fixado : Option Nat) (pago : Bool) (t : Nat) : Prop :=
-  pago = false ∧ fim170 inicio fixado < t ∧
-    aTempoFim c.emJuizo (fimMeses (fim170 inicio fixado) 12) t
+  pago = false ∧ fimPagamento170 inicio fixado < t ∧
+    aTempoFim c.emJuizo (fimMeses (fimPagamento170 inicio fixado) 12) t
 
 /-- Source: Lei 15/2002 [anexo] art. 170 n.º 2 a) (vigor 2015-12-01). Set-off is available against debts to the
 same public legal person or the same ministry; b) the other request is execution under 172 n.os 3
@@ -966,9 +985,17 @@ def ordemCSTAF (d : Devedor) (compensacaoRequerida execucaoCivilEsgotada : Bool)
   | .indiretaOuAutonoma => execucaoCivilEsgotada
 
 /-- Source: Lei 15/2002 [anexo] art. 172 n.º 4 (vigor 2015-12-01). Last day for the CSTAF to issue the order: 30
-days from being informed, in dias úteis or calendar days according to the reading. -/
+days from being informed, in dias úteis or calendar days according to the reading.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
 def fimOrdem172 (uteis : Bool) (conhecimento : Nat) : Nat :=
-  if uteis then addUtil conhecimento 30 else conhecimento + 30
+  if uteis then Prazos.cpaEnd Prazos.calendario false conhecimento 30
+  else Prazos.ccEnd Prazos.calendario conhecimento 30
+
+/-- Informed on 11 May 2026, day 30 is 10 June, a holiday: the order is due on the 11th in calendar
+days and on the 24th in dias úteis. -/
+example : [false, true].map (fimOrdem172 · (Date.toDays ⟨2026, 5, 11⟩)) =
+    [Date.toDays ⟨2026, 6, 11⟩, Date.toDays ⟨2026, 6, 24⟩] := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 172 n.º 2 (vigor 2015-12-01). What the decreed set-off pays: the exequente's
 debt to the Administration, in whole or in part, up to his credit. -/
