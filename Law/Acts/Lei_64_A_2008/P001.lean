@@ -56,7 +56,9 @@ import Law.Prazos.Counting
 * Art. 103: the Lei is in force from the start of 1 January 2009, so that day already counts and the
   five years end with 31 December 2013. Regime §8 n.º 1 has that window in words: «entre 1 de
   Janeiro de 2009 e 31 de Dezembro de 2013». In the other reading, the first day is not counted (CC
-  art. 279 b) and c), as in art. 16 n.º 2 above) and the five years end with 1 January 2014.
+  art. 279 b) and c), as in art. 16 n.º 2 above) and the five years end with 1 January 2014. That
+  is a holiday, but the end stays there: the five years are the time during which the regime lasts,
+  and not a period for an act, which is what CC art. 279 e) moves (to 2 January).
 * Arts. 103 and 104, later amendments: the DB still has the original text of both articles, and this
   module formalizes that text. It is no longer the current one:
   - art. 103 says «durante os cinco anos subsequentes à entrada em vigor da presente lei»; Lei
@@ -936,8 +938,9 @@ seguintes à data de autorização»; DL 47344/1966 [anexo] art. 279 e) (vigor 1
 def fimRegimeTransitorio (C : Cal) (autorizacao : Date) : Nat :=
   min (fimParaAto C (Law.Prazos.addMonths autorizacao 6)) (fimParaAto C ⟨2009, 12, 31⟩)
 
-/-- Until then, managers may trade properties between the funds they manage, to bring housing into
-the FIIAH.
+/-- Whether a trade between funds is in time. It tests the dates only. The other conditions of n.º 1
+are left out: both funds are run by the same manager, the trade has the «finalidade exclusiva» of
+bringing housing into the FIIAH, and the «garantias legais» are respected.
 
 Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §9 n.º 1. -/
 def transacaoTempestiva (C : Cal) (autorizacao transacao : Date) : Bool :=

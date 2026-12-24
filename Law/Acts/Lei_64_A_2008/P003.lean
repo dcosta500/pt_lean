@@ -16,7 +16,8 @@ import Law.Prazos.Counting
   (or the last day of the month when that day does not exist, 29 February). The right is extinguished once the
   period has run, i.e. on every day strictly after the last day. A special law to the contrary ("lei especial") is a
   `Bool` input. If the holder was never notified, the period never starts (`none`).
-  The end of a prescription does not move from a Sunday or holiday to the next working day.
+  The end of a prescription does not move from a Sunday or holiday to the next working day. In the
+  other reading it does: CC art. 296 extends art. 279 e) to the periods set by law.
 * Art. 172 n.º 1, holders notified before 1 January 2009 (entry into force, art. 174): "ou tenha
   sido" is read to the letter, so the five years run from the notification, and a right notified
   in 2003 is prescribed on the first day of the law. In the other reading

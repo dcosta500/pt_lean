@@ -47,8 +47,9 @@ arts. 3 (cativações), 9 (information on real-estate revenue to the DGTF), 10 (
   `efeitosPosterioresAoFimDeVigencia` and `n6_leituras_diferem` shows where they differ.
 * Art. 38 n.º 8: "abrange" puts its cases under n.º 7, so `atoVedado` asks the requirements of n.º
   7 of that staff too; the further conditions are in `mudancaN8Admitida`. Where publication is
-  waived, the pay effects are read as starting on the date of the despacho; the other reading puts
-  that date in the place of the publication, and the effects on the day after.
+  waived, the pay effects are read as starting on the date of the despacho
+  (`inicioEfeitosMudancaN8`); the other reading puts that date in the place of the publication, and
+  the effects on the day after (`inicioEfeitosMudancaN8Alt`).
 * Art. 38 n.º 10: a concurso needed for the change of category has the same exception as the
   change, if the despacho comes first and fixes the maximum number of workers.
 * Art. 47 n.º 4 counts six months from the authorisation of n.º 2 (see Findings). It is a period
@@ -69,7 +70,8 @@ arts. 3 (cativações), 9 (information on real-estate revenue to the DGTF), 10 (
 The module formalizes the original text and period of application of the law. Lei 7-A/2016 art. 18
 extended the effects of arts. 38 to 46 (and 73) through 2016. Lei 114/2017 art. 20 extended those
 of art. 38 n.º 2 b) and d) and of arts. 39, 41, 42 and 44 through 2018, and its art. 18 allows the
-increases it lists from 1 January 2018.
+increases it lists from 1 January 2018. For 2017 the extensions were not checked: the budget law of
+that year, Lei 42/2016, is not in the database.
 
 ## Left out
 Budget-law paragraphs that only authorise the Government to alter the budget without a figure; competence rules;
@@ -593,17 +595,13 @@ def reducaoTransferenciasOE (autonomaRegionalOuLocal : Bool)
     (valorEmIncumprimento : Cents) : Cents :=
   if autonomaRegionalOuLocal then valorEmIncumprimento else 0
 
-/-- Source: Lei 82-B/2014 [corpo] art. 22 n.os 1 and 2 (vigor 1900-01-01). Ceiling for 2015 of one
-transferor to a foundation listed in RCM 13-A/2013 (`none` for the others): the amount granted
-under art. 20 n.º 1 of Lei 83-C/2013; and, for a State service that made it no transfer in
-2008-2010, also not more than the lowest annual total of 2012-2014 reduced as that RCM provides
-(`reducao`). -/
-def tetoPorTransferente (fundacaoNaRCM13A servicoDoEstado semTransferenciasEm2008a2010 : Bool)
-    (concedidoArt20 menorTotalAnual2012a2014 : Cents) (reducao : Cents → Cents) : Option Cents :=
-  if !fundacaoNaRCM13A then none
-  else if servicoDoEstado && semTransferenciasEm2008a2010 then
-    some (min concedidoArt20 (reducao menorTotalAnual2012a2014))
-  else some concedidoArt20
+/-- Source: Lei 82-B/2014 [corpo] art. 22 n.º 2 (vigor 1900-01-01). For a State service that made
+the foundation no transfer in 2008-2010, the total of 2015 is at most the lowest annual total of
+2012-2014 reduced as RCM 13-A/2013 provides (`reducao`); `none` for the other cases. -/
+def tetoN2 (servicoDoEstado semTransferenciasEm2008a2010 : Bool) (menorTotalAnual2012a2014 : Cents)
+    (reducao : Cents → Cents) : Option Cents :=
+  if servicoDoEstado && semTransferenciasEm2008a2010 then some (reducao menorTotalAnual2012a2014)
+  else none
 
 /-- Source: Lei 82-B/2014 [corpo] art. 22 n.º 3 (vigor 1900-01-01). The global amount that the
 State services may give in 2015 to a foundation listed in RCM 13-A/2013 is at most what it
@@ -612,27 +610,28 @@ def tetoGlobalRespeitado (fundacaoNaRCM13A : Bool) (transferencias2015 : List Ce
     (recebido2014 : Cents) : Bool :=
   !fundacaoNaRCM13A || decide (total transferencias2015 ≤ recebido2014)
 
-/-- Source: Lei 82-B/2014 [corpo] art. 22 n.º 16 (vigor 1900-01-01). A despacho of the finance minister and the
-minister of the tutela may, in exceptional and specially justified cases, allow more than the n.º 1 ceiling. -/
-def valorAdmissivelN1 (valor : Cents) (teto : Option Cents)
-    (despachoExcecionalFundamentadoAmbosMinistros : Bool) : Bool :=
-  despachoExcecionalFundamentadoAmbosMinistros ||
-    (match teto with
+/-- Source: Lei 82-B/2014 [corpo] art. 22 n.os 1, 2 and 16 (vigor 1900-01-01). Whether one
+transferor may give `valor` in 2015 to a foundation listed in RCM 13-A/2013: at most the amount
+granted under art. 20 n.º 1 of Lei 83-C/2013, unless a despacho of the two ministers (n.º 16) allows
+more, and at most the ceiling of n.º 2 (`tetoN2`), which the despacho does not lift. -/
+def valorAdmissivel (fundacaoNaRCM13A despachoDoN16 : Bool) (valor concedidoArt20 : Cents)
+    (limiteN2 : Option Cents) : Bool :=
+  !fundacaoNaRCM13A || ((despachoDoN16 || decide (valor ≤ concedidoArt20)) &&
+    (match limiteN2 with
     | some limite => decide (valor ≤ limite)
-    | none => true)
+    | none => true))
 
-theorem teto_transferente_le_n1 (f e s : Bool) (c m teto : Cents) (r : Cents → Cents)
-    (h : tetoPorTransferente f e s c m r = some teto) : teto ≤ c := by
-  unfold tetoPorTransferente at h
-  split at h
-  · cases h
-  · split at h
-    · injection h with h
-      subst h
-      exact Int.min_le_left _ _
-    · injection h with h
-      subst h
-      exact Int.le_refl _
+/-- The despacho of n.º 16 exceeds the ceiling of n.º 1, and not that of n.º 2. -/
+theorem despacho_n16_nao_levanta_n2 (despacho : Bool) (valor concedido limite : Cents)
+    (h : valorAdmissivel true despacho valor concedido (some limite) = true) : valor ≤ limite := by
+  simp [valorAdmissivel] at h
+  exact h.2
+
+/-- With the despacho and no ceiling of n.º 2, any amount is allowed; without it, up to n.º 1. -/
+example :
+    valorAdmissivel true true 200 100 none = true ∧
+    valorAdmissivel true false 200 100 none = false ∧
+    valorAdmissivel true true 200 100 (tetoN2 true true 90 id) = false := by decide
 
 /-- The bans of n.os 4 and 5 are for the State services: a region or a municipality is never
 caught by them. -/
@@ -780,6 +779,18 @@ from the day after publication in the Diário da República (or, if publication 
 date of the appointing despacho, as read here). -/
 def inicioEfeitosMudancaN8 (publicacao : Date) (dispensadaPublicacao : Bool) (despachoNomeacao : Date) : Date :=
   if dispensadaPublicacao then despachoNomeacao else publicacao.addDays 1
+
+/-- Source: Lei 82-B/2014 [corpo] art. 38 n.º 8 a) (vigor 1900-01-01). The other reading: the
+despacho takes the place of the publication, and the effects start on the day after either. -/
+def inicioEfeitosMudancaN8Alt (publicacao : Date) (dispensadaPublicacao : Bool)
+    (despachoNomeacao : Date) : Date :=
+  (if dispensadaPublicacao then despachoNomeacao else publicacao).addDays 1
+
+/-- The two readings differ by a day when publication is waived. -/
+example :
+    inicioEfeitosMudancaN8 ⟨2015, 3, 2⟩ true ⟨2015, 3, 2⟩ = ⟨2015, 3, 2⟩ ∧
+    inicioEfeitosMudancaN8Alt ⟨2015, 3, 2⟩ true ⟨2015, 3, 2⟩ = ⟨2015, 3, 3⟩ := by
+  decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 38 n.º 8 (vigor 1900-01-01). Conditions of the n.º 8
 change: in 2015, for the listed staff, with its need justified, effects not before the date above,
