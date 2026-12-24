@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 64-B/2011 (Orçamento do Estado para 2012), batch 009
@@ -19,9 +20,16 @@ rest); art. 45 (regional recruitment control, 2 % reduction); art. 46 (local-aut
 ## Modelling choices and readings
 * Money is `Cents`, percentages are `Rate` in milli-percent, `x * rate` is in units of 10^-5 cent (`scaled`).
   Nothing is rounded unless said. Amounts of the statute in euros are converted (EUR 803 000 000 = 80 300 000 000 cents).
+* A period for an act that ends on a Sunday or holiday passes to the next working day (Código
+  Civil, art. 279 e), `passaFim`): art. 20 n.º 11, art. 46 n.os 3 and 7, art. 47 n.º 1 and the
+  information of art. 48. A failure to act only exists after the last day (`emFalta`).
 * Art. 3: the amounts passed to the functions are the amounts to which the rate applies; the n.º 4 exceptions are `Bool`
   flags on the item (the whole item is exempt). The n.º 4 exceptions refer to "n.os 1 e 3", so the 2,5 % reserve of n.º 2 is
   never exempt. Exception c) can only matter for rubrica 020220 (n.º 3 b)/c)).
+* Art. 3 n.º 4 a): own revenue is exempt only in the budgets of the bodies listed (autonomous
+  services and funds of education and science, State laboratories, other public research
+  institutions). Another reading exempts all own revenue and lets the list qualify only the FCT
+  transfers; it leaves b), which exempts the FRI's own revenue, with little to do.
 * Art. 5: the caps (50 %, 75 %, 100 %) are caps on the share allocated; purposes are `Bool` inputs. n.º 7 lets the finance
   member fix higher percentages in exceptional cases for n.º 1, 2 and 4, with no upper figure in the text; it is modelled as
   lifting the cap to 100 % of the proceeds. The remainder is State revenue (n.º 5).
@@ -33,23 +41,36 @@ rest); art. 45 (regional recruitment control, 2 % reduction); art. 46 (local-aut
   n.º 4 and 8 forbid effects before the cut-off date; n.º 4 literally says "data anterior àquela" (31 Dec 2012), so
   31 Dec 2012 itself is allowed. The vigência of n.º 7 and 8 is an input. n.º 6, 9, 16 only say how this article relates to
   art. 24 and 35 of Lei 55-A/2010 and to instruments of collective regulation and are not modelled.
+* Art. 25 n.º 2: another reading takes «Os aposentados» as everyone of n.º 1 (reformados,
+  pré-aposentados and equiparados too), who would then pass `aposentado := true`.
 * Art. 25: the formula 1320 - 1,2 x pension is applied in tenths of a cent. Two readings are modelled: `Each` (the formula is
   the value of each of the two subsidies) and `Total` (it is the total of both). `art25_each_continuous_at_600` and
   `art25_total_cliff_at_600` show where they differ; the statute does not decide. n.º 2 speaks of "aposentados" only, n.º 1
   of "aposentados, reformados, pré-aposentados ou equiparados"; the flag `aposentado` therefore leaves other beneficiaries
   between EUR 600 and EUR 1100 with the full subsidies. n.º 3 (subvenções): the reduction percentage is that of a pension of
   the same annual value (given as input), taking 14 payments a year, rounded down to a milli-percent.
-* Art. 33: only the entitlement, the 1-to-3 working days window and who sets the day are modelled (n.º 6, 8 not: the rest cannot be paid with surcharge instead, except the n.º 4 choice; the regime is imperative); the exceptions of RCTFP art. 138 are a flag. "Num dos três dias úteis seguintes"
-  means 1 to 3 working days after. When n.º 5 applies (at most two hours, unforeseen absence) it is read as the specific
-  rule that wins over the full day of n.º 3.
-* Art. 45 n.º 3 e), 46 n.º 2 e): the 2 % reduction is on the staff at the end of the previous year (art. 45). Art. 45 n.º 4
-  refers to "alínea e) do n.º 2" although the requirements are in n.º 3 (a drafting slip; read as n.º 3).
+* Art. 33: only the entitlement, the 1-to-3 working days window and who sets the day are modelled
+  (n.º 6, 8 not: the rest cannot be paid with surcharge instead, except the n.º 4 choice; the regime
+  is imperative). The exceptions of RCTFP art. 138 are a flag that takes away the rest of n.º 2.
+  "Num dos três dias úteis seguintes" means 1 to 3 working days after. When n.º 5 applies (at most
+  two hours, unforeseen absence) it is read as the specific rule that wins over the full day of
+  n.º 3. Outside the PAEF, for persons not covered by n.º 1 and for health careers (n.º 9) the
+  article does not apply (`none`): their general or special regime, not modelled, stays.
+* Art. 45 n.º 3 e), 46 n.º 2 e): the 2 % reduction is on the staff at the end of the previous year
+  (art. 45).
 * Art. 48: the three groups a), b), c) are tested in the order a), c), b). A staff of zero in 2008 falls in c) (kept). n.º 3: the cut equals the saving of the full reduction required by n.º 1, not just of the shortfall (the other
   reading); the saving per worker is an input. n.º 5 education staff is deducted from the three headcounts.
+* Art. 48 n.º 1 is a headcount at the close of the 3rd quarter, 30 September 2012, a Sunday, and
+  does not move. The information of n.os 2 and 4 is a duty to report, and its limit passes to 1
+  October. Another reading keeps 30 September for it too.
 * Art. 49: "desde que devidamente cabimentado" is a flag; the opinion of the finance member is never required.
 
 ## Findings
 None.
+
+## Observations that are not findings
+* Art. 45 n.º 4 refers to «alínea e) do n.º 2» and n.º 5 to «alínea d) do mesmo número» (n.º 2),
+  but n.º 2 has no alíneas: both are in n.º 3. Read as n.º 3.
 
 ## Left out
 Art. 3 n.º 5 is only a flag; art. 5 n.º 6 (rights preserved); art. 10 n.º 4, art. 12 n.º 1 and 3 are authorisations without
@@ -60,25 +81,40 @@ art. 46 n.º 5, 6, 8, 9 (relationship to other laws).
 namespace Law.Acts.Lei_64_B_2011.P009
 
 open Law
+open Law.Prazos (addMonths emFalta passaFim)
 
 /-! ## Article 3 -/
 
 /-- Funding flags of an item subject to cativação (art. 3 n.º 4). -/
 structure Art3Funding where
-  /-- n.º 4 a): financed with own revenue (incl. FCT transfers in the listed bodies). -/
+  /-- n.º 4 a): financed with own revenue (incl. FCT transfers). -/
   ownRevenue : Bool
+  /-- n.º 4 a): inscribed in the budget of an autonomous service or fund of education or science,
+  of a State laboratory or of another public research institution. -/
+  listedBody : Bool
   /-- n.º 4 b): financed with own revenue of the FRI transferred to the Ministry of Foreign Affairs. -/
   friRevenue : Bool
   /-- n.º 4 c): the dotação of rubrica 020220 is allocated to legal aid (apoio judiciário). -/
   judicialAid : Bool
 
-/-- Source: Lei 64-B/2011 [decreto] art. 3 n.º 4 (vigor 2012-05-15). Exception from the cativação of n.º 1 and 3: own revenue, FRI revenue, or legal aid in rubrica 020220. -/
-def art3n4Exempt (code : Nat) (f : Art3Funding) : Bool :=
-  f.ownRevenue || f.friRevenue || (code == 20220 && f.judicialAid)
+/-- Source: Lei 64-B/2011 [decreto] art. 3 n.º 4 a) e b) (vigor 2012-05-15). Exempt revenue: own
+revenue in the budget of a listed body, or own revenue of the FRI. -/
+def art3n4RevenueExempt (f : Art3Funding) : Bool :=
+  (f.ownRevenue && f.listedBody) || f.friRevenue
 
-/-- Source: Lei 64-B/2011 [decreto] art. 3 n.º 1 (vigor 2012-05-15). 12,5 % of national-financed investment spending is cativo, unless the n.º 4 a)/b) exception applies (n.º 4 c) concerns rubrica 020220 only). -/
+/-- Source: Lei 64-B/2011 [decreto] art. 3 n.º 4 (vigor 2012-05-15). Exception from the cativação of
+n.º 1 and 3: the revenue of a) or b), or legal aid in rubrica 020220. -/
+def art3n4Exempt (code : Nat) (f : Art3Funding) : Bool :=
+  art3n4RevenueExempt f || (code == 20220 && f.judicialAid)
+
+/-- Source: Lei 64-B/2011 [decreto] art. 3 n.º 1 (vigor 2012-05-15). 12,5 % of national-financed
+investment spending is cativo, unless the n.º 4 a) or b) exception applies. -/
 def art3n1Cativo (nationalInvestment : Cents) (f : Art3Funding) : Int :=
-  if f.ownRevenue || f.friRevenue then 0 else scaled nationalInvestment 12500
+  if art3n4RevenueExempt f then 0 else scaled nationalInvestment 12500
+
+/-- Own revenue of a body that is not listed stays cativo. -/
+example : art3n1Cativo 1000 ⟨true, false, false, false⟩ = 1000 * 12500 ∧
+    art3n1Cativo 1000 ⟨true, true, false, false⟩ = 0 := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 3 n.º 2 (vigor 2012-05-15). The reserve rubrica equals 2,5 % of the operating funds of central administration services; the n.º 4 exceptions do not refer to n.º 2. -/
 def art3n2Cativo (operatingTotal : Cents) : Int := scaled operatingTotal 2500
@@ -148,8 +184,8 @@ theorem art3n3_cativo_le_60 (code : Nat) (d : Int) (f : Art3Funding) (hd : 0 ≤
     · exact Int.mul_le_mul_of_nonneg_left hr hd |> fun h => by simpa [Int.mul_comm] using h
 
 /-- Legal-aid money in rubrica 020220 is never cativo. -/
-theorem art3n3_judicial_aid_exempt (d : Cents) (own fri : Bool) :
-    art3n3Cativo 20220 d ⟨own, fri, true⟩ = 0 := by
+theorem art3n3_judicial_aid_exempt (d : Cents) (own listed fri : Bool) :
+    art3n3Cativo 20220 d ⟨own, listed, fri, true⟩ = 0 := by
   simp [art3n3Cativo, art3n3Rate, art3n4Exempt]
 
 /-- The n.º 4 exceptions cannot reduce the 2,5 % reserve of n.º 2: it has no exception input. -/
@@ -319,11 +355,16 @@ theorem art15_exempt_unchanged (y : Nat) (f : Foundation) (s : Rate) (b : Cents)
 
 /-! ## Article 20 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 1 (vigor 1900-01-01). Provisions of Lei 55-A/2010 kept in force in 2012: arts 19, 23, 25, 26, 28, 35, 40, 43, 45 in full, art. 24 n.º 1 to 7 and 11 to 16, art. 162 n.º 2 and 3. -/
-def art20n1KeptInForce (article number : Nat) : Bool :=
-  [19, 23, 25, 26, 28, 35, 40, 43, 45].contains article ||
-  (article == 24 && ((1 ≤ number && number ≤ 7) || (11 ≤ number && number ≤ 16))) ||
-  (article == 162 && (number == 2 || number == 3))
+/-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 1 (vigor 1900-01-01). Lei 55-A/2010 provisions that
+this n.º keeps in force, only «durante o ano de 2012»: arts 19, 23, 25, 26, 28, 35, 40, 43, 45,
+art. 24 n.º 1 to 7 and 11 to 16, art. 162 n.º 2 and 3. -/
+def art20n1KeptInForce (year article number : Nat) : Bool :=
+  year == 2012 &&
+    ([19, 23, 25, 26, 28, 35, 40, 43, 45].contains article ||
+    (article == 24 && ((1 ≤ number && number ≤ 7) || (11 ≤ number && number ≤ 16))) ||
+    (article == 162 && (number == 2 || number == 3)))
+
+example : art20n1KeptInForce 2012 19 1 = true ∧ art20n1KeptInForce 2013 19 1 = false := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 2 (vigor 1900-01-01). The monthly abono de representação is reduced by 6 % (in `scaled` units), without prejudice to the art. 19 reductions. -/
 def art20n2Abono (abono : Cents) : Int := scaled abono 94000
@@ -370,12 +411,22 @@ def art20n10Covered (regulatoryBody compatibleWithEUIndependence : Bool) : Bool 
 /-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 10 (vigor 1900-01-01). The adaptation must be concluded by 31 Dec 2012. -/
 def art20n10OnTime (concluded : Date) : Bool := decide (concluded ≤ art10End)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 11 (vigor 1900-01-01). Dirigentes present a proposal of amendment of the statutes within 180 days of the entry into force. -/
-def art20n11Deadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 180
+/-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 11 (vigor 1900-01-01). Dirigentes present a proposal
+of amendment of the statutes within 180 days of the entry into force; an end on a Sunday or holiday
+passes to the next working day. -/
+def art20n11Deadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 180)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 11 e 12 (vigor 1900-01-01). The proposal is on time if submitted by the deadline; otherwise (n.º 12) there is disciplinary liability and ground to end the comissão de serviço. -/
-def art20n12Liable (entryIntoForce submitted : Date) : Bool :=
-  !decide (submitted ≤ art20n11Deadline entryIntoForce)
+/-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 11 e 12 (vigor 1900-01-01). On `today`, the last
+day has passed without a proposal: disciplinary liability and ground to end the comissão de
+serviço. -/
+def art20n12Liable (entryIntoForce today : Date) (submitted : Option Date) : Bool :=
+  emFalta (art20n11Deadline entryIntoForce) today submitted
+
+/-- The 180th day after 3 January 2012 is Sunday, 1 July: the last day is the 2nd. -/
+example : art20n12Liable ⟨2012, 1, 3⟩ ⟨2012, 7, 3⟩ (some ⟨2012, 7, 2⟩) = false ∧
+    art20n12Liable ⟨2012, 1, 3⟩ ⟨2012, 7, 2⟩ none = false ∧
+    art20n12Liable ⟨2012, 1, 3⟩ ⟨2012, 7, 3⟩ none = true := by
+  decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 20 n.º 13 (vigor 1900-01-01). Any public entity paying pensions or similar benefits must report monthly the amounts paid per beneficiary to the CGA. -/
 def art20n13Complies (paysPensions reportedThisMonth : Bool) : Bool := !paysPensions || reportedThisMonth
@@ -463,7 +514,6 @@ theorem art25_band_not_above_full (r : Art25Reading) (p : Int) (h1 : 60000 ≤ p
 
 /-- Compensation due for overtime or work on rest days. -/
 inductive Compensation
-  | none
   | restHours (hours : Nat)
   | restDay
   | holidayRestOrSurcharge (hours : Nat)
@@ -478,6 +528,9 @@ structure Art33Facts where
   healthCareer : Bool
   /-- Overtime that prevents the daily rest: hours of rest missing (0 if none). -/
   missingDailyRestHours : Nat
+  /-- One of the cases of RCTFP art. 138 n.os 2 to 5, in which the daily rest of 11 hours does not
+  apply («salvaguardadas as excepções» of n.º 2). -/
+  art138Exception : Bool
   /-- Work on the mandatory weekly rest day. -/
   weeklyRestDayWork : Bool
   /-- Overtime on the weekly rest day of at most two hours because of an unforeseen absence in the next shift (hours). -/
@@ -485,31 +538,46 @@ structure Art33Facts where
   /-- Work on a holiday in a body legally exempt from suspending work (hours). -/
   holidayHours : Nat
 
-/-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 1 a 5 e 9 (vigor 1900-01-01). Compensatory rest during the PAEF: none in general; n.º 2 equal hours, n.º 3 a day, n.º 5 equal hours (at most 2) instead of the day, n.º 4 equal duration or a 50 % surcharge; not applicable to health careers (n.º 9). -/
-def art33Entitlement (f : Art33Facts) : List Compensation :=
-  if !f.paefInForce || !f.coveredPerson || f.healthCareer then []
-  else
-    (if 0 < f.missingDailyRestHours then [Compensation.restHours f.missingDailyRestHours] else []) ++
-    (if f.weeklyRestDayWork then
-       (if 0 < f.unforeseenAbsenceHours ∧ f.unforeseenAbsenceHours ≤ 2
-        then [Compensation.restHours f.unforeseenAbsenceHours] else [Compensation.restDay])
-     else []) ++
-    (if 0 < f.holidayHours then [Compensation.holidayRestOrSurcharge f.holidayHours] else [])
+/-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 1 a 5 (vigor 1900-01-01). The rest the article
+keeps: n.º 2 the hours missing (save RCTFP art. 138), n.º 3 a day, n.º 5 the hours (at most 2)
+instead of the day, n.º 4 equal duration or 50 % more. -/
+def art33Rest (f : Art33Facts) : List Compensation :=
+  (if 0 < f.missingDailyRestHours && !f.art138Exception
+    then [Compensation.restHours f.missingDailyRestHours] else []) ++
+  (if f.weeklyRestDayWork then
+     (if 0 < f.unforeseenAbsenceHours ∧ f.unforeseenAbsenceHours ≤ 2
+      then [Compensation.restHours f.unforeseenAbsenceHours] else [Compensation.restDay])
+   else []) ++
+  (if 0 < f.holidayHours then [Compensation.holidayRestOrSurcharge f.holidayHours] else [])
 
-/-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 2, 3 e 5 (vigor 1900-01-01). The rest must be taken in one of the three working days after (1 to 3). -/
+/-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 1 e 9 (vigor 1900-01-01). `none`: the article does
+not apply (no PAEF, person not covered, health career) and the worker's own regime stays; `some []`:
+no right to rest. -/
+def art33Entitlement (f : Art33Facts) : Option (List Compensation) :=
+  if !f.paefInForce || !f.coveredPerson || f.healthCareer then none else some (art33Rest f)
+
+/-- A nurse who worked on the weekly rest day keeps the health regime; a covered worker has the
+day; in a case of art. 138 the missing hours give nothing. -/
+example : art33Entitlement ⟨true, true, true, 0, false, true, 0, 0⟩ = none ∧
+    art33Entitlement ⟨true, true, false, 0, false, true, 0, 0⟩ = some [.restDay] ∧
+    art33Entitlement ⟨true, true, false, 3, true, false, 0, 0⟩ = some [] := by decide
+
+/-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 2 a 5 (vigor 1900-01-01). The rest must be taken in
+one of the three working days after (1 to 3). -/
 def art33RestInTime (workingDaysAfter : Nat) : Bool := decide (1 ≤ workingDaysAfter) && decide (workingDaysAfter ≤ 3)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 33 n.º 7 (vigor 1900-01-01). Who sets the day: the agreed day, or else the employer. -/
 def art33n7Day (agreed : Option Nat) (employerDay : Nat) : Nat := agreed.getD employerDay
 
-/-- A covered worker in a health career gets nothing. -/
-theorem art33_health_none (f : Art33Facts) (h : f.healthCareer = true) : art33Entitlement f = [] := by
+/-- n.º 9: the article does not apply to the health careers. -/
+theorem art33_health_not_applicable (f : Art33Facts) (h : f.healthCareer = true) :
+    art33Entitlement f = none := by
   simp [art33Entitlement, h]
 
 /-- A short unforeseen-absence overtime on the weekly rest day yields hours, never the full day. -/
 theorem art33_short_weekly_no_day (h : Nat) (hh : 0 < h) (h2 : h ≤ 2) :
-    Compensation.restDay ∉ art33Entitlement ⟨true, true, false, 0, true, h, 0⟩ := by
-  simp [art33Entitlement, hh, h2]
+    art33Entitlement ⟨true, true, false, 0, false, true, h, 0⟩ = some [.restHours h] := by
+  simp [art33Entitlement, art33Rest, hh, h2]
 
 /-! ## Article 45 -/
 
@@ -559,15 +627,13 @@ def art46Opening (restrictedToPermanentStaff authorised : Bool) (r : Art46Requir
     (authorised && exceptionalGrounds && r.indispensable && r.noAlternative && r.chargesBudgeted &&
       r.informationDutiesMet && r.reductionOfArt48Met && decide (recruited ≤ maxFixed))
 
-/-- Add months to a date, clamping the day to the month length. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- Source: Lei 64-B/2011 [decreto] art. 46 n.º 3 (vigor 1900-01-01). The final classification list
+is approved within six months of the authorisation (renewable with grounds); an end on a Sunday or
+holiday passes to the next working day. -/
+def art46n3Deadline (authorisation : Date) : Date := passaFim (addMonths authorisation 6)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 46 n.º 3 (vigor 1900-01-01). The final classification list must be approved within six months of the authorisation (renewable with grounds). -/
-def art46n3Deadline (authorisation : Date) : Date := addMonths authorisation 6
+/-- Six months from 30 June 2012 end on Sunday, 30 December. -/
+example : art46n3Deadline ⟨2012, 6, 30⟩ = ⟨2012, 12, 31⟩ := by decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 46 n.º 4 (vigor 1900-01-01). Hirings or appointments in breach are void, and the State transfers are cut by the amount spent. -/
 def art46n4Nullity (inBreach : Bool) : Bool := inBreach
@@ -575,26 +641,35 @@ def art46n4Nullity (inBreach : Bool) : Bool := inBreach
 /-- Source: Lei 64-B/2011 [decreto] art. 46 n.º 4 (vigor 1900-01-01). Cut of the transfers equals the amount spent on the void hirings. -/
 def art46n4Cut (inBreach : Bool) (spent : Cents) : Cents := if inBreach then spent else 0
 
-/-- Source: Lei 64-B/2011 [decreto] art. 46 n.º 7 (vigor 1900-01-01). Deadline to inform the DGAL of the number recruited: the last day of the month after the quarter ends. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 46 n.º 7 (vigor 1900-01-01). Deadline to inform the DGAL of
+the number recruited: the last day of the month after the quarter ends, or the next working day. -/
 def art46n7Deadline (year quarter : Nat) : Date :=
   let m0 := 3 * quarter + 1
   let y := if 12 < m0 then year + 1 else year
   let m := if 12 < m0 then m0 - 12 else m0
-  ⟨y, m, Date.daysInMonth y m⟩
+  passaFim ⟨y, m, Date.daysInMonth y m⟩
+
+/-- 31 January 2016 is a Sunday. -/
+example : art46n7Deadline 2015 4 = ⟨2016, 2, 1⟩ := by decide +kernel
 
 /-- The fourth-quarter report of 2012 is due on 31 Jan 2013 and the first on 30 April. -/
 theorem art46n7_examples :
     art46n7Deadline 2012 4 = ⟨2013, 1, 31⟩ ∧ art46n7Deadline 2012 1 = ⟨2012, 4, 30⟩ ∧
       art46n7Deadline 2012 2 = ⟨2012, 7, 31⟩ ∧ art46n7Deadline 2012 3 = ⟨2012, 10, 31⟩ := by
-  decide
+  decide +kernel
 
 /-- Six months from 31 Aug lands on the last day of February. -/
-theorem art46n3_clamps_day : art46n3Deadline ⟨2012, 8, 31⟩ = ⟨2013, 2, 28⟩ := by decide
+theorem art46n3_clamps_day : art46n3Deadline ⟨2012, 8, 31⟩ = ⟨2013, 2, 28⟩ := by decide +kernel
 
 /-! ## Article 47 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 47 n.º 1 (vigor 2012-05-15). The Government approves within 30 days (counted from the entry into force, given as input) the rules reducing local dirigentes. -/
-def art47n1Deadline (start : Date) : Date := start.addDays 30
+/-- Source: Lei 64-B/2011 [decreto] art. 47 n.º 1 (vigor 2012-05-15). The Government approves within
+30 days of the entry into force (input) the rules reducing local dirigentes; an end on a Sunday or
+holiday passes to the next working day. -/
+def art47n1Deadline (start : Date) : Date := passaFim (start.addDays 30)
+
+/-- The 30th day after 18 May 2012 is Sunday, 17 June. -/
+example : art47n1Deadline ⟨2012, 5, 18⟩ = ⟨2012, 6, 18⟩ := by decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 47 n.º 2 (vigor 2012-05-15). The reduction must be at least 15 % of the dirigentes in office. -/
 def art47n2Met (total reduced : Nat) : Bool := decide (15 * total ≤ 100 * reduced)
@@ -633,21 +708,40 @@ def art48n5Net (total educationStaff : Nat) : Nat := total - educationStaff
 def art48n1Met (staff2008 staff2011 staffNow : Nat) : Bool :=
   decide (art48RequiredPercent (art48Group staff2008 staff2011) * staff2011 ≤ 100 * (staff2011 - staffNow))
 
-/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 1 (vigor 1900-01-01). Deadline for the reduction: end of the 3rd quarter of 2012. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 1 (vigor 1900-01-01). The day of the
+headcount of the reduction: the end of the 3rd quarter of 2012, a state that does not move from a
+Sunday. -/
 def art48Deadline : Date := ⟨2012, 9, 30⟩
 
-/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 2 e 4 (vigor 1900-01-01). Quarterly information to the DGAL; failing it by the end of Q3 counts as not meeting the targets. -/
-def art48TargetsTreatedAsMet (reductionMet infoGivenByQ3 : Bool) : Bool := reductionMet && infoGivenByQ3
+/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 2 e 4 (vigor 1900-01-01). Last day to give the DGAL
+the information due up to the end of the 3rd quarter: 30 September, a Sunday, passes. -/
+def art48InfoDeadline : Date := passaFim art48Deadline
+
+/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 4 (vigor 1900-01-01). On `today`, the targets count
+as met if the reduction was made and the information is not missing after its last day. -/
+def art48TargetsTreatedAsMet (reductionMet : Bool) (informedOn : Option Date)
+    (today : Date) : Bool :=
+  reductionMet && !emFalta art48InfoDeadline today informedOn
+
+/-- Information of 1 October is in time, of the 2nd is not; on 1 October nothing is missing yet. -/
+example : art48TargetsTreatedAsMet true (some ⟨2012, 10, 1⟩) ⟨2012, 10, 2⟩ = true ∧
+    art48TargetsTreatedAsMet true (some ⟨2012, 10, 2⟩) ⟨2012, 10, 2⟩ = false ∧
+    art48TargetsTreatedAsMet true none ⟨2012, 10, 1⟩ = true ∧
+    art48TargetsTreatedAsMet true none ⟨2012, 10, 2⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 3 (vigor 1900-01-01). Cut of the State transfers on failure: the saving of the full reduction required by n.º 1 (workers required times cost per worker). -/
 def art48n3Cut (targetsMet : Bool) (required : Nat) (costPerWorker : Cents) : Cents :=
   if targetsMet then 0 else required * costPerWorker
 
-/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 1 e 5 (vigor 1900-01-01). Compliance with education staff deducted from the three headcounts. -/
-def art48Complies (staff2008 edu2008 staff2011 edu2011 staffNow eduNow : Nat) (infoGivenByQ3 : Bool) : Bool :=
+/-- Source: Lei 64-B/2011 [decreto] art. 48 n.º 1, 4 e 5 (vigor 1900-01-01). Compliance, with
+education staff deducted from the three headcounts and the duty to inform. -/
+def art48Complies (staff2008 edu2008 staff2011 edu2011 staffNow eduNow : Nat)
+    (informedOn : Option Date) (today : Date) : Bool :=
   art48TargetsTreatedAsMet
-    (art48n1Met (art48n5Net staff2008 edu2008) (art48n5Net staff2011 edu2011) (art48n5Net staffNow eduNow))
-    infoGivenByQ3
+    (art48n1Met (art48n5Net staff2008 edu2008) (art48n5Net staff2011 edu2011)
+      (art48n5Net staffNow eduNow))
+    informedOn today
 
 /-- The groups follow the statute: c) staff kept or grown, a) cut of 10 % or more, b) cut below 10 %. -/
 theorem art48_groups_cover (s8 s11 : Nat) :

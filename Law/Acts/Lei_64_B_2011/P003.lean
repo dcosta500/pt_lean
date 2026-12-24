@@ -46,7 +46,12 @@ No article of the batch is triaged.
   (an input, not in the text).
 * Art. 166 (RERT III): the "majoração em 60 %" is the surcharge of 60 % of the tax due, so the total
   is 160 % of it. "Em simultâneo ou nos 10 dias posteriores" means payment from the declaration date
-  to the 10th day after it. The 10 dias úteis of n.º 6 and 7 are an input (business days elapsed).
+  to the 10th day after it. The 10 dias úteis of n.º 6 and 7 are counted from the delivery of the
+  declaration and from the payment (Monday to Friday, without national holidays, `cpaEnd`).
+* Art. 166, artigo 4 n.º 3: the knowledge and coverage conditions bind both the assessment
+  procedure and the criminal or contra-ordenação one («em qualquer dos casos»). Another reading
+  joins «em qualquer dos casos» to the criminal and contra-ordenação procedures only, so that an
+  assessment procedure already begun defeats the effects even if not yet known to the taxpayer.
 * Art. 193: the cap of RGCO art. 17 is not in the text and is an input (`rgcoCap`); negligence reduces that capped maximum by
   one third (checked as `3 * fine <= 2 * max`, exact).
 * Art. 200: the five years end on the fifth anniversary of the notification (day clamped to the month length); the right
@@ -63,7 +68,9 @@ No article of the batch is triaged.
 * `calendario` takes out four holidays from 2013 to 2015 (Lei 23/2012 art. 10 n.º 1). In 2012 it is
   the national calendar.
 * Art. 193 n.º 6: the 60 days run from the last day to pay, after it passes to a working day.
-* Art. 208 n.º 9: liability requires having (or being able to reach) funds and not paying.
+* Art. 208 n.º 9: with funds, or access to them, a manager is liable for not paying or for not
+  creating the conditions to pay. Another reading takes the two as alternative ways of meeting one
+  duty, so that only who did neither is liable.
 * Art. 211: the text does not say how a shortfall of revenue is split between a) and b); `art211Valid` only requires the
   caps and the total not to exceed the revenue.
 
@@ -595,9 +602,28 @@ def rert3OnTime (declaredOn paidOn : Date) : Bool :=
   decide (declaredOn ≤ ⟨2012, 6, 30⟩) && decide (declaredOn ≤ paidOn) &&
     decide (paidOn.toDays ≤ ccEnd calendario declaredOn.toDays 10)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 3: the effects do not occur if, when the declaration is filed, an assessment procedure has begun, or a criminal or contra-ordenação procedure known to the taxpayer covers the assets. -/
-def rert3EffectsAvailable (assessmentProcedureStarted knownPenalProceedingCoveringAssets : Bool) : Bool :=
-  !assessmentProcedureStarted && !knownPenalProceedingCoveringAssets
+/-- A procedure as it stands on the day the RERT III declaration is filed. -/
+structure Rert3Procedure where
+  started : Bool
+  knownToTaxpayer : Bool
+  coversAssets : Bool
+
+/-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 3: a
+procedure defeats the effects if it has begun, the taxpayer already knows of it under the law and it
+covers assets that could benefit. -/
+def Rert3Procedure.bars (p : Rert3Procedure) : Bool :=
+  p.started && p.knownToTaxpayer && p.coversAssets
+
+/-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 3: the
+effects occur unless the assessment procedure, or the criminal or contra-ordenação one, bars
+them. -/
+def rert3EffectsAvailable (assessment penal : Rert3Procedure) : Bool :=
+  !assessment.bars && !penal.bars
+
+/-- An inspection already open and not yet notified leaves the effects; once known, it does not. -/
+example : rert3EffectsAvailable ⟨true, false, true⟩ ⟨false, false, false⟩ = true ∧
+    rert3EffectsAvailable ⟨true, true, true⟩ ⟨false, false, false⟩ = false ∧
+    rert3EffectsAvailable ⟨false, false, false⟩ ⟨true, true, true⟩ = false := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 1: effects of the declaration and payment: extinction of the tax obligations of periods ended up to 2010-12-31, exclusion of liability for related infractions, proof for LGT art. 89-A n.º 3. -/
 structure Rert3Effects where
@@ -606,15 +632,23 @@ structure Rert3Effects where
   sufficientProofForLgt89A : Bool
 
 /-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 1 and 3: all three effects occur iff the declaration and payment were on time and the effects are available. -/
-def rert3EffectsOf (declaredOn paidOn : Date) (assessmentProcedureStarted knownPenalProceeding : Bool) : Rert3Effects :=
-  let ok := rert3OnTime declaredOn paidOn && rert3EffectsAvailable assessmentProcedureStarted knownPenalProceeding
+def rert3EffectsOf (declaredOn paidOn : Date) (assessment penal : Rert3Procedure) : Rert3Effects :=
+  let ok := rert3OnTime declaredOn paidOn && rert3EffectsAvailable assessment penal
   ⟨ok, ok, ok⟩
 
 /-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 2: for income of periods beginning on or after 2011-01-01 the acquisition value is the declared value and the acquisition date is 31 December 2010. -/
 def rert3AcquisitionDate : Date := ⟨2010, 12, 31⟩
 
-/-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 5 n.º 6 and 7: a bank that is not the Banco de Portugal must send the declaration and a copy of the receipt within 10 business days, and transfer the money within 10 business days. -/
-def rert3BankForwardingOnTime (businessDaysElapsed : Nat) : Bool := decide (businessDaysElapsed ≤ 10)
+/-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 5 n.º 6 and 7: a
+bank other than the Banco de Portugal sends the declaration within 10 business days of its delivery
+(`since`), and the money within 10 of the payment. -/
+def rert3BankForwardingOnTime (since doneOn : Date) : Bool :=
+  decide (doneOn.toDays ≤ cpaEnd calendario false since.toDays 10)
+
+/-- From Wednesday, 2 May 2012, the 10th business day is 16 May. -/
+example : rert3BankForwardingOnTime ⟨2012, 5, 2⟩ ⟨2012, 5, 16⟩ = true ∧
+    rert3BankForwardingOnTime ⟨2012, 5, 2⟩ ⟨2012, 5, 17⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 6: missing, omitted or inaccurate declaration: surcharge of 60 % of the tax that would be due on the income of the undeclared assets (units of 10^-5 cent). -/
 def rert3Surcharge (taxOnUndeclaredIncome : Cents) : Int := scaled taxOnUndeclaredIncome 60000
@@ -813,23 +847,39 @@ def art208Chronological : List Date → Bool
   | a :: b :: rest => decide (a ≤ b) && art208Chronological (b :: rest)
   | _ => true
 
-/-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 7 (vigor 1900-01-01). The IGF publishes the summary by the end of the month following the semester (semester 1 ends in June, semester 2 in December). -/
-def art208IgfDeadline (year semester : Nat) : Date :=
-  passaFim (if semester == 1 then monthEnd year 7 else monthEnd (year + 1) 1)
+/-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 7 (vigor 1900-01-01). The IGF publishes the summary
+by the end of the month following the semester (1 ends in June, 2 in December), or the next working
+day; `none` for any other number. -/
+def art208IgfDeadline (year semester : Nat) : Option Date :=
+  match semester with
+  | 1 => some (passaFim (monthEnd year 7))
+  | 2 => some (passaFim (monthEnd (year + 1) 1))
+  | _ => none
+
+/-- There is no third semester. -/
+example : art208IgfDeadline 2012 3 = none ∧ art208IgfDeadline 2012 0 = none := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 8 (vigor 1900-01-01). The tables on the situation at 31 December 2011 are published by the end of March 2012. -/
 def art208FirstPublicationDeadline : Date := monthEnd 2012 3
 
-/-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 9 (vigor 1900-01-01). Managers are financially and disciplinarily liable when they had or could reach funds and did not pay the suppliers as stated in n.º 1 or did not create the conditions. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 9 (vigor 1900-01-01). Managers are financially and
+disciplinarily liable when they had or could reach funds and did not pay the suppliers as stated in
+n.º 1 or did not create the conditions. -/
 def art208ManagerLiable (hadOrCouldAccessFunds paidAsRequired createdConditions : Bool) : Bool :=
-  hadOrCouldAccessFunds && !(paidAsRequired || createdConditions)
+  hadOrCouldAccessFunds && (!paidAsRequired || !createdConditions)
+
+/-- With funds, not paying is enough, even with the conditions created. -/
+example : art208ManagerLiable true false true = true ∧ art208ManagerLiable true true false = true ∧
+    art208ManagerLiable true true true = false ∧
+    art208ManagerLiable false false false = false := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 10 (vigor 1900-01-01). The borrowing authorization of art. 95 may be used up to 1 000 000 000 EUR for regularizing supplier debts. -/
 def art208BorrowingWithinLimit (used : Cents) : Bool := decide (used ≤ eur 1000000000)
 
 /-- The two deadlines of 2012 are open days. -/
 theorem art208_igf_deadlines_2012 :
-    art208IgfDeadline 2012 1 = ⟨2012, 7, 31⟩ ∧ art208IgfDeadline 2012 2 = ⟨2013, 1, 31⟩ := by
+    art208IgfDeadline 2012 1 = some ⟨2012, 7, 31⟩ ∧
+      art208IgfDeadline 2012 2 = some ⟨2013, 1, 31⟩ := by
   decide +kernel
 
 theorem art208_chronological_example :
@@ -856,7 +906,8 @@ theorem art211_total_bounded (a b r : Cents) (h : art211Valid 2012 a b r = true)
 /-- Source: Lei 64-B/2011 [decreto] art. 212 (vigor 1900-01-01). The 5 % variable IRS share of the local authorities of the autonomous regions is deducted from the IRS collected in that region (units of 10^-5 cent). -/
 def art212LocalShare (irsCollectedInRegion : Cents) : Int := scaled irsCollectedInRegion 5000
 
-/-- Source: Lei 64-B/2011 [decreto] art. 212 (vigor 1900-01-01). What remains of the IRS collected in the region after deducting the 95 per cent complement of nothing: the collected amount minus the 5 % share (units of 10^-5 cent). -/
+/-- Source: Lei 64-B/2011 [decreto] art. 212 (vigor 1900-01-01). What remains of the IRS collected
+in the region after the local authorities' 5 % share is deducted (units of 10^-5 cent). -/
 def art212RegionRemainder (irsCollectedInRegion : Cents) : Int := irsCollectedInRegion * 100000 - art212LocalShare irsCollectedInRegion
 
 theorem art212_remainder_is_95_percent (c : Cents) : art212RegionRemainder c = scaled c 95000 := by

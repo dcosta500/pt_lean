@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 64-B/2011 (Orçamento do Estado para 2012), batch 002
@@ -14,9 +15,14 @@ Art. 54 (deadline to revise the Parliamentary staff statute) and art. 128 (conte
 are formalized as the conditions of the duty / of the authorised content.
 
 ## Modelling choices and readings
+* A period or a fixed date for an act that ends on a Sunday or holiday passes to the next working
+  day (Código Civil, art. 279 e), `passaFim`): arts. 51 n.º 2, 58 n.º 1, 64, 65 n.os 3 and 5,
+  and 66 n.º 6. A date fixed by despacho (art. 51 n.º 3) does not move. The other fixed dates
+  (arts. 54, 56, 88, 92 and 127) are not Sundays or holidays.
 * Money is `Cents` (1 € = 100). Rates are `Rate` in milli-percent. Per-litre amounts are in milli-cents (1/1000 cent).
-* Quarters are calendar quarters (the text says only "trimestre"). Art. 51 n.º 2 and art. 66 n.º 6: the deadline is day 15 of
-  the month after the quarter ends; reporting "até ao dia 15" is met on day 15 or earlier.
+* Quarters are calendar quarters (the text says only "trimestre"). Art. 51 n.º 2 and art. 66 n.º 6:
+  the deadline is day 15 of the month after the quarter ends, or the next working day; reporting on
+  the last day is in time.
 * Art. 65 n.º 4: "um sétimo da despesa ... deduzidos dos valores correspondentes aos subsídios" has two readings:
   (A) one seventh of the 2011 spending, minus the subsidies; (B) one seventh of (spending minus subsidies). Both are
   defined; `art65_reading_B_stricter` shows B demands at least as much, and `art65_readings_differ` gives a case where it is strictly more.
@@ -24,8 +30,11 @@ are formalized as the conditions of the duty / of the authorised content.
 * Art. 65 n.º 4 "por esta ordem": the amount is applied first to the arrears (up to the stock), then to the EANP (up to its
   value), and the rest to medium/long-term debt; the capacities a) and b) are inputs.
 * Art. 66 n.º 3: "corrigido ... pelo valor das amortizações efectuadas no ano de 2011" is ambiguous (replace, or add);
-  both readings are defined. Art. 66 n.º 2: a municipality's limit is the exact pro-rata share, compared by
+  both readings are defined. Before the day the correction is made the pool is that of 2010.
+  Art. 66 n.º 2: a municipality's limit is the exact pro-rata share, compared by
   cross-multiplication (no rounding).
+* Art. 66 n.º 5: the net debt due to the excepted loans does not count for n.º 1. Another reading:
+  the despacho lifts the ceiling of n.º 1 for that municipality.
 * Art. 79: the suspension covers the year 2012 only; for other years the update regime applies and is an input.
 * Art. 88 n.º 3: compensation between the two limits needs the authorization of the member of Government; with it, any
   amount may move either way as long as neither limit becomes negative.
@@ -35,11 +44,29 @@ are formalized as the conditions of the duty / of the authorised content.
 * Art. 111 n.º 6/7: the excluded 10 % is capped at 2500 € per category; amounts are in units of 10^-5 cent (exact).
 * Art. 127: the deduction requires the inventory (complete, electronic, by the end of January 2012); this is the reading of
   n.º 2 together with n.º 3 and 5. Judgment on "vantagens injustificadas" (n.º 8) is a Bool input.
-* Art. 135: the surcharge is stated for 2012 only (`none` otherwise). The 30 M€ cap limits what accrues to the fund; the text
-  does not say where any excess goes.
+* Art. 101 n.º 1 d): «quando as condições dos mercados financeiros assim o aconselharem» is read
+  to govern both ways of converting (terms of the issue or contract, or agreement with the holders).
+* Art. 128 n.º 2: b) prevails over a) when the pleasure boat is made available where the supplier
+  has its seat or establishment and supplies from it; otherwise a) applies to the boat too. Another
+  reading: b) replaces a) for every pleasure boat, and failing its condition the general rule of
+  CIVA art. 6 n.º 1 b) applies.
+* Art. 128 n.º 4: a) covers only the exempt intra-Community supplies; acquisitions follow d), even
+  when continuous.
+* Art. 135: the surcharge is stated for 2012 only (`none` otherwise). The fund's «receita própria»
+  is the proceeds less the retention of n.º 3, and the 30 M€ cap is measured on what the fund
+  receives. Another reading measures the cap on the proceeds before the retention. The text does not
+  say where any excess goes.
 
 ## Findings
-None.
+* Art. 54 n.º 2 takes the adaptations of SIADAP from «a Lei n.º 66-B/2008, de 28 de Dezembro»,
+  while n.º 1 of the same article cites «a Lei n.º 66-B/2007, de 28 de Dezembro», which is the law
+  that establishes SIADAP (`art54_n2_cites_another_year`). The obvious reading is that n.º 2 means
+  the law of 2007.
+
+## Observations that are not findings
+* Art. 66 n.º 7 reduces «o valor disponível para rateio nos termos dos n.os 1 e 2», but the rateio
+  is in n.os 2 and 3, as n.º 4 says («O rateio referido nos n.os 2 e 3»). The code reduces the pool
+  of n.º 2.
 
 ## Left out
 Art. 51 n.º 3/6 (despachos altering terms are an input, the GNR instrument is just the same duty), art. 66 n.º 4
@@ -50,6 +77,7 @@ CIVA) is outside this batch.
 namespace Law.Acts.Lei_64_B_2011.P002
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- `omega` after unfolding the `Cents`/`Rate` abbreviations (omega does not see through them). -/
 macro "cents_omega" : tactic =>
@@ -60,9 +88,18 @@ macro "cents_omega" : tactic =>
 /-- Last day of calendar quarter `q` (1..4) of year `y`. -/
 def quarterEnd (y q : Nat) : Date := ⟨y, 3 * q, Date.daysInMonth y (3 * q)⟩
 
-/-- Day 15 of the month following the end of quarter `q` of year `y`. -/
-def quarterReportDeadline (y q : Nat) : Date :=
+/-- Day 15 of the month following the end of quarter `q` of year `y`, before any passing. -/
+def quarterReportDay (y q : Nat) : Date :=
   if q ≥ 4 then ⟨y + 1, 1, 15⟩ else ⟨y, 3 * q + 1, 15⟩
+
+/-- Last day to report on quarter `q` of year `y`: day 15, or the next working day when it is a
+Sunday or holiday. -/
+def quarterReportDeadline (y q : Nat) : Date := passaFim (quarterReportDay y q)
+
+/-- In 2012, 15 April and 15 July are Sundays. -/
+example : [1, 2, 3, 4].map (quarterReportDeadline 2012) =
+    [⟨2012, 4, 16⟩, ⟨2012, 7, 16⟩, ⟨2012, 10, 15⟩, ⟨2013, 1, 15⟩] := by
+  decide +kernel
 
 /-! ### Art. 51 -/
 
@@ -80,7 +117,8 @@ def MilitaryReport.complete (r : MilitaryReport) : Bool :=
   r.authorizedVacancies && r.occupyingVacancies && r.supranumerary && r.otherEntities && r.promotions &&
     r.contractVolunteers
 
-/-- Source: Lei 64-B/2011 [decreto] art. 51 n.º 2 (vigor 1900-01-01). Deadline: day 15 of the month after each quarter; an optional despacho (n.º 3) may replace it. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 51 n.º 2 e 3 (vigor 1900-01-01). Deadline: day 15 of the
+month after each quarter, passed to a working day; a date set by despacho (n.º 3) replaces it. -/
 def art51Deadline (y q : Nat) (despachoOverride : Option Date) : Date :=
   match despachoOverride with
   | some d => d
@@ -90,25 +128,36 @@ def art51Deadline (y q : Nat) (despachoOverride : Option Date) : Date :=
 def art51Complied (y q : Nat) (despachoOverride : Option Date) (r : MilitaryReport) (madeAvailable : Date) : Bool :=
   r.complete && decide (madeAvailable ≤ art51Deadline y q despachoOverride)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 51 n.º 4 (vigor 1900-01-01). Non-compliance means that processes depending on an opinion of the finance and/or defence members of Government are not processed. -/
-def art51ProcessBlocked (complied : Bool) (dependsOnFinanceOrDefenceOpinion : Bool) : Bool :=
-  !complied && dependsOnFinanceOrDefenceOpinion
+/-- Source: Lei 64-B/2011 [decreto] art. 51 n.º 4 (vigor 1900-01-01). After non-compliance, the
+military-personnel processes that the branch in default sends and that depend on an opinion of the
+finance and/or defence members of Government are not processed. -/
+def art51ProcessBlocked (complied militaryPersonnelProcess sentByThatBranch
+    dependsOnFinanceOrDefenceOpinion : Bool) : Bool :=
+  !complied && militaryPersonnelProcess && sentByThatBranch && dependsOnFinanceOrDefenceOpinion
 
-theorem art51_deadline_after_quarter_end (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
-    quarterEnd y q < quarterReportDeadline y q := by
+/-- A process of another branch is not held back. -/
+example : art51ProcessBlocked false true true true = true ∧
+    art51ProcessBlocked false true false true = false := by decide
+
+/-- A date set by despacho stays, even on a Sunday. -/
+example : art51Deadline 2012 1 (some ⟨2012, 4, 15⟩) = ⟨2012, 4, 15⟩ := by decide
+
+theorem art51_day15_after_quarter_end (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
+    quarterEnd y q < quarterReportDay y q := by
   have : q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by omega
   rcases this with rfl | rfl | rfl | rfl <;>
     (show Date.key _ < Date.key _
-     simp [quarterEnd, quarterReportDeadline, Date.daysInMonth, Date.key]
+     simp [quarterEnd, quarterReportDay, Date.daysInMonth, Date.key]
      try omega)
 
-/-- The 15 days of grace never reach the end of the following quarter (the report is due before the next quarter closes). -/
-theorem art51_deadline_in_next_quarter (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
-    quarterReportDeadline y q < quarterEnd (if q = 4 then y + 1 else y) (if q = 4 then 1 else q + 1) := by
+/-- Day 15, before any passing, comes before the next quarter closes. -/
+theorem art51_day15_before_next_quarter_end (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
+    quarterReportDay y q <
+      quarterEnd (if q = 4 then y + 1 else y) (if q = 4 then 1 else q + 1) := by
   have : q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by omega
   rcases this with rfl | rfl | rfl | rfl <;>
     (show Date.key _ < Date.key _
-     simp [quarterEnd, quarterReportDeadline, Date.daysInMonth, Date.key]
+     simp [quarterEnd, quarterReportDay, Date.daysInMonth, Date.key]
      try omega)
 
 /-! ### Art. 54 -/
@@ -116,7 +165,19 @@ theorem art51_deadline_in_next_quarter (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4)
 /-- Source: Lei 64-B/2011 [decreto] art. 54 n.º 1 (vigor 1900-01-01). Last day for the revision of the Estatuto dos Funcionários Parlamentares. -/
 def art54Deadline : Date := ⟨2012, 12, 31⟩
 
-/-- Source: Lei 64-B/2011 [decreto] art. 54 n.º 2 (vigor 1900-01-01). The matters in which the performance-evaluation revision must respect Lei 66-B/2007 (SIADAP). -/
+/-- Source: Lei 64-B/2011 [decreto] art. 54 n.º 1 (vigor 1900-01-01). The year of the Lei
+n.º 66-B that n.º 1 cites among the principles to converge with: 2007. -/
+def art54n1SiadapYear : Nat := 2007
+
+/-- Source: Lei 64-B/2011 [decreto] art. 54 n.º 2 (vigor 1900-01-01). The year of the Lei
+n.º 66-B that n.º 2 cites for the adaptations of SIADAP, as written: 2008. -/
+def art54n2SiadapYear : Nat := 2008
+
+/-- **Finding.** n.º 1 and n.º 2 cite SIADAP's law with different years. -/
+theorem art54_n2_cites_another_year : art54n2SiadapYear ≠ art54n1SiadapYear := by decide
+
+/-- Source: Lei 64-B/2011 [decreto] art. 54 n.º 2 (vigor 1900-01-01). The matters in which the
+evaluation revision must respect SIADAP's law (cited as «66-B/2008»; see Findings). -/
 structure Art54Evaluation where
   principlesObjectivesSubsystems : Bool
   objectivesVsResultsAndCompetences : Bool
@@ -178,12 +239,19 @@ theorem art56_allocation_nonneg (a b c : Bool) (d : Date) (r k : Int) : 0 ≤ ar
 
 /-! ### Art. 58 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 58 n.º 1 (vigor 1900-01-01). Deadline (15 February of the given year) to present the settlement conditions to the sector ministry; applies to municipalities with overdue debts to multimunicipal water/sanitation/waste systems. -/
-def art58SettlementDeadline (year : Nat) : Date := ⟨year, 2, 15⟩
+/-- Source: Lei 64-B/2011 [decreto] art. 58 n.º 1 (vigor 1900-01-01). Last day to present the
+settlement conditions to the sector ministry: 15 February, or the next working day. -/
+def art58SettlementDeadline (year : Nat) : Date := passaFim ⟨year, 2, 15⟩
 
-/-- Source: Lei 64-B/2011 [decreto] art. 58 n.º 1 (vigor 1900-01-01). The municipality is bound to present conditions iff it has overdue debts to such an entity; it complies if it does so by 15 February. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 58 n.º 1 (vigor 1900-01-01). A municipality with overdue
+debts to such an entity complies if it presents the conditions by the deadline. -/
 def art58Complied (hasOverdueDebt : Bool) (year : Nat) (presented : Date) : Bool :=
   !hasOverdueDebt || decide (presented ≤ art58SettlementDeadline year)
+
+/-- 15 February 2015 is a Sunday. -/
+example : art58Complied true 2015 ⟨2015, 2, 16⟩ = true ∧
+    art58Complied true 2015 ⟨2015, 2, 17⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 58 n.º 2 (vigor 1900-01-01). Credit privilege in the deduction from transfers (art. 34 Lei 2/2007): during 2012, for debts incurred from January 2012, in favour of multimunicipal water, sanitation and waste entities. -/
 def art58HasPrivilege (creditorIsMultimunicipalEntity : Bool) (deductionYear : Nat) (debtIncurred : Date) : Bool :=
@@ -213,11 +281,16 @@ theorem art63_monotone (a b : Int) (h : a ≤ b) (m : Bool) : art63Retention m a
 
 /-! ### Art. 64 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 64 (vigor 1900-01-01). The decree-law on cabimento/commitments of local government is to be approved within 60 days of this law entering into force. -/
-def art64Deadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 60
+/-- Source: Lei 64-B/2011 [decreto] art. 64 (vigor 1900-01-01). The decree-law on
+cabimento/commitments of local government is to be approved within 60 days of this law entering
+into force; an end on a Sunday or holiday passes to the next working day. -/
+def art64Deadline (entryIntoForce : Date) : Date := passaFim (entryIntoForce.addDays 60)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 64 (vigor 1900-01-01). The duty is met if the decree-law is approved on or before the deadline. -/
 def art64Met (entryIntoForce approved : Date) : Bool := decide (approved ≤ art64Deadline entryIntoForce)
+
+/-- The 60th day after 4 January 2012 is Sunday, 4 March. -/
+example : art64Deadline ⟨2012, 1, 4⟩ = ⟨2012, 3, 5⟩ := by decide +kernel
 
 /-! ### Art. 65 -/
 
@@ -234,8 +307,11 @@ def art65OfficialLiable (displaysCabimentoNumber : Bool) : Bool := !displaysCabi
 /-- Source: Lei 64-B/2011 [decreto] art. 65 n.º 3 (vigor 1900-01-01). Minimum reduction of overdue payments over 90 days (registered in SIIAL in September 2011): 10 %, by the end of 2012. -/
 def art65MinReduction3 (stockSep2011 : Cents) : Cents := ceilDiv stockSep2011 10
 
-/-- Source: Lei 64-B/2011 [decreto] art. 65 n.º 3 (vigor 1900-01-01). Complied iff the reduction achieved by the end of 2012 is at least 10 % of the stock. -/
-def art65Complied3 (stockSep2011 reduction : Cents) : Bool := decide (art65MinReduction3 stockSep2011 ≤ reduction)
+/-- Source: Lei 64-B/2011 [decreto] art. 65 n.º 3 (vigor 1900-01-01). Complied iff a reduction of
+at least 10 % of the stock is achieved (on `reducedOn`) by the end of 2012. -/
+def art65Complied3 (stockSep2011 reduction : Cents) (reducedOn : Date) : Bool :=
+  decide (art65MinReduction3 stockSep2011 ≤ reduction) &&
+    decide (reducedOn ≤ passaFim ⟨2012, 12, 31⟩)
 
 /-- The two readings of "um sétimo da despesa ... deduzidos dos valores correspondentes aos subsídios". -/
 inductive Art65Reading | oneSeventhMinusSubsidies | oneSeventhOfNet
@@ -253,15 +329,28 @@ def art65Allocate (amount overdueCapacity eanpCapacity : Cents) : Cents × Cents
   let b := min (amount - a) eanpCapacity
   (a, b, amount - a - b)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 65 n.º 5 (vigor 1900-01-01). Municipalities must reduce by 5 % the overdue payments over 90 days registered in SIIAL between June and December 2011, by the end of June 2012. -/
-def art65Complied5 (stockJunDec2011 reduction : Cents) : Bool := decide (ceilDiv stockJunDec2011 20 ≤ reduction)
+/-- Source: Lei 64-B/2011 [decreto] art. 65 n.º 5 (vigor 1900-01-01). Municipalities reduce by 5 %,
+by the end of June 2012, the payments over 90 days overdue registered in SIIAL between June and
+December 2011. -/
+def art65Complied5 (stockJunDec2011 reduction : Cents) (reducedOn : Date) : Bool :=
+  decide (ceilDiv stockJunDec2011 20 ≤ reduction) &&
+    decide (reducedOn ≤ passaFim ⟨2012, 6, 30⟩)
+
+/-- 30 June 2012 is a Saturday, which does not move; a reduction of 1 July is late. -/
+example : art65Complied5 1000 50 ⟨2012, 6, 30⟩ = true ∧
+    art65Complied5 1000 50 ⟨2012, 7, 1⟩ = false ∧
+    art65Complied3 1000 100 ⟨2012, 12, 31⟩ = true ∧
+    art65Complied3 1000 100 ⟨2013, 1, 1⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 65 n.º 6 (vigor 1900-01-01). Transfers from the State Budget are cut by the amount of the shortfall in each reduction (n.º 3, 4 and 5). -/
 def art65TransferCut (required achieved : Cents) : Cents := max 0 (required - achieved)
 
-theorem art65_complied3_iff (s r : Int) : art65Complied3 s r = true ↔ s ≤ 10 * r := by
+theorem art65_complied3_iff (s r : Int) (d : Date) :
+    art65Complied3 s r d = true ↔ s ≤ 10 * r ∧ d ≤ passaFim ⟨2012, 12, 31⟩ := by
   unfold art65Complied3 art65MinReduction3 ceilDiv
-  simp only [decide_eq_true_eq]; cents_omega
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  exact and_congr (by cents_omega) Iff.rfl
 
 theorem art65_reading_B_stricter (rem sub : Int) (hs : 0 ≤ sub) (hr : 0 ≤ rem) :
     art65AddReduction .oneSeventhMinusSubsidies rem sub ≤ art65AddReduction .oneSeventhOfNet rem sub := by
@@ -280,25 +369,42 @@ theorem art65_transfer_cut_zero_iff (r a : Int) : art65TransferCut r a = 0 ↔ r
 
 /-! ### Art. 66 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 1 (vigor 1900-01-01). Net debt at 31 Dec 2012 must not exceed that at 31 Dec 2011, except for loans exempted by art. 66 n.º 5. -/
-def art66NetDebtOk (debt2012 debt2011 : Cents) : Bool := decide (debt2012 ≤ debt2011)
+/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 1 e 5 (vigor 1900-01-01). Net debt at 31 Dec 2012
+must not exceed that at 31 Dec 2011, leaving out the debt due to loans excepted under n.º 5. -/
+def art66NetDebtOk (debt2012 debt2011 exceptedLoans : Cents) : Bool :=
+  decide (debt2012 - max 0 exceptedLoans ≤ debt2011)
+
+/-- A rise of 30 due to an excepted loan of 30 does not break the ceiling. -/
+example : art66NetDebtOk 130 100 30 = true ∧ art66NetDebtOk 130 100 0 = false := by decide
 
 /-- How n.º 3 "corrige" the 2010 amortizations by those of 2011. -/
 inductive Art66Correction | replaceBy2011 | add2011
   deriving DecidableEq, Repr
 
-/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 3 (vigor 1900-01-01). Global amortizations for the rateio, corrected by the 2011 amortizations (two readings: replace or add). -/
-def art66CorrectedPool (reading : Art66Correction) (amort2010 amort2011 : Cents) : Cents :=
-  match reading with
-  | .replaceBy2011 => amort2011
-  | .add2011 => amort2010 + amort2011
+/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 3 (vigor 1900-01-01). Global amortizations for the
+rateio on `day`: those of 2010 until the correction by those of 2011 is made (due by 30 June);
+two readings of the correction, replace or add. -/
+def art66CorrectedPool (reading : Art66Correction) (amort2010 amort2011 : Cents)
+    (correctedOn : Option Date) (day : Date) : Cents :=
+  if correctedOn.any fun d => decide (d ≤ day) then
+    match reading with
+    | .replaceBy2011 => amort2011
+    | .add2011 => amort2010 + amort2011
+  else amort2010
+
+/-- Correction of 29 June: the day before, and with no correction, the pool is that of 2010. -/
+example : art66CorrectedPool .add2011 100 50 (some ⟨2012, 6, 29⟩) ⟨2012, 6, 28⟩ = 100 ∧
+    art66CorrectedPool .add2011 100 50 (some ⟨2012, 6, 29⟩) ⟨2012, 6, 29⟩ = 150 ∧
+    art66CorrectedPool .add2011 100 50 none ⟨2012, 7, 1⟩ = 100 := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 7 (vigor 1900-01-01). The amount available for the rateio is reduced by 150 million euros (15 000 000 000 cents), never below zero. -/
 def art66AvailablePool (pool : Cents) : Cents := max 0 (pool - 15000000000)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 2 (vigor 1900-01-01). Total pool shared among municipalities: the 2010 amortizations corrected by n.º 3, then reduced by n.º 7. -/
-def art66Pool (reading : Art66Correction) (amort2010 amort2011 : Cents) : Cents :=
-  art66AvailablePool (art66CorrectedPool reading amort2010 amort2011)
+/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 2 (vigor 1900-01-01). Total pool shared among
+municipalities on `day`: the amortizations as they stand under n.º 3, then reduced by n.º 7. -/
+def art66Pool (reading : Art66Correction) (amort2010 amort2011 : Cents)
+    (correctedOn : Option Date) (day : Date) : Cents :=
+  art66AvailablePool (art66CorrectedPool reading amort2010 amort2011 correctedOn day)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 2 (vigor 1900-01-01). In 2012 new medium and long-term loans of a municipality are limited to its share of the pool, proportional to its available borrowing capacity (exact cross-multiplied test). -/
 def art66WithinShare (pool capacity totalCapacity newLoans : Cents) : Bool :=
@@ -312,10 +418,19 @@ def art66LoanAllowed (withinShare exemptByDespacho justifiedExceptional : Bool) 
 def art66PriorityRespected (usedPriority usedOther priorityNeed : Cents) : Bool :=
   decide (usedOther = 0 ∨ priorityNeed ≤ usedPriority)
 
-/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 6 (vigor 1900-01-01). Municipalities report to DGAL by day 15 after each quarter on new loans, amounts used on bank credit and amortizations. -/
+/-- Source: Lei 64-B/2011 [decreto] art. 66 n.º 6 (vigor 1900-01-01). Municipalities report to
+DGAL, by day 15 after each quarter or the next working day, on new loans, amounts used on bank
+credit and amortizations. -/
 def art66ReportOnTime (y q : Nat) (sent : Date) : Bool := decide (sent ≤ quarterReportDeadline y q)
 
-theorem art66_readings_pool_differ : art66CorrectedPool .replaceBy2011 100 50 ≠ art66CorrectedPool .add2011 100 50 := by decide
+/-- 15 July 2012 is a Sunday. -/
+example : art66ReportOnTime 2012 2 ⟨2012, 7, 16⟩ = true ∧
+    art66ReportOnTime 2012 2 ⟨2012, 7, 17⟩ = false := by
+  decide +kernel
+
+theorem art66_readings_pool_differ :
+    art66CorrectedPool .replaceBy2011 100 50 (some ⟨2012, 6, 30⟩) ⟨2012, 7, 1⟩ ≠
+      art66CorrectedPool .add2011 100 50 (some ⟨2012, 6, 30⟩) ⟨2012, 7, 1⟩ := by decide
 
 theorem art66_available_pool_le (p : Int) (h : 0 ≤ p) : art66AvailablePool p ≤ p := by
   unfold art66AvailablePool; cents_omega
@@ -512,19 +627,22 @@ inductive DebtMgmtOp
   | substitutionOfModalities | reinforceAmortization | prepayment | conversion | repo | marketMakingIssue
   deriving DecidableEq, Repr
 
-/-- Source: Lei 64-B/2011 [decreto] art. 101 n.º 1 (vigor 1900-01-01). The operations a) to d) are
-authorized through the finance member; conversion (d) only when market conditions advise it, «nos
-termos e condições da emissão ou do contrato, ou por acordo com os respectivos titulares».
-
-Repo (n.º 2) may also be delegated; n.º 3 issuance by IGCP (and FRDP subscription/sale) needs the
-stated purpose: secondary-market liquidity or derivatives for active management. -/
-def art101Authorized (op : DebtMgmtOp) (byFinanceMember delegated marketConditionsAdvise purposeLiquidityOrDerivatives : Bool) :
-    Bool :=
+/-- Source: Lei 64-B/2011 [decreto] art. 101 n.º 1 a 3 (vigor 1900-01-01). Through the finance
+member; conversion when markets advise it, on the terms of the issue or contract or by agreement
+with the holders; repo may be delegated; n.º 3 issuance needs its purpose. -/
+def art101Authorized (op : DebtMgmtOp) (byFinanceMember delegated marketConditionsAdvise
+    underTermsOfIssueOrContract agreedWithHolders purposeLiquidityOrDerivatives : Bool) : Bool :=
   match op with
   | .substitutionOfModalities | .reinforceAmortization | .prepayment => byFinanceMember
-  | .conversion => byFinanceMember && marketConditionsAdvise
+  | .conversion => byFinanceMember && marketConditionsAdvise &&
+      (underTermsOfIssueOrContract || agreedWithHolders)
   | .repo => byFinanceMember || delegated
   | .marketMakingIssue => purposeLiquidityOrDerivatives
+
+/-- A conversion against the contract and without agreement is not authorised. -/
+example : art101Authorized .conversion true false true false false false = false ∧
+    art101Authorized .conversion true false true true false false = true ∧
+    art101Authorized .conversion true false true false true false = true := by decide
 
 /-! ### Art. 105 -/
 
@@ -670,44 +788,86 @@ theorem art127_late_option_invalid (e : Bool) (d : Date) (h : (⟨2012, 1, 31⟩
 
 /-! ### Art. 128 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 2 a) (vigor 1900-01-01). Authorised place of supply for the lease of means of transport (other than short-term) to non-taxable persons: where the recipient is established or has domicile or habitual residence. `none` when the derogation does not apply (the general rule of art. 6 n.º 1 b) CIVA stays). -/
-def art128LeaseOfTransportPlace (isTransportLease shortTerm recipientNonTaxable : Bool) (recipientPlace : α) : Option α :=
-  if isTransportLease && !shortTerm && recipientNonTaxable then some recipientPlace else none
+/-- What is leased, for art. 128 n.º 2. -/
+inductive Art128Leased
+  | embarcacaoRecreio
+  | otherMeansOfTransport
+  | notMeansOfTransport
+  deriving DecidableEq, Repr
 
-/-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 2 b) (vigor 1900-01-01). Authorised place of supply for the lease of pleasure boats (other than short-term) to non-taxable persons: where the boat is made available, provided the service is effectively provided by a supplier from its seat or fixed establishment situated there. -/
-def art128PleasureBoatLeasePlace (isPleasureBoatLease shortTerm recipientNonTaxable suppliedFromSeatThere : Bool)
-    (placeMadeAvailable : α) : Option α :=
-  if isPleasureBoatLease && !shortTerm && recipientNonTaxable && suppliedFromSeatThere then some placeMadeAvailable else none
+/-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 2 (vigor 1900-01-01). Lease, not short-term, to a
+non-taxable person: b) a pleasure boat supplied from a seat where it is made available is located
+there; otherwise a), where the recipient is established. `none`: the general rule stays. -/
+def art128LeasePlace {Place : Type} (asset : Art128Leased) (shortTerm recipientNonTaxable
+    suppliedFromSeatThere : Bool) (recipientPlace placeMadeAvailable : Place) : Option Place :=
+  if asset == .notMeansOfTransport || shortTerm || !recipientNonTaxable then none
+  else if asset == .embarcacaoRecreio && suppliedFromSeatThere then some placeMadeAvailable
+  else some recipientPlace
 
-/-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 4 a) c) d) (vigor 1900-01-01). Authorised time of chargeability. For exempt intra-Community supplies (art. 14 RITI) made continuously over more than one calendar month, the taxable event and chargeability occur at the end of each calendar month (a), taken as the specific rule; otherwise, for exempt intra-Community supplies (c) and for intra-Community acquisitions (d), chargeability is the date of the invoice or, if none was issued by the fixed date, the end of the deadline to issue it. -/
-def art128Chargeability (exemptSupplyOrAcquisition continuousOverMoreThanAMonth : Bool)
+/-- A boat made available in the port where the supplier has its seat is located in the port. -/
+example : art128LeasePlace .embarcacaoRecreio false true true "residence" "port" = some "port" ∧
+    art128LeasePlace .embarcacaoRecreio false true false "residence" "port" = some "residence" ∧
+    art128LeasePlace .otherMeansOfTransport false true true "residence" "port" =
+      some "residence" := by decide
+
+/-- The operations of art. 128 n.º 4: exempt intra-Community supply of goods, or acquisition. -/
+inductive Art128Operation
+  | transmissaoIsenta
+  | aquisicao
+  | other
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 4 c) d) (vigor 1900-01-01). The date of the
+invoice or, if none was issued by the fixed date, the end of the deadline to issue it. -/
+def art128InvoiceMoment (invoiceDate : Option Date) (invoiceDeadlineEnd : Date) : Date :=
+  match invoiceDate with
+  | some d => if d ≤ invoiceDeadlineEnd then d else invoiceDeadlineEnd
+  | none => invoiceDeadlineEnd
+
+/-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 4 a) c) d) (vigor 1900-01-01). a) exempt supplies
+continuous for over a calendar month: end of each month; c) other exempt supplies and d) every
+acquisition: the invoice moment. -/
+def art128Chargeability (op : Art128Operation) (continuousOverMoreThanAMonth : Bool)
     (monthEnd : Date) (invoiceDate : Option Date) (invoiceDeadlineEnd : Date) : Option Date :=
-  if !exemptSupplyOrAcquisition then none
-  else if continuousOverMoreThanAMonth then some monthEnd
-  else match invoiceDate with
-    | some d => if d ≤ invoiceDeadlineEnd then some d else some invoiceDeadlineEnd
-    | none => some invoiceDeadlineEnd
+  match op with
+  | .transmissaoIsenta =>
+    if continuousOverMoreThanAMonth then some monthEnd
+    else some (art128InvoiceMoment invoiceDate invoiceDeadlineEnd)
+  | .aquisicao => some (art128InvoiceMoment invoiceDate invoiceDeadlineEnd)
+  | .other => none
+
+/-- A continuous acquisition invoiced on 5 March 2013 is chargeable that day; a supply, on the
+31st. -/
+example :
+    art128Chargeability .aquisicao true ⟨2013, 3, 31⟩ (some ⟨2013, 3, 5⟩) ⟨2013, 4, 15⟩ =
+      some ⟨2013, 3, 5⟩ ∧
+    art128Chargeability .transmissaoIsenta true ⟨2013, 3, 31⟩ (some ⟨2013, 3, 5⟩) ⟨2013, 4, 15⟩ =
+      some ⟨2013, 3, 31⟩ := by decide
 
 /-- Source: Lei 64-B/2011 [decreto] art. 128 n.º 4 b) (vigor 1900-01-01). Art. 8 CIVA (the general chargeability rules) does not apply to intra-Community services whose tax is due by the acquirer under art. 2 n.º 1 e) CIVA, nor to intra-Community supplies of goods. -/
 def art128Art8CIVAApplies (intraCommunityServiceDueByAcquirer intraCommunitySupplyOfGoods : Bool) : Bool :=
   !(intraCommunityServiceDueByAcquirer || intraCommunitySupplyOfGoods)
 
-/-- The chargeability date never falls after the end of the invoicing deadline in the non-continuous case. -/
-theorem art128_chargeability_not_after_deadline (m : Date) (inv : Option Date) (dl d : Date)
-    (h : art128Chargeability true false m inv dl = some d) : d ≤ dl := by
-  have key : ∀ x y : Date, ¬ x ≤ y → y ≤ x := fun x y hh => by
-    have : ¬ x.key ≤ y.key := hh
-    show y.key ≤ x.key
-    omega
-  unfold art128Chargeability at h
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+theorem art128_invoice_moment_le (inv : Option Date) (dl : Date) :
+    art128InvoiceMoment inv dl ≤ dl := by
+  have self : dl ≤ dl := show dl.key ≤ dl.key from Nat.le_refl _
   cases inv with
-  | none => simp at h; subst h; exact (show dl.key ≤ dl.key from Nat.le_refl _)
+  | none => exact self
   | some i =>
-    simp only at h
-    split at h
-    · simp at h; subst h; assumption
-    · simp at h; subst h; exact (show dl.key ≤ dl.key from Nat.le_refl _)
+    simp only [art128InvoiceMoment]
+    split
+    · assumption
+    · exact self
+
+/-- The chargeability date never falls after the end of the invoicing deadline in the
+non-continuous case. -/
+theorem art128_chargeability_not_after_deadline (op : Art128Operation) (m : Date)
+    (inv : Option Date) (dl d : Date) (h : art128Chargeability op false m inv dl = some d) :
+    d ≤ dl := by
+  cases op <;> simp [art128Chargeability] at h
+  all_goals
+    subst h
+    exact art128_invoice_moment_le inv dl
 
 /-! ### Art. 135 -/
 
@@ -731,10 +891,6 @@ def art135CapMilliCents : Int := 3000000000000
 def art135Proceeds (year : Nat) (sales : List (Fuel × Nat)) : Int :=
   sales.foldl (fun acc fl => acc + fl.2 * (art135Surcharge year fl.1).getD 0) 0
 
-/-- Source: Lei 64-B/2011 [decreto] art. 135 n.º 1 (vigor 1900-01-01). Own revenue of the fund: the proceeds, up to the annual cap of 30 000 000 € in total (milli-cents). The text does not say where any excess goes. -/
-def art135FundRevenue (year : Nat) (sales : List (Fuel × Nat)) : Int :=
-  min art135CapMilliCents (art135Proceeds year sales)
-
 /-- Source: Lei 64-B/2011 [decreto] art. 135 n.º 2 (vigor 1900-01-01). The surcharge is part of (not added to) the unit rate fixed under art. 92 n.º 1 CIEC: the component of the rate without the surcharge. -/
 def art135RateWithoutSurcharge (year : Nat) (f : Fuel) (unitRate : Int) : Int :=
   unitRate - (art135Surcharge year f).getD 0
@@ -742,6 +898,19 @@ def art135RateWithoutSurcharge (year : Nat) (f : Fuel) (unitRate : Int) : Int :=
 /-- Source: Lei 64-B/2011 [decreto] art. 135 n.º 3 (vigor 1900-01-01). The DGAIEC retains between 2 % and 3 % (2000 to 3000 milli-percent, fixed by despacho) of the surcharge proceeds as its own revenue, in units of 10^-5 of the proceeds' unit. -/
 def art135Retention (proceeds : Int) (pct : Rate) : Option Int :=
   if 2000 ≤ pct ∧ pct ≤ 3000 then some (proceeds * pct) else none
+
+/-- Source: Lei 64-B/2011 [decreto] art. 135 n.º 1 e 3 (vigor 1900-01-01). Own revenue of the fund,
+in 10^-5 milli-cents: the proceeds less the DGAIEC retention, up to 30 000 000 € a year. `none` for
+a retention percentage outside 2 % to 3 %. -/
+def art135FundRevenue (year : Nat) (sales : List (Fuel × Nat)) (pct : Rate) : Option Int :=
+  (art135Retention (art135Proceeds year sales) pct).map fun retained =>
+    min (art135CapMilliCents * 100000) (art135Proceeds year sales * 100000 - retained)
+
+/-- 100 million litres of gasoline give 500 000 €: at 2 % the fund keeps 490 000 € and the DGAIEC
+10 000 €. -/
+example : art135FundRevenue 2012 [(.gasoline, 100000000)] 2000 = some (49000000000 * 100000) ∧
+    art135Retention (art135Proceeds 2012 [(.gasoline, 100000000)]) 2000 =
+      some (1000000000 * 100000) := by decide
 
 theorem art135_diesel_half_of_gasoline :
     ∀ f, f = Fuel.roadDiesel ∨ f = Fuel.colouredMarkedDiesel →
@@ -755,13 +924,21 @@ theorem art135_retention_bounds (p : Int) (pct : Int) (r : Int) (h : art135Reten
   · assumption
   · simp at h
 
-theorem art135_revenue_le_cap (y : Nat) (sales : List (Fuel × Nat)) :
-    art135FundRevenue y sales ≤ art135CapMilliCents := by
-  unfold art135FundRevenue; exact Int.min_le_left _ _
+theorem art135_revenue_le_cap (y : Nat) (sales : List (Fuel × Nat)) (pct : Rate) (r : Int)
+    (h : art135FundRevenue y sales pct = some r) : r ≤ art135CapMilliCents * 100000 := by
+  simp only [art135FundRevenue, Option.map_eq_some_iff] at h
+  obtain ⟨_, _, rfl⟩ := h
+  exact Int.min_le_left _ _
 
-theorem art135_revenue_le_proceeds (y : Nat) (sales : List (Fuel × Nat)) :
-    art135FundRevenue y sales ≤ art135Proceeds y sales := by
-  unfold art135FundRevenue; exact Int.min_le_right _ _
+/-- What the fund and the DGAIEC get never exceeds the proceeds. -/
+theorem art135_fund_and_retention_le_proceeds (y : Nat) (sales : List (Fuel × Nat)) (pct : Rate)
+    (r retained : Int) (h : art135FundRevenue y sales pct = some r)
+    (hr : art135Retention (art135Proceeds y sales) pct = some retained) :
+    r + retained ≤ art135Proceeds y sales * 100000 := by
+  simp only [art135FundRevenue, hr, Option.map_some, Option.some.injEq] at h
+  have := Int.min_le_right (art135CapMilliCents * 100000)
+    (art135Proceeds y sales * 100000 - retained)
+  omega
 
 /-- Outside 2012 the surcharge is zero for every fuel, so the fund receives nothing. -/
 theorem art135_other_years_zero (y : Nat) (h : y ≠ 2012) (f : Fuel) : art135Surcharge y f = none := by
