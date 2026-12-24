@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 195-C/2015 (medicine price regime), batch Portaria_195_C_2015_007
@@ -89,6 +90,7 @@ None.
 namespace Law.Acts.Portaria_195_C_2015.P007
 
 open Law
+open Law.Prazos (calendario dentroDeUteis)
 
 /-! ## Art. 3 — authorisation requests and tacit authorisation -/
 
@@ -427,19 +429,23 @@ def repFileComplete (f : RepFile) : Bool :=
   f.registrationsAndPrices && f.sales3y && f.refCountryInfo && f.costStructure &&
   f.nonViabilityProof && f.alternatives && f.grounds
 
-/-- Number of business days in `(a, b]` (day numbers). -/
-def countBiz (hol : Nat → Bool) (a b : Nat) : Nat :=
-  ((List.range (b - a)).filter (fun i => isBizDay hol (a + i + 1))).length
-
 /-- Source: Portaria 195-C/2015 [corpo] art. 19 n.º 5 (vigor 1900-01-01). Missing elements are filed within 10
 working days of INFARMED's request; otherwise the request is liminarly refused (`false`). -/
 def elementsTimely (hol : Nat → Bool) (askedOn filedOn : Nat) : Bool :=
-  askedOn ≤ filedOn && countBiz hol askedOn filedOn ≤ 10
+  askedOn ≤ filedOn && dentroDeUteis (isBizDay hol) askedOn 10 filedOn
 
 /-- Source: Portaria 195-C/2015 [corpo] art. 19 n.º 6 (vigor 1900-01-01). The decision is due within 75 working
 days of receipt of the duly instructed request. -/
 def decisionTimely (hol : Nat → Bool) (completeOn decidedOn : Nat) : Bool :=
-  completeOn ≤ decidedOn && countBiz hol completeOn decidedOn ≤ 75
+  completeOn ≤ decidedOn && dentroDeUteis (isBizDay hol) completeOn 75 decidedOn
+
+/-- With the national holidays: the elements are due by Friday, 23 January 2026, and the decision by
+Friday, 24 April. The Saturdays, one of them a holiday, are late. -/
+example :
+    let dia := fun m d => Date.toDays ⟨2026, m, d⟩
+    [dia 1 23, dia 1 24].map (elementsTimely calendario.hol (dia 1 9)) = [true, false] ∧
+    [dia 4 24, dia 4 25].map (decisionTimely calendario.hol (dia 1 8)) = [true, false] := by
+  decide +kernel
 
 /-- From a Monday, without holidays, the 10th working day is the second Friday after (day + 11). -/
 example : let mon := Date.toDays ⟨2026, 12, 7⟩

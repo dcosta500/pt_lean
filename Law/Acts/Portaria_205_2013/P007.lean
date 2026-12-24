@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 205/2013, batch 007: Programa OTL (Ocupação de Tempos Livres), regulation in the annex
@@ -30,7 +31,7 @@ import Law.Common
   completed years at the relevant moment (an input).
 * Working days: `workingDaysBefore holiday start n` counts the working days (Monday–Friday, not a holiday given
   as input) among the `n` days immediately before `start`. "Até N dias úteis antes do início" is read as: at least
-  N working days in [date, start).
+  N working days in [date, start). The two periods of art. 16 end on their last working day.
 * Plain "dias" (art. 9 n.º 6, art. 15 n.º 5, art. 16 n.º 2 c)) are calendar days via `Date.addDays`.
 * Art. 15 n.º 4: "superior a 20 %" is strict; the unit of the "período acordado" (hours or days) is left to the
   caller, the same unit for absences and total. Bolsa amounts are in cents; the hourly value is a parameter
@@ -73,6 +74,7 @@ import Law.Common
 namespace Law.Acts.Portaria_205_2013.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis dentroDeUteis semFeriados)
 
 /-! ## Working days -/
 
@@ -372,21 +374,30 @@ theorem ipdj_literal_differs_from_intended_for_volunteer :
 /-! ## Art. 16 — duties and their deadlines -/
 
 /-- Source: Portaria 205/2013 [anexo] art. 16 n.º 1 e) (vigor 2013-11-04). Final evaluation report within 20 working
-days after the conclusion: at most 20 working days in (conclusion, sent]. -/
+days after the conclusion. -/
 def finalReportOnTime (holiday : Date → Bool) (conclusion sent : Date) : Prop :=
-  conclusion.toDays < sent.toDays →
-    workingDaysBefore holiday (Date.addDays sent 1) (sent.toDays - conclusion.toDays) ≤ 20
+  dentroDeDiasUteis (semFeriados holiday) conclusion 20 sent = true
 
 /-- Source: Portaria 205/2013 [anexo] art. 16 n.º 2 c) (vigor 2013-11-04). Monitors' attendance map within 5 days
 after conclusion. -/
 def monitorMapOnTime (conclusion sent : Date) : Bool := sent.toDays ≤ conclusion.toDays + 5
 
 /-- Source: Portaria 205/2013 [anexo] art. 16 n.º 2 d) (vigor 2013-11-04). Dinamizadores' monthly map within the
-first 5 working days of the following month: at most 5 working days from day 1 of that month up to the sending date. -/
+first 5 working days of the following month, day 1 included. -/
 def dinamizadorMapOnTime (holiday : Date → Bool) (monthYear month : Nat) (sent : Date) : Prop :=
   let first : Date := if month = 12 then ⟨monthYear + 1, 1, 1⟩ else ⟨monthYear, month + 1, 1⟩
   first.toDays ≤ sent.toDays ∧
-    workingDaysBefore holiday (Date.addDays sent 1) (sent.toDays + 1 - first.toDays) ≤ 5
+    dentroDeUteis (semFeriados holiday) (first.toDays - 1) 5 sent.toDays = true
+
+/-- Concluded on Friday, 9 January 2026: the report is due by Friday, 6 February, which is also the
+fifth working day of the month after January. The Saturday is late for both. -/
+example :
+    finalReportOnTime (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 2, 6⟩ ∧
+    ¬ finalReportOnTime (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 2, 7⟩ ∧
+    dinamizadorMapOnTime (fun _ => false) 2026 1 ⟨2026, 2, 6⟩ ∧
+    ¬ dinamizadorMapOnTime (fun _ => false) 2026 1 ⟨2026, 2, 7⟩ := by
+  unfold finalReportOnTime dinamizadorMapOnTime
+  decide +kernel
 
 /-- Source: Portaria 205/2013 [anexo] art. 16 n.º 1 a)-d), f), n.º 2 a), b), e), f) (vigor 2013-11-04). Remaining
 duties as inputs; short-project-only duties (questionnaires n.º 1 d), accompaniment n.º 1 f)) apply to short projects. -/

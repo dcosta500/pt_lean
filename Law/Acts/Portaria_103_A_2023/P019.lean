@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 103-A/2023 (Regulamento Específico da Área Temática Inovação e Transição Digital), part 19
@@ -53,6 +54,7 @@ best practices, which are qualitative).
 namespace Law.Acts.Portaria_103_A_2023.P019
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
 
@@ -188,17 +190,18 @@ theorem renovacao_profunda_conta :
 
 /-! ## Art. 11 — beneficiary obligations -/
 
-/-- Working days strictly after `a` up to and including `b`, under the calendar `isWorkingDay`. -/
-def diasUteisEntre (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => isWorkingDay (Date.ofDays (a.toDays + i + 1)))).length
-
 /-- Source: Portaria 103-A/2023 [anexo] art. 11 n.º 1 e) (vigor 2025-12-05). Execution must start within 90 working days
 of the earlier of the planned start in the approval decision and the approval date, unless a justified reason is
 accepted by the managing authority. -/
 def inicioExecucaoOK (isWorkingDay : Date → Bool) (inicioPrevisto aprovacao inicioReal : Date)
     (motivoAceite : Bool) : Bool :=
-  motivoAceite || decide (diasUteisEntre isWorkingDay (dmin inicioPrevisto aprovacao) inicioReal ≤ 90)
+  motivoAceite ||
+    dentroDeDiasUteis (porData isWorkingDay) (dmin inicioPrevisto aprovacao) 90 inicioReal
+
+/-- With the national holidays, the 90 working days from 7 January 2026 end on Friday, 15 May, and a
+start on Saturday is late. -/
+example : [15, 16].map (fun d => inicioExecucaoOK (fun t => calendario.biz t.toDays)
+    ⟨2026, 1, 7⟩ ⟨2026, 1, 7⟩ ⟨2026, 5, d⟩ false) = [true, false] := by decide +kernel
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 11 n.º 1 c) e n.º 2 (vigor 2025-12-05). Encumbering, leasing, selling or
 diverting supported assets during the period set at contracting needs prior authorisation; an encumbrance to secure
