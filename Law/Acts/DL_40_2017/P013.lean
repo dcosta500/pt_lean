@@ -327,10 +327,15 @@ criteria a)–e) is graded on the coordinator's grid and weighted; the score is 
 def proposalScore (weights grades : List Nat) : Nat :=
   ((weights.zip grades).map (fun p => p.1 * p.2)).foldl (· + ·) 0
 
-/-- Source: DL 40/2017 [decreto] art. 13-B n.º 4 (vigor 2023-09-26) and n.º 5: preliminary report within 10
-days of the end of the proposal period; hearing period of at least 5 days. -/
+/-- Source: DL 40/2017 [decreto] art. 13-B n.º 4 (vigor 2023-09-26) and n.º 5: preliminary report
+within 10 days of the end of the proposal period, and not before it, because the report ranks the
+proposals («propõe a respetiva ordenação») and they may come in until then; hearing period of at
+least 5 days. -/
 def evaluationOk (proposalEnd reportDay hearingDays : Nat) : Bool :=
-  decide (reportDay ≤ proposalEnd + 10 ∧ 5 ≤ hearingDays)
+  decide (proposalEnd ≤ reportDay ∧ reportDay ≤ proposalEnd + 10 ∧ 5 ≤ hearingDays)
+
+/-- Proposals until day 30: a report of day 30 is in time, one of day 29 is not. -/
+example : evaluationOk 30 30 5 = true ∧ evaluationOk 30 29 5 = false := by decide
 
 /-- Source: DL 40/2017 [decreto] art. 13-C n.º 2 (vigor 2023-09-26). After the final report, all
 competitors are notified simultaneously within 5 days; installation period starts. -/

@@ -299,9 +299,15 @@ def errorCount (games : List (Bool × Bool)) : Nat :=
 /-- Source: Portaria 39/2004 [anexo] art. 15 n.º 9 (vigor 2017-07-28). Six or more cancelled games annul the contest. -/
 def contestAnnulled (cancelled : Nat) : Bool := 6 ≤ cancelled
 
-/-- Source: Portaria 39/2004 [anexo] art. 15 n.º 11 (vigor 2017-07-28). Refund on annulment within 90 days of the
-    annulment date, otherwise the right lapses. -/
-def refundTimely (annulment request : Date) : Bool := request ≤ annulment.addDays 90
+/-- Source: Portaria 39/2004 [anexo] art. 15 n.º 11 (vigor 2017-07-28). Refund on annulment within
+90 days of the annulment date, otherwise the right lapses. Without an annulment there is no
+refund: «Na situação de anulação de um concurso». -/
+def refundTimely (annulment request : Date) : Bool :=
+  decide (annulment ≤ request) && decide (request ≤ annulment.addDays 90)
+
+/-- Annulled on 10 May 2026: a request of the 9th does not count. -/
+example : refundTimely ⟨2026, 5, 10⟩ ⟨2026, 5, 9⟩ = false ∧
+    refundTimely ⟨2026, 5, 10⟩ ⟨2026, 5, 10⟩ = true := by decide +kernel
 
 /-- Control mode. -/
 inductive Control | sampling | jury

@@ -141,9 +141,14 @@ theorem fgs_other_only_after_base (a b o : Int) (h : 0 < (fgsImpute a b o).2) :
 the application lists compensation credits for termination of the contract. -/
 def fgsMustAskFgct (listsCompensationCredits : Bool) : Bool := listsCompensationCredits
 
-/-- Source: DL 59/2015 [anexo] art. 6 n.º 3 (vigor 1900-01-01). The FGCT manager replies within 15 days of the request
-(day numbers). -/
-def fgctReplyTimely (requestDay replyDay : Nat) : Bool := replyDay ≤ requestDay + 15
+/-- Source: DL 59/2015 [anexo] art. 6 n.º 3 (vigor 1900-01-01). The FGCT manager replies within 15
+days of the request (day numbers), and not before it: the reply gives «as informações
+solicitadas». -/
+def fgctReplyTimely (requestDay replyDay : Nat) : Bool :=
+  decide (requestDay ≤ replyDay) && decide (replyDay ≤ requestDay + 15)
+
+/-- Requested on day 10: a reply on that day is in time, one on day 9 is not. -/
+example : fgctReplyTimely 10 10 = true ∧ fgctReplyTimely 10 9 = false := by decide
 
 /-- Source: DL 59/2015 [anexo] art. 7 (vigor 1900-01-01). The Fund may refuse payment where it finds abuse (collusion,
 simulation, …: a judgment input). -/

@@ -351,9 +351,14 @@ entry at the competent service (n.º 6). -/
 def art9_status (g : N4Ground) (suspension : Nat) (notified : Option Nat) (today : Nat) : Outcome :=
   tacitStatus (art9_days g + suspension) true notified today
 
-/-- Source: DL 169/2001 [corpo] art. 9 n.º 7 (vigor 2023-02-11). A request filed at a non-competent service must be
-forwarded within 5 days; the deadline runs only from entry at the competent service (n.º 6). -/
-def art9_forwardingTimely (filedDay forwardedDay : Nat) : Bool := decide (forwardedDay ≤ filedDay + 5)
+/-- Source: DL 169/2001 [corpo] art. 9 n.º 7 (vigor 2023-02-11). A request filed at a non-competent
+service must be forwarded within 5 days, and cannot be forwarded before it is filed («remessa do
+requerimento»); the deadline runs only from entry at the competent service (n.º 6). -/
+def art9ForwardingTimely (filedDay forwardedDay : Nat) : Bool :=
+  decide (filedDay ≤ forwardedDay) && decide (forwardedDay ≤ filedDay + 5)
+
+/-- Filed on day 10: forwarded on that day it is in time, on day 9 it is not. -/
+example : art9ForwardingTimely 10 10 = true ∧ art9ForwardingTimely 10 9 = false := by decide
 
 /-- Source: DL 169/2001 [corpo] art. 9 n.º 2 (vigor 2023-02-11). Every cut requires prior marking of the trees with
 indelible visible paint, whatever the regime (including the exemptions of art. 3 n.º 3). -/

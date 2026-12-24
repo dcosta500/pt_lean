@@ -385,10 +385,23 @@ structure Nomination where
 def nominationLastDay (C : Cal) (made : Date) (agreedLastDay : Option Nat) : Nat :=
   agreedLastDay.getD (ccEnd C (toDays made) 5)
 
-/-- Source: DL 47344/1966 [anexo] art. 453 n.ºs 1–2 (vigor 1900-01-01). The nomination meets the article: a written declaration to the other party, in time, accompanied by the ratification or by a power of attorney earlier than the contract (without either it is ineffective). -/
+/-- Source: DL 47344/1966 [anexo] art. 453 n.ºs 1–2 (vigor 1900-01-01); art. 452 n.º 1 (vigor
+1900-01-01). The nomination meets the article: a written declaration to the other party, in time and
+not before the contract, which reserves the right to nominate, accompanied by the ratification or by
+a power of attorney earlier than the contract (without either it is ineffective). -/
 def nominationValid (C : Cal) (made : Date) (agreedLastDay : Option Nat) (n : Nomination) : Bool :=
-  n.inWriting && n.toOtherParty && decide (toDays n.declared ≤ nominationLastDay C made agreedLastDay) &&
-    (n.withRatification || match n.powerOfAttorney with | none => false | some p => decide (p < made))
+  n.inWriting && n.toOtherParty && decide (toDays made ≤ toDays n.declared) &&
+    decide (toDays n.declared ≤ nominationLastDay C made agreedLastDay) &&
+    (n.withRatification || match n.powerOfAttorney with
+      | none => false
+      | some p => decide (p < made))
+
+/-- Contract of 7 September 2026: nominated on that day it is valid, on the 4th it is not. -/
+example :
+    let nomeadoEm (d : Date) : Nomination := ⟨d, true, true, true, none⟩
+    nominationValid Law.Prazos.pt ⟨2026, 9, 7⟩ none (nomeadoEm ⟨2026, 9, 7⟩) = true ∧
+    nominationValid Law.Prazos.pt ⟨2026, 9, 7⟩ none (nomeadoEm ⟨2026, 9, 4⟩) = false := by
+  decide +kernel
 
 inductive Bound | nomeado | contraenteOriginario | conformeEstipulacao
   deriving DecidableEq, Repr
