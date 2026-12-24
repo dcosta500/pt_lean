@@ -1,5 +1,7 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 2009: DL 51/2019, DL 33/2019, DL 39-B/2020, DL 70/2020, DL 16/2021, DL 63/2021, DL 54-A/2021,
@@ -33,11 +35,24 @@ None.
 
 ## Modelling choices and readings
 * Day periods are counted on `Date.toDays`; "no prazo de N dias" after `e` means `t ≤ e + N`. Months and years are
-  added keeping the day of month (no end-of-month clipping). Business days are an input count.
+  added with `addMonths`: without a corresponding day, the period ends on the last day of the
+  month. Business days are counted in the national calendar, and the period ends on the last of
+  them.
 * Entry-into-force dates of DL 51/2019, DL 33/2019 and DL 87-A/2022 are not in the batch articles: inputs.
   Publication dates of DL 25-B/2021 (2021-03-30) and DL 20/2022 (2022-01-28) come from the DR header shown by the DB.
 * DL 51/2019 art. 5 n.º 5 b): a special-law deadline only counts if shorter than 20 business days.
+  The article does not say when the period starts. It is read as the day the opinion is asked, which
+  is not counted. The other reading starts it when the Comissão has the whole application, and the
+  period ends later.
 * DL 51/2019 art. 8 n.º 6: the three months run from the filing of the request ("a contar da data de apresentação").
+  They are a period of the certification procedure, and art. 14 sends to the Código do Procedimento
+  Administrativo: an end on a Saturday, Sunday or holiday passes (DL 4/2015 art. 87 f)). The months
+  are counted by the dates. The other reading applies art. 87 c) too, because three months are not
+  "mais de seis meses": the period would stop on Saturdays, Sundays and holidays, and end later.
+* DL 51/2019 art. 12 n.os 1 and 3: "vigente pelo período de três anos" is the duration of the plan,
+  so its end does not pass. The day of the start is not counted, and the plan lasts through the
+  corresponding day (Código Civil, art. 279 b) and c)). The other reading counts the day of the
+  start, and the plan ends on the day before.
 * DL 33/2019 art. 7 n.º 2: "dois anos consecutivos ou interpolados" = at least two years of breach in total; the
   despacho only recognises the caducidade (declaratory).
 * DL 39-B/2020 art. 2: 337 500 shares = 22,5 % implies 1 500 000 shares in total; reaching 72,5 % implies the State
@@ -64,19 +79,25 @@ None.
   in art. 4. Harmless.
 * DL 87-A/2022 art. 3: the support equals 2,8 % of the 2022 tariff, and user + State together pay exactly the
   1,077 tariff (`user_plus_support`).
-* Left out: purely organisational competences (DL 51/2019 art. 5 n.º 2-4, art. 6 n.º 2, 7; DL 63/2021 art. 9 n.º 2
-  c)-d), 3-4; DL 87-A/2022 art. 4 n.º 4-5, art. 6 n.º 1-2), DL 16/2021 art. 8 n.º 2 (general conformity duty).
+
+## Left out
+Purely organisational competences (DL 51/2019 art. 5 n.º 2-4, art. 6 n.º 2, 7; DL 63/2021 art. 9
+n.º 2 c)-d), 3-4; DL 87-A/2022 art. 4 n.º 4-5, art. 6 n.º 1-2), DL 16/2021 art. 8 n.º 2 (general
+conformity duty).
 -/
 
 namespace Law.Acts.Varios.P2009
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths calendario dentroDeDiasUteis roll)
 
 /-! ## Helpers -/
 
-/-- Add `k` years to a date, keeping month and day. -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
+/-- `t` plus `k` years: from 29 February, a common year ends the period on the 28th. -/
+def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
+
+example : addYears ⟨2024, 2, 29⟩ 3 = ⟨2027, 2, 28⟩ ∧ addYears ⟨2024, 2, 29⟩ 4 = ⟨2028, 2, 29⟩ := by
+  decide
 
 /-! ## DL 51/2019 — Caminho de Santiago -/
 
@@ -120,8 +141,14 @@ def opinionLimit (special : Option Nat) : Nat :=
   | some s => min s 20
   | none => 20
 
-/-- Source: DL 51/2019 [decreto] art. 5 n.º 5 b) (vigor 2021-03-04). Opinion timely after `elapsed` business days. -/
-def opinionTimely (elapsed : Nat) (special : Option Nat) : Bool := elapsed ≤ opinionLimit special
+/-- Source: DL 51/2019 [decreto] art. 5 n.º 5 b) (vigor 2021-03-04). The opinion asked on `asked`
+is given by the last of those working days. -/
+def opinionTimely (asked given : Date) (special : Option Nat) : Bool :=
+  dentroDeDiasUteis calendario.biz asked (opinionLimit special) given
+
+/-- Asked on Friday, 30 October 2026: the last day is Friday, 27 November, and Saturday is late. -/
+example : opinionTimely ⟨2026, 10, 30⟩ ⟨2026, 11, 27⟩ none = true ∧
+    opinionTimely ⟨2026, 10, 30⟩ ⟨2026, 11, 28⟩ none = false := by decide +kernel
 
 /-- A special law can only shorten the 20 business days, never lengthen them. -/
 theorem opinionLimit_le_20 (s : Option Nat) : opinionLimit s ≤ 20 := by
@@ -148,12 +175,16 @@ def meetingDue (convenedByCoordinator : Bool) (signers others monthsSinceLast : 
 /-- Source: DL 51/2019 [decreto] art. 6 n.º 6 (vigor 1900-01-01). Council members' pay: none (gratuitous). -/
 def councilPay (_meetings : Nat) : Cents := 0
 
-/-- Source: DL 51/2019 [decreto] art. 8 n.º 6 (vigor 1900-01-01). Deadline for the certification proposal: three
-months from the filing of the request. -/
-def proposalDeadline (filing : Date) : Date := addMonths filing 3
+/-- Last day for the certification proposal: three months from the filing of the request, passed to
+the next working day. Source: DL 51/2019 [decreto] art. 8 n.º 6 (vigor 1900-01-01); DL 4/2015
+[anexo] art. 87 f) (vigor 1900-01-01). -/
+def proposalDeadline (filing : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths filing 3).toDays)
 
-/-- Filed on 30 November: February has no such day, and the period ends on its last day. -/
-example : proposalDeadline ⟨2025, 11, 30⟩ = ⟨2026, 2, 28⟩ := by decide
+/-- Filed on 30 November 2025: February has no such day, and its last one is a Saturday, so the
+period ends on Monday, 2 March. Filed on 16 September, it ends on Wednesday, 16 December. -/
+example : proposalDeadline ⟨2025, 11, 30⟩ = ⟨2026, 3, 2⟩ ∧
+    proposalDeadline ⟨2026, 9, 16⟩ = ⟨2026, 12, 16⟩ := by decide +kernel
 
 /-- Source: DL 51/2019 [decreto] art. 8 n.º 3 a 7 (vigor 1900-01-01). A certification proposal is regular when the
 request is fully instructed (annex I criteria, plus the high-value stretch mapped when applicable), the council
@@ -170,11 +201,22 @@ theorem no_hearing_no_proposal (f p : Date) (a b c e g : Bool) :
   simp [proposalRegular]
 
 /-- Source: DL 51/2019 [decreto] art. 12 n.º 1 e 3 (vigor 1900-01-01). The management plan is in force for three
-years from its start; on expiry the managing entity must submit a new one. -/
-def planInForce (start t : Date) : Bool := decide (start ≤ t) && decide (t < addYears start 3)
+years from its start, the last day included; on expiry the managing entity must submit a new one. -/
+def planInForce (start t : Date) : Bool := decide (start ≤ t) && decide (t ≤ addYears start 3)
 
 /-- Source: DL 51/2019 [decreto] art. 12 n.º 3 (vigor 1900-01-01). A new plan is due once the current one lapsed. -/
-def newPlanDue (start t : Date) : Bool := decide (addYears start 3 ≤ t)
+def newPlanDue (start t : Date) : Bool := decide (addYears start 3 < t)
+
+/-- On the last day the plan is still in force, and a new one is due on the next. -/
+example : planInForce ⟨2024, 3, 1⟩ ⟨2027, 3, 1⟩ = true ∧
+    newPlanDue ⟨2024, 3, 1⟩ ⟨2027, 3, 1⟩ = false ∧
+    newPlanDue ⟨2024, 3, 1⟩ ⟨2027, 3, 2⟩ = true := by decide
+
+/-- Once the plan has started, it is in force or a new one is due, and never both. -/
+theorem planInForce_iff_not_newPlanDue (start t : Date) (h : start ≤ t) :
+    planInForce start t = !newPlanDue start t := by
+  have e : (¬ addYears start 3 < t) ↔ t ≤ addYears start 3 := Nat.not_lt
+  simp [planInForce, newPlanDue, h, ← e]
 
 /-- Source: DL 51/2019 [decreto] art. 12 n.º 1 e 2 (vigor 1900-01-01). Plan content: the annex I n.º 15 elements and,
 when applicable, a specific mention of the high-value stretches. -/

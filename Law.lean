@@ -67,6 +67,7 @@ import Law.Penal.ExecucaoPenas
 import Law.Penal.Frames
 import Law.Penal.JusticaMilitar
 import Law.Penal.RegulamentoPrisional
+import Law.Prazos.Auxiliares
 import Law.Prazos.Calendario
 import Law.Prazos.Corpus
 import Law.Prazos.Counting

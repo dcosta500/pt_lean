@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -78,7 +79,7 @@ and iii), 2, 3; art. 23 n.os 6, 8, 9, 10, 13; art. 27 n.os 1 to 3 (content of th
 namespace Law.Acts.Lei_3_B_2010.P013
 
 open Law
-open Law.Prazos (calendario ccEnd passaFim)
+open Law.Prazos (calendario ccEnd emFalta passaFim)
 
 /-- `x` is at most the share `r` (milli-percent) of `base`, exactly. -/
 def withinShare (x base : Cents) (r : Rate) : Prop := x * 100000 ≤ base * r
@@ -88,15 +89,6 @@ instance (x base : Cents) (r : Rate) : Decidable (withinShare x base r) :=
 
 /-- One euro in cents. -/
 def euro : Cents := 100
-
-/-- On the day `hoje`, the last day has passed and the act was not done by it. -/
-def emFalta (limite hoje : Date) (ato : Option Date) : Bool :=
-  decide (limite < hoje) && !(ato.any fun a => decide (a ≤ limite))
-
-/-- Nothing is missing until the last day has passed. -/
-theorem nada_em_falta_no_prazo (limite hoje : Date) (ato : Option Date) (h : ¬ limite < hoje) :
-    emFalta limite hoje ato = false := by
-  simp [emFalta, h]
 
 /-! ## Art. 2: cativações -/
 

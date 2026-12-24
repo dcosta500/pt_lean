@@ -91,14 +91,7 @@ Portaria 268/2025 amended texts without a decidable rule; DL 36/2014 art. 7 n.º
 namespace Law.Acts.Varios.P1793
 
 open Law
-open Law.Prazos (calendario cpaEnd mesesAntes)
-
-/-- Add `k` calendar months, keeping the day number (clamped to the length of the target month). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.m - 1 + k
-  let y := t.y + total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (addMonths calendario cpaEnd mesesAntes)
 
 /-! ## DL 107/2017 — cross-border account opening, ADR -/
 

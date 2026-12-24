@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -96,7 +97,7 @@ Arts. 84 and 85 are in the triage file.
 namespace Law.Acts.DL_37_2018.P002
 
 open Law
-open Law.Prazos (addMonths calendario cpaEnd passaFim)
+open Law.Prazos (addMonths calendario cpaEnd dentroDeDiasUteis passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -126,15 +127,6 @@ theorem addMonths_mono (t : Date) {k k' : Nat} (h : k ≤ k') : addMonths t k �
   have h2 := daysInMonth_le (t.y + (t.m - 1 + k') / 12) ((t.m - 1 + k') % 12 + 1)
   simp only
   omega
-
-/-- Number of working days of `cal` in `(a, b]` (day numbers). -/
-def workingDaysBetween (cal : Nat → Bool) (a b : Nat) : Nat :=
-  ((List.range (b - a)).filter (fun i => cal (a + 1 + i))).length
-
-/-- `d` is not after the `n`th working day that follows `start`: fewer than `n` working days ended
-before `d`. -/
-def withinWorkingDays (cal : Nat → Bool) (start : Date) (n : Nat) (d : Date) : Bool :=
-  workingDaysBetween cal start.toDays (d.toDays - 1) < n
 
 /-- Completion of a housing solution, including the lease contract when there is one. -/
 def completionDate (works : Date) (lease : Option Date) : Date :=
@@ -401,8 +393,8 @@ breached if the copy of the act (reception, first contract) is not sent to the I
 celebration. -/
 def definitivelyBreached (cal : Nat → Bool) (celebration : Date) (sent : Option Date) (today : Date) : Bool :=
   match sent with
-  | some d => !withinWorkingDays cal celebration 20 d
-  | none => !withinWorkingDays cal celebration 20 today
+  | some d => !dentroDeDiasUteis cal celebration 20 d
+  | none => !dentroDeDiasUteis cal celebration 20 today
 
 /-- Contract of Friday, 30 October 2026: the 20 working days end on Friday, 27 November, and a copy
 sent on Saturday is late. -/
@@ -451,10 +443,10 @@ inductive Reply
 is a renunciation, once the 15 days are over. While they run without an answer there is none. -/
 def effectiveReply (cal : Nat → Bool) (communication today : Date) (reply : Option (Date × Reply)) :
     Option Reply :=
-  let silence := if withinWorkingDays cal communication 15 today then none else some .renounce
+  let silence := if dentroDeDiasUteis cal communication 15 today then none else some .renounce
   match reply with
   | some (d, r) =>
-      if d ≤ today ∧ withinWorkingDays cal communication 15 d = true then some r else silence
+      if d ≤ today ∧ dentroDeDiasUteis cal communication 15 d = true then some r else silence
   | none => silence
 
 /-- Who ends up acquiring or whether the owner may sell freely. -/

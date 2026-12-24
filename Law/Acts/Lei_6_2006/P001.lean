@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -108,7 +109,7 @@ regulated (15-S n.º 9) and the contents of the future decrees are not computabl
 namespace Law.Acts.Lei_6_2006.P001
 
 open Law
-open Law.Prazos (calendario ccEnd ccEndJuizo cpaEnd cpcEnd addMonths)
+open Law.Prazos (calendario ccEnd ccEndJuizo cpaEnd cpcEnd addMonths emFalta)
 
 /-- The last day of a period in an urgent procedure (despejo or IMA).
 Source: Lei 6/2006 [decreto] art. 15-S n.º 5 e 10 (vigor 2023-10-07); DL 34/2021 [anexo] art. 20 n.º
@@ -132,15 +133,6 @@ def limiteCivil (inicio : Date) (dias : Nat) : Date :=
 Source: DL 4/2015 [anexo] art. 87 (vigor 1900-01-01). -/
 def limiteUteis (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (cpaEnd calendario false inicio.toDays dias)
-
-/-- On the day `hoje`, the last day has passed and the act was not done by it. -/
-def emFalta (limite hoje : Date) (ato : Option Date) : Bool :=
-  decide (limite < hoje) && !(ato.any fun a => decide (a ≤ limite))
-
-/-- Nothing is missing until the last day has passed. -/
-theorem nada_em_falta_no_prazo (limite hoje : Date) (ato : Option Date) (h : ¬ limite < hoje) :
-    emFalta limite hoje ato = false := by
-  simp [emFalta, h]
 
 /-! ## Art. 10 — vicissitudes of the communication -/
 
