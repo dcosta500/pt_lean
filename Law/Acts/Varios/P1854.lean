@@ -381,8 +381,8 @@ def desistencia (notified : Date) (docsJoinedOn : Option Date) : Bool :=
 def aidActionDeadline (start : Date) (_extensionRequested : Bool) : Date :=
   Date.ofDays (cpcEnd calendario true start.toDays 10)
 
-/-- The ten days end on 24 July 2025, in the judicial holidays, which do not count. Those from the
-16th end on Saturday the 26th: the last day is Monday the 28th. -/
+/-- The ten days end on 24 July 2025, in the judicial holidays, which do not suspend them. Those
+from the 16th end on Saturday the 26th: the last day is Monday the 28th. -/
 example : aidActionDeadline ⟨2025, 7, 14⟩ false = ⟨2025, 7, 24⟩ ∧
     aidActionDeadline ⟨2025, 7, 16⟩ false = ⟨2025, 7, 28⟩ := by decide +kernel
 

@@ -21,6 +21,8 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
   applied only to the actions of CC 1595 and 1687: it passes from a Sunday, a holiday or the
   judicial holidays (`emMesesEmJuizo`). The other reading: the application may be filed during the
   judicial holidays, so they are not equated to Sundays.
+  The year of CC 1709 is nominal: the text says «invocada», which can also be done as a defence,
+  outside an action. The other reading: it is a period to sue, as in CC 287, and its end passes too.
   An act is in time up to and including the last day; a period "has run" from the day after.
 * CC 1422-A n.º 2: the text does not say whether all the units joined must be storage rooms or garages, or only the
   one that is not contiguous. Both readings are given; `juncao_leituras` has the exact cases that separate them.

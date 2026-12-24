@@ -56,10 +56,12 @@ automóveis). Batch 002 (`P002.lean`) has arts. 27, 27-A, 27-C and 28; nothing i
   annotations of n.º 3 are included; the other reading keeps the discount to n.º 2, where n.º 2.6
   sits.
 * Art. 25 n.os 1.1 and 1.2: an initial registration asked after the 60 days is in neither; it is
-  read as paying as a subsequent one (65 euros; 30 up to 50 cm³). Observation, not a finding:
-  art. 5 n.º 1 excludes analogy, and art. 5 n.º 2 would point to the initial fee (55; 20).
+  read as paying as a subsequent one (65 euros; 30 up to 50 cm³), as n.º 1.1 keeps its fee for a
+  plate of the previous 60 days and n.º 1.2 is the only general fee left. Observation, not a
+  finding: art. 5 n.º 1 excludes analogy, and art. 5 n.º 2 would point to the initial fee (55; 20).
 * Art. 25 n.º 1.3: the 180 days run from the dealer's acquisition to the resale. The other reading
-  runs them to the request for registration.
+  runs them to the request for registration. They are time elapsed between two facts, and not a
+  period for an act, so their end does not pass from a Sunday or holiday.
 * Art. 25 n.os 1.5 and 1.6: up to 50 cm³, n.º 1.6 prevails over n.º 1.5
   (`ate50cm3_nameChange_readings_differ`).
 * Facts left to judgment are Boolean inputs (e.g. "tratando-se de bem a que se refere o n.º 1.6

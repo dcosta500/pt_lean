@@ -21,7 +21,9 @@ Article 1276 is in the triage file.
 * The end of the period to sue (CC 1282 and 1379 n.º 4) passes from a Sunday, a holiday or the
   judicial holidays (CC 279 e) and 296, `ateFimEmJuizo`). The other reading: the application may be
   filed during the judicial holidays, so they are not equated to Sundays. The other periods are
-  nominal: CC 1220, 1224 and 1225 do not say that the right is exercised in court.
+  nominal. CC 1220, 1224 and 1225 do not say that the right is exercised in court, which only sets
+  the judicial holidays aside: an end on a Sunday or holiday would still pass, and this is not
+  applied here.
 * CC 1224: the two-year limit counted from delivery ("em nenhum caso") is applied to n.º 1 as well as to n.º 2. A thing
   accepted without reserve with knowledge of the defects gives no right (CC 1219), so no period starts.
 * CC 1225 n.º 1: the five years and the agreed guarantee are joined by "ou", so either one is enough.
