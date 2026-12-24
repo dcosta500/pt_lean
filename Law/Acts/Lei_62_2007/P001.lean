@@ -6,8 +6,8 @@ import Law.Prazos.Counting
 # public finance, preventive measures, coimas and transitional rules (batch 001)
 
 ## Articles formalized
-* 10: lawful denomination, reserved terms, registration before use, tacit approval of a change after 60 days,
-  grounds of refusal/cancellation.
+* 10: lawful denomination, reserved terms, registration before use, tacit approval of a change
+  after 60 working days, grounds of refusal/cancellation.
 * 13: designation of schools, change of nature by two thirds of the members in office (n.ºs 6–8), integration
   of schools into other kinds of university (n.ºs 9–10), units outside the seat (n.º 11).
 * 31-C: automatic conversion of institutos universitários into universities.
@@ -23,12 +23,25 @@ import Law.Prazos.Counting
 * 174, 175, 178: transitional provisions.
 
 ## Modelling choices and readings
-* Periods in days use `Date.addDays`; periods in months or years use `Law.Prazos.addMonths` (CC art. 279 c)).
-  The CPA rules on business days (suspension on weekends, rollover) are not applied.
-  A deadline day is inclusive: "no prazo de 60 dias" is met by a decision on the 60th day.
+* The act has no general rule on how to count. The periods for the Government to decide (arts. 10
+  n.º 7 and 34 n.º 1) follow the CPA, art. 87: working days, and an end on a day when the service is
+  closed moves to the next working day. The other periods for an act (arts. 32 n.º 2 b) and 174
+  n.º 1) follow the Código Civil, arts. 279 and 296: running days or months, and an end on a Sunday
+  or holiday moves. The last day is still in time.
+* Art. 32 n.º 2 b): the notice to the ministry does not belong to a procedure already open, hence
+  the Código Civil. The other reading counts its 30 days as a period of a procedure, in working
+  days.
+* Art. 110 n.º 3: the month of discussion is a duration, so its end does not move, and the
+  regulation is approved after its last day. If it is read as a period for the interested parties
+  to comment, an end on a Sunday or holiday also moves.
+* Periods in months or years use `Law.Prazos.addMonths` (CC art. 279 c)). Limits, durations and
+  recurrences (arts. 33 n.º 5, 36 n.º 1 c), 62, 109-A n.º 3, 174 n.º 5) end on the corresponding
+  day.
 * Judgment facts ("motivo", "idoneidade", "perturbações graves", "justificada") are `Bool` inputs.
 * Art. 118 n.º 2: the mandate length is a parameter `L` in months; the schedule is exact ("de dois em dois
-  anos", "preceder em três meses").
+  anos", "preceder em três meses"). "Reportar-se à primeira metade do mandato" is read as an audit
+  made in the first half. It can also be read as an audit about the first half, made after it; then
+  no schedule fits a four-year mandate (`audit_schedule_other_reading`).
 * Art. 36 n.º 1 c): "nos três anos seguintes" is counted from a reference date (the day the unauthorised
   operation is established); a request already filed before it is also refused ("tenha sido ou venha a ser").
 * Art. 62 n.º 1 c) is read the same way (two years from a reference date).
@@ -38,21 +51,26 @@ import Law.Prazos.Counting
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
-None. `audit_schedule_feasible_iff` shows that the two-yearly cadence and the placement of the audits fit a
-mandate only if it lasts between 27 and 54 months; this is a consistency check, not a defect, because the
-mandate of the rector is four years (48 months), which is feasible with a single schedule (21 and 45).
+None. `audit_schedule_feasible_iff` shows that the two-yearly cadence and the placement of the
+audits fit a mandate only if it lasts between 27 and 54 months. This is a consistency check, not a
+defect, because the mandate of the rector is four years (48 months), which is feasible with a
+single schedule (21 and 45). It depends on the reading of art. 118 n.º 2 given above; the other
+one is not claimed as a finding, because this one works.
 
 ## Left out
-Art. 164 frames are also in `Law/Coimas/Frames.lean`; here they are kept apart as a small table with the
-offence lists. Lists of revenue (art. 115 n.º 1) and of the financial rules of art. 113 n.º 1 are not encoded
-(no condition to decide). The general regime of attempt and negligence is not applied: art. 164 n.º 3 only
-declares them punishable.
+Art. 164 frames are also in `Law/Coimas/Frames.lean`; here they are kept apart as a small table
+with the offence lists. Lists of revenue (art. 115 n.º 1) and of the financial rules of art. 113
+n.º 1 are not encoded (no condition to decide). Also not encoded, as references, competences or
+duties without a condition: arts. 10 n.ºs 5 and 8, 13 n.ºs 1 to 3, 32 n.º 3, 33 n.ºs 1 and 2, 38
+n.º 4, 75 n.ºs 1 and 3, 82 n.ºs 4 and 6, 109-A n.º 5, 110 n.º 2, 111 n.ºs 1, 3 and 9, 113 n.ºs 2
+and 4, 115 n.º 4, 118 n.º 3 and 154 n.º 3. The general regime of attempt and negligence is not
+applied: art. 164 n.º 3 only declares them punishable.
 -/
 
 namespace Law.Acts.Lei_62_2007.P001
 
 open Law
-open Law.Prazos (addMonths mesesAntes)
+open Law.Prazos (Cal pt addMonths mesesAntes ccEnd ccOpen cpaEnd roll)
 
 /-! ## Art. 10 — Denominação -/
 
@@ -78,47 +96,59 @@ def Denomination.lawful (d : Denomination) : Prop :=
 def Denomination.mayBeUsed (d : Denomination) : Prop := d.registered = true
 
 /-- Source: Lei 62/2007 [corpo] art. 10 n.º 9 (vigor 2026-08-01). Non-compliance with the previous paragraphs is a
-ground to refuse or cancel the registration. -/
+ground to refuse or cancel the registration. Only n.ºs 1 to 3 are looked at: use before registration
+(n.º 4) and an English designation by another kind of institution (n.º 6) are left out. -/
 def Denomination.registrationRefusable (d : Denomination) : Prop := ¬ d.lawful
 
 /-- Source: Lei 62/2007 [corpo] art. 10 n.º 6 (vigor 2026-08-01). Only institutos politécnicos may adopt the English
 designation "polytechnic university" (`isPolytechnicInstitute`), within their internationalisation strategy. -/
 def mayAdoptPolytechnicUniversity (isPolytechnicInstitute : Bool) : Prop := isPolytechnicInstitute = true
 
-/-- Source: Lei 62/2007 [corpo] art. 10 n.º 7 (vigor 2026-08-01). Last day of the 60-day period after receipt of the
-request to register a change of name. -/
-def nameChangeDeadline (received : Date) : Date := received.addDays 60
+/-- Source: Lei 62/2007 [corpo] art. 10 n.º 7 (vigor 2026-08-01). Last day of the 60 working days
+after receipt of the request to register a change of name.
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count. -/
+def nameChangeDeadline (C : Cal) (received : Date) : Date :=
+  Date.ofDays (cpaEnd C false received.toDays 60)
 
 /-- Source: Lei 62/2007 [corpo] art. 10 n.º 7 (vigor 2026-08-01). A change of name is tacitly approved, and the
 registration deemed made for all legal purposes, when the 60-day period has ended on `today` (strictly after the
 deadline) and no decision was taken by the deadline (`decidedOn`). -/
-def nameChangeTacitlyApproved (received : Date) (decidedOn : Option Date) (today : Date) : Prop :=
-  nameChangeDeadline received < today ∧
+def nameChangeTacitlyApproved (C : Cal) (received : Date) (decidedOn : Option Date) (today : Date) :
+    Prop :=
+  nameChangeDeadline C received < today ∧
   (match decidedOn with
    | none => True
-   | some d => nameChangeDeadline received < d)
+   | some d => nameChangeDeadline C received < d)
+
+/-- A request of 5 January 2026: the last day is 30 March, so a refusal of 20 March is in time. -/
+example : nameChangeDeadline pt ⟨2026, 1, 5⟩ = ⟨2026, 3, 30⟩ ∧
+    ¬ nameChangeTacitlyApproved pt ⟨2026, 1, 5⟩ (some ⟨2026, 3, 20⟩) ⟨2026, 4, 1⟩ := by
+  unfold nameChangeTacitlyApproved
+  decide +kernel
 
 /-- A timely decision excludes tacit approval. -/
-theorem tacit_excludes_timely_decision (received d today : Date) (h : d ≤ nameChangeDeadline received) :
-    ¬ nameChangeTacitlyApproved received (some d) today := by
+theorem tacit_excludes_timely_decision (C : Cal) (received d today : Date)
+    (h : d ≤ nameChangeDeadline C received) :
+    ¬ nameChangeTacitlyApproved C received (some d) today := by
   unfold nameChangeTacitlyApproved
   intro ⟨_, h2⟩
-  have : nameChangeDeadline received < d := h2
+  have : nameChangeDeadline C received < d := h2
   exact absurd h (Nat.not_le.mpr this)
 
 /-- With no decision at all, tacit approval happens exactly once the deadline is past. -/
-theorem tacit_without_decision (received today : Date) :
-    nameChangeTacitlyApproved received none today ↔ nameChangeDeadline received < today := by
+theorem tacit_without_decision (C : Cal) (received today : Date) :
+    nameChangeTacitlyApproved C received none today ↔ nameChangeDeadline C received < today := by
   unfold nameChangeTacitlyApproved; simp
 
 /-- Tacit approval does not look at the lawfulness of the name: a tacitly registered unlawful name exists and
 remains a ground for cancellation under n.º 9. -/
 theorem tacit_approval_of_unlawful_name_still_cancellable :
     ∃ d : Denomination, d.registrationRefusable ∧
-      nameChangeTacitlyApproved ⟨2026, 1, 1⟩ none ⟨2026, 6, 1⟩ := by
+      nameChangeTacitlyApproved pt ⟨2026, 1, 1⟩ none ⟨2026, 6, 1⟩ := by
   refine ⟨⟨true, true, true, false, false, false, true⟩, ?_, ?_⟩
   · unfold Denomination.registrationRefusable Denomination.lawful; simp
-  · unfold nameChangeTacitlyApproved nameChangeDeadline; decide
+  · unfold nameChangeTacitlyApproved
+    decide +kernel
 
 /-! ## Art. 13 — Unidades orgânicas -/
 
@@ -257,9 +287,16 @@ def Founder.formAllowed (f : Founder) : Prop :=
       f.setUpSpecifically = true ∧ f.partnersAndOrgansListedAtInstitution = true ∧ f.changesCommunicatedInTime = true
 
 /-- Source: Lei 62/2007 [corpo] art. 32 n.º 2 b) (vigor 2026-08-01). A change in the list of partners is communicated
-within 30 days after it occurs. -/
-def partnerChangeCommunicatedInTime (occurred communicated : Date) : Prop :=
-  occurred ≤ communicated ∧ communicated ≤ occurred.addDays 30
+within 30 days after it occurs.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01): the end of the period. -/
+def partnerChangeCommunicatedInTime (C : Cal) (occurred communicated : Date) : Prop :=
+  occurred ≤ communicated ∧ communicated ≤ Date.ofDays (ccEnd C occurred.toDays 30)
+
+/-- A change of 1 May 2026: day 30 is Sunday 31 May, and the last day is 1 June. -/
+example : partnerChangeCommunicatedInTime pt ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ ∧
+    ¬ partnerChangeCommunicatedInTime pt ⟨2026, 5, 1⟩ ⟨2026, 6, 2⟩ := by
+  unfold partnerChangeCommunicatedInTime
+  decide +kernel
 
 /-- Source: Lei 62/2007 [corpo] art. 32 n.º 4 (vigor 2026-08-01). The founder must be institutionally suitable,
 financially sustainable and obligatorily offer sufficient patrimonial guarantees or insurance. -/
@@ -270,8 +307,9 @@ def Founder.requirementsMet (f : Founder) : Prop :=
 requirements met. -/
 def Founder.mayFound (f : Founder) : Prop := f.formAllowed ∧ f.requirementsMet
 
-/-- Source: Lei 62/2007 [corpo] art. 33 n.º 4 (vigor 2026-08-01). Operating without recognition of public interest and
-registered statutes. This single condition is the trigger of art. 33 n.º 4, art. 36 and offence 164 n.º 1 b). -/
+/-- Source: Lei 62/2007 [corpo] art. 33 n.º 4 (vigor 2026-08-01). Operating without recognition of
+public interest and registered statutes. It is the condition of the nullity of art. 33 n.º 4 only:
+art. 36 and offence 164 n.º 1 b) speak of recognition alone. -/
 def operatesUnlawfully (operating recognised statutesRegistered : Bool) : Prop :=
   operating = true ∧ (recognised = false ∨ statutesRegistered = false)
 
@@ -293,8 +331,13 @@ def verificationDue (lastVerified today : Date) (indications : Bool) : Prop :=
 def recognitionRevoked (assumptions : List Bool) : Prop := ∃ a ∈ assumptions, a = false
 
 /-- Source: Lei 62/2007 [corpo] art. 34 n.º 1 (vigor 2026-08-01). The decision on recognition is due six months after
-the file is complete (including accreditation of the initial cycles). -/
-def recognitionDeadline (fileComplete : Date) : Date := addMonths fileComplete 6
+the file is complete (including accreditation of the initial cycles).
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01): the end of the period. -/
+def recognitionDeadline (C : Cal) (fileComplete : Date) : Date :=
+  Date.ofDays (roll C.opn (addMonths fileComplete 6).toDays)
+
+/-- A file complete on 28 August 2026: 28 February 2027 is a Sunday, and the last day is 1 March. -/
+example : recognitionDeadline pt ⟨2026, 8, 28⟩ = ⟨2027, 3, 1⟩ := by decide +kernel
 
 /-- Status of a request for recognition. -/
 inductive RecognitionStatus
@@ -304,31 +347,34 @@ inductive RecognitionStatus
 /-- Source: Lei 62/2007 [corpo] art. 34 n.ºs 1–2 (vigor 2026-08-01). Missing the six-month deadline "não tem o valor
 de deferimento": without a decision the request stays undecided (overdue) and is never granted. A late decision is
 still a decision. `decision = some true` means granted. -/
-def recognitionStatus (fileComplete : Date) (decision : Option Bool) (today : Date) : RecognitionStatus :=
+def recognitionStatus (C : Cal) (fileComplete : Date) (decision : Option Bool) (today : Date) :
+    RecognitionStatus :=
   match decision with
   | some true => .granted
   | some false => .refused
-  | none => if recognitionDeadline fileComplete < today then .overdueUndecided else .pending
+  | none => if recognitionDeadline C fileComplete < today then .overdueUndecided else .pending
 
 /-- Without a decision there is never a grant, however long the administration waits. -/
-theorem no_grant_without_decision (c t : Date) : recognitionStatus c none t ≠ .granted := by
+theorem no_grant_without_decision (C : Cal) (c t : Date) :
+    recognitionStatus C c none t ≠ .granted := by
   unfold recognitionStatus; simp; split <;> simp
 
 /-- A grant exists only by an express decision. -/
-theorem granted_iff_decision (c t : Date) (d : Option Bool) :
-    recognitionStatus c d t = .granted ↔ d = some true := by
+theorem granted_iff_decision (C : Cal) (c t : Date) (d : Option Bool) :
+    recognitionStatus C c d t = .granted ↔ d = some true := by
   cases d with
   | none => unfold recognitionStatus; simp; split <;> simp
   | some b => cases b <;> simp [recognitionStatus]
 
-/-- Contrast with art. 10 n.º 7: a change of name is tacitly approved at day 60, but the recognition of a whole
-establishment never is, however late. -/
+/-- Contrast with art. 10 n.º 7: a change of name is tacitly approved after the 60 working days,
+but the recognition of a whole establishment never is, however late. -/
 theorem tacit_name_but_no_tacit_recognition :
-    nameChangeTacitlyApproved ⟨2026, 1, 1⟩ none ⟨2027, 1, 1⟩ ∧
-    recognitionStatus ⟨2026, 1, 1⟩ none ⟨2027, 1, 1⟩ = .overdueUndecided := by
+    nameChangeTacitlyApproved pt ⟨2026, 1, 1⟩ none ⟨2027, 1, 1⟩ ∧
+    recognitionStatus pt ⟨2026, 1, 1⟩ none ⟨2027, 1, 1⟩ = .overdueUndecided := by
   constructor
-  · unfold nameChangeTacitlyApproved nameChangeDeadline; decide
-  · unfold recognitionStatus recognitionDeadline addMonths; decide
+  · unfold nameChangeTacitlyApproved
+    decide +kernel
+  · decide +kernel
 
 /-- Consequences of operating a private establishment without recognition. -/
 structure UnrecognisedOperation where
@@ -376,9 +422,11 @@ inductive Sector
   | publico | privado
   deriving DecidableEq, Repr
 
-/-- Source: Lei 62/2007 [corpo] art. 38 n.º 1 and n.º 9 (vigor 2026-08-01). A new institution starts in installation
-regime as a rule, except universidades politécnicas resulting from the transformation of institutos politécnicos and
-universities resulting from the transformation of institutos universitários. -/
+/-- Source: Lei 62/2007 [corpo] art. 38 n.º 1 and n.º 9 (vigor 2026-08-01). A new institution
+starts in installation regime as a rule, except universidades politécnicas resulting from the
+transformation of institutos politécnicos and universities resulting from the transformation of
+institutos universitários. "Em regra" may allow other exceptions, which the article does not name;
+they are left out. -/
 def installationRegimeApplies (fromPolytechnicTransformation fromUniversityInstituteTransformation : Bool) : Bool :=
   !(fromPolytechnicTransformation || fromUniversityInstituteTransformation)
 
@@ -579,16 +627,25 @@ def valuationUsable (byAppraiser rocReport homologatedByRector : Bool) : Prop :=
 /-! ## Art. 110 — Autonomia administrativa -/
 
 /-- Source: Lei 62/2007 [corpo] art. 110 n.º 3 (vigor 1900-01-01). Regulations are approved only after the draft was
-published and discussed for a month, except in duly justified urgency. -/
+published and discussed for a month, except in duly justified urgency.
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01): the last day of the month ends at
+24:00, so the approval comes on a later day. -/
 def regulationApprovalOk (draftPublished approved : Date) (urgentAndJustified : Bool) : Prop :=
-  urgentAndJustified = true ∨ addMonths draftPublished 1 ≤ approved
+  urgentAndJustified = true ∨ addMonths draftPublished 1 < approved
+
+/-- A draft of 2 March 2026 is still open to discussion on 2 April. -/
+example : ¬ regulationApprovalOk ⟨2026, 3, 2⟩ ⟨2026, 4, 2⟩ false ∧
+    regulationApprovalOk ⟨2026, 3, 2⟩ ⟨2026, 4, 3⟩ false := by
+  unfold regulationApprovalOk
+  decide +kernel
 
 /-- Source: Lei 62/2007 [corpo] art. 110 n.º 1 (vigor 1900-01-01). The acts of public institutions are open only to
 judicial challenge unless the law provides otherwise (`lawProvidesAppeal`). -/
 def administrativeAppealAvailable (lawProvidesAppeal : Bool) : Prop := lawProvidesAppeal = true
 
 /-- Urgency is the only way to shorten the one-month discussion. -/
-theorem no_shortcut_without_urgency (d a : Date) (h : regulationApprovalOk d a false) : addMonths d 1 ≤ a := by
+theorem no_shortcut_without_urgency (d a : Date) (h : regulationApprovalOk d a false) :
+    addMonths d 1 < a := by
   rcases h with h | h
   · cases h
   · exact h
@@ -711,7 +768,7 @@ theorem all_outside_treasury_forbidden (total : Int) (h : 0 < total) : ¬ invest
 
 /-- Source: Lei 62/2007 [corpo] art. 118 n.º 2 (vigor 2026-08-01). External audits every two years: the first in the first
 half of the rector's mandate (month `a` of a mandate of `L` months), the following three months before its end, two years
-after the first. -/
+after the first. Reading: "reportar-se à primeira metade" says when the first audit is made. -/
 def auditScheduleOk (L a b : Nat) : Prop := 2 * a ≤ L ∧ b + 3 = L ∧ b = a + 24
 
 /-- Source: Lei 62/2007 [corpo] art. 118 n.º 1 (vigor 2026-08-01). The institution must contract external audits from
@@ -728,6 +785,10 @@ theorem audit_schedule_feasible_iff (L : Nat) : (∃ a b, auditScheduleOk L a b)
 /-- For a four-year mandate the schedule is forced: audits in month 21 and month 45. -/
 theorem audit_schedule_four_years (a b : Nat) (h : auditScheduleOk 48 a b) : a = 21 ∧ b = 45 := by
   unfold auditScheduleOk at h; omega
+
+/-- The other reading of "reportar-se à primeira metade do mandato": an audit about the first
+half, made after month 24. No schedule fits a four-year mandate then. -/
+theorem audit_schedule_other_reading (a b : Nat) : ¬ (24 ≤ a ∧ b + 3 = 48 ∧ b = a + 24) := by omega
 
 /-- Successive mandates fit: the second audit of one mandate and the first of the next are 24 months apart. -/
 theorem audits_across_mandates (a b : Nat) (h : auditScheduleOk 48 a b) : (48 + a) - b = 24 := by
@@ -791,11 +852,21 @@ inductive Offence2
   | obstructsStateSupervision | infoNotPublic | falseInformation
   deriving DecidableEq, Repr
 
-/-- Source: Lei 62/2007 [corpo] art. 164 n.º 1 b) (vigor 2026-08-01). Offence b) is the unlawful operation of art. 33. -/
-def offence1b (operating recognised statutesRegistered : Bool) : Prop := operatesUnlawfully operating recognised statutesRegistered
+/-- Source: Lei 62/2007 [corpo] art. 164 n.º 1 b) (vigor 2026-08-01). Operating "sem o prévio
+reconhecimento de interesse público". Statutes not yet registered do not matter here. -/
+def offence1b (operating recognised : Bool) : Prop := operating = true ∧ recognised = false
 
-/-- Source: Lei 62/2007 [corpo] art. 164 n.º 2 a) (vigor 2026-08-01). Use of a name not registered, or reserved for another
-institution by an entity of another nature (the name rules of art. 10). -/
+/-- A recognised establishment that operates before its statutes are registered performs null
+academic acts (art. 33 n.º 4) but does not commit offence b). -/
+theorem unregistered_statutes_null_acts_no_offence :
+    academicActsNull true true false ∧ ¬ offence1b true true := by
+  unfold academicActsNull operatesUnlawfully offence1b
+  decide
+
+/-- Source: Lei 62/2007 [corpo] art. 164 n.º 2 a) (vigor 2026-08-01). Use of a name not
+registered, or of a reserved name by an entity that is not a higher-education institution.
+Reading: "uma instituição de outra natureza" may also be another kind of higher-education
+institution, such as a polytechnic that calls itself "Universidade"; that case is left out. -/
 def offence2a (d : Denomination) : Prop := ¬ d.mayBeUsed ∨ (d.usesReservedTerm = true ∧ d.ownerIsHEIOrUnit = false)
 
 /-- Source: Lei 62/2007 [corpo] art. 164 n.º 3 (vigor 2026-08-01). Attempt and negligence are punishable. -/
@@ -845,8 +916,13 @@ theorem no_accessory_without_coima (s : Accessory) : ¬ accessoryMayApply false 
 /-! ## Arts. 174, 175, 178 — Transitional rules -/
 
 /-- Source: Lei 62/2007 [corpo] art. 174 n.º 1 (vigor 1900-01-01). New organs are elected or designated within four months
-after publication of the new statutes. -/
-def newOrgansDeadline (statutesPublished : Date) : Date := addMonths statutesPublished 4
+after publication of the new statutes.
+Source: DL 47344/1966 [anexo] art. 279 c) and e) (vigor 1900-01-01): the end of the period. -/
+def newOrgansDeadline (C : Cal) (statutesPublished : Date) : Date :=
+  Date.ofDays (roll (ccOpen C) (addMonths statutesPublished 4).toDays)
+
+/-- Statutes of 14 October 2026: 14 February 2027 is a Sunday, and the last day is the 15th. -/
+example : newOrgansDeadline pt ⟨2026, 10, 14⟩ = ⟨2027, 2, 15⟩ := by decide +kernel
 
 /-- Source: Lei 62/2007 [corpo] art. 174 n.º 2 (vigor 1900-01-01). Holders whose mandate ends after the statutes are
 published stay in office until the new organs take office. `takeOffice` is the date the new organs take office. -/
@@ -893,7 +969,7 @@ def deemedSpecialist (r : PolyRank) (recruitedByPublicTests evaluationDone forSp
 distance-learning institutions, to which the law applies except what is incompatible with their specificity. -/
 def appliesToArtisticAndDistance (incompatibleWithSpecificity : Bool) : Prop := incompatibleWithSpecificity = false
 
-/-- The inventory deadline of art. 175 is 10 March 2009. -/
+/-- The inventory deadline of art. 175 is 10 March 2009, a Tuesday, so the end does not move. -/
 theorem inventory_deadline_value : inventoryDeadline = ⟨2009, 3, 10⟩ := by
   unfold inventoryDeadline publicationDate addMonths; decide
 
