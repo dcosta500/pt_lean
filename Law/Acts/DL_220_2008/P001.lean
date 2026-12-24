@@ -33,8 +33,9 @@ anexo IV art. 3 (drawings of the SCIE project).
 * art. 10: a place may satisfy several of the letters (A and B exclude each other, but e.g. C and D can coincide);
   each letter is a separate predicate. Letters D and E need an "estabelecimento". The lists of n.ºs 4 to 6 are
   "designadamente"/"nomeadamente", so they are not encoded; the n.º 3 list is encoded as sufficient conditions.
-* art. 10 n.º 1 a) iii) / b) i): "mais de 90 % dos ocupantes não limitados" is `100 * limitados < 10
-  * efetivo`, and holds when nobody is limited, even in a place without occupants.
+* art. 10 n.º 1 a) iii) / b) i): "mais de 90 % dos ocupantes não limitados" is tested as
+  `100 * limitados < 10 * efetivo`, and holds when nobody is limited, even in a place without
+  occupants.
 * art. 10 n.º 1 d): the place is D because it is meant for people with limitations («destinado a
   receber»), not because one of the occupants has them: letter a) iii) admits up to 10 % of them in
   a local de risco A.
@@ -60,7 +61,7 @@ anexo IV art. 3 (drawings of the SCIE project).
 ## Findings
 None. The thresholds of art. 11 n.º 3 for liquids, modified load, electrical power and, in the
 places of letter g), volume are above those of art. 10 n.º 3; that of gas is the same 70 kW as in
-letter j) (`agravado_acima_de_C`). The percentages ofthe percentages of art. 28 add to 100 % in both
+letter j) (`agravado_acima_de_C`). The percentages of art. 28 add to 100 % in both
 branches (`art28_soma_cem`), art. 8 n.º 3 a) i) and ii) cover exactly the types III to XII
 (`art8_3a_cobre_III_a_XII`), and A and B of art. 10 exclude each other (`A_B_exclusivos`).
 
