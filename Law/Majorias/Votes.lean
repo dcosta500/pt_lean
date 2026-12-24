@@ -397,8 +397,9 @@ def saQuorumFirst (C P : Nat) : Prop := 3 * P ≥ C
 Source: DL 262/1986 [anexo] art. 386 n.º 1 (vigor 1900-01-01). -/
 def saSimple (f a : Nat) : Prop := f > a
 
-/-- Two thirds of votes cast. Source: DL 262/1986 [anexo] art. 386 n.º 3 (vigor 1900-01-01). -/
-def saTwoThirdsCast (f a : Nat) : Prop := 3 * f ≥ 2 * (f + a)
+/-- Two thirds of votes cast; with no vote in favour nothing is approved.
+Source: DL 262/1986 [anexo] art. 386 n.º 3 (vigor 1900-01-01). -/
+def saTwoThirdsCast (f a : Nat) : Prop := 0 < f ∧ 3 * f ≥ 2 * (f + a)
 
 /-- Qualified matters (art. 383 n.º 2) in *second* call: no quorum (383 n.º 3); 2/3 of votes cast
 (386 n.º 3) unless ≥ half the capital is present, then simple majority (386 n.º 4).
@@ -414,7 +415,8 @@ Source: DL 262/1986 [anexo] art. 265 n.º 1 (vigor 2007-11-05). -/
 def lda265 (C f : Nat) : Prop := 4 * f ≥ 3 * C
 
 /-- **Finding.** The Lda 3/4-of-capital rule implies both SA first-call requirements. -/
-theorem sq_amend_implies_sa_rule {C P f a : Nat} (hP : f + a ≤ P) (hC : P ≤ C) (h : lda265 C f) :
+theorem sq_amend_implies_sa_rule {C P f a : Nat} (h0 : 0 < C) (hP : f + a ≤ P) (hC : P ≤ C)
+    (h : lda265 C f) :
     saFirstCallQualified C P f a := by
   unfold lda265 at h; unfold saFirstCallQualified saQuorumFirst saTwoThirdsCast; omega
 
@@ -430,6 +432,8 @@ theorem paradox_characterization {C s f a a' : Nat} (ha : a ≤ a')
     (hpass : saSecondCallQualified C (f + a' + s) f a') :
     2 * (f + a + s) < C ∧ C ≤ 2 * (f + a' + s) := by
   unfold saSecondCallQualified saSimple saTwoThirdsCast at *
+  have hf : 0 < f := by
+    split at hpass <;> omega
   by_cases h1 : 2 * (f + a + s) ≥ C <;> by_cases h2 : 2 * (f + a' + s) ≥ C <;> simp_all <;> omega
 
 /-- Double votes in an Lda: holders of quotas `q` (≤ 20 % of capital `C`) get 2 votes per cent.
