@@ -36,10 +36,11 @@ Facts about the definitions of `Law/Prazos/Counting.lean`, computed over stated 
   the others.
 * `holiday_collisions`, `collision_years`: in 2025–2074, 13 holidays on 13 days, except in 2038
   (Easter is 25 de Abril) and 2066 (Corpo de Deus is 10 de Junho); 5 holidays always inside judicial
-  holidays, 6 when Easter is 24 April.
+  holidays (6 would need Easter on 24 April, which does not happen in these years).
 * `easter_range`: in 2000–2199 Easter falls on a Sunday between 22 March and 25 April.
 * `gap_ok`: in 2025–2029, ≤ 5 days to the next business day and ≤ 48 to the next day outside the
-  judicial holidays, so in those years the search fuel `W = 64` is never exhausted.
+  judicial holidays, so in those years the fuel `W = 64` is enough for these two searches. It does
+  not cover the searches that combine both conditions (`graceB`, `ccEndJuizo`).
 
 ## Left out
 Years outside the stated ranges, municipal holidays, Carnaval (Lei 7/2009 art. 235) and tolerância
@@ -97,8 +98,8 @@ theorem collision_years : (List.range 50).filter (fun i =>
 
 /-- 2025–2029: a business day is never more than 5 days away (5 is reached when Corpo de Deus
 falls on 9 June — Easter on 10 April: 2039, 2050, 2061, 2072 — so Thu–Sun are all closed), and a
-non-judicial-holiday day is never more than 48 days away: the fuel `W = 64` of every day search is
-never exhausted in those years. -/
+non-judicial-holiday day is never more than 48 days away: the fuel `W = 64` is enough for these two
+searches in those years. -/
 theorem gap_ok : (List.range (D 2030 1 1 - D 2025 1 1)).all (fun i =>
     let d := D 2025 1 1 + i
     pt.biz (next pt.biz d) && d + 5 ≥ next pt.biz d && !(ferias (next (fun z => !ferias z) d)) &&

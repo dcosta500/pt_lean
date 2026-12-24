@@ -167,8 +167,9 @@ theorem firstFrom_shift (p : Nat → Bool) (f x k : Nat) (hp : ∀ z, p (z + k) 
     · rfl
     · rw [show x + k + 1 = (x + 1) + k by omega, ih]
 
-/-- Fuel of every day search. `Calendario.lean` proves that it is enough in 2025–2029 (`gap_ok`):
-the next open day is at most 48 days away, after the 47 days of the summer judicial holidays. -/
+/-- Fuel of every day search. `gap_ok` (`Calendario.lean`) checks, for 2025–2029, that a business
+day is at most 5 days away and a day outside the judicial holidays at most 48. It does not cover
+the searches that combine both conditions (`graceB`, `ccEndJuizo`). -/
 def W : Nat := 64
 
 def next (c : Nat → Bool) (d : Nat) : Nat := firstFrom c W (d + 1)
