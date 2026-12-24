@@ -93,8 +93,9 @@ import Law.Civil.GeralObrigacoes
   parameters only in the underwriting modules (`eModuloDeSubscricao`). Both are definitions.
 * `fs_ajustado_limita_ca`: the increase of the fundamental spread in 97.º n.º 4 is the smallest one that keeps the adjustment
   for non-investment-grade assets from exceeding that of investment grade.
-* `dividir` takes the market shares in the order given while they fit in the 20 % cap of 82.º n.º 3.
-  The module proves nothing about it.
+* `dividir` takes the market shares in the order given while they fit in the 20 % cap of 82.º n.º 3,
+  and never passes it (`dividir_dentro_do_limite`). That the smallest shares come first (n.º 4)
+  depends on the order given.
 
 ## Left out
 * 68.º n.º 2, 4: the weighing of suitability (open-textured). 69.º n.º 2, 3, 6; 70.º n.º 1, 2: assessment criteria and
@@ -396,6 +397,24 @@ def dividir : List Int → Int → List Int × List Int
   | [], _ => ([], [])
   | q :: qs, cap =>
     if q ≤ cap then ((q :: (dividir qs (cap - q)).1), (dividir qs (cap - q)).2) else ([], q :: qs)
+
+theorem dividir_sum_le (quotas : List Int) (cap : Int) (h : 0 ≤ cap) :
+    (dividir quotas cap).1.sum ≤ cap := by
+  induction quotas generalizing cap with
+  | nil => simpa [dividir] using h
+  | cons q qs ih =>
+    unfold dividir
+    split
+    · have := ih (cap - q) (by omega)
+      simp only [List.sum_cons]
+      omega
+    · simpa using h
+
+/-- Those chosen by `dividir` respect the 20 % cap of n.º 3. -/
+theorem dividir_dentro_do_limite (quotas : List Rate) :
+    dentroDoLimite (dividir quotas limiteQuota).1 = true := by
+  have h := dividir_sum_le quotas limiteQuota (by decide)
+  simpa [dentroDoLimite] using h
 
 /-- A factor to weigh in the burden assessment of 82.º n.º 9. -/
 inductive Fator82

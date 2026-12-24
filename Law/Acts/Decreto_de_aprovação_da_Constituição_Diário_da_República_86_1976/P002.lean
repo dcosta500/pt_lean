@@ -245,14 +245,17 @@ theorem three_years_not_enough : mayDetainMinister false true 36 true = false :=
 
 /-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 214
 n.º 2 (vigor 1997-10-05). The president of the Tribunal de Contas has a four-year (48-month)
-mandate, "sem prejuízo" of his exoneration by the President of the Republic on the Government's
+mandate.
+
+It is "sem prejuízo" of his exoneration by the President of the Republic on the Government's
 proposal (art. 133 m)). `true` while the mandate is running. -/
 def courtOfAuditorsPresidentInOffice (monthsElapsed : Nat) (exoneratedUnder133m : Bool) : Bool :=
   decide (monthsElapsed < 48) && !exoneratedUnder133m
 
 /-- Source: Decreto de aprovação da Constituição - Diário da República 86/1976 [corpo] art. 220
-n.º 3 (vigor 1997-10-05). The Procurador-Geral da República has a six-year (72-month) mandate, "sem
-prejuízo" of his exoneration under art. 133 m). `true` while the mandate is running. -/
+n.º 3 (vigor 1997-10-05). The Procurador-Geral da República has a six-year (72-month) mandate.
+
+It is "sem prejuízo" of his exoneration under art. 133 m). `true` while the mandate is running. -/
 def attorneyGeneralInOffice (monthsElapsed : Nat) (exoneratedUnder133m : Bool) : Bool :=
   decide (monthsElapsed < 72) && !exoneratedUnder133m
 

@@ -592,8 +592,13 @@ directly on the PAEF, or are directly related to the Programa de Estabilidade e 
 def medidaTemporariaMantida (dependeDoPAEFOuPEC : Bool) (d : Date) : Bool :=
   dependeDoPAEFOuPEC && decide (d ≤ (⟨2014, 12, 31⟩ : Date))
 
-/-- Source: Lei 83-C/2013 [decreto] art. 257 n.º 1 (vigor 1900-01-01). Lei 11/2013 remains in force until 2014-12-31. -/
-def lei11_2013Vigente (d : Date) : Bool := decide (d ≤ (⟨2014, 12, 31⟩ : Date))
+/-- Source: Lei 83-C/2013 [decreto] art. 257 n.º 1 (vigor 1900-01-01). Lei 11/2013, of 28 January,
+is in force until 2014-12-31, and not before its own date. That law is not in the database: its
+entry into force may be later. -/
+def lei11Vigente (d : Date) : Bool :=
+  decide ((⟨2013, 1, 28⟩ : Date) ≤ d) && decide (d ≤ (⟨2014, 12, 31⟩ : Date))
+
+example : lei11Vigente ⟨2012, 12, 31⟩ = false ∧ lei11Vigente ⟨2014, 12, 31⟩ = true := by decide
 
 /-- Source: Lei 83-C/2013 [decreto] art. 257 n.º 2 (vigor 1900-01-01). In 2014, references to 2013 in the other deadlines
 of Lei 11/2013 are read as 2014. -/

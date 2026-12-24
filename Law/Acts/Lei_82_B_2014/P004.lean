@@ -60,8 +60,9 @@ Arts. 159, 189, 191, 228, 229, 234, 243, 248, 249, 250, 253, 257 and 259-A.
   proposed rule is inside the authorized limits.
 * Arts. 159 n.º 2, 189 n.º 2 and 243 n.º 2: the days are calendar days, and an end on a Sunday or
   holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 b) and e)). A Saturday
-  does not move. Corpo de Deus, 5 October, 1 November and 1 December were not holidays from 2013 to
-  2015 (Lei 23/2012 art. 10 n.º 1), so the periods are counted with `calendario`.
+  does not move and counts as a working day: a period that ends on Friday, 1 May 2015, a holiday,
+  passes to Saturday, 2 May. Corpo de Deus, 5 October, 1 November and 1 December were not holidays
+  from 2013 to 2015 (Lei 23/2012 art. 10 n.º 1), so the periods are counted with `calendario`.
 * Art. 189 n.º 2: the 30 days are read as running from the entry into force of the law, 1 January
   2015 (art. 261 n.º 1); the article itself names no start.
 * Art. 257 n.º 1: Lei 11/2013 is not in the database. `lei11Vigente` starts on the date of that

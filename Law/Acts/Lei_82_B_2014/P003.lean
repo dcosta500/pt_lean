@@ -52,7 +52,11 @@ import Law.Prazos.Counting
   under art. 12 n.º 1 of DL 43/76, which therefore are neither frozen nor cut.
 * Art. 119: the family conditions are those of n.º 1 and n.º 3. When a spouse stops being a holder,
   the other keeps the increase ("mantém-se") only if there was one before and the n.º 3 conditions
-  hold. The 10 % applies to the daily amount.
+  hold. The 10 % applies to the daily amount. "Neste último caso" is read as governing both
+  alternatives that follow it (`mantemN3`): they are conditions for who loses the unemployment
+  benefit, and whoever loses the cessation-of-activity benefit leaves the increase to the other
+  without more. In the other reading (`mantemN3Alt`) it governs only the subsequent social benefit.
+  `Lei_114_2017/P030` (art. 123 n.º 3, the same words) makes the same choice.
 * Art. 124 n.º 3: with the authorization of the minister the two ceilings of n.º 2 are pooled; without it each holds.
   n.º 4: advances made up to 2014 count against the ceilings.
 * Art. 127: operations under n.º 2 are left out of the inputs; the Fundo de Resolução guarantees of n.º 8 count against
@@ -192,7 +196,8 @@ def participacoes2015 : Participacoes :=
 
 /-- Source: Lei 82-B/2014 [corpo] art. 87 n.º 1 c) (vigor 1900-01-01); Lei 73/2013 [corpo] art. 26
 n.os 1 e 2 (vigor 2019-01-01). Transfer to a municipality: its participation of 5 % times the
-deliberated percentage (milli-percent, at most 5000) over 5 % (result in 10⁻⁵ cent). -/
+deliberated percentage (milli-percent) over 5 % (result in 10⁻⁵ cent). The caller must give at most
+5000, the 5 % of that art. 26 n.º 1: the definition does not check it. -/
 def transferenciaIRSMunicipio (participacao : Cents) (percentagemDeliberada : Rate) : Int :=
   scaled participacao (20 * percentagemDeliberada)
 
@@ -407,9 +412,14 @@ theorem art118_congelada_nao_reduzida (p : Pensao) (ano : Nat) (h : congelada p 
 /-- Situation of the other member of a couple, for art. 119 n.º 1 a) and n.º 3. -/
 inductive SituacaoConjuge
   | titular
+  /-- Lost the unemployment benefit and got the subsequent social one. -/
   | cessouComSubsidioSocialSubsequente
+  /-- Lost either benefit, is still unemployed and gets nothing for it. -/
   | cessouEmDesempregoSemPrestacao
-  | cessouOutra
+  /-- Lost the unemployment benefit in any other way. -/
+  | cessouDesempregoOutra
+  /-- Lost the cessation-of-activity benefit in any other way, for example back at work. -/
+  | cessouAtividadeOutra
   deriving DecidableEq, Repr
 
 /-- Household of the holder. -/
@@ -419,15 +429,34 @@ inductive Agregado
   | monoparental (recebePensaoAlimentos : Bool)
   | outro
 
+/-- Source: Lei 82-B/2014 [corpo] art. 119 n.º 3 (vigor 1900-01-01). When the partner stopped being
+a holder, whether the other keeps the increase: «neste último caso» governs both alternatives. -/
+def mantemN3 : SituacaoConjuge → Bool
+  | .cessouComSubsidioSocialSubsequente => true
+  | .cessouEmDesempregoSemPrestacao => true
+  | .cessouAtividadeOutra => true
+  | _ => false
+
+/-- Source: Lei 82-B/2014 [corpo] art. 119 n.º 3 (vigor 1900-01-01). The other reading: «neste
+último caso» governs only the subsequent social benefit, and whoever loses either benefit in any
+other way must be unemployed and get nothing for it. -/
+def mantemN3Alt : SituacaoConjuge → Bool
+  | .cessouComSubsidioSocialSubsequente => true
+  | .cessouEmDesempregoSemPrestacao => true
+  | _ => false
+
+/-- The readings part when the cessation-of-activity benefit ended in any other way. -/
+theorem mantemN3_leituras_diferem (c : SituacaoConjuge) :
+    mantemN3 c ≠ mantemN3Alt c ↔ c = .cessouAtividadeOutra := by
+  cases c <;> decide
+
 /-- Source: Lei 82-B/2014 [corpo] art. 119 n.º 1 a) b) e n.º 3 (vigor 1900-01-01). Household
 condition: a couple with children where the partner also holds, or (n.º 3) stopped holding under
 the n.º 3 conditions while the increase was being paid; or a lone parent who gets no court-ordered
 alimony. -/
 def condicaoAgregado : Agregado → Bool
   | .casal c filhos jaMajorado =>
-      filhos && (c == SituacaoConjuge.titular ||
-        jaMajorado && (c == SituacaoConjuge.cessouComSubsidioSocialSubsequente ||
-          c == SituacaoConjuge.cessouEmDesempregoSemPrestacao))
+      filhos && (c == SituacaoConjuge.titular || jaMajorado && mantemN3 c)
   | .monoparental alimentos => !alimentos
   | .outro => false
 
@@ -500,8 +529,11 @@ structure Garantias2015 where
   outrasPessoasPublicas : Int
   igfss : Int
   igfssReforcaSolidariedade : Bool
-  /-- Art. 139: for financial stability and liquidity in the financial markets. -/
+  /-- Art. 139. -/
   extraordinarias : Int
+  /-- Art. 139 n.º 1: «para reforço da estabilidade financeira e da disponibilidade de liquidez nos
+  mercados financeiros». -/
+  extraordinariasParaEstabilidadeELiquidez : Bool
 
 /-- Source: Lei 82-B/2014 [corpo] art. 127 n.º 1 a n.º 6 e n.º 8 (vigor 2015-12-31). State guarantees in 2015: general
 and Fundo de Resolução together at most 3 000 M€; credit insurance at most 1 000 M€ on top; Fundo de Contragarantia
@@ -515,10 +547,11 @@ def garantiasDentroDosLimites (g : Garantias2015) : Prop :=
   g.igfss ≤ eur 100000000 ∧ (0 < g.igfss → g.igfssReforcaSolidariedade = true)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 139 n.º 1 e n.º 2 (vigor 1900-01-01). Extraordinary
-guarantees in 2015: at most 24 670 M€, which "acresce ao limite fixado no n.º 1 do artigo 127.º".
--/
+guarantees in 2015: at most 24 670 M€, which "acresce ao limite fixado no n.º 1 do artigo 127.º",
+and only for financial stability and liquidity. -/
 def extraordinariasDentroDoLimite (g : Garantias2015) : Prop :=
-  g.extraordinarias ≤ eur 24670000000
+  g.extraordinarias ≤ eur 24670000000 ∧
+  (0 < g.extraordinarias → g.extraordinariasParaEstabilidadeELiquidez = true)
 
 /-- Outside the operations of art. 127 n.º 2, the State cannot guarantee more than 28 797 M€ in
 2015: 4 127 M€ under art. 127 (3 000 + 1 000 + 127) and 24 670 M€ under art. 139. -/
@@ -527,7 +560,7 @@ theorem teto_garantias_do_estado (g : Garantias2015) (h : garantiasDentroDosLimi
     g.gerais + g.fundoResolucao + g.seguroCredito + g.contragarantia + g.extraordinarias ≤
       eur 28797000000 := by
   obtain ⟨h1, h2, h3, -⟩ := h
-  unfold extraordinariasDentroDoLimite at hx
+  obtain ⟨hx, -⟩ := hx
   unfold eur at *
   omega
 

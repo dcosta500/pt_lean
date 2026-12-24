@@ -209,10 +209,10 @@ are at least 15 % below those of 2010. -/
 def art61DeficitariaCumpre (hospitalEPE : Bool) (ebitda2015 custos2010 custos2015 : Cents) : Bool :=
   hospitalEPE || (decide (0 ≤ ebitda2015) && custos2015 * 100 ≤ custos2010 * 85)
 
-/-- A company that turns its loss into a profit of one cent complies as one that reaches zero. -/
-theorem art61_lucro_cumpre (c2010 c2015 : Cents) :
-    art61DeficitariaCumpre false 1 c2010 c2015 = art61DeficitariaCumpre false 0 c2010 c2015 := by
-  simp [art61DeficitariaCumpre]
+/-- With any EBITDA from zero up, only the cut of the costs decides. -/
+theorem art61_so_o_corte_decide (ebitda c2010 c2015 : Cents) (h : 0 ≤ ebitda) :
+    art61DeficitariaCumpre false ebitda c2010 c2015 = decide (c2015 * 100 ≤ c2010 * 85) := by
+  simp [art61DeficitariaCumpre, h]
 
 /-- Source: Lei 82-B/2014 [corpo] art. 61 n.º 1 b) (vigor 1900-01-01). A company with positive EBITDA complies if the
 weight of operating costs in turnover (net of operating subsidies and compensatory payments) falls: strictly smaller
@@ -478,10 +478,13 @@ theorem art78_n4_fronteira_vazia (paid : Int) :
 
 /-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 1, 10 (vigor 1900-01-01). Rates of the CES
 (milli-percent) of the 11-to-17 IAS bracket and the above-17 IAS bracket in `ano`: 15 % and 40 %
-in 2015, halved in 2016, zero from 2017. The article sets none for the years before 2015, given
-here as zero. -/
-def cesTaxas (ano : Nat) : Rate × Rate :=
-  if ano = 2015 then (15000, 40000) else if ano = 2016 then (7500, 20000) else (0, 0)
+in 2015, halved in 2016, zero from 2017. `none` before 2015: the article does not cover those
+years, and in 2014 there was a CES under Lei 83-C/2013 art. 76. -/
+def cesTaxas (ano : Nat) : Option (Rate × Rate) :=
+  if ano < 2015 then none
+  else if ano = 2015 then some (15000, 40000)
+  else if ano = 2016 then some (7500, 20000)
+  else some (0, 0)
 
 /-- Raw CES on one monthly payment `p` with the two rates (units of 10⁻⁵ cent): `r1` on the part above 11 IAS up to
 17 IAS, `r2` on the part above 17 IAS. -/
@@ -495,9 +498,10 @@ def cesDevidaCom (ias : Cents) (r1 r2 : Rate) (p : Cents) : Int :=
 
 /-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 1, 5, 6, 10 (vigor 1900-01-01). CES due on one monthly payment `p` (the 14th
 month and the Christmas subsidy are separate payments, n.º 6) in year `ano`, given the IAS: the bracket amounts, but never
-more than what brings the gross payment down to 11 IAS (n.º 5). In units of 10⁻⁵ cent. -/
-def cesDevida (ias : Cents) (ano : Nat) (p : Cents) : Int :=
-  cesDevidaCom ias (cesTaxas ano).1 (cesTaxas ano).2 p
+more than what brings the gross payment down to 11 IAS (n.º 5). In units of 10⁻⁵ cent; `none`
+before 2015. -/
+def cesDevida (ias : Cents) (ano : Nat) (p : Cents) : Option Int :=
+  (cesTaxas ano).map fun t => cesDevidaCom ias t.1 t.2 p
 
 /-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 4 (vigor 1900-01-01). The base is the sum of all the benefits received by the
 same holder, whatever their origin. -/
@@ -522,45 +526,57 @@ example :
     cesPrazoComunicacao ⟨2015, 12, 1⟩ = ⟨2015, 12, 21⟩ := by
   decide +kernel
 
-theorem cesTaxas_casos (ano : Nat) :
-    cesTaxas ano = (15000, 40000) ∨ cesTaxas ano = (7500, 20000) ∨ cesTaxas ano = (0, 0) := by
+/-- From 2015 the rates are one of the three pairs of n.os 1 and 10. -/
+theorem cesTaxas_casos (ano : Nat) (h : 2015 ≤ ano) :
+    cesTaxas ano = some (15000, 40000) ∨ cesTaxas ano = some (7500, 20000) ∨
+      cesTaxas ano = some (0, 0) := by
   unfold cesTaxas
+  rw [if_neg (by omega)]
   split
   · exact Or.inl rfl
   · split
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr rfl)
 
+/-- The article says nothing about 2014. -/
+example (ias p : Cents) : cesDevida ias 2014 p = none := rfl
+
 /-- The n.º 5 floor never changes the result with the rates of n.º 1 (2015): the bracket amount
 always leaves the gross payment above 11 IAS. -/
 theorem ces_n5_nunca_aplica (ias p : Int) (hi : 0 ≤ ias) :
-    cesDevida ias 2015 p = cesBruta ias 15000 40000 p := by
-  rw [show cesDevida ias 2015 p = cesDevidaCom ias 15000 40000 p from by simp [cesDevida, cesTaxas]]
+    cesDevida ias 2015 p = some (cesBruta ias 15000 40000 p) := by
+  have e : cesDevida ias 2015 p = some (cesDevidaCom ias 15000 40000 p) := rfl
+  rw [e, Option.some.injEq]
   unfold cesDevidaCom cesBruta
   omega
 
 /-- No CES up to 11 IAS. -/
-theorem ces_zero_ate_11_IAS (ias p : Int) (hi : 0 ≤ ias) (ano : Nat) (h : p ≤ 11 * ias) :
-    cesDevida ias ano p = 0 := by
-  rcases cesTaxas_casos ano with e | e | e <;> simp only [cesDevida, e, cesDevidaCom, cesBruta] <;> omega
+theorem ces_zero_ate_11_IAS (ias p : Int) (hi : 0 ≤ ias) (ano : Nat) (ha : 2015 ≤ ano)
+    (h : p ≤ 11 * ias) : cesDevida ias ano p = some 0 := by
+  rcases cesTaxas_casos ano ha with e | e | e <;>
+    simp only [cesDevida, e, Option.map_some, Option.some.injEq, cesDevidaCom, cesBruta] <;> omega
 
-/-- The net payment after CES never decreases when the gross payment increases: no cliff at 11 or 17 IAS (2015 rates). -/
+/-- The net payment after CES never decreases when the gross payment increases: no cliff at 11 or
+17 IAS (2015 rates). -/
 theorem ces_liquido_monotono (ias p q : Int) (hi : 0 ≤ ias) (h : p ≤ q) :
-    p * 100000 - cesDevida ias 2015 p ≤ q * 100000 - cesDevida ias 2015 q := by
-  rw [show cesDevida ias 2015 p = cesDevidaCom ias 15000 40000 p from by simp [cesDevida, cesTaxas],
-      show cesDevida ias 2015 q = cesDevidaCom ias 15000 40000 q from by simp [cesDevida, cesTaxas]]
+    p * 100000 - cesDevidaCom ias 15000 40000 p ≤ q * 100000 - cesDevidaCom ias 15000 40000 q := by
   unfold cesDevidaCom cesBruta
   omega
 
 /-- The CES is nondecreasing in the payment. -/
-theorem ces_monotona (ias p q : Int) (hi : 0 ≤ ias) (h : p ≤ q) (ano : Nat) :
-    cesDevida ias ano p ≤ cesDevida ias ano q := by
-  rcases cesTaxas_casos ano with e | e | e <;> simp only [cesDevida, e, cesDevidaCom, cesBruta] <;> omega
+theorem ces_monotona (ias p q : Int) (hi : 0 ≤ ias) (h : p ≤ q) (ano : Nat) (ha : 2015 ≤ ano) :
+    ∃ a b, cesDevida ias ano p = some a ∧ cesDevida ias ano q = some b ∧ a ≤ b := by
+  rcases cesTaxas_casos ano ha with e | e | e <;>
+    refine ⟨_, _, congrArg _ e, congrArg _ e, ?_⟩ <;>
+    simp only [cesDevidaCom, cesBruta] <;> omega
 
 /-- From 2017 no CES is due. -/
-theorem ces_extinta_2017 (ias p : Int) (ano : Nat) (h : 2017 ≤ ano) : cesDevida ias ano p = 0 := by
-  have e : cesTaxas ano = (0, 0) := by unfold cesTaxas; rw [if_neg (by omega), if_neg (by omega)]
-  simp only [cesDevida, e, cesDevidaCom, cesBruta]
+theorem ces_extinta_2017 (ias p : Int) (ano : Nat) (h : 2017 ≤ ano) :
+    cesDevida ias ano p = some 0 := by
+  have e : cesTaxas ano = some (0, 0) := by
+    unfold cesTaxas
+    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  simp only [cesDevida, e, Option.map_some, Option.some.injEq, cesDevidaCom, cesBruta]
   omega
 
 /-! ## Art. 80

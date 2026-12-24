@@ -263,7 +263,8 @@ structure ContasPessoal where
 def pessoalRelevante2015 (c : ContasPessoal) : Cents :=
   c.pessoal2015 - c.aumentosN5 - c.efeitoDelegacoes
 
-/-- Spending of 2014 measured by n.º 4. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 4 (vigor 1900-01-01). Spending of 2014 measured by
+n.º 4: staff and the services acquired from natural persons. -/
 def despesaN4 (c : ContasPessoal) : Cents := c.pessoal2014 + c.aquisicoes2014
 
 /-- Source: Lei 82-B/2014 [corpo] art. 62 n.º 4 (vigor 1900-01-01). The spending of 2014 is below
@@ -352,9 +353,13 @@ structure RequisitosAutorizacao where
 /-- Source: Lei 82-B/2014 [corpo] art. 65 n.º 1 (vigor 1900-01-01). The procedures that n.º 1
 bars: for a permanent or fixed-term public bond, open to candidates without a previous permanent
 one, in an authority whose total debt is above the limit of Lei 73/2013. `protegidaPeloArt84`: it
-met the limits when that law entered into force, and is above only by excepted debts. -/
-def concursoVedado (dividaAcimaDoLimite protegidaPeloArt84 abertoASemVinculo : Bool) : Bool :=
-  dividaAcimaDoLimite && !protegidaPeloArt84 && abertoASemVinculo
+met the limits when that law entered into force, and is above only by excepted debts.
+
+`carreiraDoN1`: the post is «para carreira geral ou especial e carreiras que ainda não tenham sido
+objeto de extinção, de revisão ou de decisão de subsistência». -/
+def concursoVedado (dividaAcimaDoLimite protegidaPeloArt84 carreiraDoN1 abertoASemVinculo : Bool) :
+    Bool :=
+  dividaAcimaDoLimite && !protegidaPeloArt84 && carreiraDoN1 && abertoASemVinculo
 
 /-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 2, 4 and 6 (vigor 1900-01-01). The requirements for
 the authorisation, in an exceptional situation; needs that come from competences transferred in
@@ -364,7 +369,7 @@ def requisitosCumpridos (educacao : Bool) (r : RequisitosAutorizacao) : Bool :=
     r.deveresInformacao && r.imprescindivel && r.encargosDemonstrados
 
 /-- Without an exceptional situation there is nothing to authorise, in education either. -/
-theorem sem_situacao_excecional_nao_ha_requisitos (e a b c d : Bool) :
+example (e a b c d : Bool) :
     requisitosCumpridos e ⟨false, a, b, c, d⟩ = false := by
   simp [requisitosCumpridos]
 

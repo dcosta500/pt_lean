@@ -847,7 +847,8 @@ def participacaoIRSMunicipios : Cents := 38456860800
 
 /-- Source: Lei 83-C/2013 [decreto] art. 84 n.º 1 c) (vigor 1900-01-01); Lei 73/2013 [corpo] art. 26
 n.os 1 e 2 (vigor 2019-01-01). Transfer to a municipality: its participation of 5 % times the
-deliberated percentage (milli-percent, at most 5000) over 5 % (result in 10⁻⁵ cent). -/
+deliberated percentage (milli-percent) over 5 % (result in 10⁻⁵ cent). The caller must give at most
+5000, the 5 % of that art. 26 n.º 1: the definition does not check it. -/
 def irsMunicipio (participacao : Cents) (percentagemDeliberada : Rate) : Int :=
   scaled participacao (20 * percentagemDeliberada)
 
