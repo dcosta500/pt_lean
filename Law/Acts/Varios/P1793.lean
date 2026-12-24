@@ -66,11 +66,11 @@ import Law.Prazos.Suspensos
   disciplinarmente separado» is read as neither of the two. To the letter one of them is enough, but
   someone already separated has no military functions left to suspend.
 * Lei 100/2003 art. 137 n.º 7: the 48 hours to request the appeal stay in hours; the seven days for
-  the grounds are counted in days from the reading. Art. 107 sends to the Código de Processo Penal
-  and, by DL 78/1987 [corpo] art. 104 n.º 1, to the processo civil: they are suspended during the
-  judicial holidays, save where the case runs through them (n.º 2, as with a detained defendant),
-  which is an input. The other reading: a continuous period, whose end alone passes, as for an act
-  in court (Código Civil, art. 279 e)).
+  the grounds are counted in days from the reading. They run through the
+  judicial holidays: art. 119 n.º 1 says so of the cases for strictly military crimes, the only
+  ones these tribunals try (art. 128). For the rest art. 107 sends to the Código de Processo Penal
+  and, by DL 78/1987 [corpo] art. 104 n.º 1, to the processo civil: an end on a Saturday, Sunday or
+  holiday passes to the next working day (`cpcEnd`).
 * DL 87-A/2025 art. 33 n.º 2: «inferior a 7500 €» strict, «não exceda seis anos» is `≤ 72` months.
 * Lei 100/2003 art. 137 n.º 2 is read with art. 136: in war time all procedural periods are halved, except the
   periods the article itself fixes for extraordinary tribunals (48 h, 7 days), which are not halved again.
@@ -267,16 +267,16 @@ def accusationInTime (deliveredHour meetingHour : Nat) : Bool := decide (deliver
 decision to request the appeal. -/
 def tmeAppealRequestHours : Nat := 48
 
-/-- Source: Lei 100/2003 [anexo] art. 137 n.º 7 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138
-n.os 1-2 (vigor 1900-01-01), through art. 107. Last day for the grounds in the tribunal below.
-`correEmFerias`: the case runs through the judicial holidays. -/
-def tmeGroundsDeadline (correEmFerias : Bool) (reading : Date) : Date :=
-  Date.ofDays (cpcEnd calendario correEmFerias reading.toDays 7)
+/-- Source: Lei 100/2003 [anexo] art. 137 n.º 7 (vigor 1900-01-01); Lei 100/2003 [anexo] art. 119
+n.º 1 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01), through art. 107.
+Last day for the grounds in the tribunal below; the judicial holidays do not suspend the period. -/
+def tmeGroundsDeadline (reading : Date) : Date :=
+  Date.ofDays (cpcEnd calendario true reading.toDays 7)
 
-/-- Read on 15 March 2027, the seven days stop from the 21st to the 29th, the Easter judicial
-holidays, unless the case runs through them. -/
-example : tmeGroundsDeadline false ⟨2027, 3, 15⟩ = ⟨2027, 3, 31⟩ ∧
-    tmeGroundsDeadline true ⟨2027, 3, 15⟩ = ⟨2027, 3, 22⟩ := by decide +kernel
+/-- Read on 15 March 2027, the seventh day is the 22nd, in the Easter judicial holidays, and it
+stays. Read on the 20th, it is Saturday the 27th, and passes to the 29th. -/
+example : tmeGroundsDeadline ⟨2027, 3, 15⟩ = ⟨2027, 3, 22⟩ ∧
+    tmeGroundsDeadline ⟨2027, 3, 20⟩ = ⟨2027, 3, 29⟩ := by decide +kernel
 
 /-- Source: Lei 100/2003 [anexo] art. 137 n.º 6 (vigor 1900-01-01). Investigation council: three officers, each senior in rank or seniority to the accused. -/
 def councilOk (seniorOfficers : List Bool) : Bool := seniorOfficers.length == 3 && seniorOfficers.all id
