@@ -21,6 +21,9 @@ renewal), 26 (revocation grounds), 27 (suspension/prohibition, 90-day cure perio
   says otherwise. The last day is `ccEnd`: an end on a Sunday or a holiday moves to the first
   working day (CC art. 279 e)), and a Saturday counts as one. The 15 days of art. 5 n.º 2 are two
   weeks (d)); counted to the letter, they end one day later. Days are day numbers (`Date.toDays`).
+* Art. 5 n.º 4 fixes only the last day of the notice of a change: who tells the authority earlier
+  is not worse off, so no first day is checked. Art. 29 n.º 4 is different: it needs the trial
+  finished.
 * A period suspended (arts. 5 n.º 3, 14 n.º 6) starts later by the number of suspended days, and
   only the new end moves.
 * Two counts do not move with a Sunday or a holiday: the window of art. 24 n.º 1 a), which is

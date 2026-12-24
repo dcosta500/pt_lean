@@ -61,6 +61,8 @@ import Law.Idades.Ages
   another country after 16) is applied to every route as a general rule, also where the route does not repeat it.
 * Art. 27 n.º 6 "prorrogação, por prazo não superior a 60 dias": reading R1 (main), the extension adds at most 60 days
   (total 90); reading R2, the extended period is at most 60 days in total. Both are given.
+* The calendar `biz` of art. 27 n.º 15 is a parameter; that of the law is the national one,
+  `Law.Prazos.pt.biz`.
 * Art. 27 n.º 15: "terceiro dia útil posterior ao do registo ou no primeiro dia útil seguinte a esse, quando esse dia
   não seja útil". Reading R1 (literal): the third business day; then the second clause can never apply
   (`art27_n15_R1_fallback_idle`). Reading R2: the third calendar day, moved to the next business day. R2 is never later
