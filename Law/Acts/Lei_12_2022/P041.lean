@@ -70,8 +70,9 @@ Triaged: art. 256 (programme mandate with an aspirational 15 % target; nothing d
   working day (Código Civil, art. 279 e), `passaFim`). So do the ends of the periods of arts. 258
   n.º 4, 300 n.os 6 and 7 and 314, all consecutive days. For art. 300 the other reading: working
   days (Código do Procedimento Administrativo, art. 87). Art. 321 n.º 1: 31 August does not pass,
-  because the text says "independentemente de ser útil". The 25 August of n.º 2 is still nominal (in
-  2022 it is a Thursday).
+  because the text says "independentemente de ser útil". The 25 August of n.º 2 is written
+  without passing, because the rule is for August 2022, when it is a Thursday. In a year in which it
+  is a Sunday, `prazoDeclaracaoRemuneracoes` would have to pass it.
 
 ## Findings
 None.

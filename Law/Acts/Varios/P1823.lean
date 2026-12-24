@@ -65,7 +65,7 @@ None.
   10 January can be filed only up to 10 January of the next year): `cumulative_window_shortened`. The n.º 4 rule is
   naturally read as special and displacing n.º 3, so no rule is lost.
 * DL 20/1990 art. 5: requests filed in the art. 3 n.º 4 window would under the general rule be credited by end of
-  May; the June date only gives more time (`three_months_by_30_june`).
+  May; the June date only gives more time (`three_months_by_30_june`, `june_credit_not_earlier`).
 * DL 257/2009 art. 7 n.º 4 "Em derrogação do disposto no número anterior" restates exactly the 10 % / 90 % rule of
   n.º 3: redundant, no conflict.
 * DL 257/2009 art. 18 n.º 3 ("independentemente") prevails over n.º 1-2: several varieties each at the 100 ha floor
@@ -300,6 +300,17 @@ theorem three_months_by_30_june (r : Date) (hm : r.m = 1 ∨ r.m = 2) (hd : r.d 
   show Date.key _ ≤ Date.key _
   rcases hm with h | h <;>
   · simp [addMonths, Date.key, h]
+    omega
+
+/-- For requests of January or February the June date is never the earlier one, also once both ends
+pass: `three` and `june` are the day numbers of the two deadlines. -/
+theorem june_credit_not_earlier (r : Date) (hm : r.m = 1 ∨ r.m = 2) (hd : r.d ≤ 31) :
+    ∃ three june, creditDeadline r false = Date.ofDays three ∧
+      creditDeadline r true = Date.ofDays june ∧ three ≤ june := by
+  refine ⟨_, _, rfl, rfl, roll_mono _ ?_⟩
+  have hmin : min r.d (Date.daysInMonth r.y (r.m + 3)) ≤ 31 := by omega
+  rcases hm with h | h <;>
+  · simp [addMonths, Date.toDays, h] at hmin ⊢
     omega
 
 /-- Source: DL 20/1990 [corpo] art. 6 n.º 1, 3 e 4 (vigor 1900-01-01). An undue or excess refund `excess` is
