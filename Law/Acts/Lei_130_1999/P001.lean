@@ -23,8 +23,11 @@ Triaged: decreto arts. 20, 34, 40 (same text as anexo arts. 23, 50, 64, formaliz
   Sunday or holiday (279 e)) is not modelled.
 * Art. 99 n.º 2: Lei 28/1982 has special rules for the request to the Tribunal Constitucional. Its
   art. 56 n.º 1 says that the periods «são contínuos», and n.º 4 adds «de 2 dias quando os actos
-  respeitem a órgão ou entidade sediados fora do continente da República». `preventiveRequestOnTime`
-  has the eight days of the Statute only, without the two days nor the transfer of n.º 2.
+  respeitem a órgão ou entidade sediados fora do continente da República». Whether the two days
+  reach this request depends on the reading: n.º 4 speaks of «os mesmos prazos» after n.º 3, which
+  names only secções III and IV (`dilacaoLiteral` and `dilacaoAll` in
+  `Law/CRP/LeiTribunalConstitucional.lean`). `preventiveRequestOnTime` has the eight days of the
+  Statute only, without the two days nor the transfer of n.º 2.
 * "Maioria" of members is strictly more than half. "Maioria absoluta dos deputados em efectividade
   de funções" is strictly more than half of the deputies in office; "maioria absoluta dos deputados
   presentes" (art. 23 n.º 6) is strictly more than half of those present.
@@ -636,6 +639,24 @@ instance (l : DayReading) (r : Date) (s : ReviewState) (a : Date) :
   unfold signOrVetoOnTime
   split <;> infer_instance
 
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The Minister signs the decree or
+vetoes it, asking for a new appreciation «em mensagem fundamentada». -/
+inductive MinisterAct
+  | signs
+  | vetoes (reasonedMessage : Bool)
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The act is in time and, if it
+is a veto, has a reasoned message. -/
+def signOrVetoValid (l : DayReading) (received : Date) (s : ReviewState) (acted : Date)
+    (act : MinisterAct) : Prop :=
+  signOrVetoOnTime l received s acted ∧ act ≠ .vetoes false
+
+/-- A veto without a reasoned message is not valid on any day. -/
+theorem veto_without_message_invalid (l : DayReading) (received acted : Date) (s : ReviewState) :
+    ¬ signOrVetoValid l received s acted (.vetoes false) := by
+  simp [signOrVetoValid]
+
 /-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The Minister has let the 15 days
 go by. -/
 def signingPeriodOver (l : DayReading) (received : Date) (s : ReviewState) (today : Date) : Prop :=
@@ -734,7 +755,8 @@ instance (l : DayReading) (a b : Date) : Decidable (preventiveRequestOnTime l a 
   inferInstanceAs (Decidable (_ ∧ _))
 
 /-- The two counts differ: a request on the eighth day is in time to the letter, and late if the
-eight days are one week. -/
+eight days are one week. This is without the two days of Lei 28/1982 art. 56 n.º 4: if they are
+added, that day is in time in both counts. -/
 theorem readings_differ_on_eighth_day (received requested : Date)
     (h : requested.toDays = received.toDays + 8) :
     preventiveRequestOnTime .literal received requested ∧
