@@ -44,8 +44,9 @@ are in `Law/Acts/Lei_82_B_2014/P009.lean` (batch 009).
   is a further cap, on top of n.º 2 or n.º 4. The other reading, in which n.º 4 also lifts this
   cap, is not used.
 * Art. 62: amounts are exact, in units of 1/300 cent (one third of a sum of revenues, times 7 %).
-* Art. 65 n.º 1: a debt above the limit only because of excepted debts is out ("sem prejuízo do
-  disposto no artigo 84.º" of Lei 73/2013).
+* Art. 65 n.º 1: a municipality protected by art. 84 of Lei 73/2013 is out ("sem prejuízo do
+  disposto no artigo 84.º"). Whether it is protected is an input; that art. 84 n.º 1 asks that it
+  met the debt limits when that law entered into force, and passed them only by excepted debts.
 
 ## Findings
 None.
@@ -350,10 +351,10 @@ structure RequisitosAutorizacao where
 
 /-- Source: Lei 82-B/2014 [corpo] art. 65 n.º 1 (vigor 1900-01-01). The procedures that n.º 1
 bars: for a permanent or fixed-term public bond, open to candidates without a previous permanent
-one, in an authority whose total debt is above the limit of Lei 73/2013, and not only because of
-its excepted debts. -/
-def concursoVedado (dividaAcimaDoLimite soPorDividaExcecionada abertoASemVinculo : Bool) : Bool :=
-  dividaAcimaDoLimite && !soPorDividaExcecionada && abertoASemVinculo
+one, in an authority whose total debt is above the limit of Lei 73/2013. `protegidaPeloArt84`: it
+met the limits when that law entered into force, and is above only by excepted debts. -/
+def concursoVedado (dividaAcimaDoLimite protegidaPeloArt84 abertoASemVinculo : Bool) : Bool :=
+  dividaAcimaDoLimite && !protegidaPeloArt84 && abertoASemVinculo
 
 /-- Source: Lei 82-B/2014 [corpo] art. 65 n.os 2, 4 and 6 (vigor 1900-01-01). The requirements for
 the authorisation, in an exceptional situation; needs that come from competences transferred in
