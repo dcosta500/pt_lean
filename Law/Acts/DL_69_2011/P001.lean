@@ -28,7 +28,9 @@ Annex (`[anexo]`): 4 (alvará), 5 (validity of the alvará), 6 (título de regis
   `Law.LGT.Deadlines`). Those over six months include weekends and holidays (CPA 87 d)). For the six
   months of art. 20 n.º 5 the CPA would also suspend the count on those days, but it does not say
   how in a period of months; `addMonths` gives the earliest end. All of them are validities,
-  durations of a sanction or a suspension, or times to wait before a new request. None is for an act
+  durations of a sanction or a suspension, times to wait before a new request, the time for which a
+  decision still counts (art. 8 n.º 5, `decisionsStillCount`) or for which the contracts are kept
+  (art. 29 n.º 5, `archiveUntil`). None is for an act
   before a service, so the end is not transferred: it may be a Sunday or a holiday.
 * The 24 hours of art. 32 n.º 2 are an input in hours. Art. 87 e) of the CPA of 2015 takes a period
   of 24 hours as one day, which would then be a working day; the Code of 1991 had no such rule.
