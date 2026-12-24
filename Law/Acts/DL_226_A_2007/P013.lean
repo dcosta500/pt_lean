@@ -299,7 +299,8 @@ def applicantMayActDirectly (C : Cal) (receivedOrSupplemented today : Nat)
     ((c.issued.any fun i => decide (i.1 ≤ today) && !i.2) ||
       (decide (c.due < today) && !(c.issued.any fun i => decide (i.1 ≤ c.due))))
 
-theorem no_certificate_no_direct_action (C : Cal) (r t : Nat) :
+/-- Without a certificate there is no direct action. -/
+example (C : Cal) (r t : Nat) :
     applicantMayActDirectly C r t none = false := rfl
 
 /-- Silence of the entity consulted counts as a favourable opinion, except for the opinions of n.º 1
@@ -433,7 +434,9 @@ def startLimit (C : Cal) (ranked : Date) (extended : Bool) : Nat :=
   fimMeses C ranked (if extended then 24 else 12)
 
 /-- On `today` the period of `startLimit` is over, and the candidate did not start within it.
-`started = none`: never started. -/
+`started = none`: never started.
+
+Source: DL 226-A/2007 [decreto] art. 21 n.º 4 d) (vigor 2023-10-11). -/
 def startMissed (C : Cal) (ranked today : Date) (started : Option Date) (extended : Bool) : Bool :=
   decide (startLimit C ranked extended < today.toDays) &&
   !(started.any fun d => decide (d.toDays ≤ startLimit C ranked extended))

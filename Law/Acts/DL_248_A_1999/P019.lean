@@ -52,9 +52,11 @@ and 4), XXVII, XXX, XXXI, XXXII, XXXIII, XXXIV. Triaged (1): base I (definitions
   after works start and the total (pre-start days included, n.º 5) exceeds 15 days. Consequence
   (`xxiii_cliff_primeiro_dia_apos_inicio`): 16 to 45 pre-start days give no right, but then a single day of delay
   after start does. This is the evident design of n.º 5 (note, not a finding).
-* Base XXV n.º 3 b): "a contar da data referida na alínea anterior" can mean the Data de Assinatura (named in a)) or
-  the start-of-works date limit of a). Both readings are encoded (`LeituraXXV`); they differ by 22 months and both
-  stay within the 80-month limit of c) (`xxv_leituras_compativeis_c`).
+* Base XXV n.º 3 b): "a contar da data referida na alínea anterior" can mean the Data de
+  Assinatura (named in a)) or the start-of-works date limit of a). Both readings are encoded
+  (`LeituraXXV`); they differ by 22 months and both stay within the 80-month limit of c)
+  (`xxv_leituras_diferem`, `xxv_leituras_compativeis_c`). The two theorems compare the months
+  counted from the signature, before any end moves; the dates are in `limitePrimeiroLanco`.
 * Base XXX n.º 2: on a restart, the 60 days run again from the reply to the request; on a suspension, the days
   between request and reply are added. A request after day 60 has no effect (approval already tacit). Consequence
   (`xxx_pedido_cedo_custa_mais`): a request on day 20 delays approval by 20 days more than one on day 21. Intended
@@ -418,9 +420,11 @@ concessionária is in breach of a deadline only if the date is passed and the de
 def incumprimentoPrazo (limite efetiva : Date) (imputavelConcedente : Bool) : Bool :=
   decide (limite < efetiva) && !imputavelConcedente
 
+/-- In months from the signature, before any end moves. -/
 theorem xxv_leituras_compativeis_c (l : LeituraXXV) : mesesPrimeiroLanco l ≤ mesesTotalidade := by
   cases l <;> decide
 
+/-- In months from the signature, before any end moves. -/
 theorem xxv_leituras_diferem :
     mesesPrimeiroLanco .limiteInicioObras = mesesPrimeiroLanco .assinatura + 22 := rfl
 
