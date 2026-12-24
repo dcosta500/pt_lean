@@ -59,7 +59,11 @@ import Law.Prazos.Auxiliares
 * Art. 404 n.º 3 b) "a partir de 1 de janeiro de 2022" is read as: the QR code / ATCUD is on all documents from that
   date on (completion date ≤ 2022-01-01). Completion is `Option Date` (`none` = never).
 * Art. 418 n.º 5: "primeiro dia útil do mês seguinte" is the month after the AT's deferral; business days are a
-  parameter. Art. 419 n.º 4: the 30 days are counted as calendar days (the article gives no counting rule).
+  parameter.
+* Art. 419 n.º 4: the 30 days of the AT are a period of the tax procedure: consecutive days, by the
+  Código Civil, art. 279 (LGT art. 57 n.º 3), and an end on a Sunday or holiday passes to the next
+  working day (`passaFim`). The other reading: it also passes from a Saturday, on which the services
+  are closed (CPPT art. 20 n.º 1). Tacit approval arises only after that day.
 * Art. 354 n.º 3: "ano seguinte" is the year after the budget year 2021. This date and the end of
   the 30 days of art. 390 n.º 5 pass from a Sunday or holiday to the next working day (Código Civil,
   art. 279 e), `passaFim`).
@@ -765,15 +769,20 @@ def mayRequest (voluntaryExpired : Bool) : Bool := voluntaryExpired
 def cppt196Waived (voluntaryExpired : Bool) (request : Date) : Bool := voluntaryExpired && request.y == 2021
 
 /-- Source: Lei 75-B/2020 [decreto] art. 419 n.º 4 e n.º 5 (vigor 1900-01-01). Tacit approval if the AT has not answered
-within 30 (calendar) days of the request. -/
+within 30 days of the request; the last day passes from a Sunday or holiday. -/
 def tacitlyApproved (request : Date) (answer : Option Date) (today : Date) : Bool :=
-  let deadline := request.addDays 30
+  let deadline := passaFim (request.addDays 30)
   match answer with
   | some a => decide (deadline < a) && decide (deadline < today)
   | none => decide (deadline < today)
 
 example : tacitlyApproved ⟨2021, 1, 4⟩ none ⟨2021, 2, 4⟩ = true ∧
-    tacitlyApproved ⟨2021, 1, 4⟩ (some ⟨2021, 2, 1⟩) ⟨2021, 3, 1⟩ = false := by decide
+    tacitlyApproved ⟨2021, 1, 4⟩ (some ⟨2021, 2, 1⟩) ⟨2021, 3, 1⟩ = false := by decide +kernel
+
+/-- Request of 5 February 2021: the 30th day is a Sunday, so no approval on Monday, 8 March. -/
+example : [⟨2021, 3, 8⟩, ⟨2021, 3, 9⟩].map (tacitlyApproved ⟨2021, 2, 5⟩ none) =
+    [false, true] := by
+  decide +kernel
 
 end Art419
 

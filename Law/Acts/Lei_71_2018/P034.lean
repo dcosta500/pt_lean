@@ -46,7 +46,9 @@ Triaged (see `results/triage/Lei_71_2018_034.jsonl`): 189, 205, 237, 246 (supers
 * Judgment calls and administrative acts (authorizations, notifications, "meio de prova relevante") are `Bool` inputs.
 * Art. 235 n.º 7: a 15th that is a Sunday or a holiday passes to the next working day
   (Código Civil, art. 279 e), `passaFim`).
-  The other fixed dates of the module are still nominal.
+* Art. 185 n.º 10: the report "até 15 de dezembro de 2019", a Sunday, may be presented on the 16th
+  (Código Civil, art. 279 e), `passaFim`). The dates of arts. 227, 232, 234 and 251 fall on working
+  days.
 
 ## Findings
 None.
@@ -127,7 +129,10 @@ def montanteDevidoSGPVE : Cents := 0
 
 /-- Source: Lei 71/2018 [corpo] art. 185 n.º 10 (vigor 1900-01-01). IGFEJ reports to the Justice member by 15 December
 2019. -/
-def prazoRelatorio185 : Date := ⟨2019, 12, 15⟩
+def prazoRelatorio185 : Date := passaFim ⟨2019, 12, 15⟩
+
+/-- 15 December 2019 is a Sunday. -/
+example : prazoRelatorio185 = ⟨2019, 12, 16⟩ := by decide +kernel
 
 /-! ## Art. 186 -/
 

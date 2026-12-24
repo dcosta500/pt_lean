@@ -39,7 +39,11 @@ import Law.Coimas.Frames
 * Art. 4 n.º 5 "antecedência mínima de um ano, a contar da notificação do termo do contrato": read as a
   communication made after the administration's notification and at least one year before the term.
 * Art. 24 n.º 4 "Findo o prazo de cinco dias": the start of the five days is not stated; both anchors (notification
-  date, removal date fixed in the notification) are modelled and compared.
+  date, removal date fixed in the notification) are modelled and compared. The five days belong to
+  an administrative procedure: working days (Código do Procedimento Administrativo, art. 87). Other
+  reading: calendar days, the end passed from a Sunday or holiday.
+* Art. 13 n.º 3: the three months end in an act, and pass from a Sunday or holiday to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
 * Judgments ("tecnicamente não seja aconselhável", "causas não imputáveis", rescission grounds of art. 12, superior
   public interest) are `Bool` inputs.
 * A notice due some months or years before an act is counted back from the act
@@ -243,8 +247,15 @@ tenant's death, requester farmer a título principal, art. 7 n.º 1 cap observed
 def n3Conditions (r : TransferRequest) : Bool :=
   match r.deathDate with
   | none => false
-  | some d => decide (d ≤ r.requestDate) && decide (r.requestDate ≤ addMonths d 3) &&
+  | some d => decide (d ≤ r.requestDate) && decide (r.requestDate ≤ passaFim (addMonths d 3)) &&
       r.requesterTituloPrincipal && decide (r.area ≤ maxPastureArea)
+
+/-- Three months from 15 August 2026 end on Sunday, 15 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (fun d => n3Conditions
+    { case := .morte, spouseNotSeparated := true, cohabitationMonths := 0,
+      deathDate := some ⟨2026, 8, 15⟩, requestDate := d, requesterTituloPrincipal := true,
+      area := maxPastureArea }) = [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 28/2008/A [decreto] art. 13 n.º 1-3 (vigor 1900-01-01). Literal reading: n.º 3 ("conferidos no
 presente artigo") applies to every transmission of art. 13. -/
@@ -368,14 +379,20 @@ def contractPossible (hol : Date → Bool) (published : Date) (paid : Option Dat
 day of undue presence. -/
 def undueCharge (dailyRate : Cents) (days : Nat) : Cents := dailyRate * days
 
-/-- Source: DLR 28/2008/A [decreto] art. 24 n.º 4 (vigor 1900-01-01). After five days the animals still on the
-pasture are forfeited to the Region; `anchor` is the start of the five days (not stated in the text). -/
-def forfeited (anchor today : Date) (stillPresent : Bool) : Bool :=
-  stillPresent && decide (anchor.addDays 5 < today)
+/-- Source: DLR 28/2008/A [decreto] art. 24 n.º 4 (vigor 1900-01-01). After five working days the
+animals still on the pasture are forfeited to the Region; `anchor` is the start of the five days
+(not stated in the text). -/
+def forfeited (hol : Date → Bool) (anchor today : Date) (stillPresent : Bool) : Bool :=
+  stillPresent && decide (addWorkingDays hol anchor 5 < today)
 
 theorem art24_anchors_differ :
-    forfeited ⟨2009, 5, 1⟩ ⟨2009, 5, 7⟩ true = true ∧
-    forfeited ⟨2009, 5, 15⟩ ⟨2009, 5, 7⟩ true = false := by decide
+    forfeited noHolidays ⟨2009, 5, 1⟩ ⟨2009, 5, 11⟩ true = true ∧
+    forfeited noHolidays ⟨2009, 5, 15⟩ ⟨2009, 5, 11⟩ true = false := by decide +kernel
+
+/-- From Friday, 1 May 2009, five calendar days would have passed on the 7th. -/
+example : [⟨2009, 5, 8⟩, ⟨2009, 5, 9⟩].map (forfeited noHolidays ⟨2009, 5, 1⟩ · true) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## Art. 27 — termination and modification -/
 

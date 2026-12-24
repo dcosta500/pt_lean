@@ -10,14 +10,20 @@ import Law.Prazos.Auxiliares
 Nothing triaged.
 
 ## Modelling choices and readings
-* Relative periods ("no prazo de N dias a contar de X") are modelled on day numbers (`Nat`): the trigger day is day
-  `t`, the last day of the period is `t + N`, and an act on day `a` is on time iff `a ≤ t + N` (the start day is not
-  counted). The statute does not say whether days are calendar or working days; calendar days are assumed.
-* Decreto arts. 23 and 25: the publication date 2017-08-21 is the one printed in the DB header of the act
-  ("Série I de 2017-08-21"). "90 dias, a contar do dia seguinte ao da publicação" is read as: the day after publication is
-  day 1, so the last day is publication + 90; "90 dias após a data da sua publicação" as publication + 90. Under that
-  reading both fall on 2017-11-19 (`regulation_deadline_eq_entry_into_force`); the alternative reading that counts the
-  day after as day 0 puts the regulation deadline one day after entry into force (`readings_differ_by_one_day`).
+* Relative periods ("no prazo de N dias a contar de X") are modelled on day numbers
+  (`Date.toDays`): the trigger day `t` is not counted, the days are calendar days, and the last day,
+  `lastDay t N`, is `t + N` passed from a Sunday or holiday to the next working day (Código Civil,
+  art. 279 e)). The statute sets no counting rule. Other readings: working days; or the rule of the
+  registries (Código do Registo Predial, art. 155 n.º 3), by which the end passes from a Saturday
+  too. The 15 days of decreto art. 5 n.º 2 are kept as 15; other reading (Código Civil, art. 279
+  d)): two weeks. A failure exists only after the last day.
+* Decreto arts. 23 and 25: the publication date 2017-08-21 is the one printed in the DB header of
+  the act ("Série I de 2017-08-21"). "90 dias, a contar do dia seguinte ao da publicação" is read
+  as: the day after publication is day 1, so the last day is publication + 90; "90 dias após a
+  data da sua publicação" as publication + 90. Both give 2017-11-19, a Sunday: the entry into
+  force stays on it, and the regulation, an act, may still be published on the 20th
+  (`regulation_deadline_after_entry_into_force`). The alternative reading that counts the day
+  after as day 0 gives the same day (`regulation_readings_agree`).
   Art. 25's "sem prejuízo do disposto no artigo 22.º" is not modelled (art. 22 defers the first declaration to a
   portaria date, not in the DB text of this batch).
 * Decreto art. 5: whether the failure is "injustificado" is a `Bool` input; "pode" in n.º 3 and "permite" in n.º 4 are
@@ -33,8 +39,7 @@ Nothing triaged.
 * Anexo art. 15: the annual confirmation is due by 31 December of each year; n.º 2 (confirmation with the IES) is an
   optional route and not modelled separately. N.º 3: dispensed iff there was an earlier update in the same civil year
   and no fact requiring an alteration occurred afterwards. The date passes from a Sunday or holiday
-  to the next working day (Código Civil, art. 279 e), `passaFim`). The periods in days are still
-  nominal.
+  to the next working day (Código Civil, art. 279 e), `passaFim`).
 * Anexo arts. 19–21, 24-A, 34: retention periods ("cinco anos", "18 meses", "10 anos") as year/month counts from the
   stated trigger; the access rules as Boolean predicates over the listed data items.
 
@@ -43,9 +48,10 @@ Nothing triaged.
   the art. 15 n.º 3 dispensation, so the confirmation of "exatidão ... e atualidade" due by 31 December cannot be truthful
   without the update, while art. 14 n.º 1 allows up to 30 days (into January). The texts can be read together (the
   confirmation may be given with the update), so this is recorded as an interaction, not an error.
-* `late_notice_overruns_rcbe_deadline`: under decreto art. 5 n.º 3 the company may notify only after the 15 days of n.º 2,
-  and the partner then has 10 days; a notice sent after day 20 gives the partner a deadline beyond the 30 days that anexo
-  art. 14 n.º 1 gives the entity to update the RCBE. The company's RCBE duty is its own, so this is a practical tension.
+* `late_notice_can_overrun_rcbe_deadline`: under decreto art. 5 n.º 3 the company may notify only
+  after the 15 days of n.º 2, and the partner then has 10 days; a notice sent after day 20 can
+  give the partner a deadline beyond the 30 days that anexo art. 14 n.º 1 gives the entity to
+  update the RCBE. The company's RCBE duty is its own, so this is a practical tension.
 * Decreto art. 5 n.º 4 attaches amortization only to the "sócio": persons in art. 4 n.º 1 b) and c) who are not partners
   face no consequence under this article (design choice, noted).
 
@@ -61,12 +67,13 @@ condition.
 namespace Law.Acts.Lei_89_2017.P007
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim calendario ccOpen roll roll_ge roll_mono)
 
 /-! ## Calendar helpers -/
 
-/-- Last day of a period of `n` days whose trigger is day `t` (trigger day not counted). -/
-def lastDay (t n : Nat) : Nat := t + n
+/-- Last day of a period of `n` days whose trigger is day `t` (trigger day not counted), passed from
+a Sunday or holiday to the next working day. -/
+def lastDay (t n : Nat) : Nat := roll (ccOpen calendario) (t + n)
 
 /-- An act on day `a` is on time for a period of `n` days from day `t`. -/
 def onTime (t n a : Nat) : Bool := decide (a ≤ lastDay t n)
@@ -84,6 +91,11 @@ def partnerUpdatePeriod : Nat := 15
 /-- Source: Lei 89/2017 [decreto] art. 5 n.º 2 (vigor 2020-09-01). The update on day `upd` of an alteration on day
 `alt` is on time. -/
 def partnerUpdateOnTime (alt upd : Nat) : Bool := onTime alt partnerUpdatePeriod upd
+
+/-- Fifteen days from 31 October 2026 end on Sunday, 15 November: Monday the 16th is in time. -/
+example : ([⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩] : List Date).map (fun d =>
+    partnerUpdateOnTime (⟨2026, 10, 31⟩ : Date).toDays d.toDays) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 89/2017 [decreto] art. 5 n.º 3 (vigor 2020-09-01). Period given by the company's notification. -/
 def notifiedUpdatePeriod : Nat := 10
@@ -107,8 +119,9 @@ def amortizationPermitted (isPartner validNotice compliedInTime justified : Bool
 day 26. -/
 theorem notified_deadline_ge (k a : Bool) (alt notice : Nat) (h : mayNotify k a alt notice = true) :
     alt + 26 ≤ notifiedDeadline notice := by
-  simp [mayNotify, lastDay, partnerUpdatePeriod] at h
-  simp [notifiedDeadline, lastDay, notifiedUpdatePeriod]
+  simp only [mayNotify, Bool.and_eq_true, decide_eq_true_eq] at h
+  have h15 : alt + 15 ≤ lastDay alt partnerUpdatePeriod := roll_ge _ _
+  have h10 : notice + 10 ≤ notifiedDeadline notice := roll_ge _ _
   omega
 
 /-- Non-partners in art. 4 n.º 1 b)/c) never face amortization under n.º 4. -/
@@ -133,20 +146,20 @@ def publication : Date := ⟨2017, 8, 21⟩
 
 /-- Source: Lei 89/2017 [decreto] art. 23 (vigor 1900-01-01). The regulation of the RCBE regime is published within 90
 days counted from the day after publication (day after = day 1). -/
-def regulationDeadline : Date := Date.addDays (Date.addDays publication 1) 89
+def regulationDeadline : Date := passaFim (Date.addDays (Date.addDays publication 1) 89)
 
 /-- Source: Lei 89/2017 [decreto] art. 23 (vigor 1900-01-01). Alternative reading: the day after publication is day 0. -/
-def regulationDeadlineAlt : Date := Date.addDays (Date.addDays publication 1) 90
+def regulationDeadlineAlt : Date := passaFim (Date.addDays (Date.addDays publication 1) 90)
 
 /-- Source: Lei 89/2017 [decreto] art. 25 (vigor 1900-01-01). The law enters into force 90 days after publication
 (without prejudice to art. 22). -/
 def entryIntoForce : Date := Date.addDays publication 90
 
-theorem regulation_deadline_eq_entry_into_force :
-    regulationDeadline = entryIntoForce ∧ entryIntoForce = ⟨2017, 11, 19⟩ := by decide +kernel
+/-- The 90th day, 19 November 2017, is a Sunday. -/
+theorem regulation_deadline_after_entry_into_force :
+    entryIntoForce = ⟨2017, 11, 19⟩ ∧ regulationDeadline = ⟨2017, 11, 20⟩ := by decide +kernel
 
-theorem readings_differ_by_one_day :
-    regulationDeadlineAlt = ⟨2017, 11, 20⟩ ∧ entryIntoForce < regulationDeadlineAlt := by decide +kernel
+theorem regulation_readings_agree : regulationDeadlineAlt = regulationDeadline := by decide +kernel
 
 /-! ## Anexo art. 4 — exclusions -/
 
@@ -206,6 +219,11 @@ def initialDeclarationOnTime (subjectToCommercialRegistry : Bool) (incorporation
   let trigger := if subjectToCommercialRegistry then incorporationRegistered else firstFcpcInscription
   decide (trigger ≤ decl) && onTime trigger initialDeclarationPeriod decl
 
+/-- Thirty days from 16 October 2026 end on Sunday, 15 November. -/
+example : ([⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩] : List Date).map (fun d =>
+    initialDeclarationOnTime true (⟨2026, 10, 16⟩ : Date).toDays 0 d.toDays) = [true, false] := by
+  decide +kernel
+
 /-- Source: Lei 89/2017 [anexo] art. 12 n.º 2 (vigor 2020-09-01). An originally excluded entity that becomes subject
 declares as soon as possible and never later than 30 days from the fact that makes it subject. -/
 def becameSubjectDeclarationOnTime (fact decl : Nat) : Bool := onTime fact 30 decl
@@ -238,6 +256,11 @@ def obligedEntityMustCommunicate (proofDay : Option Nat) (request today : Nat) :
   | some p => decide (lastDay request 10 < p) && decide (lastDay request 10 < today)
   | none => decide (lastDay request 10 < today)
 
+/-- Ten days from 5 November 2026 end on Sunday the 15th: on the 16th nothing is yet missing. -/
+example : ([⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩] : List Date).map (fun d =>
+    obligedEntityMustCommunicate none (⟨2026, 11, 5⟩ : Date).toDays d.toDays) = [false, true] := by
+  decide +kernel
+
 /-- Source: Lei 89/2017 [anexo] art. 13 n.º 4 (vigor 2020-09-01). The obliged entity may proceed only once the
 initial declaration has been made. -/
 def mayEstablishRelation (initialDeclarationMade : Bool) : Bool := initialDeclarationMade
@@ -257,11 +280,20 @@ def updateOnTime (foreignOccasional declaredAtAct : Bool) (fact upd : Nat) : Boo
 RCBE information has been updated or confirmed as current. -/
 def mayDissolveVoluntarily (updated confirmedCurrent : Bool) : Bool := updated || confirmedCurrent
 
-/-- Practical tension with decreto art. 5: a company notice sent on day `alt + k` gives the partner a deadline within
-the entity's 30-day RCBE update period iff `k ≤ 20`. -/
-theorem late_notice_overruns_rcbe_deadline (alt k : Nat) :
-    notifiedDeadline (alt + k) ≤ lastDay alt updatePeriod ↔ k ≤ 20 := by
-  simp [notifiedDeadline, lastDay, notifiedUpdatePeriod, updatePeriod]
+/-- A company notice sent up to day `alt + 20` gives the partner a deadline within the entity's
+30-day RCBE update period. -/
+theorem notice_by_day_20_within_rcbe_deadline (alt k : Nat) (h : k ≤ 20) :
+    notifiedDeadline (alt + k) ≤ lastDay alt updatePeriod := by
+  refine roll_mono _ ?_
+  simp only [notifiedUpdatePeriod, updatePeriod]
+  omega
+
+/-- Practical tension with decreto art. 5: a notice sent on day 21 can overrun it. For a fact of 1
+October 2026 the RCBE period ends on 31 October and the partner's on 2 November. -/
+theorem late_notice_can_overrun_rcbe_deadline :
+    lastDay (⟨2026, 10, 1⟩ : Date).toDays updatePeriod <
+      notifiedDeadline ((⟨2026, 10, 1⟩ : Date).toDays + 21) := by
+  decide +kernel
 
 /-! ## Anexo art. 15 — annual confirmation -/
 

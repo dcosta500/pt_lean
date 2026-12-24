@@ -22,11 +22,16 @@ Nothing triaged.
 * A campaign is named by its starting year `y` (campanha y/y+1, 1 Aug y – 31 Jul y+1, art. 2 c)). «30 de junho
   da campanha a que se refere» (arts. 13, 12 «15 de junho») is read as that date in year `y+1`; the art. 16 n.º 1
   dates «30 de julho», «31 de julho a 30 de setembro» are read in the same year as the 30 June deadline.
-* Art. 8 n.º 1 «a partir de 60 dias após o encerramento» read as start day ≥ closing day + 60 calendar days. Art. 9
-  n.º 2 a) «não pode ser inferior a 30 dias» read as closing day ≥ opening day + 30. Art. 17's 30 days are taken
-  as calendar days from notification by default (the end day is an input, since the portaria does not say how to
-  count). Art. 16 n.os 3–4 «após o prazo de três meses» read as strictly after the same day three months later
-  (clamped to the month's last day).
+* Art. 8 n.º 1 «a partir de 60 dias após o encerramento» read as start day ≥ closing day + 60
+  calendar days. Art. 9 n.º 2 a) «não pode ser inferior a 30 dias» read as closing day ≥ opening
+  day + 30. Both set the length of a period and do not pass. Other reading for the 30 days:
+  working days.
+* Arts. 13 n.º 3 b) and 17 n.º 2: the 45 and 30 days are periods of the administrative procedure:
+  working days (Código do Procedimento Administrativo, art. 87), since the portaria sets no rule.
+  Other reading: calendar days, the end passed from a Sunday or holiday. The end of art. 17 n.º 2
+  stays an input.
+* Art. 16 n.os 3–4 «após o prazo de três meses»: after the same day three months later (clamped to
+  the month's last day), passed from a Sunday or holiday.
 * Art. 12 n.º 2: the «casos excecionais» proviso is read as lifting only the 15 June date; «em qualquer caso» before
   the on-site control and no increase of aid bind always.
 * Art. 14 n.º 6 a) read as (contiguous OR both in the application) AND same wine region.
@@ -38,8 +43,11 @@ Nothing triaged.
 * Anexo I minimum areas (0,30 / 0,50 / 2,0 ha) and Anexo III n.º 2.1 iv) / n.º 2.2 are defined locally from the DB.
 * Art. 5 n.º 3 g) and j): the dates are for an act of the IFAP, and pass from a Sunday or holiday to
   the next working day (Código Civil, art. 279 e), `passaFim`). The other reading of g): 15 October
-  does not pass, because it closes the financial year (`paymentDeadline_closes_finYear`). The dates
-  of arts. 9 n.º 2, 13 and 16 are still nominal.
+  does not pass, because it closes the financial year (`paymentDeadline_closes_finYear`).
+* The last days of arts. 9 n.º 2 (5 December), 13 n.º 1 and 16 n.os 1–2 pass in the same way, and
+  the days of delay of art. 16 n.º 1 a) are counted from the passed 30 June. The 30 July between
+  its two penalties does not move: passing it would charge 31 % on a Monday, 31 July, more than
+  the 30 % of b). Other reading: the delay is counted from 30 June itself.
 * Art. 12 n.º 2: 15 June passes in the same way. «Não prorrogável» forbids an extension by decision;
   it does not change how the end is counted. The other reading: 15 June never passes.
 
@@ -80,7 +88,7 @@ older campaigns; n.º 3 conditions decisions on EU funding).
 namespace Law.Acts.Portaria_323_2017.P007
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim calendario cpaEnd ccOpen roll roll_ge)
 
 /-- Area in m² (= 0,0001 ha, the four-decimal hectare of art. 2 b)). -/
 abbrev Area := Nat
@@ -274,7 +282,11 @@ def materialOk (certified ivvException autochthonous : Bool) : Bool :=
 /-- Source: Portaria 323/2017 [decreto] art. 9 n.º 2 (vigor 2021-01-15). The yearly call opens between 15 September
 and 5 December. -/
 def openingOk (y : Nat) (opening : Date) : Bool :=
-  decide ((⟨y, 9, 15⟩ : Date) ≤ opening ∧ opening ≤ ⟨y, 12, 5⟩)
+  decide ((⟨y, 9, 15⟩ : Date) ≤ opening ∧ opening ≤ passaFim ⟨y, 12, 5⟩)
+
+/-- 5 December 2021 is a Sunday. -/
+example : [⟨2021, 12, 6⟩, ⟨2021, 12, 7⟩].map (openingOk 2021) = [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 9 n.º 2 a) (vigor 2021-01-15). Submission period of at least 30 days
 (extensions under n.º 4 only lengthen it). -/
@@ -344,7 +356,10 @@ def agrupadaAfterChange (areaAfter restoredArea : Area) : Bool :=
 
 /-- Source: Portaria 323/2017 [decreto] art. 13 n.º 1 a) (vigor 2023-08-30). Full execution and payment request by
 30 June of the campaign (y+1). -/
-def executionDeadline (y : Nat) : Date := ⟨y + 1, 6, 30⟩
+def executionDeadline (y : Nat) : Date := passaFim ⟨y + 1, 6, 30⟩
+
+/-- 30 June 2024 is a Sunday. -/
+example : executionDeadline 2023 = ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 13 n.º 1 b) (vigor 2023-08-30). Advance: 80 % of the approved aid. -/
 def advanceRate : Rate := 80000
@@ -357,16 +372,23 @@ def advanceAmount (approved : Cents) : Int := pct approved advanceRate
 request deadline for an advanced operation, by campaign: 2020/21 and 2021/22 → 30 June 2023; 2022/23 → 15 October
 2023; other campaigns: none stated. -/
 def advanceFinalDeadline (y : Nat) : Option Date :=
-  if y = 2020 ∨ y = 2021 then some ⟨2023, 6, 30⟩
-  else if y = 2022 then some ⟨2023, 10, 15⟩
+  if y = 2020 ∨ y = 2021 then some (passaFim ⟨2023, 6, 30⟩)
+  else if y = 2022 then some (passaFim ⟨2023, 10, 15⟩)
   else none
+
+/-- 15 October 2023 is a Sunday. -/
+example : advanceFinalDeadline 2022 = some ⟨2023, 10, 16⟩ := by decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 13 n.º 1 c) (vigor 2023-08-30). Derogation: if the deadlines cannot be
 met, at least 3 % of the investment is executed by 15 October 2023 and an extension is requested, full execution (and
-payment request, or final payment request after an advance) may run to 30 June 2024. `executedPct` in milli-percent
-at 15 October 2023. -/
+payment request, or final payment request after an advance) may run to 30 June 2024.
+
+`executedPct` is in milli-percent, by the end of 15 October 2023, which passes to the 16th. -/
 def derogationDeadline (executedPct : Rate) (extensionRequested : Bool) : Option Date :=
-  if 3000 ≤ executedPct && extensionRequested then some ⟨2024, 6, 30⟩ else none
+  if 3000 ≤ executedPct && extensionRequested then some (passaFim ⟨2024, 6, 30⟩) else none
+
+/-- 30 June 2024 is a Sunday. -/
+example : derogationDeadline 3000 true = some ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 13 n.º 2 (vigor 2023-08-30). A payment request may be filed only after
 the planting declarations are filed in SIvv. -/
@@ -375,7 +397,10 @@ def paymentRequestAdmissible (plantingDeclared : Bool) : Bool := plantingDeclare
 /-- Source: Portaria 323/2017 [decreto] art. 13 n.º 3 b) (vigor 2023-08-30). The advance guarantee is released within
 45 days of the on-site control showing full execution; `none` while not fully executed. -/
 def guaranteeReleaseBy (control : Date) (fullyExecuted : Bool) : Option Date :=
-  if fullyExecuted then some (control.addDays 45) else none
+  if fullyExecuted then some (Date.ofDays (cpaEnd calendario false control.toDays 45)) else none
+
+/-- 45 calendar days from 2 October 2026 would end on 16 November. -/
+example : guaranteeReleaseBy ⟨2026, 10, 2⟩ true = some ⟨2026, 12, 9⟩ := by decide +kernel
 
 /-- Art. 13 n.º 1 b) sets no final-execution date for advanced operations of campaigns from 2023/24 on (or before
 2020/21); consistent with the 2019-2023 period of art. 1. -/
@@ -411,24 +436,51 @@ y/y+1 filed after the 30 June deadline of art. 13 n.º 1 a): 1 % per day of dela
 1 July and 30 September 2023. -/
 def latePenalty (y : Nat) (filed : Date) : Option Rate :=
   let Y := y + 1
-  if filed ≤ ⟨Y, 6, 30⟩ then some 0
-  else if (⟨Y, 9, 30⟩ : Date) < filed then none
+  if filed ≤ executionDeadline y then some 0
+  else if roll (ccOpen calendario) (⟨Y, 9, 30⟩ : Date).toDays < filed.toDays then none
   else if Y = 2023 then some 0
-  else if filed ≤ ⟨Y, 7, 30⟩ then some (1000 * ((filed.toDays - (⟨Y, 6, 30⟩ : Date).toDays : Nat) : Int))
+  else if filed ≤ ⟨Y, 7, 30⟩ then
+    some (1000 * ((filed.toDays - (executionDeadline y).toDays : Nat) : Int))
   else some 30000
 
-/-- The per-day scale meets the flat rate: filing on 30 July costs exactly 30 %, the same as 31 July (no cliff). -/
-theorem latePenalty_continuous (y : Nat) (hy : y + 1 ≠ 2023) :
-    latePenalty y ⟨y + 1, 7, 30⟩ = some 30000 ∧ latePenalty y ⟨y + 1, 7, 31⟩ = some 30000 := by
-  simp only [latePenalty, le_iff, lt_iff, Date.key, Date.toDays]
-  repeat' split
-  all_goals first | omega | simp_all | skip
+/-- Thirty days of delay end on 31 July when 30 June is a Sunday: 30 July 2024 costs 29 %. -/
+example : [⟨2024, 7, 1⟩, ⟨2024, 7, 2⟩, ⟨2024, 7, 30⟩, ⟨2024, 7, 31⟩].map (latePenalty 2023) =
+    [some 0, some 1000, some 29000, some 30000] := by
+  decide +kernel
 
-/-- Filing one day late (1 July) costs 1 %. -/
-theorem latePenalty_first_day (y : Nat) (hy : y + 1 ≠ 2023) : latePenalty y ⟨y + 1, 7, 1⟩ = some 1000 := by
-  simp only [latePenalty, le_iff, lt_iff, Date.key, Date.toDays]
+/-- 30 September 2029 is a Sunday: a request of 1 October is not yet refused. -/
+example : [⟨2029, 10, 1⟩, ⟨2029, 10, 2⟩].map (latePenalty 2028) = [some 30000, none] := by
+  decide +kernel
+
+/-- A day up to 31 July of year `y+1` is not after the passed 30 September. -/
+theorem before_refusal (y m d : Nat)
+    (h : (⟨y + 1, m, d⟩ : Date).toDays ≤ (⟨y + 1, 9, 30⟩ : Date).toDays) :
+    ¬ roll (ccOpen calendario) (⟨y + 1, 9, 30⟩ : Date).toDays < (⟨y + 1, m, d⟩ : Date).toDays :=
+  Nat.not_lt.mpr (Nat.le_trans h (roll_ge _ _))
+
+/-- When 30 June does not move, the per-day scale meets the flat rate: filing on 30 July costs
+exactly 30 %, the same as 31 July (no cliff). -/
+theorem latePenalty_continuous_if_june30_stands (y : Nat) (hy : y + 1 ≠ 2023)
+    (h : executionDeadline y = ⟨y + 1, 6, 30⟩) :
+    latePenalty y ⟨y + 1, 7, 30⟩ = some 30000 ∧ latePenalty y ⟨y + 1, 7, 31⟩ = some 30000 := by
+  have n30 := before_refusal y 7 30 (by simp [Date.toDays])
+  have n31 := before_refusal y 7 31 (by simp [Date.toDays])
+  have h30 : (⟨y + 1, 7, 30⟩ : Date).toDays - (⟨y + 1, 6, 30⟩ : Date).toDays = 30 := by
+    simp [Date.toDays]
+  simp only [latePenalty, h, n30, n31, hy, h30, le_iff, Date.key, if_false]
   repeat' split
-  all_goals first | omega | simp_all | skip
+  all_goals first | omega | exact ⟨rfl, rfl⟩
+
+/-- When 30 June does not move, filing one day late (1 July) costs 1 %. -/
+theorem latePenalty_july1_if_june30_stands (y : Nat) (hy : y + 1 ≠ 2023)
+    (h : executionDeadline y = ⟨y + 1, 6, 30⟩) :
+    latePenalty y ⟨y + 1, 7, 1⟩ = some 1000 := by
+  have n1 := before_refusal y 7 1 (by simp [Date.toDays])
+  have h1 : (⟨y + 1, 7, 1⟩ : Date).toDays - (⟨y + 1, 6, 30⟩ : Date).toDays = 1 := by
+    simp [Date.toDays]
+  simp only [latePenalty, h, n1, hy, h1, le_iff, Date.key, if_false]
+  repeat' split
+  all_goals first | omega | rfl
 
 /-- Source: Portaria 323/2017 [decreto] art. 16 n.º 3 (vigor 2023-08-30). Renouncing the advance: the financial
 compensation is returned and the guarantee released at 95 %, or 85 % if renouncing after three months from the
@@ -448,7 +500,12 @@ def plusMonths (t : Date) (k : Nat) : Date :=
 
 /-- Source: Portaria 323/2017 [decreto] art. 16 n.º 3 (vigor 2023-08-30). Whether a renunciation on `r` is after the
 three-month term counted from `start` (request date for n.º 3, payment date for n.º 4). -/
-def afterThreeMonths (start r : Date) : Bool := decide (plusMonths start 3 < r)
+def afterThreeMonths (start r : Date) : Bool := decide (passaFim (plusMonths start 3) < r)
+
+/-- Three months from 15 August 2026 end on Sunday, 15 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (afterThreeMonths ⟨2026, 8, 15⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 16 n.º 6 (vigor 2023-08-30). Area on which aid is computed, from the
 approved and the controlled (determined) area: difference ≤ 20 % → determined area; > 20 % and ≤ 50 % → determined
@@ -528,9 +585,13 @@ notification. -/
 def repaymentDays : Nat := 30
 
 /-- Source: Portaria 323/2017 [decreto] art. 17 n.º 2 (vigor 1900-01-01). Days of default interest for repayment on
-`paid`, the term ending on `termEnd` (default: 30 calendar days after notification). -/
-def defaultInterestDays (notified paid : Date) (termEnd : Date := notified.addDays repaymentDays) : Nat :=
+`paid`, the term ending on `termEnd` (default: 30 working days after notification). -/
+def defaultInterestDays (notified paid : Date)
+    (termEnd : Date := Date.ofDays (cpaEnd calendario false notified.toDays repaymentDays)) : Nat :=
   paid.toDays - termEnd.toDays
+
+/-- 30 calendar days from 2 October 2026 would end on 1 November. -/
+example : defaultInterestDays ⟨2026, 10, 2⟩ ⟨2026, 11, 16⟩ = 0 := by decide +kernel
 
 /-! ## Art. 18 — Guarantee waiver -/
 

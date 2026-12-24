@@ -50,6 +50,8 @@ Nothing triaged.
   15 February to 17 February, 15 February 2025 being a Saturday (`saldos_108_109`).
 * The sendings of art. 86 n.os 2 and 3 are duties to report: the end passes from a Sunday or holiday
   to the next working day (Código Civil, art. 279 e), `passaFim`).
+* So does the end of the 30 days of art. 71 n.º 3 (sending to the Tribunal de Contas). The other
+  reading: the judicial holidays also count as holidays, because the file goes to a court.
 
 ## Notes (not findings)
 * Art. 112 n.º 3 cites "o n.º 4 do artigo 51.º da Lei n.º 73/2013" for the "prazo máximo de utilização do capital"; in the
@@ -172,7 +174,10 @@ def dividaRelevante71 (dividaTotal emprestimosArrendamento emprestimosPRR : Cent
 
 /-- Source: Lei 82/2023 [decreto] art. 71 n.º 3 (vigor 1900-01-01). IHRU/PRR affordable-housing contracts are exempt from
 prior audit and sent to the Tribunal de Contas within 30 days of the start of execution. -/
-def prazoRemessaTC71 (inicioExecucao : Date) : Date := Date.addDays inicioExecucao 30
+def prazoRemessaTC71 (inicioExecucao : Date) : Date := passaFim (inicioExecucao.addDays 30)
+
+/-- Execution from 1 March 2024: the 30th day is Easter Sunday, 31 March. -/
+example : prazoRemessaTC71 ⟨2024, 3, 1⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
 
 /-! ## Art. 74 -/
 

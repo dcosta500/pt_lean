@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 82/2023 (Orçamento do Estado para 2024), batch 034: arts. 117 to 215
@@ -30,12 +31,19 @@ to 2024 or the school year 2023-2024).
 * Art. 117 n.º 4: the 1 000 000 000 € is read as a separate ceiling reserved for the n.º 3 operations; the general
   ceiling of art. 111 n.º 1 (12 000 000 000 €, read from the DB) is defined locally. Art. 111 n.º 4 (anticipated
   financing) is an input added to the general ceiling.
-* Art. 120 n.º 2 and art. 177 n.º 3 count 30 calendar days (`Date.addDays`); the text does not say working days.
+* Art. 177 n.º 3: the 30 days to notify the decision run in an administrative procedure: working
+  days (Código do Procedimento Administrativo, art. 87, `cpaEnd`). The other reading: consecutive
+  days.
+* Arts. 120 n.º 2, 167 n.º 6 (six months), 176 n.º 7 (the 15th), 206 (30 June) and 211 n.º 5: an end
+  on a Sunday or a holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`).
+  The other readings: working days for art. 120 n.º 2 (Código do Procedimento Administrativo,
+  art. 87); for art. 211 n.º 5 the judicial holidays also count as holidays, because the file goes
+  to a court.
 * Art. 131 n.º 1: the annual amount is `min(40 € × months, 400 €)`; the cap binds from the 11th month on.
 * Art. 147 n.º 5: the advance is capped by both 25 % ceilings; "num valor mensal correspondente aos duodécimos" is
   read as 1/12 of the annual base per month over three months, which is exactly 25 % (`tres_duodecimos_sao_25`).
 * Art. 167 n.º 6: "seis meses a contar da concretização formal" ends on the same day number six months later,
-  clamped to the month's last day (modelling choice; the act does not state a counting rule).
+  clamped to the month's last day (Código Civil, art. 279 c); the act states no counting rule).
 * Art. 176 n.º 3: the deduction takes from FEF, IRS, IVA, derrama, IMI in that order until the municipality's share
   is covered (`deducao176`); any shortfall is reported as left uncovered.
 * Art. 193: "consumo anual até 2000 l" is an eligibility threshold; above it no subsidy (`subsidio193_cliff`).
@@ -69,6 +77,7 @@ inputs).
 namespace Law.Acts.Lei_82_2023.P034
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -116,7 +125,10 @@ def transferenciaImediata (existiaEm2004_01_01 jaTransferido : Bool) : Bool :=
 
 /-- Source: Lei 82/2023 [decreto] art. 120 n.º 2 (vigor 1900-01-01). CGD must transfer later-found deposits within 30
 days of the notification by the IGFEJ or the courts. -/
-def prazoTransferencia120 (notificacao : Date) : Date := notificacao.addDays 30
+def prazoTransferencia120 (notificacao : Date) : Date := passaFim (notificacao.addDays 30)
+
+/-- Notified on 1 March 2024: the 30th day is Easter Sunday, 31 March. -/
+example : prazoTransferencia120 ⟨2024, 3, 1⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
 
 /-- Source: Lei 82/2023 [decreto] art. 120 n.º 3 (vigor 1900-01-01). Amounts deposited at the order of judicial
 processes eliminated after the legal administrative-retention periods are lost to the IGFEJ. -/
@@ -239,13 +251,16 @@ def limiteDivida167 (dividaApos limite : Cents) : Bool × Bool :=
 
 /-- Source: Lei 82/2023 [decreto] art. 167 n.º 6 (vigor 1900-01-01). Deadline for the deliberation dissolving the
 company: six months from the formal acquisition. -/
-def prazoDissolucao167 (aquisicao : Date) : Date := addMonths aquisicao 6
+def prazoDissolucao167 (aquisicao : Date) : Date := passaFim (addMonths aquisicao 6)
+
+/-- The six months from 30 September 2024 end on Sunday, 30 March 2025. -/
+example : prazoDissolucao167 ⟨2024, 9, 30⟩ = ⟨2025, 3, 31⟩ := by decide +kernel
 
 /-- Source: Lei 82/2023 [decreto] art. 167 n.º 7 (vigor 1900-01-01). Every acquisition under this article is subject to
 prior review by the Tribunal de Contas. -/
 def fiscalizacaoPrevia167 : Bool := true
 
-example : prazoDissolucao167 ⟨2024, 8, 31⟩ = ⟨2025, 2, 28⟩ := by decide
+example : prazoDissolucao167 ⟨2024, 8, 31⟩ = ⟨2025, 2, 28⟩ := by decide +kernel
 
 /-! ## Art. 176 -/
 
@@ -314,7 +329,10 @@ def deducao176 (devido : Cents) (f : FontesMunicipio) : List Cents × Cents :=
 
 /-- Source: Lei 82/2023 [decreto] art. 176 n.º 7 (vigor 1900-01-01). Monthly duodécimo transferred by day 15: the
 annual amount × 1/12, kept exact as (amount, 12); the payment date of month `m` of `ano`. -/
-def dataPagamento176 (ano m : Nat) : Date := ⟨ano, m, 15⟩
+def dataPagamento176 (ano m : Nat) : Date := passaFim ⟨ano, m, 15⟩
+
+/-- 15 September 2024 is a Sunday. -/
+example : dataPagamento176 2024 9 = ⟨2024, 9, 16⟩ := by decide +kernel
 
 /-- When the FEF alone covers the share, nothing is taken from the other sources. -/
 theorem deducao176_fef_basta (devido : Cents) (f : FontesMunicipio) (h0 : 0 ≤ devido) (h : devido ≤ f.fef) :
@@ -345,7 +363,11 @@ def comparticipacaoValida (p : Prioridade) (total fundoPerdido reembolsavel : Ce
 
 /-- Source: Lei 82/2023 [decreto] art. 177 n.º 3 (vigor 1900-01-01). The directive committee notifies the decision and
 amount within 30 days of the application. -/
-def prazoDecisao177 (candidatura : Date) : Date := candidatura.addDays 30
+def prazoDecisao177 (candidatura : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false candidatura.toDays 30)
+
+/-- Application of 1 March 2024: the 30th working day is 15 April. -/
+example : prazoDecisao177 ⟨2024, 3, 1⟩ = ⟨2024, 4, 15⟩ := by decide +kernel
 
 /-- Priority 1 interventions can be fully grant-funded; priority 2 and 3 always leave a reimbursable part. -/
 theorem p1_integral (t : Cents) (h : 0 ≤ t) : comparticipacaoValida .p1 t t 0 = true := by
@@ -421,7 +443,10 @@ theorem sen205_soma : transferenciaSEN true 207 + transferenciaSEN true 208 = to
 
 /-- Source: Lei 82/2023 [decreto] art. 206 n.º 1 n.º 2 (vigor 1900-01-01). The Tribunal de Contas certifies (and,
 until the LEO is fully in force, gives its parecer on) the accounts of year `ano` by 30 June of the next year. -/
-def prazoCertificacao206 (ano : Nat) : Date := ⟨ano + 1, 6, 30⟩
+def prazoCertificacao206 (ano : Nat) : Date := passaFim ⟨ano + 1, 6, 30⟩
+
+/-- 30 June 2024 is a Sunday. -/
+example : prazoCertificacao206 2023 = ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-! ## Art. 211 -/
 
@@ -441,6 +466,9 @@ theorem fogo211_concelho_grande (a c : Nat) (hc : 45000 ≤ c) :
 
 /-- Source: Lei 82/2023 [decreto] art. 211 n.º 5 (vigor 1900-01-01). Contracts concluded under the urgency regime are
 sent to the Tribunal de Contas within 30 days of their conclusion. -/
-def prazoRemessa211 (celebracao : Date) : Date := celebracao.addDays 30
+def prazoRemessa211 (celebracao : Date) : Date := passaFim (celebracao.addDays 30)
+
+/-- Concluded on 1 March 2024: the 30th day is Easter Sunday, 31 March. -/
+example : prazoRemessa211 ⟨2024, 3, 1⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
 
 end Law.Acts.Lei_82_2023.P034

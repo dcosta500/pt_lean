@@ -87,6 +87,10 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
   73/2013, which in the text in force from 2024-01-01 (as amended by art. 302 of this law) sets refinancing conditions,
   while maturities are in its n.º 7 and the n.º 3 loans' term in n.º 9. Read as importing that term regime; noted.
 * 61: the four domain caps add up exactly to the 1 362 206 804 € total (`ffd_domains_sum_total`).
+* 44 n.º 7: a communication period of 30 days that ends on a Sunday or a holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`). The other reading: working days, if it is
+  taken as an act of the contracting procedure (Código do Procedimento Administrativo, art. 87). The
+  ends of arts. 45 n.º 2 and 52 n.º 2 (11 and 16 January 2024) fall on working days.
 * 53 n.º 2 and 61 n.º 2: the 15th passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `passaFim`).
 
@@ -360,7 +364,10 @@ def opinionGranted (pronouncement : Option (Bool × Nat)) (workingDaysElapsed : 
 
 /-- Source: Lei 82/2023 [decreto] art. 44 n.º 7 (vigor 1900-01-01). n.º 5 f) contracts are communicated within 30
 days of signature. -/
-def n5fCommunicationDeadline (signature : Date) : Date := signature.addDays 30
+def n5fCommunicationDeadline (signature : Date) : Date := passaFim (signature.addDays 30)
+
+/-- Signed on 1 March 2024: the 30th day is Easter Sunday, 31 March. -/
+example : n5fCommunicationDeadline ⟨2024, 3, 1⟩ = ⟨2024, 4, 1⟩ := by decide +kernel
 
 /-- Source: Lei 82/2023 [decreto] art. 44 n.º 1, 7 e 9 (vigor 1900-01-01). Valid (not null) contract: opinion
 obtained when needed; n.º 5 f) contracts never exceed the global charges paid in 2023. -/

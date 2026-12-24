@@ -30,6 +30,8 @@ import Law.Prazos.Auxiliares
 * Amounts in DL 20/1990 are kept in escudos as written in the DB text (`Nat`); no conversion is applied.
 * "Um ano", "cinco anos", "quatro anos", "três meses" use `Law.Prazos.addMonths` (CC 279 c)). Day periods are day
   numbers (`Date.toDays`); where the statute does not say "corridos" or "úteis", a flag selects business days.
+  A deadline for an act that ends on a Sunday or holiday passes to the next working day in both
+  cases (Código Civil, art. 279 e).
 * DL 141/1988 art. 8 n.º 3-4: the preferred group is those meeting all three conditions; only if there are none,
   those meeting two (`preferred`). Candidates meeting fewer are not excluded (n.º 3 "podem candidatar-se todos").
   The corrected-income table and the minimum wage are parameters.
@@ -40,8 +42,16 @@ import Law.Prazos.Auxiliares
   `seniorityYearLicenciado`).
 * DL 150/2019 art. 15 "de forma equitativa" is read as equal shares; rounding is not stated (exact division by
   scaling: `equalShares`).
-* DL 20/1990 arts. 3 n.º 4 (end of February) and 5 (end of June): a last day on a Sunday or holiday
-  passes to the next working day. The periods in months of arts. 3 n.º 3 and 5 are still nominal.
+* DL 20/1990 arts. 3 n.os 3 and 4 and 5: the year, the end of February, the three months and the
+  end of June pass from a Sunday or holiday to the next working day.
+* DL 141/1988 art. 8 n.º 8 (30 days to accept) and DL 150/2019 art. 17 n.º 3 (30 days to correct):
+  the same. DL 141/1988 art. 10 n.º 4: the year in which the sale must take place passes too.
+* DL 257/2009 art. 8 n.º 2 (10 days to decide) is a step of an administrative procedure: the flag
+  set to business days (Código do Procedimento Administrativo, art. 87) is the reading. Other
+  reading: consecutive days with the end passed. The 180 days of n.º 3 a) are "dias corridos", with
+  the end passed. In both cases silence only counts after the last day.
+* Durations and elapsed times do not pass: DL 141/1988 art. 8 n.os 1 a) and 3 c) and art. 10
+  n.os 1 and 3; DL 20/1990 arts. 2 n.º 2, 4 and 6 n.º 3 ("decorridos mais de 90 dias").
 * DL 257/2009 arts. 19 n.º 1 and 27 n.º 2 are duties to report: consecutive days, and a last day on
   a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `ccEnd`,
   `passaFim`).
@@ -55,7 +65,7 @@ None.
   10 January can be filed only up to 10 January of the next year): `cumulative_window_shortened`. The n.º 4 rule is
   naturally read as special and displacing n.º 3, so no rule is lost.
 * DL 20/1990 art. 5: requests filed in the art. 3 n.º 4 window would under the general rule be credited by end of
-  May; the June date only gives more time (`general_by_30_june`).
+  May; the June date only gives more time (`three_months_by_30_june`).
 * DL 257/2009 art. 7 n.º 4 "Em derrogação do disposto no número anterior" restates exactly the 10 % / 90 % rule of
   n.º 3: redundant, no conflict.
 * DL 257/2009 art. 18 n.º 3 ("independentemente") prevails over n.º 1-2: several varieties each at the 100 ha floor
@@ -77,7 +87,7 @@ open Law Law.Prazos
 
 /-- End of a period of `n` days after day `s`: business days (`Cal.biz`) or continuous days. -/
 def periodEnd (C : Cal) (business : Bool) (s n : Nat) : Nat :=
-  if business then addC C.biz s n else s + n
+  if business then addC C.biz s n else roll (ccOpen C) (s + n)
 
 /-- `x` is within `r` (milli-percent) of `base`. -/
 def withinRate (x base : Int) (r : Rate) : Bool := decide (x * 100000 ≤ r * base)
@@ -127,7 +137,13 @@ theorem preferred_sub (cands : List (Nat × Nat)) (c : Nat × Nat) :
 
 /-- Source: DL 141/1988 [corpo] art. 8 n.º 8 (vigor 1993-09-19). The first competitor on the waiting list is
 notified by registered letter and has 30 days to accept (`business` selects the counting regime). -/
-def acceptanceDeadline (C : Cal) (business : Bool) (notified : Nat) : Nat := periodEnd C business notified 30
+def acceptanceDeadline (C : Cal) (business : Bool) (notified : Nat) : Nat :=
+  periodEnd C business notified 30
+
+/-- Thirty days from 16 October 2026 end on Sunday, 15 November. -/
+example : acceptanceDeadline calendario false (Date.toDays ⟨2026, 10, 16⟩) =
+    Date.toDays ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 141/1988 [corpo] art. 8 n.º 7, 9 e 10 (vigor 1993-09-19). Offer to the head of the waiting list:
 if they accept, they leave the list; if they refuse or say nothing, they go to the end of the list and the next one
@@ -163,7 +179,13 @@ def financingWithinCap (loan price : Cents) : Bool := decide (loan ≤ price)
 the promissory contract when, through the institute's fault, the sale did not take place within one year of it;
 otherwise the acquisition date. -/
 def lockStart (promise acquisition : Date) (instituteFault : Bool) : Date :=
-  if instituteFault && decide (addMonths promise 12 < acquisition) then promise else acquisition
+  if instituteFault && decide (passaFim (addMonths promise 12) < acquisition) then promise
+  else acquisition
+
+/-- The year from 15 November 2025 ends on a Sunday: a sale on the 16th is still in time. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (lockStart ⟨2025, 11, 15⟩ · true) =
+    [⟨2026, 11, 16⟩, ⟨2025, 11, 15⟩] := by
+  decide +kernel
 
 /-- Source: DL 141/1988 [corpo] art. 10 n.º 1 e 2 (vigor 2008-07-21). A dwelling bought under the decree may be
 sold before five years only to the entities of art. 2 n.º 2-3 / art. 8 n.º 13, in a tax execution, or in execution
@@ -236,8 +258,12 @@ def vehicleBenefitAvailable (previous : Option Date) (today : Date) (theftOrAcci
 
 /-- Source: DL 20/1990 [corpo] art. 3 n.º 3 e 6 (vigor 2011-01-01). The request is filed within one year of the
 date of the document and is valid only after the confirming declaration of the supervising authority. -/
-def requestTimely (doc filed : Date) : Bool := decide (filed ≤ addMonths doc 12)
+def requestTimely (doc filed : Date) : Bool := decide (filed ≤ passaFim (addMonths doc 12))
 def requestValid (doc filed : Date) (confirmed : Bool) : Bool := requestTimely doc filed && confirmed
+
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (requestTimely ⟨2025, 11, 15⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 20/1990 [corpo] art. 3 n.º 4 (vigor 2011-01-01). Requests for art. 2 n.º 1 b) are filed in January
 or February and cover only the operations of the previous year. -/
@@ -260,17 +286,20 @@ def mayDiscardOriginals (request today : Date) : Bool := decide (addMonths reque
 /-- Source: DL 20/1990 [corpo] art. 5 (vigor 2007-01-01). Once granted, the refund is credited at the end of the
 three months following receipt; for art. 3 n.º 4 requests, by the end of the following June. -/
 def creditDeadline (received : Date) (assetRequest : Bool) : Date :=
-  if assetRequest then passaFim ⟨received.y, 6, 30⟩ else addMonths received 3
+  if assetRequest then passaFim ⟨received.y, 6, 30⟩ else passaFim (addMonths received 3)
+
+/-- Three months from 15 August 2026 end on Sunday, 15 November. -/
+example : creditDeadline ⟨2026, 8, 15⟩ false = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- 30 June 2024 is a Sunday. -/
 example : creditDeadline ⟨2024, 2, 1⟩ true = ⟨2024, 7, 1⟩ := by decide +kernel
 
-/-- The end of June is never before the general three months; if it passes, it is only later. -/
-theorem general_by_30_june (r : Date) (hm : r.m = 1 ∨ r.m = 2) (hd : r.d ≤ 31) :
-    creditDeadline r false ≤ ⟨r.y, 6, 30⟩ := by
+/-- For requests of January or February the three months, before any passing, end by 30 June. -/
+theorem three_months_by_30_june (r : Date) (hm : r.m = 1 ∨ r.m = 2) (hd : r.d ≤ 31) :
+    addMonths r 3 ≤ ⟨r.y, 6, 30⟩ := by
   show Date.key _ ≤ Date.key _
   rcases hm with h | h <;>
-  · simp [creditDeadline, addMonths, Date.key, h]
+  · simp [addMonths, Date.key, h]
     omega
 
 /-- Source: DL 20/1990 [corpo] art. 6 n.º 1, 3 e 4 (vigor 1900-01-01). An undue or excess refund `excess` is
@@ -369,16 +398,28 @@ def trialAcceptable (official compliesWithRules dgadrAccepts : Bool) : Bool :=
 
 /-- Source: DL 257/2009 [decreto] art. 8 n.º 2 (vigor 2011-04-19). The director-general decides within 10 days of
 the CNPPV opinion. -/
-def decisionDeadline (C : Cal) (business : Bool) (opinion : Nat) : Nat := periodEnd C business opinion 10
+def decisionDeadline (C : Cal) (business : Bool) (opinion : Nat) : Nat :=
+  periodEnd C business opinion 10
+
+/-- Ten days from 5 November 2026 end on Sunday, the 15th. -/
+example : decisionDeadline calendario false (Date.toDays ⟨2026, 11, 5⟩) =
+    Date.toDays ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 257/2009 [decreto] art. 8 n.º 3 (vigor 2011-04-19). Tacit approval when, without notification of
 the final decision, 180 calendar days have passed since the application, or 10 days since the CNPPV opinion. -/
 def tacitApproval (C : Cal) (business : Bool) (application : Nat) (opinion : Option Nat) (notified : Bool)
     (today : Nat) : Bool :=
-  !notified && (decide (application + 180 ≤ today) ||
+  !notified && (decide (roll (ccOpen C) (application + 180) < today) ||
     match opinion with
     | none => false
-    | some o => decide (decisionDeadline C business o ≤ today))
+    | some o => decide (decisionDeadline C business o < today))
+
+/-- The 180th day after 19 May 2026 is Sunday, 15 November: approval only from the 17th. -/
+example : ([⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩] : List Date).map (fun t =>
+    tacitApproval calendario false (Date.toDays ⟨2026, 5, 19⟩) none false t.toDays) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: DL 257/2009 [decreto] art. 13 n.º 1, 2 e 6 (vigor 2011-04-19). Seed of a conservation variety is
 produced only in its region of origin, or in an approved supplementary region when an environmental problem
@@ -466,7 +507,12 @@ def equalShares (fee : Cents) (shares : List Cents) : Bool :=
 /-- Source: DL 150/2019 [corpo] art. 17 n.º 2 e 3 (vigor 2023-12-21). The audit may not be done by the platform's
 own system auditors; a breach found must be corrected within 30 days at most, after which a new audit is ordered. -/
 def auditorEligible (ownSystemsAuditor : Bool) : Bool := !ownSystemsAuditor
-def correctionDeadline (C : Cal) (business : Bool) (ordered : Nat) : Nat := periodEnd C business ordered 30
+def correctionDeadline (C : Cal) (business : Bool) (ordered : Nat) : Nat :=
+  periodEnd C business ordered 30
+
+example : correctionDeadline calendario false (Date.toDays ⟨2026, 10, 16⟩) =
+    Date.toDays ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 150/2019 [corpo] art. 17 n.º 4 (vigor 2023-12-21). The credentialing is cancelled when the new audit
 shows situations not duly corrected and the prior-hearing period has elapsed. -/

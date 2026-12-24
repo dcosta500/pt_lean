@@ -31,8 +31,18 @@ import Law.Prazos.Auxiliares
 
 ## Modelling choices and readings
 * Judgment facts ("adequadas", "atendíveis", "motivos de interesse público", "risco significativo") are `Bool` inputs.
-* Periods are counted in whole days (or months) elapsed, as `Nat`; the statute does not say how days are counted
-  (calendar vs working) except in art. 163 (dias úteis), so elapsed working days are the input there.
+* A deadline for an act takes the date of the trigger and the date of the act. The statute sets no
+  counting rule.
+  - Licensing procedure and the municipal opinion (arts. 102 n.º 4, 103 n.º 3, 105 n.os 2 and 3,
+    106 n.º 1, 147 n.º 5 and 165 n.º 3): working days (Código do Procedimento Administrativo,
+    art. 87). Other reading: calendar days with the end passed.
+  - Concession (arts. 128 n.º 1, 132 n.º 3, 138 n.os 4 and 6, 142 n.º 1 and 148 n.º 7): calendar
+    days, months or years, the end passed from a Sunday or holiday (Código Civil, art. 279 e)).
+    Other reading: art. 245 brings in the Código dos Contratos Públicos, whose art. 471 n.º 1 d)
+    passes the end from a Saturday too.
+* The other numbers of days or months are lengths, notices or elapsed times, as `Nat`, and do not
+  pass: arts. 101 n.º 4 and 104 n.º 3 (hearing granted), 105 n.º 1 a), 119, 120, 124, 140, 155 and
+  167. In art. 163 n.º 3 the elapsed working days are the input.
 * Art. 124 n.º 2 "no prazo de 18 meses antes do termo": read as the option being exercisable during the last 18 months
   before the end of the concession (`optionWindowOpen`); the other reading (at least 18 months before) is not
   adopted, the text is ambiguous.
@@ -57,7 +67,7 @@ contract and guarantee document), 147 n.º 1 and 3, 148 n.º 2-4 and 6, 155 n.º
 namespace Law.Acts.DLR_29_2011_A.P028
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim addMonths calendario dentroDeDiasUteis)
 
 /-! ## Article 101 -/
 
@@ -103,8 +113,14 @@ def mustRequestRevision (c : LicenceChange) : Bool :=
   || c.changesMethodsOrEquipment
 
 /-- Source: DLR 29/2011/A [decreto] art. 102 n.º 4 (vigor 1900-01-01). Final decision within 30 days of the request,
-or of the inspection when one was required (n.º 3); `days` counts from that start. -/
-def revisionDecisionInTime (days : Nat) : Bool := days ≤ 30
+or of the inspection when one was required (n.º 3); `start` is that day. -/
+def revisionDecisionInTime (start decided : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz start 30 decided
+
+/-- 30 calendar days from 2 October 2026 would end on 1 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (revisionDecisionInTime ⟨2026, 10, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- An increase of exactly 20 % does not trigger a revision request. -/
 theorem exactly_twenty_percent_no_request (old : Nat) :
@@ -120,7 +136,12 @@ theorem above_twenty_percent_request (old extra : Nat) :
 
 /-- Source: DLR 29/2011/A [decreto] art. 103 n.º 3 (vigor 1900-01-01). The licensing entity decides on the transfer
 within 20 days. -/
-def transferDecisionInTime (days : Nat) : Bool := days ≤ 20
+def transferDecisionInTime (requested decided : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz requested 20 decided
+
+example : [⟨2026, 11, 2⟩, ⟨2026, 11, 3⟩].map (transferDecisionInTime ⟨2026, 10, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Contents of the joint transfer request (art. 103 n.º 2). -/
 structure TransferRequest where
@@ -169,10 +190,20 @@ def voluntarySuspensionLengthOk (days : Nat) : Bool := 30 ≤ days && days ≤ 3
 
 /-- Source: DLR 29/2011/A [decreto] art. 105 n.º 2 (vigor 1900-01-01). Supplementary information may be requested
 within 15 days. -/
-def supplementaryInfoRequestInTime (days : Nat) : Bool := days ≤ 15
+def supplementaryInfoRequestInTime (filed asked : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz filed 15 asked
+
+example : [⟨2026, 10, 26⟩, ⟨2026, 10, 27⟩].map (supplementaryInfoRequestInTime ⟨2026, 10, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 105 n.º 3 (vigor 1900-01-01). The decision is due within 30 days. -/
-def voluntaryDecisionInTime (days : Nat) : Bool := days ≤ 30
+def voluntaryDecisionInTime (filed decided : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz filed 30 decided
+
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (voluntaryDecisionInTime ⟨2026, 10, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 105 n.º 1 b) and n.º 3 b) (vigor 1900-01-01). Cessation depends on the
 authority's acceptance of a renunciation request and, in the decision, on closure and post-closure being assured. -/
@@ -194,7 +225,14 @@ def returnDeadlineDays : ReturnCase → Nat
   | .voluntaryCessation | .voluntarySuspension => 0
 
 /-- Source: DLR 29/2011/A [decreto] art. 106 n.º 1 (vigor 1900-01-01). Return is on time if within the deadline. -/
-def returnOnTime (c : ReturnCase) (daysSinceTrigger : Nat) : Bool := daysSinceTrigger ≤ returnDeadlineDays c
+def returnOnTime (c : ReturnCase) (trigger returned : Date) : Bool :=
+  if returnDeadlineDays c = 0 then decide (returned ≤ trigger)
+  else dentroDeDiasUteis calendario.biz trigger (returnDeadlineDays c) returned
+
+/-- Ten calendar days from 2 October 2026 would end on the 12th. -/
+example : [⟨2026, 10, 19⟩, ⟨2026, 10, 20⟩].map (returnOnTime .expiry ⟨2026, 10, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Articles 119 and 120 -/
 
@@ -250,7 +288,13 @@ def reversionIndemnity (bookValueCorrectedNet : Cents) (newInvestmentNotForeseen
 
 /-- Source: DLR 29/2011/A [decreto] art. 128 n.º 1 (vigor 1900-01-01). Certification must be obtained within the first
 two years (24 months) of operation. -/
-def firstCertificationInTime (monthsSinceStart : Nat) : Bool := monthsSinceStart ≤ 24
+def firstCertificationInTime (start certified : Date) : Bool :=
+  decide (certified ≤ passaFim (addMonths start 24))
+
+/-- Two years from 15 November 2024 end on Sunday, 15 November 2026. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (firstCertificationInTime ⟨2024, 11, 15⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 128 n.º 2 (vigor 1900-01-01). The certificate copy is due every two years in
 January: the year is an even number of years after the start and the month is January. -/
@@ -284,7 +328,13 @@ example : [⟨2018, 10, 1⟩, ⟨2018, 10, 2⟩].map (tariffProjectOnTime 2019) 
   decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 132 n.º 3 (vigor 1900-01-01). The grantor replies within 60 days. -/
-def grantorReplyInTime (days : Nat) : Bool := days ≤ 60
+def grantorReplyInTime (submitted replied : Date) : Bool :=
+  decide (replied ≤ passaFim (submitted.addDays 60))
+
+/-- Sixty days from 16 September 2026 end on Sunday, 15 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (grantorReplyInTime ⟨2026, 9, 16⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 132 n.º 4 (vigor 1900-01-01). The concessionaire keeps 50 % of the
 productivity gain, the positive difference between forecast and actual average unit cost; result in 10⁻⁵ cent. -/
@@ -341,12 +391,22 @@ def updatedInsuredCapital (capital : Cents) (cpiMilliPct : Rate) : Cents := capi
 
 /-- Source: DLR 29/2011/A [decreto] art. 138 n.º 4 (vigor 1900-01-01). Claims are covered if the damage occurred
 during the policy and was claimed within two years (24 months) of occurring. -/
-def claimCovered (occurredDuringPolicy : Bool) (monthsToClaim : Nat) : Bool :=
-  occurredDuringPolicy && monthsToClaim ≤ 24
+def claimCovered (occurredDuringPolicy : Bool) (occurred claimed : Date) : Bool :=
+  occurredDuringPolicy && decide (claimed ≤ passaFim (addMonths occurred 24))
+
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (claimCovered true ⟨2024, 11, 15⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 138 n.º 6 (vigor 1900-01-01). The insurer must inform the grantor within 30
 days of the termination taking effect, otherwise it is unenforceable against third parties. -/
-def terminationOpposableToThirdParties (daysToInform : Nat) : Bool := daysToInform ≤ 30
+def terminationOpposableToThirdParties (effect informed : Date) : Bool :=
+  decide (informed ≤ passaFim (effect.addDays 30))
+
+/-- Thirty days from 16 October 2026 end on Sunday, 15 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map
+    (terminationOpposableToThirdParties ⟨2026, 10, 16⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 140 n.º 1 e 2 (vigor 1900-01-01). Service may be suspended only if payment is
 late for more than 120 days (strict) and the grantor has approved. -/
@@ -381,7 +441,12 @@ def guaranteeCallable (fineUnpaidOrContested grantorOrder : Bool) : Bool := fine
 
 /-- Source: DLR 29/2011/A [decreto] art. 142 n.º 1 (vigor 1900-01-01). After the guarantee is called, proof of
 reinforcement or a new guarantee is due within 60 days of notice by the beneficiary. -/
-def guaranteeReplenishedInTime (daysSinceNotice : Nat) : Bool := daysSinceNotice ≤ 60
+def guaranteeReplenishedInTime (notified proved : Date) : Bool :=
+  decide (proved ≤ passaFim (notified.addDays 60))
+
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (guaranteeReplenishedInTime ⟨2026, 9, 16⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 142 n.º 2 (vigor 1900-01-01). The guarantee may be cancelled only after
 definitive cessation and verification that obligations were met, by written notice from the environmental authority. -/
@@ -401,7 +466,12 @@ def engineeringProjectNeedsApproval (value directAwardCeiling : Cents) : Bool :=
 /-- Source: DLR 29/2011/A [decreto] art. 147 n.º 4 e 5 (vigor 1900-01-01). Building, demolition and works pursuing
 the concession object are exempt from municipal licensing but require the municipality's binding opinion, given within
 20 days. -/
-def municipalOpinionInTime (days : Nat) : Bool := days ≤ 20
+def municipalOpinionInTime (received issued : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz received 20 issued
+
+example : [⟨2026, 11, 2⟩, ⟨2026, 11, 3⟩].map (municipalOpinionInTime ⟨2026, 10, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 148 n.º 1 (vigor 1900-01-01). Base ceiling of a contractual fine:
 1 000 000 EUR in cents. -/
@@ -417,7 +487,13 @@ def fineAllowed (amount ceiling : Cents) : Bool := 0 ≤ amount && amount ≤ ce
 
 /-- Source: DLR 29/2011/A [decreto] art. 148 n.º 7 (vigor 1900-01-01). A fine unpaid 30 days after fixing and
 notification may be drawn from the guarantee. -/
-def fineDrawableFromGuarantee (daysSinceNotification : Nat) : Bool := daysSinceNotification > 30
+def fineDrawableFromGuarantee (notified today : Date) : Bool :=
+  decide (passaFim (notified.addDays 30) < today)
+
+/-- Thirty days from 16 October 2026 end on Sunday, 15 November: nothing is drawn on the 16th. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (fineDrawableFromGuarantee ⟨2026, 10, 16⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-- The ceiling after an update with a non-negative index is at least the base ceiling. -/
 theorem updatedFineCeiling_ge (c : Cents) (r : Rate) (hc : 0 ≤ c) (hr : 0 ≤ r) : c ≤ updatedFineCeiling c r := by
@@ -485,7 +561,11 @@ def registrationRefused (essentialElementsMissing inexactOrFalse : Bool) : Bool 
 
 /-- Source: DLR 29/2011/A [decreto] art. 165 n.º 3 (vigor 1900-01-01). The applicant has 10 days after notice to cure
 a deficient instruction. -/
-def cureInTime (daysSinceNotice : Nat) : Bool := daysSinceNotice ≤ 10
+def cureInTime (notified cured : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz notified 10 cured
+
+example : [⟨2026, 10, 19⟩, ⟨2026, 10, 20⟩].map (cureInTime ⟨2026, 10, 2⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 167 n.º 4 (vigor 1900-01-01). Registration maps are kept for at least three
 years (36 months). -/

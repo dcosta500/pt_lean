@@ -47,6 +47,12 @@ Triaged: none.
 * Art. 137 n.º 5: the extra 2 000 000 000 € is read as available only for the a)/b) responsibilities.
 * Art. 149 n.º 4: the remittance is a condition of efficacy; whether a late remittance (after 10 days) still makes the
   contract effective is not said. Efficacy is modelled as "remitted by the date considered"; timeliness separately.
+* Art. 149 n.º 3: the remittance "até 10 dias após a sua celebração" that ends on a Sunday or a
+  holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`). The other reading:
+  the judicial holidays also count as holidays, because the file goes to a court.
+* Art. 135 n.os 1 and 9: "até ao final do exercício orçamental de 2023" is the close of an
+  accounting period and stays at 31 December 2023, a Sunday. The other reading: the regularisation
+  may be made on 2 January 2024.
 * Art. 154 n.º 2: working days are an input count (holidays are not modelled).
 * Art. 163: Lei 94/2015 art. 4 n.º 6/7 and art. 8 (read in the DB) give the ordinary band − 5 % / + 10 %, 110 % for
   groupings and 5 % for the FPSB; 2022 narrows the band to 0 % / + 5,43 % (`banda2022_dentro_da_geral`), and raises
@@ -463,7 +469,12 @@ theorem flutuante_e_cambial_constantes :
 def ajusteDiretoJMJ (destinaJMJ : Bool) (valor limiarArt474 : Cents) : Bool := destinaJMJ && decide (valor < limiarArt474)
 
 /-- Source: Lei 12/2022 [corpo] art. 149 n.º 3 (vigor 1900-01-01). Electronic remittance to the TdC within 10 days of conclusion. -/
-def remessaTempestiva (celebracao remessa : Date) : Bool := decide (remessa ≤ celebracao.addDays 10)
+def remessaTempestiva (celebracao remessa : Date) : Bool :=
+  decide (remessa ≤ passaFim (celebracao.addDays 10))
+
+/-- Contract of 30 June 2022: the 10th day, 10 July, is a Sunday. -/
+example : [⟨2022, 7, 11⟩, ⟨2022, 7, 12⟩].map (remessaTempestiva ⟨2022, 6, 30⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 149 n.º 4 (vigor 1900-01-01). Remittance is a condition of efficacy (incl. payments). -/
 def eficaz (remessa : Option Date) (hoje : Date) : Bool :=

@@ -12,15 +12,24 @@ Art. 21 (revision clause) is triaged, see `results/triage/Lei_63_A_2008_001.json
 ## Modelling choices and readings
 * Money is in cents (`Law.Cents`), a percentage of assets is a `Law.Rate` in milli-percent (0,01 % = 10, 0,025 % = 25),
   compared with the amount scaled by 100 000.
-* Days are `Date.toDays` numbers. Plain "dias" are counted as continuous calendar days (`start + n`, start day excluded),
-  without end-of-period rollover; "dias úteis" are counted with `Law.Prazos.Cal.biz` (`addC`), the calendar is a
-  parameter. Periods in months use `Law.Prazos.addMonths`.
+* Days are `Date.toDays` numbers. "Dias úteis" are counted with `Law.Prazos.Cal.biz` (`addC`), the
+  calendar a parameter. Periods in months use `Law.Prazos.addMonths`.
+* The periods in «dias» of the procedure before the BdP (art. 8-B n.os 1, 7 and 9) belong to an
+  administrative procedure: working days of the national calendar (Código do Procedimento
+  Administrativo, art. 87). Other reading: consecutive days with the end passed, because arts. 8-K,
+  12, 13 and 15-E say «dias úteis» and art. 8-B only «dias».
+* The meeting of art. 16-A n.º 3 is a company act: five calendar days, the end passed from a Sunday
+  or holiday (Código Civil, art. 279 e)). The five years of art. 24 n.º 1 end in the same way, and
+  the conversion «nessa data» is on the passed date; other reading: on the anniversary itself.
+* They do not pass: the 15 days of art. 6 (a cap on the length of the period the company sets), the
+  six months of art. 8-B n.º 3 (they classify the measure) and the look-backs and notices of arts.
+  8-C n.º 3, 8-H n.º 3 and 10 n.º 1.
 * A business-day period that is suspended ("suspende-se"): the days already used before the suspension are subtracted
   and the rest runs again from the day the suspension ends (`suspendedBizDeadline`).
 * Art. 8-B n.º 8 says the BdP's ten days are "interrompe-se" (interrupted) when it asks for more information, while
   8-K n.º 4, 12 n.º 4 and 15-E n.º 4 say "suspende-se". The main reading for 8-B n.º 8 is interruption = the ten days
   start again when the information arrives (`approvalDeadline`); the other reading, suspension, is `approvalDeadlineSusp`
-  and `interrupt_vs_suspend` shows exactly when they differ.
+  and `interrupt_vs_suspend_working_days` shows exactly when they differ.
 * Art. 12 n.º 2 and 15-E n.º 2 (BdP's ten business days) and art. 13 n.º 4 (ten business days for the decision) do not
   say what starts the period: read as the receipt of the plan (12, 15-E) and the notification of the EU approval (13 n.º 1).
   Art. 24 n.º 1 does not say from when the five years run (art. 8 does not either): the start is a parameter.
@@ -208,7 +217,11 @@ def preferencePeriodOk (n : PreferenceNotice) (lastDay : Nat) : Bool :=
 
 /-- Source: Lei 63-A/2008 [corpo] art. 8-B n.º 1 (vigor 2015-03-31). The plan is due within 10 days of the notification of
 art. 8-A n.º 2 (the notification day, art. 7 n.º 2, is a parameter). -/
-def planDueDay (notified : Nat) : Nat := notified + 10
+def planDueDay (notified : Nat) : Nat := addC calendario.biz notified 10
+
+/-- Ten working days from Friday, 2 October 2026, end on the 19th. -/
+example : planDueDay (⟨2026, 10, 2⟩ : Date).toDays = (⟨2026, 10, 19⟩ : Date).toDays := by
+  decide +kernel
 
 /-- Source: Lei 63-A/2008 [corpo] art. 8-B n.º 1 (vigor 2015-03-31). The plan is filed in time when filed no later than the
 due day. -/
@@ -288,11 +301,11 @@ theorem acquisition_exception_needs_both_caps (p c a1 a2 : Cents)
     p * 100000 < a1 * 10 ∧ c * 100000 ≤ a2 * 25 := by
   simpa [isOutflowMeasure, singleAcquisitionRate, cumulativeAcquisitionRate] using h
 
-/-- A day in which the BdP's approval period ends: the BdP's period is 10 days from the presentation; each request for
-further information from the institution (a pair `(requested, supplied)`) interrupts it, so ten days run again from the
-last supply. -/
+/-- The day on which the BdP's approval period ends: ten working days from the presentation; each
+request for further information from the institution (a pair `(requested, supplied)`) interrupts
+it, so ten working days run again from the last supply. -/
 def approvalDeadline (presented : Nat) (requests : List (Nat × Nat)) : Nat :=
-  (requests.foldl (fun _ r => r.2) presented) + 10
+  addC calendario.biz (requests.foldl (fun _ r => r.2) presented) 10
 
 /-- Source: Lei 63-A/2008 [corpo] art. 8-B n.º 7 and n.º 8 (vigor 2015-03-31). BdP must decide on the plan within 10 days of
 its presentation (interrupted by each request for additional information, so the 10 days restart with the supply of it);
@@ -300,24 +313,39 @@ the decision day is `approvalDeadline`. -/
 def approvalInTime (presented : Nat) (requests : List (Nat × Nat)) (decided : Nat) : Bool :=
   decide (decided ≤ approvalDeadline presented requests)
 
-/-- Other reading of n.º 8: "interrompe-se" as suspension; the days between each request and its supply do not count. -/
+/-- Other reading of n.º 8: "interrompe-se" as suspension; the days between each request and its
+supply do not count. -/
 def approvalDeadlineSusp (presented : Nat) (requests : List (Nat × Nat)) : Nat :=
-  presented + 10 + (requests.map (fun r => r.2 - r.1)).sum
+  suspendedBizDeadline calendario presented 10 requests
 
-/-- With a single request made after the presentation the readings differ exactly by the days already used: restart gives
-`supplied + 10`, suspension gives `presented + 10 + (supplied - requested)`, so they coincide only when the request is made on
-the day of presentation, and restart is later otherwise. -/
-theorem interrupt_vs_suspend (p q s : Nat) (h1 : p ≤ q) (h2 : q ≤ s) :
+/-- With a single request the readings differ by the working days already used: restart gives ten
+working days from the supply, suspension only those left. They coincide when no working day passed
+before the request, and restart is later otherwise. -/
+theorem interrupt_vs_suspend_working_days (p q s : Nat) :
     approvalDeadlineSusp p [(q, s)] ≤ approvalDeadline p [(q, s)] ∧
-    (approvalDeadlineSusp p [(q, s)] = approvalDeadline p [(q, s)] ↔ q = p) := by
-  simp [approvalDeadlineSusp, approvalDeadline]
-  omega
+    (approvalDeadlineSusp p [(q, s)] = approvalDeadline p [(q, s)] ↔
+      bizCount calendario p q = 0) := by
+  have hs : approvalDeadlineSusp p [(q, s)] =
+      addC calendario.biz s (10 - bizCount calendario p q) := rfl
+  have hd : approvalDeadline p [(q, s)] = addC calendario.biz s 10 := rfl
+  rw [hs, hd]
+  refine ⟨addC_mono_k _ _ (by omega), fun h => ?_, fun h => by rw [h]⟩
+  by_cases hc : bizCount calendario p q = 0
+  · exact hc
+  · exact absurd h (Nat.ne_of_lt (addC_strict _ _ (by omega)))
 
 /-- Source: Lei 63-A/2008 [corpo] art. 8-B n.º 9 (vigor 2015-03-31). An institution that filed the plan of art. 141 n.º 1 d)
 RGICSF need not file this plan but must add the missing n.º 2 elements within 10 days of the notification; the day by which
-the duty is met is `notified + 10`. -/
+the duty is met is the tenth working day after it. -/
 def complementDueDay (hasRgicsfPlan : Bool) (notified : Nat) : Option Nat :=
-  if hasRgicsfPlan then some (notified + 10) else none
+  if hasRgicsfPlan then some (addC calendario.biz notified 10) else none
+
+/-- From Friday, 2 October 2026: the 19th, not the 12th. -/
+example : let d := (⟨2026, 10, 2⟩ : Date).toDays
+    let fim := (⟨2026, 10, 19⟩ : Date).toDays
+    approvalDeadline d [] = fim ∧ approvalDeadlineSusp d [] = fim ∧
+    complementDueDay true d = some fim := by
+  decide +kernel
 
 /-! ## Art. 8-C — Revisão da qualidade dos ativos -/
 
@@ -614,7 +642,13 @@ theorem dividend_allocation_bounds (d o m : Int) (hd : 0 ≤ d) :
 
 /-- Source: Lei 63-A/2008 [corpo] art. 16-A n.º 3 (vigor 2015-03-31). The chair of the general meeting calls an extraordinary
 meeting within five days of the nomination; last day, given the nomination day. -/
-def extraordinaryMeetingDeadline (nominationDay : Nat) : Nat := nominationDay + 5
+def extraordinaryMeetingDeadline (nominationDay : Nat) : Nat :=
+  roll (ccOpen calendario) (nominationDay + 5)
+
+/-- Five days from 10 November 2026 end on Sunday the 15th. -/
+example : extraordinaryMeetingDeadline (⟨2026, 11, 10⟩ : Date).toDays =
+    (⟨2026, 11, 16⟩ : Date).toDays := by
+  decide +kernel
 
 /-- Source: Lei 63-A/2008 [corpo] art. 16-A n.º 4 (vigor 2015-03-31). For Caixa Central do Crédito Agrícola Mútuo and caixas
 agrícolas outside SICAM only the powers of b) and e) apply (with n.º 2 and 3). -/
@@ -752,7 +786,10 @@ def reportInTime (year : Nat) (half : Nat) (reportDay : Date) : Bool :=
 /-- Source: Lei 63-A/2008 [corpo] art. 24 n.º 1 (vigor 2015-03-31). Public divestment must happen within five years (from `start`,
 which the text does not fix); at that date the special shares and the instruments of the capitalisation convert into ordinary
 shares. The last day. -/
-def divestmentDeadline (start : Date) : Date := addMonths start 60
+def divestmentDeadline (start : Date) : Date := passaFim (addMonths start 60)
+
+/-- Five years from 15 November 2021 end on Sunday, 15 November 2026. -/
+example : divestmentDeadline ⟨2021, 11, 15⟩ = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- Source: Lei 63-A/2008 [corpo] art. 24 n.º 1 (vigor 2015-03-31). Class of the State's shares on a day: ordinary from the
 deadline on (conversion "nessa data"), whatever they were before. -/
