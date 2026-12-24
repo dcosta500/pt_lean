@@ -2,8 +2,11 @@
 
     python3 tools/findings_acts.py            # writes results/FINDINGS_ACTS.md, prints the counts
 
-Reviewed batches (results/acts_reviews.jsonl) contribute the reviewer's verdict and wording. Every other module
-contributes the bullets of the `## Findings` section of its header. A bullet that only says there is none is skipped.
+A reviewed claim (results/acts_reviews.jsonl) has the reviewer's verdict and wording. The others come from the
+`## Findings` section of the header of each module, also in a batch where only some were reviewed. Each item of the list,
+with a bullet or a number, is one claim with the text of its sub-items; a section with no list is one claim. An item, or
+a whole section, that starts by saying that there is none is skipped: what follows are observations, not claims. So is
+what comes after a paragraph like `Noted, not claimed:`.
 A header with a section of findings under another title (`Findings:`, `## Finding`) would stay out: the script lists
 those lines, writes nothing and exits with 1.
 """
@@ -19,6 +22,8 @@ by_module = {nfc(b["module"]): b for b in batches}
 reviews = {r["id"]: r for r in map(json.loads, open("results/acts_reviews.jsonl"))}
 
 NONE = re.compile(r"^(none|no findings?|nenhum)\b", re.I)
+MARK = r"(?:[*-]|\d+[.)]) "             # of an item of the list, at the start of the line; a sub-item is indented
+NOTES = re.compile(rf"\n[ \t]*\n(?!{MARK})(?=\S[^\n]*\bnot (?:claimed|a finding|findings|defects)\b)", re.I)
 
 
 def header_findings(text):
@@ -28,8 +33,28 @@ def header_findings(text):
     s = re.search(r"^#+\s*Findings[^\n]*\n(.*?)(?=^#+\s|\Z)", m.group(1), re.S | re.M | re.I)
     if not s:
         return None
-    items = [" ".join(i.split()) for i in re.split(r"\n(?=\s*[*-] )", s.group(1).strip())]
-    return [re.sub(r"^[*-]\s+", "", i) for i in items if re.match(r"[*-] ", i) and not NONE.match(i[2:])]
+    body = NOTES.split(s.group(1).strip())[0]
+    if not body or NONE.match(body):
+        return []
+    parts = [" ".join(i.split()) for i in re.split(rf"\n(?={MARK})", body)]
+    items = [re.sub(f"^{MARK}", "", i) for i in parts if re.match(MARK, i)] or parts
+    return [i for i in items if not NONE.match(i)]
+
+
+def names(text):
+    """The last component of each name in the text: P002.a and a are the same theorem."""
+    return {n.split(".")[-1] for n in re.findall(r"[^\s,;`()]+", nfc(text))}
+
+
+def without_verdict(items, reviewed):
+    """The findings of the header that no reviewed finding covers. One covers the item with its very text; if there is
+    none, the items that cite one of its theorems between backticks."""
+    cited = {nfc(i): names(" ".join(re.findall(r"`([^`]+)`", i))) for i in items}
+    covered = set()
+    for f in reviewed:
+        claim = nfc(" ".join(f["claim"].split()))
+        covered |= {claim} if claim in cited else {i for i, theorems in cited.items() if theorems & names(f["theorem"])}
+    return [i for i in map(nfc, items) if i not in covered]
 
 
 def stray_titles(path):
@@ -54,13 +79,12 @@ mods_with = set()
 for path in modules:
     b = by_module.get(path)
     bid = b["id"] if b else None
-    if bid in reviews:
-        for f in reviews[bid]["review"]["findings"]:
-            line = f"- **{f['article']}** ({acts_of(b, path)}, batch `{bid}`, `{f['theorem']}`): {' '.join(f['claim'].split())}"
-            {"confirmed": confirmed, "depends-on-reading": reading, "rejected": rejected}[f["verdict"]].append(line)
-            mods_with.add(path)
-        continue
-    items = header_findings(open(path, encoding="utf-8").read()) or []
+    reviewed = reviews[bid]["review"]["findings"] if bid in reviews else []
+    for f in reviewed:
+        line = f"- **{f['article']}** ({acts_of(b, path)}, batch `{bid}`, `{f['theorem']}`): {' '.join(f['claim'].split())}"
+        {"confirmed": confirmed, "depends-on-reading": reading, "rejected": rejected}[f["verdict"]].append(line)
+        mods_with.add(path)
+    items = without_verdict(header_findings(open(path, encoding="utf-8").read()) or [], reviewed)
     for i in items:
         unreviewed.append(f"- **{acts_of(b, path)}** ([`{path}`](../{path})): {i}")
     if items:
@@ -77,9 +101,9 @@ reviews in [`acts_reviews.jsonl`](acts_reviews.jsonl). Companion to [`REPORT_ACT
 {total} claims from {len(mods_with)} modules: {len(confirmed)} confirmed by review, {len(reading)} that depend on the reading
 and {len(unreviewed)} not reviewed. The review also rejected {len(rejected)}, which are not listed.
 
-**Unreviewed claims have not been checked by anyone but the agent that wrote them.** Expect many to be wrong: in the
-reviewed sample only {len(confirmed)} of {len(confirmed) + len(reading) + len(rejected)} claims were confirmed outright. Do not
-quote one without reading the article.
+**The claims under "Not reviewed" have no verdict in [`acts_reviews.jsonl`](acts_reviews.jsonl).** Expect some to be wrong:
+of the {len(confirmed) + len(reading) + len(rejected)} claims with a verdict, {len(confirmed)} were confirmed outright. Do not quote one without reading the
+article.
 
 ## Confirmed by review ({len(confirmed)})
 
