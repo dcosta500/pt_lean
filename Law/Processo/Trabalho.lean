@@ -665,14 +665,22 @@ theorem r37_priority_sound (req rqdo : Comp) (c : Bool) :
 
 /-- Source: DL 480/1999 [anexo] art. 40-A n.º 1 a) (vigor 2023-05-01) "Se o trabalhador não propuser
 a ação de impugnação … dentro de 30 dias, contados da data em que lhe tiver sido notificado o trânsito
-em julgado"; n.º 2: not applicable when impugnation was requested under 34 n.º 5 / 98-C. -/
+em julgado"; n.º 2: not applicable when impugnation was requested under 34 n.º 5 / 98-C.
+
+To bring the action is an act in court, so the end passes the férias judiciais (CC 279 e)). The
+other reading: they do not move it, because the action is urgent (26 n.º 1 a) and d)). -/
 def caduca40A (impugnacaoRequerida : Bool) (notifTransito propositura : Option Nat) : Bool :=
   !impugnacaoRequerida &&
   match notifTransito with
   | none => false
   | some n => match propositura with
     | none => true
-    | some p => p > n + 30
+    | some p => p > termoCC true n 30
+
+/-- The 30 days end on 6 August 2025, in the férias judiciais: the last day is 1 September. -/
+example : [dia 2025 9 1, dia 2025 9 2].map
+    (fun p => caduca40A false (some (dia 2025 7 7)) (some p)) = [false, true] := by
+  decide +kernel
 
 /-! ## §4 Action contesting individual dismissal (98-B … 98-P; CT 387, 390–392) -/
 
@@ -1130,13 +1138,20 @@ def addMonths (t : Date) (n : Nat) : Date :=
 
 /-- Source: Lei 7/2009 [anexo] art. 388 n.º 2 (vigor 1900-01-01) "A acção de impugnação do
 despedimento colectivo deve ser intentada no prazo de seis meses contados da data da cessação do
-contrato." -/
-def termo388 (cessacao : Date) : Date := addMonths cessacao 6
+contrato."
+
+The action is an act in court, so an end on a Sunday, a holiday or in the férias judiciais passes to
+the next business day (CC 279 e)). The other reading: the férias do not move it, because the action
+is urgent (CPT 26 n.º 1 d)). -/
+def termo388 (cessacao : Date) : Date :=
+  Date.ofDays (termoCC true (addMonths cessacao 6).toDays 0)
 
 /-- Contrast with 387 n.º 2: a 31 August cessation gives 28 February (CC 279 c)); 28 February 2027 is
-a Sunday, so CC 279 e) then moves the end to the next business day (not modelled in `termo388`). -/
-theorem termo388_example : termo388 ⟨2026, 8, 31⟩ = ⟨2027, 2, 28⟩ ∧
-    domingo (Date.toDays (termo388 ⟨2026, 8, 31⟩)) = true := by decide
+a Sunday, so the end passes to 1 March. The six months from 10 February 2025 end on 10 August, in
+the férias judiciais, and pass to 1 September. -/
+theorem termo388_example : addMonths ⟨2026, 8, 31⟩ 6 = ⟨2027, 2, 28⟩ ∧
+    termo388 ⟨2026, 8, 31⟩ = ⟨2027, 3, 1⟩ ∧ termo388 ⟨2025, 2, 10⟩ = ⟨2025, 9, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 480/1999 [anexo] art. 156 n.º 1 (vigor 2019-10-09) "o réu é citado para, no prazo de 15
 dias, contestar"; n.º 5 a)–c): the same default sanction as 98-J n.º 3. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1805: Portaria 851/2010, DL 21/2017, Lei 3/2014, DL 191-B/1979, DL 199/2006, DL 42-A/2016
@@ -30,6 +31,10 @@ import Law.Common
 ## Modelling choices and readings
 * "N dias" are calendar days (`Date.addDays`); "N meses/anos" use `addMonths` (same day number, clamped to month end).
   DL 199/2006 art. 8 n.º 3 counts working days: the working-day calendar is a parameter `wd : Date → Bool`.
+* DL 199/2006 art. 8 n.ºs 3 and 4: the request is an act in court, so the end of either period
+  passes from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The
+  other reading: the judicial holidays do not move the end, because the process is urgent (CIRE,
+  art. 9 n.º 1, through art. 9 n.º 3) or because the application may be filed during them.
 * Escudo amounts are integer centavos (25$00 = 2500, $50 = 50). The 10 % deduction of art. 22 is kept exact in tenths
   of a centavo.
 * Judgment-laden conditions ("adequado", "sempre que apropriado", "necessária", "urgência") are `Bool` inputs.
@@ -386,18 +391,24 @@ revocation decision only in case of urgency, for up to 6 months, renewable once 
 def prejudicialEnd (revocation : Date) (urgency renewed : Bool) : Option Date :=
   if urgency then some (addMonths revocation (if renewed then 12 else 6)) else none
 
-/-- Number of days `d` with `wd d` strictly between `start` and `req`. -/
-def workingDaysBetween (wd : Date → Bool) (start req : Date) : Nat :=
-  ((List.range (req.toDays - start.toDays - 1)).filter fun i => wd (Date.ofDays (start.toDays + 1 + i))).length
-
 /-- Source: DL 199/2006 [corpo] art. 8 n.º 3-4 (vigor 1900-01-01). Only the Banco de Portugal may request liquidation:
 within 10 working days of revocation (filing on the 10th working day at the latest), or, if pre-judicial
 administrators were appointed (art. 7-A), within 6 months, renewable once if needed to complete ongoing operations. -/
 def liquidationRequestTimely (wd : Date → Bool) (byBdP : Bool) (revocation req : Date)
     (prejudicial renewalNeeded : Bool) : Bool :=
+  let fim := if prejudicial then (addMonths revocation (if renewalNeeded then 12 else 6)).toDays
+    else Prazos.addC (Prazos.porData wd) revocation.toDays 10
   byBdP && decide (revocation ≤ req) &&
-  if prejudicial then decide (req ≤ addMonths revocation (if renewalNeeded then 12 else 6))
-  else decide (workingDaysBetween wd revocation req < 10)
+    decide (req.toDays ≤ Prazos.ccEndJuizo Prazos.calendario fim 0)
+
+/-- The six months end on 10 August 2025, and the 10 working days on 24 July, in the judicial
+holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun r =>
+      liquidationRequestTimely (fun _ => true) true ⟨2025, 2, 10⟩ r true false) = [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun r => liquidationRequestTimely
+        (fun d => Prazos.calendario.biz d.toDays) true ⟨2025, 7, 10⟩ r false false) =
+      [true, false] := by
+  decide +kernel
 
 theorem prejudicial_matches_request_deadline (rev : Date) (r : Bool) :
     prejudicialEnd rev true r = some (addMonths rev (if r then 12 else 6)) := rfl

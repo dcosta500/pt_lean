@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 37/1981 (Lei da Nacionalidade): arts. 1, 3, 6, 9, 10, 12-B, 12-C, 14, 15
@@ -38,6 +39,10 @@ import Law.Common
 * Art. 6 n.ºs 4, 6, 8, 9 are "pode conceder" (discretion): the functions decide only eligibility, never the grant.
 * Art. 9: effective link (alínea a)) is a judgment, an input. When n.º 2 applies, the only surviving ground is alínea a)
   resting on the parameters of art. 6 n.º 1 f)-h); alínea c) falls (reading of "não há oposição ... exceto").
+* Art. 10 n.º 1: the opposition is an action in court, so the end of the two years passes from a
+  Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other
+  reading: the application may be filed during the judicial holidays, so they are not equated to
+  Sundays.
 * Art. 12-B n.º 2: the text does not say which of the three starting events applies in which case; the event is an
   input (`StartEvent`). n.º 3: fraud is the holder's own fraud; a third party in good faith is not affected by another
   person's fraud, which is why only the holder's own flag enters.
@@ -397,7 +402,11 @@ def oppositionGround (exempt : Bool) (o : OppositionFacts) : Bool :=
 /-- Source: Lei 37/1981 [corpo] art. 10 n.º 1 (vigor 2026-05-19). The Ministério Público files the opposition within two
 years counted from the date of the registration of the acquisition. -/
 def oppositionInTime (registration filed : Date) : Bool :=
-  decide (registration ≤ filed) && decide (filed ≤ addYears registration 2)
+  decide (registration ≤ filed) && Prazos.ateFimEmJuizo (addYears registration 2) filed
+
+/-- The two years end on 3 August 2028, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2028, 9, 1⟩, ⟨2028, 9, 2⟩].map (oppositionInTime ⟨2026, 8, 3⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 37/1981 [corpo] art. 10 n.º 2 (vigor 2026-05-19). Anyone who knows of the facts of the grounds must report
 them to the Ministério Público. -/
@@ -602,7 +611,7 @@ theorem exemption_later_than_acquisition :
 /-- Art. 10 n.º 1: the deadline day itself is in time, the day after is not. -/
 theorem opposition_deadline_boundary :
     oppositionInTime (d 2020 3 15) (d 2022 3 15) = true ∧ oppositionInTime (d 2020 3 15) (d 2022 3 16) = false := by
-  decide
+  decide +kernel
 
 /-- Arts. 10 and 12-B: the two-year opposition window always ends before the ten years of consolidation could run out
 from the same registration date. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Código do Trabalho — parenthood (beyond the initial leave), minors, working students, probation
@@ -128,7 +129,7 @@ milli-percent where needed. RMMG, base pay and vacation days beyond 22 are param
   mais favorável" differ exactly when the IRCT amount is below 2/3 of max(last pay, RMMG).
 
 Supporting (non-headline) results: `interruption_gap`, `assist52_default_requests`,
-`assist53_dominates_52`, `pt55_mirrors`, `night60_after`, `ct63_latest`, `ot75_u16_never`,
+`assist53_dominates_52`, `pt55_mirrors`, `night60_after`, `ct63_ate_fim_passado`, `ot75_u16_never`,
 `pt67_within_73`, `lead96_mono`, `probation_jumps`, `motive_classes`, `deemed148_ge6`,
 `long_motive_two_reachable`, `tt_strict_total`, `multi_user_two_max`.
 
@@ -140,7 +141,8 @@ Supporting (non-headline) results: `interruption_gap`, `assist52_default_request
   divergence with LTFP (same file); compensations for caducidade (`Compensacao.lean`).
 * Teletrabalho (165.º–171.º), comissão de serviço (161.º–164.º), part-time (150.º–156.º) and the
   temporary-agency licensing / caução rules (172.º–174.º, 177.º, 186.º–192.º).
-* Calendar-exact counting: months are whole months, days are calendar days without holidays.
+* Calendar-exact counting: months are whole months, days are calendar days without holidays, except
+  in 63.º n.º 6 (`latestSuit63`).
 -/
 
 namespace Law.Trabalho.Parentalidade
@@ -483,10 +485,21 @@ theorem night60_after (b a : Nat) (h : night60Ok b a) : a ≤ 56 := by
 
 /-- Source: Lei 7/2009 [anexo] art. 63 n.º 4 (vigor 2023-05-01) "nos 30 dias subsequentes à recepção do
 processo, considerando-se em sentido favorável … quando não for emitido"; n.º 6 "a acção ser intentada
-nos 30 dias subsequentes à notificação do parecer". Latest day (after receipt) to sue. -/
-def latestSuit63 (parecerDay : Nat) : Nat := parecerDay + 30
+nos 30 dias subsequentes à notificação do parecer".
 
-theorem ct63_latest (d : Nat) (h : d ≤ 30) : latestSuit63 d ≤ 60 := by unfold latestSuit63; omega
+Latest day to sue, from the day number (`Date.toDays`) of the notification. It is an act in court,
+so the end passes from a Sunday, a holiday or the férias judiciais (CC 279 e)). The other reading:
+the férias do not move it, if the action is urgent (CPT 26 n.º 1 c)). -/
+def latestSuit63 (parecerDay : Nat) : Nat := Prazos.ccEndJuizo Prazos.calendario parecerDay 30
+
+/-- The 30 days end on 6 August 2025, in the férias judiciais: the last day is 1 September. -/
+example : latestSuit63 (Date.toDays ⟨2025, 7, 7⟩) = Date.toDays ⟨2025, 9, 1⟩ := by decide +kernel
+
+/-- With the opinion notified in its own 30 days, the last day to sue is at most the passed end of
+60 days from the receipt of the file. -/
+theorem ct63_ate_fim_passado (rececao parecer : Nat) (h : parecer ≤ rececao + 30) :
+    latestSuit63 parecer ≤ Prazos.ccEndJuizo Prazos.calendario (rececao + 60) 0 :=
+  Prazos.roll_mono _ (show parecer + 30 ≤ rececao + 60 + 0 by omega)
 
 /-! ## 7. Minors (67.º, 69.º, 73.º, 75.º, 77.º–80.º, 82.º) vs adults (203.º, 213.º, 214.º, 232.º) -/
 

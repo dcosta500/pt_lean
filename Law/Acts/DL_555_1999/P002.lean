@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 555/1999 (RJUE), part 2: cedências, loteamento changes, nullity, works, urbanização, conservation, enforcement
@@ -29,6 +30,10 @@ administrativa, despesas, arrendamento forçado), 110 (direito à informação),
 * Art. 48-A, "maioria da área dos lotes": strictly more than half of the total area of the lots.
 * Art. 69 n.º 3: the text does not say from which day the 10 days of the judge count, so that day is
   an input.
+* Art. 69 n.º 4: the three years are nominal for the organ that declares the nullity. To bring the
+  action is an act in court, so there the end passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296; `fimAcaoNulidade`). The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * Art. 69 n.º 5: «é alargado para a duração do prazo de prescrição aplicável», so the prescription
   period only extends the three years; a shorter one leaves them as they are.
 * Art. 73: n.º 1 opens with «Sem prejuízo do que se dispõe no número seguinte», so n.º 2 adds a case
@@ -226,13 +231,25 @@ years, «alargado» to the prescription period (`prescMeses`) if the facts are a
 def prazoNulidadeMeses (crime : Bool) (prescMeses : Nat) : Nat :=
   if crime then max 36 prescMeses else 36
 
-/-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Last day to declare the
-nullity and to bring the action (or popular action), counted from the emission; it never lapses for
-national monuments and their protection zone (`none`). -/
+/-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Last day for
+the organ to declare the nullity, counted from the emission; it never lapses for national monuments
+and their protection zone (`none`). -/
 def caducidadeNullity (emissao : Date) (monumentoNacional crime : Bool) (prescMeses : Nat) :
     Option Date :=
   if monumentoNacional then none
   else some (Prazos.addMonths emissao (prazoNulidadeMeses crime prescMeses))
+
+/-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Last day to bring the action
+or the popular action: the end of the same period, which passes the days on which the court is
+closed. -/
+def fimAcaoNulidade (emissao : Date) (monumentoNacional crime : Bool) (prescMeses : Nat) :
+    Option Date :=
+  (caducidadeNullity emissao monumentoNacional crime prescMeses).map Prazos.passaFimEmJuizo
+
+/-- The three years end on 20 July 2030, in the judicial holidays, and 1 September is a Sunday: the
+last day to bring the action is the 2nd. -/
+example : caducidadeNullity ⟨2027, 7, 20⟩ false false 0 = some ⟨2030, 7, 20⟩ ∧
+    fimAcaoNulidade ⟨2027, 7, 20⟩ false false 0 = some ⟨2030, 9, 2⟩ := by decide +kernel
 
 /-- A crime never shortens the three years. -/
 theorem crime_nunca_encurta (c : Bool) (p : Nat) : 36 ≤ prazoNulidadeMeses c p := by

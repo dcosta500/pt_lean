@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Regime Jurídico da Arbitragem em Matéria Tributária (DL 10/2011): arbitrators, request, constitution, decision
@@ -15,8 +16,14 @@ signatures, costs), 27 (challenge before the Tribunal Central Administrativo), 3
 * Days are `Date.toDays` numbers, as in `Law.Prazos.Counting`. Art. 3-A (same act, outside this batch, read from the
   DB) sends periods of the *procedimento* to the CPA and periods of the *processo* to the CPC; we use `cpaEnd` for the
   periods of art. 10 n.º 3, 11 and 13 (`procEnd`) and `cpcEnd` for art. 17 n.º 1 (`actEnd`). The filing period of
-  art. 10 n.º 1 and the challenge period of art. 27 are kept nominal (start + n), since art. 3-A does not obviously
-  cover them; the counting rule is a parameter of nothing else.
+  art. 10 n.º 1 is kept nominal (start + n), since art. 3-A does not obviously cover it.
+* Art. 27 n.º 1: the challenge is an act in court, so the end of the 15 days passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). Two other readings: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays; or it
+  is a period of the process and follows the Código de Processo Civil (art. 3-A n.º 2), which
+  suspends it during them.
+* Art. 27 n.º 1: the "15 dias" are kept as 15 days, because the text gives a number. The other
+  reading: they are the two weeks of Código Civil, art. 279 d).
 * Judgment criteria (capacity, moral standing, sense of public interest, "conhecimento especializado", the CPA art. 44
   n.º 1 impediments, "possa razoavelmente suspeitar-se") are `Bool` inputs.
 * Art. 7 n.º 3: an Economics/Management graduate needs the 10 years of experience of n.º 2 "com as necessárias
@@ -390,7 +397,11 @@ def decisionFixesCosts (d : Designator) : Bool := d == .conselho
 the notification of the decision, or, for a collective tribunal designated by the parties (art. 6 n.º 2 b)), of the
 art. 23 notification; it must be communicated to the CAAD and the other party. -/
 def challengeLast (d : Designator) (decisionNotice art23Notice : Nat) : Nat :=
-  (if d == .partes then art23Notice else decisionNotice) + 15
+  ccEndJuizo calendario ((if d == .partes then art23Notice else decisionNotice) + 15) 0
+
+/-- The 15 days end on 22 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : challengeLast .conselho (Date.toDays ⟨2025, 7, 7⟩) 0 = Date.toDays ⟨2025, 9, 1⟩ := by
+  decide +kernel
 
 def challengeAdmissible (d : Designator) (decisionNotice art23Notice filed : Nat) (communicated : Bool) : Bool :=
   decide (filed ≤ challengeLast d decisionNotice art23Notice) && communicated

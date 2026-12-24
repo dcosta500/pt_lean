@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 115/2009 (Código da Execução das Penas e Medidas Privativas da Liberdade), batch 018
@@ -9,7 +10,11 @@ import Law.Common
   suspension of the ordinary appeal and of pending appeals, suspensive effect on the decision).
 
 ## Modelling choices and readings
-* Days are calendar days (`Date.addDays`); any other counting rule of the Code is not applied here.
+* Days are calendar days (`Date.addDays`), except in art. 242 n.º 4.
+* Art. 242 n.º 4: the appeal is a procedural act, so the 30 days follow the Código de Processo Civil
+  (art. 152 n.º 2): they are suspended during the judicial holidays, and an end on a day on which
+  the courts are closed passes (`cpcEnd`). The other reading: in the processes that run in the
+  judicial holidays (art. 151) the 30 days are not suspended.
 * Art. 231: the five days run from the moment the process is sent to the Ministério Público ("com vista"); that
   date is an input.
 * Art. 242 n.º 1 b): the three conditions of the opposition (same legislation, identical question of law, court of
@@ -28,6 +33,9 @@ import Law.Common
 
 ## Findings
 None.
+
+## Left out
+Nothing in arts. 231 and 242.
 -/
 
 namespace Law.Acts.Lei_115_2009.P018
@@ -95,7 +103,11 @@ def art242MayPrompt (p : Prompter) (d : Decision) : Bool :=
 
 /-- Source: Lei 115/2009 [anexo] art. 242 n.º 4 (vigor 1900-01-01). Last day to lodge the appeal: 30 days after
 the decision is delivered; lodged by the Ministério Público at the court that gave it. -/
-def art242AppealDeadline (decisionDate : Date) : Date := decisionDate.addDays 30
+def art242AppealDeadline (decisionDate : Date) : Date :=
+  Date.ofDays (Prazos.cpcEnd Prazos.calendario false decisionDate.toDays 30)
+
+/-- Eight of the 30 days run until 15 July 2025, and the other 22 from 1 September. -/
+example : art242AppealDeadline ⟨2025, 7, 7⟩ = ⟨2025, 9, 22⟩ := by decide +kernel
 
 /-- Source: Lei 115/2009 [anexo] art. 242 n.º 4 (vigor 1900-01-01). Appeal lodged in time (day keys compared). -/
 def art242InTime (decisionDate lodged : Date) : Bool :=

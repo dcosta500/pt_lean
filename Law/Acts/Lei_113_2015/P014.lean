@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 113/2015 (Estatuto da Ordem dos Arquitetos), batch 014 — disciplinary sanctions and process
@@ -22,6 +23,9 @@ import Law.Prazos.Counting
   later (`plusYears`); "30 dias" is `Date.addDays 30`; "10 dias úteis" is `Prazos.addC` over a working-day
   predicate (a parameter) on `Date.toDays` numbers. The annual fee (quota) and the alçada of the Relação are
   parameters.
+* Art. 95 n.º 2: the appeal is an act in court, so the end of the 30 days passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * Every judgment fact (falta leve, culpa grave, gravity, "afetado gravemente a dignidade", grau de culpa elevado,
   manifestly unfounded participation, ...) is a `Bool` input.
 * art. 70 n.º 1 e)–g): the bounds overlap at 6 and 24 months ("até ao máximo de seis meses" / "de seis meses";
@@ -397,6 +401,11 @@ theorem preventive_never_exhausts_g (h1 : Bool) (mo y imposed prev : Nat)
 
 /-- Source: Lei 113/2015 [anexo] art. 95 n.º 2 (vigor 1900-01-01). Disciplinary sanctions and coimas of the Order
 may be appealed to the administrative courts within 30 days of notification of the decision. -/
-def appealInTime (notified lodged : Date) : Bool := decide (lodged ≤ notified.addDays 30)
+def appealInTime (notified lodged : Date) : Bool :=
+  Prazos.ateFimEmJuizo (notified.addDays 30) lodged
+
+/-- The 30 days end on 6 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (appealInTime ⟨2025, 7, 7⟩) = [true, false] := by
+  decide +kernel
 
 end Law.Acts.Lei_113_2015.P014

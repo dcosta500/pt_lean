@@ -14,8 +14,11 @@ import Law.Processo.Administrativo
   CPC (Lei 41/2013) art. 138: continuous, suspended in férias except in urgent processes, and the
   end moves to the next open day. Cautelar processes are urgent (CPTA 36 n.º 1 f)).
 * Deadlines in months/years end on the corresponding day (CC 279 c), `addMonths`) and move to the
-  next open day when an act before a court is due. The same is assumed, as a reading, for the
-  two months of 161 n.º 4. No suspension in férias is applied to them.
+  next open day. No suspension in férias is applied to them.
+* 123 n.º 1 a) and c), 126 n.º 2, 136, 161 n.º 4, 164 n.º 2 and 170 n.º 2: the act is done in court,
+  so the end also passes the férias judiciais (CC 279 e), second part, and 296; `Cal.emJuizo`). The
+  request of 161 n.º 3 goes to the public entity, and they do not count. The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * "Prazo procedimental" (162, 170) is counted in dias úteis (CPA 87 c), `addUtil`), so public
   holidays are not modelled there.
 * What the statute leaves to judgment (urgência especial, identidade dos casos, gravidade dos danos,
@@ -83,6 +86,10 @@ day when `fim` is closed. -/
 def aTempoFim (c : Cal) (fim t : Nat) : Prop :=
   ∀ u, u < t → fim ≤ u → c.aberto u = false
 
+/-- The calendar of an act in court: the days in férias judiciais are closed too.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def Cal.emJuizo (c : Cal) : Cal := { c with aberto := fun d => c.aberto d && !c.ferias d }
+
 /-- Nominal last day of a period of `m` months from event day `s` (CC art. 279 c)). -/
 def fimMeses (s m : Nat) : Nat := (addMonths (Date.ofDays s) m).toDays
 
@@ -114,7 +121,7 @@ inductive PrazoMeio
 deadline, it must be used within 90 days from the trânsito em julgado of the decision. `susp`: the
 period is suspended in férias judiciais. -/
 def meioATempo (c : Cal) (susp : Bool) : PrazoMeio → Nat → Prop
-  | .legal fim, t => aTempoFim c fim t
+  | .legal fim, t => aTempoFim c.emJuizo fim t
   | .semPrazo none, _ => True
   | .semPrazo (some s), t => aTempo c (!susp) s 90 t
 
@@ -153,7 +160,8 @@ def causaC (c : Cal) (e : Estado123) (t : Nat) : Prop :=
   e.uso.isSome = true ∧ e.instanciaExtinta = true ∧
     match e.prazoNovoProcesso with
     | none => True
-    | some fim => ¬ aTempoFim c fim t ∧ ∀ u, e.novoProcesso = some u → ¬ aTempoFim c fim u
+    | some fim =>
+      ¬ aTempoFim c.emJuizo fim t ∧ ∀ u, e.novoProcesso = some u → ¬ aTempoFim c.emJuizo fim u
 
 /-- Source: Lei 15/2002 [anexo] art. 123 n.º 1 (vigor 2015-12-01). Cautelar processes are extinguished
 and decreed measures lapse in any of cases a) to f) (g) is revoked). -/
@@ -193,14 +201,14 @@ other than the execution of a main decision favourable to the applicant, the Adm
 injured third parties may claim the compensation within one year from the notification of 125 n.º 1
 (day `notif`). -/
 def podePedir126 (c : Cal) (cessouPorExecucaoFavoravel : Bool) (notif t : Nat) : Prop :=
-  cessouPorExecucaoFavoravel = false ∧ notif ≤ t ∧ aTempoFim c (fimMeses notif 12) t
+  cessouPorExecucaoFavoravel = false ∧ notif ≤ t ∧ aTempoFim c.emJuizo (fimMeses notif 12) t
 
 /-- Source: Lei 15/2002 [anexo] art. 126 n.º 3 (vigor 2015-12-01). Once the year of n.º 2 has passed with
 no compensation claimed, the release of the guarantee, if there is one, is authorised. -/
 def levantaGarantia126 (c : Cal) (garantia pedida cessouPorExecucaoFavoravel : Bool) (notif t : Nat) :
     Prop :=
   garantia = true ∧ pedida = false ∧ cessouPorExecucaoFavoravel = false ∧
-    ¬ aTempoFim c (fimMeses notif 12) t
+    ¬ aTempoFim c.emJuizo (fimMeses notif 12) t
 
 /-- The guarantee is never released on a day on which compensation can still be claimed. -/
 theorem garantia_e_pedido_exclusivos (c : Cal) (g p x : Bool) (notif t : Nat) :
@@ -380,7 +388,18 @@ decisions became unchallengeable (`none`: not yet, so the period is not running)
 def podePedir136 (c : Cal) (interessado ministerioPublico : Bool) (ultimaInimpugnavel : Option Nat)
     (t : Nat) : Prop :=
   (interessado = true ∨ ministerioPublico = true) ∧
-    ∀ s, ultimaInimpugnavel = some s → aTempoFim c (fimMeses s 12) t
+    ∀ s, ultimaInimpugnavel = some s → aTempoFim c.emJuizo (fimMeses s 12) t
+
+/-- The year ends on 5 August 2025, in the férias judiciais: the request may still be made on
+1 September. -/
+theorem pedido136_depois_das_ferias (c : Cal)
+    (h : ∀ d, Date.toDays ⟨2025, 8, 5⟩ ≤ d → d < Date.toDays ⟨2025, 9, 1⟩ → c.ferias d = true) :
+    podePedir136 c true false (some (Date.toDays ⟨2024, 8, 5⟩)) (Date.toDays ⟨2025, 9, 1⟩) := by
+  refine ⟨.inl rfl, fun s hs u hu hf => ?_⟩
+  cases hs
+  have e : fimMeses (Date.toDays ⟨2024, 8, 5⟩) 12 = Date.toDays ⟨2025, 8, 5⟩ := by decide +kernel
+  rw [e] at hf
+  simp [Cal.emJuizo, h u hf hu]
 
 /-! ## 2. Recursos -/
 
@@ -676,7 +695,21 @@ def abertura161 (pedido : Nat) (indeferimento : Option Nat) : Nat :=
 the court that gave the judgment for the extension of its effects and its execution in his favour. -/
 def acao161ATempo (c : Cal) (pedido : Nat) (indeferimento : Option Nat) (t : Nat) : Prop :=
   abertura161 pedido indeferimento ≤ t ∧
-    aTempoFim c (fimMeses (abertura161 pedido indeferimento) 2) t
+    aTempoFim c.emJuizo (fimMeses (abertura161 pedido indeferimento) 2) t
+
+/-- Refused on 9 June 2025: the two months end on 9 August, in the férias judiciais, and the request
+may still be made on 1 September. -/
+theorem pedido161_depois_das_ferias (c : Cal) (pedido : Nat)
+    (hp : Date.toDays ⟨2025, 6, 9⟩ ≤ fimMeses pedido 3)
+    (h : ∀ d, Date.toDays ⟨2025, 8, 9⟩ ≤ d → d < Date.toDays ⟨2025, 9, 1⟩ → c.ferias d = true) :
+    acao161ATempo c pedido (some (Date.toDays ⟨2025, 6, 9⟩)) (Date.toDays ⟨2025, 9, 1⟩) := by
+  have a : abertura161 pedido (some (Date.toDays ⟨2025, 6, 9⟩)) = Date.toDays ⟨2025, 6, 9⟩ :=
+    Nat.min_eq_left hp
+  have e : fimMeses (Date.toDays ⟨2025, 6, 9⟩) 2 = Date.toDays ⟨2025, 8, 9⟩ := by decide +kernel
+  unfold acao161ATempo
+  rw [a, e]
+  refine ⟨by decide +kernel, fun u hu hf => ?_⟩
+  simp [Cal.emJuizo, h u hf hu]
 
 /-- n.º 2 a) and n.º 3 together: if the year counted from a given judgment has already expired on the
 day `quinta` on which the fifth judgment becomes final, then (outside mass processes, with the
@@ -720,7 +753,7 @@ that start, unless a special law provides otherwise. The same period applies to 
 compensation by an exequente who accepts the legitimate cause (n.º 6). -/
 def peticao164ATempo (c : Cal) (fim : Nat) (invocacaoNotificada : Option Nat) (t : Nat) : Prop :=
   inicio164 fim invocacaoNotificada < t ∧
-    aTempoFim c (fimMeses (inicio164 fim invocacaoNotificada) 12) t
+    aTempoFim c.emJuizo (fimMeses (inicio164 fim invocacaoNotificada) 12) t
 
 /-- Because 163 n.º 3 requires the cause to be notified within the period of 162 n.º 1, invoking it
 never delays the start of the creditor's year: it brings it forward, by up to 90 dias úteis (at most
@@ -867,7 +900,8 @@ def fim170 (inicio : Nat) (fixado : Option Nat) : Nat := fixado.getD (addUtil in
 /-- Source: Lei 15/2002 [anexo] art. 170 n.º 2 (vigor 2015-12-01). If it did not, the interested person has one
 year from the end of that period to ask for execution. -/
 def peticao170ATempo (c : Cal) (inicio : Nat) (fixado : Option Nat) (pago : Bool) (t : Nat) : Prop :=
-  pago = false ∧ fim170 inicio fixado < t ∧ aTempoFim c (fimMeses (fim170 inicio fixado) 12) t
+  pago = false ∧ fim170 inicio fixado < t ∧
+    aTempoFim c.emJuizo (fimMeses (fim170 inicio fixado) 12) t
 
 /-- Source: Lei 15/2002 [anexo] art. 170 n.º 2 a) (vigor 2015-12-01). Set-off is available against debts to the
 same public legal person or the same ministry; b) the other request is execution under 172 n.os 3

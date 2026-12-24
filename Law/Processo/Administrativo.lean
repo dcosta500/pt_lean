@@ -669,7 +669,8 @@ inductive Vicio | nulo | anulavel
 está sujeita a prazo e a de atos anuláveis tem lugar no prazo de: a) Um ano, se promovida pelo
 Ministério Público; b) Três meses, nos restantes casos." Counted per CC 279 (58 n.º 2), from the
 event of art. 59 (n.º 2 notification for addressees; n.º 6 prática/publicação for the MP).
-`none` = no deadline. -/
+
+This is the nominal end, before the transfer of n.º 2 (`transfer58`). `none` = no deadline. -/
 def impugEnd (v : Vicio) (mp : Bool) (start : Date) : Option Date :=
   match v with
   | .nulo => none
@@ -896,8 +897,10 @@ theorem plateau_gain (palm y : Nat) (hy : 1 ≤ y) :
 /-- Source: Lei 15/2002 [anexo] art. 58 n.º 3 c) (vigor 2019-11-16): late impugnation admitted
 "Quando, não tendo ainda decorrido um ano sobre a data da prática do ato ou da sua publicação …, o
 atraso deva ser considerado desculpável"; art. 59 n.º 6 (vigor 2015-12-01): the MP's year "conta-se
-a partir da data da prática do ato". Both end at `addMonths act 12`. The ordinary private deadline
-ends at `addMonths notif 3` (59 n.º 2). -/
+a partir da data da prática do ato".
+
+Both end at `addMonths act 12`. The ordinary private deadline ends at `addMonths notif 3` (59 n.º
+2). These are the nominal ends, before any transfer out of the férias judiciais. -/
 def excusableEnd (act : Date) : Date := addMonths act 12
 
 /-- **Finding (58 n.º 3 c) can be empty).** For every valid act/notification dates, if the act is
