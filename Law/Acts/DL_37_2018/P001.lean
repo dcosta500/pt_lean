@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 37/2018 (1.º Direito, programa de apoio ao acesso à habitação): definitions, exclusions, income and financing limits
@@ -42,6 +44,12 @@ import Law.Common
   `techSupportAllowedB` reads it as a cap on the excess only.
 * Art. 18 n.º 2: "90 % do valor de referência ou do valor total das despesas elegíveis, se este for inferior" is read as 90 %
   of the lower of the two; the other reading (the lower of 90 % of the reference and the expenses) is `maxFinancingNewB`.
+* Art. 18 n.º 4, art. 40 n.os 3 c) and 4, art. 58: periods and a fixed date for an act or a report.
+  The decree does not say how they are counted, so an end on a Sunday or holiday passes to the next
+  working day (Código Civil art. 279 e)).
+* Art. 20 n.º 1: the loan is «sem prejuízo dos limites» of art. 18 n.os 2 and 3, so it stops at what
+  the comparticipation leaves of that limit (`maxLoan`). In art. 36, which is about arts. 11 and 12,
+  the limit is that of n.º 3.
 * Art. 20 n.º 2: subsidy is half of the lower of TRCB and contract rate; other reading is `subsidyRateB`.
 * Art. 34: the monthly effort is 25 % of (RMM minus rent or mortgage charge), reduced so that the household keeps at
   least the IAS (n.º 3; twice the IAS in n.º 4) out of what is left after the charge and the effort.
@@ -50,6 +58,13 @@ import Law.Common
   added when both apply (the text does not say).
 * Art. 39: the reference "40 % do valor mediano das rendas por m2" is applied to the median value passed in
   (no area multiplication, the text does not mention one); the cap is monthly, applied to the year as 12 times the cap.
+* Art. 22 n.º 9: the two percentages apply to the same release. The works, counted from the start,
+  cover 80 % of the last instalment and 100 % of all those before it.
+* Art. 39 n.º 6 «no início do ano subsequente» is read as the start of the next civil year, when the
+  State budget funds arrive (`paymentDate`). It may also be the next year of the contract, and then
+  the support is paid as soon as the one-year period ends.
+* Art. 47: the 35 % apply only to the cost of the housing areas, and the other expenses are added in
+  full (`constructionMax`). In the other reading they apply to the sum (`constructionMaxB`).
 * Art. 22 n.º 14: business days need a calendar, given as a function; the count is bounded by a fuel.
 
 ## Findings
@@ -82,6 +97,7 @@ exclusion from eligible expenses), art. 39 n.º 6 (only the date).
 namespace Law.Acts.DL_37_2018.P001
 
 open Law
+open Law.Prazos (addMonths calendario ccEnd passaFim)
 
 /-- `r` milli-percent of `x`, rounded down to the cent. -/
 def pct (x : Cents) (r : Rate) : Cents := x * r / 100000
@@ -94,15 +110,10 @@ theorem pct_mono_rate (x : Cents) (hx : 0 ≤ x) (r s : Rate) (h : r ≤ s) : pc
   unfold pct
   exact Int.ediv_le_ediv (by decide) (Int.mul_le_mul_of_nonneg_left h hx)
 
-/-- Same day, `n` months later (day clamped to the end of the month). -/
-def addMonths (d : Date) (n : Nat) : Date :=
-  let t := d.m - 1 + n
-  let y := d.y + t / 12
-  let m := t % 12 + 1
-  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
+/-- Same day and month, `n` years later; 29 February gives 28 February in a common year. -/
+def addYears (d : Date) (n : Nat) : Date := addMonths d (12 * n)
 
-/-- Same day and month, `n` years later. -/
-def addYears (d : Date) (n : Nat) : Date := ⟨d.y + n, d.m, d.d⟩
+example : addYears ⟨2024, 2, 29⟩ 5 = ⟨2029, 2, 28⟩ := by decide
 
 /-- Date reached after `k` business days, searching at most `fuel` calendar days. -/
 def addBusinessDays (isBd : Date → Bool) : Nat → Nat → Date → Date
@@ -393,12 +404,27 @@ theorem financingNew_le_direct (r e : Cents) (hr : 0 ≤ r) (he : 0 ≤ e) :
     maxFinancingNew r e ≤ maxFinancingDirect r e := by
   unfold maxFinancingNew maxFinancingDirect; cents_omega
 
-/-- Source: DL 37/2018 [corpo] art. 18 n.º 4 (vigor 2020-11-02). Publicity of the financing: visible during the works, and on the building within three months after acquisition or completion. -/
-def publicityCompliant (displayedDuringWorks : Bool) (acquisitionOrCompletion : Date) (displayedOnBuildingDate : Option Date) : Bool :=
-  displayedDuringWorks &&
-    (match displayedOnBuildingDate with
-     | some d => decide (d ≤ addMonths acquisitionOrCompletion 3)
-     | none => false)
+/-- Source: DL 37/2018 [corpo] art. 18 n.º 4 (vigor 2020-11-02). Last day to put the publicity on
+the building: three months after the acquisition or the completion of the works. -/
+def publicityDeadline (acquisitionOrCompletion : Date) : Date :=
+  passaFim (addMonths acquisitionOrCompletion 3)
+
+/-- Source: DL 37/2018 [corpo] art. 18 n.º 4 (vigor 2020-11-02). No breach on the day `today`:
+publicity on the site during the works (`none` when there are no works, as in a mere acquisition),
+and on the building by the deadline. -/
+def publicityCompliant (displayedDuringWorks : Option Bool) (acquisitionOrCompletion today : Date)
+    (displayedOnBuildingDate : Option Date) : Bool :=
+  displayedDuringWorks != some false &&
+    (decide (today ≤ publicityDeadline acquisitionOrCompletion) ||
+      match displayedOnBuildingDate with
+      | some d => decide (d ≤ publicityDeadline acquisitionOrCompletion)
+      | none => false)
+
+/-- Acquisition without works on 31 October 2026. The three months end on Sunday, 31 January 2027,
+and pass to Monday: without publicity, the breach is only from the 2nd of February. -/
+example : publicityDeadline ⟨2026, 10, 31⟩ = ⟨2027, 2, 1⟩ ∧
+    publicityCompliant none ⟨2026, 10, 31⟩ ⟨2027, 2, 1⟩ none = true ∧
+    publicityCompliant none ⟨2026, 10, 31⟩ ⟨2027, 2, 2⟩ none = false := by decide +kernel
 
 /-! ## Article 19 -/
 
@@ -464,8 +490,31 @@ def destinationValid (alreadyResident : Bool) : Destination → Bool
 
 /-! ## Article 20 -/
 
-/-- Source: DL 37/2018 [corpo] art. 20 n.º 1 (vigor 1900-01-01). The loan covers at most the part of the eligible expenses that is not comparticipated. -/
-def maxLoan (eligible comparticipation : Cents) : Cents := max 0 (eligible - comparticipation)
+/-- Source: DL 37/2018 [corpo] art. 20 n.º 1 (vigor 1900-01-01). The loan covers at most the part of
+the eligible expenses that is not comparticipated, and what is left of `limit`, the limit of the
+total financing in art. 18. -/
+def maxLoan (limit eligible comparticipation : Cents) : Cents :=
+  max 0 (min (eligible - comparticipation) (limit - comparticipation))
+
+/-- Source: DL 37/2018 [corpo] art. 20 n.º 1 (vigor 1900-01-01). The general case, with the limit of
+art. 18 n.º 2. -/
+def maxLoanNew (reference eligible comparticipation : Cents) : Cents :=
+  maxLoan (maxFinancingNew reference eligible) eligible comparticipation
+
+/-- Source: DL 37/2018 [corpo] art. 20 n.º 1 (vigor 1900-01-01). Direct beneficiaries and arts. 10
+to 12, with the limit of art. 18 n.º 3. -/
+def maxLoanDirect (reference eligible comparticipation : Cents) : Cents :=
+  maxLoan (maxFinancingDirect reference eligible) eligible comparticipation
+
+/-- Expenses and reference of 100 000 €, comparticipation of 40 000 €: a loan of up to 50 000 €, and
+of 60 000 € for a direct beneficiary. -/
+example : maxLoanNew 10000000 10000000 4000000 = 5000000 ∧
+    maxLoanDirect 10000000 10000000 4000000 = 6000000 := by decide
+
+/-- A comparticipation within the limit and the largest loan stay together within the limit. -/
+theorem maxLoan_total_le_limit (limit eligible comp : Cents) (h : comp ≤ limit) :
+    comp + maxLoan limit eligible comp ≤ limit := by
+  unfold maxLoan; cents_omega
 
 /-- Source: DL 37/2018 [corpo] art. 20 n.º 2 (vigor 1900-01-01). Interest subsidy rate: half of the lower of the TRCB and the contract rate. -/
 def subsidyRate (trcb contractRate : Rate) : Rate := min trcb contractRate / 2
@@ -502,9 +551,20 @@ def advancePhaseB (financing eligibleExcludingWorks : Cents) : Cents :=
 def instalmentValid (financing amount executedOrProven : Cents) : Bool :=
   decide (amount ≤ pct financing 25000) || decide (amount ≤ executedOrProven)
 
-/-- Source: DL 37/2018 [corpo] art. 22 n.º 9 (vigor 2025-11-01). Release after the advance: works executed of at least 80 % of the previous instalment (second instalment), 100 % for the others. -/
-def nextInstalmentReleasable (instalmentIndex : Nat) (previousInstalment executedWorks : Cents) : Bool :=
-  decide (pct previousInstalment (if instalmentIndex = 2 then 80000 else 100000) ≤ executedWorks)
+/-- Source: DL 37/2018 [corpo] art. 22 n.º 9 (vigor 2025-11-01). Release of an instalment after the
+advance: the works executed since the start (`executedWorks`) are worth at least 80 % of the last
+instalment paid and 100 % of the others. `paid` has the instalments already paid, the last one
+first; with none paid, there is still no advance. -/
+def nextInstalmentReleasable (paid : List Cents) (executedWorks : Cents) : Bool :=
+  match paid with
+  | [] => false
+  | last :: others => decide (pct last 80000 + others.sum ≤ executedWorks)
+
+/-- Two instalments of 250 000 € paid: the third needs works of 250 000 + 200 000 = 450 000 €. The
+second needed 200 000 €. -/
+example : nextInstalmentReleasable [25000000, 25000000] 45000000 = true ∧
+    nextInstalmentReleasable [25000000, 25000000] 44999999 = false ∧
+    nextInstalmentReleasable [25000000] 20000000 = true := by decide
 
 /-- Source: DL 37/2018 [corpo] art. 22 n.º 10 (vigor 2025-11-01). The last 5 % can be released only after proven delivery of the housing. -/
 def maxCumulativeRelease (financing : Cents) (deliveryProven : Bool) : Cents :=
@@ -589,8 +649,10 @@ theorem aviso_effort_le (r c ias : Cents) (hi : 0 ≤ ias) :
 /-- Source: DL 37/2018 [corpo] art. 36 (vigor 1900-01-01). Maximum percentages of comparticipation are raised by 10 % (reading chosen) for rehabilitation, acquisition and rehabilitation or land and construction under arts. 11 and 12. -/
 def art36Percent (r : Reading) (base : Rate) : Rate := r.raise base 10000
 
-/-- Source: DL 37/2018 [corpo] art. 36 (vigor 1900-01-01). The loan may cover the whole part not comparticipated. -/
-def art36MaxLoan (eligible comparticipation : Cents) : Cents := maxLoan eligible comparticipation
+/-- Source: DL 37/2018 [corpo] art. 36 (vigor 1900-01-01). The loan may cover the whole part not
+comparticipated, within the limit of art. 18 n.º 3. -/
+def art36MaxLoan (reference eligible comparticipation : Cents) : Cents :=
+  maxLoanDirect reference eligible comparticipation
 
 theorem art36_readings_differ_at_50 :
     art36Percent .percentagePoints 50000 = 60000 ∧ art36Percent .relative 50000 = 55000 := by decide
@@ -658,11 +720,22 @@ theorem rentSupport_steps_down (r : Reading) (inc : Rate) (d m : Cents) (hd : 0 
   have := pct_mono_rate m hm _ _ e2
   cents_omega
 
-/-- Source: DL 37/2018 [corpo] art. 40 n.º 3 c) (vigor 1900-01-01). Lapse two months after the end of a sub-lease with no new sub-lease made in that time. -/
+/-- Source: DL 37/2018 [corpo] art. 40 n.º 3 c) (vigor 1900-01-01). Last day of the two months to
+make a new sub-lease. -/
+def newSubleaseDeadline (cessation : Date) : Date := passaFim (addMonths cessation 2)
+
+/-- Source: DL 37/2018 [corpo] art. 40 n.º 3 c) (vigor 1900-01-01). Lapse two months after the end
+of a sub-lease with no new sub-lease made in that time. The date given is the last day of the two
+months: the right lapses when that day ends. -/
 def lapseNoNewSublease (cessation : Date) (newSublease : Option Date) : Option Date :=
   match newSublease with
-  | some d => if d ≤ addMonths cessation 2 then none else some (addMonths cessation 2)
-  | none => some (addMonths cessation 2)
+  | some d =>
+      if d ≤ newSubleaseDeadline cessation then none else some (newSubleaseDeadline cessation)
+  | none => some (newSubleaseDeadline cessation)
+
+/-- Sub-lease ended on 13 October 2026: the two months end on Sunday, 13 December, and a new
+sub-lease made on Monday is in time. -/
+example : lapseNoNewSublease ⟨2026, 10, 13⟩ (some ⟨2026, 12, 14⟩) = none := by decide +kernel
 
 /-- Source: DL 37/2018 [corpo] art. 40 n.º 3 b) (vigor 1900-01-01). A rent rise above the annual update coefficient (milli-percent) is a lapse event. -/
 def rentRiseExceedsUpdate (oldRent newRent : Cents) (updateCoefficient : Rate) : Bool :=
@@ -685,7 +758,12 @@ def lapseDate (leaseEnd : Option Date) (rentRise : Option (Date × Cents × Cent
   minOpt (minOpt leaseEnd b) c
 
 /-- Source: DL 37/2018 [corpo] art. 40 n.º 4 (vigor 1900-01-01). The beneficiary entity reports the lapse fact to IHRU within 30 days of its occurrence. -/
-def lapseReportDeadline (occurrence : Date) : Date := occurrence.addDays 30
+def lapseReportDeadline (occurrence : Date) : Date :=
+  Date.ofDays (ccEnd calendario occurrence.toDays 30)
+
+/-- Lease ended on Friday, 13 November 2026: the 30 days end on Sunday, 13 December, and pass to
+Monday. -/
+example : lapseReportDeadline ⟨2026, 11, 13⟩ = ⟨2026, 12, 14⟩ := by decide +kernel
 
 /-! ## Articles 41 to 43 -/
 
@@ -706,7 +784,10 @@ def rehabFinancingAllowed (e : Entity26) : RehabPurpose → Bool
   | .complementaryEquipment => true
   | .residentialUnits => decide (e = .a ∨ e = .b ∨ e = .c)
 
-/-- Source: DL 37/2018 [corpo] art. 41 n.º 4 (vigor 2022-10-25). Temporary accommodation: financed for at most 18 months, by the rent the entity pays less the rent paid by the sub-tenant, up to the reference value. -/
+/-- Source: DL 37/2018 [corpo] art. 41 n.º 4 (vigor 2022-10-25). Temporary accommodation: financed
+for at most 18 months, by the rent the entity pays less the rent paid by the sub-tenant, up to the
+reference value. `months` is the number of the month, from 1: after the 18th there is no support,
+and the first 18 keep theirs. -/
 def temporaryHousingSupport (months : Nat) (rentPaidByEntity rentPaidBySubtenant reference : Cents) : Cents :=
   if months ≤ 18 then min (max 0 (rentPaidByEntity - rentPaidBySubtenant)) reference else 0
 
@@ -742,6 +823,15 @@ theorem art36_raises_rehab (rd : Reading) (e r : Cents) (he : 0 ≤ e) (hr : 0 �
 /-- Source: DL 37/2018 [corpo] art. 47 (vigor 2019-06-29). Construction comparticipation: 35 % of the cost for the housing areas, plus the other eligible expenses. -/
 def constructionMax (housingAreaCost otherEligible : Cents) : Cents := pct housingAreaCost 35000 + otherEligible
 
+/-- The other reading: 35 % of the sum of the cost of the housing areas and the other expenses.
+Source: DL 37/2018 [corpo] art. 47 (vigor 2019-06-29). -/
+def constructionMaxB (housingAreaCost otherEligible : Cents) : Cents :=
+  pct (housingAreaCost + otherEligible) 35000
+
+theorem construction_readings_ordered (h o : Cents) (ho : 0 ≤ o) :
+    constructionMaxB h o ≤ constructionMax h o := by
+  unfold constructionMaxB constructionMax; cents_omega
+
 /-- Source: DL 37/2018 [corpo] art. 51 (vigor 1900-01-01). Acquisition comparticipation: at most 40 % of eligible expenses and at most 30 % of the reference value. -/
 def acquisitionMax (eligible reference : Cents) : Cents := min (pct eligible 40000) (pct reference 30000)
 
@@ -752,21 +842,34 @@ def landReference (maxLandValue : Cents) (ownershipCoefficient : Rate) (withInfr
 /-- Source: DL 37/2018 [corpo] art. 55 (vigor 1900-01-01). Land comparticipation: at most half of the cost, and at most 35 % of the art. 54 reference. -/
 def landComparticipationMax (cost reference : Cents) : Cents := min (cost / 2) (pct reference 35000)
 
-/-- Source: DL 37/2018 [corpo] art. 56 n.º 1 (vigor 2020-11-02). Land loan: total financing (comparticipation and loan) at most 90 % of the reference. -/
-def landLoanMax (reference comparticipation : Cents) : Cents := max 0 (pct reference 90000 - comparticipation)
+/-- Source: DL 37/2018 [corpo] art. 56 n.º 1 (vigor 2020-11-02). Land loan: the part of the cost
+(price of the land or its infrastructure) that is not comparticipated, with the total financing
+(comparticipation and loan) at most 90 % of the reference. -/
+def landLoanMax (cost reference comparticipation : Cents) : Cents :=
+  max 0 (min (cost - comparticipation) (pct reference 90000 - comparticipation))
+
+/-- Land of 100 000 €, reference of 1 000 000 €, comparticipation of 50 000 €: a loan of up to the
+50 000 € still to pay. -/
+example : landLoanMax 10000000 100000000 5000000 = 5000000 := by decide
 
 /-- Source: DL 37/2018 [corpo] art. 56 n.º 2 (vigor 2020-11-02). Term of at most five years from the purchase, extendable by the lender for construction in phases. -/
 def landLoanTermValid (acquisition maturity : Date) (phasedConstruction lenderExtended : Bool) : Bool :=
   decide (maturity ≤ addYears acquisition 5) || (phasedConstruction && lenderExtended)
 
-theorem landLoan_total_le_reference (ref cost : Cents) (hr : 0 ≤ ref) :
-    landComparticipationMax cost ref + landLoanMax ref (landComparticipationMax cost ref) ≤ max (pct ref 90000) (landComparticipationMax cost ref) := by
-  unfold landLoanMax; cents_omega
+/-- With the largest comparticipation, the total passes neither the cost nor 90 % of the
+reference. -/
+theorem landLoan_total_le_reference (ref cost : Cents) (hr : 0 ≤ ref) (hc : 0 ≤ cost) :
+    landComparticipationMax cost ref + landLoanMax cost ref (landComparticipationMax cost ref) ≤
+      min cost (pct ref 90000) := by
+  unfold landLoanMax landComparticipationMax; cents_omega
 
 /-! ## Article 58 -/
 
 /-- Source: DL 37/2018 [corpo] art. 58 (vigor 2021-03-15). IHRU publishes by 31 January each year the allocation, the percentages per type and how to apply, all three items. -/
 def annualPublicationCompliant (year : Nat) (published : Date) (hasAllocation hasPercentages hasHowTo : Bool) : Bool :=
-  decide (published ≤ ⟨year, 1, 31⟩) && hasAllocation && hasPercentages && hasHowTo
+  decide (published ≤ passaFim ⟨year, 1, 31⟩) && hasAllocation && hasPercentages && hasHowTo
+
+/-- 31 January 2027 is a Sunday: the publication on Monday is in time. -/
+example : annualPublicationCompliant 2027 ⟨2027, 2, 1⟩ true true true = true := by decide +kernel
 
 end Law.Acts.DL_37_2018.P001
