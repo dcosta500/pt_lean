@@ -568,9 +568,24 @@ def periodoConcedido (diasRestantes : Nat) : Nat := min 30 diasRestantes
 def podeDenunciarNoTermo (contratoTerminaNesteDia leiPermiteDenuncia : Bool) (_dentroDoLimiteDeFaltas : Bool) : Bool :=
   contratoTerminaNesteDia && leiPermiteDenuncia
 
--- `omega` runs on every month and leap-year case; without the option: timeout at the default
--- 200000 heartbeats.
-set_option maxHeartbeats 4000000 in
+/-- The days of `Date.toDays` before 1 March of year `y`. -/
+def diasAteMarco (y : Nat) : Nat := 365 * y + y / 4 - y / 100 + y / 400
+
+theorem diasAteMarco_passo (y : Nat) :
+    diasAteMarco y + 365 ≤ diasAteMarco (y + 1) ∧ diasAteMarco (y + 1) ≤ diasAteMarco y + 366 ∧
+      diasAteMarco y + 730 ≤ diasAteMarco (y + 2) ∧
+      diasAteMarco (y + 2) ≤ diasAteMarco y + 731 := by
+  unfold diasAteMarco
+  omega
+
+theorem toDays_eq_diasAteMarco (y m d : Nat) :
+    toDays ⟨y, m, d⟩ = diasAteMarco (if m ≤ 2 then y - 1 else y) +
+      (153 * (if m ≤ 2 then m + 9 else m - 3) + 2) / 5 + (d - 1) := rfl
+
+theorem daysInMonth_fevereiro (y : Nat) :
+    28 ≤ daysInMonth y 2 ∧ daysInMonth y 2 ≤ 29 := by
+  cases h : isLeap y <;> simp [daysInMonth, h]
+
 /-- Eighteen months counted on the calendar are 546 to 550 days, whatever the start. Reading them as 18 periods of 30 days (540)
 would always cut the limit short. -/
 theorem dezoito_meses_em_dias (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
@@ -579,16 +594,19 @@ theorem dezoito_meses_em_dias (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) 
   have e : limiteMeses false = 18 := rfl
   rw [e]
   obtain ⟨y, m, d⟩ := t
-  simp only at hy
-  unfold Date.valid at hv
-  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by
-    simp at hv; omega
-  cases h1 : isLeap y <;> cases h2 : isLeap (y + 1) <;> cases h3 : isLeap (y + 2) <;>
+  obtain ⟨z, rfl⟩ : ∃ z, y = z + 1 := ⟨y - 1, by simp only at hy; omega⟩
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv
+  obtain ⟨⟨⟨h1, h12⟩, hd⟩, hdm⟩ := hv
+  have p0 := diasAteMarco_passo z
+  have p1 := diasAteMarco_passo (z + 1)
+  have f1 := daysInMonth_fevereiro (z + 1)
+  have f3 := daysInMonth_fevereiro (z + 3)
+  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨
+      m = 11 ∨ m = 12 := by omega
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    simp [daysInMonth, addMonths, toDays, h1, h3, Nat.min_def] at hv ⊢ <;>
-    simp only [isLeap, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, Bool.or_eq_false_iff,
-      Bool.and_eq_false_iff, beq_eq_false_iff_ne, bne_eq_false_iff_eq, ne_eq] at h1 h2 h3 <;>
-    (repeat' split) <;> omega
+    simp only [addMonths, toDays_eq_diasAteMarco] <;>
+    simp [daysInMonth, Nat.add_assoc] at hdm f1 f3 p1 ⊢ <;>
+    omega
 
 /-- Source: Lei 35/2014 [decreto] art. 28 n.º 1 (vigor 1900-01-01). Whether a worker who should go to the board may return to work before it.
 
