@@ -56,8 +56,9 @@ import Law.Publico.Contratos
   change; alínea c) of the same number already names only a). 35.º n.º 2 says "anúncio de
   pré-informação" and is read as the notice of its own article.
 * 24.º n.º 2 b): the six months start at the end of the submission period if nobody came forward,
-  and at the exclusion decision if everybody was excluded. The decision comes after that day and the
-  invitation after the decision, both within the six months. 24.º n.º 13: the year after the
+  and at the exclusion decision if everybody was excluded. The decision does not come
+  before that day nor the invitation before the decision, and both are within the six months; the
+  same day is accepted, because the text does not exclude it. 24.º n.º 13: the year after the
   declaration is an end limit, so the ground is also available while the declaration is in force.
 * 34.º n.º 1 a) "e cujo preço seja igual ou superior ao limiar": the relative clause qualifies the contracts, so the
   limit is applied to each contract; alínea b) says the total reaches the limit, and is applied to the total.
@@ -725,7 +726,8 @@ are counted: the end of the submission period, or the exclusion of everybody. -/
 def Transicao.inicio (t : Transicao) (r : ResultadoAnterior) : Date :=
   if r.ninguem then t.fimDoPrazoDeApresentacao else t.decisaoDeExclusao
 
-/-- The invitation was made after the decision and within the six months. -/
+/-- Source: DL 18/2008 [anexo] art. 24 n.º 2 b) (vigor 1900-01-01). The invitation was made not
+before the decision and within the six months. -/
 def Transicao.conviteEmTempo (t : Transicao) (r : ResultadoAnterior) : Bool :=
   match t.convite with
   | some dia => decide (t.decisaoDeAjusteDireto.toDays ≤ dia.toDays) && ateMeses (t.inicio r) 6 dia
@@ -1162,6 +1164,8 @@ structure ElementosDoN4 where
   impactoNaOrganizacao : Elemento
   impactoNoPaisOuRegiao : Elemento
 
+/-- Source: DL 18/2008 [anexo] art. 36 n.º 4 (vigor 2026-10-01). «deve conter, quando aplicável»:
+each element that applies is there. -/
 def ElementosDoN4.completos (e : ElementosDoN4) : Bool :=
   e.tiposDeBeneficiarios.ok && e.taxaDeUtilizacao.ok && e.rentabilidade.ok &&
     e.custosDeManutencao.ok && e.riscosEMitigacao.ok && e.impactoNaOrganizacao.ok &&
