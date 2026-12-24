@@ -27,6 +27,10 @@ import Law.Financeiro.CVM
     which d) lifts only for periods "fixados em mais de seis meses". It would reach the 3 and 6
     months of art. 118.º n.ºs 5 a) and 6 and the month of art. 224.º n.º 3, when the CMVM is the
     subject.
+  The two years of art. 153 are an outer limit ("cessa, em qualquer caso"), like a prescription, and
+  do not move off a Sunday or holiday; the six months do. The arts. 79 n.º 3 and 238 n.º 3 b) are
+  read alike (batches 002 and 004). The other reading moves both. If the right is exercised in
+  court, the end of the six months also moves out of the judicial holidays, which is not computed.
   `limite118` does not suspend the period, unlike `fimDecisao118` (art. 364.º-A n.º 2).
 * Art. 109 n.º 4: the 12 months are the rolling window ending on the day of the offer
   (`agregado12m`).
@@ -372,13 +376,14 @@ def deveOrdenarRetirada (C : Cal) (inicio : Nat) (sanado : Option Nat) (d : Nat)
 
 /-- Source: DL 486/1999 [anexo] art. 153 (vigor 2013-02-07). The right to damages for the prospectus may be
 exercised until six months after knowledge of the deficiency and never later than two years after the
-prospectus ceased to be valid. -/
+prospectus ceased to be valid; the end of the two years does not move (see the header). -/
 def podeExigirIndemnizacao (C : Cal) (conhecimento fimVigencia : Date) (d : Nat) : Prop :=
-  d ≤ fimMeses C conhecimento 6 ∧ d ≤ fimMeses C fimVigencia 24
+  d ≤ fimMeses C conhecimento 6 ∧ d ≤ (addMonths fimVigencia 24).toDays
 
 /-- Whoever learns of the deficiency after the two years has no period at all. -/
 theorem conhecimento_tardio (C : Cal) (k v : Date) (d : Nat)
-    (hk : fimMeses C v 24 < k.toDays) (hd : k.toDays ≤ d) : ¬ podeExigirIndemnizacao C k v d := by
+    (hk : (addMonths v 24).toDays < k.toDays) (hd : k.toDays ≤ d) :
+    ¬ podeExigirIndemnizacao C k v d := by
   intro h; have := h.2; omega
 
 /-! ## Art. 163.º: failed admission to trading -/

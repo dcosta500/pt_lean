@@ -24,8 +24,11 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
 
 ## Readings
 * Periods exclude the day of the event and end on the matching day (Código Civil 279.º b), c)), through
-  `Date.addDays`, `addMonths`, `addYears`. The move of a last day that falls on a Sunday or holiday (279.º e)) is
-  applied only to the 15-day periods of 26-L and 29-L and to the court period of 79 n.º 3.
+  `Date.addDays`, `addMonths`, `addYears`. The last day of a period for an act moves off a Sunday
+  or a holiday (279.º e)): 26 n.º 3, 26-L n.º 9, 29-G n.º 1, 29-I n.º 1, 29-J n.º 1, 29-L n.º 2, 44
+  n.º 2, 64-A n.º 4 and 77 n.º 3. Judicial holidays count too for the acts in court of 51 n.º 5 and
+  79 n.º 3. Durations do not move: 26-G n.º 5, 26-L n.º 6, the 10 years of 29-G n.º 1, 48 n.º 1 and
+  51 n.º 3.
 * "15 dias": two weeks under Código Civil 279.º d), or 15 working days if the CPA (87.º) governs. 26-L n.º 9 uses
   the first; for 29-L n.º 2 both are given (`waiverDeadlineCivil`, `waiverDeadlineCPA`).
 * 26 n.º 4: the text asks for a written demand in n.º 3, but n.º 4 only speaks of creditors who "se tenham
@@ -34,6 +37,12 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
 * 29-F n.º 3 is read as "Portugal and at least one other Member State". Read literally ("mais do que um
   Estado-Membro") it would overlap with n.º 4, which is the special rule for securities not admitted in Portugal.
 * 29-F n.º 8 is read with its own market condition ("num ou mais Estados-Membros"), not that of n.º 7.
+* 29-K n.º 2: "no final de cada mês civil" is read as the moment to which the number refers, so
+  `votesDisclosureDay` does not move. The other reading takes it as a deadline, and a month that
+  ends on a Sunday or holiday would then give the next working day.
+* 29-M n.ºs 1 and 3: "apenas" is read over all the debt issued, so debt for less than one year, to
+  which the section does not apply (n.º 3), still counts and can take the exemption away. The other
+  reading leaves that debt out of the test.
 * 29-K n.º 1 f): "exceda" is strictly above the limit and "se torne inferior" strictly below.
 * 29-L: "artigos anteriores" is read within the same section (29-F to 29-K).
 * 29-V: only transactions that fail 29-S n.º 1 and are not exempt under 29-U are added up.
@@ -48,7 +57,9 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
 * 29-I n.º 1: "decorridos seis meses a contar do termo de cada exercício" is read as a deadline of
   six months. To the letter it would be a first day with no last one, but the duty is "anualmente",
   so this is loose drafting and not a conflict.
-* 79 n.º 3: the 90 days are a period for an act in court, so judicial holidays move its end; the three years are not.
+* 79 n.º 3: the 90 days are a period for an act in court, so judicial holidays move its end. The
+  three years are an outer limit that ends the right, like a prescription, and do not move; the
+  arts. 153 and 238 n.º 3 b) are read alike (batches 003 and 004). The other reading moves them too.
 
 ## Findings
 None. The three candidates of the author (29-I n.º 1, 44 n.º 3, 64-A n.º 1) are withdrawn: see the
@@ -60,6 +71,11 @@ readings above and the observation below.
   republication annexed to Lei 35/2018 (Anexo IV) says "quanto aos elementos referidos nas alíneas
   a), b) e c) do n.º 1 e suas alterações". The difference is in the consolidation, not in the law;
   `reproducedItems` is applied to the items of n.º 1.
+
+* 26-G n.º 2 d): "sociedades pertencentes ao mesmo grupo, na aceção da alínea g) do n.º 1 do artigo
+  2.º do Decreto-Lei n.º 158/2009". In the DB that alínea defines "'Empresas coligadas', duas ou
+  mais empresas em relação de grupo", and "'Grupo'" is alínea i). The result is the same, and the
+  DB has no earlier wording to tell when the letter was right. Art. 245-C has the same reference.
 
 ## Noted, not claimed as findings
 * `mixed_debt_issuer_not_exempt`: 29-M n.º 1 b) and c) each say "apenas"; an issuer with one security of each kind
@@ -75,13 +91,20 @@ readings above and the observation below.
 ## Left out
 * 26-G n.º 3 and n.º 7, 29-F n.º 1 (final part), 29-G n.º 5, 29-N n.º 2, 3 and 5, 29-R n.ºs 1 to 3, 29-T n.º 4, 51 n.º 2,
   64-A n.ºs 3 and 7: purposes, responsibilities, powers and references with nothing to compute.
-* 29-J n.º 5 a), d), e) and n.º 6: accounting content left to judgment.
+* 29-J n.º 2 (content of the interim management report), n.º 5 a), d), e) and n.º 6: accounting
+  content left to judgment.
+* 89 n.º 1: the managing entity approves and applies the rules; nothing to compute.
 -/
 
 namespace Law.Acts.DL_486_1999.P002
 open Law Law.Date
 open Law.Civil.GeralObrigacoes (addMonths addYears)
-open Law.Prazos (Cal)
+open Law.Prazos (Cal pt roll ccOpen ccEnd ccEndJuizo)
+
+/-- Last day of a period of `k` months for an act, moved off a Sunday or a holiday.
+
+Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
+def fimMeses (C : Cal) (start : Date) (k : Nat) : Nat := roll (ccOpen C) (addMonths start k).toDays
 
 /-! ## 26 — annulment of a capital increase -/
 
@@ -102,9 +125,12 @@ by a qualified and independent expert designated by the CMVM (paid by the compan
 def amortisationConsideration (amortised : Bool) (v : ExpertValuation) : Option Cents :=
   if amortised && v.qualified && v.independent && v.designatedByCMVM then some v.realValue else none
 
-/-- Source: DL 486/1999 [anexo] art. 26 n.º 3 (vigor 2022-01-01). Last day for creditors to demand guarantees: six
-months from the registration of the annulment. -/
-def creditorDeadline (annulmentRegistered : Date) : Date := addMonths annulmentRegistered 6
+/-- Last day for creditors to demand guarantees.
+
+Source: DL 486/1999 [anexo] art. 26 n.º 3 (vigor 2022-01-01); DL 47344/1966 [anexo] art. 279 c), e)
+(vigor 1900-01-01). -/
+def creditorDeadline (C : Cal) (annulmentRegistered : Date) : Nat :=
+  fimMeses C annulmentRegistered 6
 
 /-- A creditor of the company. -/
 structure Creditor where
@@ -116,30 +142,39 @@ structure Creditor where
 
 /-- Source: DL 486/1999 [anexo] art. 26 n.º 3 (vigor 2022-01-01). May the creditor claim guarantees? The right must be
 older than the registration of the annulment, the debt not yet due, and the demand written and within six months. -/
-def mayDemandGuarantee (annulmentRegistered : Date) (c : Creditor) : Bool :=
+def mayDemandGuarantee (C : Cal) (annulmentRegistered : Date) (c : Creditor) : Bool :=
   decide (c.constituted < annulmentRegistered) && c.unmatured && c.inWriting &&
     match c.approached with
-    | some d => decide (d ≤ creditorDeadline annulmentRegistered)
+    | some d => decide (d.toDays ≤ creditorDeadline C annulmentRegistered)
     | none => false
 
 /-- Source: DL 486/1999 [anexo] art. 26 n.º 4 (vigor 2022-01-01). Does the creditor hold up the payment to shareholders?
 Yes if it is an earlier creditor that approached the company in time and is neither paid nor guaranteed. -/
-def blocksPayment (annulmentRegistered : Date) (c : Creditor) : Bool :=
+def blocksPayment (C : Cal) (annulmentRegistered : Date) (c : Creditor) : Bool :=
   decide (c.constituted < annulmentRegistered) && !c.paidOrGuaranteed &&
     match c.approached with
-    | some d => decide (d ≤ creditorDeadline annulmentRegistered)
+    | some d => decide (d.toDays ≤ creditorDeadline C annulmentRegistered)
     | none => false
 
 /-- Source: DL 486/1999 [anexo] art. 26 n.º 4 (vigor 2022-01-01). The consideration may be paid only after the six months
 have passed and once no creditor of that group is left unpaid and without guarantee. -/
-def considerationPayable (annulmentRegistered today : Date) (cs : List Creditor) : Bool :=
-  decide (creditorDeadline annulmentRegistered < today) && cs.all (fun c => !blocksPayment annulmentRegistered c)
+def considerationPayable (C : Cal) (annulmentRegistered today : Date) (cs : List Creditor) : Bool :=
+  decide (creditorDeadline C annulmentRegistered < today.toDays) &&
+    cs.all (fun c => !blocksPayment C annulmentRegistered c)
 
 /-- The six months must be waited out even if the company has no creditors at all. -/
-theorem no_payment_within_six_months (reg today : Date) (cs : List Creditor) (h : today ≤ creditorDeadline reg) :
-    considerationPayable reg today cs = false := by
-  have : ¬ creditorDeadline reg < today := Nat.not_lt.mpr h
+theorem no_payment_within_six_months (C : Cal) (reg today : Date) (cs : List Creditor)
+    (h : today.toDays ≤ creditorDeadline C reg) : considerationPayable C reg today cs = false := by
+  have : ¬ creditorDeadline C reg < today.toDays := Nat.not_lt.mpr h
   simp [considerationPayable, this]
+
+/-- Registered on 16 February 2026: the six months end on Sunday 16 August and move to Monday, so a
+creditor is heard on the 17th and the consideration waits until the 18th. -/
+example :
+    mayDemandGuarantee pt ⟨2026, 2, 16⟩
+      ⟨⟨2025, 5, 1⟩, some ⟨2026, 8, 17⟩, true, true, false⟩ = true ∧
+    considerationPayable pt ⟨2026, 2, 16⟩ ⟨2026, 8, 17⟩ [] = false ∧
+    considerationPayable pt ⟨2026, 2, 16⟩ ⟨2026, 8, 18⟩ [] = true := by decide +kernel
 
 /-! ## 26-B — votes on the remuneration policy -/
 
@@ -243,9 +278,13 @@ structure CodeStatement where
   /-- Alternative measures are stated, or there are none. -/
   statesAlternativesIfAny : Bool
 
-/-- Source: DL 486/1999 [anexo] art. 26-L n.º 1, 2 and 3 (vigor 2022-01-01). Comply or explain: an adviser with a code refers
+/-- Comply or explain: an adviser with a code refers
 to it and reports on its application, and if it departs from a recommendation says which parts, why, and with what
-alternative measures; an adviser without a code explains why. The statement is yearly, free and on its website. -/
+alternative measures; an adviser without a code explains why. The yearly, free disclosure on the
+website is asked only of an adviser with a code: n.º 1 states it for the code, and n.º 2 does not
+repeat it for the explanation.
+
+Source: DL 486/1999 [anexo] art. 26-L n.º 1, 2 and 3 (vigor 2022-01-01). -/
 def codeStatementOk (appliesCode departsFromCode : Bool) (s : CodeStatement) : Bool :=
   if appliesCode then
     s.free && s.onWebsite && s.refersToCode && s.reportsApplication &&
@@ -397,9 +436,16 @@ Member State, or the securities are admitted to regulated markets only in Portug
 def periodicInformationIssuer (portugalIsHome onlyAdmittedInPortugal : Bool) : Bool :=
   portugalIsHome || onlyAdmittedInPortugal
 
-/-- Source: DL 486/1999 [anexo] art. 29-G n.º 1 (vigor 2022-01-01). Last day to disclose the annual report: four months from
-the end of the financial year, even if the general meeting has not approved the accounts. -/
-def annualReportDeadline (yearEnd : Date) : Date := addMonths yearEnd 4
+/-- Last day to disclose the annual report, even if the general meeting has not approved the
+accounts.
+
+Source: DL 486/1999 [anexo] art. 29-G n.º 1 (vigor 2022-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def annualReportDeadline (C : Cal) (yearEnd : Date) : Nat := fimMeses C yearEnd 4
+
+/-- For 2027 the four months end on Sunday 30 April 2028 and 1 May is a holiday: the last day is
+the 2nd. -/
+example : annualReportDeadline pt ⟨2027, 12, 31⟩ = toDays ⟨2028, 5, 2⟩ := by decide +kernel
 
 /-- Documents disclosed with the annual report. -/
 structure AnnualDocuments where
@@ -447,17 +493,28 @@ public administrations (at consolidated level)? Only if active in extraction or 
 def paymentsReportDue (extractiveIndustry primaryForestLogging : Bool) : Bool :=
   extractiveIndustry || primaryForestLogging
 
-/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). Last day to disclose the payments report: six months from the
-end of the financial year ("decorridos seis meses a contar do termo de cada exercício", read as a deadline like the
-"no máximo" of 29-J, since the duty is yearly). -/
-def paymentsReportDeadline (yearEnd : Date) : Date := addMonths yearEnd 6
+/-- Last day to disclose the payments report ("decorridos seis meses a contar do termo de cada
+exercício", read as a deadline like the "no máximo" of 29-J, since the duty is yearly).
 
-/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). Is the payments report disclosed in time? -/
-def paymentsReportTimely (yearEnd disclosed : Date) : Bool := decide (disclosed ≤ paymentsReportDeadline yearEnd)
+Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def paymentsReportDeadline (C : Cal) (yearEnd : Date) : Nat := fimMeses C yearEnd 6
 
-/-- Source: DL 486/1999 [anexo] art. 29-J n.º 1 (vigor 2022-01-01). Last day for the half-yearly information of issuers of shares
-and debt: three months after the end of the first half of the year (and as soon as possible before that). -/
-def halfYearDeadline (firstHalfEnd : Date) : Date := addMonths firstHalfEnd 3
+/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). -/
+def paymentsReportTimely (C : Cal) (yearEnd disclosed : Date) : Bool :=
+  decide (disclosed.toDays ≤ paymentsReportDeadline C yearEnd)
+
+/-- For 2023 the six months end on Sunday 30 June 2024: Monday 1 July is in time, the 2nd is not. -/
+example :
+    paymentsReportTimely pt ⟨2023, 12, 31⟩ ⟨2024, 7, 1⟩ = true ∧
+    paymentsReportTimely pt ⟨2023, 12, 31⟩ ⟨2024, 7, 2⟩ = false := by decide +kernel
+
+/-- Last day for the half-yearly information of issuers of shares and debt (and as soon as possible
+before that).
+
+Source: DL 486/1999 [anexo] art. 29-J n.º 1 (vigor 2022-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def halfYearDeadline (C : Cal) (firstHalfEnd : Date) : Nat := fimMeses C firstHalfEnd 3
 
 /-- Parts of the half-yearly information. -/
 inductive HalfYearPart
@@ -481,12 +538,24 @@ half-year? For issuers that consolidate only if they contain significant informa
 def halfYearIndividualAccounts (mustConsolidate individualSignificant : Bool) : Bool :=
   !mustConsolidate || individualSignificant
 
+/-- The end of the same period of the preceding year: the last day of a month gives the last day of
+that month, also in February. -/
+def samePeriodEnd (halfEnd : Date) : Date :=
+  let last := daysInMonth (halfEnd.y - 1) halfEnd.m
+  let isMonthEnd := halfEnd.d = daysInMonth halfEnd.y halfEnd.m
+  ⟨halfEnd.y - 1, halfEnd.m, if isMonthEnd then last else min halfEnd.d last⟩
+
 /-- Source: DL 486/1999 [anexo] art. 29-J n.º 5 b) and c) (vigor 2022-01-01). Comparative figures without consolidation: the balance
 sheet against the end of the preceding year, the income statement against the same period of that year (given by
 its two limits). -/
 def comparativeDates (precedingYearEnd halfStart halfEnd : Date) : Date × (Date × Date) :=
   (precedingYearEnd, (⟨halfStart.y - 1, halfStart.m, min halfStart.d (daysInMonth (halfStart.y - 1) halfStart.m)⟩,
-    ⟨halfEnd.y - 1, halfEnd.m, min halfEnd.d (daysInMonth (halfEnd.y - 1) halfEnd.m)⟩))
+    samePeriodEnd halfEnd))
+
+/-- A half-year that ends in February compares with the whole of the earlier February. -/
+example :
+    samePeriodEnd ⟨2025, 2, 28⟩ = ⟨2024, 2, 29⟩ ∧ samePeriodEnd ⟨2024, 2, 29⟩ = ⟨2023, 2, 28⟩ ∧
+    samePeriodEnd ⟨2026, 6, 30⟩ = ⟨2025, 6, 30⟩ := by decide
 
 /-! ## 29-K — other information -/
 
@@ -514,7 +583,8 @@ def ownSharesDisclosed (old new total : Nat) : Bool :=
     (decide (total * p ≤ old * 100) && decide (new * 100 < total * p))
 
 /-- Source: DL 486/1999 [anexo] art. 29-K n.º 2 (vigor 2022-01-01). Day on which a share issuer discloses the total votes and the
-capital: the end of the calendar month in which the number of votes changed. -/
+capital: the end of the calendar month in which the number of votes changed, read as the moment to
+which the number refers and not moved off a Sunday or holiday (see the header). -/
 def votesDisclosureDay (changed : Date) : Date := ⟨changed.y, changed.m, daysInMonth changed.y changed.m⟩
 
 /-- Reaching exactly 5 % from below is not disclosed; the first vote above is. -/
@@ -614,7 +684,8 @@ def oldDebt (today : Date) : Security → Bool
   | _ => false
 
 /-- Source: DL 486/1999 [anexo] art. 29-M n.º 1 (vigor 2026-09-01). Is the issuer exempt from 29.º-G, 29.º-H and 29.º-J? Public bodies are
-(a), and so are issuers that issue only debt of kind b) or only debt of kind c). -/
+(a), and so are issuers that issue only debt of kind b) or only debt of kind c). Debt for less than
+one year (n.º 3) counts for "apenas" (see the header). -/
 def exemptFromPeriodicReports (k : IssuerKind) (issues : List Security) (today : Date) : Bool :=
   decide (k ≠ .ordinary) ||
     (!issues.isEmpty && (issues.all largeDebt || issues.all (oldDebt today)))
@@ -871,9 +942,11 @@ def issueRecordItems (certificated : Bool) : List IssueRecordItem :=
   [.a_issuer, .b_characteristics, .c_quantity, .d_payments, .e_changes, .f_firstHolder] ++
     (if certificated then [.g_serialNumbers] else [])
 
-/-- Source: DL 486/1999 [anexo] art. 44 n.º 2 (vigor 1900-01-01). Last day to record a change (alínea e) of n.º 1): 30 days, counted here from
-the change. -/
-def changeRecordDeadline (changed : Date) : Date := addDays changed 30
+/-- Last day to record a change (alínea e) of n.º 1), counted here from the change.
+
+Source: DL 486/1999 [anexo] art. 44 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01). -/
+def changeRecordDeadline (C : Cal) (changed : Date) : Nat := ccEnd C changed.toDays 30
 
 /-- Where the record is reproduced. -/
 inductive ReproductionAccount | managerOfCentralisedSystem | registeringIntermediary
@@ -924,15 +997,24 @@ securities, once the plan has been published and communicated. -/
 def mayOppose (interested requestsJudicialReform : Bool) (published lastCommunicated today : Date) : Bool :=
   interested && requestsJudicialReform && decide (published ≤ today) && decide (lastCommunicated ≤ today)
 
-/-- Source: DL 486/1999 [anexo] art. 51 n.º 5 (vigor 2022-01-01). Are the certificates held to be converted into book-entry securities? Yes if
-all those in centralised deposit were destroyed and the records are intact, unless the issuer asks for judicial
-reform within 90 days of the communication by the manager of the deposit system. -/
-def deemedConverted (allCertificatesDestroyed recordsIntact : Bool) (managerCommunication : Date)
-    (reformRequested : Option Date) : Bool :=
+/-- Are the certificates held to be converted into book-entry securities? Yes if all those in
+centralised deposit were destroyed and the records are intact, unless the issuer asks for judicial
+reform in time. It is the final outcome: before the 90 days are over the issuer may still ask.
+
+Source: DL 486/1999 [anexo] art. 51 n.º 5 (vigor 2022-01-01); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01), as an act in court. -/
+def deemedConverted (C : Cal) (allCertificatesDestroyed recordsIntact : Bool)
+    (managerCommunication : Date) (reformRequested : Option Date) : Bool :=
   allCertificatesDestroyed && recordsIntact &&
     match reformRequested with
-    | some d => !decide (d ≤ addDays managerCommunication 90)
+    | some d => !decide (d.toDays ≤ ccEndJuizo C managerCommunication.toDays 90)
     | none => true
+
+/-- Told on 20 April 2026: the 90 days end on 19 July, in the judicial holidays, and move to 1
+September. -/
+example :
+    deemedConverted pt true true ⟨2026, 4, 20⟩ (some ⟨2026, 9, 1⟩) = false ∧
+    deemedConverted pt true true ⟨2026, 4, 20⟩ (some ⟨2026, 9, 2⟩) = true := by decide +kernel
 
 /-- A single presumed holder who was not told stops the reconstruction, for any date. -/
 theorem missing_communication_blocks (b : Bool) (p : Option Date) (cs : List (Option Date)) (today : Date)
@@ -973,10 +1055,13 @@ def earliest : List Date → Option Date
     | some e => some (if d ≤ e then d else e)
     | none => some d
 
-/-- Source: DL 486/1999 [anexo] art. 64-A n.º 4 (vigor 2026-09-01). Last day to change the registration: six months from the first of the events
-of n.º 2. `none` when no such event happened. -/
-def changeDeadline (events : List (CessationEvent × Date)) : Option Date :=
-  (earliest ((events.filter (fun e => triggersChange e.1)).map (·.2))).map (addMonths · 6)
+/-- Last day to change the registration, from the first of the events of n.º 2. `none` when no such
+event happened.
+
+Source: DL 486/1999 [anexo] art. 64-A n.º 4 (vigor 2026-09-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def changeDeadline (C : Cal) (events : List (CessationEvent × Date)) : Option Nat :=
+  (earliest ((events.filter (fun e => triggersChange e.1)).map (·.2))).map (fimMeses C · 6)
 
 /-- Source: DL 486/1999 [anexo] art. 64-A n.º 5 (vigor 2026-09-01). Fees due for the acts needed for the change: none, whatever the usual charge. -/
 def changeFees (_usualCharge : Cents) : Cents := 0
@@ -1008,13 +1093,25 @@ def registrationRefused (r : RegistrationRequest) : Bool :=
 the documents are insufficient. -/
 def provisionalAllowed (r : RegistrationRequest) : Bool := !registrationRefused r && r.documentsInsufficient
 
-/-- Source: DL 486/1999 [anexo] art. 77 n.º 3 (vigor 1900-01-01). Has a provisional registration lapsed? Yes if its cause was not removed within
-30 days, counted here from the registration. -/
-def provisionalLapsed (registered today : Date) (causeRemoved : Option Date) : Bool :=
-  decide (addDays registered 30 < today) &&
+/-- Has a provisional registration lapsed? Yes if its cause was not removed within 30 days, counted
+here from the registration.
+
+Source: DL 486/1999 [anexo] art. 77 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01). -/
+def provisionalLapsed (C : Cal) (registered today : Date) (causeRemoved : Option Date) : Bool :=
+  let last := ccEnd C registered.toDays 30
+  decide (last < today.toDays) &&
     match causeRemoved with
-    | some d => !decide (d ≤ addDays registered 30)
+    | some d => !decide (d.toDays ≤ last)
     | none => true
+
+/-- Registered on 4 September 2026: the 30 days end on Sunday 4 October, the 5th is a holiday, and
+the cause may still be removed on the 6th. -/
+example :
+    provisionalLapsed pt ⟨2026, 9, 4⟩ ⟨2026, 10, 6⟩ none = false ∧
+    provisionalLapsed pt ⟨2026, 9, 4⟩ ⟨2026, 10, 7⟩ none = true ∧
+    provisionalLapsed pt ⟨2026, 9, 4⟩ ⟨2026, 10, 7⟩ (some ⟨2026, 10, 6⟩) = false := by
+  decide +kernel
 
 /-! ## 79 — rectification and challenge -/
 

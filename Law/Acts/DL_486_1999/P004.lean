@@ -16,9 +16,17 @@ import Law.Financeiro.CVM
 
 ## Modelling choices and readings
 * Days are day numbers (`Date.toDays`), the calendar is `Law.Prazos.Cal`. Periods against a private
-  party (90 days of 234/235) follow the Código Civil, artigo 279.º (`ccEnd`). For periods before the
-  CMVM the Code does not say whether the Código Civil or the CPA (working days) count applies:
-  `Contagem` is a parameter there. "Dias úteis" are Monday to Friday, not a holiday.
+  party (90 days of 234/235) follow the Código Civil, artigo 279.º (`ccEnd`). Before the CMVM the
+  count is a parameter (`Contagem`), because the Code does not name it. The rule chosen is
+  `.administrativa` (working days, CPA artigo 87.º) for the periods of a procedure: 251-F n.º 2, 299
+  and the notice of 303 n.º 2, a step of the cancellation procedure. It is `.civil` for the duties
+  outside a procedure: 294-B n.º 7 and 304-B. "Dias úteis" are Monday to Friday, not a holiday.
+* 238 n.º 3 b): the two years are an outer limit ("cessa, em qualquer caso"), like a prescription,
+  and do not move off a Sunday or holiday; the six months do. The arts. 79 n.º 3 and 153 are read
+  alike (batches 002 and 003). The other reading moves both. If the right is exercised in court,
+  the end of the six months also moves out of the judicial holidays, which is not computed.
+* 251-F n.º 3: "no prazo de três meses após o deferimento" fixes the last day of the purchase; an
+  earlier purchase, before the CMVM grants the delisting, is not excluded.
 * "Imediatamente", "grau suficiente", "datas próximas", "adequado" and the like are named inputs.
 * 229 n.º 3 does not name the denominator when the float is tested on all admitted shares: both the
   subscribed capital of the category and the admitted shares are kept (`Base229`).
@@ -61,7 +69,8 @@ import Law.Financeiro.CVM
   99-A/2021, artigo 11.º, which adds no n.os 5 or 6 to 258. The substance encoded is the same.
 
 ## Left out
-Declaratory or purely organisational text: 234 n.º 2, 257-B n.os 1, 4, 5, 257-C n.os 1, 5, 257-E n.os 8, 12,
+Declaratory or purely organisational text: 234 n.º 2, 257-B n.os 1, 4, 5, 257-C n.os 1, 5, 257-E
+n.os 4 a) to c), 5 a) (aims and transparency of the limits), 8, 12,
 258 n.os 1, 2, 265 n.º 2, 294 n.º 6, 294-B n.º 4 (who verifies), 304-C n.º 3, 305-G n.os 2 a), b), e) and 4,
 306 n.os 6, 7, and the detail of the lists in 306 n.º 11 and 306-C n.º 4.
 -/
@@ -264,7 +273,7 @@ theorem admissao_em_prazo_recusada (C : Cal) (p d n hoje : Nat) (hn : n ≤ hoje
 
 /-! ## Art. 237: concurrent requests and foreign prospectuses -/
 
-/-- The articles that Lei 99-A/2021, artigo 21.º g), revoked among those named by 237 (it revoked 145.º to 148.º). -/
+/-- The articles that Lei 99-A/2021, artigo 21.º, revoked among those named by 237. -/
 def revogadosEm2022 : List Nat := [145, 146, 147, 148]
 
 /-- Source: DL 486/1999 [anexo] art. 237 n.º 1 (vigor 2007-11-01). Artigo 145.º applies when requests for the same
@@ -330,14 +339,18 @@ def responsavel238 : Pessoa149 → Bool
 def aplicaveis238 : List String :=
   ["121", "122", "149", "150", "151", "152", "153", "154", "163-A"]
 
-/-- Source: DL 486/1999 [anexo] art. 238 n.º 3 b) (vigor 2026-09-01). Damages can be claimed on day `x` only within six
-months after the defect of the prospectus or amendment is known and, in any case, within two years from the
-disclosure of the prospectus, or of the amendment, that contains the wrong information. -/
+/-- Damages can be claimed on day `x` only within six months after the defect of the prospectus or
+amendment is known and, in any case, within two years from the disclosure of the one that contains
+the wrong information; the end of the two years does not move (see the header).
+
+Source: DL 486/1999 [anexo] art. 238 n.º 3 b) (vigor 2026-09-01); DL 47344/1966 [anexo] art. 279
+c), e) (vigor 1900-01-01). -/
 def indemnizacaoEmPrazo (C : Cal) (conhecimento divulgacao : Date) (x : Nat) : Prop :=
-  x ≤ fimMeses C conhecimento 6 ∧ x ≤ fimMeses C divulgacao 24
+  x ≤ fimMeses C conhecimento 6 ∧ x ≤ (addMonths divulgacao 24).toDays
 
 /-- Whoever learns of the defect after the two years never has the six months. -/
-theorem conhecimento_tardio (C : Cal) (con div : Date) (h : fimMeses C div 24 < con.toDays) (x : Nat)
+theorem conhecimento_tardio (C : Cal) (con div : Date)
+    (h : (addMonths div 24).toDays < con.toDays) (x : Nat)
     (hx : con.toDays ≤ x) : ¬ indemnizacaoEmPrazo C con div x := by
   rintro ⟨_, h2⟩; omega
 
@@ -376,11 +389,22 @@ inductive Adquirente
 general meeting by shareholders who did not vote for the delisting (against, abstaining or absent). -/
 def acoesAAdquirir (l : List Acionista) : Nat := somaSe (fun a => !a.votouAFavor) l
 
-/-- Source: DL 486/1999 [anexo] art. 251-F n.º 3 (vigor 1900-01-01). The company buys, or names someone bound by the day
-of the general meeting; the purchase is made within three months after the CMVM grants the delisting. -/
+/-- The company buys, or names someone bound by the day of the general meeting; the last day of the
+purchase is three months after the CMVM grants the delisting, and an earlier one is not excluded.
+
+Source: DL 486/1999 [anexo] art. 251-F n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
 def aquisicaoRegular (C : Cal) (ag : Nat) (quem : Adquirente) (deferimento : Date) (compra : Nat) : Prop :=
   (match quem with | .sociedade => True | .indicado v => v ≤ ag) ∧
-  deferimento.toDays ≤ compra ∧ compra ≤ fimMeses C deferimento 3
+  compra ≤ fimMeses C deferimento 3
+
+/-- Granted on 15 June 2026: a purchase on the 12th is regular, and the last day is 15 September. -/
+example :
+    aquisicaoRegular pt 0 .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 6, 12⟩) ∧
+    aquisicaoRegular pt 0 .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 9, 15⟩) ∧
+    ¬ aquisicaoRegular pt 0 .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 9, 16⟩) := by
+  unfold aquisicaoRegular
+  decide +kernel
 
 /-- Source: DL 486/1999 [anexo] art. 251-F n.º 4 (vigor 1900-01-01). Minimum price per share under artigo 188.º, with the
 disclosure of the notice of the general meeting as reference date: `a` highest price paid and `b` weighted
@@ -854,13 +878,16 @@ def auditorAbrangido : ClienteAuditor → Bool
   | .intermediario | .dominioOuGrupo => true
   | .participante p => decide (20000 ≤ p)
 
-/-- Source: DL 486/1999 [anexo] art. 304-C n.ºs 1, 2 (vigor 2022-01-01). The auditor reports at once to the CMVM facts known in the
-exercise of the functions that may (a) be a crime or administrative offence on authorisation or
-intermediation, (b) affect the continuity of the activity, or (c) justify refusing to certify the accounts
-or reservations. Legal or contractual secrecy (`segredo`) is no excuse. -/
-def deveComunicarFactos (c : ClienteAuditor) (conhecidosNasFuncoes crimeOuContraordenacao
-    afetaContinuidade recusaOuReservas : Bool) (_segredo : Bool) : Bool :=
-  auditorAbrangido c && conhecidosNasFuncoes &&
+/-- The auditor reports at once to the CMVM facts about that intermediary or company
+(`respeitamAEntidade`), known in the exercise of the functions, that may (a) be a crime or
+administrative offence on authorisation or intermediation, (b) affect the continuity of the
+activity, or (c) justify refusing to certify the accounts or reservations. Secrecy (`segredo`) is
+no excuse.
+
+Source: DL 486/1999 [anexo] art. 304-C n.ºs 1, 2 (vigor 2022-01-01). -/
+def deveComunicarFactos (c : ClienteAuditor) (respeitamAEntidade conhecidosNasFuncoes
+    crimeOuContraordenacao afetaContinuidade recusaOuReservas : Bool) (_segredo : Bool) : Bool :=
+  auditorAbrangido c && respeitamAEntidade && conhecidosNasFuncoes &&
     (crimeOuContraordenacao || afetaContinuidade || recusaOuReservas)
 
 /-- Source: DL 486/1999 [anexo] art. 304-C n.º 2 (vigor 2022-01-01). A report made in good faith entails no liability. -/
