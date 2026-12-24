@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 71/2018 (Orçamento do Estado para 2019), batch 034: arts. 181 to 251
@@ -23,7 +25,9 @@ Triaged (see `results/triage/Lei_71_2018_034.jsonl`): 189, 205, 237, 246 (supers
   art. 39 Lei 73/2013 retention ceiling, the IEC art. 93 rates, the maximum licenciatura tuition, the date of entry into
   force of CPP art. 185 n.º 4) are parameters.
 * Entry into force of Lei 71/2018 is 1 January 2019 (art. 351, read from the DB); art. 185 n.º 1's 30 days run from it.
-* Day periods ("no prazo de 30 dias") are counted as calendar days added to the trigger date (`Date.addDays`).
+* Day periods ("no prazo de 30 dias", arts. 181, 185 and 242) are consecutive days, by the Código
+  Civil, art. 279, and an end on a Sunday or holiday passes to the next working day (`fimDoPrazo`).
+  The other reading: working days, by the Código do Procedimento Administrativo, art. 87.
 * Art. 225/226 n.º 2: amount = workers x 31,22 % x per-capita cost, kept exact in 10⁻⁵ cent (the text sets no rounding).
   N.º 3: each retention takes the amount plus the debt carried over, up to the ceiling; the rest is carried to the next
   retention.
@@ -50,9 +54,16 @@ Art. 181 none; 185 n.os 3 to 7 (content of communications, platform use, protoco
 namespace Law.Acts.Lei_71_2018.P034
 
 open Law
+open Law.Prazos (calendario ccEnd)
 
 /-- Source: Lei 71/2018 [corpo] art. 351 (vigor 1900-01-01). The law enters into force on 1 January 2019. -/
 def entradaEmVigor : Date := ⟨2019, 1, 1⟩
+
+/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
+next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-! ## Art. 181 -/
 
@@ -62,7 +73,10 @@ def transferenciaImediata181 (existiaEm2004 jaTransferido : Bool) : Bool := exis
 
 /-- Source: Lei 71/2018 [corpo] art. 181 n.º 2 (vigor 1900-01-01). For deposits found later, CGD must transfer within
 30 days of the notification by IGFEJ or the court. -/
-def prazoTransferencia181 (notificacao : Date) : Date := Date.addDays notificacao 30
+def prazoTransferencia181 (notificacao : Date) : Date := fimDoPrazo notificacao 30
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : prazoTransferencia181 ⟨2019, 6, 7⟩ = ⟨2019, 7, 8⟩ := by decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 181 n.º 3 (vigor 1900-01-01). Amounts deposited at CGD or in court custody to the
 order of a judicial process are forfeited to IGFEJ when the process was eliminated after the conservation periods. -/
@@ -82,7 +96,7 @@ theorem valorUC_2019_ignora_atualizacao (v a a' : Cents) : valorUC 2019 v a = va
 
 /-- Source: Lei 71/2018 [corpo] art. 185 n.º 1 (vigor 1900-01-01). Deadline for the despacho sending seized vehicles,
 boats and aircraft to the GAB: 30 days after the law's entry into force. -/
-def prazoDespacho185 : Date := Date.addDays entradaEmVigor 30
+def prazoDespacho185 : Date := fimDoPrazo entradaEmVigor 30
 
 theorem prazoDespacho185_valor : prazoDespacho185 = ⟨2019, 1, 31⟩ := by decide +kernel
 
@@ -294,7 +308,7 @@ theorem deducao235_ordem (n f i d m : Int) (h : n ≤ f) : (deducao235 n f i d m
 
 /-- Source: Lei 71/2018 [corpo] art. 242 n.º 2 (vigor 1900-01-01). ERSE completes the cost-benefit analysis within 30
 days after consulting the Fuel Council and the Competition Authority. -/
-def prazoERSE242 (consulta : Date) : Date := Date.addDays consulta 30
+def prazoERSE242 (consulta : Date) : Date := fimDoPrazo consulta 30
 
 /-! ## Art. 249 -/
 

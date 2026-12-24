@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 040: arts. 166 to 246
@@ -32,8 +34,11 @@ Triaged: art. 204 (debate and pilot study on new work models, limited by its tex
 * Judgment facts (studies proving the benefit, "circunstâncias excecionais devidamente fundamentadas", despachos,
   "estritamente necessário") are `Bool` inputs. Values from other acts (UC, SNS per-capita cost, the Lei 73/2013 art. 39
   retention limit, base pay, entry into force of this law) are parameters.
-* Art. 173 n.º 2 and art. 230 n.º 3: "30 dias" counted as calendar days from the notification / application
-  (`Date.addDays`); the text does not say working days.
+* Arts. 173 n.º 2 and 228 n.º 3: the periods are consecutive days, by the Código Civil, art. 279,
+  and an end on a Sunday or holiday passes to the next working day (`fimDoPrazo`). The other
+  reading: working days, by the Código do Procedimento Administrativo, art. 87.
+* Art. 230 n.º 3: "30 dias" counted as calendar days from the application (`Date.addDays`); the text
+  does not say working days.
 * Art. 205 n.º 5: the advance is capped by both 25 % of the last approved year and 25 % of the budgeted amount, i.e. by
   the smaller. Three monthly twelfths of a value are exactly 25 % of it (`tres_duodecimos_eq_25pct`), so the cap and the
   "três primeiros meses ... duodécimos" schedule fit.
@@ -74,6 +79,13 @@ art. 230 n.º 7–9 procedure; art. 232 n.º 1, 2, 5–7 (naming and mandates).
 namespace Law.Acts.Lei_12_2022.P040
 
 open Law
+open Law.Prazos (calendario ccEnd)
+
+/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
+next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-! ## Art. 166 -/
 
@@ -99,7 +111,10 @@ def depositoTransferenciaImediata (existiaEm2004_01_01 jaTransferido : Bool) : B
 
 /-- Source: Lei 12/2022 [corpo] art. 173 n.º 2 (vigor 1900-01-01). After notification by IGFEJ or a court, CGD has 30 days
 to transfer deposits found later. -/
-def depositoPrazoTransferencia (notificacao : Date) : Date := notificacao.addDays 30
+def depositoPrazoTransferencia (notificacao : Date) : Date := fimDoPrazo notificacao 30
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : depositoPrazoTransferencia ⟨2022, 6, 3⟩ = ⟨2022, 7, 4⟩ := by decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 173 n.º 2 (vigor 1900-01-01). CGD transferred on time. -/
 def depositoTransferenciaAtempada (notificacao transferencia : Date) : Bool :=
@@ -425,7 +440,7 @@ def relatorioPrazoDias (excecional autorizado : Bool) : Nat :=
 
 /-- Source: Lei 12/2022 [corpo] art. 228 n.º 3 (vigor 1900-01-01). Report delivered on time (start date a parameter). -/
 def relatorioAtempado (inicio entrega : Date) (excecional autorizado : Bool) : Bool :=
-  decide (entrega ≤ inicio.addDays (relatorioPrazoDias excecional autorizado))
+  decide (entrega ≤ fimDoPrazo inicio (relatorioPrazoDias excecional autorizado))
 
 theorem relatorioPrazo_max (e a : Bool) : relatorioPrazoDias e a ≤ 180 := by
   cases e <;> cases a <;> decide

@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 75-B/2020 (Orçamento do Estado para 2021), Capítulo IX: articles 190 to 288 (batch 046)
@@ -34,8 +36,11 @@ import Law.Common
 * 288: five child and adolescent mental-health teams, up to 30 professionals.
 
 ## Modelling choices and readings
-* Money in integer cents, rates in milli-percent (`Law.Common`). Day periods are counted as plain calendar days
-  with `Date.addDays` from the trigger (the start day excluded); the statute names no other counting rule.
+* Money in integer cents, rates in milli-percent (`Law.Common`). The day periods of arts. 231, 236
+  and 250 are consecutive days, by the Código Civil, art. 279, and an end on a Sunday or holiday
+  passes to the next working day (`fimDoPrazo`). The other reading: working days, by the Código do
+  Procedimento Administrativo, art. 87. Those of art. 252 n.º 8, to pay an applicant, are plain
+  calendar days from the trigger.
 * Entry into force of Lei 75-B/2020 is 1 January 2021 (art. 445, read from the DB); it starts the periods of
   art. 236 n.º 1 and 250 a).
 * 190 n.º 2: the percentage is undefined with a zero February income; the test requires February income > 0.
@@ -73,6 +78,13 @@ None.
 namespace Law.Acts.Lei_75_B_2020.P046
 
 open Law
+open Law.Prazos (calendario ccEnd)
+
+/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
+next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force of the law: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -233,7 +245,10 @@ def immediateTransfer (existedOn2004_01_01 alreadyTransferred : Bool) : Bool :=
 
 /-- Source: Lei 75-B/2020 [decreto] art. 231 n.º 2 (vigor 1900-01-01). Deadline for CGD to transfer later-found
 deposits: 30 days from notification by IGFEJ or a court. -/
-def cgdTransferDeadline (notified : Date) : Date := Date.addDays notified 30
+def cgdTransferDeadline (notified : Date) : Date := fimDoPrazo notified 30
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : cgdTransferDeadline ⟨2021, 6, 4⟩ = ⟨2021, 7, 5⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 231 n.º 3 (vigor 1900-01-01). Values at CGD or with the courts for a
 judicial process are forfeit to IGFEJ when the process was eliminated after the legal conservation periods. -/
@@ -265,7 +280,10 @@ def mustRemitToGAB (seizedInCriminalProceedings : Bool) (seizure cpp185n4 : Date
 
 /-- Source: Lei 75-B/2020 [decreto] art. 236 n.º 1 (vigor 1900-01-01). Deadline for the remittance order: 30 days
 after the entry into force of the law. -/
-def remittanceOrderDeadline : Date := Date.addDays entryIntoForce 30
+def remittanceOrderDeadline : Date := fimDoPrazo entryIntoForce 30
+
+/-- The 30th day is Sunday, 31 January 2021. -/
+example : remittanceOrderDeadline = ⟨2021, 2, 1⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 236 n.º 7 (vigor 1900-01-01). IGFEJ report on 2021 due by 15 December 2021. -/
 def igfejReportDeadline : Date := ⟨2021, 12, 15⟩
@@ -302,14 +320,15 @@ def lusaContractEnd (start : Date) : Date := ⟨start.y + 6, start.m, start.d⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 250 a) (vigor 2021-01-01). The DGLAB aid programme is regulated within 90
 days of the entry into force of the law. -/
-def dglabRegulationDeadline : Date := Date.addDays entryIntoForce 90
+def dglabRegulationDeadline : Date := fimDoPrazo entryIntoForce 90
 
 /-- Source: Lei 75-B/2020 [decreto] art. 250 (vigor 2021-01-01). The programmes are created during the first
 half of 2021. -/
 def publishersProgrammeTimely (created : Date) : Bool :=
   onOrBefore entryIntoForce created && onOrBefore created ⟨2021, 6, 30⟩
 
-theorem regulation_within_semester : publishersProgrammeTimely dglabRegulationDeadline = true := by decide
+theorem regulation_within_semester :
+    publishersProgrammeTimely dglabRegulationDeadline = true := by decide +kernel
 
 /-! ## Article 252 -/
 
