@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 238/2004 (ultraleves e aeronaves de voo livre), articles 2, 12, 14, 20, 22, 25-27, 33-36-A, 41, 43-48
@@ -33,8 +34,14 @@ import Law.Prazos.Counting
 
 ## Modelling choices and readings
 * Days are day numbers (`Date.toDays`); business days use `Cal.biz` of `Law.Prazos` for an arbitrary calendar.
-  Calendar-day periods are added continuously. Month/year periods use `addMonths` below (day of month kept;
-  end-of-month overflow is not normalised — the statute says nothing about it).
+  Calendar-day periods are added continuously.
+* 33 n.º 1: presenting the licence is an act. The five years end on the corresponding day, or on
+  the last day of the month when there is none (DL 47344/1966 [anexo] art. 279 c),
+  `Law.Prazos.addMonths`), and an end on a Sunday or holiday passes to the next working day (art.
+  279 e), `passaFim`). The 15 days of 34 n.º 2 count back from that end and do not pass. The other
+  reading: the five years are the licence's validity and do not pass, and the 15 days count back
+  from the anniversary.
+* The local `addMonths` and `addYears` keep the day of the month and only serve to compare dates.
 * Judgment facts ("perícia adequada", "aptidão física e mental", "razões de segurança devidamente fundamentadas",
   approval of courses/programmes, a licence "de âmbito igual ou superior") are `Bool` inputs or an abstract order.
 * 2 i) iii): the amphibian clause "não excedam o limite correspondente de Mdm" is read as: an amphibian is checked
@@ -290,8 +297,11 @@ def mustKeepRecord (trainingDate today : Date) : Bool := decide (today < addYear
 
 /-! ## Articles 33 and 34 — validity, reissue, revalidation -/
 
-/-- Source: DL 238/2004 [decreto] art. 33 n.ºs 1 e 5 (vigor 2007-08-14). Term (day number) for presenting the licence: five years after the last (re)issue. -/
-def presentationTerm (lastIssue : Date) : Nat := (addYears lastIssue 5).toDays
+/-- Source: DL 238/2004 [decreto] art. 33 n.ºs 1 e 5 (vigor 2007-08-14); DL 47344/1966 [anexo]
+art. 279 c) e e) (vigor 1900-01-01). Term (day number) for presenting the licence: five years after
+the last (re)issue, passed to the next working day. -/
+def presentationTerm (lastIssue : Date) : Nat :=
+  (passaFim (Law.Prazos.addMonths lastIssue 60)).toDays
 
 /-- Source: DL 238/2004 [decreto] art. 33 n.º 5 (vigor 2007-08-14). Caducidade when not presented by the five-year term (assessed after it). -/
 def licenceLapsed (lastIssue : Date) (presented : Option Nat) (today : Nat) : Bool :=
@@ -302,6 +312,12 @@ def licenceLapsed (lastIssue : Date) (presented : Option Nat) (today : Nat) : Bo
 
 /-- Source: DL 238/2004 [decreto] art. 34 n.º 2 (vigor 2007-08-14). Presentation at least 15 days before the five-year term. -/
 def presentedOnTimeForReissue (lastIssue : Date) (p : Nat) : Bool := decide (p + 15 ≤ presentationTerm lastIssue)
+
+/-- Issued on 29 February 2024, the term is Wednesday, 28 February 2029. Issued on 31 May 2021, the
+five years end on Sunday, 31 May 2026, and pass to 1 June. -/
+example : presentationTerm ⟨2024, 2, 29⟩ = Date.toDays ⟨2029, 2, 28⟩ ∧
+    presentationTerm ⟨2021, 5, 31⟩ = Date.toDays ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 238/2004 [decreto] art. 33 n.º 4 (vigor 2007-08-14). Class/type and instructor qualifications are valid for three years. -/
 def qualificationValid (issued d : Date) : Bool := decide (d < addYears issued 3)

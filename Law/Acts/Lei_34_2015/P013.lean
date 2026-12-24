@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 34/2015 batch 013 — Estatuto das Estradas da Rede Rodoviária Nacional:
@@ -41,9 +42,16 @@ transitional rule and entry into force (decreto arts. 4, 6) and the statute (ane
 
 ## Modelling choices and readings
 * Distances are whole metres (pedestrian zone in centimetres); areas whole m².
-* Day periods are calendar days via `Date.addDays` (the act gives no counting rule); "um ano" /
-  "cinco anos" / "seis meses" end on the corresponding day (`addYears`, `addMonths`, no month-end
-  clamping: the dates used here never fall on a 29–31 overflow).
+* Day periods are calendar days via `Date.addDays` (the act gives no counting rule). Periods in
+  years and months end on the corresponding day, or on the last day of the month when there is none
+  (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`).
+* The years of decreto art. 4 n.os 4 and 6 are periods for an act, so an end on a Sunday or holiday
+  passes to the next working day (art. 279 e), `passaFim`). The year of n.º 1 ends on Tuesday, 26
+  July 2016. The other periods in years do not pass: they are elapsed times, durations or how often
+  something is revised.
+* «Há menos de cinco anos» (art. 3 kk)) and the first five years of art. 64 n.º 4 end before the day
+  that completes them, which for a start on 29 February can be 28 February. The other reading: that
+  day still counts.
 * The statute is approved "em anexo" to the law, so its entry into force is the law's
   (decreto art. 6). The DB `vigor` of the anexo articles is 1900-01-01; it is cited as shown.
 * The OE 2017 entry-into-force date (decreto art. 4 n.º 4) is not in this batch: a parameter.
@@ -92,16 +100,9 @@ n.os 4–6; art. 64 n.os 1–3 beyond the moratorium trigger), and the remaining
 namespace Law.Acts.Lei_34_2015.P013
 
 open Law
+open Law.Prazos (addMonths calendario ccOpen passaFim roll roll_ge)
 
 /-! ## Date helpers -/
-
-/-- Same day and month, `k` years later. -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
-
-/-- Same day, `k` months later (no month-end clamping). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  ⟨t.y + m0 / 12, m0 % 12 + 1, t.d⟩
 
 /-- `a` is on or before `b`. -/
 def onOrBefore (a b : Date) : Bool := decide (a.toDays ≤ b.toDays)
@@ -133,7 +134,7 @@ theorem entryIntoForce_eq : entryIntoForce = ⟨2015, 7, 26⟩ := by decide +ker
 def irregular (titleRequiredByLaw hasTitle : Bool) : Bool := titleRequiredByLaw && !hasTitle
 
 /-- Source: Lei 34/2015 [decreto] art. 4 n.º 1 (vigor 2017-01-01). Deadline to request regularisation: one year from the law's entry into force. -/
-def regularisationRequestDeadline : Date := addYears entryIntoForce 1
+def regularisationRequestDeadline : Date := addMonths entryIntoForce 12
 
 theorem regularisationRequestDeadline_eq : regularisationRequestDeadline = ⟨2016, 7, 26⟩ := by
   decide +kernel
@@ -146,7 +147,14 @@ def regularisationRequestTimely (nonRoadManager onStatuteRoad underJurisdiction 
   else none   -- no duty under n.º 1
 
 /-- Source: Lei 34/2015 [decreto] art. 4 n.º 4 (vigor 2017-01-01). Deadline of the access survey: one year from the entry into force of the OE 2017 (a parameter). -/
-def accessSurveyDeadline (oe2017EntryIntoForce : Date) : Date := addYears oe2017EntryIntoForce 1
+def accessSurveyDeadline (oe2017EntryIntoForce : Date) : Date :=
+  passaFim (addMonths oe2017EntryIntoForce 12)
+
+/-- In force on 1 January 2017, the year ends on a holiday, 1 January 2018. A budget in force on 29
+February 2024 would give 28 February 2025. -/
+example : [⟨2017, 1, 1⟩, ⟨2024, 2, 29⟩].map accessSurveyDeadline =
+    [⟨2018, 1, 2⟩, ⟨2025, 2, 28⟩] := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [decreto] art. 4 n.º 4 (vigor 2017-01-01). Administrative cost charged to the owner for regularising an access without title: none. -/
 def accessRegularisationCostToOwner : Cents := 0
@@ -159,13 +167,22 @@ def accessCoimaFrame : Offender → Cents × Cents
   | .singular => (50000, 250000)
   | .coletiva => (100000, 500000)
 
-/-- Source: Lei 34/2015 [decreto] art. 4 n.º 6 (vigor 2017-01-01). The offence is committed when one year after notification has passed without regularisation by then. -/
+/-- Source: Lei 34/2015 [decreto] art. 4 n.º 6 (vigor 2017-01-01); DL 47344/1966 [anexo] art. 279
+c) e e) (vigor 1900-01-01). The offence is committed when one year after notification has passed
+without regularisation by then; an end on a Sunday or holiday passes to the next working day. -/
 def accessOffence (notification : Date) (regularisedOn : Option Date) (today : Date) : Bool :=
-  let dl := addYears notification 1
-  decide (dl.toDays < today.toDays) &&
+  let dl := roll (ccOpen calendario) (addMonths notification 12).toDays
+  decide (dl < today.toDays) &&
     match regularisedOn with
-    | some r => decide (dl.toDays < r.toDays)
+    | some r => decide (dl < r.toDays)
     | none => true
+
+/-- Notified on 29 February 2024, the year ends on Friday, 28 February 2025. Notified on 31 August
+2024, it ends on Sunday, 31 August 2025, and passes to 1 September. -/
+example : accessOffence ⟨2024, 2, 29⟩ none ⟨2025, 3, 1⟩ = true ∧
+    accessOffence ⟨2024, 8, 31⟩ (some ⟨2025, 9, 1⟩) ⟨2025, 9, 2⟩ = false ∧
+    accessOffence ⟨2024, 8, 31⟩ none ⟨2025, 9, 2⟩ = true := by
+  decide +kernel
 
 theorem art4_frames_overlap :
     (accessCoimaFrame .coletiva).1 ≤ (accessCoimaFrame .singular).2 ∧
@@ -174,7 +191,9 @@ theorem art4_frames_overlap :
 
 /-- Regularising within the year always avoids the offence. -/
 theorem art4_timely_regularisation_no_offence (n r t : Date)
-    (h : r.toDays ≤ (addYears n 1).toDays) : accessOffence n (some r) t = false := by
+    (h : r.toDays ≤ (addMonths n 12).toDays) : accessOffence n (some r) t = false := by
+  have : r.toDays ≤ roll (ccOpen calendario) (addMonths n 12).toDays :=
+    Nat.le_trans h (roll_ge _ _)
   simp [accessOffence]
   intro _; omega
 
@@ -183,8 +202,14 @@ theorem art4_timely_regularisation_no_offence (n r t : Date)
 /-- Source: Lei 34/2015 [anexo] art. 3 kk) (vigor 1900-01-01). «Reincidente»: convicted of an infraction to the statute less than five years before the new act. -/
 def reincidente (lastConviction : Option Date) (newAct : Date) : Bool :=
   match lastConviction with
-  | some c => decide (c.toDays ≤ newAct.toDays) && decide (newAct.toDays < (addYears c 5).toDays)
+  | some c =>
+      decide (c.toDays ≤ newAct.toDays) && decide (newAct.toDays < (addMonths c 60).toDays)
   | none => false
+
+/-- Convicted on 29 February 2024, the five years are complete on 28 February 2029. -/
+example : reincidente (some ⟨2024, 2, 29⟩) ⟨2029, 2, 27⟩ = true ∧
+    reincidente (some ⟨2024, 2, 29⟩) ⟨2029, 2, 28⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [anexo] art. 3 vv) (vigor 1900-01-01). Width (m) of the zona de respeito beyond the outer limit of the non aedificandi zone. -/
 def respectZoneWidth : Nat := 150
@@ -231,7 +256,11 @@ theorem rectification_never_declassifies (i : Intervention)
 def segmentationProposalDeadline : Date := entryIntoForce.addDays 180
 
 /-- Source: Lei 34/2015 [anexo] art. 11 n.º 2 (vigor 1900-01-01). The segmentation is revised every five years. -/
-def segmentationRevisionDue (approved : Date) : Date := addYears approved 5
+def segmentationRevisionDue (approved : Date) : Date := addMonths approved 60
+
+/-- Approved on 29 February 2024, the revision is due on 28 February 2029. -/
+example : segmentationRevisionDue ⟨2024, 2, 29⟩ = ⟨2029, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [anexo] art. 11 n.º 3 (vigor 1900-01-01). The proposal is tacitly approved 30 days after its presentation to IMT. -/
 def segmentationApproval (daysSincePresentation : Nat) (decisionInTime : Option Bool) :
@@ -300,7 +329,12 @@ inductive AcquisitionMode
 
 /-- Source: Lei 34/2015 [anexo] art. 27 n.º 1 d) (vigor 1900-01-01). Usucapião is available 20 years after the road opened to traffic. -/
 def usucapionAvailable (opening today : Date) : Bool :=
-  decide ((addYears opening 20).toDays ≤ today.toDays)
+  decide ((addMonths opening 240).toDays ≤ today.toDays)
+
+/-- Opened on 29 February 2080, the twenty years are complete on 28 February 2100. -/
+example : usucapionAvailable ⟨2080, 2, 29⟩ ⟨2100, 2, 28⟩ = true ∧
+    usucapionAvailable ⟨2080, 2, 29⟩ ⟨2100, 2, 27⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [anexo] art. 27 n.º 1 (vigor 1900-01-01). Whether a mode of acquisition operates (usucapião needs the 20 years; the others their own conditions, here inputs). -/
 def acquisitionOperates (m : AcquisitionMode) (opening today : Date) (otherConditionsMet : Bool) :
@@ -399,13 +433,23 @@ theorem definitive_can_exceed_interim :
 
 /-- Source: Lei 34/2015 [anexo] art. 32 n.º 5 (vigor 1900-01-01). The servitude lapses five years after constitution, or ten if IMT extended it once. -/
 def servitudeLapse (constituted : Date) (extended : Bool) : Date :=
-  addYears constituted (if extended then 10 else 5)
+  addMonths constituted (if extended then 120 else 60)
+
+/-- Constituted on 29 February 2024, the servitude lapses on 28 February 2029. -/
+example : servitudeLapse ⟨2024, 2, 29⟩ false = ⟨2029, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [anexo] art. 32 n.º 5 (vigor 1900-01-01). The single extension is valid only if decided at least one year before the term, with grounds and just compensation. -/
 def extensionValid (constituted decision : Date) (alreadyExtended grounded compensated : Bool) :
     Bool :=
   !alreadyExtended && grounded && compensated &&
-    decide (decision.toDays ≤ (addYears constituted 4).toDays)
+    decide (decision.toDays ≤ (addMonths constituted 48).toDays)
+
+/-- Constituted on 29 February 2096, the term is 28 February 2101: the last day to extend it, one
+year ahead, is 28 February 2100. -/
+example : extensionValid ⟨2096, 2, 29⟩ ⟨2100, 2, 28⟩ false true true = true ∧
+    extensionValid ⟨2096, 2, 29⟩ ⟨2100, 3, 1⟩ false true true = false := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [anexo] art. 32 n.º 6 (vigor 1900-01-01). For prior studies approved before entry into force, the count starts at the statute's publication. -/
 def lapseCountStart (studyApproved : Date) : Date :=
@@ -515,7 +559,11 @@ def feeCashDue (fee propertyValue worksValue : Cents) : Cents :=
   max 0 (fee - propertyValue - worksValue)
 
 /-- Source: Lei 34/2015 [anexo] art. 63 n.º 4 (vigor 2017-01-01). The fee list is revised at least every five years. -/
-def feeRevisionDue (lastRevision : Date) : Date := addYears lastRevision 5
+def feeRevisionDue (lastRevision : Date) : Date := addMonths lastRevision 60
+
+/-- Last revised on 29 February 2024, the list is due by 28 February 2029. -/
+example : feeRevisionDue ⟨2024, 2, 29⟩ = ⟨2029, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: Lei 34/2015 [anexo] art. 63 n.º 5 (vigor 2017-01-01). Updated fee, exact in 10⁻⁵ cent: fee × (1 + CPI change), CPI change in milli-percent. -/
 def updatedFeeScaled (fee : Cents) (cpiChange : Rate) : Int := fee * 100000 + scaled fee cpiChange
@@ -557,9 +605,14 @@ theorem art63_compensation_bounded (f a b : Cents) (ha : 0 ≤ a) (hb : 0 ≤ b)
 def platformInterventionAllowed (coordinationComplied newOrDeepWorks : Bool)
     (reception today : Date) (manifestPublicInterest restorationAssured : Bool) : Bool :=
   if coordinationComplied && newOrDeepWorks &&
-      decide (today.toDays < (addYears reception 5).toDays)
+      decide (today.toDays < (addMonths reception 60).toDays)
   then manifestPublicInterest && restorationAssured
   else true
+
+/-- Received on 29 February 2024, the five years are complete on 28 February 2029. -/
+example : platformInterventionAllowed true true ⟨2024, 2, 29⟩ ⟨2029, 2, 27⟩ false false = false ∧
+    platformInterventionAllowed true true ⟨2024, 2, 29⟩ ⟨2029, 2, 28⟩ false false = true := by
+  decide +kernel
 
 theorem art64_no_moratorium_without_coordination (deep : Bool) (r t : Date) :
     platformInterventionAllowed false deep r t false false = true := by

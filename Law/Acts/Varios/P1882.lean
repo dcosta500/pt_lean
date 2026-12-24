@@ -37,8 +37,8 @@ import Law.Prazos.Auxiliares
   the text gives none. By that other reading they end one day earlier, before the end passes. Third
   reading: working days, if the communication is part of the procedure of the permit (Código do
   Procedimento Administrativo, art. 87).
-* "um ano", "seis meses" after a date: same day of the month `n` years / months later (`addMonths`); the caller
-  supplies valid dates (an end-of-month overflow is not normalised).
+* "um ano", "seis meses" after a date: the corresponding day `n` years / months later, or the last
+  day of the month when there is none (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`).
 * Portaria 91/2020 art. 4: the household chooses one basis (February 2020 or previous month); a member with
   mostly cat. B income whose previous-month invoicing is not representative may use the homologous period instead.
   "em mais de 20 %" is strict.
@@ -86,18 +86,13 @@ conditions); DLR 5/2023/A art. 3 a)-p), r) (definitions). Triaged: DLR 12/2009/M
 namespace Law.Acts.Varios.P1882
 
 open Law
-open Law.Prazos (calendario ccEnd emFalta passaFim)
+open Law.Prazos (addMonths calendario ccEnd emFalta passaFim)
 
 /-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
 passes to the next working day.
 Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
 def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (ccEnd calendario inicio.toDays dias)
-
-/-- Same day of the month, `k` months later (caller supplies a valid result date). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.y * 12 + (t.m - 1) + k
-  ⟨idx / 12, idx % 12 + 1, t.d⟩
 
 /-- Month index `year * 12 + (month - 1)`. -/
 abbrev MonthIdx := Nat
@@ -333,6 +328,11 @@ compliance within one year of entry into force. On the day `hoje` the year is ov
 proof, and the authorisation is revoked. -/
 def authorisationRevoked (entryIntoForce hoje : Date) (proofDate : Option Date) : Bool :=
   emFalta (passaFim (addMonths entryIntoForce 12)) hoje proofDate
+
+/-- In force on 29 February 2024, the year ends on Friday, 28 February 2025: on 1 March the proof is
+missing. -/
+example : authorisationRevoked ⟨2024, 2, 29⟩ ⟨2025, 3, 1⟩ none = true := by
+  decide +kernel
 
 /-- Source: DLR 18/2004/A [decreto] art. 15 n.º 2 (vigor 1900-01-01). Centres operating at entry into force must meet DL 550/99 art. 26 n.º 6 within six months. -/
 def centreCompliantInTime (entryIntoForce compliance : Date) : Bool :=

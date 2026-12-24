@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios 1863: DL 51/2024 (teacher-training grants), DR 41/90 (ADSE medical board), DR 3/2009 (registry of
@@ -31,13 +32,17 @@ Lei 21/2023 (startups)
 * «X dias após a data da publicação» is read as publication date + X calendar days (`Date.addDays`).
 * Working-day deadlines are on working-day indices (`Nat`); the calendar of working days is outside the texts.
   Hour deadlines are on hour indices.
-* «há mais de dois anos» / «há mais de cinco anos» compare dates: the anniversary date (`addYears`, same month and
-  day) must be strictly before the reference date. 29 February anniversaries are not normalised.
+* «há mais de dois anos» / «há mais de cinco anos» compare dates: the anniversary date must be
+  strictly before the reference date.
+* Periods in years and months end on the corresponding day, or on the last day of the month when
+  there is none (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`).
+* Lei 7/2001 art. 5 n.º 1: the five years of the survivor's rights are a duration, so their end does
+  not pass from a Sunday or holiday.
 * DR 41/90 art. 3 n.º 6: the art. 15 n.º 2 ceiling is a parameter (art. 15 was not read).
 * DR 3/2009 art. 2 n.º 4: «nas vinte e quatro horas seguintes» is measured from an input reference hour (the
   moment access becomes possible again is the natural reading; the text does not say).
-* DR 3/2009 art. 4-A n.º 1: «três meses» is counted as calendar months on (year, month) with the day kept; end-of-
-  month clamping is left out.
+* DR 3/2009 art. 4-A n.º 1: «três meses» are calendar months; they are the life of the code, so
+  their end does not pass.
 * Lei 49/2008 art. 7: the crime is described by a category plus the numeric facts the text uses (abstract maximum
   penalty, tax amount). Category membership (e.g. «económico-financeiros») is an input, not decided here.
 * Lei 21/2023 art. 2 n.º 1 a) «período inferior a 10 anos» is on whole years of activity; c) turnover in cents.
@@ -69,14 +74,7 @@ n.º 5, art. 5 n.º 8, 10 (references to the penal law and to CC art. 1106).
 namespace Law.Acts.Varios.P1863
 
 open Law
-
-/-- Same month and day, `k` years later. -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
-
-/-- Same day, `k` months later (no end-of-month clamping). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.y * 12 + (t.m - 1) + k
-  ⟨idx / 12, idx % 12 + 1, t.d⟩
+open Law.Prazos (addMonths)
 
 /-! ## DL 51/2024 -/
 
@@ -100,7 +98,7 @@ def grantMayBeAwarded (e : GrantEntry) (grantsThisYear : Nat) (despachoCondition
 /-- Source: DL 51/2024 [corpo] art. 8 n.º 2 (vigor 2025-09-20). The grant holder must apply to the permanent and
 temporary teacher competitions of DL 32-A/2023 held in the three years after completing the master's. -/
 def mustApply (masterCompleted competition : Date) : Bool :=
-  decide (masterCompleted < competition) && decide (competition ≤ addYears masterCompleted 3)
+  decide (masterCompleted < competition) && decide (competition ≤ addMonths masterCompleted 36)
 
 /-- Source: DL 51/2024 [corpo] art. 8 n.º 3 (vigor 2025-09-20). The application complies only with at least 20 QZP
 codes and at least 60 school (cluster or non-clustered school) codes as preferences. -/
@@ -215,14 +213,20 @@ def requestLapses (paidByCardImmediately : Bool) (referenceDay : Nat) (paidDay :
 /-- Source: DR 3/2009 [corpo] art. 13 n.º 1 (vigor 1900-01-01). Data are deleted at the earliest of: registration of
 the extinction (a), 15 years after the grant (b), the end of strict necessity (c). -/
 def deletionDate (grant : Date) (extinctionRegistered noLongerNeeded : Option Date) : Date :=
-  let cands := [extinctionRegistered, some (addYears grant 15), noLongerNeeded].filterMap id
-  cands.foldl (fun acc d => if d < acc then d else acc) (addYears grant 15)
+  let cands := [extinctionRegistered, some (addMonths grant 180), noLongerNeeded].filterMap id
+  cands.foldl (fun acc d => if d < acc then d else acc) (addMonths grant 180)
 
-theorem deletion_le_15y (g : Date) (a c : Option Date) : (deletionDate g a c).key ≤ (addYears g 15).key := by
+/-- Granted on 29 February 2024, the data are deleted by 28 February 2039. -/
+example : deletionDate ⟨2024, 2, 29⟩ none none = ⟨2039, 2, 28⟩ := by
+  decide +kernel
+
+theorem deletion_le_15y (g : Date) (a c : Option Date) :
+    (deletionDate g a c).key ≤ (addMonths g 180).key := by
   unfold deletionDate
-  generalize (List.filterMap id [a, some (addYears g 15), c]) = l
-  suffices ∀ acc, acc.key ≤ (addYears g 15).key →
-      (l.foldl (fun acc d => if d < acc then d else acc) acc).key ≤ (addYears g 15).key from this _ (Nat.le_refl _)
+  generalize (List.filterMap id [a, some (addMonths g 180), c]) = l
+  suffices ∀ acc, acc.key ≤ (addMonths g 180).key →
+      (l.foldl (fun acc d => if d < acc then d else acc) acc).key ≤ (addMonths g 180).key from
+    this _ (Nat.le_refl _)
   induction l with
   | nil => intro acc h; exact h
   | cons x xs ih =>
@@ -238,7 +242,7 @@ theorem deletion_le_15y (g : Date) (a c : Option Date) : (deletionDate g a c).ke
 /-- Source: Lei 7/2001 [corpo] art. 1 n.º 2 (vigor 2010-09-04). Two persons, of any sex, living in conditions
 analogous to spouses for more than two years. -/
 def unionExists (livingAsSpouses : Bool) (start ref : Date) : Bool :=
-  livingAsSpouses && decide (addYears start 2 < ref)
+  livingAsSpouses && decide (addMonths start 24 < ref)
 
 /-- Impediments of art. 2. -/
 structure Impediments where
@@ -292,7 +296,11 @@ def parishProofComplete : ProofCase → ProofDocs → Bool
 rights: five years from death (n.º 1), or the union's length when it began more than five years before death. -/
 def habitationDays (start death : Date) : Nat :=
   if start < ⟨death.y - 5, death.m, death.d⟩ then death.toDays - start.toDays
-  else (addYears death 5).toDays - death.toDays
+  else (addMonths death 60).toDays - death.toDays
+
+/-- Death on 29 February 2024 after a short union: five years to 28 February 2029, 1826 days. -/
+example : habitationDays ⟨2024, 1, 1⟩ ⟨2024, 2, 29⟩ = 1826 := by
+  decide +kernel
 
 /-- Survivor's rights: real right of habitation, right of use of the contents, duration in days. -/
 structure SurvivorRights where
@@ -344,11 +352,12 @@ def payerStep (groundedDoubts doubtsRemainAfterProof : Bool) : PayerStep :=
 
 /-- Source: Lei 7/2001 [corpo] art. 6 n.º 2 (vigor 2019-01-01). Complementary proof: common tax domicile for more
 than two years at the date of death. -/
-def commonDomicileProof (domicileStart death : Date) : Bool := decide (addYears domicileStart 2 < death)
+def commonDomicileProof (domicileStart death : Date) : Bool :=
+  decide (addMonths domicileStart 24 < death)
 
 /-- The duration never falls below five years (from death). -/
 theorem habitation_at_least_five (s d : Date) :
-    (addYears d 5).toDays - d.toDays ≤ habitationDays s d ∨ s < ⟨d.y - 5, d.m, d.d⟩ := by
+    (addMonths d 60).toDays - d.toDays ≤ habitationDays s d ∨ s < ⟨d.y - 5, d.m, d.d⟩ := by
   unfold habitationDays
   split
   · exact Or.inr (by assumption)

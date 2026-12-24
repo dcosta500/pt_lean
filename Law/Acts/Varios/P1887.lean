@@ -26,9 +26,13 @@ degree, Universidade de Aveiro), Decreto 32/2004 (Portugal-Angola social securit
   reclamation, 8-day appeal after an unfavourable decision, priority of the judicial appeal).
 
 ## Modelling choices and readings
-* "N anos" / "N meses" are calendar years / months (`addYears`, `addMonths`; `addMonths` clamps the day to the
-  end of the month, `addYears` keeps month and day, so 29 Feb + 1 year is the non-date 29 Feb, which still orders
-  correctly). Day counts are calendar days; no procedural counting rules are applied.
+* "N anos" / "N meses" are calendar years / months (`addYears`, `addMonths`): they end on the
+  corresponding day, or on the last day of the month when there is none (DL 47344/1966 [anexo]
+  art. 279 c)); a year is twelve months. Day counts are calendar days; no procedural counting rules
+  are applied.
+* The cap of Portaria 77/2018 art. 9 n.º 2 is a validity, and the periods of art. 12 are read as the
+  longest a record is kept: none passes from a Sunday or holiday. The other reading of art. 12: a
+  period for the act of deleting, which would pass.
 * Judgment facts (abusive use, "volume de serviço o justifique", agreement of the competent authority) are `Bool`
   inputs. Dates not in the batch (entry into force of the Convention, of the DLR, of the Portaria) are parameters.
 * Portaria 77/2018 art. 9: for the Portuguese civil ID (al. a)) the CMD runs until document expiry + 30 days and
@@ -86,15 +90,15 @@ open Law
 
 /-! ## Date helpers -/
 
-/-- Add whole calendar years (month and day kept). -/
-def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
-
 /-- Add whole calendar months, clamping the day to the last day of the resulting month. -/
 def addMonths (t : Date) (n : Nat) : Date :=
   let total := t.m - 1 + n
   let y := t.y + total / 12
   let m := total % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+
+/-- Add whole calendar years, as twelve months each. -/
+def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 
 theorem daysInMonth_le_31 (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth
@@ -164,6 +168,10 @@ def nominalEnd (doc : BaseDoc) (docExpiry : Date) : Date :=
 
 /-- Source: Portaria 77/2018 [decreto] art. 9 n.º 2 (vigor 2022-12-31). Cap: 10 years and 30 days from attribution. -/
 def capEnd (attribution : Date) : Date := (addYears attribution 10).addDays 30
+
+/-- Attributed on 29 February 2024, the ten years end on 28 February 2034: the cap is 30 March. -/
+example : capEnd ⟨2024, 2, 29⟩ = ⟨2034, 3, 30⟩ := by
+  decide +kernel
 
 /-- Source: Portaria 77/2018 [decreto] art. 9 n.os 1, 2 (vigor 2022-12-31). Last day of validity: the nominal end, capped. -/
 def validityEnd (doc : BaseDoc) (attribution docExpiry : Date) : Date :=
@@ -235,7 +243,14 @@ theorem lifetime_records_aligned (e : Date) :
     signatureRecordDeletion e = attributionDataDeletion e ∧
     attributionDataDeletion e = videoRecordingDeletion e ∧
     (authRecordDeletion e).y + 6 = (signatureRecordDeletion e).y := by
-  simp [signatureRecordDeletion, attributionDataDeletion, videoRecordingDeletion, authRecordDeletion, addYears]
+  refine ⟨rfl, rfl, ?_⟩
+  simp only [authRecordDeletion, signatureRecordDeletion, addYears, addMonths]
+  omega
+
+/-- From 29 February 2024, one and seven years end on 28 February. -/
+example : authRecordDeletion ⟨2024, 2, 29⟩ = ⟨2025, 2, 28⟩ ∧
+    signatureRecordDeletion ⟨2024, 2, 29⟩ = ⟨2031, 2, 28⟩ := by
+  decide +kernel
 
 /-! ## Portaria 77/2018 art. 14 — transitional -/
 
@@ -529,7 +544,10 @@ theorem conservador_implies_adjunto (c : Bool) (s a : Date) (g : Grade)
   refine ⟨⟨hc, ?_⟩, by omega⟩
   show (addYears s 5).key < a.key
   have : (addYears s 8).key < a.key := hs
-  simp only [addYears, Date.key] at *
+  have h31 := daysInMonth_le_31 (s.y + (s.m - 1 + 12 * 5) / 12) ((s.m - 1 + 12 * 5) % 12 + 1)
+  have hmin := Nat.min_le_right s.d
+    (Date.daysInMonth (s.y + (s.m - 1 + 12 * 5) / 12) ((s.m - 1 + 12 * 5) % 12 + 1))
+  simp only [addYears, addMonths, Date.key] at *
   omega
 
 /-! ## DL 519-F/1979 art. 56 — substitutes' emolument share -/
