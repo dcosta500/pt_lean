@@ -3,8 +3,6 @@ import Law.Common
 /-!
 # Counting of legal periods: Código Civil, CPA and CPC regimes, and the judicial calendar
 
-Temporary line of the PR of #656, to measure the build of the modules that import this one.
-
 The definitions of the three regimes and of the calendar, and the theorems that hold for every
 calendar. The facts proved over concrete years of the national calendar are in
 `Law/Prazos/Calendario.lean`: they take much longer to compile, and few modules need them.
