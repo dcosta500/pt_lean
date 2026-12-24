@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei da Televisão (Lei n.º 27/2007) — batch 002: exclusive rights, programming quotas, public service, antena, reply, penalties
@@ -68,6 +69,7 @@ Articles 32, 33, 34-A (n.º 6), 36, 39, 40, 43, 44, 45, 46, 47, 52, 57, 59, 60, 
 namespace Law.Acts.Lei_27_2007.P002
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Art. 32 — exclusive rights -/
 
@@ -574,18 +576,21 @@ def inicioDoPrazoDeRecurso (recusaEm : Option Nat) (entregaEm : Nat) : Nat :=
 def recursoEmTempo (recusaEm : Option Nat) (entregaEm recursoEm : Nat) : Bool :=
   decide (recursoEm ≤ inicioDoPrazoDeRecurso recusaEm entregaEm + dias 10)
 
-/-- Number of working days after `a` up to and including `b`, with `feriado` the holidays. -/
-def diasUteisEntre (feriado : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun i => decide ((a.addDays (i + 1)).weekday < 5) && !feriado (a.addDays (i + 1)))).length
-
 /-- Source: Lei 27/2007 [corpo] art. 68 n.º 4 (vigor 2011-05-11). The operator is notified by post at once and has two working days to contest. -/
 def contestacaoEmTempo (feriado : Date → Bool) (notificacao contestacao : Date) : Bool :=
-  decide (notificacao ≤ contestacao) && decide (diasUteisEntre feriado notificacao contestacao ≤ 2)
+  decide (notificacao ≤ contestacao) &&
+    dentroDeDiasUteis (semFeriados feriado) notificacao 2 contestacao
 
 /-- Source: Lei 27/2007 [corpo] art. 68 n.º 4 (vigor 2011-05-11). The decision is given within the same period of two working days after the contestation. -/
 def decisaoEmTempo (feriado : Date → Bool) (contestacao decisao : Date) : Bool :=
-  decide (contestacao ≤ decisao) && decide (diasUteisEntre feriado contestacao decisao ≤ 2)
+  decide (contestacao ≤ decisao) &&
+    dentroDeDiasUteis (semFeriados feriado) contestacao 2 decisao
+
+/-- From Wednesday, 7 January 2026, the two working days end on Friday the 9th: Saturday is late. -/
+example : [9, 10].map (fun d => contestacaoEmTempo (fun _ => false) ⟨2026, 1, 7⟩ ⟨2026, 1, d⟩) =
+      [true, false] ∧
+    [9, 10].map (fun d => decisaoEmTempo (fun _ => false) ⟨2026, 1, 7⟩ ⟨2026, 1, d⟩) =
+      [true, false] := by decide +kernel
 
 /-- Source: Lei 27/2007 [corpo] art. 68 n.º 5 (vigor 2011-05-11). Only documentary evidence is admitted, all documents attached to the initial request and to the contestation. -/
 def provaAdmitida (documental juntaComRequerimentoOuContestacao : Bool) : Bool := documental && juntaComRequerimentoOuContestacao

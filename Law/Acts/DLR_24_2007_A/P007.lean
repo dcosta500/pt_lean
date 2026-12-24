@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 24/2007/A (Azores beekeeping regime), batch 007: registration, apiary density, sanitary programme,
@@ -68,6 +69,7 @@ programme and report), art. 14 n.º 1 d)–e) (periodicity set by the authority:
 namespace Law.Acts.DLR_24_2007_A.P007
 
 open Law
+open Law.Prazos (dentroDeUteis)
 
 /-- Calendar days between two dates (0 if `b` is before `a`). -/
 def daysBetween (a b : Date) : Nat := b.toDays - a.toDays
@@ -238,10 +240,6 @@ theorem art13_minority_by_hives : art13_mayApply true 1 10 60 100 := by decide
 /-- A working day: Monday–Friday and not a holiday. -/
 def isWorkingDay (holiday : Nat → Bool) (n : Nat) : Bool := (n + 2) % 7 < 5 && !holiday n
 
-/-- Working days in `(a, b]`, on day numbers. -/
-def workingDaysBetween (holiday : Nat → Bool) (a b : Nat) : Nat :=
-  ((List.range (b - a)).filter (fun i => isWorkingDay holiday (a + i + 1))).length
-
 /-- Source: DLR 24/2007/A [decreto] art. 13 n.º 4 (vigor 2022-08-18). Working days for the island service to
 forward the request (from receipt). -/
 def art13_forwardDays : Nat := 5
@@ -252,10 +250,18 @@ def art13_decisionDays : Nat := 20
 /-- Source: DLR 24/2007/A [decreto] art. 13 n.ºs 3–4 (vigor 2022-08-18). The procedure kept its deadlines: the
 request carried the calendared proposal, was forwarded within 5 working days of receipt and decided within 20
 working days of the request (receipt = request date, since it is filed at the island service). -/
-def art13_timely (holiday : Nat → Bool) (hasProposal : Bool) (request forwarded decided : Date) : Prop :=
+def requestTimely13 (holiday : Nat → Bool) (hasProposal : Bool)
+    (request forwarded decided : Date) : Prop :=
   hasProposal = true ∧ request ≤ forwarded ∧ forwarded ≤ decided ∧
-  workingDaysBetween holiday request.toDays forwarded.toDays ≤ art13_forwardDays ∧
-  workingDaysBetween holiday request.toDays decided.toDays ≤ art13_decisionDays
+  dentroDeUteis (isWorkingDay holiday) request.toDays art13_forwardDays forwarded.toDays = true ∧
+  dentroDeUteis (isWorkingDay holiday) request.toDays art13_decisionDays decided.toDays = true
+
+/-- Requested on Friday, 9 January 2026: the five working days end on Friday the 16th, and the
+request forwarded on Saturday is late. -/
+example : requestTimely13 (fun _ => false) true ⟨2026, 1, 9⟩ ⟨2026, 1, 16⟩ ⟨2026, 1, 20⟩ ∧
+    ¬ requestTimely13 (fun _ => false) true ⟨2026, 1, 9⟩ ⟨2026, 1, 17⟩ ⟨2026, 1, 20⟩ := by
+  unfold requestTimely13
+  decide +kernel
 
 /-! ### Art. 14 — obligations in controlled zones -/
 

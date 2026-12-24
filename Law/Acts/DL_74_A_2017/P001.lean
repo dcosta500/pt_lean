@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Auxiliares
+import Law.Prazos.Counting
 
 /-!
 # DL 74-A/2017 (crédito aos consumidores para imóveis), batch 001
@@ -27,7 +29,8 @@ import Law.Common
   conjunction the article asks for.
 * Days. "Dias" are calendar days (`Law.Date.toDays` differences), "dias úteis" are plain naturals given as input, or,
   where a comparison of the two kinds of period is the point (art. 22 n.º 5 against art. 28-A n.º 1 b)), counted as
-  Monday to Friday with no holidays (`workingDaysBetween`). A period "de N dias contados" from an event ends N days
+  Monday to Friday with no holidays (`bizW`).
+  A period "de N dias contados" from an event ends N days
   after it and the event day is not counted (so "os primeiros sete dias" are days 1 to 7).
 * Months and years: same day n months/years later, the last day of the month if that day does not exist.
 * Rates in milli-percent (`Law.Rate`): 0,5 % = 500, 55 % = 55000. Commission ceilings stay in units of 10^-5 cent
@@ -81,6 +84,7 @@ See "Modelling choices". No triage file: every article of the batch has a rule.
 namespace Law.Acts.DL_74_A_2017.P001
 
 open Law
+open Law.Prazos (bizW dentroDeDiasUteis)
 
 /-! ## Helpers -/
 
@@ -99,10 +103,6 @@ def addMonths (d : Date) (n : Nat) : Date :=
 /-- Monday-to-Friday days in the interval after `a` up to and including `b`; no holidays. -/
 def workingDaysBetween (a b : Date) : Nat :=
   ((List.range (elapsed a b)).filter (fun k => (a.addDays (k + 1)).weekday < 5)).length
-
-theorem workingDaysBetween_le (a b : Date) : workingDaysBetween a b ≤ elapsed a b := by
-  unfold workingDaysBetween
-  exact Nat.le_trans (List.length_filter_le _ _) (by simp)
 
 /-! ## Art. 6 -/
 
@@ -476,8 +476,15 @@ def conteudoAlteracaoTANConforme (indicaMontantes mudouNumeroOuFrequencia detalh
 def outraModificacaoConforme (suporte descricaoEPrazo exigeConsentimentoIndicado indicaReclamacaoEContactos : Bool) : Bool :=
   suporte && descricaoEPrazo && exigeConsentimentoIndicado && indicaReclamacaoEContactos
 
-/-- Source: DL 74-A/2017 [decreto] art. 22 n.º 5 (vigor 2025-12-10). The distrate is issued and sent within 14 working days of the end of the contract, free of charge, once all obligations are met. -/
-def prazoDistrate22 (diasUteisDesdeTermo : Nat) : Bool := decide (diasUteisDesdeTermo ≤ 14)
+/-- The distrate is issued and sent within 14 working days of the end of the contract, free of
+charge, once all obligations are met. `util`: the working days, by day number. Source: DL 74-A/2017
+[decreto] art. 22 n.º 5 (vigor 2025-12-10). -/
+def prazoDistrate22 (util : Nat → Bool) (termo entrega : Date) : Bool :=
+  dentroDeDiasUteis util termo 14 entrega
+
+/-- Contract ended on Monday, 5 January 2026: the last day is Friday the 23rd. -/
+example : [23, 24].map (fun d => prazoDistrate22 bizW ⟨2026, 1, 5⟩ ⟨2026, 1, d⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 74-A/2017 [decreto] art. 22 n.º 5 (vigor 2025-12-10). No commission may be charged for the distrate once the obligations were fully met. -/
 def comissaoDistrateLicita22 (obrigacoesIntegralmenteCumpridas : Bool) (comissao : Cents) : Bool :=
@@ -513,11 +520,18 @@ def comissaoAnaliseConforme (numeroDeComissoesDeAnalise : Nat) : Bool := decide 
 theorem sexta_gratuita_setima_nao : cobrancaProibida (.declaracaoDivida true 6) = true ∧
     cobrancaProibida (.declaracaoDivida true 7) = false := by decide
 
-/-- If the distrate is within 14 calendar days it is within 14 working days: the 28-A deadline is never laxer. -/
-theorem prazo28A_implica_prazo22 (termo entrega : Date) (h : prazoDistrate28A (elapsed termo entrega) = true) :
-    prazoDistrate22 (workingDaysBetween termo entrega) = true := by
-  simp only [prazoDistrate28A, prazoDistrate22, decide_eq_true_eq] at *
-  exact Nat.le_trans (workingDaysBetween_le termo entrega) h
+/-- If the distrate is within 14 calendar days it is within 14 working days: the 28-A deadline is
+never laxer. -/
+theorem prazo28A_implica_prazo22 (util : Nat → Bool) (termo entrega : Date)
+    (h : prazoDistrate28A (elapsed termo entrega) = true) :
+    prazoDistrate22 util termo entrega = true := by
+  have hc := List.countP_le_length (p := fun i => util (termo.toDays + 1 + i))
+    (l := List.range (entrega.toDays - 1 - termo.toDays))
+  rw [List.length_range] at hc
+  simp only [prazoDistrate28A, elapsed, decide_eq_true_eq] at h
+  simp only [prazoDistrate22, dentroDeDiasUteis, Law.Prazos.dentroDeUteis, Law.Prazos.uteisEntre,
+    decide_eq_true_eq]
+  omega
 
 /-- A contract ending on Monday 2024-01-01 and a distrate on Friday 2024-01-19: 14 working days, 18 calendar days. -/
 theorem exemplo_distrate :
@@ -529,7 +543,7 @@ theorem exemplo_distrate :
 14 days of art. 28-A n.º 1 b). Not a conflict: both are maximum periods, and one sent within 14
 calendar days meets the two (`prazo28A_implica_prazo22`). -/
 theorem prazos_distrate_divergem :
-    ∃ termo entrega : Date, prazoDistrate22 (workingDaysBetween termo entrega) = true ∧
+    ∃ termo entrega : Date, prazoDistrate22 bizW termo entrega = true ∧
       prazoDistrate28A (elapsed termo entrega) = false :=
   ⟨⟨2024, 1, 1⟩, ⟨2024, 1, 19⟩, by decide⟩
 

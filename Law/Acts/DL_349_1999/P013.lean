@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Profissoes.Ordens
 
 /-!
@@ -12,8 +13,9 @@ import Law.Profissoes.Ordens
 * Triaged: `[anexo]` art. 1 (name, nature and seat: organisational).
 
 ## Modelling choices and readings
-* Periods in "dias" are calendar days (`Law.Date.toDays`); "dias úteis" are counted with `workingDaysFrom`, Monday to
-  Friday minus a caller-supplied holiday predicate. Periods in months/years use `addMonths` (same day of month, or the
+* Periods in "dias" are calendar days (`Law.Date.toDays`); "dias úteis" are Monday to
+  Friday minus a caller-supplied holiday predicate, and a period ends on its last one.
+  Periods in months/years use `addMonths` (same day of month, or the
   last day of the target month). Periods in hours (art. 39 n.º 2, art. 46 n.º 3) are `Nat` hour inputs.
 * "N dias antes da data" (arts. 32, 33 n.º 1, 37 n.º 2, 44 n.º 2) is read as "at least N days before" (deadline,
   earlier is allowed). Art. 35 n.º 2 "até 10 dias úteis antes": the working days from the dispatch day (inclusive)
@@ -67,6 +69,7 @@ n.ºs 4-5 (identification contents); art. 49 n.ºs 1-2 (duty to debate); art. 52
 namespace Law.Acts.DL_349_1999.P013
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 open Law.Profissoes.Ordens (sumL sumL_le_len_mul oaMandateOk)
 
 /-! ## Date helpers -/
@@ -87,10 +90,16 @@ def workingDaysFrom (holiday : Date → Bool) (s : Nat) : Nat → Nat
   | 0 => 0
   | n + 1 => workingDaysFrom holiday s n + (if isWorkingDay holiday (Date.ofDays (s + n)) then 1 else 0)
 
-/-- Done within `k` working days after `start`: no more than `k` working days in `(start, done]`. -/
+/-- Not before `start`, nor after the last of the `k` working days that follow it. -/
 def withinWorkingDays (holiday : Date → Bool) (k : Nat) (start done : Date) : Bool :=
-  decide (start.toDays ≤ done.toDays) &&
-    decide (workingDaysFrom holiday (start.toDays + 1) (done.toDays - start.toDays) ≤ k)
+  decide (start.toDays ≤ done.toDays) && dentroDeDiasUteis (semFeriados holiday) start k done
+
+/-- From Tuesday, 6 January 2026: eight working days end on Friday the 16th, and three on Friday the
+9th. -/
+example : [16, 17].map (fun d => withinWorkingDays (fun _ => false) 8 ⟨2026, 1, 6⟩ ⟨2026, 1, d⟩) =
+      [true, false] ∧
+    [9, 10].map (fun d => withinWorkingDays (fun _ => false) 3 ⟨2026, 1, 6⟩ ⟨2026, 1, d⟩) =
+      [true, false] := by decide +kernel
 
 /-- `a` is at least `n` calendar days before `b`. -/
 def atLeastDaysBefore (n : Nat) (a b : Date) : Bool := decide (a.toDays + n ≤ b.toDays)

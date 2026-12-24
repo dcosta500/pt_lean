@@ -1,15 +1,17 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto Legislativo Regional n.º 29/2011/A (resíduos, Açores) — batch 026
 
-Articles formalized (context `decreto`): 23, 24, 27, 29, 33, 38, 45, 47, 50, 52, 53, 54, 55.
+## Articles formalized
+(context `decreto`): 23, 24, 27, 29, 33, 38, 45, 47, 50, 52, 53, 54, 55.
 Triaged: art. 4 (definitions only, no number or condition to compute).
 
 ## Modelling choices and readings
 * Deadlines in "dias" are calendar days; the day of the triggering event is day 0 (`withinDays`), the last day counts.
-  "Dias úteis" are counted with `countBusinessDays`, the number of business days in (start, end]; which days are
-  business days (holidays of the Region) is an input `isBusinessDay`.
+  "Dias úteis" are counted with `withinBusinessDays`: the period ends on its last business day.
+  Which days are business days (holidays of the Region) is an input `isBusinessDay`.
 * A year / month "contado da data" is the same day of the month later, clamped to the last day of the month.
 * Art. 23 n.º 1 and 3 (content of plans, approval procedure of the municipal regulation) are left out; n.º 2 and 4 are deadlines.
 * Art. 24: "pelo menos de seis em seis anos" = the next evaluation must happen no later than six years after the last
@@ -47,6 +49,7 @@ reference to Reg. 1013/2006), n.º 5; art. 55 content of the transfer rules of t
 namespace Law.Acts.DLR_29_2011_A.P026
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Calendar helpers -/
 
@@ -62,13 +65,9 @@ def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 /-- `event` is on time: at most `n` calendar days after `start`. -/
 def withinDays (start event : Date) (n : Nat) : Bool := event.toDays ≤ start.toDays + n
 
-/-- Number of business days in the interval (start, end]. -/
-def countBusinessDays (isBusinessDay : Date → Bool) (start stop : Date) : Nat :=
-  ((List.range (stop.toDays - start.toDays)).filter (fun k => isBusinessDay (start.addDays (k + 1)))).length
-
-/-- At most `n` business days after `start`. -/
+/-- Not later than the last of the `n` business days after `start`. -/
 def withinBusinessDays (isBusinessDay : Date → Bool) (start event : Date) (n : Nat) : Bool :=
-  countBusinessDays isBusinessDay start event ≤ n
+  dentroDeDiasUteis (porData isBusinessDay) start n event
 
 /-! ## Art. 23 -/
 
@@ -352,24 +351,35 @@ def healthOpinionOnTime (isBusinessDay : Date → Bool) (received issued : Date)
 def opinionRequestOnTime (isBusinessDay : Date → Bool) (notified requested : Date) : Bool :=
   withinBusinessDays isBusinessDay notified requested 5
 
+/-- From Friday, 9 January 2026, the periods end on a Friday, and Saturday is late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (authorityOpinionOnTime util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 1, 30⟩, ⟨2026, 1, 31⟩].map (healthOpinionOnTime util ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (opinionRequestOnTime util ⟨2026, 1, 9⟩) =
+      [true, false] := by
+  decide +kernel
+
 /-! ## Theorems -/
 
-/-- Business days never outnumber calendar days, so meeting a calendar-day deadline implies the same number of business days. -/
-theorem countBusinessDays_le (isBD : Date → Bool) (s e : Date) :
-    countBusinessDays isBD s e ≤ e.toDays - s.toDays := by
-  unfold countBusinessDays
-  calc _ ≤ (List.range (e.toDays - s.toDays)).length := List.length_filter_le _ _
-    _ = _ := List.length_range
+/-- Business days never outnumber calendar days, so an act within `n` calendar days is within the
+same number of business days. -/
+theorem withinBusinessDays_of_calendar (isBD : Date → Bool) (s e : Date) (n : Nat) (hn : 0 < n)
+    (h : e.toDays ≤ s.toDays + n) : withinBusinessDays isBD s e n = true := by
+  have hc := List.countP_le_length (p := fun i => porData isBD (s.toDays + 1 + i))
+    (l := List.range (e.toDays - 1 - s.toDays))
+  rw [List.length_range] at hc
+  simp only [withinBusinessDays, dentroDeDiasUteis, Law.Prazos.dentroDeUteis,
+    Law.Prazos.uteisEntre, decide_eq_true_eq]
+  omega
 
 /-- Art. 38 n.º 2 versus n.º 3: the same "30" is more generous for the environmental authority (business days) than for the
 health department (calendar days). -/
 theorem health_calendar_implies_business (isBD : Date → Bool) (s e : Date) (h : healthDepartmentOnTime s e = true) :
     authorityOpinionOnTime isBD s e = true := by
   unfold healthDepartmentOnTime withinDays at h
-  unfold authorityOpinionOnTime withinBusinessDays
-  have := countBusinessDays_le isBD s e
-  simp only [decide_eq_true_eq] at *
-  omega
+  simp only [decide_eq_true_eq] at h
+  exact withinBusinessDays_of_calendar isBD s e 30 (by omega) (by omega)
 
 /-- Art. 27 n.º 3: with no specific legislation, 19 and 41 days are refused and 20 and 40 accepted. -/
 theorem consultation_bounds (f : Nat → Bool) :

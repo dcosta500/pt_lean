@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Profissoes.Ordens
 
 /-!
@@ -92,6 +93,7 @@ are cited as inputs, not expanded.
 namespace Law.Acts.Lei_159_2015.P014
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Calendar helpers -/
 
@@ -187,19 +189,19 @@ def art10_identificationOk (worksInOrganisation : Bool) (factDate requestDate : 
 
 /-! ## Art. 21 — duties towards the Order -/
 
-/-- Business days in the `k` days after `start` (Monday–Friday, not a holiday). -/
-def businessDaysAfter (start : Date) (k : Nat) (holiday : Date → Bool) : Nat :=
-  ((List.range k).filter fun i => let d := start.addDays (i + 1); decide (d.weekday < 5) && !holiday d).length
-
 /-- Source: Lei 159/2015 [anexo2] art. 21 g) (vigor 1900-01-01). A change of domicile or other relevant professional
 change must be communicated within 30 business days. -/
-def art21_g_timely (change communicated : Date) (holiday : Date → Bool) : Bool :=
+def changeTimely21g (change communicated : Date) (holiday : Date → Bool) : Bool :=
   decide (change.toDays ≤ communicated.toDays) &&
-    decide (businessDaysAfter change (communicated.toDays - change.toDays) holiday ≤ 30)
+    dentroDeDiasUteis (semFeriados holiday) change 30 communicated
+
+/-- Changed on Friday, 9 January 2026: the last day is Friday, 20 February, and Saturday is late. -/
+example : [20, 21].map (fun d => changeTimely21g ⟨2026, 1, 9⟩ ⟨2026, 2, d⟩ fun _ => false) =
+    [true, false] := by decide +kernel
 
 /-- Six calendar weeks without holidays are exactly 30 business days: still in time. -/
-theorem art21_g_six_weeks : art21_g_timely ⟨2025, 1, 6⟩ ⟨2025, 2, 17⟩ (fun _ => false) = true ∧
-    art21_g_timely ⟨2025, 1, 6⟩ ⟨2025, 2, 18⟩ (fun _ => false) = false := by decide
+theorem art21_g_six_weeks : changeTimely21g ⟨2025, 1, 6⟩ ⟨2025, 2, 17⟩ (fun _ => false) = true ∧
+    changeTimely21g ⟨2025, 1, 6⟩ ⟨2025, 2, 18⟩ (fun _ => false) = false := by decide
 
 /-- Source: Lei 159/2015 [anexo2] art. 21 a)–g) (vigor 1900-01-01). Compliance with the duties towards the Order;
 a)–e) are judgments, f) is "fees and other sums paid", g) the 30-business-day communication. -/

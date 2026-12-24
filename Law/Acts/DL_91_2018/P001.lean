@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 91/2018 (anexo, Regime Jurídico dos Serviços de Pagamento e da Moeda Eletrónica): definitions, deadlines,
@@ -56,6 +57,7 @@ remaining definitions of art. 2 (pure vocabulary or cross-references).
 namespace Law.Acts.DL_91_2018.P001
 
 open Law
+open Law.Prazos (calendario dentroDeUteis)
 
 /-! ## Calendar helpers -/
 
@@ -84,10 +86,6 @@ theorem minDate_le_left (a b : Date) : minDate a b ≤ a := by
   · rename_i h
     show b.key ≤ a.key
     exact Nat.le_of_lt (Nat.lt_of_not_le h)
-
-/-- Number of days in `(a, b]` (day numbers) that `cal` counts and that are not suspended. -/
-def countDays (cal : Nat → Bool) (susp : Nat → Bool) (a b : Nat) : Nat :=
-  ((List.range (b - a)).filter (fun i => cal (a + 1 + i) && !susp (a + 1 + i))).length
 
 /-! ## Art. 2 -/
 
@@ -478,23 +476,25 @@ structure InfoRequest where
 def suspended (reqs : List InfoRequest) (i : Nat) : Bool :=
   reqs.any (fun r => decide (r.requestedOn < i ∧ i ≤ r.answeredOn))
 
-/-- Source: DL 91/2018 [anexo] art. 39 n.º 3 and n.º 4 (vigor 1900-01-01). Reading `Suspension`: the decision on day `d` is
-in time if at most 60 working days, not counting days of suspension, have run since receipt, and at most 120 working days
-(suspension not excluded) have run since the initial filing. -/
+/-- Source: DL 91/2018 [anexo] art. 39 n.º 3 and n.º 4 (vigor 1900-01-01). Reading `Suspension`: the
+decision on day `d` is in time up to the last of the 60 working days, not counting days of
+suspension, that follow receipt, and of the 120 working days (suspension not excluded) that follow
+the initial filing. -/
 def inTimeSuspension (cal : Nat → Bool) (initial : Nat) (reqs : List InfoRequest) (d : Nat) : Bool :=
-  decide (countDays cal (suspended reqs) initial d ≤ 60) && decide (countDays cal (fun _ => false) initial d ≤ 120)
+  dentroDeUteis (fun i => cal i && !suspended reqs i) initial 60 d &&
+    dentroDeUteis cal initial 120 d
 
 /-- Source: DL 91/2018 [anexo] art. 39 n.º 3 (vigor 1900-01-01). Reading `Restart`: the 60 working days run from the latest
 of the receipt and the answers; the 120-working-day cap from the initial filing. -/
 def inTimeRestart (cal : Nat → Bool) (initial : Nat) (reqs : List InfoRequest) (d : Nat) : Bool :=
   let start := reqs.foldl (fun s r => max s r.answeredOn) initial
-  decide (countDays cal (fun _ => false) start d ≤ 60) && decide (countDays cal (fun _ => false) initial d ≤ 120)
+  dentroDeUteis cal start 60 d && dentroDeUteis cal initial 120 d
 
 /-- Source: DL 91/2018 [anexo] art. 39 n.º 5 a) (vigor 1900-01-01). Last day to inform the proposed acquirer of an
 opposition: two working days after the decision day and, in any case, before the end of the n.º 3 period `periodEnd`.
 `dayIsWorking` is the calendar. -/
 def oppositionNoticeInTime (cal : Nat → Bool) (decisionDay noticeDay periodEnd : Nat) : Bool :=
-  decide (countDays cal (fun _ => false) decisionDay noticeDay ≤ 2) && decide (noticeDay < periodEnd)
+  dentroDeUteis cal decisionDay 2 noticeDay && decide (noticeDay < periodEnd)
 
 /-- The two readings of the 60-day period disagree: receipt on day 0, request on day 50, answer on day 60 (every day
 working). On day 71 the suspension reading is out of time (60 counted days plus the 11th), the restart reading in time. -/
@@ -509,7 +509,7 @@ set_option maxRecDepth 100000 in
 the cap is passed. -/
 theorem cap_binds_under_suspension :
     inTimeSuspension (fun _ => true) 0 [⟨10, 100⟩] 130 = false ∧
-    decide (countDays (fun _ => true) (suspended [⟨10, 100⟩]) 0 130 ≤ 60) = true := by decide
+    dentroDeUteis (fun i => !suspended [⟨10, 100⟩] i) 0 60 130 = true := by decide
 
 /-! ## Art. 40 -/
 
@@ -519,10 +519,22 @@ the remaining holding is qualifying. Returns whether the duty arises. -/
 def mustSayIfStillQualifying (isEmoneyInstitution : Bool) (afterMilliPercent : Nat) : Bool :=
   isEmoneyInstitution && decide (afterMilliPercent < 10000)
 
-/-- Source: DL 91/2018 [anexo] art. 40 (vigor 1900-01-01). The answer is in time if at most 30 working days have run since
-receipt of the communication. -/
+/-- Source: DL 91/2018 [anexo] art. 40 (vigor 1900-01-01). The answer is in time up to the last of
+the 30 working days that follow receipt of the communication. -/
 def stillQualifyingAnswerInTime (cal : Nat → Bool) (receivedDay answerDay : Nat) : Bool :=
-  decide (countDays cal (fun _ => false) receivedDay answerDay ≤ 30)
+  dentroDeUteis cal receivedDay 30 answerDay
+
+/-- With the national holidays, each period ends on a Friday, and Saturday is late: 60 working days
+from 15 January 2026, two from the 7th and 30 from the 9th. -/
+example :
+    let dia := fun m d => Date.toDays ⟨2026, m, d⟩
+    [dia 4 10, dia 4 11].map (inTimeSuspension calendario.biz (dia 1 15) []) = [true, false] ∧
+    [dia 4 10, dia 4 11].map (inTimeRestart calendario.biz (dia 1 15) []) = [true, false] ∧
+    [dia 1 9, dia 1 10].map (oppositionNoticeInTime calendario.biz (dia 1 7) · (dia 2 1)) =
+      [true, false] ∧
+    [dia 2 20, dia 2 21].map (stillQualifyingAnswerInTime calendario.biz (dia 1 9)) =
+      [true, false] := by
+  decide +kernel
 
 /-- The duty does not arise for payment institutions, nor at exactly 10 %. -/
 theorem art40_scope :

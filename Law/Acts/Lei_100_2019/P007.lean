@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 100/2019 (Estatuto do Cuidador Informal) — batch 007
@@ -58,6 +59,7 @@ n.º 1 incentive amounts (in DL 72/2017, not read here).
 namespace Law.Acts.Lei_100_2019.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Calendar helpers -/
 
@@ -70,19 +72,6 @@ def addMonths (t : Date) (n : Nat) : Date :=
 
 /-- An act dated `act` is on time for `deadline` (the deadline day itself counts). -/
 def onTime (deadline act : Date) : Bool := decide (act ≤ deadline)
-
-/-- Number of working days among the `k` days following `start` (`start` itself excluded). -/
-def workingDaysAfter (isWorkingDay : Date → Bool) (start : Date) : Nat → Nat
-  | 0 => 0
-  | k + 1 => workingDaysAfter isWorkingDay start k + (if isWorkingDay (start.addDays (k + 1)) then 1 else 0)
-
-/-- Working days never exceed calendar days. -/
-theorem workingDaysAfter_le (w : Date → Bool) (s : Date) (k : Nat) : workingDaysAfter w s k ≤ k := by
-  induction k with
-  | zero => simp [workingDaysAfter]
-  | succ k ih =>
-    simp only [workingDaysAfter]
-    split <;> omega
 
 /-! ## Decreto art. 16 (outside the batch) — entry into force -/
 
@@ -249,17 +238,24 @@ theorem distantRelative_readings_differ :
 /-! ## Anexo art. 6 — duties of the caregiver -/
 
 /-- Source: Lei 100/2019 [anexo] art. 6 n.º 2 c) (vigor 2024-11-11). The caregiver informs social security of any
-change in the situation that grounded the recognition within 10 working days: at most 10 working days elapse after
-the change up to and including the day of the report. -/
+change in the situation that grounded the recognition within 10 working days: the report comes no
+later than the last of them. -/
 def changeReportedOnTime (isWorkingDay : Date → Bool) (changeOn reportOn : Date) : Bool :=
   decide (changeOn ≤ reportOn) &&
-    decide (workingDaysAfter isWorkingDay changeOn (reportOn.toDays - changeOn.toDays) ≤ 10)
+    dentroDeDiasUteis (porData isWorkingDay) changeOn 10 reportOn
+
+/-- Change on Friday, 9 January 2026: the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => changeReportedOnTime (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- A report within 10 calendar days of the change is always on time, whatever the working-day calendar. -/
 theorem report_within_10_calendar_days (w : Date → Bool) (c r : Date) (h : c ≤ r)
     (h10 : r.toDays - c.toDays ≤ 10) : changeReportedOnTime w c r = true := by
-  have := workingDaysAfter_le w c (r.toDays - c.toDays)
-  simp only [changeReportedOnTime, Bool.and_eq_true, decide_eq_true_eq]
+  have hc := List.countP_le_length (p := fun i => porData w (c.toDays + 1 + i))
+    (l := List.range (r.toDays - 1 - c.toDays))
+  rw [List.length_range] at hc
+  simp only [changeReportedOnTime, dentroDeDiasUteis, Law.Prazos.dentroDeUteis,
+    Law.Prazos.uteisEntre, Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨h, by omega⟩
 
 /-- Duties of art. 6 (each judged by the competent professionals). -/

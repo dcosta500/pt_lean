@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 448/1999 (bases of the postal-service concession, CTT): term, network objectives, rent, universal-service
@@ -21,8 +22,8 @@ decide), Base XXXIX (inventory within two years of the contract).
 * Money in cents (`Law.Cents`), rates in milli-percent (`Law.Rate`, 1 % = 1000). Products `Cents × Rate` are kept exact
   (units of 10⁻⁵ cent); the bases never say how to round.
 * Working days ("dias úteis") are counted with a calendar predicate `isWork : Date → Bool` supplied by the user (holidays
-  are outside the text); `workdaysIn isWork a b` counts the working days in `(a, b]`. An act is on time when at most `n`
-  working days have elapsed. `monFri` (Monday to Friday) is offered only as an example calendar.
+  are outside the text); an act is on time up to the last of the `n` working days
+  (`withinWorkdays`). `monFri` (Monday to Friday) is offered only as an example calendar.
 * "Dias seguidos" (Bases XX, XXI) and the bare "30 dias" (Base XIX n.º 2) and "90 dias" (Base XXXII) are calendar days
   (`Date.addDays`); for Base XIX and XXXII the unit is a modelling choice. Month and year periods use `addMonths` /
   `addYears`, clamping the day to the end of the target month (modelling choice; the bases give no counting rule).
@@ -68,6 +69,7 @@ Base XXVII n.os 2, 3, 5 (procedure, civil liability); Base XXXII n.º 1 (good-fa
 namespace Law.Acts.DL_448_1999.P007
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 def eur (n : Int) : Cents := n * 100
 
@@ -84,22 +86,22 @@ def addMonths (t : Date) (k : Nat) : Date :=
 def addYears (t : Date) (k : Nat) : Date :=
   ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
 
-/-- Number of working days in `(a, b]` under the calendar `isWork`. -/
-def workdaysIn (isWork : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun i => isWork (Date.ofDays (a.toDays + i + 1)))).length
-
 /-- Example calendar: Monday to Friday, no holidays. -/
 def monFri (t : Date) : Bool := t.weekday < 5
 
 /-- An act on `act` is within `n` working days counted from `start`. -/
 def withinWorkdays (isWork : Date → Bool) (start act : Date) (n : Nat) : Bool :=
-  decide (start ≤ act) && decide (workdaysIn isWork start act ≤ n)
+  decide (start ≤ act) && dentroDeDiasUteis (porData isWork) start n act
 
 /-- A working-day period is never shorter than the same number of calendar days. -/
-theorem workdays_le_calendar (isWork : Date → Bool) (a b : Date) :
-    workdaysIn isWork a b ≤ b.toDays - a.toDays := by
-  unfold workdaysIn
-  exact Nat.le_trans (List.length_filter_le _ _) (by simp)
+theorem withinWorkdays_of_calendar (isWork : Date → Bool) (a b : Date) (n : Nat) (hn : 0 < n)
+    (hab : a ≤ b) (h : b.toDays ≤ a.toDays + n) : withinWorkdays isWork a b n = true := by
+  have hc := List.countP_le_length (p := fun i => porData isWork (a.toDays + 1 + i))
+    (l := List.range (b.toDays - 1 - a.toDays))
+  rw [List.length_range] at hc
+  simp only [withinWorkdays, dentroDeDiasUteis, Law.Prazos.dentroDeUteis, Law.Prazos.uteisEntre,
+    hab, decide_true, Bool.true_and, decide_eq_true_eq]
+  omega
 
 /-! ## Base VI — term -/
 
@@ -402,6 +404,13 @@ def respondentOnTime (isWork : Date → Bool) (received answered : Date) : Bool 
 10 working days of the respondent's appointment. -/
 def thirdArbitratorOnTime (isWork : Date → Bool) (respondentAppointed thirdAppointed : Date) : Bool :=
   withinWorkdays isWork respondentAppointed thirdAppointed 10
+
+/-- From Friday, 9 January 2026, each period ends on a Friday, and Saturday is late. -/
+example :
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (terminalDuesOnTime monFri ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 2, 6⟩, ⟨2026, 2, 7⟩].map (respondentOnTime monFri ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (thirdArbitratorOnTime monFri ⟨2026, 1, 9⟩) =
+      [true, false] := by decide +kernel
 
 inductive Appointer | partyArbitrators | presidentRelacaoLisboa
   deriving DecidableEq, Repr

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 56/2018 (Regime Geral dos Organismos de Investimento Coletivo), anexo II, part 5:
@@ -53,6 +54,7 @@ conformity, an input), and the art. 21 and art. 177 cross-references.
 namespace Law.Acts.DL_56_2018.P005
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
 
@@ -80,10 +82,6 @@ def subMonths (t : Date) (k : Nat) : Date :=
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 def Date.max' (a b : Date) : Date := if a ≤ b then b else a
-
-/-- Number of business days in the interval `(from, to]`. -/
-def businessDaysBetween (isBusinessDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun k => isBusinessDay (Date.addDays a (k + 1)))).length
 
 /-! ## Art. 181 -/
 
@@ -703,7 +701,12 @@ def thresholdReportDue (old new : Nat) : Bool := !(crossedThresholds old new).is
 
 /-- Source: DL 56/2018 [anexo2] art. 225 n.º 3 (vigor 1900-01-01). The notifications of n.ºs 1 and 2 are made as fast as possible and at most within 10 business days from the day the threshold is reached, passed or fallen below, or control acquired. -/
 def notificationInTime (isBusinessDay : Date → Bool) (event notified : Date) : Bool :=
-  decide (event ≤ notified) && decide (businessDaysBetween isBusinessDay event notified ≤ 10)
+  decide (event ≤ notified) &&
+    dentroDeDiasUteis (porData isBusinessDay) event 10 notified
+
+/-- From Friday, 9 January 2026, the ten business days end on Friday the 23rd: Saturday is late. -/
+example : [23, 24].map (fun d => notificationInTime (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 56/2018 [anexo2] art. 225 n.º 2 (vigor 1900-01-01). On acquiring control the manager notifies the unlisted company, the shareholders whose identity and address it has or can obtain, and the CMVM. -/
 def controlNotifiedToAll (company shareholders cmvm : Bool) : Bool := company && shareholders && cmvm
@@ -868,7 +871,7 @@ theorem reaching_vs_returning_to_threshold :
 /-- Art. 225 n.º 3: a notification on the day of the event is in time; with no business days at all it is always in time
 (a calendar with no business day makes the deadline vacuous). -/
 theorem same_day_notification_in_time (isBD : Date → Bool) (d : Date) : notificationInTime isBD d d = true := by
-  simp [notificationInTime, businessDaysBetween]
+  simp [notificationInTime, dentroDeDiasUteis, Law.Prazos.dentroDeUteis, Law.Prazos.uteisEntre]
   exact Nat.le_refl _
 
 /-- Art. 223 n.º 11: a credit-institution manager owes none of the leverage duties of n.ºs 4 and 5. -/

@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Trabalho.LTFP
 
@@ -831,9 +832,41 @@ theorem contados_seguidos (a b : Nat) : contados (fun _ => true) a b = b - a := 
   | zero => rfl
   | succ k ih => simp only [contadosAte, ih, if_true]
 
+theorem contadosAte_fim (c : Nat → Bool) (b k : Nat) :
+    contadosAte c (b + 1) (k + 1) = contadosAte c b k + (if c (b + 1) then 1 else 0) := by
+  induction k with
+  | zero => simp [contadosAte]
+  | succ k ih =>
+    rw [contadosAte, ih, contadosAte, show b + 1 - (k + 1) = b - k by omega]
+    omega
+
+theorem contados_eq_uteisEntre (c : Nat → Bool) (a n : Nat) :
+    contados c a (a + n) = Law.Prazos.uteisEntre c a (a + n) := by
+  unfold contados Law.Prazos.uteisEntre
+  rw [Nat.add_sub_cancel_left]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [← Nat.add_assoc, contadosAte_fim, ih, List.range_succ, List.countP_append]
+    simp [Nat.add_right_comm]
+
+/-- A challenge on or before the last of `n` counted days has at most `n` of them behind it. -/
+theorem contados_le_de_tempestiva (c : Nat → Bool) (a n b : Nat)
+    (h : Law.Prazos.dentroDeUteis c a n b = true) : contados c a b ≤ n := by
+  simp only [Law.Prazos.dentroDeUteis, decide_eq_true_eq] at h
+  by_cases hb : b ≤ a
+  · simp [contados, Nat.sub_eq_zero_of_le hb, contadosAte]
+  · obtain ⟨k, rfl⟩ : ∃ k, b = a + k + 1 := ⟨b - a - 1, by omega⟩
+    rw [Nat.add_sub_cancel, ← contados_eq_uteisEntre] at h
+    have := contadosAte_fim c (a + k) k
+    simp only [contados, Nat.add_sub_cancel_left] at h
+    rw [contados, show a + k + 1 - a = k + 1 by omega, this]
+    split <;> omega
+
 /-- Source: Lei 35/2014 [anexo] art. 300 n.º 3 c) (vigor 1900-01-01). The pay of day `dia` is deducted: the challenge (`impugnacao`) did not come in the 30 days after the effects began, and the day lies in the stretch from then until 30 days before the challenge. Day numbers; `c` is the kind of day counted (`C.biz` under the CPA, every day in a continuous count). -/
 def diaDeduzido (c : Nat → Bool) (efeitos impugnacao dia : Nat) : Bool :=
-  decide (efeitos ≤ dia) && !decide (contados c efeitos impugnacao ≤ 30) && decide (30 < contados c dia impugnacao)
+  decide (efeitos ≤ dia) && !Law.Prazos.dentroDeUteis c efeitos 30 impugnacao &&
+    decide (30 < contados c dia impugnacao)
 
 /-- Sum of `g` over the `n` days from `a`. -/
 def somaDias (g : Nat → Cents) (a : Nat) : Nat → Cents
@@ -867,11 +900,21 @@ theorem ressalva_dos_30_dias_redundante (c : Nat → Bool) (e f t : Nat) :
   unfold diaDeduzido
   by_cases he : e ≤ t
   · have hm : contados c t f ≤ contados c e f := contadosAte_mono c f (by omega)
-    by_cases h30 : contados c e f ≤ 30
-    · have : ¬ 30 < contados c t f := by omega
+    by_cases h30 : Law.Prazos.dentroDeUteis c e 30 f = true
+    · have := contados_le_de_tempestiva c e 30 f h30
+      have : ¬ 30 < contados c t f := by omega
       simp [h30, this]
     · simp [h30]
   · simp [he]
+
+/-- Effects on Friday, 9 January 2026: the 30 working days end on Friday, 20 February. A challenge
+on Saturday is late, but no day lies more than 30 working days before it, so no pay is deducted. -/
+example :
+    let dia := fun m d => Date.toDays ⟨2026, m, d⟩
+    [dia 2 20, dia 2 21].map (Law.Prazos.dentroDeUteis Law.Prazos.calendario.biz (dia 1 9) 30) =
+      [true, false] ∧
+    diaDeduzido Law.Prazos.calendario.biz (dia 1 9) (dia 2 21) (dia 1 9) = false := by
+  decide +kernel
 
 /-- In continuous days, exactly the days more than 30 before the challenge are lost. -/
 theorem deducao_dias_seguidos (e f t : Nat) :

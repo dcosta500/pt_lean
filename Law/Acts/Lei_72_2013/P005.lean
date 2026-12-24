@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Código da Estrada (Lei 72/2013, anexo), arts. 113 to 164: towing, vehicle approval, registration, licences, sanctions, seizure, parking
@@ -79,6 +80,7 @@ n.º 7, 8; 121 n.ºs 7, 9, 10), revoked paragraphs, the content of the RHLC, and
 namespace Law.Acts.Lei_72_2013.P005
 
 open Law (Cents Date)
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-- A coima frame: minimum and maximum, in cents. -/
 structure Coima where
@@ -850,14 +852,11 @@ def deveApreenderTitulo160n2 (exameRevelaInaptidao : Bool) (faltouAExame : Bool)
     | none => false
   exameRevelaInaptidao || (faltouAExame && !justificada) || caducou
 
-/-- Working days in the half-open stretch after `ini` up to and including `fim`, given the calendar of working days. -/
-def diasUteisEntre (ehUtil : Date → Bool) (ini fim : Date) : Nat :=
-  (List.range (fim.toDays - ini.toDays)).countP (fun i => ehUtil (ini.addDays (i + 1)))
-
 /-- Source: Lei 72/2013 [anexo] art. 160 n.º 3 (vigor 1900-01-01). When the title is to be seized the driver is notified to hand it in
 within 15 working days (counted from the day after the notification), under pain of a crime of disobedience. `ehUtil` is the calendar. -/
 def entregouEmTempo160n3 (ehUtil : Date → Bool) (notificacao entrega : Date) : Bool :=
-  decide (notificacao ≤ entrega) && decide (diasUteisEntre ehUtil notificacao entrega ≤ 15)
+  decide (notificacao ≤ entrega) &&
+    dentroDeDiasUteis (porData ehUtil) notificacao 15 entrega
 
 /-- Source: Lei 72/2013 [anexo] art. 160 n.ºs 3, 4 (vigor 1900-01-01). Not handing in the title within the deadline is a crime of
 disobedience and, besides punishment, lets the authority order seizure through the enforcement authority and its agents. `entrega` is the
@@ -865,10 +864,17 @@ date of handing in, if it happened, and `hoje` the date considered. -/
 def prazoDeEntregaIncumprido160 (ehUtil : Date → Bool) (notificacao hoje : Date) (entrega : Option Date) : Bool :=
   match entrega with
   | some e => !entregouEmTempo160n3 ehUtil notificacao e
-  | none => decide (15 < diasUteisEntre ehUtil notificacao hoje)
+  | none => !dentroDeDiasUteis (porData ehUtil) notificacao 15 hoje
 
 /-- Weekdays only (Monday to Friday), no holidays: the example calendar used for the deadline theorem. -/
 def segASex (d : Date) : Bool := decide (d.weekday < 5)
+
+/-- Notified on Friday, 9 January 2026: the last day is Friday the 30th. On Saturday the title is
+late, and the period is over. -/
+example : [30, 31].map (fun d => entregouEmTempo160n3 segASex ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) =
+      [true, false] ∧
+    [30, 31].map (fun d => prazoDeEntregaIncumprido160 segASex ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ none) =
+      [false, true] := by decide +kernel
 
 /-- 2024-03-01 is a Friday: 15 working days after it end on Friday 2024-03-22; handing in on 03-22 is on time and on 03-25 late. -/
 theorem prazo15diasUteis_exemplo :
@@ -1109,3 +1115,4 @@ theorem alinea_d_so_remove (r : Remocao164) (h : r.estacionamentoAbusivo = false
     podeRemover164n1 r = true ∧ podeBloquear164n3 r = false := by
   simp [podeRemover164n1, podeBloquear164n3, h, h2, h3, hd]
 
+end Law.Acts.Lei_72_2013.P005

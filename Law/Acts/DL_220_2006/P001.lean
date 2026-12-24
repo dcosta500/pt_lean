@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 220/2006 (unemployment protection), batch 001
@@ -46,6 +47,7 @@ art. 70 n.º 1, 2, 6, 9, art. 73 n.º 2 and 3 (online forms). Arts. 67, 71, 84 a
 namespace Law.Acts.DL_220_2006.P001
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Calendar helpers -/
 
@@ -65,7 +67,7 @@ def countDays (ok : Date → Bool) (fromD toD : Date) : Nat :=
 
 /-- Within `n` working days after `fromD` (the day `toD` is at most the n-th working day after `fromD`). -/
 def withinDays (ok : Date → Bool) (n : Nat) (fromD toD : Date) : Bool :=
-  decide (countDays ok fromD toD ≤ n)
+  dentroDeDiasUteis (porData ok) fromD n toD
 
 /-- Add `k` months, clamping the day to the length of the target month. -/
 def addMonths (d : Date) (k : Nat) : Date :=
@@ -458,6 +460,14 @@ theorem endOfNextMonth_after (y m d : Nat) (hm : 1 ≤ m ∧ m ≤ 12) (hd : d �
 
 /-- Monday to Friday are working days (no holidays). -/
 def weekdays (d : Date) : Bool := decide (d.weekday < 5)
+
+/-- From Friday, 9 January 2026, the five working days end on Friday the 16th: Saturday is late. -/
+example :
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (hearingTimely weekdays ⟨2026, 1, 9⟩) = [true, false] ∧
+    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (commTimely weekdays Comm.illness ⟨2026, 1, 9⟩) =
+      [true, false] ∧
+    illnessExcuses weekdays ⟨2026, 1, 9⟩ ⟨2026, 1, 17⟩ true Verification.confirmed = false := by
+  decide +kernel
 
 /-- Art. 70 n.os 3 and 4: for every day of a sample fortnight, the 3rd-working-day presumption is not earlier than
 the "3rd day or next working day" presumption. -/
