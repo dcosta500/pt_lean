@@ -30,6 +30,9 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   sends to CPC art. 138 n.º 2 for accidents and to CPA art. 87 f) for occupational diseases. The
   year of art. 17 n.º 4 (batch 013) moves in the same way. Other reading: a caducidade extinguishes
   the right and ends on the corresponding day (CC art. 279 c)), even if it is a Sunday or a holiday.
+  This supposes that art. 279 e) does not apply to a caducidade, although CC art. 296 extends art.
+  279 to the periods set by law: the reason would be CC art. 331 n.º 1, by which only the act done
+  «dentro do prazo legal» prevents the caducidade.
 * The five years of art. 179 n.º 2 are a prescription: they run to the anniversary (`yearsAfter`)
   and do not move; 29 February maps to an invalid 29 Feb whose key still orders between 28 Feb and 1
   Mar.

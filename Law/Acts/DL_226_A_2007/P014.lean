@@ -43,8 +43,9 @@ import Law.Prazos.Counting
   unmodified by arts. 23 / 26 Lei 50/2006.
 * Art. 81 n.º 4 punishes the attempt in every class. For the graves and muito graves both limits are
   halved by Lei 50/2006 art. 10. That article does not cover the leves; this module halves them too,
-  by the special attenuation of DL 433/1982 arts. 13 n.º 2 and 18 n.º 3, which applies through Lei
-  50/2006 art. 2 n.º 1. The other reading: art. 10 leaves out the attempt of a leve, and there is
+  because an attempt is punished «especialmente atenuada» (DL 433/1982 art. 13 n.º 2, which applies
+  through Lei 50/2006 art. 2 n.º 1) and Lei 50/2006 art. 23-B says that a special attenuation halves
+  both limits. The other reading: art. 10 leaves out the attempt of a leve, and there is
   none to punish.
 * Art. 85: "um mês a contar da data fixada na decisão" is the window [date, addMonths date 1).
   Amounts in cents.
@@ -295,11 +296,11 @@ def classe81 (n : Nat) (l : String) : Option Grav :=
 
 /-- Frame of the class, with both limits halved for an attempt. For a leve that is a reading (see
 the header). An attempt presupposes dolo (DL 433/1982 art. 12 n.º 1, «que decidiu cometer»), so with
-`Cul.neg` the halved frame has no use.
+`Cul.neg` the halved frame has no use, and `coimaFrame81` does not give it.
 
 Source: Lei 50/2006 [corpo] art. 10 (vigor 1900-01-01), "sendo os limites mínimos e máximos da
-respectiva coima reduzidos a metade"; DL 433/1982 [corpo] art. 13 n.º 2 and art. 18 n.º 3 (vigor
-1995-10-01). -/
+respectiva coima reduzidos a metade"; DL 433/1982 [corpo] art. 13 n.º 2 (vigor
+1995-10-01); Lei 50/2006 [corpo] art. 23-B (vigor 2015-10-27). -/
 def moldura81 (g : Grav) (w : Who) (c : Cul) (tentativa : Bool) : Law.Coimas.Ambiente.Frame :=
   let f := t15 g w c
   if tentativa then ⟨f.lo / 2, f.hi / 2⟩ else f
@@ -311,15 +312,18 @@ theorem moldura81_tentativa_metade (g : Grav) (w : Who) (c : Cul) :
   cases g <;> cases w <;> cases c <;> decide
 
 /-- Source: DL 226-A/2007 [decreto] art. 81 n.º 4 (vigor 2009-05-30), "A tentativa e a negligência
-são puníveis". Frame of the offence in number `n` and letter `l`. -/
+são puníveis". Frame of the offence in number `n` and letter `l`; there is none for an attempt by
+negligence, which does not exist (DL 433/1982 art. 12 n.º 1). -/
 def coimaFrame81 (n : Nat) (l : String) (w : Who) (c : Cul) (tentativa : Bool) :
     Option Law.Coimas.Ambiente.Frame :=
-  (classe81 n l).map (fun g => moldura81 g w c tentativa)
+  if tentativa ∧ c = .neg then none
+  else (classe81 n l).map (fun g => moldura81 g w c tentativa)
 
 /-- Use without a title attempted by a natural person: 10 000 to 100 000 €, half of the 20 000 to
 200 000 € of the consummated offence. -/
 example : coimaFrame81 3 "a" .sing .dolo true = some ⟨1000000, 10000000⟩ ∧
-    coimaFrame81 3 "a" .sing .dolo false = some ⟨2000000, 20000000⟩ := by decide
+    coimaFrame81 3 "a" .sing .dolo false = some ⟨2000000, 20000000⟩ ∧
+    coimaFrame81 3 "a" .sing .neg true = none := by decide
 
 /-- Publicity may be ordered for every muito grave condemnation, and for a grave one whose concrete
 coima exceeds half of the maximum of the abstract frame.

@@ -39,7 +39,8 @@ import Law.Prazos.Counting
 * Art. 12: the 5 % ceiling of n.º 2 is a ceiling on the retention for debts (n.º 1); the retention for late information
   (n.º 4) is left to the budget-execution decree-law and has no ceiling in this text. The 5 % is
   tested against each retention, while the text limits what is retained from the annual transfer:
-  with several retentions in a year, `retido` has to be their sum.
+  with several retentions in a year, `retido` has to be their sum, and `divida` the total of the
+  debts that they satisfy.
 * Art. 16 n.º 2: "seis meses a contar de 1 de Janeiro de 2009" is `addMonths 2009-01-01 6` (CC art. 279: the start day is
   excluded), so the last day is 2009-07-01.
 * Art. 42 n.º 3: the tax deduction (to the "colecta") is read as the amount by which the municipality's variable share is
@@ -53,7 +54,9 @@ import Law.Prazos.Counting
 * Art. 69 n.º 3 and art. 71 n.º 2 take the date of entry into force as a parameter; it is
   `inicioVigencia` (art. 174).
 * Art. 103: the Lei is in force from the start of 1 January 2009, so that day already counts and the
-  five years end with 31 December 2013, the same window as regime §8 n.º 1.
+  five years end with 31 December 2013. Regime §8 n.º 1 has that window in words: «entre 1 de
+  Janeiro de 2009 e 31 de Dezembro de 2013». In the other reading, the first day is not counted (CC
+  art. 279 b) and c), as in art. 16 n.º 2 above) and the five years end with 1 January 2014.
 * Arts. 103 and 104, later amendments: the DB still has the original text of both articles, and this
   module formalizes that text. It is no longer the current one:
   - art. 103 says «durante os cinco anos subsequentes à entrada em vigor da presente lei»; Lei
@@ -104,7 +107,9 @@ abbrev withinPct (x base : Int) (r : Int) : Prop := x * 100000 ≤ base * r
 dia 1 de Janeiro de 2009». -/
 def inicioVigencia : Date := ⟨2009, 1, 1⟩
 
-/-- The rules that end on 31 December 2009 cover the acts of 2009, not those of 2008. -/
+/-- The rules that end on 31 December 2009 cover the acts of 2009, not those of 2008.
+
+Source: Lei 64-A/2008 [decreto] arts. 8 n.ºs 1 and 2, 20, 43 n.º 3 and 174 (vigor 1900-01-01). -/
 def noPeriodoDe2009 (data : Date) : Bool :=
   decide (inicioVigencia ≤ data) && decide (data ≤ ⟨2009, 12, 31⟩)
 
@@ -416,7 +421,8 @@ def credorAdmitido : Credor → Bool
   | .outro => false
   | _ => true
 
-/-- The amount retained cannot exceed the debt. For the autonomous regions `retido` is the sum of
+/-- The amount retained cannot exceed the debt: `divida` is the total of the debts that the
+retentions in `retido` satisfy. For the autonomous regions `retido` is the sum of
 the year's retentions, against 5 % of the annual transfer; for the local authorities the rule is in
 the Local Finance Law (`nosTermosDaLei`).
 
@@ -798,7 +804,10 @@ structure Mora where
   pagamento : Option Date
 
 /-- Whether, on the day `hoje`, the arrears had already lasted more than three months. A payment
-counts only from its own date. -/
+counts only from its own date.
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §5 n.º 5, «por um período
+superior a três meses». -/
 def moraExcedeTresMeses (hoje : Date) (mora : Mora) : Bool :=
   match mora.pagamento with
   | some pago => decide (addMonths mora.inicio 3 < pago) && decide (addMonths mora.inicio 3 < hoje)
@@ -918,19 +927,29 @@ def tributacaoAutonomaRendimentosPendentes (requisitosVerificados : Bool) (rendi
 fund's tax debts (the whole debt). -/
 def gestoraResponde (gereOFundo : Bool) (dividaDoFundo : Int) : Int := if gereOFundo then dividaDoFundo else 0
 
-/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §9: for six months after the authorisation of the
-FIIAH, and at most until 2009-12-31, managers may trade properties between the funds they manage to bring housing into the
-FIIAH; the deadline is the earlier of the two. -/
-def fimRegimeTransitorio (autorizacao : Date) : Date :=
-  if Law.Prazos.addMonths autorizacao 6 ≤ ⟨2009, 12, 31⟩ then Law.Prazos.addMonths autorizacao 6 else ⟨2009, 12, 31⟩
+/-- Last day of the transitional regime: six months after the authorisation of the FIIAH, and at
+most 31 December 2009. An end on a Sunday or holiday passes to the next working day
+(`fimParaAto`).
 
-/-- The transactions are reported at the end of that period, or on the next working day if it ends
-on a Sunday or holiday (`fimParaAto`). The period for the transactions themselves does not move.
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §9 n.º 1, «Nos seis meses
+seguintes à data de autorização»; DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def fimRegimeTransitorio (C : Cal) (autorizacao : Date) : Nat :=
+  min (fimParaAto C (Law.Prazos.addMonths autorizacao 6)) (fimParaAto C ⟨2009, 12, 31⟩)
+
+/-- Until then, managers may trade properties between the funds they manage, to bring housing into
+the FIIAH.
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §9 n.º 1. -/
+def transacaoTempestiva (C : Cal) (autorizacao transacao : Date) : Bool :=
+  decide (autorizacao ≤ transacao) &&
+    decide (transacao.toDays ≤ fimRegimeTransitorio C autorizacao)
+
+/-- The transactions are reported at the end of that period.
 
 Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §9 n.º 2, «são comunicadas
-à CMVM no termo daquele prazo»; DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+à CMVM no termo daquele prazo». -/
 def comunicacaoTempestiva (C : Cal) (autorizacao comunicacao : Date) : Bool :=
-  decide (comunicacao.toDays ≤ fimParaAto C (fimRegimeTransitorio autorizacao))
+  decide (comunicacao.toDays ≤ fimRegimeTransitorio C autorizacao)
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 2 (vigor 1900-01-01). The FIIAH regime lasts until 2020-12-31, when the funds convert
 into ordinary real-estate funds. Original text: Lei 75-B/2020 art. 398 later extended regime §8 to
@@ -987,12 +1006,15 @@ theorem media_tolera_meses_abaixo :
 new money lowers the average, and there is no breach until the year of the increase ends. -/
 theorem aumento_de_capital_da_um_ano :
     let aumentos : List AumentoCapital := [⟨⟨2012, 1, 10⟩, 100⟩]
-    let mesesDe2012 : List ValorMensal :=
+    let ateMarco : List ValorMensal :=
       [⟨⟨2011, 10, 31⟩, 75, 100⟩, ⟨⟨2011, 11, 30⟩, 75, 100⟩, ⟨⟨2011, 12, 31⟩, 75, 100⟩,
        ⟨⟨2012, 1, 31⟩, 75, 200⟩, ⟨⟨2012, 2, 29⟩, 75, 200⟩, ⟨⟨2012, 3, 31⟩, 75, 200⟩]
-    ¬ composicaoViolada ⟨2009, 3, 2⟩ ⟨2012, 4, 2⟩ aumentos mesesDe2012 ∧
-    ¬ composicaoViolada ⟨2009, 3, 2⟩ ⟨2013, 1, 10⟩ aumentos mesesDe2012 ∧
-    composicaoViolada ⟨2009, 3, 2⟩ ⟨2013, 1, 11⟩ aumentos mesesDe2012 := by
+    let ateDezembro : List ValorMensal :=
+      [⟨⟨2012, 7, 31⟩, 75, 200⟩, ⟨⟨2012, 8, 31⟩, 75, 200⟩, ⟨⟨2012, 9, 30⟩, 75, 200⟩,
+       ⟨⟨2012, 10, 31⟩, 75, 200⟩, ⟨⟨2012, 11, 30⟩, 75, 200⟩, ⟨⟨2012, 12, 31⟩, 75, 200⟩]
+    ¬ composicaoViolada ⟨2009, 3, 2⟩ ⟨2012, 4, 2⟩ aumentos ateMarco ∧
+    ¬ composicaoViolada ⟨2009, 3, 2⟩ ⟨2013, 1, 10⟩ aumentos ateDezembro ∧
+    composicaoViolada ⟨2009, 3, 2⟩ ⟨2013, 1, 11⟩ aumentos ateDezembro := by
   unfold composicaoViolada composicaoMediaSeisMeses composicaoMinima
   decide
 
@@ -1007,20 +1029,22 @@ theorem cinco_anos_acabam_com_2013 :
     abrangidoPeloRegimeFIIAH ⟨2009, 1, 1⟩ = true ∧ abrangidoPeloRegimeFIIAH ⟨2013, 12, 31⟩ = true ∧
     abrangidoPeloRegimeFIIAH ⟨2014, 1, 1⟩ = false := by decide
 
-/-- 5 July 2009, six months after an authorisation of 5 January, is a Sunday. -/
-theorem comunicacao_no_dia_util_seguinte :
+/-- 5 July 2009, six months after an authorisation of 5 January, is a Sunday: the transactions and
+their report are still in time on Monday. -/
+theorem transitorio_no_dia_util_seguinte :
+    transacaoTempestiva pt ⟨2009, 1, 5⟩ ⟨2009, 7, 6⟩ = true ∧
+    transacaoTempestiva pt ⟨2009, 1, 5⟩ ⟨2009, 7, 7⟩ = false ∧
     comunicacaoTempestiva pt ⟨2009, 1, 5⟩ ⟨2009, 7, 6⟩ = true ∧
     comunicacaoTempestiva pt ⟨2009, 1, 5⟩ ⟨2009, 7, 7⟩ = false := by
   decide +kernel
 
 /-- Transitional deadline of §9: it is shorter than six months for authorisations after 2009-06-30. -/
-theorem transitorio_corte : fimRegimeTransitorio ⟨2009, 3, 1⟩ = ⟨2009, 9, 1⟩ ∧
-    fimRegimeTransitorio ⟨2009, 9, 1⟩ = ⟨2009, 12, 31⟩ := by decide
+theorem transitorio_corte :
+    fimRegimeTransitorio pt ⟨2009, 3, 1⟩ = Date.toDays ⟨2009, 9, 1⟩ ∧
+    fimRegimeTransitorio pt ⟨2009, 9, 1⟩ = Date.toDays ⟨2009, 12, 31⟩ := by decide +kernel
 
-theorem transitorio_nunca_depois_de_2009 (a : Date) : fimRegimeTransitorio a ≤ ⟨2009, 12, 31⟩ := by
-  unfold fimRegimeTransitorio
-  split
-  · assumption
-  · exact Nat.le_refl _
+theorem transitorio_nunca_depois_de_2009 (a : Date) :
+    fimRegimeTransitorio pt a ≤ Date.toDays ⟨2009, 12, 31⟩ :=
+  Nat.le_trans (Nat.min_le_right _ _) (by decide +kernel)
 
 end Law.Acts.Lei_64_A_2008.P001
