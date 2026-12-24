@@ -24,12 +24,11 @@ Context: `corpo` (the act itself).
   `calendario`:
   - the administrative procedure (arts. 24 n.º 5, 62 n.º 2 and 94 n.º 3) counts working days (DL
     4/2015 [anexo] art. 87 c), `cpaEnd`);
-  - the communications of arts. 36 n.º 2 and 54 n.º 2 follow the Código Civil, art. 279: an end on a
-    Sunday or holiday passes to the next working day (al. e)), and "15 dias" are two weeks (al. d));
+  - the year and the 18 months of art. 24 and the communications of arts. 36 n.º 2 and 54 n.º 2
+    follow the Código Civil, art. 279: an end on a Sunday or holiday passes to the next working day
+    (al. e)), and "15 dias" are two weeks (al. d));
   - art. 25 n.º 5 says "dias úteis" and keeps an arbitrary calendar.
 * These ends do not pass to the next working day:
-  - the year and the 18 months of art. 24, the maximum duration of a procedure: DL 4/2015 [anexo]
-    art. 87 f) is about an act done before a service;
   - the 120 days of art. 42, the 10 years of art. 68 and the 100 years of art. 73, which are the
     duration of an effect, and the 30 days of art. 64, a minimum notice;
   - the year of art. 38 n.º 2 to ask the courts for the annulment: the act sends to the Código do
@@ -158,9 +157,14 @@ def prazoMaximoMeses24 (p : Procedimento24) (naturezaPermite : Bool) : Option Na
   | .classificacao => some 12
   | .zonaEspecialProtecao => some 18
 
-/-- Source: Lei 107/2001 [corpo] art. 24 n.ºs 1, 2 and 4 (vigor 1900-01-01). Last day of the maximum period, counted in months from the start of the procedure; `none` if the article sets no maximum. -/
+/-- Source: Lei 107/2001 [corpo] art. 24 n.ºs 1, 2 and 4 (vigor 1900-01-01). Last day of the maximum
+period, counted in months from the start of the procedure, or the next working day; `none` if the
+article sets no maximum. -/
 def fimPrazo24 (inicio : Date) (p : Procedimento24) (naturezaPermite : Bool) : Option Date :=
-  (prazoMaximoMeses24 p naturezaPermite).map (addMonths inicio)
+  (prazoMaximoMeses24 p naturezaPermite).map fun meses => passaFim (addMonths inicio meses)
+
+/-- Classification opened on 9 February 2024: the year ends on Sunday, 9 February 2025. -/
+example : fimPrazo24 ⟨2024, 2, 9⟩ .classificacao true = some ⟨2025, 2, 10⟩ := by decide +kernel
 
 /-- Source: Lei 107/2001 [corpo] art. 24 n.º 3 (vigor 1900-01-01). For procedures on groups of goods (conjuntos, sítios, colecções, fundos or equivalent) the instructor may extend the period fixed (`fixado`, in months) to `novo`, but not beyond the maximum of the procedure. -/
 def prorrogacaoAdmissivel24 (p : Procedimento24) (naturezaPermite conjunto : Bool) (fixado novo : Nat) : Bool :=
