@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 19/2012 (Lei da Concorrência) — batch 002: inspections, leniency procedure, appeals
@@ -14,8 +15,7 @@ court decision), 89-A (execution), 101 (entry into force).
 ## Modelling choices
 * "Dias úteis" are counted with `Law.Prazos.addC Law.Prazos.pt.biz` (Monday to Friday, not a compulsory holiday); the
   day on which the count starts is excluded, as in CC art. 279 b). Periods in plain "dias" (arts. 80-C n.º 1, 80-E n.º 3,
-  87, 89) are read as calendar days added to the start (`Law.Date.addDays`); the text does not say whether they are
-  suspended on judicial holidays, and this module does not decide that.
+  87 n.º 2) are read as calendar days added to the start (`Law.Date.addDays`).
 * Instants (receipt of an application "data e hora") are `Nat` timestamps, only compared.
 * Facts the text leaves to judgment ("casos especiais", "motivos decorrentes da proteção da investigação", "estritamente
   necessário", "valor adicional significativo") are `Bool` inputs.
@@ -37,6 +37,14 @@ court decision), 89-A (execution), 101 (entry into force).
 * Art. 86-A n.º 1: the 10 working days start from the later of the closing of the searches and the moment the
   interested party learns of the act ("ou da respetiva tomada de conhecimento"); `inicioBusca` uses the later, and
   `inicioBuscaMaisCedo` the earlier.
+* Art. 87 n.º 1: the appeals follow, subsidiarily, the regime geral do ilícito de mera ordenação
+  social (art. 83), whose art. 60 n.º 1 suspends the period to challenge the decision of the
+  administrative authority on Saturdays, Sundays and holidays, so the 60 days are working days. The
+  other reading: arts. 85 and 86-A say "dias úteis" and art. 87 does not, so they are continuous
+  (Código Civil, art. 279).
+* Art. 89: the same regime sends the appeal from a court decision to the processo penal (its arts.
+  41 n.º 1 and 74 n.º 4), and that to the processo civil (Código de Processo Penal, art. 104 n.º 1),
+  so the period is suspended during the judicial holidays and ends on a working day (`cpcEnd`).
 * Arts. 85 n.º 1 / 87 n.º 1 / 89: the appeal deadline runs from notification of the decision.
 
 ## Findings
@@ -641,9 +649,15 @@ has merely devolutive effect, and the Relação decides in last instance; the 20
 def recursoDoJuizTemEfeitoSuspensivo : Bool := false
 
 /-- Source: Lei 19/2012 [corpo] art. 87 n.º 1 (vigor 2022-09-16). The visado may appeal a final decision of the AdC within
-60 days of notification (read as calendar days). -/
+60 days of notification.
+Source: DL 433/1982 [corpo] art. 60 n.º 1 (vigor 1995-10-01), through art. 83. Working days. -/
 def impugnacaoTempestiva (notificacao : Date) (interposicao : Nat) : Bool :=
-  decide (interposicao ≤ corridos notificacao 60)
+  decide (interposicao ≤ addC calendario.biz notificacao.toDays 60)
+
+/-- From 24 February 2025, the 60 working days leave out Good Friday, 25 April and 1 May: the last
+day is Thursday, 22 May. -/
+example : [⟨2025, 5, 22⟩, ⟨2025, 5, 23⟩].map (fun d : Date =>
+    impugnacaoTempestiva ⟨2025, 2, 24⟩ d.toDays) = [true, false] := by decide +kernel
 
 /-- Source: Lei 19/2012 [corpo] art. 87 n.º 2 (vigor 2022-09-16). The AdC sends the file to the Ministério Público within 60
 days of the appeal, not extendable. -/
@@ -701,9 +715,16 @@ def prazoRecurso : DecisaoJudicial → Nat
   | .demais => 10
 
 /-- Source: Lei 19/2012 [corpo] art. 89 n.ºs 3, 4 and 5 (vigor 2022-09-16). An appeal or a reply is timely if made within
-the period counted from notification (read as calendar days). -/
+the period counted from notification.
+Source: DL 78/1987 [corpo] art. 104 n.º 1 (vigor 2007-09-15). Counted as in the processo civil. -/
 def recursoOuRespostaTempestivo (d : DecisaoJudicial) (notificacao : Date) (data : Nat) : Bool :=
-  decide (data ≤ corridos notificacao (prazoRecurso d))
+  decide (data ≤ cpcEnd calendario false notificacao.toDays (prazoRecurso d))
+
+/-- From 7 July 2025, 8 of the 10 days run until the judicial holidays, and the last two are 1 and 2
+September. -/
+example : [⟨2025, 9, 2⟩, ⟨2025, 9, 3⟩].map (fun d : Date =>
+    recursoOuRespostaTempestivo .demais ⟨2025, 7, 7⟩ d.toDays) = [true, false] := by
+  decide +kernel
 
 /-- The three appeal periods of art. 89 are strictly ordered. -/
 theorem prazos_89_ordem :

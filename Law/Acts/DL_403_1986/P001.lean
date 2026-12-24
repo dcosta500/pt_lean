@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 403/86 (Código do Registo Comercial): prazos, caducidade, qualificação e reclamação
@@ -32,6 +33,10 @@ Decreto art. 2 (transitional rules); Anexo (Código) arts. 15, 16, 18, 19, 29-A,
 * Art. 71 n.º 3: the "prazo previsto no n.º 1" is "imediatamente"; no numeric term is encoded for it.
 * Art. 91 n.º 6: the ten days run from the close of the evidence (input date), the text gives no start.
 * Art. 99: the claim period is counted in `Date.toDays` from the end of the registration period; n.º 2 replaces the start by the notification.
+* Art. 101 n.º 2: the challenge goes in at the conservatória, which sustains or repairs its decision
+  (art. 101-B n.º 1), so the end passes from a Saturday, a Sunday or a holiday (Código do Registo
+  Predial, art. 155 n.º 3, applied through art. 115). The other reading: it is an act in court, and
+  the judicial holidays also move the end.
 * Art. 100 n.º 2: 48 hours are counted as a number of hours elapsed since the decision.
 * Art. 16 n.º 2 refers to "as decisões previstas no n.º 6 do artigo anterior", but art. 15 n.º 6 contains no decisions (the
   final decisions are in art. 15 n.º 8). Read here as the same monthly duty of the court secretariats; not reported as a finding
@@ -50,6 +55,7 @@ art. 96 n.º 4; art. 101-B n.º 4 (electronic processing by portaria).
 namespace Law.Acts.DL_403_1986.P001
 
 open Law
+open Law.Prazos (roll roll_mono calendario)
 
 /-! ### Calendar helpers -/
 
@@ -647,16 +653,22 @@ def claimRulingOnTime (received ruled : Date) (hoursUntilNotified : Nat) : Bool 
 def refusalChallengeRoutes : List String := ["recurso hierárquico", "impugnação judicial"]
 
 /-- Source: DL 403/1986 [anexo] art. 101 n.º 2 (vigor 2007-01-01). Judicial impugnation within 30 days of the art. 50 notification. -/
-def judicialImpugnationOnTime (notified lodged : Date) : Bool := onTime notified lodged 30
+def judicialImpugnationOnTime (notified lodged : Date) : Bool :=
+  decide (lodged.toDays ≤ roll calendario.opn (notified.toDays + 30))
 
-/-- If the art. 50 notification is made on time, the judicial impugnation window closes at most 32 days after the dispatch. -/
-theorem impugnation_window_bound (dispatch notified lodged : Date)
+/-- The 30 days end on Saturday, 5 July 2025: the last day is Monday the 7th. -/
+example : [⟨2025, 7, 7⟩, ⟨2025, 7, 8⟩].map (judicialImpugnationOnTime ⟨2025, 6, 5⟩) =
+    [true, false] := by decide +kernel
+
+/-- If the art. 50 notification is made on time, the judicial impugnation window closes, at the
+latest, on the day to which the end of 32 days after the dispatch passes. -/
+theorem impugnation_window_le_passed_end (dispatch notified lodged : Date)
     (h1 : dispatchNotificationTimely dispatch notified = true) (h2 : judicialImpugnationOnTime notified lodged = true) :
-    lodged.toDays ≤ dispatch.toDays + 32 := by
+    lodged.toDays ≤ roll calendario.opn (dispatch.toDays + 32) := by
   unfold dispatchNotificationTimely onTime at h1
-  unfold judicialImpugnationOnTime onTime at h2
-  simp at h1 h2
-  omega
+  unfold judicialImpugnationOnTime at h2
+  simp only [decide_eq_true_eq] at h1 h2
+  exact Nat.le_trans h2 (roll_mono _ (by omega))
 
 /-- Source: DL 403/1986 [anexo] art. 101-B n.os 1 and 2 (vigor 2008-07-21). After a challenge the conservador sustains or repairs within 10 days and notifies, enclosing photocopies of the file's documents. -/
 def sustainOrRepairOnTime (challenged ruled : Date) (copiesEnclosed : Bool) : Bool :=

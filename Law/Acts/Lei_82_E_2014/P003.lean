@@ -18,7 +18,9 @@ import Law.Fiscal.CPPT
   `filingEnd`, `filingExtended`), and the length and counting of the periods of reclamação
   (120 days; 2 years for a final withholding, CPPT art. 132.º) and impugnação (3 months) from
   `Law.Fiscal.CPPT`. There, "dia em que os serviços ou os
-  tribunais estiverem encerrados" is modelled as a weekend; public holidays are not modelled.
+  tribunais estiverem encerrados" is modelled as a weekend for the reclamação, without the public
+  holidays. The impugnação is an act in court, and its end also passes from a public holiday or the
+  judicial holidays (`shiftCourt`).
 * Periods follow the Civil Code rule: the day of the event is not counted.
 * Art. 138 n.º 1: the 30 calendar days also follow the Civil Code (arts. 279.º and 296.º), so a term
   ending on a closed day moves to the next working day. Saturdays are treated as closed days, as in
@@ -40,6 +42,9 @@ import Law.Fiscal.CPPT
 * `lei16_lei35_not_barred_by_152`: art. 152 n.º 6 does not itself stop a taxpayer from combining the
   other two designations; Lei 35/98 art. 14.º n.º 14 does (`at_most_one_designation`).
 * Art. 152 n.º 5 fixes no transfer date for returns filed out of time (`transferDeadline` is `none`).
+
+## Findings
+None.
 
 ## Left out
 * 138 n.ºs 2–3: the reservation of the RGIT penalties (in `Law.Fiscal.RGIT`) and the power of the
@@ -206,7 +211,7 @@ theorem either_reading_ends_before_return (w : Withholding) (g : Date)
       n < toDays (Law.IRS.Incidencia.filingEnd (w.year + 1)) := by
   have hs : specialStart w = true := by simp [specialStart, hu, hc]
   have h1 := Law.Fiscal.CPPT.shiftW_le (toDays ⟨w.year + 1, 1, 20⟩ + 120)
-  have h2 := Law.Fiscal.CPPT.shiftW_le (toDays ⟨w.year + 1, 4, 20⟩)
+  have h2 := Law.Fiscal.CPPT.shiftCourt_le (toDays ⟨w.year + 1, 4, 20⟩)
   have ha : Law.Fiscal.CPPT.addMonths ⟨w.year + 1, 1, 20⟩ 3 = ⟨w.year + 1, 4, 20⟩ := by
     simp [Law.Fiscal.CPPT.addMonths, daysInMonth]
   refine ⟨?_, _, rfl, ?_⟩

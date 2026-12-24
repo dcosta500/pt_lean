@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Decreto-Lei n.º 129/98 (Registo Nacional de Pessoas Colectivas, RNPC), batch 007
@@ -25,10 +26,15 @@ import Law.Prazos.Counting
 * Anexo art. 74, 75, 76 (coima frames; negligence under art. 74 n.º 2 via RGCO art. 17 n.º 4).
 
 ## Modelling choices and readings
-* Month / year periods use `Law.Civil.GeralObrigacoes.addMonths` (CC art. 279 c)). Day periods of arts. 64-73-B are
-  computed by a counting function `count start n` left as a parameter (the act does not say whether CPA or CPC
-  counting applies); theorems use only that it is monotone. Art. 49's "cinco dias úteis" uses
+* Month / year periods use `Law.Civil.GeralObrigacoes.addMonths` (CC art. 279 c)). The day period of
+  art. 64 is computed by a counting function `count start n` left as a parameter (art. 66 sends the
+  recurso hierárquico to the CPA, so `count` is then `cpaEnd`). Art. 49's "cinco dias úteis" uses
   `Law.Prazos.addC` over a business-day predicate.
+* Art. 69: art. 92 applies the Código do Registo Comercial to what the act does not settle, and its
+  art. 115 leads to the Código do Registo Predial, art. 155 n.º 3: an end on a Saturday, a Sunday or
+  a holiday passes to the next working day. The impugnação is presented at the RNPC (art. 70 n.º 1),
+  so the judicial holidays do not count. The other reading: it is an act in court, and they also
+  move the end.
 * Art. 13 "decurso de 30 dias sobre a data da sua publicação" = publication day + 30 calendar days; entry into force is
   the 1st of the following month.
 * Art. 4 seniority is counted in months; "mais de oito / três anos" = strictly more than 96 / 36 months.
@@ -375,11 +381,12 @@ def recursoDeadline (count : Nat → Nat → Nat) (t : AppealTrigger) : Nat := c
 
 /-- Source: DL 129/1998 [anexo] art. 69 n.os 1-2 (vigor 2009-06-30). Last day of the impugnação judicial: 30 days from
 the trigger, or, after a recurso hierárquico, from notification of its decision. -/
-def impugnacaoDeadline (count : Nat → Nat → Nat) (t : AppealTrigger) (hierarchicalDecisionNotified : Option Nat) :
-    Nat :=
-  match hierarchicalDecisionNotified with
-  | some n => count n appealDays
-  | none => count t.day appealDays
+def impugnacaoDeadline (t : AppealTrigger) (hierarchicalDecisionNotified : Option Nat) : Nat :=
+  Law.Prazos.roll Law.Prazos.calendario.opn (hierarchicalDecisionNotified.getD t.day + appealDays)
+
+/-- The 30 days end on Saturday, 5 July 2025: the last day is Monday the 7th. -/
+example : impugnacaoDeadline (.notification (toDays ⟨2025, 6, 5⟩)) none =
+    toDays ⟨2025, 7, 7⟩ := by decide +kernel
 
 /-- Source: DL 129/1998 [anexo] art. 65 n.os 2-3 (vigor 2009-06-30); DL 129/1998 [anexo] art. 70 n.os 4-5 (vigor
 2009-06-30). Director of the RNPC: 10 days to repair or sustain, then 5 days to remit the file. -/

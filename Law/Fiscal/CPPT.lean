@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # CPPT — Código de Procedimento e de Processo Tributário (DL 433/99, anexo): deadlines and their
@@ -17,7 +18,8 @@ CPC (`Lei 41/2013 [anexo]`) art. 138; LOSJ (`Lei 62/2013 [decreto]`) arts. 28 an
   valid date (28–31, 89–92, 120–123, 365–366 days).
 * **Counting rules** (§1): art. 20 n.º 1 (continuous, CC 279, shift past days on which services or
   courts are closed — modelled as weekends, `shiftW`); CC 279 e) (judicial holidays equated to
-  Sundays for acts "em juízo", `shiftCourt`); art. 20 n.º 2 + CPC 138 n.º 1 (suspension during
+  Sundays for acts "em juízo", `shiftCourt`, which also passes the public holidays); art. 20 n.º 2 +
+  CPC 138 n.º 1 (suspension during
   judicial holidays, `cpcEnd`), with the LOSJ art. 28 holiday calendar including Easter
   (`easter`, Gregorian computus).
 * **Deadlines** (§2): arts. 21, 22 n.º 2, 23, 24 n.ºs 1, 2, 8, 61 n.ºs 3, 6, 7, 66 n.ºs 2, 3, 5,
@@ -45,11 +47,14 @@ are `4 · S ·` the euro-cent amount, so that the 25 % add-on is exact.
 ## (2) FINDINGS (proved; universally quantified unless marked "concrete")
 Deadlines and their composition:
 * `months3`, `months4`, `months12`, `months1`: tight day-bounds of CC 279 c) month counts from any valid date.
-* `rg_window_exceeds_impugnacao`, `rg_window_exceeds_impugnacao_shifted`: although both run "a
+* `rg_window_exceeds_impugnacao`, `rg_window_exceeds_impugnacao_sem_ferias`: although both run "a
   partir dos factos previstos no n.º 1 do artigo 102.º", the 120-day reclamação graciosa (art. 70
-  n.º 1) always outlasts the 3-month impugnação (art. 102 n.º 1) by 28 to 31 days, also after the
-  art. 20 n.º 1 shift.
-* `court_reading_inverts` (concrete) + `shiftCourt_ge_shiftW`: under the CC 279 e) reading (judicial
+  n.º 1) outlasts the 3-month impugnação (art. 102 n.º 1) by 28 to 31 days before any shift, and
+  still outlasts it when only the weekend moves both ends.
+* The impugnação (`impugnacaoEnd`) is an act in court, so its end also passes the judicial holidays
+  (CC 279 e), to which art. 20 n.º 1 refers). The other reading: the petition may be filed during
+  them, so only a day on which the services are closed moves the end (`shiftService`).
+* `court_reading_inverts` (concrete) + `shiftCourt_ge_shiftW`: under the main reading (judicial
   holidays count as Sundays for an act "em juízo") the impugnação deadline can be pushed past the
   reclamação deadline: facts on 16 Apr 2026 ⇒ impugnação until 1 Sep 2026 (47 days later than
   under art. 20 n.º 1 alone) while the reclamação ends 14 Aug 2026. `shiftCourt_ge_shiftW`: the
@@ -154,7 +159,8 @@ Appeals:
   ordinary one (art. 282 n.º 1) counted under CPC 138.
 
 ## (3) Deliberately left out
-Public holidays other than judicial holidays and weekends (closure days are weekends only); the
+Public holidays, except in `shiftService` and `shiftCourt` (elsewhere closure days are weekends
+only); the
 content of the grounds of impugnação/oposição (arts. 99, 204); competence rules; the procedural
 steps without numerical content (arts. 1–19, 25–60, 62–65, 67–69, 71–84, 86–101, 103–105, 107–130,
 134–136, 138–168, 172–176, 178–188, 190–195, 197, 199-A, 202, 204–247, 249, 251, 254, 258–261, 263,
@@ -353,11 +359,18 @@ def ferias (n : Nat) : Bool :=
   (t.m == 12 && t.d ≥ 22) || (t.m == 1 && t.d ≤ 3) || (t.m == 7 && t.d ≥ 16) || t.m == 8 ||
     (e - 7 ≤ n && n ≤ e + 1)
 
-/-- CC 279 e) for acts "em juízo": "aos domingos e dias feriados são equiparadas as férias
-judiciais, se o acto sujeito a prazo tiver de ser praticado em juízo" — the term is moved past
-weekends *and* judicial holidays (fuel 60 covers the 47-day summer block plus weekends).
+/-- The end of a period for an act at a service: `shiftW`, and past the public holidays too.
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
+def shiftService (n : Nat) : Nat := Law.Prazos.roll Law.Prazos.calendario.opn n
+
+/-- A day on which an act in court can fall due: a working day outside the judicial holidays. -/
+def courtDay (n : Nat) : Bool := Law.Prazos.calendario.opn n && !Law.Prazos.calendario.fer n
+
+/-- The end of a period for an act "em juízo": past weekends, public holidays and judicial holidays
+("aos domingos e dias feriados são equiparadas as férias judiciais").
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27).
 Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def shiftCourt (n : Nat) : Nat := skip (fun j => weekend j || ferias j) 60 n
+def shiftCourt (n : Nat) : Nat := Law.Prazos.roll courtDay n
 
 /-- CPC 138 n.º 1: "O prazo processual … é contínuo, suspendendo-se, no entanto, durante as férias
 judiciais, salvo se a sua duração for igual ou superior a seis meses ou se tratar de atos a praticar
@@ -386,26 +399,40 @@ theorem cpcEnd_no_ferias (s k : Nat) (h : ∀ j, s < j → j ≤ s + k → feria
     exact skip_of_not _ 59 _ (h _ (by omega) (by omega))
 
 /-- Under the court reading the end is never earlier than under the plain art. 20 n.º 1 shift. -/
-theorem shiftCourt_ge (n : Nat) : n ≤ shiftCourt n := skip_ge _ _ _
+theorem shiftCourt_ge (n : Nat) : n ≤ shiftCourt n := Law.Prazos.roll_ge _ _
+
+/-- The shift is never longer than the 64 days searched. -/
+theorem shiftCourt_le (n : Nat) : shiftCourt n ≤ n + 64 := Law.Prazos.roll_le _ _
+
+theorem shiftCourt_mono {a b : Nat} (h : a ≤ b) : shiftCourt a ≤ shiftCourt b :=
+  Law.Prazos.roll_mono _ h
+
+theorem shiftService_le_shiftCourt (n : Nat) : shiftService n ≤ shiftCourt n :=
+  Law.Prazos.roll_sub _ _ (fun _ h => (Bool.and_eq_true_iff.mp h).1) n
 
 /-- Under the court reading the end is never earlier than under the art. 20 n.º 1 weekend shift. -/
 theorem shiftCourt_ge_shiftW (n : Nat) : shiftW n ≤ shiftCourt n := by
-  have step : ∀ f m, weekend m = true →
-      skip (fun j => weekend j || ferias j) (f + 1) m = skip (fun j => weekend j || ferias j) f (m + 1) := by
-    intro f m h; rw [skip, if_pos (by simp [h])]
-  unfold shiftCourt shiftW
-  split
-  · have h0 : weekend n = true := by unfold weekend; simp; omega
-    have h1 : weekend (n + 1) = true := by unfold weekend; simp; omega
-    rw [step 59 n h0, step 58 (n + 1) h1]
-    have := skip_ge (fun j => weekend j || ferias j) 58 (n + 1 + 1)
+  have hge := shiftCourt_ge n
+  rcases Law.Prazos.firstFrom_hit courtDay Law.Prazos.W n with h | h
+  · have hw : (shiftCourt n + 2) % 7 < 5 := by
+      have h' : courtDay (shiftCourt n) = true := h
+      simp only [courtDay, Law.Prazos.Cal.opn, Law.Prazos.Cal.biz, Bool.and_eq_true,
+        decide_eq_true_eq] at h'
+      exact h'.1.1.1
+    unfold shiftW
+    split
+    · omega
+    · split <;> omega
+  · have h' : shiftCourt n = n + 64 := h
+    have := shiftW_le n
     omega
-  · split
-    · have h0 : weekend n = true := by unfold weekend; simp; omega
-      rw [step 59 n h0]
-      have := skip_ge (fun j => weekend j || ferias j) 59 (n + 1)
-      omega
-    · exact skip_ge _ _ _
+
+/-- Three months from 25 January 2025 end on a holiday, Friday, 25 April. The weekend shift leaves
+the end there; a service and the court move it to Monday the 28th. -/
+example : shiftW (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 25⟩ ∧
+    shiftService (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 28⟩ ∧
+    shiftCourt (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 28⟩ := by
+  decide +kernel
 
 /-- **Finding (concrete).** Oposição (art. 203 n.º 1 a), 30 days) after a citação on Friday
 10 July 2026: under art. 20 n.º 1 it ends on Monday 10 August 2026 (9 August is a Sunday); counted
@@ -419,10 +446,13 @@ theorem oposicao_cpc_vs_cc :
 /-- Art. 102 n.º 1: "A impugnação será apresentada no prazo de três meses contados a partir dos
 factos seguintes: a) Termo do prazo para pagamento voluntário …; d) Formação da presunção de
 indeferimento tácito; …". n.º 3: "Se o fundamento for a nulidade, a impugnação pode ser deduzida a
-todo o tempo." Result: last day as a day number (`none` = no deadline).
+todo o tempo." Result: last day as a day number (`none` = no deadline), passed as for an act in
+court.
 Source: DL 433/1999 [anexo] art. 102 n.ºs 1, 3 (vigor 2015-01-01). -/
 def impugnacaoEnd (facts : Date) (nulidade : Bool) : Option Nat :=
-  if nulidade then none else some (shiftW (toDays (addMonths facts 3)))
+  if nulidade then none else some (shiftCourt (toDays (addMonths facts 3)))
+
+example : impugnacaoEnd ⟨2025, 1, 25⟩ false = some (toDays ⟨2025, 4, 28⟩) := by decide +kernel
 
 /-- Art. 70 n.º 1: "será apresentada no prazo de 120 dias contados a partir dos factos previstos no
 n.º 1 do artigo 102.º".
@@ -435,22 +465,22 @@ theorem rg_window_exceeds_impugnacao (E : Date) (h : ValidDate E) :
     toDays (addMonths E 3) + 28 ≤ toDays E + 120 ∧ toDays E + 120 ≤ toDays (addMonths E 3) + 31 := by
   have := months3 E h; omega
 
-/-- **Finding.** …and still strictly after the art. 20 n.º 1 shift (which adds ≤ 2 days). -/
-theorem rg_window_exceeds_impugnacao_shifted (E : Date) (h : ValidDate E) :
-    impugnacaoEnd E false = some (shiftW (toDays (addMonths E 3))) ∧
+/-- **Finding.** …and still strictly after the weekend shift (which adds ≤ 2 days) of both ends.
+With the judicial holidays, which move only the impugnação, it can be the other way round
+(`court_reading_inverts`). -/
+theorem rg_window_exceeds_impugnacao_sem_ferias (E : Date) (h : ValidDate E) :
     shiftW (toDays (addMonths E 3)) < rgEnd E := by
-  refine ⟨rfl, ?_⟩
   have := months3 E h
   have := shiftW_le (toDays (addMonths E 3))
   have := shiftW_ge (toDays E + 120)
   unfold rgEnd; omega
 
-/-- **Finding (concrete).** Under the CC 279 e) reading (impugnação is an act "em juízo"), facts on
+/-- **Finding (concrete).** Under the main reading (impugnação is an act "em juízo"), facts on
 16 April 2026 give an impugnação deadline of 1 September 2026 — after the reclamação deadline of
 14 August 2026, and 47 days after the art. 20 n.º 1 reading (Thursday 16 July 2026). -/
 theorem court_reading_inverts :
     ofDays (shiftW (toDays (addMonths ⟨2026, 4, 16⟩ 3))) = ⟨2026, 7, 16⟩ ∧
-    ofDays (shiftCourt (toDays (addMonths ⟨2026, 4, 16⟩ 3))) = ⟨2026, 9, 1⟩ ∧
+    impugnacaoEnd ⟨2026, 4, 16⟩ false = some (toDays ⟨2026, 9, 1⟩) ∧
     ofDays (rgEnd ⟨2026, 4, 16⟩) = ⟨2026, 8, 14⟩ ∧
     rgEnd ⟨2026, 4, 16⟩ < shiftCourt (toDays (addMonths ⟨2026, 4, 16⟩ 3)) ∧
     shiftCourt (toDays (addMonths ⟨2026, 4, 16⟩ 3)) =

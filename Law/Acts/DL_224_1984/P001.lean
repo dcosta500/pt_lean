@@ -1,4 +1,5 @@
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 224/1984 (Código do Registo Predial): batch 001
@@ -12,8 +13,9 @@ Decreto art. 6 (transitional); Código arts. 2, 5, 8-C, 11, 12, 16-B, 28-A, 28-C
 * Dates are `Law.Date`. A period "de N dias" is `Date.addDays`; "de N meses/anos" is `Law.Prazos.addMonths` (Código Civil
   art. 279 c): same day, or the last day of a shorter month). The statute does not say whether the days of these
   registry periods are continuous or úteis, so they are continuous (the general rule) except where "dia útil" is written
-  (arts. 75 n.º 3 and 113 n.º 2), which uses a calendar `Law.Prazos.Cal`. Weekend/holiday rollover of the last day is not
-  encoded (it depends on the regime of the act, not on this code). A period "decorrido" (arts. 12, 97) has run out only
+  (arts. 75 n.º 3 and 113 n.º 2), which uses a calendar `Law.Prazos.Cal`. Weekend/holiday rollover
+  of the last day is encoded only in arts. 16-B n.º 5 and 92 n.º 5. A period "decorrido" (arts. 12,
+  97) has run out only
   on the day after its last day, so "caducado" means `fim < hoje`; a period "dentro de" is met by acts on or before the
   last day.
 * Facts of judgment or of the case (a request is "manifestamente improcedente", a document is "emitido", whether the
@@ -42,6 +44,12 @@ Decreto art. 6 (transitional); Código arts. 2, 5, 8-C, 11, 12, 16-B, 28-A, 28-C
 * Art. 97 n.º 2: "inferior a 5000 euros" dispenses regardless of capacity; the 10-year route needs capaz creditors.
 * Art. 117-G n.º 2: "à sua notificação edital ou à dos seus herdeiros ... respectivamente": the absent holder is
   notified by edital, the heirs of a dead holder (without habilitação) also by edital.
+* Arts. 16-B n.º 5 and 92 n.º 5: to propose the action and to register it are two acts, each with
+  its own end. The action is proposed in court, so the end passes from a Sunday, a holiday or the
+  judicial holidays (Código Civil, arts. 279 e) and 296). The registo passes from a Saturday, a
+  Sunday or a holiday (art. 155 n.º 3), so in the judicial holidays its last day comes first. The
+  other reading: the application may be filed during the judicial holidays, so they are not equated
+  to Sundays.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
   starts on the corresponding day, or at the end of a shorter month. So is the year of
   art. 44 n.º 2. In art. 31 n.º 5 («há menos de um ano») the corresponding day is already out.
@@ -62,7 +70,7 @@ art. 117-F n.os 4 and 5 (impugnação procedure: only the outcome of n.os 7 and 
 namespace Law.Acts.DL_224_1984.P001
 
 open Law
-open Law.Prazos (addMonths mesesAntes)
+open Law.Prazos (addMonths mesesAntes emFalta passaFimEmJuizo passaFimNoRegisto)
 
 /-- `hoje` is after the last day of a period of `meses` months starting on `inicio`. -/
 def decorrido (inicio : Date) (meses : Nat) (hoje : Date) : Bool := decide (addMonths inicio meses < hoje)
@@ -72,6 +80,14 @@ def dentroDeMeses (inicio : Date) (meses : Nat) (ato : Date) : Bool := decide (a
 
 /-- `ato` is within `dias` days after `inicio` (on or before the last day). -/
 def dentroDeDias (inicio : Date) (dias : Nat) (ato : Date) : Bool := decide (ato ≤ inicio.addDays dias)
+
+/-- On the day `hoje`, one of the two acts is missing after the end of its own period: the action
+proposed in court, or registered.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01), for the action.
+Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), for the registo. -/
+def acaoOuRegistoEmFalta (fim hoje : Date) (acaoProposta acaoRegistada : Option Date) : Bool :=
+  emFalta (passaFimEmJuizo fim) hoje acaoProposta ||
+    emFalta (passaFimNoRegisto fim) hoje acaoRegistada
 
 /-! ## Decreto art. 6: transitional rules -/
 
@@ -310,11 +326,16 @@ def provisorioPorFalsidadePendente (dependeDoRegistoVisado pendenteAnotacaoOuAca
 
 /-- Source: DL 224/1984 [decreto] art. 16-B n.º 5 (vigor 2013-09-01). The annotation is made void if the action was not
 both proposed and registered within 60 days of the communication. -/
-def anotacaoFalsidadeInutilizada (comunicacao : Date) (acaoProposta acaoRegistada : Option Date) (hoje : Date) : Bool :=
-  let noPrazo (d : Option Date) : Bool := match d with
-    | some x => dentroDeDias comunicacao 60 x
-    | none => false
-  decide (comunicacao.addDays 60 < hoje) && !(noPrazo acaoProposta && noPrazo acaoRegistada)
+def anotacaoFalsidadeInutilizada (comunicacao : Date) (acaoProposta acaoRegistada : Option Date)
+    (hoje : Date) : Bool :=
+  acaoOuRegistoEmFalta (comunicacao.addDays 60) hoje acaoProposta acaoRegistada
+
+/-- The 60 days end on a holiday, Friday, 25 April 2025: the action may be proposed until Saturday
+the 26th, and registered until Monday the 28th. -/
+example : [(26, 28), (27, 28), (26, 29)].map (fun (p, r) =>
+    anotacaoFalsidadeInutilizada ⟨2025, 2, 24⟩ (some ⟨2025, 4, p⟩) (some ⟨2025, 4, r⟩)
+      ⟨2025, 5, 2⟩) = [false, true, true] := by
+  decide +kernel
 
 /-! ## Art. 28-A: dispensa de harmonização -/
 
@@ -742,11 +763,15 @@ def renovacaoDePromessaPermitida (novoFim termoFixadoParaContratoPrometido : Dat
 
 /-- Source: DL 224/1984 [decreto] art. 92 n.º 5 (vigor 2013-09-01). The registo of n.º 2 a) lapses if the declarative action
 is not both proposed and registered within 30 days of the notification of the declaration. -/
-def penhoraProvisoriaCaducaPorFaltaDeAcao (notificacao : Date) (acaoProposta acaoRegistada : Option Date) (hoje : Date) : Bool :=
-  let noPrazo (d : Option Date) : Bool := match d with
-    | some x => dentroDeDias notificacao 30 x
-    | none => false
-  decide (notificacao.addDays 30 < hoje) && !(noPrazo acaoProposta && noPrazo acaoRegistada)
+def penhoraProvisoriaCaducaPorFaltaDeAcao (notificacao : Date)
+    (acaoProposta acaoRegistada : Option Date) (hoje : Date) : Bool :=
+  acaoOuRegistoEmFalta (notificacao.addDays 30) hoje acaoProposta acaoRegistada
+
+/-- The 30 days end on a holiday, 25 April 2025. With nothing done, the registo lapses on Sunday the
+27th, after the last day to propose the action. -/
+example : [26, 27].map (fun d => penhoraProvisoriaCaducaPorFaltaDeAcao ⟨2025, 3, 26⟩ none none
+    ⟨2025, 4, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- Relation between a provisional registo and another one (n.os 6 to 8). -/
 inductive Relacao92 | dependente | incompativel

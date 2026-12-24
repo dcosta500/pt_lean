@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DR 55/1980 (registos e notariado): central archive, inventory, appointments, transfers, exchanges,
@@ -16,7 +17,8 @@ appeal to the court), 149 (transitional: first filling of new posts and integrat
 
 ## Modelling choices and readings
 * Day periods are kept nominal (day number `s + n`, numbers as in `Date.toDays`): the regulation states no counting
-  rule. Periods in months/years use `Law.Prazos.addMonths` (CC 279 c), corresponding day or last day of the month).
+  rule. The exception is art. 140 n.º 7, below. Periods in months/years use `Law.Prazos.addMonths`
+  (CC 279 c), corresponding day or last day of the month).
   "Quarenta e oito horas" is 2 days.
 * Classes of posts and personal classes are `Nat` with 1 = 1.ª classe (highest); "classe superior" is a smaller number.
 * Judgment criteria ("justificação tida como aceitável", "conveniência de serviço, devidamente fundamentada",
@@ -26,6 +28,12 @@ appeal to the court), 149 (transitional: first filling of new posts and integrat
 * Art. 75 n.º 1 / art. 78 n.º 2 "há mais de seis meses" is strict: the evaluation date is after start + 6 months.
 * Art. 140 n.º 4: the vistos are read as successive (relator first, then each other vogal), so the visto phase lasts
   at most relator period + 5 days per other vogal; the relator's 15 days may be doubled to 30.
+* Art. 140 n.º 7: no article says where the appeal is delivered, so it is an act in court and its
+  end passes from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296).
+  Two other readings: the appeal is delivered at the registry, or may be filed during the judicial
+  holidays, and they do not count.
+* Art. 140 n.º 7: "oito dias" is kept as eight days. The other reading: one week (Código Civil,
+  art. 279 d)).
 * Art. 149 n.º 2 "Terem 18 anos de idade" is read as at least 18. The reference date of the conditions of n.º 2 a)–c)
   is not stated; they are evaluated on the inputs given.
 * Art. 119 n.º 4 refers to the conditions of art. 108 n.º 4 (outside the batch, not read): a `Bool` input.
@@ -323,7 +331,12 @@ def reasonsRequired (contraryToOpinion : Bool) : Bool := contraryToOpinion
 despacho; if it is unfavourable, the party may, within eight days of receiving its communication, appeal the
 conservador's or notário's initial decision to the tribunal da comarca. -/
 def courtAppealTimely (unfavourable : Bool) (received t : Nat) : Bool :=
-  unfavourable && decide (t ≤ received + 8)
+  unfavourable && decide (t ≤ ccEndJuizo calendario (received + 8) 0)
+
+/-- The eight days end on 22 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun d : Date =>
+    courtAppealTimely true (Date.toDays ⟨2025, 7, 14⟩) d.toDays) = [true, false] := by
+  decide +kernel
 
 /-- Latest day the visto phase can end, from receipt of the complaint, when the conselho is heard. -/
 def vistosEndBound (received others : Nat) : Nat :=

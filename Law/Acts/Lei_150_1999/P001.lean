@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Civil.GeralObrigacoes
 import Law.IRC.Regimes
 import Law.Fiscal.Selo
@@ -23,8 +24,8 @@ None triaged. Rates, valuation and payment of the tax are in `Law.Fiscal.Selo`.
 ## Units and dates
 Money is integer cents. Periods of months and years end as in `Law.Civil.GeralObrigacoes.addMonths`;
 ends of months and "day 20 of the following month" come from `Law.IRC.Regimes`. Periods in days count
-from the day after the event (`Date.addDays`). Moving a term that ends on a non-working day is not
-modelled.
+from the day after the event (`Date.addDays`). Moving a term that ends on a non-working day is
+modelled only in 70 n.º 2.
 
 ## Readings chosen
 * 26 n.º 5: "os prazos" is applied to any period of the article through `prorrogado`.
@@ -44,6 +45,9 @@ modelled.
 * 53 n.º 4: "quando obrigados à liquidação e entrega" qualifies both the entities and the public services.
 * 53 n.º 5 and 62 n.º 2 do not say when the period starts: the start is an input (53), or the date the
   inventory is closed (62).
+* 70 n.º 2: the end of the period to sue passes from a Sunday, a holiday or the judicial holidays
+  (Código Civil, arts. 279 e) and 296). The other reading: the application may be filed during the
+  judicial holidays, so they are not equated to Sundays.
 * 65 n.º 4: the months from the start of activity to the year end are counted with or without the starting
   month (`mesesComInicio`, `mesesSemInicio`); see `letras_leituras`.
 
@@ -78,6 +82,7 @@ the parts of CIMT 55 on the Ministério Público and on information to municipal
 namespace Law.Acts.Lei_150_1999.P001
 open Law Law.Date Law.Civil.GeralObrigacoes
 open Law.IRC.Regimes (lastDayMonthAfter dayOfMonthAfter mIdx)
+open Law.Prazos (passaFimEmJuizo)
 
 /-- `n` extra days; no change when `n = 0`. -/
 def acrescer (t : Date) (n : Nat) : Date := if n = 0 then t else addDays t n
@@ -742,7 +747,11 @@ def preferencia (entidadePublica precoInexactoOuSimulado pedidaEmTribunal : Bool
 
 /-- Source: Lei 150/1999 [anexo] art. 70 n.º 2 (vigor 1900-01-01), with DL 287/2003 [anexo2] art. 55 n.º 2. The action is brought within six months of the act or contract if the assessment came before the transfer, otherwise of the assessment. -/
 def limiteAccaoPreferencia (acto liquidacao : Date) (liquidacaoPrecedeuTransmissao : Bool) : Date :=
-  addMonths (if liquidacaoPrecedeuTransmissao then acto else liquidacao) 6
+  passaFimEmJuizo (addMonths (if liquidacaoPrecedeuTransmissao then acto else liquidacao) 6)
+
+/-- The six months end on 10 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : limiteAccaoPreferencia ⟨2025, 2, 10⟩ ⟨2025, 1, 6⟩ true = ⟨2025, 9, 1⟩ := by
+  decide +kernel
 
 /-- Source: Lei 150/1999 [anexo] art. 70 n.º 2 (vigor 1900-01-01), with DL 287/2003 [anexo2] art. 55 n.º 4. Deposit that gives the public body the establishment: the wrong or simulated price and the tax assessed to the buyer displaced. -/
 def depositoPreferente (precoDeclarado impostoLiquidado : Cents) : Cents := precoDeclarado + impostoLiquidado
