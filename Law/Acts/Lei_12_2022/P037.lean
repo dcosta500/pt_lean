@@ -61,8 +61,9 @@ Triaged: none.
   of the Government (n.º 6) and the hearing of the board (n.º 7) are part of a procedure: working
   days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading:
   consecutive days in both. Until the period to decide ends, the board is not dissolved.
-  If the report is on time, the contraditório ends before the period to decide
-  (`contraditorio_antes_da_decisao_2023`); a report after the 40th working day lets it run past
+  If the report is made on its last day, the contraditório ends before the period to decide
+  (`contraditorio_antes_da_decisao_2023`, verified only for certifications on the 1st of January to
+  June 2023); a report after the 40th working day lets it run past
   (`reporte_tardio_excede_2023`).
 
 ## Notes (not findings)

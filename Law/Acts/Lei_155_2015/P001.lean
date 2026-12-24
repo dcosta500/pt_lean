@@ -57,9 +57,9 @@ import Law.Prazos.Auxiliares
   direction deciding whether to apply it (`aplicada`); the first day of delay is the day after the due date.
 * Annex art. 53 n.º 2: the value is the annual figure minus the gross fees, never negative (a negative difference
   means the office is not in deficit); art. 52, which defines the requirements, is outside this batch.
-* Annex arts. 29 n.º 1, 50 n.º 1 and 51: the dates are for an act, and pass from a Sunday or holiday
-  to the next working day (Código Civil, art. 279 e), `passaFim`). The periods of `noPrazo` are
-  still nominal.
+* Annex arts. 29 n.º 1, 41 n.º 1 g), 50 n.º 1 and 51: the dates are for an act, and pass from a
+  Sunday or holiday to the next working day (Código Civil, art. 279 e), `passaFim`). The periods of
+  `noPrazo` are still nominal.
 
 ## Findings
 * Art. 11 n.º 2 against arts. 17 n.º 2 and 33 n.º 2 b): depends on the reading. For the posts of
@@ -676,8 +676,14 @@ theorem membros_convocam_supervisor_nao_fiscalizador :
 
 /-- Source: Lei 155/2015 [anexo] art. 41 n.º 1 f), g) (vigor 1900-01-01). The regional direction submits its activity plan
 proposal to the direction of the Ordem by 15 October of the year, after the regional assembly has approved it. -/
-def propostaDePlanoRegionalEntregue (aprovadaPelaAssembleiaRegional : Bool) (ano : Nat) (entrega : Date) : Bool :=
-  aprovadaPelaAssembleiaRegional && decide (entrega ≤ ⟨ano, 10, 15⟩)
+def propostaDePlanoRegionalEntregue (aprovadaPelaAssembleiaRegional : Bool) (ano : Nat)
+    (entrega : Date) : Bool :=
+  aprovadaPelaAssembleiaRegional && decide (entrega ≤ passaFim ⟨ano, 10, 15⟩)
+
+/-- 15 October 2023 is a Sunday. -/
+example : [⟨2023, 10, 16⟩, ⟨2023, 10, 17⟩].map (propostaDePlanoRegionalEntregue true 2023) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 155/2015 [anexo] art. 42 n.º 1 (vigor 1900-01-01). Extraordinary meeting of a regional direction: on the
 president's initiative or at the written request of the absolute majority of its members. -/

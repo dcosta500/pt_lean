@@ -44,9 +44,9 @@ Triaged: none.
 * Art. 15 n.º 3 b) iii): the improvement programme counts only once submitted to the prior APA appraisal of n.º 8.
 * Judgment calls ("adequadas", "inviável", "despesas desproporcionadas", "maior afluência", "causas claramente
   identificáveis") are `Bool` inputs. "cerca de 72 horas" is modelled as an expected duration of at most 72 h.
-* Arts. 4 n.os 2 and 6, 5 n.º 2 and 20 n.º 1: a last day on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`). The public consultation of art. 4 n.º 4 lasts
-  from one date to the other and does not pass.
+* Arts. 4 n.os 2 and 6, 5 n.º 2, 6 n.º 10 and 20 n.º 1: a last day on a Sunday or holiday passes to
+  the next working day (Código Civil, art. 279 e), `passaFim`). The public consultation of art. 4
+  n.º 4 lasts from one date to the other and does not pass.
 
 ## Findings
 * `n7_readings_differ`, `n7_n5_threshold_idle_under_n3`: depends on the reading. Art. 7 n.º 3 says
@@ -230,10 +230,15 @@ complete for that slot. -/
 def slotFilled (duringShortPollution disregarded replaced : Bool) : Bool :=
   !(duringShortPollution && disregarded) || replaced
 
-/-- Source: DL 135/2009 [decreto] art. 6 n.ºs 9–10 (vigor 2012-05-24). In an abnormal situation the calendar is
-suspended; the suspension must be reported to the Commission at the latest with the annual report of art. 20, due
-31 December (art. 20 n.º 1). -/
-def suspensionReportOk (y : Nat) (reportedOn : Date) : Bool := decide (reportedOn ≤ ⟨y, 12, 31⟩)
+/-- Source: DL 135/2009 [decreto] art. 6 n.ºs 9–10 (vigor 2012-05-24). In an abnormal situation the
+calendar is suspended; the suspension must be reported to the Commission at the latest with the
+annual report of art. 20, due 31 December (art. 20 n.º 1). -/
+def suspensionReportOk (y : Nat) (reportedOn : Date) : Bool :=
+  decide (reportedOn ≤ passaFim ⟨y, 12, 31⟩)
+
+/-- 31 December 2023 is a Sunday. -/
+example : [⟨2024, 1, 2⟩, ⟨2024, 1, 3⟩].map (suspensionReportOk 2023) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 7 — assessment datasets -/
 

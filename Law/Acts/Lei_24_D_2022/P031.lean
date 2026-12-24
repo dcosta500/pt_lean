@@ -77,8 +77,9 @@ Triaged: none.
 * Art. 15: a limit on 2023-01-01 falls under both n.º 1 and n.º 2; harmless.
 * Art. 37 n.º 1: additional appropriations are added to the arrears, so a company whose arrears fell can still be in
   "agravamento" (`agravamento_com_atrasos_em_queda`); read as intended (extra funding must not mask arrears).
-* Art. 37: an on-time report leaves the 20-day contraditório inside the 60-day decision window
-  (`contraditorio_cabe_no_prazo_2024`), a late report does not (`reporte_tardio_excede_2024`); the
+* Art. 37: a report on its last day leaves the 20-day contraditório inside the 60-day decision
+  window (`contraditorio_cabe_no_prazo_2024`, verified only for certifications on the 1st of January
+  to June 2024), a late report does not (`reporte_tardio_excede_2024`); the
   late case is a breach of n.º 2.
 * Art. 41 n.º 4 gives local-administration services a parecer by their own organs, but n.º 6 exempts local authorities
   and intermunicipal entities from the whole article (`n4_autarquia_inalcancavel`); harmless overlap.

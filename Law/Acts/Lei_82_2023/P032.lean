@@ -87,8 +87,8 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
   73/2013, which in the text in force from 2024-01-01 (as amended by art. 302 of this law) sets refinancing conditions,
   while maturities are in its n.º 7 and the n.º 3 loans' term in n.º 9. Read as importing that term regime; noted.
 * 61: the four domain caps add up exactly to the 1 362 206 804 € total (`ffd_domains_sum_total`).
-* 53 n.º 2: the 15th passes from a Sunday or holiday to the next working day (Código Civil,
-  art. 279 e), `passaFim`).
+* 53 n.º 2 and 61 n.º 2: the 15th passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`).
 
 ## Findings
 * `n2_strict_dead`, `n2_signed_needs_service_fall`, `art51n4_exception_reachable`: depends on the
@@ -732,7 +732,11 @@ def ffdDomainCap : FfdDomain → Cents
 /-- Source: Lei 82/2023 [decreto] art. 61 n.º 2 e 4 (vigor 1900-01-01). Transfers by twelfths by the 15th, within
 the annex II limit; reinforcement only to reflect the update formulas, by joint despacho. -/
 def ffdTransferOk (cumulativeTransferred annexLimit : Cents) (paid : Date) (month : Nat) : Bool :=
-  decide (cumulativeTransferred ≤ annexLimit) && decide (paid ≤ ⟨2024, month, 15⟩)
+  decide (cumulativeTransferred ≤ annexLimit) && decide (paid ≤ passaFim ⟨2024, month, 15⟩)
+
+/-- 15 September 2024 is a Sunday. -/
+example : [⟨2024, 9, 16⟩, ⟨2024, 9, 17⟩].map (ffdTransferOk 0 0 · 9) = [true, false] := by
+  decide +kernel
 
 def ffdReinforcementAllowed (reflectsUpdateFormulas jointDespacho : Bool) : Bool :=
   reflectsUpdateFormulas && jointDespacho

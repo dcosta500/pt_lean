@@ -34,9 +34,9 @@ access), 44 and 44-A (fees and financial contribution), 45 (information), 48 (no
   of the leve/grave/muito grave lists of n.º 3 to 5.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
-* Arts. 14 n.º 6, 18 n.º 3, 44 n.º 6 and 44-A: a last day on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`), and the 20 days of art. 14 n.º 7 run from
-  there. The other periods in days are still nominal.
+* Arts. 14 n.º 6, 18 n.os 3 and 5 (end of the year), 44 n.º 6 and 44-A: a last day on a Sunday or
+  holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`), and the 20 days of
+  art. 14 n.º 7 run from there. The other periods in days are still nominal.
 
 ## Findings
 * `only_37_1_k_not_cited_in_49`: art. 49 n.º 1 o), p) and q) punish the breach of the obligations
@@ -339,13 +339,17 @@ instance (y : Nat) (d : Date) : Decidable (requestOnTime y d) := inferInstanceAs
 c) (vigor 1900-01-01), counted back. Providers expecting net costs in year `year` inform ANACOM by
 the end of that year and at least four months before submitting the request. -/
 def estimateNoticeOk (year : Nat) (notified requestSubmitted : Date) : Prop :=
-  notified ≤ ⟨year, 12, 31⟩ ∧ notified ≤ mesesAntes requestSubmitted 4
+  notified ≤ passaFim ⟨year, 12, 31⟩ ∧ notified ≤ mesesAntes requestSubmitted 4
 
 instance (y : Nat) (n r : Date) : Decidable (estimateNoticeOk y n r) := by
   unfold estimateNoticeOk; infer_instance
 
 /-- Notice on 31 October for a request on 28 February: the last day was 28 October. -/
-example : ¬ estimateNoticeOk 2025 ⟨2025, 10, 31⟩ ⟨2026, 2, 28⟩ := by decide
+example : ¬ estimateNoticeOk 2025 ⟨2025, 10, 31⟩ ⟨2026, 2, 28⟩ := by decide +kernel
+
+/-- 31 December 2023 is a Sunday. -/
+example : estimateNoticeOk 2023 ⟨2024, 1, 2⟩ ⟨2024, 6, 28⟩ ∧
+    ¬ estimateNoticeOk 2023 ⟨2024, 1, 3⟩ ⟨2024, 6, 28⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 6 (vigor 1900-01-01). ANACOM pronounces on the existence of a net cost and on whether it is an unreasonable burden within 120 days of submission. -/
 def anacomDecisionDeadline (submitted : Date) : Date := submitted.addDays 120

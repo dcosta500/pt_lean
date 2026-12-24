@@ -41,8 +41,8 @@ import Law.Prazos.Auxiliares
   even number of years after the start of operation (`certificateDueYear`).
 * Money in integer cents; percentages tested by cross-multiplication so that no rounding is needed.
 * Index of consumer prices (arts. 138, 141, 148) is a parameter in milli-percent.
-* Arts. 132 n.º 2, 136 n.º 4 and 138 n.º 2: a last day on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`).
+* Arts. 128 n.º 2 (end of January), 132 n.º 2, 136 n.º 4 and 138 n.º 2: a last day on a Sunday or
+  holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Findings
 None.
@@ -256,9 +256,14 @@ def firstCertificationInTime (monthsSinceStart : Nat) : Bool := monthsSinceStart
 January: the year is an even number of years after the start and the month is January. -/
 def certificateDueYear (startYear year : Nat) : Bool := year ≥ startYear && (year - startYear) % 2 == 0
 
-/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 2 (vigor 1900-01-01). A submission date satisfies the rule if it is in
-January of a due year. -/
-def certificateSubmissionOk (startYear : Nat) (d : Date) : Bool := certificateDueYear startYear d.y && d.m == 1
+/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 2 (vigor 1900-01-01). A submission date
+satisfies the rule if it is in January of a due year, whose last day may pass into February. -/
+def certificateSubmissionOk (startYear : Nat) (d : Date) : Bool :=
+  certificateDueYear startYear d.y && decide (d ≤ passaFim ⟨d.y, 1, 31⟩)
+
+/-- 31 January 2027 is a Sunday. -/
+example : [⟨2027, 2, 1⟩, ⟨2027, 2, 2⟩].map (certificateSubmissionOk 2025) = [true, false] := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 129 n.º 2 (vigor 1900-01-01). Multi-year plans are valid for five years. -/
 def planValidityYears : Nat := 5

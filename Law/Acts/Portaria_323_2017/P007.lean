@@ -39,7 +39,9 @@ Nothing triaged.
 * Art. 5 n.º 3 g) and j): the dates are for an act of the IFAP, and pass from a Sunday or holiday to
   the next working day (Código Civil, art. 279 e), `passaFim`). The other reading of g): 15 October
   does not pass, because it closes the financial year (`paymentDeadline_closes_finYear`). The dates
-  of arts. 13 and 16 are still nominal.
+  of arts. 9 n.º 2, 13 and 16 are still nominal.
+* Art. 12 n.º 2: 15 June passes in the same way. «Não prorrogável» forbids an extension by decision;
+  it does not change how the end is counted. The other reading: 15 June never passes.
 
 ## Findings
 * Art. 20 n.º 5 with n.º 4 (depends on the reading): an agrupada member in breach must «devolver,
@@ -299,8 +301,15 @@ theorem earliest_investment_start (y : Nat) (opening closing start : Date)
 /-- Source: Portaria 323/2017 [decreto] art. 12 n.º 2 (vigor 2020-12-03). A change to an approved application of
 campaign y/y+1 is admissible only by 15 June y+1 (non-extendable, save exceptional cases accepted by IVV and IFAP),
 always before the on-site control, and never increasing the aid. -/
-def changeAdmissible (y : Nat) (submitted : Date) (exceptional beforeOnSiteControl increasesAid : Bool) : Bool :=
-  (exceptional || decide (submitted ≤ ⟨y + 1, 6, 15⟩)) && beforeOnSiteControl && !increasesAid
+def changeAdmissible (y : Nat) (submitted : Date)
+    (exceptional beforeOnSiteControl increasesAid : Bool) : Bool :=
+  (exceptional || decide (submitted ≤ passaFim ⟨y + 1, 6, 15⟩)) && beforeOnSiteControl &&
+    !increasesAid
+
+/-- 15 June 2025 is a Sunday. -/
+example : [⟨2025, 6, 16⟩, ⟨2025, 6, 17⟩].map (changeAdmissible 2024 · false true false) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 12 n.º 4 (vigor 2020-12-03). Minor changes (no change request needed). -/
 inductive MinorChange

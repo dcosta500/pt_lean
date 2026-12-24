@@ -80,8 +80,6 @@ Art. 67 (superseded — a programme to approve in 2020, no computable rule).
   neither n.º 1 (not "existentes") nor n.º 2 (not 31-12-2019) (`mobility_gap`). Entry date is an input.
 * arts. 43, 45, 47, 50, 57, 69, 75 are by their own text limited to 2020; arts. 23, 75 run into early 2021.
 
-Findings: none.
-
 Left out: art. 11 n.º 2, art. 22 n.os 5–8, art. 47 n.os 4–5, art. 51 n.os 6, 9–11, art. 55 n.os 5–7 (competence,
 scope and reporting duties with no decidable condition beyond those modelled).
 

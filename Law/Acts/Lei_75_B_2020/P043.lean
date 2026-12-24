@@ -66,8 +66,9 @@ Entry into force: art. 445, "entra em vigor a 1 de janeiro de 2021".
   N.º 7 counts from "a comunicação referida no
   n.º 6", but n.º 6 mentions no communication; the only one is the n.º 4 report, so that is the trigger. This dangling
   reference is a drafting slip with no effect on the result; noted only.
-  `reply_before_decision_deadline_2022`: a timely report leaves the 20-day reply ending before the
-  60-day decision deadline.
+  `reply_before_decision_deadline_2022`: a report on its last day leaves the 20-day reply ending
+  before the 60-day decision deadline; verified only for certifications on the 1st of January to
+  June 2022.
 * 74 n.º 1: `date_condition_iff_proposal`: since the proposal precedes the contract, the date condition reduces to a
   proposal before 2021-01-01.
 * 75: the 1,5 IAS test is on the total of pensions before the January 2021 update (input). The regular update is

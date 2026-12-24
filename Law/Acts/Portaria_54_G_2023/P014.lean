@@ -33,7 +33,7 @@ effects from 1 Jan 2023). Publication date 2023-02-27 is from the DB header of t
   holidays (`Law.Prazos.pt.biz`). Result: 1 Mar – 4 Apr 2023 (`window2023_dates`).
 * Criteria i)–iii) are resolved per intervention (applications are "por intervenção", art. 57
   n.º 2); `none` = the text gives no answer.
-* Art. 70 n.os 1 and 2: a last day on a Sunday or holiday passes to the next
+* Arts. 57 n.º 3 and 70 n.os 1 and 2: a last day on a Sunday or holiday passes to the next
   working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Theorems
@@ -95,7 +95,11 @@ def normalYearEnd (y : Nat) : Date := ⟨y, 7, 31⟩
 
 /-- Source: Portaria 54-G/2023 [decreto] art. 57 n.º 3 (vigor 1900-01-01). Normal application
 window: 15 January to 15 February before the start of the apícola year (so of year `y - 1`). -/
-def normalWindow (y : Nat) : Date × Date := (⟨y - 1, 1, 15⟩, ⟨y - 1, 2, 15⟩)
+def normalWindow (y : Nat) : Date × Date :=
+  (⟨y - 1, 1, 15⟩, passaFim ⟨y - 1, 2, 15⟩)
+
+/-- 15 February 2026 is a Sunday. -/
+example : (normalWindow 2027).2 = ⟨2026, 2, 16⟩ := by decide +kernel
 
 /-! ## Art. 70 — reporting -/
 

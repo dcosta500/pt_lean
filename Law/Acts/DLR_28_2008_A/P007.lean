@@ -44,7 +44,7 @@ import Law.Coimas.Frames
   public interest) are `Bool` inputs.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
-* Arts. 4 n.º 1 and 6 n.º 2: a last day on a Sunday or holiday passes to the next
+* Arts. 4 n.º 1, 6 n.º 2 and 18 n.º 3: a last day on a Sunday or holiday passes to the next
   working day (Código Civil, art. 279 e), `passaFim`). Only the national holidays count, not those
   of the Region.
 
@@ -289,8 +289,15 @@ def periodEnd (entry exit : Date) (k : Nat) : Date :=
 
 /-- Source: DLR 28/2008/A [decreto] art. 18 n.º 3 (vigor 1900-01-01). Monthly payment due by the 8th day of each
 month (the first payment follows art. 22 n.º 6 instead). -/
-def monthlyPaymentTimely (isFirst : Bool) (dueYear dueMonth : Nat) (paid : Date) (firstDeadline : Date) : Bool :=
-  if isFirst then decide (paid ≤ firstDeadline) else decide (paid ≤ ⟨dueYear, dueMonth, 8⟩)
+def monthlyPaymentTimely (isFirst : Bool) (dueYear dueMonth : Nat) (paid firstDeadline : Date) :
+    Bool :=
+  if isFirst then decide (paid ≤ firstDeadline)
+  else decide (paid ≤ passaFim ⟨dueYear, dueMonth, 8⟩)
+
+/-- 8 December 2024 is a Sunday and a holiday. -/
+example : [⟨2024, 12, 9⟩, ⟨2024, 12, 10⟩].map
+    (monthlyPaymentTimely false 2024 12 · ⟨2024, 1, 1⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 22 — selection and rateio -/
 

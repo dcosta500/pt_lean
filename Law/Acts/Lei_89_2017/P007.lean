@@ -274,7 +274,8 @@ def annualDispensed (updatedEarlierThisYear factSinceUpdate : Bool) : Bool :=
   updatedEarlierThisYear && !factSinceUpdate
 
 /-- Source: Lei 89/2017 [anexo] art. 15 n.ºs 1 and 3 (vigor 2020-09-01). Compliance for `year`: dispensed, or a
-confirmation made from the start of that year to its last day, which may pass into January. -/
+confirmation made from the start of that year to its last day, which may pass into January. In this
+reading one confirmation on 2 January 2024 counts for 2023 and for 2024. -/
 def annualComplies (year : Nat) (updatedEarlierThisYear factSinceUpdate : Bool) (confirmation : Option Date) : Bool :=
   annualDispensed updatedEarlierThisYear factSinceUpdate ||
     match confirmation with

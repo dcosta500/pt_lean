@@ -56,7 +56,8 @@ Nothing triaged.
   86, Lei 82/2023 art. 59) keeps 10 % with the base month moved one year (`reducao63_mesma_taxa`); deduction cap (Lei
   82/2023 art. 74) and property-sale cap (Lei 82/2023 art. 70) unchanged apart from the budget year; annulment of credits
   (Lei 82/2023 art. 82) has the same conditions; regional borrowing (Lei 82/2023 art. 47) keeps 50 % and 75 000 000 €.
-* The sendings of art. 95 n.os 2 and 3 are duties to report: the end passes from a Sunday or holiday
+* The transfer of art. 56 n.º 2 is an act, and the sendings of art. 95 n.os 2 and 3 are duties to
+  report: the end passes from a Sunday or holiday
   to the next working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Notes (not findings)
@@ -286,7 +287,12 @@ def irsVariavel56 : Cents := 524540075 * euro
 /-- Source: Lei 24-D/2022 [decreto] art. 56 n.º 2 (vigor 1900-01-01). Monthly transfer: one twelfth, by day 15 of the
 month of 2023, with `12 * pago = total` exactly. -/
 def pagamentoDuodecimo56Licito (mes : Nat) (dataPagamento : Date) (pago total : Cents) : Bool :=
-  decide (dataPagamento ≤ ⟨2023, mes, 15⟩) && decide (12 * pago = total)
+  decide (dataPagamento ≤ passaFim ⟨2023, mes, 15⟩) && decide (12 * pago = total)
+
+/-- 15 January 2023 is a Sunday. -/
+example : [⟨2023, 1, 16⟩, ⟨2023, 1, 17⟩].map (pagamentoDuodecimo56Licito 1 · 1 12) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 73/2013 [corpo] art. 26 n.º 1 (vigor 2019-01-01). Municipalities have a variable participation of up to
 5 % of IRS (in milli-percent). -/

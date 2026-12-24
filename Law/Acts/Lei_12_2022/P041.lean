@@ -43,7 +43,8 @@ Triaged: art. 256 (programme mandate with an aspirational 15 % target; nothing d
   art. 12.º-A itself (which may close entry) is not modelled. Not a finding.
 * Art. 280 n.º 2: withholding at the despacho rate on half the income; exact only when the income in cents is even
   (`retencao12A_par`), otherwise rounded down at 10⁻⁵ cent.
-* Art. 280 n.º 3–4: "até ao final de julho de 2022" = 2022-07-31 inclusive; the alternative art. 60 CIRS period of
+* Art. 280 n.º 3–4: "até ao final de julho de 2022": 2022-07-31 is a Sunday, so the last day is
+  2022-08-01; the alternative art. 60 CIRS period of
   n.º 4 is a `Bool` input.
 * Art. 285 n.º 1: "dois pontos percentuais das taxas" applied to the taxable base = 2 % of the matéria coletável.
   N.º 2/3: year-Y transfer = (liquidated Y−1 − transferred Y−1) + 50 % of the budgeted consigned revenue of Y; over two
@@ -65,8 +66,11 @@ Triaged: art. 256 (programme mandate with an aspirational 15 % target; nothing d
   modelled. The article states no year, so it is modelled for any year.
 * Art. 327: supplement = max(0, maximum deduction − (family allowance + deduction obtained)); the sum then reaches the
   maximum exactly (`complemento_atinge_maximo`).
-* Arts. 266 and 327 n.º 4: a last day on a Sunday or holiday passes to the next working day (Código
-  Civil, art. 279 e), `passaFim`). The periods in days of arts. 258, 300 and 314 are still nominal.
+* Arts. 266, 280 n.os 3 and 4 and 327 n.º 4: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`). The periods in days of arts. 258, 300 and 314
+  are still nominal. Art. 321 n.º 1: 31 August does not pass, because the text says
+  "independentemente de ser útil". The 25 August of n.º 2 is still nominal (in 2022 it is a
+  Thursday).
 
 ## Findings
 None.
@@ -291,7 +295,12 @@ the RNH registration. -/
 def opcao12AValida (requisitos2021 : Bool) (pedidoRNH : Date) (declaracaoJaEntregue : Bool)
     (dataOpcao : Date) (prazoArt60 : Bool) : Bool :=
   requisitos2021 && decide (pedidoRNH ≤ (⟨2022, 3, 31⟩ : Date)) &&
-    (decide (dataOpcao ≤ (⟨2022, 7, 31⟩ : Date)) || (!declaracaoJaEntregue && prazoArt60))
+    (decide (dataOpcao ≤ passaFim ⟨2022, 7, 31⟩) || (!declaracaoJaEntregue && prazoArt60))
+
+/-- 31 July 2022 is a Sunday. -/
+example : [⟨2022, 8, 1⟩, ⟨2022, 8, 2⟩].map (opcao12AValida true ⟨2022, 3, 31⟩ true · false) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 280 n.º 5, n.º 6 (vigor 1900-01-01). CIRS art. 12.º-B applies if the first year of
 income after a study cycle is 2022 or later, or (remaining period) if the taxpayer opted for CIRS art. 2.º-B (Lei 2/2020
