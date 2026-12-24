@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -76,7 +77,7 @@ data-flow details (art. 2 n.º 4, 6, 7; art. 3 n.º 1 d)-n)); judgement-based ex
 namespace Law.Acts.Varios.P1975
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (dentroDeDiasUteis mesesAntes porData)
 
 /-! ## Date helpers -/
 
@@ -430,7 +431,11 @@ def openingHoursOk (hoursPerWorkingDay : List Nat) : Bool := hoursPerWorkingDay.
 /-- Source: Portaria 240/2018 [decreto] art. 3 n.º 1 e) (vigor 2019-05-30). The municipality pays the operator within 5 working days of the operator's monthly summary. -/
 def paymentTimely (isWorkingDay : Date → Bool) (summary payment : Date) : Bool :=
   decide (summary ≤ payment) &&
-    decide (workingDaysIn isWorkingDay (summary.addDays 1) (payment.addDays 1) ≤ 5)
+    dentroDeDiasUteis (porData isWorkingDay) summary 5 payment
+
+/-- From Friday, 9 January 2026, the last day is Friday the 16th, and Saturday is late. -/
+example : [16, 17].map (fun d => paymentTimely (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: Portaria 240/2018 [decreto] art. 4 n.º 2 b) (vigor 2019-05-30). Operator delivers bottles within 48 hours of the municipality's order. -/
 def deliveryTimely (hoursElapsed : Nat) : Bool := decide (hoursElapsed ≤ 48)

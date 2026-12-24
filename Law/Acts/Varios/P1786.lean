@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Majorias.Votes
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -99,7 +100,7 @@ inform).
 namespace Law.Acts.Varios.P1786
 
 open Law
-open Law.Prazos (Cal addC cpaEnd ccEnd roll pt)
+open Law.Prazos (Cal addC cpaEnd ccEnd dentroDeDiasUteis porData roll pt)
 
 /-! ## Shared helpers -/
 
@@ -267,12 +268,16 @@ def art28BSilent (isBD : Date → Bool) (requestReceived : Date) (answered : Opt
   match answered with
   | none => true
   | some d => decide (d < requestReceived) ||
-      decide (3 < bdStrictlyBetween isBD requestReceived d + (if isBD d then 1 else 0))
+      !dentroDeDiasUteis (porData isBD) requestReceived 3 d
 
 /-- Request received on Wednesday 9 December 2026: a statement of the day before leaves the body
 silent, and an answer on the same day does not. -/
 example : art28BSilent weekdayBD ⟨2026, 12, 9⟩ (some ⟨2026, 12, 8⟩) = true ∧
     art28BSilent weekdayBD ⟨2026, 12, 9⟩ (some ⟨2026, 12, 9⟩) = false := by decide +kernel
+
+/-- Request received on Tuesday, 6 January 2026: the last day to answer is Friday the 9th. -/
+example : [9, 10].map (fun d => art28BSilent weekdayBD ⟨2026, 1, 6⟩ (some ⟨2026, 1, d⟩)) =
+    [false, true] := by decide +kernel
 
 /-- Source: DL 135/1999 [decreto] art. 28-B n.os 2, 5, 6 e 7 (vigor 1900-01-01). The certificate is issued iff the scanned initial application was delivered, the requirements for tacit approval are met (n.º 5 a)), and the body confirms no express act, stays silent, or gives no sufficient ground (n.º 6). Unpaid fees are irrelevant (n.º 7: not an input). -/
 def art28BIssue (scannedCopy requirementsMet : Bool) (ans : BodyAnswer) : Bool :=
@@ -285,7 +290,11 @@ def art28BIssue (scannedCopy requirementsMet : Bool) (ans : BodyAnswer) : Bool :
 within eight business days after receipt of the request, and not before it. -/
 def art28BIssueTimely (isBD : Date → Bool) (received issued : Date) : Bool :=
   decide (received ≤ issued) &&
-    decide (bdStrictlyBetween isBD received issued + (if isBD issued then 1 else 0) ≤ 8)
+    dentroDeDiasUteis (porData isBD) received 8 issued
+
+/-- Request received on Tuesday, 6 January 2026: the last day to issue is Friday the 16th. -/
+example : [16, 17].map (fun d => art28BIssueTimely weekdayBD ⟨2026, 1, 6⟩ ⟨2026, 1, d⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 135/1999 [decreto] art. 28-B n.º 10 (vigor 1900-01-01). The certificate is free. -/
 def art28BFee : Cents := 0

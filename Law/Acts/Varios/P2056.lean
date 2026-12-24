@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios 2056: PRODER payments, ISP on fuel oil, social-security cheques and withholdings, Camões structure,
@@ -90,16 +91,9 @@ autonomous establishment: input); wine practices and organoleptic requirements (
 namespace Law.Acts.Varios.P2056
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Calendar helpers -/
-
-/-- A business day: Monday to Friday and not a holiday (holidays are a parameter). -/
-def isBusinessDay (holiday : Date → Bool) (d : Date) : Bool := decide (d.weekday < 5) && !holiday d
-
-/-- Number of business days in (a, b]. -/
-def businessDaysAfter (holiday : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun k => isBusinessDay holiday (Date.ofDays (a.toDays + k + 1)))).length
 
 /-- The same calendar day `k` years later. -/
 def plusYears (d : Date) (k : Nat) : Date := ⟨d.y + k, d.m, d.d⟩
@@ -555,7 +549,12 @@ theorem caps_add_up : capN1 + capN2 = globalCap := by decide
 /-- Source: Portaria 343-A/2017 [corpo] art. 7 n.º 2 (vigor 2018-02-04). The authorization decision is due within 10
 business days of receiving the complete process. -/
 def decisionInTime (holiday : Date → Bool) (received decision : Date) : Bool :=
-  decide (received ≤ decision) && decide (businessDaysAfter holiday received decision ≤ 10)
+  decide (received ≤ decision) &&
+    dentroDeDiasUteis (semFeriados holiday) received 10 decision
+
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => decisionInTime (fun _ => false)
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: Portaria 343-A/2017 [corpo] art. 7 n.º 3, 4 e 6 (vigor 2018-02-04). The n.º 2 guarantee may be granted
 when authorized (with the CMVM proof of the fund's constitution), by despacho, at most 365 days after the start

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Acto de Adesão de Espanha e Portugal (RAR 22/1985), annex: transitional and safeguard provisions, arts. 373 to 399
@@ -36,6 +37,7 @@ and everything printed after the truncation points.
 namespace Law.Acts.RAR_22_1985.P008
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 def d (y m dd : Nat) : Date := ⟨y, m, dd⟩
 
@@ -174,34 +176,34 @@ inductive CommissionCase
   | agricultureFisheriesDisturbance   -- 24 horas
   deriving DecidableEq, Repr
 
-/-- Number of working days in the half-open interval (receipt, decision]. -/
-def workdaysBetween (isWorkday : Date → Bool) (receipt decision : Date) : Nat :=
-  ((List.range (decision.toDays - receipt.toDays)).filter fun k => isWorkday (receipt.addDays (k + 1))).length
-
-/-- Source: RAR 22/1985 [anexo] art. 379 n.º 2 (vigor 1900-01-01). Commission decided in time. Grave economic difficulties: at most 5 working days after
-receipt of the express request with the evaluation elements (otherwise the period has not started). Agriculture and fisheries:
-within 24 hours of receipt (`elapsedHours`). -/
+/-- Source: RAR 22/1985 [anexo] art. 379 n.º 2 (vigor 1900-01-01). Commission decided in time.
+Grave economic difficulties: no later than the 5th working day after receipt of the express
+request with the evaluation elements (otherwise the period has not started). Agriculture and
+fisheries: within 24 hours of receipt (`elapsedHours`). -/
 def commissionInTime (c : CommissionCase) (isWorkday : Date → Bool) (expressRequestWithElements : Bool)
     (receipt decision : Date) (elapsedHours : Nat) : Prop :=
   match c with
   | .graveEconomicDifficulties =>
       expressRequestWithElements = true ∧ receipt.toDays ≤ decision.toDays ∧
-        workdaysBetween isWorkday receipt decision ≤ 5
+        dentroDeDiasUteis (porData isWorkday) receipt 5 decision = true
   | .agricultureFisheriesDisturbance => elapsedHours ≤ 24
 
 /-- If every day is a working day, 5 working days are exactly 5 calendar days. -/
-theorem fiveWorkdays_allDays (receipt decision : Date) (h : receipt.toDays ≤ decision.toDays) :
-    workdaysBetween (fun _ => true) receipt decision ≤ 5 ↔ decision.toDays ≤ receipt.toDays + 5 := by
-  have e : ((List.range (decision.toDays - receipt.toDays)).filter fun k => (fun _ : Date => true) (receipt.addDays (k + 1))) = List.range (decision.toDays - receipt.toDays) :=
-    List.filter_eq_self.2 (by simp)
-  simp only [workdaysBetween, e, List.length_range]
+theorem fiveWorkdays_allDays (receipt decision : Date) :
+    dentroDeDiasUteis (porData fun _ => true) receipt 5 decision = true ↔
+      decision.toDays ≤ receipt.toDays + 5 := by
+  simp only [dentroDeDiasUteis, Law.Prazos.dentroDeUteis, Law.Prazos.uteisEntre, porData,
+    List.countP_true, List.length_range, decide_eq_true_eq]
   omega
 
-/-- With a Monday-to-Friday week, a request received on a Friday (1986-01-03) is still answered in time on Friday 1986-01-10,
-7 calendar days later; the same request is late one working day after. -/
+/-- With a Monday-to-Friday week, a request received on a Friday is still answered in time on the
+next Friday, 7 calendar days later. On the Saturday after that the answer is late. -/
 theorem fiveWorkdays_weekend_example :
-    workdaysBetween (fun t => decide (t.weekday < 5)) ⟨1986, 1, 3⟩ ⟨1986, 1, 10⟩ = 5 ∧
-    workdaysBetween (fun t => decide (t.weekday < 5)) ⟨1986, 1, 3⟩ ⟨1986, 1, 13⟩ = 6 := by decide
+    let util := fun t : Date => decide (t.weekday < 5)
+    commissionInTime .graveEconomicDifficulties util true ⟨2026, 1, 9⟩ ⟨2026, 1, 16⟩ 0 ∧
+    ¬ commissionInTime .graveEconomicDifficulties util true ⟨2026, 1, 9⟩ ⟨2026, 1, 17⟩ 0 := by
+  simp only [commissionInTime]
+  decide +kernel
 
 /-! ### Article 381 -/
 

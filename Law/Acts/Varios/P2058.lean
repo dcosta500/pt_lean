@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 2058: assorted portarias 2020-2023 (agri-environment cycle, artisans' support, PASPVP funding,
@@ -26,7 +27,7 @@ import Law.Common
 
 ## Modelling choices and readings
 * Business days ("dias úteis"): Monday-Friday that are not holidays; holidays are a parameter `holiday`. A deadline of
-  n business days from a trigger is met when at most n business days lie in (trigger, act] (`businessDaysAfter`).
+  n business days from a trigger is met up to the n-th business day after it (`withinBusinessDays`).
   Plain "dias" (Portaria 54/2023 arts. 3, 4; Portaria 164/2022 art. 3 n.º 4) are counted as calendar days; whether
   CPA art. 87 turns them into business days is outside this batch.
 * "Entra em vigor no dia seguinte ao da sua publicação": publication dates are those of the DRE header shown by the DB
@@ -69,20 +70,14 @@ the content allowed on the stickers of Portaria 451/2023 art. 5 n.º 2 (Bool inp
 namespace Law.Acts.Varios.P2058
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis semFeriados)
 
 /-! ## Business-day counting -/
 
-/-- A business day: Monday to Friday and not a holiday (holidays are a parameter). -/
-def isBusinessDay (holiday : Date → Bool) (d : Date) : Bool := decide (d.weekday < 5) && !holiday d
-
-/-- Number of business days in the interval (a, b]. -/
-def businessDaysAfter (holiday : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter
-    (fun k => isBusinessDay holiday (Date.ofDays (a.toDays + k + 1)))).length
-
-/-- An act on `b` is within `n` business days of trigger `a`. -/
+/-- `b` is not before the trigger `a`, nor after the last of the `n` business days that follow it.
+-/
 def withinBusinessDays (holiday : Date → Bool) (a b : Date) (n : Nat) : Bool :=
-  decide (a ≤ b) && decide (businessDaysAfter holiday a b ≤ n)
+  decide (a ≤ b) && dentroDeDiasUteis (semFeriados holiday) a n b
 
 def noHolidays : Date → Bool := fun _ => false
 
@@ -192,12 +187,29 @@ def approvalLapsed (holiday : Date → Bool) (notification : Date) (returned : O
   !motivoAtendivelAccepted &&
     match returned with
     | some r => !withinBusinessDays holiday notification r 10
-    | none => decide (notification ≤ asOf) && decide (businessDaysAfter holiday notification asOf > 10)
+    | none => decide (notification ≤ asOf) &&
+      !dentroDeDiasUteis (semFeriados holiday) notification 10 asOf
+
+/-- From Friday, 9 January 2026: the decision and the return of the term are due by Friday the 23rd.
+On Saturday the decision is late and the approval has lapsed. -/
+example :
+    let nenhum := fun _ : Date => false
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (decisionInTime nenhum ⟨2026, 1, 9⟩ · 0) =
+      [true, false] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (approvalLapsed nenhum ⟨2026, 1, 9⟩ none · false) =
+      [false, true] ∧
+    [⟨2026, 1, 23⟩, ⟨2026, 1, 24⟩].map (fun d => approvalLapsed nenhum ⟨2026, 1, 9⟩ (some d) d
+      false) = [false, true] := by
+  decide +kernel
 
 /-- Source: Portaria 285/2020 [corpo] art. 7 (vigor 1900-01-01). Payment in one instalment within 15 business days of
 the return of the acceptance term. -/
 def paymentInTime (holiday : Date → Bool) (termReturned payment : Date) (instalments : Nat) : Bool :=
   instalments == 1 && withinBusinessDays holiday termReturned payment 15
+
+/-- Term returned on Friday, 9 January 2026: the last day is Friday the 30th. -/
+example : [30, 31].map (fun d => paymentInTime (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ 1) =
+    [true, false] := by decide +kernel
 
 /-- Source: Portaria 285/2020 [corpo] art. 11 (vigor 1900-01-01). Entry into force: the day after publication
 (published 2020-12-11). -/
@@ -333,6 +345,11 @@ business days of entry into force. -/
 def regulationInTime54 (holiday : Date → Bool) (d : Date) : Bool :=
   withinBusinessDays holiday entry54_2021 d 15
 
+/-- In force since 11 March 2021: the last day is Thursday, 1 April. Good Friday and the weekend
+after it are late. -/
+example : [1, 2, 3, 4].map (fun d => regulationInTime54 (fun t => calendario.hol t.toDays)
+    ⟨2021, 4, d⟩) = [true, false, false, false] := by decide +kernel
+
 theorem unitPay_band_monotone (ref p q : Cents) (hp : unitPayAllowed ref p = true)
     (hq : unitPayAllowed ref q = true) (r : Cents) (h1 : p ≤ r) (h2 : r ≤ q) : unitPayAllowed ref r = true := by
   simp only [unitPayAllowed, scaled, Bool.and_eq_true, decide_eq_true_eq] at *
@@ -410,6 +427,10 @@ def appraisalInTime (received appraisedOrSubmitted : Date) : Bool :=
 (counted from submission). -/
 def authorisationInTime (holiday : Date → Bool) (submitted authorised : Date) : Bool :=
   withinBusinessDays holiday submitted authorised 15
+
+/-- Submitted on Friday, 9 January 2026: the last day is Friday the 30th. -/
+example : [30, 31].map (fun d => authorisationInTime (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: Portaria 54/2023 [corpo] art. 5 n.º 2 (vigor 1900-01-01). The updated price applies from 2023-01-01. -/
 def updatedPriceApplies (d : Date) : Bool := decide ((⟨2023, 1, 1⟩ : Date) ≤ d)

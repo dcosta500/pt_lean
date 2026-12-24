@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Armas.Lei5_2006
 
 /-!
@@ -25,9 +26,9 @@ questions at 1,5 values, 10 technical at 0,5, apt ≥ 10 values), used only for 
 ## Modelling choices and readings
 * Licence types reuse `Law.Armas.Lic`. Dates use `Law.Date`; "N anos" are calendar anniversaries
   (`addYears`), "N dias" are calendar days, "válido por N dias" = valid up to and including day issue + N.
-* Working days (art. 12) = Monday–Friday minus a holiday predicate (input). "Antecedência mínima de dois dias
-  úteis" = at least two working days in [submission, start); "no prazo máximo de cinco dias úteis" after the end
-  = at most five working days in (end, communication].
+* Working days (art. 12) = Monday–Friday minus a holiday predicate (input). "Antecedência mínima
+  de dois dias úteis" = at least two working days in [submission, start); "no prazo máximo de
+  cinco dias úteis" after the end: the period ends on the fifth working day after it.
 * Judgment facts ("adequados", "razões justificadas", "manifesto ou reiterado desrespeito", "razões
   fundamentadas") are Bool inputs. Suspension/cancellation are discretionary ("pode"): the model says when they
   are *permitted*, not that they happen.
@@ -71,6 +72,7 @@ EN norms (taken as Bool facts), art. 32 Lei 5/2006 interim custody; the Despacho
 namespace Law.Acts.Portaria_43_2018.P007
 
 open Law
+open Law.Prazos (dentroDeUteis)
 open Law.Armas (Lic)
 
 /-! ## Calendar helpers -/
@@ -227,7 +229,12 @@ def fichaOk (hol : Nat → Bool) (f : Ficha) (sent start : Date) : Bool :=
 /-- Source: Portaria 43/2018 [anexo] art. 12 n.º 2 (vigor 1900-01-01). Changes and attendance communicated at
 most five working days after the end of the course. -/
 def reportInTime (hol : Nat → Bool) (endD sent : Date) : Bool :=
-  endD.toDays ≤ sent.toDays && wdIn hol (endD.toDays + 1) (sent.toDays + 1) ≤ 5
+  endD.toDays ≤ sent.toDays && dentroDeUteis (isWD hol) endD.toDays 5 sent.toDays
+
+/-- Course ended on Friday, 9 January 2026: the last day is Friday the 16th, and Saturday is late.
+-/
+example : [16, 17].map (fun d => reportInTime (fun _ => false) ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) =
+    [true, false] := by decide +kernel
 
 /-- Two working days of notice always mean at least two calendar days. -/
 theorem ficha_two_calendar_days (hol : Nat → Bool) (f : Ficha) (s t : Date)

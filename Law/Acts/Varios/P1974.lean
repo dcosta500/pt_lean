@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1974: Joker prize control and payment (Portaria 550/2001), GMO-free zones (Portaria 904/2006),
@@ -28,9 +29,10 @@ import Law.Common
 
 ## Modelling choices and readings
 * Money in cents, lengths in centimetres, areas in hundredths of a hectare, sea time in minutes, weights in percent.
-* «decorridos N dias sobre / a contar de» a date: the period ends on `date + N` (`addDays`). Years end on the same
-  day N years later, or the last day of the month if it does not exist (`addYears`). Working days are an input
-  predicate; «no prazo de N dias úteis contados a partir de» a date = at most N working days in (date, act].
+* «decorridos N dias sobre / a contar de» a date: the period ends on `date + N` (`addDays`). Years
+  end on the same day N years later, or the last day of the month if it does not exist
+  (`addYears`). Working days are an input predicate; «no prazo de N dias úteis contados a partir
+  de» a date ends on the N-th working day after it.
 * Portaria 550/2001: the contest (concurso) date and the draw (sorteio) date are taken as the same day. Art. 15 n.º 5
   «após o prazo das reclamações» uses the 12-day period of art. 16 n.º 4, so payment of a big prize starts on day 13.
 * Portaria 550/2001 art. 16 n.º 4 «acumulação com prémios de valor superior a 5000»: accumulation is an input list of
@@ -93,16 +95,13 @@ art. 17 (spent transitional rules).
 namespace Law.Acts.Varios.P1974
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Helpers -/
 
 /-- Same day `k` years later, or the last day of the month if it does not exist. -/
 def addYears (t : Date) (k : Nat) : Date :=
   ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
-
-/-- Number of working days `d` with `a < d ≤ b`. -/
-def workingDaysAfter (isWorkingDay : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun k => isWorkingDay (a.addDays (k + 1)))).length
 
 /-! ## Portaria 550/2001 (Joker) -/
 
@@ -214,7 +213,12 @@ def competentDRA (shares : List (Nat × Nat)) : Option Nat :=
 
 /-- Source: Portaria 904/2006 [corpo] art. 4 n.º 2 (vigor 1900-01-01). Decision within 30 working days from the filing date. -/
 def decisionTimely (isWorkingDay : Date → Bool) (filed decided : Date) : Bool :=
-  decide (filed ≤ decided) && decide (workingDaysAfter isWorkingDay filed decided ≤ 30)
+  decide (filed ≤ decided) &&
+    dentroDeDiasUteis (porData isWorkingDay) filed 30 decided
+
+/-- Filed on Friday, 9 January 2026: the last day is Friday, 20 February, and Saturday is late. -/
+example : [20, 21].map (fun d => decisionTimely (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 2, d⟩) = [true, false] := by decide +kernel
 
 theorem dra_tie_none : competentDRA [(1, 150000), (2, 150000)] = none ∧
     competentDRA [(1, 120000), (2, 100000), (3, 90000)] = some 1 := by decide
@@ -389,7 +393,11 @@ def idaEligible (a : Applicant) (rnajActive iefpProject : Bool) (interns : List 
 /-- Source: Portaria 155/2013 [decreto] art. 4 n.º 2 (vigor 2026-05-30). Electronic request (n.º 1) within 5 working days of the Estágios Profissionais application, with its proof (n.º 4), else rejected. -/
 def idaRequestTimely (isWorkingDay : Date → Bool) (iefpApplication request : Date) (electronic proofAttached : Bool) : Bool :=
   electronic && proofAttached && decide (iefpApplication ≤ request) &&
-    decide (workingDaysAfter isWorkingDay iefpApplication request ≤ 5)
+    dentroDeDiasUteis (porData isWorkingDay) iefpApplication 5 request
+
+/-- From Friday, 9 January 2026, the last day is Friday the 16th, and Saturday is late. -/
+example : [16, 17].map (fun d => idaRequestTimely (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ true true) = [true, false] := by decide +kernel
 
 /-- Source: Portaria 155/2013 [decreto] art. 5 n.º 2 (vigor 2026-05-30). Tranches: a) 70 % on approval, b) 30 % after approval of the final report (exact, in units of 1/100 cent). -/
 def tranches100 (amount : Cents) : Int × Int := (70 * amount, 30 * amount)

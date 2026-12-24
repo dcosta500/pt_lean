@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Regulamento n.º 1128/2024 (BragaHabit, apoio à habitação) — batch 012
@@ -47,6 +48,7 @@ report; art. 66 n.º 1-3; art. 90 a), b), c) (rights of use, no decidable condit
 namespace Law.Acts.Regulamento_1128_2024.P012
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Calendar helpers -/
 
@@ -62,13 +64,9 @@ def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 /-- `event` is on time: at most `n` calendar days after `start`. -/
 def withinDays (start event : Date) (n : Nat) : Bool := event.toDays ≤ start.toDays + n
 
-/-- Number of business days in the interval (start, end]. -/
-def countBusinessDays (isBusinessDay : Date → Bool) (start stop : Date) : Nat :=
-  ((List.range (stop.toDays - start.toDays)).filter (fun k => isBusinessDay (start.addDays (k + 1)))).length
-
-/-- At most `n` business days after `start`. -/
+/-- Not later than the last of the `n` business days after `start`. -/
 def withinBusinessDays (isBusinessDay : Date → Bool) (start event : Date) (n : Nat) : Bool :=
-  countBusinessDays isBusinessDay start event ≤ n
+  dentroDeDiasUteis (porData isBusinessDay) start n event
 
 /-- `event` happened before `ref` and not more than `n` years earlier. -/
 def withinYearsBefore (event ref : Date) (n : Nat) : Bool :=
@@ -87,6 +85,10 @@ def directSupportAccess (registeredInBraga : Bool) (residentSince today : Date) 
 or within 10 business days of the household learning of it. -/
 def otherSupportDeclaredOnTime (isBD : Date → Bool) (declaredWithApplication : Bool) (knowledge declared : Date) : Bool :=
   declaredWithApplication || withinBusinessDays isBD knowledge declared 10
+
+/-- Known on Friday, 9 January 2026: the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => otherSupportDeclaredOnTime (fun t => decide (t.weekday < 5)) false
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-! ## Art. 52 -/
 

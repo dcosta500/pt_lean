@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios — batch 1927
@@ -47,7 +48,7 @@ Triaged: Acórdão do STJ 6/2024 [corpo] (statement of facts only, `open-texture
 * `cap20_readings_differ`, `capA_ge_capB` (art. 9 n.º 2), `other_requires_buses`.
 * `inicio_ignores_land_and_preparatory` (art. 2 e)).
 * `pme_never_difficult_by_ratios` (art. 2 g) (v)).
-* `workingDays_le_weekdays`, `start_day_250_within_art16_only` (art. 6 n.º 3 vs art. 16 n.º 1 a)).
+* `startOkArt16_of_weekdays`, `start_day_250_within_art16_only` (art. 6 n.º 3 vs art. 16 n.º 1 a)).
 * `recovery_le_paid`, `recovery_monotone` (art. 16 n.º 3).
 
 ## Findings
@@ -76,6 +77,7 @@ input).
 namespace Law.Acts.Varios.P1927
 
 open Law
+open Law.Prazos (dentroDeUteis)
 
 /-! ## Art. 2 — definitions -/
 
@@ -313,41 +315,35 @@ def startOkArt6 (calendarDaysElapsed : Nat) : Bool := calendarDaysElapsed ≤ 18
 /-- Monday–Friday test on a day number from `Date.toDays` (weekday 0 = Monday). -/
 def isWeekday (n : Nat) : Bool := (n + 2) % 7 < 5
 
-/-- Number of Monday–Friday days among the `k` days after day `s`. -/
-def weekdaysAfter (s : Nat) : Nat → Nat
-  | 0 => 0
-  | k + 1 => weekdaysAfter s k + (if isWeekday (s + k + 1) then 1 else 0)
-
-/-- Number of working days (Monday–Friday, not in `hol`) among the `k` days after day `s`. -/
-def workingDaysAfter (hol : List Nat) (s : Nat) : Nat → Nat
-  | 0 => 0
-  | k + 1 => workingDaysAfter hol s k +
-      (if isWeekday (s + k + 1) && !hol.contains (s + k + 1) then 1 else 0)
-
-theorem workingDays_le_weekdays (hol : List Nat) (s k : Nat) :
-    workingDaysAfter hol s k ≤ weekdaysAfter s k := by
-  induction k with
-  | zero => simp [workingDaysAfter, weekdaysAfter]
-  | succ k ih =>
-    simp only [workingDaysAfter, weekdaysAfter]
-    cases isWeekday (s + k + 1) <;> cases hol.contains (s + k + 1) <;> simp <;> omega
-
 /-- Source: Portaria 109/2024 [anexo] art. 16 n.º 1 a) (vigor 2024-06-27). Execution must start within
 180 working days of signing the contract (termo de aceitação). `k` = calendar days from signature to
 start; working days are counted from the day after signature. -/
 def startOkArt16 (hol : List Nat) (signature : Date) (k : Nat) : Bool :=
-  workingDaysAfter hol signature.toDays k ≤ 180
+  dentroDeUteis (fun d => isWeekday d && !hol.contains d) signature.toDays 180
+    (signature.toDays + k)
+
+/-- Holidays only make the period longer. -/
+theorem startOkArt16_of_weekdays (hol : List Nat) (s : Date) (k : Nat)
+    (h : dentroDeUteis isWeekday s.toDays 180 (s.toDays + k) = true) :
+    startOkArt16 hol s k = true := by
+  simp only [startOkArt16, dentroDeUteis, Law.Prazos.uteisEntre, decide_eq_true_eq] at *
+  refine Nat.lt_of_le_of_lt (List.countP_mono_left fun i _ hi => ?_) h
+  exact (Bool.and_eq_true _ _ ▸ hi).1
+
+/-- Signed on Monday, 5 January 2026, with the four holidays that fall on a weekday until September:
+the last day to start is Friday, 18 September, and Saturday is late. -/
+example :
+    let dia := fun m d => Date.toDays ⟨2026, m, d⟩
+    [18, 19].map (fun d => startOkArt16 [dia 4 3, dia 5 1, dia 6 4, dia 6 10] ⟨2026, 1, 5⟩
+      (dia 9 d - dia 1 5)) = [true, false] := by decide +kernel
 
 /-- Signing on Monday 2025-01-06 and starting 250 calendar days later is within the 180 working days
 of art. 16 n.º 1 a), whatever the holidays. It is beyond the 180 days of art. 6 n.º 3 if these are
 calendar days, which is the choice made here: the text says only «no prazo máximo de 180 dias». The
 two maximums are compatible. -/
 theorem start_day_250_within_art16_only (hol : List Nat) :
-    startOkArt16 hol ⟨2025, 1, 6⟩ 250 = true ∧ startOkArt6 250 = false := by
-  have h : weekdaysAfter (Date.toDays ⟨2025, 1, 6⟩) 250 ≤ 180 := by decide +kernel
-  have := workingDays_le_weekdays hol (Date.toDays ⟨2025, 1, 6⟩) 250
-  simp only [startOkArt16, startOkArt6, decide_eq_true_eq, decide_eq_false_iff_not]
-  omega
+    startOkArt16 hol ⟨2025, 1, 6⟩ 250 = true ∧ startOkArt6 250 = false :=
+  ⟨startOkArt16_of_weekdays hol _ _ (by decide +kernel), by decide⟩
 
 /-! ## Art. 8 — eligibility of operations -/
 

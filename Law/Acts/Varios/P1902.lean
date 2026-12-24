@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1902: DL 394-A/1984 (IVA pre-registration), DL 244/1992 (chambers of commerce), DL 361/1998
@@ -69,6 +70,7 @@ guide is available, sale of copies); DL 178/2004 art. 4 n.º 2 (preferential reg
 namespace Law.Acts.Varios.P1902
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-- Inclusive window of dates. -/
 structure Window where
@@ -346,17 +348,14 @@ def presumedFavourable (electronic accepted : Bool) (receipt : Date) (suspended 
      | none => true
      | some d => decide (dl < d))
 
-/-- Working day: Monday-Friday and not a holiday. -/
-def isWorkingDay (isHoliday : Date → Bool) (d : Date) : Bool := decide (d.weekday < 5) && !isHoliday d
-
-/-- Working days in (start, stop]. -/
-def workingDaysAfter (isHoliday : Date → Bool) (start stop : Date) : Nat :=
-  ((List.range (stop.toDays - start.toDays)).filter
-    (fun i => isWorkingDay isHoliday (Date.ofDays (start.toDays + i + 1)))).length
-
 /-- Source: DL 136/2003 [decreto] art. 9-A n.º 7 (vigor 2015-06-20). Changes to composition, manufacture, distribution, marketing or labelling must be communicated within 10 working days of their occurrence. -/
 def changeCommunicatedInTime (isHoliday : Date → Bool) (changeOn communicatedOn : Date) : Bool :=
-  decide (changeOn ≤ communicatedOn) && decide (workingDaysAfter isHoliday changeOn communicatedOn ≤ 10)
+  decide (changeOn ≤ communicatedOn) &&
+    dentroDeDiasUteis (semFeriados isHoliday) changeOn 10 communicatedOn
+
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => changeCommunicatedInTime (fun _ => false)
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Example: a change on Monday 2026-12-07, with no holidays, may be communicated up to Monday 2026-12-21. -/
 example : changeCommunicatedInTime (fun _ => false) ⟨2026, 12, 7⟩ ⟨2026, 12, 21⟩ = true ∧

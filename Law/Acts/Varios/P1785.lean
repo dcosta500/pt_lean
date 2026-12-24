@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -104,7 +105,7 @@ DL 123/2009 art. 89 coima frames, DL 23/2010) and the TRU level-2 amount (parame
 namespace Law.Acts.Varios.P1785
 
 open Law
-open Law.Prazos (ccEnd mesesAntes pt)
+open Law.Prazos (ccEnd dentroDeDiasUteis mesesAntes porData pt)
 
 /-! ## Shared helpers -/
 
@@ -317,11 +318,6 @@ def art7InfarmedNotifies (eudraFunctional agencyAsked : Bool) : Bool := eudraFun
 
 /-! ## DL 74/2006 art. 79 -/
 
-/-- Business days in `(a, a + n]` under the calendar `isBD`. -/
-def bdCount (isBD : Date → Bool) (a : Date) : Nat → Nat
-  | 0 => 0
-  | n + 1 => bdCount isBD a n + (if isBD (a.addDays (n + 1)) then 1 else 0)
-
 /-- Outcome of an alteration-registration request. -/
 inductive Outcome | registered | refused | pending | tacitlyApproved
   deriving DecidableEq, Repr
@@ -329,12 +325,22 @@ inductive Outcome | registered | refused | pending | tacitlyApproved
 /-- Source: DL 74/2006 [corpo] art. 79 (vigor 1900-01-01). Decision within 30 business days of receipt; refusal only when legal rules are violated (n.º 2); past the deadline without a decision the request is tacitly approved (n.º 4). `decision = some refuse?`. -/
 def art79Outcome (isBD : Date → Bool) (receipt today : Date) (decision : Option (Date × Bool))
     (violatesLaw : Bool) : Outcome :=
-  let late (d : Date) := 30 < bdCount isBD receipt (d.toDays - receipt.toDays)
+  let late (d : Date) := !dentroDeDiasUteis (porData isBD) receipt 30 d
   match decision with
   | some (d, refuse) =>
       if late d then .tacitlyApproved
       else if refuse && violatesLaw then .refused else .registered
   | none => if late today then .tacitlyApproved else .pending
+
+/-- Received on Friday, 9 January 2026: the last day is Friday, 20 February. On Saturday the request
+is tacitly approved, and a registration comes too late. -/
+example :
+    let util := fun t : Date => decide (t.weekday < 5)
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (art79Outcome util ⟨2026, 1, 9⟩ · none false) =
+      [.pending, .tacitlyApproved] ∧
+    [⟨2026, 2, 20⟩, ⟨2026, 2, 21⟩].map (fun d => art79Outcome util ⟨2026, 1, 9⟩ d
+      (some (d, false)) false) = [.registered, .tacitlyApproved] := by
+  decide +kernel
 
 /-- A refusal is never the outcome when there is no violation of the law. -/
 theorem art79_no_refusal_without_violation (isBD : Date → Bool) (r t : Date) (dec : Option (Date × Bool)) :

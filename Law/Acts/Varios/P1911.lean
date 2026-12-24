@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1911: DLR 12/2021/M (Provedor dos animais, Madeira), DL 97/84 (jams labelling),
@@ -79,6 +80,7 @@ recorded only as inputs where they matter.
 namespace Law.Acts.Varios.P1911
 
 open Law
+open Law.Prazos (dentroDeDiasUteis porData)
 
 /-! ## Date helpers -/
 
@@ -95,10 +97,6 @@ def subYears (t : Date) (k : Nat) : Date :=
 
 /-- `act` falls on or before the last day of a period of `n` days counted from `event` (day of `event` excluded). -/
 def withinDays (event act : Date) (n : Nat) : Bool := decide (act.toDays ≤ event.toDays + n)
-
-/-- Number of business days in `(a, b]` according to the calendar `isBD`. -/
-def businessDaysBetween (isBD : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun i => isBD (Date.ofDays (a.toDays + i + 1)))).length
 
 /-! ## DLR 12/2021/M — Provedor -/
 
@@ -288,7 +286,12 @@ def art4DeclarationDeadline (y m : Nat) : Date := if m = 12 then ⟨y + 1, 1, 15
 
 /-- Source: DL 173/1997 [corpo] art. 4 n.º 2 (vigor 1900-01-01). Payment within 5 business days of liquidation. -/
 def art4SimplifiedPaidOnTime (isBD : Date → Bool) (liquidation payment : Date) : Bool :=
-  decide (liquidation.toDays ≤ payment.toDays) && decide (businessDaysBetween isBD liquidation payment ≤ 5)
+  decide (liquidation.toDays ≤ payment.toDays) &&
+    dentroDeDiasUteis (porData isBD) liquidation 5 payment
+
+/-- From Friday, 9 January 2026, the last day is Friday the 16th, and Saturday is late. -/
+example : [16, 17].map (fun d => art4SimplifiedPaidOnTime (fun t => decide (t.weekday < 5))
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 173/1997 [corpo] art. 7 a) (vigor 1900-01-01). At least 20 % on receipt of the harvest declarations
 (else all of it); the rest by the date fixed in the comunicado de vindima. -/

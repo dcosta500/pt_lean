@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1903: DL 96-A/2006 (bathing areas), DL 114/2007 (consultation of tax/contribution status),
@@ -72,16 +73,9 @@ n.º 1 a)-e) beyond presence flags.
 namespace Law.Acts.Varios.P1903
 
 open Law
+open Law.Prazos (dentroDeDiasUteis semFeriados)
 
 /-! ## Shared helpers -/
-
-/-- Monday..Friday and not a holiday. -/
-def isWorkingDay (isHoliday : Date → Bool) (d : Date) : Bool := decide (d.weekday < 5) && !isHoliday d
-
-/-- Working days in the half-open interval (start, stop]. -/
-def workingDaysAfter (isHoliday : Date → Bool) (start stop : Date) : Nat :=
-  ((List.range (stop.toDays - start.toDays)).filter
-    (fun i => isWorkingDay isHoliday (Date.ofDays (start.toDays + i + 1)))).length
 
 /-- Same day `k` months later, clamped to the last day of the month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -137,7 +131,11 @@ def consentCovers (channel : ConsentChannel) (sameProcedure : Bool) : Bool :=
 10 working days of each consultation request: true when the availability date is timely. -/
 def availabilityTimely (isHoliday : Date → Bool) (consentGiven : Bool) (requestedOn availableOn : Date) : Bool :=
   consentGiven && decide (requestedOn ≤ availableOn) &&
-    decide (workingDaysAfter isHoliday requestedOn availableOn ≤ 10)
+    dentroDeDiasUteis (semFeriados isHoliday) requestedOn 10 availableOn
+
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
+example : [23, 24].map (fun d => availabilityTimely (fun _ => false) true
+    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 114/2007 [corpo] art. 6 n.º 2 (vigor 1900-01-01). The information obtained is valid for six months. -/
 def consultationValidUntil (consultedOn : Date) : Date := addMonths consultedOn 6
