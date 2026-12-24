@@ -53,6 +53,9 @@ No article is triaged.
   (180) days (last valid day is start + duration). Art. 158 n.º 3: with "decorridos 10 dias", a
   payment on the last day is in time.
 * Art. 169: prescribed once the date is strictly after the fifth anniversary of the notification.
+  The end of a limitation period does not pass from a Sunday or holiday. The other reading: it
+  passes to the next working day, by the Código Civil, arts. 279 e) and 296. Notified on 6
+  March 2011, the five years end on Sunday, 6 March 2016, or on Monday.
 * Art. 183 n.º 7: the deadline is the last day of the month after the semester end, or the next
   working day.
 

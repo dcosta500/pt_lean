@@ -43,7 +43,8 @@ import Law.Prazos.Counting
   replacing it for ≤ 150 electors from Lei 169/1999 art. 21 n.º 1 (both read from the DB, both defined locally).
 * Arts. 11 n.º 2 and 27 n.º 2 «salvo o disposto no artigo 61.º»: art. 61 speaks only of «A aprovação
   das opções do plano e da proposta de orçamento», so it is an input of the budget sessions
-  (`art61Applies`) and not of the accounts.
+  (`anoArt61`, the year of the budget) and not of the accounts. The approval may then come in any
+  session «até ao final do mês de abril do referido ano» (`fimArt61`).
 * Art. 25 n.º 1 i) «sem prejuízo do disposto no n.º 2 do artigo 33.º», the special legislation on
   artistic goods, is not modelled. An artistic immovable needs the authorisation to be sold or
   encumbered even in hasta pública: the exception of art. 33 n.º 1 h) is read as lifting only the
@@ -258,9 +259,16 @@ def fregOrdinaryOk (i month : Nat) (convDay sessionDay : Nat) (editalAndLetter :
 the first session. -/
 def fregAccountsSession (i : Nat) : Bool := i == 1
 
+/-- Source: Lei 75/2013 [anexo] art. 61 (vigor 1900-01-01). After by-elections in November or
+December, last day to approve the plan and the budget of the year `ano`: the end of April. -/
+def fimArt61 (C : Cal) (ano : Nat) : Nat := fimPrazo C (Date.toDays ⟨ano, 4, 30⟩) 0
+
 /-- Source: Lei 75/2013 [anexo] art. 11 n.º 2 (vigor 1900-01-01). Plan and budget for next year in
-the fourth session, save art. 61. -/
-def fregBudgetSession (art61Applies : Bool) (i : Nat) : Bool := art61Applies || i == 4
+the fourth session, save art. 61: then in any session, on `dia`, up to `fimArt61`. -/
+def fregBudgetSession (C : Cal) (anoArt61 : Option Nat) (i dia : Nat) : Bool :=
+  match anoArt61 with
+  | some ano => decide (dia ≤ fimArt61 C ano)
+  | none => i == 4
 
 /-- Source: Lei 75/2013 [anexo] art. 27 n.º 1 (vigor 2020-11-05). The five ordinary sessions of the assembleia
 municipal: February, April, June, September, November or December, with 8 days' notice by edital and letter. -/
@@ -274,12 +282,17 @@ def munOrdinaryOk (i month : Nat) (convDay sessionDay : Nat) (editalAndLetter : 
 def munAccountsMonth (month : Nat) : Bool := month == 4
 
 /-- Source: Lei 75/2013 [anexo] art. 27 n.º 2 (vigor 2020-11-05). Plan and budget in the
-November/December session, save art. 61. -/
-def munBudgetMonth (art61Applies : Bool) (month : Nat) : Bool := art61Applies || month == 11 || month == 12
+November/December session, save art. 61: then in any session up to `fimArt61`. -/
+def munBudgetSession (C : Cal) (anoArt61 : Option Nat) (sessao : Date) : Bool :=
+  match anoArt61 with
+  | some ano => decide (sessao.toDays ≤ fimArt61 C ano)
+  | none => sessao.m == 11 || sessao.m == 12
 
-/-- After by-elections in November or December, art. 61 frees the session of the budget, not that of
-the accounts. -/
-example : munBudgetMonth true 4 = true ∧ munAccountsMonth 9 = false := by decide
+/-- After by-elections in December 2025, art. 61 lets the budget of 2026 be approved until 30 April
+2026, and not in June. The accounts keep their session. -/
+example : munBudgetSession pt (some 2026) ⟨2026, 4, 30⟩ = true ∧
+    munBudgetSession pt (some 2026) ⟨2026, 6, 15⟩ = false ∧
+    munAccountsMonth 9 = false := by decide +kernel
 
 /-- Both bodies examine the accounts in April: the freguesia's first session and the municipal April session. -/
 theorem accounts_both_in_april (c d : Nat) :

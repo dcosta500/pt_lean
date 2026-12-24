@@ -95,7 +95,9 @@ Unqualified article numbers are those of the act (ctx `decreto`).
   - it is empty. Then the indemnities of art. 26 n.º 4 b) use the rent of the contract, because
     arts. 1102 n.º 1 and 1103 n.os 6 a) and 9 of the Código Civil already set them by the rent ("um
     ano de renda", "dois anos da renda", "10 anos de renda"). Only for the indemnity of art. 14 n.º
-    2 is no amount left.
+    2 is no amount left, unless what falls is just «determinada de acordo com os critérios previstos
+    no n.º 2 do artigo 35.º»: «uma indemnização igual ao valor da renda» can then be read as the
+    rent of the contract.
 
 ## Left out
 Art. 26 n.º 4 a) keeps in force art. 107 n.º 1 a) of the RAU, a revoked act that is not in the

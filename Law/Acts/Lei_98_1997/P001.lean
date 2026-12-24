@@ -19,6 +19,8 @@ Article 76 (permanent committee) is triaged as organisational.
 * Dates are `Law.Date` or day numbers (`Dia`), on `calendario`. The trigger day is not counted.
   - Arts. 37 to 40, 43, 47 and 52: the fixed dates and the periods in days follow the Código Civil,
     art. 279 (`passaFim`, `ccEnd`). An end on a Sunday or holiday passes to the next working day.
+    The other reading for arts. 47 n.º 2 and 52 n.º 5: the act is made «em juízo», al. e) treats the
+    judicial holidays as holidays, and an end in them passes to the first working day after them.
   - Art. 81 n.os 2 and 3: the Código de Processo Civil, art. 138 (`cpcEnd`), with suspension in the
     judicial holidays. Art. 80 says that «O processo no Tribunal de Contas rege-se pelo disposto na
     presente lei, pelo Regulamento do Tribunal e, supletivamente, pelo Código de Processo Civil»,
@@ -26,7 +28,8 @@ Article 76 (permanent committee) is triaged as organisational.
     days, by the Código Civil, because it is the service that sends the file, which is not yet in
     the Court.
   - Durations and limitation periods (arts. 17, 18, 51 n.º 5 and 70) are not periods for an act and
-    do not pass.
+    do not pass. The other reading for the five years of art. 51 n.º 5: an end on a Sunday or
+    holiday passes to the next working day (al. e)).
 * Art. 15 n.º 5: "três anos" is 36 completed months in the section.
 * Art. 17 n.º 3: a majority is strictly more than half of the valid votes. N.º 4 gives no majority requirement for the
   second ballot; it is encoded as: more votes wins, tie goes to the more senior. The text does not say what happens with a
@@ -376,10 +379,15 @@ def dispensadoArt48 (valorSemIVA : Law.Cents) (valorGlobalRelacionados : Option 
      | none => true
      | some g => decide (g < limiteGlobal))
 
-/-- Splitting a contract does not take it out of the prior scrutiny: two related contracts of 700
-000 € each are not dispensed, and a single one of 749 999,99 € is. -/
+/-- Two related contracts of 700 000 € each are not dispensed, because together they reach 950 000
+€. A single one of 749 999,99 € is. -/
 theorem fraccionamento :
     dispensadoArt48 70000000 (some 140000000) = false ∧ dispensadoArt48 74999999 none = true := by decide
+
+/-- Between the two limits the split does change the result: two related contracts of 450 000 € are
+dispensed, and a single one of 900 000 € is not. -/
+example : dispensadoArt48 45000000 (some 90000000) = true ∧
+    dispensadoArt48 90000000 none = false := by decide
 
 /-- A dispensed contract, whose value is part of the global value, is below 950 000 €. -/
 theorem dispensa_abaixo_950 (v g : Law.Cents) (hvg : v ≤ g) (h : dispensadoArt48 v (some g) = true) : v < limiteGlobal := by
@@ -630,8 +638,8 @@ theorem quadro65_ordenado (c : FormaCulpa) (a : Bool) : (quadroMulta65 c a).1 �
   cases c <;> cases a <;> decide
 
 /-- The attenuated minimum is not below half of the ordinary one, and the attenuated maximum does
-not go above the ordinary one. The attenuated minimum itself (12,5 UC) is below the ordinary (25
-UC). -/
+not go above the ordinary one. The attenuated minimum itself is half of the ordinary one: 30 UC for
+60 with dolo, and 12,5 UC for 25 in the other cases. -/
 theorem atenuacao_limites (c : FormaCulpa) :
     (quadroMulta65 c false).1 / 2 ≤ (quadroMulta65 c true).1 ∧ (quadroMulta65 c true).2 ≤ (quadroMulta65 c false).2 := by
   cases c <;> decide

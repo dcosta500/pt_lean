@@ -25,10 +25,13 @@ import Law.Prazos.Suspensos
 * Periods in days counted from dates, on `calendario`:
   - the 30 days to appeal (art. 9 n.º 6) and the 20 days to pay (art. 25 n.º 3) run in an
     administrative procedure and are working days, `workingDays`. The act has no rule of its own,
-    and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c);
+    and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c). The dilação
+    of its art. 88, for those who live outside the mainland, is not modelled;
   - the reports (arts. 18 n.º 8 and 20 n.º 7) and the notice of the existing collections (art. 15
     n.º 4) follow the Código Civil, art. 279: consecutive days, and an end on a Sunday or holiday
-    passes to the next working day, `reportDeadline`.
+    passes to the next working day, `reportDeadline`. They are duties to inform, after the
+    authorisation or without any request, and no procedure is open. The other reading: they are owed
+    to the administration under this act, and run in working days by the same art. 87 c).
 * The "dias úteis" of arts. 9, 11, 18 and 20 are given as the number of working days elapsed (net of
   suspension). A decision counts only from its own day on.
 * The six years of arts. 5 n.º 6 and 8 n.º 7 end on the corresponding day (`addYears`). By the
@@ -36,10 +39,11 @@ import Law.Prazos.Suspensos
 * Arts. 18 n.º 6 and 20 n.º 5: an authorisation given after the 45 working days leaves the request
   `deemedRefused`, because the text only looks at the term. The other reading: the deemed refusal
   does not stop the ICN from granting the authorisation later, and that decision then holds.
-* Art. 24 n.º 3, observation: art. 22 (vigor 2026-05-06) now punishes these infractions «nos termos
-  da Lei-Quadro das Contraordenações Ambientais», and that law splits the fines in another way (Lei
-  50/2006 [corpo] art. 73 n.º 1: 45 %, 30 %, 15 % and 10 %). Art. 24 n.º 3 still has 60/20/20 in the
-  DB. `splitFine` follows it; the later law may prevail.
+* Art. 24 n.º 3, observation: art. 22 (vigor 2026-05-06, with effects from 1 January 2026) now
+  punishes these infractions «nos termos da Lei-Quadro das Contraordenações Ambientais», and that
+  law splits the fines in another way (Lei 50/2006 [corpo] art. 73 n.º 1: 45 %, 30 %, 15 % and
+  10 %). Art. 24 n.º 3 still has 60/20/20 in the DB. `splitFine` follows it; the later law may
+  prevail.
 * Areas are in m² (1 ha = 10 000 m²). Percentages are tested exactly by integer cross-multiplication.
 * Art. 9 n.º 2 chapeau: read as "(a special plan applies and has not yet been revised/altered) or (no special plan
   applies and the municipal plan report lacks the art. 8 n.º 3 a) grounds)".

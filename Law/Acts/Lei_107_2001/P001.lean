@@ -23,21 +23,26 @@ Context: `corpo` (the act itself).
 * Periods in days are day numbers (`Nat`, `Date.toDays`) with the last day included, on
   `calendario`:
   - the administrative procedure (arts. 24 n.º 5, 62 n.º 2 and 94 n.º 3) counts working days (DL
-    4/2015 [anexo] art. 87 c), `cpaEnd`);
+    4/2015 [anexo] art. 87 c), `cpaEnd`). The dilação of art. 88, for a denunciation (art. 24 n.º 5)
+    by an interested party who lives outside the mainland, is not modelled;
+  - the year of art. 38 n.º 2 to ask for the annulment ends on the corresponding day, and passes
+    from a day on which the service is closed to the next working day (art. 87 f)). Art. 23 applies
+    the Código do Procedimento Administrativo to the «procedimentos administrativos previstos na
+    legislação do património cultural», and the initiative is of the administration. The other
+    reading: the annulment is asked in court, outside that procedure, and the year limits a right
+    and does not pass. If the Código Civil applied to it, DL 47344/1966 [anexo] art. 279 e) would
+    pass an end on a Sunday or holiday (first part) or in the judicial holidays (second part);
   - the year and the 18 months of art. 24 and the communications of arts. 36 n.º 2 and 54 n.º 2
     follow the Código Civil, art. 279: an end on a Sunday or holiday passes to the next working day
     (al. e)), and "15 dias" are two weeks (al. d));
   - art. 25 n.º 5 says "dias úteis" and keeps an arbitrary calendar.
-* These ends do not pass to the next working day:
-  - the 120 days of art. 42, the 10 years of art. 68 and the 100 years of art. 73, which are the
-    duration of an effect, and the 30 days of art. 64, a minimum notice;
-  - the year of art. 38 n.º 2 to ask the courts for the annulment: the act sends to the Código do
-    Procedimento Administrativo only for the hearing and the public consultation (art. 27), and has
-    no rule for this year. The other reading: DL 47344/1966 [anexo] art. 279 e), second part, passes
-    the end of a period for an act in court.
+* These ends do not pass to the next working day: the 120 days of art. 42, the 10 years of art. 68
+  and the 100 years of art. 73, which are the duration of an effect, and the 30 days of art. 64, a
+  minimum notice.
 * The 48 hours of art. 78 n.º 1 are consecutive hours: the find may be reported to the police, which
-  is always open. The rule that reads 48 hours as two days (DL 4/2015 [anexo] art. 87 e)) is for the
-  periods of an administrative procedure.
+  is always open. The other reading: they are two days, by DL 4/2015 [anexo] art. 87 e), for the
+  periods of an administrative procedure, or by DL 47344/1966 [anexo] art. 279 d), «em caso de
+  dúvida».
 * Judgments that the statute leaves to others ("natureza e extensão das tarefas", "interesse cultural relevante",
   "especial valor", "adequado") are `Bool` inputs. Facts that other articles define (being classified under art. 15, being
   an archive under art. 80) are `Bool` inputs too.
@@ -336,8 +341,14 @@ theorem sucessao_nunca_previa (b : Bem36) (a : Ato36) (h : exigeComunicacaoSuces
 def impedeEscrituraERegisto38 (comunicacaoExigida comunicacaoFeita : Bool) : Bool :=
   comunicacaoExigida && !comunicacaoFeita
 
-/-- Source: Lei 107/2001 [corpo] art. 38 n.º 2 (vigor 1900-01-01). Last day to have the act annulled: one year from the day the competent member of the central, regional or municipal administration learns of it. -/
-def fimPrazoAnulacao38 (conhecimento : Date) : Date := addMonths conhecimento 12
+/-- Source: Lei 107/2001 [corpo] art. 38 n.º 2 (vigor 1900-01-01). Last day to have the act
+annulled: one year from the day the competent member of the central, regional or municipal
+administration learns of it, or the first day after that on which the service is open. -/
+def fimPrazoAnulacao38 (conhecimento : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths conhecimento 12).toDays)
+
+/-- Known on 9 August 2024: the year ends on Saturday, 9 August 2025, and passes to Monday. -/
+example : fimPrazoAnulacao38 ⟨2024, 8, 9⟩ = ⟨2025, 8, 11⟩ := by decide +kernel
 
 /-- Source: Lei 107/2001 [corpo] art. 38 n.º 2 (vigor 1900-01-01). An alienation, creation of another right in rem of enjoyment or giving in payment made against art. 35 or art. 36 n.º 1 may be annulled by the courts, on the initiative of the competent member of the administration, within one year of knowing it. -/
 def podeAnular38 (ato : Ato36) (violouArt35 violouArt36n1 iniciativaDoMembroCompetente : Bool)

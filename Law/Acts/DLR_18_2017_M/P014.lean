@@ -24,9 +24,12 @@ import Law.Prazos.Suspensos
 * 171: entry into force 30 days after publication (2017-06-27).
 
 ## Modelling choices and readings
-* Dates use `Law.Date`; "N anos/meses" are added by calendar (`addYears`, `addMonths`), with the day clamped to the
-  last day of the target month (modelling choice; the statute does not say how to count). A period "ends" on the
-  computed date: a state ceases once `today ≥ end`; a deadline is met when the act happens `≤ deadline`.
+* Dates use `Law.Date`; "N anos/meses" are added by calendar (`addYears`, `addMonths`), with the day
+  clamped to the last day of the target month (Código Civil, art. 279 c)). The period includes the
+  computed date: a measure, a reserve or a right ends after that day, and an act on it is in time.
+  `Law/Acts/DL_80_2015/P002.lean` reads the same rules of the national regime alike.
+* `calendario` has the national holidays. The regional ones of Madeira (1 July and 26 December) are
+  not modelled, and an end that falls on or after one of them may be later.
 * The periods in days for an act (107 n.º 2, 115 n.º 6, 140 n.º 2, 164 and 168 n.º 7) are working
   days, `workingDays`. The act has no rule of its own, and the Código do Procedimento Administrativo
   applies: DL 4/2015 [anexo] art. 87 c).
@@ -165,7 +168,7 @@ structure MeasureState where
 /-- Source: DLR 18/2017/M [corpo] art. 115 n.º 2 (vigor 1900-01-01). The measures are in force unless revoked,
 expired, superseded by the plan, the plan abandoned, or the exceptional public interest ceased. -/
 def measureInForce (s : MeasureState) (today : Date) : Bool :=
-  !s.revoked && decide (today < addMonths s.start s.months) && !s.planInForce && !s.planAbandoned
+  !s.revoked && decide (today ≤ addMonths s.start s.months) && !s.planInForce && !s.planAbandoned
     && !s.interestCeased
 
 /-- Source: DLR 18/2017/M [corpo] art. 115 n.º 3 (vigor 1900-01-01). Medidas preventivas must be (totally or
@@ -175,7 +178,7 @@ def mustRevoke (provedUnnecessary : Bool) : Bool := provedUnnecessary
 /-- Source: DLR 18/2017/M [corpo] art. 115 n.º 4 (vigor 1900-01-01). An area may be covered again only 4 years
 after the lapse of the previous measures, save duly reasoned exceptional cases. -/
 def mayReimpose (previousLapse today : Date) (exceptionalReasoned : Bool) : Bool :=
-  exceptionalReasoned || decide (addYears previousLapse 4 ≤ today)
+  exceptionalReasoned || decide (addYears previousLapse 4 < today)
 
 /-- Source: DLR 18/2017/M [corpo] art. 115 n.º 6 (vigor 1900-01-01). On extension, the regional directorate's
 opinion counts only if issued within 10 days. -/
@@ -242,13 +245,14 @@ lapses once its date passes without acquisition; the n.º 5 exception (non-trans
 the owner's breach) disapplies only "o número anterior", i.e. the default lapse of n.º 4. -/
 def reserveLapsed (fixedTerm : Option Date) (planInForce : Date) (acquired ownerDefault : Bool) (today : Date) :
     Bool :=
-  !acquired && decide (reserveLapseDate fixedTerm planInForce ≤ today) && (fixedTerm.isSome || !ownerDefault)
+  !acquired && decide (reserveLapseDate fixedTerm planInForce < today) &&
+    (fixedTerm.isSome || !ownerDefault)
 
 /-- Source: DL 80/2015 [corpo] art. 154 n.º 5 (vigor 2024-03-04) and n.º 6. National rule: the reserve lapses at the
 end of the term (fixed or default) without acquisition, unless the non-transfer is due to the owner's breach. -/
 def nationalReserveLapsed (fixedTerm : Option Date) (planInForce : Date) (acquired ownerDefault : Bool)
     (today : Date) : Bool :=
-  !acquired && decide (reserveLapseDate fixedTerm planInForce ≤ today) && !ownerDefault
+  !acquired && decide (reserveLapseDate fixedTerm planInForce < today) && !ownerDefault
 
 /-- Finding that depends on the reading: if "número anterior" in art. 128 n.º 5 is only n.º 4, the
 regional reserve with a fixed term lapses although the owner caused the non-transfer. If n.º 5 is
@@ -261,7 +265,7 @@ theorem fixed_term_lapses_despite_owner_default :
 when a term is fixed, the owner is in default, the term has passed and the land was not acquired. -/
 theorem regional_differs_from_national_iff (f : Option Date) (p : Date) (a o : Bool) (t : Date) :
     reserveLapsed f p a o t ≠ nationalReserveLapsed f p a o t ↔
-      (f.isSome = true ∧ o = true ∧ a = false ∧ reserveLapseDate f p ≤ t) := by
+      (f.isSome = true ∧ o = true ∧ a = false ∧ reserveLapseDate f p < t) := by
   cases f <;> cases a <;> cases o <;> simp [reserveLapsed, nationalReserveLapsed]
 
 /-- Source: DLR 18/2017/M [corpo] art. 128 n.º 6 (vigor 1900-01-01). Municipalities must declare the lapse and
@@ -374,7 +378,7 @@ of the altered plan's entry into force and not on an excluded ground). -/
 def indemnifiable (c : IndemnityClaim) : Bool :=
   !c.compensationPossible &&
     (c.consolidatedRightSacrificed || c.ppRestrictionDuringExecution ||
-      (c.singularAbnormalRestriction && decide (c.restrictionDate < addYears c.alteredPlanInForce 3)
+      (c.singularAbnormalRestriction && decide (c.restrictionDate ≤ addYears c.alteredPlanInForce 3)
         && !c.excludedGround))
 
 /-- Source: DLR 18/2017/M [corpo] art. 144 n.º 7 (vigor 1900-01-01). In the cases of n.ºs 2-4, expenses incurred for
@@ -385,7 +389,14 @@ def expensesIndemnifiable (c : IndemnityClaim) (useSuppressedByRevision lostUtil
 /-- Source: DLR 18/2017/M [corpo] art. 144 n.º 9 (vigor 1900-01-01). The right lapses 5 years after the entry into
 force of the damaging plan. -/
 def indemnityRightAlive (damagingPlanInForce today : Date) : Bool :=
-  decide (today < addYears damagingPlanInForce 5)
+  decide (today ≤ addYears damagingPlanInForce 5)
+
+/-- The last day still counts: a measure of 12 months from 10 March 2024 is in force on 10 March
+2025, and the right to indemnity for a plan of 10 March 2020 is alive on that same day. -/
+example : measureInForce ⟨false, ⟨2024, 3, 10⟩, 12, false, false, false⟩ ⟨2025, 3, 10⟩ = true ∧
+    measureInForce ⟨false, ⟨2024, 3, 10⟩, 12, false, false, false⟩ ⟨2025, 3, 11⟩ = false ∧
+    indemnityRightAlive ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ = true ∧
+    indemnityRightAlive ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ = false := by decide
 
 theorem excluded_ground_only_via_n2_n3 (c : IndemnityClaim) (h : c.excludedGround = true)
     (h2 : c.consolidatedRightSacrificed = false) (h3 : c.ppRestrictionDuringExecution = false) :

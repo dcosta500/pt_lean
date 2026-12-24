@@ -278,14 +278,14 @@ theorem maioria_minima (i n : Nat) : maioriaIndependentes i n = true ↔ n / 2 +
 
 /-! ## Art. 71.º: provisional suspension -/
 
-/-- Source: Lei 147/2015 [anexo] art. 71 n.º 1 (vigor 1900-01-01). The ASF may suspend a member of the management or
-supervisory body provisionally in a situation of justified urgency and to prevent the risk of serious damage to sound and
-prudent management or to financial stability. -/
+/-- Source: Lei 147/2015 [anexo] art. 71 n.º 1 (vigor 2018-01-01). The ASF may suspend a
+member of the management or supervisory body provisionally in a situation of justified urgency and
+to prevent the risk of serious damage to sound and prudent management or to financial stability. -/
 def podeSuspender (urgenciaJustificada riscoGraveGestao riscoGraveEstabilidade : Bool) : Bool :=
   urgenciaJustificada && (riscoGraveGestao || riscoGraveEstabilidade)
 
-/-- Source: Lei 147/2015 [anexo] art. 71 n.º 2 (vigor 1900-01-01). The communication of the suspension must state its
-preventive character. -/
+/-- Source: Lei 147/2015 [anexo] art. 71 n.º 2 (vigor 2018-01-01). The communication of the
+suspension must state its preventive character. -/
 def comunicacaoSuspensaoValida (mencionaCaraterPreventivo : Bool) : Bool := mencionaCaraterPreventivo
 
 /-- Source: Lei 147/2015 [anexo] art. 71 n.º 3 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
@@ -617,8 +617,10 @@ def condicoes96 (c : Carteira96) : Bool :=
 term structure that includes both the matching adjustment and the volatility adjustment: they exclude each other. -/
 def combinacaoCAVAValida (comCA comVA : Bool) : Bool := !(comCA && comVA)
 
-/-- Source: Lei 147/2015 [anexo] art. 96 n.º 1 e 7 (vigor 1900-01-01). Matching adjustment applies with the prior approval of the
-ASF, if the conditions of n.º 1 are met and the term structure does not include the volatility adjustment. -/
+/-- Source: Lei 147/2015 [anexo] art. 96 n.º 1 e 7 (vigor 1900-01-01). Matching adjustment applies
+with the prior approval of the ASF, if the conditions of n.º 1 are met and the term structure does
+not include the volatility adjustment. The ban of 24 months of n.º 6 is apart, in
+`proibidoReaplicarCA`. -/
 def podeAplicarCA (aprovadoPelaASF : Bool) (c : Carteira96) (comVA : Bool) : Bool :=
   aprovadoPelaASF && condicoes96 c && combinacaoCAVAValida true comVA
 

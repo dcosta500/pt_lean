@@ -20,7 +20,8 @@ record and contracts), 41 (company requirements, minimum share capital), 43 (app
 * Facts the statute leaves to the competent authority (risk assessment, adequacy of premises, "motivo", hearing of the CSP)
   are `Bool` inputs.
 * Periods the statute writes in "dias úteis" are given as the number of working days already
-  elapsed. The other periods run on `calendario`, and months use `Law.Prazos.addMonths`.
+  elapsed. The periods of arts. 24, 37 n.º 2 f), 43 and 47 to 50 run on `calendario`, and months use
+  `Law.Prazos.addMonths`.
 * Documents and acts that the statute leaves to a portaria or despacho (technical requirements, models, forms) are not
   modelled; where a ceiling is fixed ("montante não superior a") it is a predicate on the amount fixed.
 
@@ -33,7 +34,8 @@ record and contracts), 41 (company requirements, minimum share capital), 43 (app
   day, by art. 87 f) (`fimDiasSeguidos`). The other reading: nothing of art. 87 applies, and the
   period ends on the day itself.
 * Arts. 47 n.º 5, 48 n.º 3, 49 n.º 3 and 50 n.º 3: the 90 days and their extension are read as one
-  period of 180 days.
+  period of 180 days. The other reading: two periods of 90 days, and the end of each passes to the
+  next working day. Notified on 5 January 2025, the one period ends on 4 July and the two on 7 July.
 * Art. 37 n.º 2 f): the eight days are a duty to report, outside any procedure. By the Código Civil,
   art. 279 d) and e), they are one week, and an end on a Sunday or holiday passes. The other
   reading: eight working days, by the Código do Procedimento Administrativo.
@@ -74,7 +76,8 @@ PSP, open-textured), art. 24 n.ºs 1 to 3 (portaria and despacho), art. 27 n.º 
 6, 8, 10, art. 32 n.ºs 1 and 5, art. 33 n.ºs 2 and 5, art. 34 n.ºs 2 and 3, art. 37 n.º 1 a) b)
 c) g) j) and n.º 2 a) c) g), n.º 5, art. 43 n.ºs 2 and 3, art. 47 n.ºs 1, 4, 7, 8, the release of
 the caução (arts. 47 n.º 3 b), 48 n.º 2 b), 49 n.º 2 b) and 50 n.º 2 b)), art. 51 n.ºs 4, 5, 8,
-art. 53 n.º 4. -/
+art. 53 n.º 4. The date on which the title is issued («A não emissão de alvará no prazo previsto»):
+the four lapses of arts. 47 to 50 do not receive it, and are for a title not issued by `hoje`. -/
 
 namespace Law.Acts.Lei_34_2013.P001
 

@@ -48,7 +48,9 @@ anexo IV art. 3 (drawings of the SCIE project).
 * arts. 19 n.º 4 and 34 n.º 2 b): the end of a period in years, for an act in an administrative
   procedure, passes to the first day on which the service is open (`fimEmServicoAberto`). In 2010
   the rule was that of the CPA of 1991, DL 442/1991 [anexo] art. 72. By the Código Civil, art. 279
-  e), alone, 1 January 2010 would pass only to Saturday, the 2nd.
+  e), alone, 1 January 2010 would pass only to Saturday, the 2nd. The other reading for art. 19 n.º
+  4: the regular inspection is a periodic duty and not a step of a procedure, only the Código Civil
+  applies, and an end on a Saturday does not pass.
 * arts. 21 n.º 3 and 34 n.º 2 a): the 30 days are an advance notice, counted back in consecutive
   days. They do not pass.
 * art. 28: shares are in whole percent; the amount is given in hundredths of a cent (`coima * pct`), so no rounding.
@@ -61,9 +63,11 @@ anexo IV art. 3 (drawings of the SCIE project).
 ## Findings
 None. The thresholds of art. 11 n.º 3 for liquids, modified load, electrical power and, in the
 places of letter g), volume are above those of art. 10 n.º 3; that of gas is the same 70 kW as in
-letter j) (`agravado_acima_de_C`). The percentages of art. 28 add to 100 % in both
-branches (`art28_soma_cem`), art. 8 n.º 3 a) i) and ii) cover exactly the types III to XII
-(`art8_3a_cobre_III_a_XII`), and A and B of art. 10 exclude each other (`A_B_exclusivos`).
+letter j) (`agravado_acima_de_C`). Two of those letters ask for more than the figure: n) for
+«materiais facilmente inflamáveis», and j) for «Locais afetos a serviços técnicos». The percentages
+of art. 28 add to 100 % in both branches (`art28_soma_cem`), art. 8 n.º 3 a) i) and ii) cover
+exactly the types III to XII (`art8_3a_cobre_III_a_XII`), and A and B of art.
+10 exclude each other (`A_B_exclusivos`).
 
 ## Left out
 art. 2 letters b), f) (only the four levels are used), i), k), m), n), o), r), s), t) (descriptive); the encalços of
@@ -213,10 +217,12 @@ def edificiosIndependentes (estruturasIndependentes semComunicacaoOuSoCamaraCort
     (estruturasIndependentes || nenhumaDependeParaEvacuacao)
 
 /-- The evacuation condition only decides for the parts with a common structure. -/
-theorem evacuacao_so_com_estrutura_comum :
-    edificiosIndependentes false true true true = true ∧
-      edificiosIndependentes false true true false = false ∧
-      edificiosIndependentes true true true false = true := by decide
+theorem evacuacao_so_com_estrutura_comum (comunicacao resistencia evacuacao : Bool) :
+    edificiosIndependentes true comunicacao resistencia evacuacao =
+        (comunicacao && resistencia) ∧
+      edificiosIndependentes false comunicacao resistencia evacuacao =
+        (comunicacao && resistencia && evacuacao) := by
+  simp [edificiosIndependentes]
 
 /-- Source: DL 220/2008 [decreto] art. 2 q) (vigor 2019-10-23). Reference plane: among the candidate planes (level of
 the pavement of the access for rescue vehicles, with a rank where lower is more favourable to firefighting
@@ -507,7 +513,8 @@ def DE_ok (cotaLocal cotaSaidaExterior : Int) : Bool := decide (cotaSaidaExterio
 
 /-- What is agravado by liquids, modified load or installed power is already listed as C in art. 10
 n.º 3 b), n) and j). The volume is so only for the places of letter g), and the 70 kW of gas are the
-same limit as in letter j). -/
+same limit as in letter j). Letter n) also asks for «materiais facilmente inflamáveis» (the `true`
+of `.outros`), and letter j) is only for the places of technical services. -/
 theorem agravado_acima_de_C :
     (∀ l, 100 < l → listadoComoC (.liquidosInflamaveis l) = true) ∧
     (∀ kw, 250 < kw → listadoComoC (.tecnicos kw) = true) ∧

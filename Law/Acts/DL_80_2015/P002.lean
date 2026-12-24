@@ -71,9 +71,11 @@ Art. 185 (composition of the CNT) is triaged as organisational.
 * `previous_article_has_no_period`: art. 202 n.º 2 applies «Durante o período definido no artigo
   anterior», but art. 201 defines none. It only says «É extinta a Comissão Nacional da Reserva
   Ecológica Nacional» and who succeeds it.
-  - The reference can only make sense as one to n.º 1 of the same article («são obrigatoriamente
-    revistos no prazo de quatro anos»). DLR 18/2017/M art. 159 n.º 6 says the same with the right
-    reference: «Durante os períodos definidos nos n.os 1 e 2 do presente artigo».
+  - The reference is most plausibly to n.º 1 of the same article («são obrigatoriamente revistos no
+    prazo de quatro anos»). DLR 18/2017/M art. 159 n.º 6 says the same with the right reference:
+    «Durante os períodos definidos nos n.os 1 e 2 do presente artigo».
+  - It can also be to the periods of the reports of art. 189 n.os 1 to 3 («de dois em dois anos»,
+    «de quatro em quatro anos»), which n.º 1 cites. No theorem encodes this reading.
   - To the letter, the period is missing, and n.º 2 never applies.
 
 ## Left out
@@ -678,8 +680,10 @@ def expensesIndemnifiable (indemnityDueUnderN2toN4 usageLaterAlteredOrRemoved ex
 the plan that directly or indirectly causes the damage pays (`some` the entity, `none` if no indemnity is due). -/
 def indemnityPayer (due : Bool) (approvingEntity : α) : Option α := if due then some approvingEntity else none
 
-/-- Source: DL 80/2015 [corpo] art. 171 n.º 9 (vigor 1900-01-01). The right to indemnity lapses three years from the entry into
-force of the plan; it is exercisable up to and including the anniversary day. -/
+/-- Source: DL 80/2015 [corpo] art. 171 n.º 9 (vigor 1900-01-01). The right to indemnity lapses
+three years from the entry into force of the plan; it is exercisable up to and including the
+anniversary day. The other reading: an anniversary on a Sunday or holiday passes to the next working
+day (Código Civil, art. 279 e)). -/
 def indemnityRightLapsed (planInForce today : Date) : Bool := elapsed (addYears planInForce 3) today
 
 /-- Source: DL 80/2015 [corpo] art. 171 n.os 1, 6 (vigor 1900-01-01). Where compensation by perequação is possible, no indemnity
@@ -850,7 +854,7 @@ inductive PeriodReading202 where
   | previousArticle
   deriving DecidableEq, Repr
 
-/-- Source: DL 80/2015 [corpo] arts. 201 e 202 n.os 1, 2 (vigor 1900-01-01). Last day of the period
+/-- Source: DL 80/2015 [corpo] art. 202 n.os 1, 2 (vigor 1900-01-01). Last day of the period
 of art. 202 n.º 2, `none` when the provision referred to defines no period. -/
 def periodEnd202 (reading : PeriodReading202) (trigger : Date) : Option Date :=
   match reading with
@@ -867,8 +871,9 @@ def evaluationReportRequired (reading : PeriodReading202) (trigger today : Date)
   | some last => decide (today ≤ last) && !revisionGroundedInStateReport
   | none => false
 
-/-- **Finding.** Art. 202 n.º 2 refers to the period of art. 201, which has none. To the letter the
-evaluation report is never required; read as the four years of n.º 1, it is. -/
+/-- **Finding.** Art. 202 n.º 2 refers to the period of art. 201, and the text of that article has
+none. The theorem only shows what follows from each reading: to the letter the evaluation report is
+never required; with the four years of n.º 1, it is. -/
 theorem previous_article_has_no_period (trigger today : Date) (grounded : Bool) :
     evaluationReportRequired .previousArticle trigger today grounded = false ∧
       evaluationReportRequired .fourYearsOfN1 trigger today grounded =
@@ -899,7 +904,7 @@ def regulationsDeadline180 (trigger : Date) : Date := passaFim (trigger.addDays 
 
 /-- Counted from the entry into force of the decree-law (2015-07-13, art. 206), the 90 days end on
 Sunday, 11 October 2015, and pass to Monday; the 180 days end on Saturday, 9 January 2016. -/
-theorem deadline180_after_deadline90 :
+theorem regulations_deadlines_2015 :
     regulationsDeadline90 ⟨2015, 7, 13⟩ = ⟨2015, 10, 12⟩ ∧
       regulationsDeadline180 ⟨2015, 7, 13⟩ = ⟨2016, 1, 9⟩ := by decide +kernel
 

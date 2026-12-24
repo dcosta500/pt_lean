@@ -31,8 +31,9 @@ No article of the batch is triaged.
   "independentemente da coima aplicável". Read literally, a coima with maximum <= 5750 EUR that the law expressly calls
   grave satisfies both texts (`art23_literal_overlap`); the word "independentemente" is read as making "grave" win.
 * RGIT art. 29: the 12,5 % / 25 % reduction is a percentage of the legal minimum. The text of alínea c) is not given, so
-  `art29Rate` returns `none` outside a) and b). Days are counted from the day of the infraction ("nos 30 dias
-  posteriores"), so 30 days later is still in time.
+  `art29Rate` returns `none` outside a) and b). Days are counted from the day of the infraction
+  ("nos 30 dias posteriores"), so 30 days later is still in time, and an end on a Sunday or holiday
+  passes to the next working day (Código Civil, art. 279 e)), `art29PromptLimit`.
 * RGIT art. 95, 96: a crime only above the threshold ("superior a"); exactly 15 000 EUR is not a crime. "Não havendo lugar
   a prestação tributária" is `taxDue = none`. RGIT art. 108 n.º 1 / 109 n.º 1: coima for the facts that are not a crime
   by value, or negligent whatever the value.
@@ -239,19 +240,37 @@ theorem art26_negligence_ceiling_lower : art26CorporateCeiling false < art26Corp
 
 /-- Facts that block the reduction of RGIT art. 29 n.º 1. -/
 structure Art29Facts where
-  daysSincePractice : Nat
+  /-- day of the infraction -/
+  practice : Date
+  /-- day of the request to pay -/
+  request : Date
   autoDeNoticiaRaised : Bool
   participacaoReceived : Bool
   denunciaReceived : Bool
   inspectionStarted : Bool
 
-/-- Source: Lei 64-B/2011 [decreto] art. 155 (vigor 2012-01-01). RGIT artigo 29 n.º 1 a) and b): a coima paid at the agent's request is reduced to 12,5 % of the legal minimum (request within 30 days of the infraction, no auto, participação, denúncia or inspection) or to 25 % (later request, no auto, participação or inspection; the text of b) omits the denúncia). Result in milli-percent. -/
+/-- Last day for the request of RGIT artigo 29 n.º 1 a): 30 days after the infraction, or the next
+working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def art29PromptLimit (practice : Date) : Date :=
+  Date.ofDays (ccEnd calendario practice.toDays 30)
+
+/-- Source: Lei 64-B/2011 [decreto] art. 155 (vigor 2012-01-01). RGIT artigo 29 n.º 1 a) and b): a
+coima paid at the agent's request is reduced to 12,5 % of the legal minimum (prompt request, and no
+auto, participação, denúncia or inspection) or to 25 % (later request, and no auto, participação or
+inspection; the text of b) omits the denúncia). Result in milli-percent. -/
 def art29Rate (f : Art29Facts) : Option Rate :=
-  if f.daysSincePractice ≤ 30 && !f.autoDeNoticiaRaised && !f.participacaoReceived && !f.denunciaReceived &&
-      !f.inspectionStarted then some 12500
-  else if 30 < f.daysSincePractice && !f.autoDeNoticiaRaised && !f.participacaoReceived && !f.inspectionStarted then
-    some 25000
-  else none
+  if f.autoDeNoticiaRaised || f.participacaoReceived || f.inspectionStarted then none
+  else if art29PromptLimit f.practice < f.request then some 25000
+  else if f.denunciaReceived then none
+  else some 12500
+
+/-- Infraction of 2 March 2012: the 30th day is Sunday, 1 April. A request on Monday still pays
+12,5 %, and one on Tuesday pays 25 %. -/
+example :
+    art29Rate ⟨⟨2012, 3, 2⟩, ⟨2012, 4, 2⟩, false, false, false, false⟩ = some 12500 ∧
+      art29Rate ⟨⟨2012, 3, 2⟩, ⟨2012, 4, 3⟩, false, false, false, false⟩ = some 25000 := by
+  decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 155 (vigor 2012-01-01). RGIT artigo 29 n.º 1: the reduced amount to pay, a percentage of the legal minimum (units of 10^-5 cent). -/
 def art29ReducedAmount (legalMinimum : Cents) (f : Art29Facts) : Option Int :=
@@ -270,16 +289,19 @@ theorem art29_rate_b_is_double_a (m : Cents) (fa fb : Art29Facts)
     art29ReducedAmount m fb = (art29ReducedAmount m fa).map (· * 2) := by
   simp [art29ReducedAmount, ha, hb, scaled]; omega
 
-/-- A prompt payment within 30 days after a denúncia gets no reduction. -/
-theorem art29_prompt_payment_after_denuncia_no_reduction :
-    art29Rate ⟨10, false, false, true, false⟩ = none := by decide
+/-- A request within the 30 days, after a denúncia, gets no reduction. -/
+theorem art29_prompt_payment_after_denuncia_no_reduction (practice request : Date)
+    (h : ¬ art29PromptLimit practice < request) :
+    art29Rate ⟨practice, request, false, false, true, false⟩ = none := by
+  simp [art29Rate, h]
 
 /-- ... but the same taxpayer waiting more than 30 days (same denúncia) gets the 25 % reduction
 (reading: "participação" does not include "denúncia", as a) lists both). Not a finding: Lei 7/2021
 replaced this text of the RGIT. -/
 theorem art29_late_payment_beats_prompt_payment_after_denuncia :
-    art29Rate ⟨10, false, false, true, false⟩ = none ∧ art29Rate ⟨31, false, false, true, false⟩ = some 25000 := by
-  decide
+    art29Rate ⟨⟨2012, 3, 2⟩, ⟨2012, 4, 2⟩, false, false, true, false⟩ = none ∧
+      art29Rate ⟨⟨2012, 3, 2⟩, ⟨2012, 4, 3⟩, false, false, true, false⟩ = some 25000 := by
+  decide +kernel
 
 /-! #### Crimes: art. 87, 89, 95, 96, 97, 97-A, 104 -/
 

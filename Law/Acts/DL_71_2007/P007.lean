@@ -133,7 +133,7 @@ def contractDeadline (designation : Date) : Date :=
 contract may still be signed on the 16th. -/
 example : contractDeadline ⟨2025, 12, 15⟩ = ⟨2026, 3, 16⟩ := by decide +kernel
 
-/-- Contents of a management contract (art. 18 n.os 1, 4, 5). -/
+/-- Contents and parties of a management contract (art. 18 n.os 1, 2, 4, 5). -/
 structure ManagementContract where
   /-- n.º 1 a): objective, quantified, annually measurable targets. -/
   measurableTargets : Bool
@@ -147,12 +147,16 @@ structure ManagementContract where
   contraryToArt26 : Bool
   /-- n.º 5: express dismissal on negative performance evaluation. -/
   dismissalOnNegativeEvaluation : Bool
+  /-- n.º 2: signed by the manager, the holders of the shareholder function and the member of the
+  Government for the sector. -/
+  rightParties : Bool
 
-/-- Source: DL 71/2007 [corpo] art. 18 n.os 1, 4, 5 (vigor 2012-01-19). The contract has the mandatory content and
-none of the forbidden clauses. -/
+/-- Source: DL 71/2007 [corpo] art. 18 n.os 1, 2, 4, 5 (vigor 2012-01-19). The contract has the
+mandatory content and the right parties, and none of the forbidden clauses. -/
 def contractContentLawful (c : ManagementContract) : Bool :=
   c.measurableTargets && c.efficiencyParams && c.art30Elements &&
-  !c.specificSeveranceRegime && !c.contraryToArt26 && c.dismissalOnNegativeEvaluation
+  !c.specificSeveranceRegime && !c.contraryToArt26 && c.dismissalOnNegativeEvaluation &&
+  c.rightParties
 
 /-- Source: DL 71/2007 [corpo] art. 18 n.º 2 (vigor 2012-01-19). The appointment is null when the contract was not
 signed within three months of designation (`signed = none`: not signed; `today` is the date of assessment). -/
@@ -179,7 +183,15 @@ example : contractDeadline ⟨2023, 11, 30⟩ = ⟨2024, 2, 29⟩ := by decide +
 
 /-! ## Art. 22 — incompatibilities and impediments -/
 
-/-- Functions held elsewhere by a public manager. -/
+/-- Role of the person in the public company (art. 22 n.os 1-3). -/
+inductive Role where
+  | executive
+  | nonExecutive
+  /-- member of the board of the general meeting, who is not a manager -/
+  | generalMeetingBoard
+  deriving DecidableEq
+
+/-- Functions held elsewhere by that person. -/
 structure OtherRole where
   /-- n.º 1: management post in the direct/indirect State administration or an independent regulator. -/
   stateManagementPost : Bool
@@ -190,12 +202,14 @@ structure OtherRole where
   /-- n.º 3: activity in a competing private company in the same sector. -/
   competingPrivate : Bool
 
-/-- Source: DL 71/2007 [corpo] art. 22 n.os 1-3 (vigor 2012-01-19). The role is incompatible with the office.
-`nonExecutive`: the manager has non-executive functions; `assemblyBoard`: member of the general-meeting board (n.º 3). -/
-def incompatible (nonExecutive assemblyBoard : Bool) (r : OtherRole) : Bool :=
-  (r.stateManagementPost && !r.byInherence) ||
-  (nonExecutive && r.sameCompany) ||
-  ((nonExecutive || assemblyBoard) && r.competingPrivate)
+/-- Source: DL 71/2007 [corpo] art. 22 n.os 1-3 (vigor 2012-01-19). The other role is incompatible
+with the office. The members of the boards of general meetings appear only in n.º 3. -/
+def incompatible (role : Role) (r : OtherRole) : Bool :=
+  match role with
+  | .executive => r.stateManagementPost && !r.byInherence
+  | .nonExecutive =>
+    (r.stateManagementPost && !r.byInherence) || r.sameCompany || r.competingPrivate
+  | .generalMeetingBoard => r.competingPrivate
 
 /-- Designation of an SEE non-executive manager to another public-sector company (art. 22 n.os 4-5). -/
 structure CrossDesignation where

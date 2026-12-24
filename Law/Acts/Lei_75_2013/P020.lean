@@ -52,9 +52,9 @@ import Law.Prazos.Counting
   denominator, the product of the assemblies' sizes).
 * Art. 65: "nos três anos seguintes" and "durante um período de dois anos" end on the corresponding
   day (`addMonths`), and that day still counts (Código Civil, art. 279 c)). They are not periods for
-  an act, and their end does not pass; judgment facts ("motivo de urgência", "circunstâncias
-  excecionais", "devidamente justificadas") are `Bool` inputs. Values outside the text (RMMG,
-  vereador pay, PR pay) are parameters.
+  an act, and their end is not moved from a Sunday or holiday to the next working day.
+* Judgment facts ("motivo de urgência", "circunstâncias excecionais", "devidamente justificadas")
+  are `Bool` inputs. Values outside the text (RMMG, vereador pay, PR pay) are parameters.
 
 ## Findings
 * `ddd_delegable_but_o_p_not`: depends on the reading. The list of exceptions of art. 34 n.º 1 to
@@ -80,7 +80,8 @@ import Law.Prazos.Counting
 * `single_vote_suffices`, `quorum_iff_crp`: art. 54 reuses the CRP quorum; one vote can carry a deliberation.
 * `elected_majority_in_half`, `majorities_but_weighted_fails`, `weighted_but_too_few_assemblies`: both locks of
   art. 74 n.º 7 bite.
-* `association_ban_within_five_years`: the art. 65 sanctions never reach 5 years after joining.
+* `association_ban_within_five_years`: the ban of art. 65 n.º 2 never goes beyond the fifth
+  anniversary of joining, and may last until the end of that day.
 * Art. 94 n.º 2 says "a comunicação a que se refere o dia anterior" (for "número anterior"): drafting slip,
   harmless. Art. 35 n.º 1 j) excludes the norma de controlo interno from the AM, which art. 33 n.º 1 i) leaves
   ambiguous; no conflict in the outcome.

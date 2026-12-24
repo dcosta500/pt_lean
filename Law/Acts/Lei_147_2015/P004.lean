@@ -435,7 +435,9 @@ inductive Decisor
   | supervisorDoGrupo
   deriving DecidableEq, Repr
 
-/-- Source: Lei 147/2015 [anexo] art. 271 n.ºs 3, 5, 6, 7, 11 (vigor 2021-07-01), art. 13 (vigor
+/-- An event of `Processo` counts only if it has happened by `hoje`.
+
+Source: Lei 147/2015 [anexo] art. 271 n.ºs 3, 5, 6, 7, 11 (vigor 2021-07-01), art. 13 (vigor
 1900-01-01). Who decides after `meses` months (three in 276.º, 284.º): the joint decision taken in
 the period; else EIOPA, if the matter was referred in it and decided in the month after; else the
 group supervisor (284.º: the authority of n.º 3), once the period or EIOPA's month is over. `none`
@@ -443,9 +445,9 @@ while open. -/
 def decisor (C : Cal) (meses : Nat) (p : Processo) (hoje : Date) : Option Decisor :=
   let fim := fimMeses C p.recepcao meses
   let fimEIOPA := fimMeses C fim 1
-  if dentro fim p.conjunta then some .conjunta
-  else if dentro fim p.remessa then
-    if dentro fimEIOPA p.decisaoEIOPA then some .eiopa
+  if dentro fim p.conjunta && dentro hoje p.conjunta then some .conjunta
+  else if dentro fim p.remessa && dentro hoje p.remessa then
+    if dentro fimEIOPA p.decisaoEIOPA && dentro hoje p.decisaoEIOPA then some .eiopa
     else if decide (fimEIOPA < hoje) then some .supervisorDoGrupo else none
   else if decide (fim < hoje) then some .supervisorDoGrupo else none
 
@@ -453,6 +455,12 @@ def decisor (C : Cal) (meses : Nat) (p : Processo) (hoje : Date) : Option Deciso
 decision on a group internal model, six months from the receipt of the complete application by the
 group supervisor. -/
 def decisor271 (C : Cal) (p : Processo) (hoje : Date) : Option Decisor := decisor C 6 p hoje
+
+/-- Application of 10 January 2025 and joint decision of 20 March: on 1 March nobody has decided. -/
+example :
+    let p : Processo := ⟨⟨2025, 1, 10⟩, some ⟨2025, 3, 20⟩, none, none⟩
+    decisor271 pt p ⟨2025, 3, 1⟩ = none ∧ decisor271 pt p ⟨2025, 3, 20⟩ = some .conjunta := by
+  decide +kernel
 
 /-- Latest of a list of dates. -/
 def ultimaData (d : Date) (ds : List Date) : Date := ds.foldl (fun a b => if a < b then b else a) d
