@@ -17,6 +17,12 @@ jurisprudence), 114 (transitional rules).
   Tribunal de Contas rege-se pelo disposto na presente lei, pelo Regulamento do Tribunal e,
   supletivamente, pelo Código de Processo Civil». Art. 85 n.º 3 has its own counting (`counts`,
   `termo`).
+* Art. 82 n.º 1: the 15 days of the preliminary verification are not suspended in the judicial
+  holidays; the end still passes to the next working day. The step before the visa cannot wait for
+  them: «O prazo do visto tácito corre durante as férias judiciais» (art. 85 n.º 3) and the visa
+  sessions go on «mesmo durante as férias» (art. 72 n.º 3). The other reading, with the suspension
+  of art. 80 (`verificacaoPrazoSuspenso`), can end after the tacit visa
+  (`verificacao_suspensa_depois_do_visto`).
 * Art. 82 n.º 2: the 20 days to send the file again are read as a period of the process too. The
   other reading (`reenvioPrazoSeguidos`): consecutive days, by the Código Civil, because the file is
   with the service.
@@ -35,6 +41,8 @@ jurisprudence), 114 (transitional rules).
   dispatch is published (the 30 days run from it, so nothing is said about earlier requests; we read them as not allowed).
 * Art. 91 n.º 4: "prorrogação ... até ao limite máximo de 30 dias" is read as an extension of at most 30 days (total 60).
   The other reading, a total of at most 30, would leave no room for any extension (`prorrogacao_leitura_total_vazia`).
+* Art. 92 n.os 2 and 3: the eight days before the trial are consecutive and counted back from it.
+  The other reading: they are suspended in the judicial holidays too, and the last day is earlier.
 * Art. 92 n.º 3: "prazo previsto no número anterior" can be the time up to eight days before the trial (the only
   period in n.º 2: `ultimoDiaProvas`) or the contestation period. The first is the main reading; the second
   is `provasSemContestacaoAteContestacao`, and they differ (`leituras92_diferem`).
@@ -66,7 +74,8 @@ None.
 ## Left out
 Art. 114 n.º 6; the other rules of the Código de Processo Civil that arts. 80 and 91 n.º 3 refer to
 (the «dilação» of the citation and the three days with a fine of art. 139 n.º 5); the content of the
-art. 81 deadlines (a `Bool` input in art. 82 n.º 4). -/
+art. 81 deadlines (a `Bool` input in art. 82 n.º 4).
+-/
 
 namespace Law.Acts.Lei_98_1997.P002
 
@@ -83,7 +92,15 @@ def fimProcessual (inicio dias : Nat) : Nat := cpcEnd calendario false inicio di
 
 /-- Source: Lei 98/1997 [corpo] art. 82 n.º 1 (vigor 2006-09-03). Last day of the preliminary verification by the
 Direcção-Geral: 15 days from the registration of entry. -/
-def verificacaoPrazo (registo : Nat) : Nat := fimProcessual registo 15
+def verificacaoPrazo (registo : Nat) : Nat := cpcEnd calendario true registo 15
+
+/-- Source: Lei 98/1997 [corpo] art. 82 n.º 1 (vigor 2006-09-03). Other reading: the 15 days are
+suspended in the judicial holidays. -/
+def verificacaoPrazoSuspenso (registo : Nat) : Nat := fimProcessual registo 15
+
+/-- File registered on 10 July 2025: the verification ends on the 25th. -/
+example : verificacaoPrazo (Date.toDays ⟨2025, 7, 10⟩) = Date.toDays ⟨2025, 7, 25⟩ := by
+  decide +kernel
 
 /-- Source: Lei 98/1997 [corpo] art. 82 n.º 1 (vigor 2006-09-03). Files are verified in chronological order of
 registration: a file may be verified before another only if it was registered no later. -/
@@ -180,6 +197,13 @@ example :
     vistoTacito dias registo none (Date.toDays ⟨2025, 9, 15⟩) = false ∧
       vistoTacito dias registo none (Date.toDays ⟨2025, 10, 24⟩) = false ∧
       vistoTacito dias registo none (Date.toDays ⟨2025, 10, 25⟩) = true := by decide +kernel
+
+/-- With the suspension, a file registered on 10 July 2025 has a tacit visa on 23 August, and its
+verification would only end on 10 September. -/
+theorem verificacao_suspensa_depois_do_visto :
+    let registo := Date.toDays ⟨2025, 7, 10⟩
+    vistoTacito (counts calendario.biz []) registo none (Date.toDays ⟨2025, 8, 23⟩) = true ∧
+      verificacaoPrazoSuspenso registo = Date.toDays ⟨2025, 9, 10⟩ := by decide +kernel
 
 /-- Source: Lei 98/1997 [corpo] art. 85 n.º 1 (vigor 1900-01-01). The 5th working day after the term. -/
 def quintoDiaUtil (counts biz : Nat → Bool) (registo : Nat) : Option Nat :=
