@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 75-B/2020 (Orçamento do Estado para 2021), batch 044: arts. 78 to 144
@@ -54,6 +55,11 @@ Triaged: art. 131 (legislative authorisation limited by its own n.º 5 to the 20
 * Art. 129 n.º 13: the 180 days are read as the window for the 30 % interest benefit; agreements remain possible in
   2021 under n.º 1 without the benefit.
 * Art. 142 n.º 1: "pagamento integral ... até a um valor igual ao triplo da RMMG" = min(normal pay, 3 × RMMG).
+* Arts. 105 n.º 2 (the 15th) and 144 n.º 2 (the 10th): a Sunday or a holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
+* Art. 113: n.º 2 and n.º 6 speak of the loan of n.º 1, and n.º 5 extends them to the agreements.
+  The loan of n.º 8 has neither those conditions nor the 35 years.
 
 ## Findings
 None.
@@ -69,6 +75,7 @@ Government); art. 144 n.º 3 (reporting).
 namespace Law.Acts.Lei_75_B_2020.P044
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Euros to cents. -/
 def eur (n : Int) : Cents := n * 100
@@ -283,7 +290,10 @@ def participacaoVariavelIRS105 : Cents := eur 489407693
 
 def duodecimo105 (total : Cents) : Cents := total / 12
 
-def prazoDuodecimo105 (mes : Nat) : Date := ⟨2021, mes, 15⟩
+def prazoDuodecimo105 (mes : Nat) : Date := passaFim ⟨2021, mes, 15⟩
+
+/-- 15 August 2021 is a Sunday. -/
+example : prazoDuodecimo105 8 = ⟨2021, 8, 16⟩ := by decide +kernel
 
 /-- The variable share fits within the 5 % IRS participation of art. 104 n.º 1 c); twelve floored duodécimos leave a
 remainder of 8 cents. -/
@@ -398,13 +408,27 @@ def finalidadeAdmitida113 : Finalidade113 → Bool
   | .participacaoPrivada o => o
   | .outra => false
 
-/-- Source: Lei 75-B/2020 [decreto] art. 113 n.º 2, n.º 6 (vigor 1900-01-01). Contract conditions: PV of charges ≤ the
-payments due; margin at contraction ≥ margin at the start of 2021; maturity within art. 51 n.º 3 (input) or, in
-exceptional and reasoned cases, up to 35 years. -/
+/-- Source: Lei 75-B/2020 [decreto] art. 113 n.º 1, n.º 5 (vigor 1900-01-01). The loan is one of n.º
+1 or of an agreement of n.º 5, to which the conditions of n.º 2 and n.º 6 apply. -/
+def sujeitoCondicoes113 : Finalidade113 → Bool
+  | .participacaoPrivada _ => false
+  | _ => true
+
+/-- Source: Lei 75-B/2020 [decreto] art. 113 n.º 2, n.º 6, n.º 8 (vigor 1900-01-01). Contract
+conditions, except for the loan of n.º 8: PV of charges ≤ the payments due; margin at contraction ≥
+margin at the start of 2021; maturity within art. 51 n.º 3 (input) or, in exceptional and reasoned
+cases, up to 35 years. -/
 def contrato113 (f : Finalidade113) (pvEncargos pagamentos margemAtual margemInicio2021 : Cents)
     (maturidade prazoArt51 : Nat) (excecionalFundamentado : Bool) : Bool :=
-  finalidadeAdmitida113 f && decide (pvEncargos ≤ pagamentos) && decide (margemInicio2021 ≤ margemAtual) &&
-  (decide (maturidade ≤ prazoArt51) || (excecionalFundamentado && decide (maturidade ≤ 35)))
+  finalidadeAdmitida113 f && (!sujeitoCondicoes113 f ||
+    (decide (pvEncargos ≤ pagamentos) && decide (margemInicio2021 ≤ margemAtual) &&
+      (decide (maturidade ≤ prazoArt51) || (excecionalFundamentado && decide (maturidade ≤ 35)))))
+
+/-- The margin fell from 5 M€ to 4 M€: it bars the loan of n.º 1, and not that of n.º 8. -/
+example :
+    contrato113 (.participacaoPrivada true) 0 0 (eur 4000000) (eur 5000000) 20 20 false = true ∧
+    contrato113 .decisaoTransitada 0 0 (eur 4000000) (eur 5000000) 20 20 false = false := by
+  decide
 
 /-- Source: Lei 75-B/2020 [decreto] art. 113 n.º 3 (vigor 1900-01-01). End-2021 margin, excluding the loan, must not be
 below the start-of-2021 margin. -/
@@ -415,9 +439,11 @@ def obrigacaoFinal113 (margemFimSemEmprestimo margemInicio2021 : Cents) : Bool :
 still applies unless the municipality accessed the FAM. -/
 def mantemReducaoExcesso113 (acedeuFAM : Bool) : Bool := !acedeuFAM
 
-theorem maturidade113_max (f : Finalidade113) (pv pg ma mi : Int) (m p : Nat) (e : Bool)
-    (h : contrato113 f pv pg ma mi m p e = true) : m ≤ max p 35 := by
-  simp [contrato113] at h; omega
+theorem maturidade113_max_com_condicoes (f : Finalidade113) (pv pg ma mi : Int) (m p : Nat)
+    (e : Bool) (hf : sujeitoCondicoes113 f = true) (h : contrato113 f pv pg ma mi m p e = true) :
+    m ≤ max p 35 := by
+  simp [contrato113, hf] at h
+  omega
 
 /-! ## Art. 122 — Polis -/
 
@@ -555,6 +581,9 @@ transfers the whole amount borne by social security for COVID measures, contribu
 included. -/
 def transferencia144 (despesas isencoesReducoes : Cents) : Cents := despesas + isencoesReducoes
 
-def prazoTransferencia144 (ano mes : Nat) : Date := ⟨ano, mes, 10⟩
+def prazoTransferencia144 (ano mes : Nat) : Date := passaFim ⟨ano, mes, 10⟩
+
+/-- 10 October 2021 is a Sunday. -/
+example : prazoTransferencia144 2021 10 = ⟨2021, 10, 11⟩ := by decide +kernel
 
 end Law.Acts.Lei_75_B_2020.P044

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Civil.GeralObrigacoes
 
 /-!
@@ -39,6 +40,9 @@ framework, budget calendar, late budget), 47.º (regulation deadline), 49.º and
   is likewise class b. Amounts are paid in class order and, within a class, by due date.
 * 75.º: control is a Boolean per entity kind; the casuistic test of n.º 4 c) is one input per limb (power, result).
 * 69.º n.º 6: "não podendo exceder 10 % de crescimento" is a cap; the amount in n.º 1 is limited by it.
+* Arts. 31 n.º 2 and 37 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
 
 ## Findings
 None. `piso5_5_vs_teto69_6` was listed here and is withdrawn: 69.º n.º 6 itself says which rule
@@ -71,6 +75,7 @@ prevails.
 
 namespace Law.Acts.Lei_73_2013.P001
 open Law
+open Law.Prazos (passaFim)
 open Law.Civil.GeralObrigacoes (addMonths)
 
 /-! ## Calendar helpers -/
@@ -413,7 +418,7 @@ def compensacaoFreguesia (imi isencaoSubjetiva discordanciaExpressa : Bool) : Bo
 /-- Source: Lei 73/2013 [corpo] art. 31 n.º 2 (vigor 2019-01-01). Municipal participations, except the FEF, are paid in twelfths by
 day 15 of each month; `isFEF` marks the FEF. -/
 def vencimentoDuodecimo (isFEF : Bool) (ano mes : Nat) : Option Date :=
-  if isFEF then none else some ⟨ano, mes, 15⟩
+  if isFEF then none else some (passaFim ⟨ano, mes, 15⟩)
 
 /-- Source: Lei 73/2013 [corpo] art. 31 n.º 2 (vigor 2019-01-01). One twelfth of the annual amount (rounded down). -/
 def duodecimo (anual : Int) : Int := anual / 12
@@ -448,7 +453,12 @@ theorem capital31_min (fef : Int) (h : 0 ≤ fef) (i : Option (Date × Rate)) (a
 def limiteIndicacaoDGAL (ano : Nat) : Date := ⟨ano, 8, 31⟩
 
 /-- Source: Lei 73/2013 [corpo] art. 37 n.º 2 (vigor 2024-01-01). The FFF is transferred monthly, by day 15. -/
-def vencimentoFFF (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def vencimentoFFF (ano mes : Nat) : Date := passaFim ⟨ano, mes, 15⟩
+
+/-- 15 September 2024 is a Sunday. -/
+example : vencimentoDuodecimo false 2024 9 = some ⟨2024, 9, 16⟩ ∧
+    vencimentoFFF 2024 9 = ⟨2024, 9, 16⟩ := by
+  decide +kernel
 
 /-! ## Art. 39.º: deduction from the transfers -/
 

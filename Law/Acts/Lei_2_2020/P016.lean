@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 77 to 137: autonomous regions, local authorities, social security
@@ -28,11 +29,22 @@ import Law.Common
   n.º 5: the 10 % limit is read as cumulative amount raised in the year against GDP of 2018.
 * Art. 101 n.º 6: the floor is the 2019 amount of the columns named; the shortfall is what n.º 7 deducts from the
   amount under art. 35.º n.º 3 b) of Lei 73/2013.
-* Art. 107 n.º 2: "deduzida dos montantes de receita com caráter pontual" is read as deducted once from the average.
+* Art. 102 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`). So do
+  the 180 days of arts. 128 n.º 14 and 132 n.º 1.
+* Art. 107 n.º 2: "deduzida dos montantes de receita com caráter pontual" is read as deducted from
+  each of the two years before the average (`forecastOk`). The other reading: the one-off revenue of
+  both years is deducted whole from the average (`forecastOkDeductedFromAverage`).
+  n.º 6: an excluded authority stops sending the map of available funds, but still reports its
+  arrears.
   n.º 7 is read as lifting only the n.º 6 exclusion, not the n.º 5 maintenance. n.º 8: effects start after approval of the
   accounts and from the communication date, so on the later of the two (strictly after approval).
+* Art. 108 n.º 1: the 10 % come on top of the reduction already due under the PAEL (an input). The
+  objective is never below zero.
 * Art. 108 n.º 3: the amount retained is the shortfall `registered - objective` (never negative) plus the increase over
   the September 2019 base (the text literally adds it), capped by the art. 39.º limit. Rounding is not stated, none added.
+* Art. 109: n.º 2 and 6 speak of the loan of n.º 1, and n.º 5 extends them to the agreements. The
+  loan of n.º 8 has neither those conditions nor the 35 years.
 * Art. 109 n.º 2 b) and n.º 3: margins are compared as given; n.º 6 reads the ordinary term as a parameter.
 * Art. 121 n.º 2: the text lets the budgeted revenue exceed the average if a contract exists, without a bound; encoded
   literally (the bound is not in the text).
@@ -44,7 +56,8 @@ import Law.Common
   n.º 14: the 30 % reduction is rounded down to the cent.
 * Art. 132: the subsidy is paid for at most the 10 days of n.º 2 in both cases (the licence mirrors n.º 2).
 * Art. 134: the "condição de recursos" is read as per-person income at most the raised referential.
-* Art. 137: five alternative grounds (the "ou" lists them).
+* Art. 137: five alternative grounds (the "ou" lists them). The two that depend on age are only for
+  "contribuições, prestações ou rendas".
 
 ## Findings
 None.
@@ -52,7 +65,8 @@ None.
 ## Left out
 Art. 80 n.º 1 to 3, 81 n.º 1 (authorisations and commitments of the Government), 101 n.º 2, 3 and 5, 106 n.º 4 and 5,
 107 n.º 1 and 3, 109 n.º 4 (financial-liability equivalence, only noted in a docstring),
-120 n.º 1 to 7 (transfer of rights and obligations between entities), 122 n.º 2 and 3, 128 n.º 2 to 5, 8, 9, 13
+120 n.º 1 to 7 (transfer of rights and obligations between entities), 122 n.º 2 and 3, 128 n.º 2 to
+5, 8, 9, 11 to 13
 (adaptations, payment mechanisms, exclusions and repeals) are not computable and have no
 definition. The article-level entries for arts. 80 and 120 cover only the parts encoded.
 -/
@@ -60,6 +74,7 @@ definition. The article-level entries for arts. 80 and 120 cover only the parts 
 namespace Law.Acts.Lei_2_2020.P016
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Whole euros as cents. -/
 def eur (n : Nat) : Int := (n : Int) * 100
@@ -265,10 +280,13 @@ def variableIrs : Int := eur 454224243
 def duodecimo : Int := variableIrs / 12
 
 /-- Source: Lei 2/2020 [decreto] art. 102 n.º 2 (vigor 1900-01-01). The duodécimo of month `m` (1 to 12) is due by the 15th of that month. -/
-def dueDate (m : Nat) : Date := ⟨2020, m, 15⟩
+def dueDate (m : Nat) : Date := passaFim ⟨2020, m, 15⟩
 
 /-- Source: Lei 2/2020 [decreto] art. 102 n.º 2 (vigor 1900-01-01). A transfer for month `m` is on time if made by the 15th. -/
 def onTime (m : Nat) (paid : Date) : Bool := decide (paid ≤ dueDate m)
+
+/-- 15 August 2020 is a Saturday and a holiday; 15 November is a Sunday. -/
+example : dueDate 8 = ⟨2020, 8, 17⟩ ∧ dueDate 11 = ⟨2020, 11, 16⟩ := by decide +kernel
 
 /-- Twelve duodécimos add up exactly to the amount (no remainder in cents). -/
 theorem twelve_duodecimos_exact : 12 * duodecimo = variableIrs := by decide
@@ -294,8 +312,10 @@ def allowed (termMonths : Nat) (raisesTotalDebt paysExisting : Bool) (pvNew pvOl
   (condB paysExisting pvNew pvOld || exceptionB pvNew pvOld serviceVariation)
 
 /-- Source: Lei 2/2020 [decreto] art. 106 n.º 3 (vigor 1900-01-01). The new loan may include the early-settlement penalty
-only if the new charges stay strictly below the old ones (the end of b)). -/
-def penaltyMayBeIncluded (pvNew pvOld : Int) : Bool := decide (pvNew < pvOld)
+only if the contract to extinguish provides for one that the law allows, and the new charges stay
+strictly below the old ones (the end of b)). -/
+def penaltyMayBeIncluded (contractHasLawfulPenalty : Bool) (pvNew pvOld : Int) : Bool :=
+  contractHasLawfulPenalty && decide (pvNew < pvOld)
 
 /-- The n.º 2 exception can only rescue a loan that fails b) when the debt service varies downward: if the new charges are not
 below the old ones, there is no reduction, so the variation must be negative. -/
@@ -314,9 +334,21 @@ namespace Art107
 
 /-- Source: Lei 2/2020 [decreto] art. 107 n.º 2 (vigor 1900-01-01). For entities with arrears on 31 December 2019, the forecast own
 effective revenue for the next six months is at most 85 % of the average of the effective revenue collected in the same period
-of the two previous years, less one-off revenue. -/
-def forecastOk (arrearsAtEnd2019 : Bool) (forecast rev1 rev2 oneOff : Int) : Bool :=
-  !arrearsAtEnd2019 || decide (200 * forecast ≤ 85 * (rev1 + rev2 - 2 * oneOff))
+of the two previous years, each less its one-off revenue. -/
+def forecastOk (arrearsAtEnd2019 : Bool) (forecast rev1 oneOff1 rev2 oneOff2 : Int) : Bool :=
+  !arrearsAtEnd2019 || decide (200 * forecast ≤ 85 * ((rev1 - oneOff1) + (rev2 - oneOff2)))
+
+/-- Source: Lei 2/2020 [decreto] art. 107 n.º 2 (vigor 1900-01-01). The other reading: the one-off
+revenue of the two years is deducted whole from the average. -/
+def forecastOkDeductedFromAverage (arrearsAtEnd2019 : Bool)
+    (forecast rev1 oneOff1 rev2 oneOff2 : Int) : Bool :=
+  !arrearsAtEnd2019 || decide (200 * forecast ≤ 85 * (rev1 + rev2 - 2 * (oneOff1 + oneOff2)))
+
+/-- EUR 100 and EUR 140, of which 40 one-off: the ceiling is EUR 85, and EUR 68 in the other
+reading. -/
+example : [8500, 8501].map (forecastOk true · 10000 0 14000 4000) = [true, false] ∧
+    [6800, 6801].map (forecastOkDeductedFromAverage true · 10000 0 14000 4000) = [true, false] := by
+  decide
 
 /-- Source: Lei 2/2020 [decreto] art. 107 n.º 4 (vigor 1900-01-01). In 2020 commitments exceeding available funds do not bar
 applications to co-financed projects. -/
@@ -356,28 +388,40 @@ end Art107
 /-! ## Art. 108 -/
 namespace Art108
 
-/-- Source: Lei 2/2020 [decreto] art. 108 n.º 1 and 2 (vigor 1900-01-01). The entity must cut at least 10 % of the over-90-day
-arrears registered in SIIAL in September 2019; municipalities under an adjustment programme (Lei 53/2014) are exempt. -/
-def reductionMet (adjustmentProgramme : Bool) (base endArrears : Int) : Bool :=
-  adjustmentProgramme || decide (endArrears ≤ base * 9 / 10)
+/-- Source: Lei 2/2020 [decreto] art. 108 n.º 1 (vigor 1900-01-01). The most arrears over 90 days at
+the end of 2020: those registered in SIIAL in September 2019, less 10 % and less the reduction
+already due under the PAEL. -/
+def arrearsObjective (base paelReduction : Int) : Int := max 0 (base * 9 / 10 - paelReduction)
+
+/-- Source: Lei 2/2020 [decreto] art. 108 n.º 1 and 2 (vigor 1900-01-01). The entity meets the
+objective; municipalities under an adjustment programme (Lei 53/2014) are exempt. -/
+def reductionMet (adjustmentProgramme : Bool) (base paelReduction endArrears : Int) : Bool :=
+  adjustmentProgramme || decide (endArrears ≤ arrearsObjective base paelReduction)
 
 /-- Source: Lei 2/2020 [decreto] art. 108 n.º 3 (vigor 1900-01-01). Amount retained from State transfers on non-compliance:
 shortfall against the objective plus the increase over the base, capped by `cap` (art. 39.º of Lei 73/2013). -/
-def retention (adjustmentProgramme : Bool) (base endArrears cap : Int) : Int :=
-  if reductionMet adjustmentProgramme base endArrears then 0
-  else min cap ((endArrears - base * 9 / 10) + max 0 (endArrears - base))
+def retention (adjustmentProgramme : Bool) (base paelReduction endArrears cap : Int) : Int :=
+  if reductionMet adjustmentProgramme base paelReduction endArrears then 0
+  else min cap ((endArrears - arrearsObjective base paelReduction) + max 0 (endArrears - base))
+
+/-- EUR 1 000 in September 2019 and EUR 200 due under the PAEL: with EUR 900 at the end, EUR 200 are
+missing. -/
+example : reductionMet false 100000 20000 90000 = false ∧
+    retention false 100000 20000 90000 1000000 = 20000 := by decide
 
 /-- Source: Lei 2/2020 [decreto] art. 108 n.º 4 (vigor 1900-01-01). The contribution to the FAM does not count in the total debt
 limit of art. 52.º n.º 1 of Lei 73/2013. -/
 def debtForLimit (totalDebt famContribution : Int) : Int := totalDebt - famContribution
 
-/-- The integer test equals the 10 % cut stated with cross-multiplication. -/
-theorem reduction_iff_ten_percent (base e : Int) :
-    reductionMet false base e = true ↔ 10 * e ≤ 9 * base := by
-  unfold reductionMet; simp; omega
+/-- The integer test equals the 10 % cut on top of the PAEL, stated with cross-multiplication. -/
+theorem reduction_iff_ten_percent_plus_pael (base pael e : Int) (h : 10 * pael ≤ 9 * base) :
+    reductionMet false base pael e = true ↔ 10 * (e + pael) ≤ 9 * base := by
+  simp only [reductionMet, arrearsObjective, Bool.false_or, decide_eq_true_eq]
+  omega
 
 /-- Compliance means no retention. -/
-theorem no_retention_if_met (p : Bool) (b e c : Int) (h : reductionMet p b e = true) : retention p b e c = 0 := by
+theorem no_retention_if_met (p : Bool) (b r e c : Int) (h : reductionMet p b r e = true) :
+    retention p b r e c = 0 := by
   unfold retention; simp [h]
 
 end Art108
@@ -387,7 +431,8 @@ namespace Art109
 
 /-- Facts of a loan that exceeds the art. 52.º n.º 1 limit. -/
 structure Case where
-  /-- n.º 1 a) (final judicial or arbitral decision) or n.º 5 (homologated agreement on situations before 2019-12-31). -/
+  /-- n.º 1 a) (final judicial or arbitral decision) or n.º 5 (homologated agreement on situations
+  before 2019-12-31, reflected in the municipality's 2019 accounts). -/
   courtOrAgreement : Bool
   /-- n.º 1 b): buy-back ending all liabilities, with Finance opinion. -/
   buyBackWithOpinion : Bool
@@ -418,16 +463,30 @@ def termOk (ordinaryMaxMonths termMonths : Nat) (exceptionalReasoned : Bool) : B
 municipality accessed the FAM (Lei 53/2014). -/
 def art52n3aStillApplies (accessedFam : Bool) : Bool := !accessedFam
 
-/-- Source: Lei 2/2020 [decreto] art. 109 n.º 1 to 3 and 6 (vigor 1900-01-01). The exceptional loan is validly signed. -/
-def loanOk (c : Case) (pvCharges payments marginNow marginStart2020 : Int) (ordinaryMaxMonths termMonths : Nat)
-    (exceptionalReasoned : Bool) : Bool :=
-  purposeOk c && signingOk pvCharges payments marginNow marginStart2020 &&
-  termOk ordinaryMaxMonths termMonths exceptionalReasoned
+/-- Source: Lei 2/2020 [decreto] art. 109 n.º 1 and 5 (vigor 1900-01-01). The loan is one of n.º 1
+or of an agreement of n.º 5, to which the conditions of n.º 2 and 6 apply. -/
+def underN1 (c : Case) : Bool := c.courtOrAgreement || c.buyBackWithOpinion
 
-/-- A loan whose present-value charges exceed the payments it finances is never valid. -/
-theorem charges_above_payments_refused (c : Case) (pv pay m0 m1 : Int) (o t : Nat) (e : Bool) (h : pay < pv) :
-    loanOk c pv pay m0 m1 o t e = false := by
-  unfold loanOk signingOk; simp; intro _; omega
+/-- Source: Lei 2/2020 [decreto] art. 109 n.º 1, 2, 5, 6 and 8 (vigor 1900-01-01). The exceptional
+loan is validly signed. -/
+def loanOk (c : Case) (pvCharges payments marginNow marginStart2020 : Int)
+    (ordinaryMaxMonths termMonths : Nat) (exceptionalReasoned : Bool) : Bool :=
+  purposeOk c && (!underN1 c ||
+    (signingOk pvCharges payments marginNow marginStart2020 &&
+      termOk ordinaryMaxMonths termMonths exceptionalReasoned))
+
+/-- The margin fell from EUR 5 M to EUR 4 M: it bars the loan of n.º 1, and not that of n.º 8. -/
+example : loanOk ⟨false, false, true, true⟩ 0 0 (eur 4000000) (eur 5000000) 240 240 false = true ∧
+    loanOk ⟨true, false, false, true⟩ 0 0 (eur 4000000) (eur 5000000) 240 240 false = false := by
+  decide
+
+/-- A loan of n.º 1 whose present-value charges exceed the payments it finances is never valid. -/
+theorem charges_above_payments_refused_n1 (c : Case) (pv pay m0 m1 : Int) (o t : Nat) (e : Bool)
+    (hc : underN1 c = true) (h : pay < pv) : loanOk c pv pay m0 m1 o t e = false := by
+  have hs : signingOk pv pay m0 m1 = false := by
+    simp only [signingOk, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+    omega
+  simp [loanOk, hc, hs]
 
 /-- The 35-year cap is absolute. -/
 theorem term_over_35_years_refused (o t : Nat) (h : 420 < t) (ho : o < t) : termOk o t true = false := by
@@ -564,9 +623,12 @@ def prepaymentOk (onInstalmentDate : Bool) (amount instalment outstanding : Int)
 /-- Source: Lei 2/2020 [decreto] art. 128 n.º 14 (vigor 1900-01-01). Within 180 days of entry into force (a parameter), agreements
 get a 30 % reduction of the interest due on 31 December 2019 (rounded down); later ones get none. -/
 def interestReduction (entryIntoForce concluded : Date) (interestDueEnd2019 : Int) : Int :=
-  if decide (concluded ≤ entryIntoForce.addDays 180) then interestDueEnd2019 * 30 / 100 else 0
+  if decide (concluded ≤ passaFim (entryIntoForce.addDays 180)) then
+    interestDueEnd2019 * 30 / 100
+  else 0
 
-/-- Source: Lei 2/2020 [decreto] art. 128 n.º 10 to 12 (vigor 1900-01-01). Exceeding the art. 52.º limit because of newly recognised
+/-- Source: Lei 2/2020 [decreto] art. 128 n.º 10 (vigor 1900-01-01). Exceeding the art. 52.º limit
+because of newly recognised
 debt needs the joint order of the Finance, local authorities and environment members. -/
 def excessAuthorised (newlyRecognisedDebt jointOrder : Bool) : Bool := newlyRecognisedDebt && jointOrder
 
@@ -589,7 +651,7 @@ def subsidy (employed : Bool) (daysAbsent : Nat) (lastDailySalary dailyIas : Int
   (justifiedDays daysAbsent : Int) * (if employed then lastDailySalary else dailyIas)
 
 /-- Source: Lei 2/2020 [decreto] art. 132 n.º 1 (vigor 1900-01-01). The Government has 180 days to prepare the leave. -/
-def diligencesDeadline (start : Date) : Date := start.addDays 180
+def diligencesDeadline (start : Date) : Date := passaFim (start.addDays 180)
 
 /-- The subsidy never covers more than 10 days. -/
 theorem subsidy_at_most_ten_days (e : Bool) (d : Nat) (s i : Int) (hs : 0 ≤ s) (hi : 0 ≤ i) :
@@ -638,23 +700,34 @@ structure Credit where
   lacksJustification : Bool
   insufficientlyDocumented : Bool
   noSeizableAssets : Bool
+  /-- owed for "contribuições, prestações ou rendas" -/
+  contributionBenefitOrRent : Bool
   amount : Int
   ageYears : Nat
 
 /-- Source: Lei 2/2020 [decreto] art. 137 (vigor 1900-01-01). The Government may cancel a credit that lacks justification, is
-insufficiently documented, is irrecoverable for lack of seizable assets, is 20 or more years old, or is below EUR 50 and 10 or
-more years old. -/
+insufficiently documented, or is irrecoverable for lack of seizable assets; and one for
+contributions, benefits or rents that is 20 or more years old, or is below EUR 50 and 10 or more
+years old. -/
 def mayCancel (c : Credit) : Bool :=
   c.lacksJustification || c.insufficientlyDocumented || c.noSeizableAssets ||
-  decide (20 ≤ c.ageYears) || (decide (c.amount < eur 50) && decide (10 ≤ c.ageYears))
+  (c.contributionBenefitOrRent &&
+    (decide (20 ≤ c.ageYears) || (decide (c.amount < eur 50) && decide (10 ≤ c.ageYears))))
+
+/-- A coima 25 years old, documented and with seizable assets, may not be cancelled; a contribution
+may. -/
+example : mayCancel ⟨false, false, false, false, 100000, 25⟩ = false ∧
+    mayCancel ⟨false, false, false, true, 100000, 25⟩ = true := by decide
 
 /-- EUR 49.99 at 10 years: cancellable; EUR 50.00 at 10 years: not (on age/amount alone). -/
 theorem fifty_euro_cliff :
-    mayCancel ⟨false, false, false, 4999, 10⟩ = true ∧ mayCancel ⟨false, false, false, 5000, 10⟩ = false := by
+    mayCancel ⟨false, false, false, true, 4999, 10⟩ = true ∧
+    mayCancel ⟨false, false, false, true, 5000, 10⟩ = false := by
   decide
 
-/-- Nineteen years never suffices on age/amount alone, however small the debt. -/
-theorem nineteen_years_not_enough (a : Int) : mayCancel ⟨false, false, false, a, 9⟩ = false := by
+/-- Nine years never suffice on age/amount alone, however small the debt. -/
+theorem nine_years_not_enough (b : Bool) (a : Int) :
+    mayCancel ⟨false, false, false, b, a, 9⟩ = false := by
   simp [mayCancel]
 
 end Art137

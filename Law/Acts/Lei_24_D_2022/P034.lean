@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 24-D/2022 (Orçamento do Estado para 2023), batch 034: arts. 165 to 233
@@ -62,6 +63,11 @@ Triaged: art. 181 (superseded, 2023), 209 (superseded, 2023), 211 (superseded, 2
 * "período de tributação que se inicie em ou após 1 de janeiro de 2022" (arts. 231 n.º 3, 232 n.º 2) is read as the
   period starting in 2022 for art. 231; for art. 232 n.º 1 limits it to periods starting in 2022 and 2023.
 * Art. 233 n.º 2 a) gives no floor: if the 2022 settlement is below the 2022 transfer, a) is negative and reduces b).
+* Art. 168 n.º 7: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
+* Art. 174 n.º 3: the 30 days belong to an administrative procedure: working days (Código
+  do Procedimento Administrativo, art. 87, `cpaEnd`). The other reading: consecutive days.
 
 ## Year comparison (Lei 82/2023, OE 2024, read from the DB, defined locally)
 * AML (art. 176): 31 225 005 € → 43 131 581 €; the 2024 table sums to its total (`aml2024_tabela_soma`); the 2023
@@ -92,6 +98,7 @@ Art. 166 n.º 3 contents (judgments, `Bool`); 168 n.os 1, 4, 6; 169 n.º 3 quart
 namespace Law.Acts.Lei_24_D_2022.P034
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -243,7 +250,11 @@ def diaLimiteTransferencia : Nat := 15
 
 /-- Source: Lei 24-D/2022 [decreto] art. 168 n.º 7 (vigor 1900-01-01). The transfer of month `m` of 2023 is on time. -/
 def transferenciaAtempada (m : Nat) (data : Date) : Bool :=
-  decide (data ≤ (⟨2023, m, diaLimiteTransferencia⟩ : Date))
+  decide (data ≤ passaFim ⟨2023, m, diaLimiteTransferencia⟩)
+
+/-- 15 January 2023 is a Sunday. -/
+example : [⟨2023, 1, 16⟩, ⟨2023, 1, 17⟩].map (transferenciaAtempada 1) = [true, false] := by
+  decide +kernel
 
 /-- The 2024 table sums to its total; the 2023 amount splits into exact twelfths in cents, the 2024 one leaves 8 cents. -/
 theorem aml2024_tabela_soma : soma tabelaAML2024 * euro = montanteAML2024 := by decide
@@ -290,7 +301,11 @@ def elegivel174 (gestoraPublica ocupado remocaoOuSelagem : Bool) : Bool :=
 
 /-- Source: Lei 24-D/2022 [decreto] art. 174 n.º 3 (vigor 1900-01-01). Deadline for notifying the decision: 30 days
 after submission. -/
-def prazoDecisao174 (apresentacao : Date) : Date := apresentacao.addDays 30
+def prazoDecisao174 (apresentacao : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false apresentacao.toDays 30)
+
+/-- Submitted on 1 June 2023, a Thursday: the 30th working day is 14 July. -/
+example : prazoDecisao174 ⟨2023, 6, 1⟩ = ⟨2023, 7, 14⟩ := by decide +kernel
 
 /-- Source: Lei 24-D/2022 [decreto] art. 174 n.º 5 (vigor 1900-01-01). Ceiling of the non-refundable share. -/
 def tetoFundoPerdido : Prioridade → Rate
@@ -326,7 +341,9 @@ def tetoFundoPerdido2024 : Prioridade → Rate
 def prazoDecisaoDias2024 : Nat := 30
 
 theorem amianto_2023_2024 (p : Prioridade) (d : Date) :
-    tetoFundoPerdido p = tetoFundoPerdido2024 p ∧ prazoDecisao174 d = d.addDays prazoDecisaoDias2024 := by
+    tetoFundoPerdido p = tetoFundoPerdido2024 p ∧
+    prazoDecisao174 d =
+      Date.ofDays (cpaEnd calendario false d.toDays prazoDecisaoDias2024) := by
   cases p <;> exact ⟨rfl, rfl⟩
 
 /-! ## Art. 177 -/

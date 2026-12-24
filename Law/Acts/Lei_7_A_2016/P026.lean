@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 7-A/2016 (Orçamento do Estado para 2016), batch 026: arts. 48 to 97
@@ -44,6 +45,9 @@ All 24 articles of the batch are formalized; none is triaged.
 * Art. 87 n.º 5 (IGFSS, 52 000 000 €): IGFSS is a public legal person, so its guarantees may fall inside the 110 000 000 €
   of n.º 4 (`limites87`) or be separate (`limites87Separado`); `leituras87_diferem`.
 * Art. 94 n.º 2: IHRU borrowing counts toward the art. 93 ceiling (`endividamento93_94Licito`).
+* Art. 57 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
 
 ## Findings
 None.
@@ -58,6 +62,7 @@ input); art. 96 n.º 2 (definition of exposure: an input); art. 80 n.os 9 to 11 
 namespace Law.Acts.Lei_7_A_2016.P026
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -159,12 +164,19 @@ theorem retencao55_limitada (f l : Cents) (hl : 0 ≤ l) : 0 ≤ retencao55 f l 
 variable IRS share: 415 061 304 €. -/
 def transferenciaIRS57 : Cents := 415061304 * euro
 
-/-- Source: Lei 7-A/2016 [corpo] art. 57 n.º 2 (vigor 1900-01-01). Paid in twelfths, each by the 15th of its month;
-returns the monthly amount and whether a payment on day `dia` of the month is on time. -/
+/-- Source: Lei 7-A/2016 [corpo] art. 57 n.º 2 (vigor 1900-01-01). Paid in twelfths, each by the
+15th of its month: the monthly amount. -/
 def duodecimo57 : Cents := transferenciaIRS57 / 12
 
-/-- Source: Lei 7-A/2016 [corpo] art. 57 n.º 2 (vigor 1900-01-01). Timeliness of a monthly instalment paid on day `dia`. -/
-def duodecimoTempestivo57 (dia : Nat) : Bool := decide (dia ≤ 15)
+/-- Source: Lei 7-A/2016 [corpo] art. 57 n.º 2 (vigor 1900-01-01). The instalment of month `mes` of
+2016 is paid in time. -/
+def duodecimoTempestivo57 (mes : Nat) (pagamento : Date) : Bool :=
+  decide (pagamento ≤ passaFim ⟨2016, mes, 15⟩)
+
+/-- 15 May 2016 is a Sunday. A payment on 2 June is late for May. -/
+example : [⟨2016, 5, 16⟩, ⟨2016, 5, 17⟩, ⟨2016, 6, 2⟩].map (duodecimoTempestivo57 5) =
+    [true, false, false] := by
+  decide +kernel
 
 /-- The 2016 amount splits into twelve equal whole-cent instalments (34 588 442 € each), with no remainder. -/
 theorem duodecimo57_exato : 12 * duodecimo57 = transferenciaIRS57 ∧ duodecimo57 = 34588442 * euro := by decide

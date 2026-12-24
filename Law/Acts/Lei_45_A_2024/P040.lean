@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 45-A/2024 (Orçamento do Estado para 2025), batch 040: arts. 129 to 175
@@ -46,6 +47,9 @@ decidable condition).
   "autarquias locais" (`fem_alargado_2025`); art. 60 n.º 1 b) → art. 130 n.º 1 b) replaces "pagamento do valor da
   indemnização determinado ... na decisão administrativa de resgate" by "resgate ... que determine a extinção de todas
   as responsabilidades do município" (`resgate_2025_mais_estrito`).
+* Art. 131 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`).
+  The other fixed dates of the module are still nominal.
 
 ## Notes (not findings)
 * Art. 170 n.º 2 reads "34 788 878 00 €" in the DB (missing decimal comma); taken as 34 788 878,00 €.
@@ -81,6 +85,7 @@ art. 147 n.os 2, 3, 5 to 8 (eligible expenses, planning, reporting); art. 150 n.
 namespace Law.Acts.Lei_45_A_2024.P040
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -310,7 +315,10 @@ theorem ffd_soma :
 
 /-- Source: Lei 45-A/2024 [decreto] art. 131 n.º 2 (vigor 1900-01-01). Monthly twelfth transferred by day 15 of the month,
 within the annex II ceiling per municipality and domain (input). Returns the transfer deadline. -/
-def prazoDuodecimo131 (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazoDuodecimo131 (ano mes : Nat) : Date := passaFim ⟨ano, mes, 15⟩
+
+/-- 15 June 2025 is a Sunday. -/
+example : prazoDuodecimo131 2025 6 = ⟨2025, 6, 16⟩ := by decide +kernel
 
 /-- Source: Lei 45-A/2024 [decreto] art. 131 n.º 2 (vigor 1900-01-01). Cumulative transfers after `meses` twelfths stay
 within the annex II ceiling: 12 × transferred ≤ meses × ceiling (exact). -/
