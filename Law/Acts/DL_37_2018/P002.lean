@@ -35,10 +35,13 @@ import Law.Prazos.Suspensos
   the national calendar. The other reading, consecutive days, has an argument: arts. 22, 72 and 73
   write "dias úteis" and art. 59 does not.
 * Art. 59 n.º 5 and art. 63 n.º 5: the 18 and the 6 months are periods to make an act, and an end on
-  a Sunday or holiday passes to the next working day (Código Civil art. 279 e)).
+  a Sunday or holiday passes to the next working day (Código Civil art. 279 e)). The other reading
+  takes them as periods of the administrative procedure, and then an end on a Saturday passes too
+  (DL 4/2015 art. 87 f)).
 * Art. 59 n.º 6, art. 73 n.os 2 and 4: silence has effect only when the period is over. Until then,
   without an answer, the result is `none` (`effectiveOpinion`, `effectiveReply`, `outcome`).
 * "Dias úteis" depend on a calendar the statute does not give: a parameter `cal : Nat → Bool` over `Date.toDays`.
+  Such a period ends on its last working day, and not on the weekend or holiday that follows it.
 * "Completion" of a housing solution "incluindo a celebração do contrato de arrendamento se aplicável" is the later of the
   works completion date and the lease date (`completionDate`).
 * Art. 59 n.º 6: an opinion given after the 30 days is treated as no opinion (favourable).
@@ -57,8 +60,9 @@ import Law.Prazos.Suspensos
   (`maxPriceA`), reading B updates only the comparticipation (`maxPriceB`). The cumulative factor is a parameter
   (100000 = no change) because the text does not say over which period the annual rate is compounded.
 * Art. 73 n.º 6: "primeiros oito anos do prazo" is read as up to and including `start + 8 years`.
-* Art. 73 n.os 1, 5 and 10: after the 15 years, or outside the regime, nothing is due. The payment
-  out of a forced sale (n.º 10) is another rule and is left out.
+* Art. 73 n.os 1, 5 and 10: after the 15 years, or outside the regime (n.º 8), nothing is due.
+  When a dação or a forced sale ended the regime before that, the comparticipation is paid out of
+  what remains of the proceeds (n.º 10): it is another rule, left out, and `paymentDue` is `none`.
 * Art. 80 n.º 3: "até, respetivamente, 90 % ou 80 %" is read with the nearest pair, "propriedade plena ou direito de
   superfície" (`capPct`); the other reading pairs it with "município ou IHRU" (`capPctBySeller`).
   `cap_readings_differ` gives the cases where they disagree.
@@ -68,7 +72,13 @@ import Law.Prazos.Suspensos
 * Art. 83 n.º 6: the percentage is reduced "de acordo com a data da conclusão". For the candidatures
   of n.º 5 this is the table of that number (`reductionAllowedN5`). For those of n.º 3 the text has
   no table, so any lower percentage is accepted (`reductionAllowedN3`).
+  The table ends on 31 December 2030: for a later completion `reductionAllowedN5` accepts no
+  reduction. This is a reading; n.º 7 then allows the conversion to the general regime.
 * Art. 83-A n.º 2: the priorities are tried in order a), b), c), d); "até junho de 2025" is read as up to 2025-06-30.
+  A concretized solution that only lacks an applicable lease fits no class: b) and c) ask for works,
+  an acquisition or a lease for sublet still in course. The other reading puts it in b) or c), by
+  the date foreseen for the lease («previsão de concretização ou de celebração de contrato de
+  arrendamento»); otherwise it stays behind one that only has its projects completed.
 
 ## Findings
 None. `no_automatic_funding_gap` records that a candidature of art. 83 n.ºs 3-4 that completes between 2026-07-01 and
@@ -121,9 +131,10 @@ theorem addMonths_mono (t : Date) {k k' : Nat} (h : k ≤ k') : addMonths t k �
 def workingDaysBetween (cal : Nat → Bool) (a b : Nat) : Nat :=
   ((List.range (b - a)).filter (fun i => cal (a + 1 + i))).length
 
-/-- `d` is at most `n` working days after `start`. -/
+/-- `d` is not after the `n`th working day that follows `start`: fewer than `n` working days ended
+before `d`. -/
 def withinWorkingDays (cal : Nat → Bool) (start : Date) (n : Nat) (d : Date) : Bool :=
-  workingDaysBetween cal start.toDays d.toDays ≤ n
+  workingDaysBetween cal start.toDays (d.toDays - 1) < n
 
 /-- Completion of a housing solution, including the lease contract when there is one. -/
 def completionDate (works : Date) (lease : Option Date) : Date :=
@@ -204,10 +215,10 @@ def effectiveOpinion (ihruNotice today : Date) (given : Option (Date × Opinion)
   | some (d, o) => if d ≤ today ∧ d ≤ opinionDeadline ihruNotice then some o else silence
   | none => silence
 
-/-- Silence is favourable after the term, and has no effect before its end. -/
-theorem silence_is_favourable_after_term (n today : Date) :
-    effectiveOpinion n today none =
-      if opinionDeadline n < today then some .favourable else none := rfl
+/-- An opinion given after the term counts as silence, whatever it says. -/
+theorem late_opinion_is_silence (n today d : Date) (o : Opinion) (h : ¬ d ≤ opinionDeadline n) :
+    effectiveOpinion n today (some (d, o)) = effectiveOpinion n today none := by
+  simp [effectiveOpinion, h]
 
 /-- Notice on 2 November 2026: an unfavourable opinion of 10 December counts from that day. -/
 example :
@@ -393,6 +404,12 @@ def definitivelyBreached (cal : Nat → Bool) (celebration : Date) (sent : Optio
   | some d => !withinWorkingDays cal celebration 20 d
   | none => !withinWorkingDays cal celebration 20 today
 
+/-- Contract of Friday, 30 October 2026: the 20 working days end on Friday, 27 November, and a copy
+sent on Saturday is late. -/
+example :
+    let r := fun d => definitivelyBreached calendario.biz ⟨2026, 10, 30⟩ (some d) d
+    r ⟨2026, 11, 27⟩ = false ∧ r ⟨2026, 11, 28⟩ = true := by decide +kernel
+
 /-! ## Art. 73 -/
 
 /-- A dwelling financed under art. 25 / art. 26 d), e). -/
@@ -464,6 +481,14 @@ example :
     outcome (r ⟨2026, 11, 2⟩) (r ⟨2026, 11, 2⟩) = none ∧ r ⟨2026, 11, 23⟩ = none ∧
       r ⟨2026, 11, 24⟩ = some .renounce := by decide +kernel
 
+/-- Communication on Friday, 6 November 2026: the 15 working days end on Friday the 27th. On
+Saturday there is a renunciation, and an answer of Sunday the 29th does not count. -/
+example :
+    let r := fun today => effectiveReply calendario.biz ⟨2026, 11, 6⟩ today
+    r ⟨2026, 11, 27⟩ none = none ∧ r ⟨2026, 11, 28⟩ none = some .renounce ∧
+      r ⟨2026, 11, 27⟩ (some (⟨2026, 11, 27⟩, .exercise)) = some .exercise ∧
+      r ⟨2026, 11, 30⟩ (some (⟨2026, 11, 29⟩, .exercise)) = some .renounce := by decide +kernel
+
 /-- Source: DL 37/2018 [corpo] art. 73 n.º 3 (vigor 2025-04-01). Maximum price, reading A: (sale value minus
 comparticipation) updated by the cumulative consumer price factor `f` (100000 = unchanged). Units of 10^-5 cent. -/
 def maxPriceA (sale comparticipation : Cents) (f : Rate) : Int := (sale - comparticipation) * f
@@ -489,33 +514,37 @@ theorem readings_differ_with_inflation (sale comp : Int) (f : Int) (hs : 0 < sal
   have : 0 < sale * (f - 100000) := Int.mul_pos hs hf'
   omega
 
-/-- Nothing is due when the regime does not cover the transfer or is no longer in force (n.os 1, 8
-and 10). Units of 10^-5 cent.
+/-- Nothing is due when the regime does not cover the transfer (n.º 8) or the 15 years are over
+(n.º 1). `none` if a dação or a forced sale ended the regime before that: n.º 10 has its own rule.
+Units of 10^-5 cent.
 Source: DL 37/2018 [corpo] art. 73 n.ºs 5 and 6 (vigor 2025-04-01). Amount (IHRU comparticipation
 or AT's IVA reduction) due on a sale to a third party: updated by the civil default-interest
 percentage `pct` (milli-percent) if the transfer happens in the first 8 years, otherwise plain. -/
 def paymentDue (h : Dwelling73) (amount : Cents) (pct : Rate) (transfer : Date)
-    (gratuitousToHouseholdMember lapsedByExecution : Bool) : Int :=
-  if regimeCovers h gratuitousToHouseholdMember && regimeInForce h transfer lapsedByExecution then
-    if transfer ≤ addYears h.periodStart 8 then amount * (100000 + pct) else amount * 100000
-  else 0
+    (gratuitousToHouseholdMember lapsedByExecution : Bool) : Option Int :=
+  if !regimeCovers h gratuitousToHouseholdMember || !regimeInForce h transfer false then some 0
+  else if lapsedByExecution then none
+  else if transfer ≤ addYears h.periodStart 8 then some (amount * (100000 + pct))
+  else some (amount * 100000)
 
-/-- Bought in 2020 with 30 000 €: a sale in 2030 pays them, and one in 2040 pays nothing. -/
+/-- Bought in 2020 with 30 000 €: a sale in 2030 pays them, and one in 2040 pays nothing. A forced
+sale in 2030 follows the rule of n.º 10. -/
 example :
     let h : Dwelling73 := ⟨true, 3000000, ⟨2020, 5, 4⟩, false⟩
-    paymentDue h 3000000 4000 ⟨2030, 5, 4⟩ false false = 3000000 * 100000 ∧
-      paymentDue h 3000000 4000 ⟨2040, 5, 4⟩ false false = 0 := by decide
+    paymentDue h 3000000 4000 ⟨2030, 5, 4⟩ false false = some (3000000 * 100000) ∧
+      paymentDue h 3000000 4000 ⟨2040, 5, 4⟩ false false = some 0 ∧
+      paymentDue h 3000000 4000 ⟨2030, 5, 4⟩ false true = none := by decide
 
 /-- After the eighth year, and while the regime is in force, the amount is due without update. -/
 theorem payment_update_only_early (h : Dwelling73) (amount : Cents) (pct : Rate) (d : Date)
     (hc : regimeCovers h false = true) (hf : regimeInForce h d false = true)
     (hd : ¬ d ≤ addYears h.periodStart 8) :
-    paymentDue h amount pct d false false = amount * 100000 := by
+    paymentDue h amount pct d false false = some (amount * 100000) := by
   simp [paymentDue, hc, hf, hd]
 
 /-- The second step: after the 15 years nothing is due. -/
 theorem nothing_due_after_fifteen_years (h : Dwelling73) (amount : Cents) (pct : Rate) (d : Date)
-    (g l : Bool) (hd : ¬ d ≤ alienationEnd h) : paymentDue h amount pct d g l = 0 := by
+    (g l : Bool) (hd : ¬ d ≤ alienationEnd h) : paymentDue h amount pct d g l = some 0 := by
   simp [paymentDue, regimeInForce, hd]
 
 /-- Cliff: for a positive amount and rate, a covered transfer up to the end of the eighth year costs
@@ -523,14 +552,21 @@ strictly more than one after it. -/
 theorem cliff_after_eight_years (h : Dwelling73) (amount pct : Int) (ha : 0 < amount) (hp : 0 < pct)
     (hc : regimeCovers h false = true) (d1 d2 : Date) (h1 : d1 ≤ addYears h.periodStart 8)
     (h2 : ¬ d2 ≤ addYears h.periodStart 8) :
-    paymentDue h amount pct d2 false false < paymentDue h amount pct d1 false false := by
+    ∃ late early, paymentDue h amount pct d2 false false = some late ∧
+      paymentDue h amount pct d1 false false = some early ∧ late < early := by
   have hf : regimeInForce h d1 false = true := by
     have h15 : d1 ≤ alienationEnd h := Nat.le_trans h1 (addMonths_mono h.periodStart (by omega))
     simp [regimeInForce, h15]
   have := Int.mul_pos ha hp
-  simp only [paymentDue, hc, hf, h1, h2, Bool.and_self, if_true, if_false]
-  rw [Int.mul_add]
-  split <;> omega
+  have early : paymentDue h amount pct d1 false false = some (amount * (100000 + pct)) := by
+    simp [paymentDue, hc, hf, h1]
+  by_cases h3 : regimeInForce h d2 false = true
+  · refine ⟨amount * 100000, _, payment_update_only_early h amount pct d2 hc h3 h2, early, ?_⟩
+    rw [Int.mul_add]
+    omega
+  · refine ⟨0, _, by simp [paymentDue, h3], early, ?_⟩
+    rw [Int.mul_add]
+    omega
 
 /-- Source: DL 37/2018 [corpo] art. 73 n.ºs 7 and 11 (vigor 2025-04-01). Heirs of direct beneficiaries may take over the
 solution if they were in the household or will lease the dwelling (Programa de Arrendamento Acessível); otherwise the sums
