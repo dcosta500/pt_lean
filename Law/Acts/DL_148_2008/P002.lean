@@ -30,9 +30,9 @@ content, 20/10-year use).
   weeks (d)); counted to the letter, they end one day later. The calendar is the national one.
 * `lastDay` is the nominal day, for what is not a period for an act: how long a requisition or a
   prescription is valid (arts. 69 n.º 4, 81 n.º 2 c)), up to and including the last day, and the
-  notices in advance (arts. 49 n.º 11, 61 n.º 4). Nor do the 12 months of art. 63 n.º 2 move: they
-  are read as how long the authorisation lasts without activity. Read as a period to start the
-  activity, an end on a Sunday or a holiday would move.
+  notices in advance (arts. 49 n.º 11, 61 n.º 4). The 12 months to start the activity
+  (art. 63 n.º 2 a)) are for an act and move (`movedEnd`); those of the suspension (b)) are a
+  duration and do not.
 * "Dias úteis" (art. 50 n.º 1 b)): Monday to Friday that are not in a caller-supplied holiday set;
   the notice is counted back, as the number of working days in `[notification, application)`.
 * Facts left to judgment ("motivos para supor", "risco para a saúde", "reputada suficiente", "sofrimento inaceitável",
@@ -74,7 +74,7 @@ art. 52 n.os 1-4, 6; art. 60 n.os 1 b), i) (judgment); art. 63 n.º 4; art. 66 n
 namespace Law.Acts.DL_148_2008.P002
 
 open Law
-open Law.Prazos (ccEnd pt)
+open Law.Prazos (ccEnd ccOpen pt roll)
 
 /-! ## Helpers -/
 
@@ -88,6 +88,11 @@ Source: DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29).
 
 Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
 def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
+
+/-- Last day of a period for an act that ends on the day `nominal`, moved off a Sunday or a holiday.
+
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def movedEnd (nominal : Date) : Date := Date.ofDays (roll (ccOpen pt) nominal.toDays)
 
 /-- A period ending on `last` has elapsed once today is strictly after `last`. -/
 def elapsed (last today : Date) : Bool := decide (last < today)
@@ -525,7 +530,7 @@ def mayRestrictWholesaleAuthorisation (nonConforming : Bool) : Bool := mayRestri
 months of notification of the authorisation, or suspends the activity for more than 12 months. `extension` is the n.º 3
 prorogation granted (by an equal period) when requested for exceptional, duly justified reasons. -/
 def wholesaleStartDeadline (notified : Date) (prorogationGranted : Bool) : Date :=
-  addMonths notified (if prorogationGranted then 24 else 12)
+  movedEnd (addMonths notified (if prorogationGranted then 24 else 12))
 
 def wholesaleAuthorisationLapsed (notified : Date) (prorogationGranted : Bool) (activityStarted : Option Date)
     (suspendedSince : Option Date) (today : Date) : Bool :=
@@ -544,8 +549,17 @@ def prorogationGrantedValid (requestedBeforeDeadline exceptionalJustified grante
 
 /-- A prorogation doubles the start period from 12 to 24 months. -/
 theorem start_deadline_prorogation (n : Date) :
-    wholesaleStartDeadline n true = addMonths n 24 ∧ wholesaleStartDeadline n false = addMonths n 12 := by
+    wholesaleStartDeadline n true = movedEnd (addMonths n 24) ∧
+    wholesaleStartDeadline n false = movedEnd (addMonths n 12) := by
   simp [wholesaleStartDeadline]
+
+/-- Notified on 16 August 2025: the 12 months end on a Sunday and move to Monday 17 August 2026. -/
+example :
+    wholesaleAuthorisationLapsed ⟨2025, 8, 16⟩ false (some ⟨2026, 8, 17⟩) none
+      ⟨2026, 9, 1⟩ = false ∧
+    wholesaleAuthorisationLapsed ⟨2025, 8, 16⟩ false (some ⟨2026, 8, 18⟩) none
+      ⟨2026, 9, 1⟩ = true := by
+  decide +kernel
 
 /-- Not starting within the period lapses the authorisation, at the latest the day after the deadline, if no start happened. -/
 theorem lapsed_if_never_started (n : Date) (p : Bool) (t : Date)

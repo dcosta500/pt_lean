@@ -19,7 +19,8 @@ Triaged: decree art. 10 (competence / publicity / pointers to DL 10/2004).
 * Periods in years are counted as calendar anniversaries (`plusYears`; 29 February not normalised).
 * Hours (art. 9 n.º 2 b), n.º 7; art. 11-D c)) are plain integer hour counts relative to the operation.
 * Art. 9 n.º 1 h): the return deadline is 31 January (summer planning) or 31 August (winter planning) of the
-  planning year, which is an input.
+  planning year, which is an input. These are dates for an act, so one that falls on a Sunday or a
+  holiday moves like the end of a period (see art. 11-E below).
 * Art. 11-A: money in cents, 50 % = 50 000 milli-percent. The per-slot fee is kept exact as a pair (total
   numerator, slot count) only in the revenue theorems; `feePerSlot` floors.
 * Annex art. 23: the 40 % cap applies to the 600-vote airline quota (cap 240 votes). The redistribution method is
@@ -71,7 +72,7 @@ adjustments), quarterly meeting cadence of art. 27 n.º 1 beyond a predicate.
 
 namespace Law.Acts.DL_109_2008.P007
 open Law
-open Law.Prazos (ccEnd pt)
+open Law.Prazos (ccEnd ccOpen pt roll)
 
 /-- Same day and month, `k` years later (calendar anniversary). -/
 def plusYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -241,11 +242,16 @@ inductive Season
   | winter
   deriving DecidableEq, Repr
 
-/-- Source: DL 109/2008 [decreto] art. 9 n.º 1 h) (vigor 2020-03-04). Return deadline for unused series slots:
-31 January for summer planning, 31 August for winter planning. -/
-def seriesReturnDeadline (planningYear : Nat) : Season → Date
-  | .summer => ⟨planningYear, 1, 31⟩
-  | .winter => ⟨planningYear, 8, 31⟩
+/-- Last day to return unused series slots: 31 January for summer planning, 31 August for winter
+planning, moved off a Sunday or a holiday.
+
+Source: DL 109/2008 [decreto] art. 9 n.º 1 h) (vigor 2020-03-04); DL 47344/1966 [anexo] arts. 279 e)
+and 296 (vigor 1900-01-01). -/
+def seriesReturnDeadline (planningYear : Nat) (season : Season) : Date :=
+  let nominal : Date := match season with
+    | .summer => ⟨planningYear, 1, 31⟩
+    | .winter => ⟨planningYear, 8, 31⟩
+  Date.ofDays (roll (ccOpen pt) nominal.toDays)
 
 /-- Conduct relevant to art. 9. -/
 inductive Conduct
@@ -286,6 +292,12 @@ def classify : Conduct → Option Severity
   | .operationRightDateWrongTime fm op => if fm || op then none else some .grave
   | .transferBreachingReg b => if b then some .grave else none
   | .lateInformation => some .light
+
+/-- 31 January 2027 is a Sunday: slots returned on Monday 1 February are in time. -/
+example :
+    classify (.seriesNotUsed .summer 2027 (some ⟨2027, 2, 1⟩) false) = none ∧
+    classify (.seriesNotUsed .summer 2027 (some ⟨2027, 2, 2⟩) false) = some .veryGrave := by
+  decide +kernel
 
 /-- Source: DL 109/2008 [decreto] art. 9 n.º 7 (vigor 2020-03-04). The operator relying on force majeure or
 operational reasons must notify the coordinator, with proof, within 72 hours. -/

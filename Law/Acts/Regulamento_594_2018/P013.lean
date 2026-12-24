@@ -62,9 +62,9 @@ Nothing triaged.
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 * Art. 116: «Sem prejuízo de outra indicação específica, os prazos estabelecidos no presente
   Regulamento são contados em dias corridos.» It does not say what happens to an end on a closed
-  day, so the Código Civil applies (art. 296): the periods for an act (arts. 41 n.os 5 and 7, 51
-  n.º 5, 71 n.º 7) end on `Law.Prazos.ccEnd`, which moves an end on a Sunday or a holiday to the
-  first working day (art. 279 e)), counts a Saturday as one and reads 15 days as two weeks (d)).
+  day, so the Código Civil applies (art. 296): the periods for an act (arts. 32 n.º 6, 41 n.os 5 and
+  7, 51 n.º 5, 71 n.º 7) end on `Law.Prazos.ccEnd`, which moves an end on a Sunday or a holiday to
+  the first working day (art. 279 e)), counts a Saturday as one and reads 15 days as two weeks (d)).
   Notices in advance and the dates on which an effect starts do not move.
 
 ## Notes (not findings)
@@ -195,10 +195,18 @@ theorem sanitationBilled_le_treated (v t : Nat) : sanitationBilled v t ≤ t := 
 agree a different one. -/
 def paymentTermDays (agreed : Option Nat) : Nat := agreed.getD 60
 
-/-- Source: Regulamento 594/2018 [corpo] art. 32 n.º 7 (vigor 1900-01-01). Days of late payment on which commercial
-default interest accrues (0 = paid in time). -/
-def daysLate (invoiceDay payDay : Nat) (agreed : Option Nat) : Nat :=
-  payDay - (invoiceDay + paymentTermDays agreed)
+/-- Days of late payment on which commercial default interest accrues, after the last day to pay
+(0 = paid in time).
+
+Source: Regulamento 594/2018 [corpo] arts. 32 n.ºs 6 and 7, 116 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def daysLate (C : Cal) (invoiceDay payDay : Nat) (agreed : Option Nat) : Nat :=
+  payDay - ccEnd C invoiceDay (paymentTermDays agreed)
+
+/-- Invoice of 1 April 2026: the 60 days end on Sunday 31 May and move to 1 June. -/
+example :
+    daysLate pt (Date.toDays ⟨2026, 4, 1⟩) (Date.toDays ⟨2026, 6, 1⟩) none = 0 ∧
+    daysLate pt (Date.toDays ⟨2026, 4, 1⟩) (Date.toDays ⟨2026, 6, 2⟩) none = 1 := by decide +kernel
 
 /-- Source: Regulamento 594/2018 [corpo] art. 32 n.º 7 (vigor 1900-01-01). Default interest at the commercial rate
 (parameter, milli-percent per year), simple interest per day on a 365-day year, in units of 10⁻⁵ cent. -/

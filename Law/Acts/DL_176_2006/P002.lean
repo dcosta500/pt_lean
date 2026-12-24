@@ -25,8 +25,8 @@ definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5
   calendar is the national one. The five-year retentions do not move, and `transmissionOnTime`
   takes days already counted.
 * The 15 days of arts. 172 n.º 7 and 173-C n.º 5 are two weeks (CC art. 279 d)); counted to the
-  letter, they end one day later. Those of art. 171 n.º 1 c) run «a contar do dia seguinte», so
-  that day counts from its start and the last is the 15th after the knowledge.
+  letter, they end one day later. Those of art. 171 n.º 1 c), «a contar do dia
+  seguinte», are counted to the letter; read as two weeks, they would end one day earlier.
 * Art. 196 n.º 2 suspends the periods of INFARMED in the authorisation procedures while the
   applicant is asked for further elements. None of the dates here is one of a procedure to
   authorise a medicine; whether it reaches the 60 days of art. 175-E (approval of a protocol) is
@@ -339,7 +339,8 @@ def biologicalNotificationComplete (isBiological nameGiven batchGiven : Bool) : 
 instance (a b c : Bool) : Decidable (biologicalNotificationComplete a b c) := by
   unfold biologicalNotificationComplete; infer_instance
 
-/-- INFARMED's national reporting periods coincide with the holder's for reactions in the Union. -/
+/-- INFARMED and the holder have the same number of days for reactions in the Union. The last day
+can differ, because only the 15 days of INFARMED are read as two weeks (see the header). -/
 theorem same_periods_in_union (serious : Bool) :
     holderEudraDays ⟨serious, true⟩ = some (infarmedForwardDays serious) := by
   cases serious <;> simp [holderEudraDays, infarmedForwardDays]

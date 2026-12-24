@@ -19,7 +19,8 @@ suspension, publication within 10 working days, trainees: only advertência, exc
 ## Modelling choices and readings
 * Periods in years/months are counted with a local `addMonths` (same day, clamped to the month
   end); a period is "decorrido" on the days after the end date, because it lasts until 24:00 of
-  the corresponding day (Código Civil, art. 279 c)). Periods in days use `Date.addDays`.
+  the corresponding day (Código Civil, art. 279 c)). Periods in days end on `periodEnd` (see
+  art. 29 below), except the 15 days of art. 27, on which an effect starts.
   Working-day periods (art. 8 n.º 2, art. 28 n.º 1) take the number of working days elapsed as an
   input.
 * Art. 15 n.º 2–3 list conduct "nomeadamente": which frame applies is a judgment input (`SuspensionGravity`).
@@ -29,8 +30,9 @@ suspension, publication within 10 working days, trainees: only advertência, exc
 * Art. 29 gives the rules on counting: the day of the event does not count, the period «corre
   continuadamente, incluindo-se sábados, domingos e feriados», and an end on a day «em que os
   serviços administrativos estejam encerrados» moves to the first working day, so also from a
-  Saturday (`periodEnd`, with the national calendar). The five days for the written defence exclude
-  Saturdays, Sundays and holidays (n.º 2).
+  Saturday (`periodEnd`, with the national calendar). The five days of art. 23 n.º 4 are counted
+  so. N.º 2 excludes Saturdays, Sundays and holidays only for «a resposta à nota de culpa», and the
+  defence of art. 23 n.º 4 comes «sem dependência de processo escrito» (art. 23 n.º 2).
 * Art. 28 n.º 4: the CPA art. 168 n.º 2 period was not read; it is the parameter `cpaPeriodDays`.
 
 ## Notes (not findings)
@@ -58,7 +60,7 @@ art. 26 n.º 3 (information duty), art. 28 n.º 5 (contentious review, general t
 namespace Law.Acts.Portaria_703_2008.P007
 
 open Law
-open Law.Prazos (pt roll roll_mono)
+open Law.Prazos (pt roll)
 
 /-- Same day `n` months later, clamped to the last day of the target month. -/
 def addMonths (t : Date) (n : Nat) : Date :=
@@ -287,21 +289,32 @@ theorem exec_suspension_outlasts (d : Nat) (n : Nat) (h : penaPrescriptionMonths
 disciplinary proceedings; (n.º 2) advertência and repreensão do not, but require hearing and defence. -/
 def requiresProcess (p : Pena) : Bool := decide (2 ≤ p.rank)
 
-/-- Source: Portaria 703/2008 [anexo] art. 23 n.º 4 (vigor 2014-02-08). Written defence within at
-most 5 days, which are working days (art. 29 n.º 2); (n.º 3) for repreensão, an auto of diligences
-is drawn up at the accused's request, before two witnesses named by the accused. -/
-def writtenDefenceOnTime (workingDaysElapsed : Nat) : Bool := decide (workingDaysElapsed ≤ 5)
+/-- Source: Portaria 703/2008 [anexo] art. 29 n.º 1 (vigor 1900-01-01). Last day (as a day number)
+of a period of `n` days counted from `day`: an end on a day on which the services are closed moves
+to the first working day. -/
+def periodEnd (day n : Nat) : Nat := roll pt.opn (day + n)
 
+/-- Written defence within at most five running days. The article does not say from which day they
+run: `start` is the day on which the accused is called to the defence.
+
+Source: Portaria 703/2008 [anexo] arts. 23 n.º 4 (vigor 2014-02-08), 29 n.º 1 (vigor 1900-01-01). -/
+def writtenDefenceOnTime (start submitted : Date) : Bool :=
+  decide (submitted.toDays ≤ periodEnd start.toDays 5)
+
+/-- From Monday 16 March 2026 the five days end on Saturday and pass to Monday 23; from Tuesday 17,
+they end on Sunday and pass to the same day. -/
+example :
+    writtenDefenceOnTime ⟨2026, 3, 16⟩ ⟨2026, 3, 23⟩ = true ∧
+    writtenDefenceOnTime ⟨2026, 3, 16⟩ ⟨2026, 3, 24⟩ = false ∧
+    writtenDefenceOnTime ⟨2026, 3, 17⟩ ⟨2026, 3, 24⟩ = false := by decide +kernel
+
+/-- Source: Portaria 703/2008 [anexo] art. 23 n.º 3 (vigor 2014-02-08). For repreensão, an auto of
+diligences is drawn up at the accused's request, before two witnesses named by the accused. -/
 def autoRequired (p : Pena) (accusedRequested : Bool) : Bool := p == .repreensao && accusedRequested
 
 def autoWitnesses : Nat := 2
 
 /-! ## Art. 26 — instruction -/
-
-/-- Source: Portaria 703/2008 [anexo] art. 29 n.º 1 (vigor 1900-01-01). Last day (as a day number)
-of a period of `n` days counted from `day`: an end on a day on which the services are closed moves
-to the first working day. -/
-def periodEnd (day n : Nat) : Nat := roll pt.opn (day + n)
 
 /-- Source: Portaria 703/2008 [anexo] art. 26 n.º 1 (vigor 1900-01-01). Instruction must start within 10 days
 of the instructor's notification. -/
@@ -319,12 +332,6 @@ def instructionEndDeadline (effectiveStart : Date) (proposal exceptionalComplexi
 theorem extension_needs_all (s : Date) (a b c : Bool) :
     instructionEndDeadline s a b c = none ↔ (a = true ∧ b = true ∧ c = true) := by
   cases a <;> cases b <;> cases c <;> simp [instructionEndDeadline]
-
-/-- An instruction started on time (`start`) ends, without extension, no later than one started on
-the last day of the 10 after the notification (day numbers). -/
-theorem default_instruction_span (notified start : Nat) (h : start ≤ periodEnd notified 10) :
-    periodEnd start 45 ≤ periodEnd (periodEnd notified 10) 45 :=
-  roll_mono _ (Nat.add_le_add_right h 45)
 
 /-- Notified on 11 March 2026: the 10 days end on Saturday, the 21st, and pass to Monday. Started on
 16 April: the 45 days end on Sunday, 31 May, and pass to 1 June. -/

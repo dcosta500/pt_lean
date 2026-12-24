@@ -23,7 +23,7 @@ application content, labelling, supply, five-year record), 129 (90 days to apply
   decreto-lei são fixados em dias consecutivos e contados nos termos do disposto no artigo 279.º
   do Código Civil» (art. 122 n.º 4). The day of the trigger is not counted (CC art. 279 b)). An act
   is in time on the last day, and the period has elapsed on the next.
-* All of them are for an act and end on `actEnd`: an end on a Sunday or a holiday moves to the first
+* The periods for an act end on `actEnd`: an end on a Sunday or a holiday moves to the first
   working day (CC art. 279 e)), and a Saturday counts as one. The 15 days of arts. 109, 110 and 112
   are two weeks (d)); counted to the letter, they end one day later. The fixed dates of art. 92
   n.º 6 move in the same way. That of art. 127 n.º 1 was a Saturday and does not. The calendar is
