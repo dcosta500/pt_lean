@@ -750,7 +750,7 @@ theorem committee_status_readings (m : Member) :
   rcases m with ⟨k, _, _ | _, _ | _, _, _, _⟩
   all_goals cases k <;> simp [committeeStatusOk, remainingMemberOk]
 
-/-- 414 n.º 3 is read so that a natural person who holds no shares is admitted
+/-- 414 n.º 3 is read so that a natural person with full capacity who holds no shares is admitted
 (`committeeStatusOk`). Source: DL 262/1986 [anexo] art. 423-B (vigor 1900-01-01). Composition of
 the audit committee: part of the board, with the number of members fixed in the statutes, at least
 three; no executive functions or incompatibilities (n.º 3); an independent expert (n.º 4) and a

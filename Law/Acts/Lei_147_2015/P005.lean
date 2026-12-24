@@ -60,7 +60,9 @@ Nothing is triaged.
 * 8.º n.º 5 (annex III): capital out of participant contributions is not capped; only the rest is subject to one third.
 * 20.º n.º 4 (annex III): the authorisation is deemed given on the day after the ninetieth day, with
   the period running from the latest of the filings. A decision of the ASF after that day does
-  not undo it, and one from before the latest filing is not about it and does not count.
+  not undo it. One from before the latest filing is read as not being about it, so it does not
+  count. In the other reading any decision on the request, even an earlier one, means that the ASF
+  did decide, and there is no tacit authorisation.
 
 ## Findings
 None.

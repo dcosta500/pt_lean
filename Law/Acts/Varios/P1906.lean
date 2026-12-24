@@ -27,7 +27,9 @@ import Law.Prazos.Auxiliares
 
 ## Modelling choices and readings
 * "N dias" are calendar days counted on `Date.toDays` (day `start + N` is the last day in time); "N dias úteis" use a
-  calendar parameter `wd : Date → Bool`, counting working days strictly after the start day up to the end day.
+  calendar parameter `wd : Date → Bool`. An act within them is done by the last working day (DL
+  7/2017 art. 23 n.º 3: the 10th), and not on the weekend that follows. The minimum of 20 working
+  days (art. 20) is counted strictly after the start day up to the end day.
   "N meses/anos" use `addMonths` (same day number, clamped to the month end).
 * Dates of entry into force are parameters (not in the batch text).
 * Money in cents, rates in milli-percent (`Law.Common`); results of `scaled` are in 10⁻⁵ cent.

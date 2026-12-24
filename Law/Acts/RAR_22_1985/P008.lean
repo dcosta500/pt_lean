@@ -200,8 +200,8 @@ theorem fiveWorkdays_allDays (receipt decision : Date) :
 next Friday, 7 calendar days later. On the Saturday after that the answer is late. -/
 theorem fiveWorkdays_weekend_example :
     let util := fun t : Date => decide (t.weekday < 5)
-    commissionInTime .graveEconomicDifficulties util true ⟨2026, 1, 9⟩ ⟨2026, 1, 16⟩ 0 ∧
-    ¬ commissionInTime .graveEconomicDifficulties util true ⟨2026, 1, 9⟩ ⟨2026, 1, 17⟩ 0 := by
+    commissionInTime .graveEconomicDifficulties util true ⟨1986, 1, 10⟩ ⟨1986, 1, 17⟩ 0 ∧
+    ¬ commissionInTime .graveEconomicDifficulties util true ⟨1986, 1, 10⟩ ⟨1986, 1, 18⟩ 0 := by
   simp only [commissionInTime]
   decide +kernel
 
