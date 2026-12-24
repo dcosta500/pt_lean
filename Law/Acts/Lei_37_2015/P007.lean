@@ -439,6 +439,11 @@ theorem reclamacao_depois_do_fim_do_recurso (t f : Date)
   simp only [reclamationTimely, appealTimely, decide_eq_true_eq, decide_eq_false_iff_not]
   omega
 
+/-- For a certificate issued on 1 September 2025, on 2 October the reclamation is timely and the
+appeal has lapsed. -/
+example : reclamationTimely ⟨2025, 9, 1⟩ ⟨2025, 10, 2⟩ = true ∧
+    appealTimely ⟨2025, 9, 1⟩ ⟨2025, 10, 2⟩ = false := by decide +kernel
+
 /-- For a certificate issued on 1 July 2025 it is the appeal that ends last: 1 September, against
 30 August. -/
 example : reclamationTimely ⟨2025, 7, 1⟩ ⟨2025, 9, 1⟩ = false ∧

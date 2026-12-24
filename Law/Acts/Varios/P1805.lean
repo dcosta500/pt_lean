@@ -48,7 +48,9 @@ None.
 
 ## Notes
 * DL 199/2006 art. 7-A and art. 8 n.º 4 both give 6 months renewable once, so the pre-judicial mandate and the
-  deadline to request liquidation can end together (`prejudicial_matches_request_deadline`), but the renewal
+  deadline to request liquidation end together (`prejudicial_matches_nominal_request_end`) when that
+  day is not a Sunday, a holiday or in the judicial holidays: only the deadline passes to a later
+  day. The renewal
   conditions differ (7-A: discretionary; 8 n.º 4: "se tal renovação for necessária"), which are separate inputs.
 * DL 199/2006 art. 7-D n.º 1 "alíneas a) a d) e e)" is just a) to e) of CIRE art. 161 n.º 3: drafting slip, not
   modelled further (reference to CIRE).
@@ -410,7 +412,7 @@ example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun r =>
       [true, false] := by
   decide +kernel
 
-theorem prejudicial_matches_request_deadline (rev : Date) (r : Bool) :
+theorem prejudicial_matches_nominal_request_end (rev : Date) (r : Bool) :
     prejudicialEnd rev true r = some (addMonths rev (if r then 12 else 6)) := rfl
 
 /-- A party joining a complaint under art. 7-D n.º 5 (stakes in milli-percent). -/

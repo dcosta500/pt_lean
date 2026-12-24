@@ -240,8 +240,8 @@ def caducidadeNullity (emissao : Date) (monumentoNacional crime : Bool) (prescMe
   else some (Prazos.addMonths emissao (prazoNulidadeMeses crime prescMeses))
 
 /-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Last day to bring the action
-or the popular action: the end of the same period, which passes the days on which the court is
-closed. -/
+or the popular action: the end of the same period, passed from Sundays, holidays and the judicial
+holidays. -/
 def fimAcaoNulidade (emissao : Date) (monumentoNacional crime : Bool) (prescMeses : Nat) :
     Option Date :=
   (caducidadeNullity emissao monumentoNacional crime prescMeses).map Prazos.passaFimEmJuizo

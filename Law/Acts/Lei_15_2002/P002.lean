@@ -22,10 +22,11 @@ Nothing is triaged.
   itself (97 n.º 1 refers residually to the chapter that contains 58).
 * Judgment-laden facts ("manifesta", "complexidade", "desculpável", "especial urgência", balancing of
   interests) are `Bool` inputs, or amounts already weighed by the court in 103-A n.º 4.
-* 101 and 58 n.º 3 b) and c): these periods end as those of 58 n.º 1, so an end in the judicial
-  holidays or on a day on which the courts are closed is transferred (58 n.º 2; `fimAtraso58`).
-  Public holidays count here. The other reading: n.º 2 speaks only of the periods «estabelecidos no
-  número anterior», and the application may be filed during the judicial holidays.
+* 58 n.º 3 b) and c): these periods end as those of 58 n.º 1, so an end in the judicial holidays or
+  on a day on which the courts are closed is transferred (58 n.º 2; `fimAtraso58`). Public holidays
+  count here. In 101 only the reading `n2Contagem` transfers the end. The other reading: n.º 2
+  speaks only of the periods «estabelecidos no número anterior», and the application may be filed
+  during the judicial holidays.
 * 93 n.º 2 does not say how "dois terços" is rounded: `interv` takes the rounding as a parameter.
 * 102 n.º 4: two readings of "requerida ou produzida prova com a contestação" (`Leitura102`).
 * 117 n.º 7: whether the 30 days of 82 (through 81 n.º 7) or the 10 days of 117 n.º 1 apply to

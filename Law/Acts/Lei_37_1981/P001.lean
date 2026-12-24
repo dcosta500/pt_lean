@@ -613,8 +613,9 @@ theorem opposition_deadline_boundary :
     oppositionInTime (d 2020 3 15) (d 2022 3 15) = true ∧ oppositionInTime (d 2020 3 15) (d 2022 3 16) = false := by
   decide +kernel
 
-/-- Arts. 10 and 12-B: the two-year opposition window always ends before the ten years of consolidation could run out
-from the same registration date. -/
+/-- Arts. 10 and 12-B: the nominal end of the two-year opposition window, before it passes from a
+day on which it cannot fall (`oppositionInTime`), always comes before the ten years of consolidation
+could run out from the same registration date. -/
 theorem opposition_closes_before_consolidation (r : Date) :
     addYears r 2 < addYears r 10 := by
   show (addYears r 2).key < (addYears r 10).key

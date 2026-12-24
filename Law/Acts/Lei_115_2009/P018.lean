@@ -12,9 +12,10 @@ import Law.Prazos.Auxiliares
 ## Modelling choices and readings
 * Days are calendar days (`Date.addDays`), except in art. 242 n.º 4.
 * Art. 242 n.º 4: the appeal is a procedural act, so the 30 days follow the Código de Processo Civil
-  (art. 152 n.º 2): they are suspended during the judicial holidays, and an end on a day on which
-  the courts are closed passes (`cpcEnd`). The other reading: in the processes that run in the
-  judicial holidays (art. 151) the 30 days are not suspended.
+  (art. 152 n.º 2), and an end on a day on which the courts are closed passes (`cpcEnd`). The
+  judicial holidays suspend them, except in the processes that run during them (art. 151): whether
+  the process is one of these is an input. The other reading: the exception does not reach the
+  appeal from a decision that is already final.
 * Art. 231: the five days run from the moment the process is sent to the Ministério Público ("com vista"); that
   date is an input.
 * Art. 242 n.º 1 b): the three conditions of the opposition (same legislation, identical question of law, court of
@@ -101,17 +102,21 @@ def art242MayPrompt (p : Prompter) (d : Decision) : Bool :=
   | .prisonServices | .reinsertionServices => art242Opposition d
   | .other => false
 
-/-- Source: Lei 115/2009 [anexo] art. 242 n.º 4 (vigor 1900-01-01). Last day to lodge the appeal: 30 days after
-the decision is delivered; lodged by the Ministério Público at the court that gave it. -/
-def art242AppealDeadline (decisionDate : Date) : Date :=
-  Date.ofDays (Prazos.cpcEnd Prazos.calendario false decisionDate.toDays 30)
+/-- Source: Lei 115/2009 [anexo] art. 242 n.º 4, art. 151 n.ºs 1 e 2 (vigor 1900-01-01). Last day to
+lodge the appeal: 30 days after the decision is delivered; lodged by the Ministério Público at the
+court that gave it. `correEmFerias`: the process runs during the judicial holidays. -/
+def art242AppealDeadline (correEmFerias : Bool) (decisionDate : Date) : Date :=
+  Date.ofDays (Prazos.cpcEnd Prazos.calendario correEmFerias decisionDate.toDays 30)
 
 /-- Eight of the 30 days run until 15 July 2025, and the other 22 from 1 September. -/
-example : art242AppealDeadline ⟨2025, 7, 7⟩ = ⟨2025, 9, 22⟩ := by decide +kernel
+example : art242AppealDeadline false ⟨2025, 7, 7⟩ = ⟨2025, 9, 22⟩ := by decide +kernel
+
+/-- In a process of liberdade condicional the 30 days are not suspended. -/
+example : art242AppealDeadline true ⟨2025, 7, 7⟩ = ⟨2025, 8, 6⟩ := by decide +kernel
 
 /-- Source: Lei 115/2009 [anexo] art. 242 n.º 4 (vigor 1900-01-01). Appeal lodged in time (day keys compared). -/
-def art242InTime (decisionDate lodged : Date) : Bool :=
-  lodged.toDays ≤ (art242AppealDeadline decisionDate).toDays
+def art242InTime (correEmFerias : Bool) (decisionDate lodged : Date) : Bool :=
+  lodged.toDays ≤ (art242AppealDeadline correEmFerias decisionDate).toDays
 
 /-- Source: Lei 115/2009 [anexo] art. 242 n.º 5 a) e b) (vigor 1900-01-01). An appeal from a decision not yet
 final suspends, until it is judged, the deadline for appeal to the Relação and the subsequent steps of an appeal

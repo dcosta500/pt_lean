@@ -15,10 +15,11 @@ import Law.Processo.Administrativo
   end moves to the next open day. Cautelar processes are urgent (CPTA 36 n.º 1 f)).
 * Deadlines in months/years end on the corresponding day (CC 279 c), `addMonths`) and move to the
   next open day. No suspension in férias is applied to them.
-* 123 n.º 1 a) and c), 126 n.º 2, 136, 161 n.º 4, 164 n.º 2 and 170 n.º 2: the act is done in court,
-  so the end also passes the férias judiciais (CC 279 e), second part, and 296; `Cal.emJuizo`). The
-  request of 161 n.º 3 goes to the public entity, and they do not count. The other reading: the
-  application may be filed during the judicial holidays, so they are not equated to Sundays.
+* 123 n.º 1 a) and c) and n.º 2, 126 n.º 2, 136, 161 n.º 4, 164 n.º 2 and 170 n.º 2: the act is done
+  in court, so the end also passes the férias judiciais (CC 279 e), second part, and 296;
+  `Cal.emJuizo`). The request of 161 n.º 3 goes to the public entity, and they do not count. The
+  other reading: the application may be filed during the judicial holidays, so they are not equated
+  to Sundays.
 * "Prazo procedimental" (162, 170) is counted in dias úteis (CPA 87 c), `addUtil`), so public
   holidays are not modelled there.
 * What the statute leaves to judgment (urgência especial, identidade dos casos, gravidade dos danos,
@@ -123,7 +124,7 @@ period is suspended in férias judiciais. -/
 def meioATempo (c : Cal) (susp : Bool) : PrazoMeio → Nat → Prop
   | .legal fim, t => aTempoFim c.emJuizo fim t
   | .semPrazo none, _ => True
-  | .semPrazo (some s), t => aTempo c (!susp) s 90 t
+  | .semPrazo (some s), t => aTempo c.emJuizo (!susp) s 90 t
 
 /-- Facts relevant to 123 n.º 1, as known on the day of assessment. -/
 structure Estado123 where

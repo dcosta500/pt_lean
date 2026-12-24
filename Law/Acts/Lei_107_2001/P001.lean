@@ -344,7 +344,7 @@ def impedeEscrituraERegisto38 (comunicacaoExigida comunicacaoFeita : Bool) : Boo
 
 /-- Source: Lei 107/2001 [corpo] art. 38 n.º 2 (vigor 1900-01-01). Last day to have the act
 annulled: one year from the day the competent member of the central, regional or municipal
-administration learns of it, passed from the days on which the court is closed. -/
+administration learns of it, passed from Sundays, holidays and the judicial holidays. -/
 def fimPrazoAnulacao38 (conhecimento : Date) : Date :=
   passaFimEmJuizo (addMonths conhecimento 12)
 
