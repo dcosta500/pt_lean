@@ -214,8 +214,10 @@ value of each right at that moment, stated exactly (no rounding rule is given). 
 def Reparticao462 (quantia valorRaiz valorUsufruto parteRaiz parteUsufruto : Cents) : Prop :=
   parteRaiz + parteUsufruto = quantia ∧ parteRaiz * (valorRaiz + valorUsufruto) = quantia * valorRaiz
 
-/-- If the titular da raiz is silent, the minimum pre-emption period leaves the usufrutuário 7 days after an
-announcement and 11 after a letter. -/
+/-- If the titular da raiz is silent, the minimum pre-emption period leaves the usufrutuário 7 days
+after an announcement and 11 after a letter, counted before any end passes. Fewer may be left when
+the end of the titular da raiz passes: after a letter of 1 October 2026 it goes from Sunday the 11th
+to Monday the 12th, and 10 days are left until the 22nd. -/
 theorem dias_restantes_usufrutuario462 (a : Aviso462) (prazo : Nat) (h : minimoPreferencia459 a ≤ prazo) :
     prazo - diasDaRaiz462 a ≥ match a with | .anuncio => 7 | .comunicacaoEscrita => 11 := by
   cases a
