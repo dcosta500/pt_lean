@@ -34,8 +34,9 @@ Triaged: none.
 
 ## Notes (not findings)
 * 28 n.º 2 a) and c) (`n28_c_decides_small_differences`): a difference of at most 0,1 ha can also be
-  above the 3 % of a). Alínea c) settles it: «considera-se a superfície determinada igual à
-  candidata», so the condition of a), «Se a superfície candidata exceder a superfície determinada»,
+  above the 3 % of a). Alínea c) settles it, «desde que a diferença não represente mais do que 20 %
+  da superfície candidata»: «considera-se a superfície determinada igual à candidata», so the
+  condition of a), «Se a superfície candidata exceder a superfície determinada»,
   no longer holds. `n28_areaX2` applies c) first.
 * 20 n.º 4 counts the animals «do próprio, em pastoreio», n.º 6 counts «a totalidade dos animais» of the exploration;
   n.º 6 is the specific computation rule and is followed (`n20_readings_differ` shows the two can differ).
