@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Energia.SEN
 
 /-!
@@ -27,24 +28,40 @@ import Law.Energia.SEN
 * Day counts ("dias") are counted under the CPA (DL 4/2015 art. 87: start day excluded, suspended on Saturdays,
   Sundays and holidays, end moved to the next open day); `Law.Prazos.cpaEnd` is used with an arbitrary calendar `C`
   (holidays are a parameter). Days are `Date.toDays` numbers. Dates stated as dates ("até ao dia 15") are `Date`s.
+* Art. 31 n.º 2 h): "Até ao dia 15 de cada mês" and "Até ao final do mês de março de cada ano" are
+  fixed dates for a reporting act: the end passes from a Sunday or holiday of
+  `Law.Prazos.calendario` to the next working day (CC art. 279 e), `passaFim`), in
+  `prazoDadosMensais` and `prazoDadosAnuais`; the dates the text names are `dataNominalMensal` and
+  `dataNominalAnual`. Reading not taken: the CPA (art. 87), which would also move an end falling on
+  a Saturday.
 * Voltages are in millivolts, so that "superior a 45 kV" is exact; contracted power in VA.
 * Art. 3 v) "controlo": influence "determinante" is a Bool input; the three listed means (more than half of the
   capital, of the votes, of the board designations) are alternatives (the "ou" of ii)); exactly half does not control.
 * Art. 3 c) "alteração substancial": the listed characteristics are read as alternatives (any one changing makes the
   alteration substantial; for thermal/hydro plants the unit counts and boilers/turbines/generators count too).
   The conjunctive reading is `substancialConj`; `substancial_conj_strictly_stronger` shows the exact cases that differ.
+* Art. 3 sss): «Sobre-equipamento» is «a alteração do centro eletroprodutor de fontes de energia
+  renováveis» that raises installed power with more generators or inverters, so `sobreEquipamento`
+  takes `renovavel`, as `reequipamento` does.
 * Art. 3 eee): "eólica e solar" 10 %, "hídrica" 30 %, every other source 100 % of the connection power
   ("potência de ligação"); amounts are kept exact in units of 1/100 VA.
-* Art. 27 n.º 3: the capacity counted is, per plant, the potência garantida aparente (from the connection power) times
-  the share of the applicant: 100 % for plants titled by the applicant, by directly dominated companies and by group
-  companies, the participation share for indirectly dominated companies ("neste caso, na proporção da respetiva
-  participação" read as referring to the indirect case). The same plant appearing both as an installation (a) and as a
-  still effective title (b) is counted twice by the literal text (`detido_duplicado`); the caller must list each plant
-  once (reading: an operating plant is counted under a) only). The total MIBEL capacity is a parameter (VA).
+* Art. 27 n.º 3: the capacity counted is, per plant, the potência garantida aparente (from the
+  connection power). Only a) sets a proportion ("neste caso, na proporção da respetiva
+  participação", read as referring to the indirect case): installations of indirectly dominated
+  companies count by the participation share (`contribuicao`); those of the applicant, of directly
+  dominated and of group companies in full. The titles of b) count in full, b) naming the same
+  companies without a proportion (`contribuicaoTitulo`, `detido`). Reading not taken: the proportion
+  of a) carries over to b) (`detidoProporcional`, never above `detido`: `proporcional_le_detido`).
+  The same plant appearing both as an installation (a) and as a still effective title (b) is counted
+  twice by the literal text (`detido_duplicado`); the caller must list each plant once (reading: an
+  operating plant is counted under a) only). With an indirect participation that choice changes the
+  result: in proportion under a), in full under b). The total MIBEL capacity is a parameter (VA).
 * Art. 27 n.º 4: "encerre ou aliene ... capacidade suficiente para não exceder a referida quota". Reading F: the
   quota is the one measured at the reference date, so the denominator stays fixed (`licencaAtribuivel`). Reading E:
   closing (not selling) capacity also removes it from the denominator (`quotaAposFecho`); `fecho_implica_fixo` and
-  `fixo_nao_implica_fecho` show E is stricter, with the exact case.
+  `fixo_nao_implica_fecho` show E is stricter, with the exact case. In both, `desinvestido` is what
+  is closed or sold «até à data da atribuição da licença de exploração», not by the production
+  licence: when that licence is granted it may still be capacity to be closed or sold.
 * Art. 27 n.º 2: the 800 MW are read as set aside from the receiving capacity at Sines.
 * Art. 26: the suspension of n.º 3 pauses the 20-day period (days already elapsed up to the request count; the
   count resumes the day after the answer); a request after the 10 days has no suspensive effect.
@@ -277,15 +294,22 @@ def potenciaAdicional (instalada ligacao : Nat) : Int := (instalada : Int) - lig
 theorem potenciaAdicional_pos_iff (i l : Nat) : 0 < potenciaAdicional i l ↔ l < i := by
   unfold potenciaAdicional; omega
 
-/-- Source: DL 15/2022 [decreto] art. 3 sss) (vigor 2026-08-28). «Sobre-equipamento»: a renewable plant alteration
-increasing installed power by installing more generators or inverters, up to 50 % of the connection power of the
-initial production licence (`aumento` is the total increase, all in the same unit). -/
-def sobreEquipamento (maisEquipamento : Bool) (aumento ligacaoInicial : Nat) : Bool :=
-  maisEquipamento && decide (0 < aumento) && decide (2 * aumento ≤ ligacaoInicial)
+/-- Source: DL 15/2022 [decreto] art. 3 sss) (vigor 2026-08-28). «Sobre-equipamento»: an alteration
+of a plant of renewable sources raising installed power with more generators or inverters, up to
+50 % of the connection power of the initial production licence (`aumento` is the total increase, in
+the same unit). -/
+def sobreEquipamento (renovavel maisEquipamento : Bool) (aumento ligacaoInicial : Nat) : Bool :=
+  renovavel && maisEquipamento && decide (0 < aumento) && decide (2 * aumento ≤ ligacaoInicial)
 
 /-- A sobre-equipamento never has an increase beyond half the initial connection power. -/
-theorem sobreEquipamento_limite (m : Bool) (a l : Nat) (h : sobreEquipamento m a l = true) : 2 * a ≤ l := by
+theorem sobreEquipamento_limite (r m : Bool) (a l : Nat) (h : sobreEquipamento r m a l = true) :
+    2 * a ≤ l := by
   simp [sobreEquipamento] at h; exact h.2
+
+-- the same addition of 10 to 100, to a gas plant and to a renewable one
+example : sobreEquipamento false true 10 100 = false ∧
+    sobreEquipamento true true 10 100 = true := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 3 lll) (vigor 2026-08-28). «Reequipamento»: total or partial replacement of the
 generating equipment of a renewable plant without changing its implantation area. -/
@@ -356,7 +380,10 @@ def pedidoEsclarecimentoNoPrazo (C : Cal) (rececao pedido : Nat) : Bool :=
 
 /-- Source: DL 15/2022 [decreto] art. 26 n.ºs 2 e 3 (vigor 1900-01-01). Last day of the opinion: 20 days from receipt; a
 timely request for clarifications (`some (pedido, resposta)`: day asked, day the licensing entity answered) suspends the
-period until the answer, the days already elapsed still counting. -/
+period until the answer, the days already elapsed still counting.
+
+A timely request still unanswered has no value here: the period is suspended and has no last day
+yet, and `none` would read as no request made. -/
 def prazoParecer (C : Cal) (rececao : Nat) (esclarecimento : Option (Nat × Nat)) : Nat :=
   match esclarecimento with
   | none => cpaEnd C false rececao 20
@@ -400,31 +427,67 @@ structure Item where
   /-- connection power in VA -/
   potLigacaoVA : Nat
 
-/-- Share of the plant attributed to the applicant, in milli-percent. -/
+/-- Share of an installation (a) attributed to the applicant, in milli-percent. -/
 def fatorMilli (i : Item) : Nat :=
   match i.relacao with
   | .dominadaIndireta => i.participacao
   | _ => 100000
 
-/-- Source: DL 15/2022 [decreto] art. 27 n.º 3 (vigor 1900-01-01). Contribution of one plant or title: guaranteed apparent
-power times the attributed share (unit 10^-7 VA). -/
+/-- Source: DL 15/2022 [decreto] art. 27 n.º 3 a) (vigor 1900-01-01). Contribution of one
+installation: guaranteed apparent power times the attributed share (unit 10^-7 VA). -/
 def contribuicao (i : Item) : Nat := garantida100 i.fonte i.potLigacaoVA * fatorMilli i
+
+/-- Source: DL 15/2022 [decreto] art. 27 n.º 3 b) (vigor 1900-01-01). Contribution of one effective
+prior-control title: in full (100000 milli-percent), whatever the relation; same unit. -/
+def contribuicaoTitulo (i : Item) : Nat := garantida100 i.fonte i.potLigacaoVA * 100000
 
 /-- Unit factor: 100 (percentages of art. 3 eee)) × 100000 (milli-percent). -/
 def ESCALA : Nat := 10000000
 
-/-- Source: DL 15/2022 [decreto] art. 27 n.º 3 a), b) (vigor 1900-01-01). Capacity attributed to the applicant: installations
-(a) plus effective prior-control titles whether or not already operating (b). -/
+/-- Source: DL 15/2022 [decreto] art. 27 n.º 3 a), b) (vigor 1900-01-01). Capacity attributed to the
+applicant: installations (a) plus effective prior-control titles, operating or not (b). -/
 def detido (instalacoes titulos : List Item) : Nat :=
+  (instalacoes.map contribuicao).sum + (titulos.map contribuicaoTitulo).sum
+
+/-- Source: DL 15/2022 [decreto] art. 27 n.º 3 b) (vigor 1900-01-01). Reading not taken: the
+proportion of a) also applies to the titles of b). -/
+def detidoProporcional (instalacoes titulos : List Item) : Nat :=
   (instalacoes.map contribuicao).sum + (titulos.map contribuicao).sum
 
-/-- Literal reading: a plant listed both as installation and as still-effective title is counted twice. -/
-theorem detido_duplicado (i : Item) : detido [i] [i] = 2 * contribuicao i := by
-  simp [detido]; omega
+/-- Literal reading: a plant listed both as installation and as still-effective title is counted in
+both. -/
+theorem detido_duplicado (i : Item) : detido [i] [i] = contribuicao i + contribuicaoTitulo i := by
+  simp [detido]
+
+theorem contribuicao_le_titulo (i : Item) (h : i.participacao ≤ 100000) :
+    contribuicao i ≤ contribuicaoTitulo i := by
+  unfold contribuicao contribuicaoTitulo fatorMilli
+  apply Nat.mul_le_mul_left
+  split <;> omega
+
+theorem proporcional_le_detido (instalacoes titulos : List Item)
+    (h : ∀ i ∈ titulos, i.participacao ≤ 100000) :
+    detidoProporcional instalacoes titulos ≤ detido instalacoes titulos := by
+  unfold detidoProporcional detido
+  apply Nat.add_le_add_left
+  induction titulos with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.add_le_add (contribuicao_le_titulo a (h a List.mem_cons_self))
+      (ih fun i hi => h i (List.mem_cons_of_mem _ hi))
 
 /-- Source: DL 15/2022 [decreto] art. 27 n.º 1 c) (vigor 1900-01-01). The share of MIBEL production capacity must not be
 above 40 % (`total` is the MIBEL capacity in VA; 40 % exactly is allowed). -/
 def quotaAdmissivel (det total : Nat) : Bool := decide (100 * det ≤ 40 * (total * ESCALA))
+
+-- a title of 1 000 VA, 30 % indirect participation, MIBEL capacity of 2 000 VA: 50 % or 15 %
+example :
+    let titulo : Item := ⟨.dominadaIndireta, 30000, .outra, 1000⟩
+    detido [] [titulo] = 1000 * ESCALA ∧ detidoProporcional [] [titulo] = 300 * ESCALA ∧
+      quotaAdmissivel (detido [] [titulo]) 2000 = false ∧
+      quotaAdmissivel (detidoProporcional [] [titulo]) 2000 = true := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 27 n.º 4 (vigor 1900-01-01). A licence may be granted to an applicant above 40 % only if,
 by the grant of the operating licence, capacity (`desinvestido`, same unit as `det`) is closed or sold so as not to exceed
@@ -474,8 +537,9 @@ theorem sines_balanco (t : Nat) (h : reservaSinesMW ≤ t) : capacidadeSinesFora
 
 /-! ## Art. 28 — Decisão do pedido de licença de produção -/
 
-/-- Last of the end dates of the consulted entities' opinion periods ("final do prazo de pronúncia das entidades
-consultadas"). -/
+/-- Last of the end dates of the consulted entities' opinion periods ("final do prazo de pronúncia
+das entidades consultadas"). The list is never empty, the network operator always being consulted
+(art. 26 n.º 1): the 0 of `[]` is not a date. -/
 def fimPronuncia (fins : List Nat) : Nat := fins.foldr max 0
 
 theorem fimPronuncia_ge (fins : List Nat) (x : Nat) (h : x ∈ fins) : x ≤ fimPronuncia fins := by
@@ -571,13 +635,24 @@ theorem caucao_mantida_eq_SEN (c : Nat) : caucaoMantida c = Law.Energia.SEN.cauc
 
 /-! ## Art. 31 — Direitos e deveres do titular -/
 
-/-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) i) (vigor 1900-01-01). Monthly data for month `mes` of `ano` are due by the
-15th of the following month. -/
-def prazoDadosMensais (ano mes : Nat) : Date := if mes = 12 then ⟨ano + 1, 1, 15⟩ else ⟨ano, mes + 1, 15⟩
+/-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) i) (vigor 1900-01-01). The date the text names for
+month `mes` of `ano`: the 15th of the following month. -/
+def dataNominalMensal (ano mes : Nat) : Date :=
+  if mes = 12 then ⟨ano + 1, 1, 15⟩ else ⟨ano, mes + 1, 15⟩
 
-/-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) ii) (vigor 1900-01-01). Annual data for civil year `ano` are due by the end of
-March of the following year. -/
-def prazoDadosAnuais (ano : Nat) : Date := ⟨ano + 1, 3, 31⟩
+/-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) ii) (vigor 1900-01-01). The date the text names
+for civil year `ano`: the end of March of the following year. -/
+def dataNominalAnual (ano : Nat) : Date := ⟨ano + 1, 3, 31⟩
+
+/-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) i) (vigor 1900-01-01). Last day for the monthly
+data: `dataNominalMensal`, passed from a Sunday or holiday to the next working day
+(CC art. 279 e)). -/
+def prazoDadosMensais (ano mes : Nat) : Date := passaFim (dataNominalMensal ano mes)
+
+/-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) ii) (vigor 1900-01-01). Last day for the annual
+data: `dataNominalAnual`, passed from a Sunday or holiday to the next working day
+(CC art. 279 e)). -/
+def prazoDadosAnuais (ano : Nat) : Date := passaFim (dataNominalAnual ano)
 
 /-- Source: DL 15/2022 [decreto] art. 31 n.º 2 h) (vigor 1900-01-01). Monthly report sent in time. -/
 def envioMensalTempestivo (ano mes : Nat) (entrega : Date) : Bool := decide (entrega ≤ prazoDadosMensais ano mes)
@@ -591,23 +666,29 @@ theorem dim_bounds (y m : Nat) : 28 ≤ Date.daysInMonth y m ∧ Date.daysInMont
   · split <;> omega
   all_goals omega
 
-theorem prazoMensal_valido (ano mes : Nat) (h : 1 ≤ mes ∧ mes ≤ 12) : (prazoDadosMensais ano mes).valid = true := by
-  unfold prazoDadosMensais Date.valid
+theorem dataNominalMensal_valida (ano mes : Nat) (h : 1 ≤ mes ∧ mes ≤ 12) :
+    (dataNominalMensal ano mes).valid = true := by
+  unfold dataNominalMensal Date.valid
   by_cases h12 : mes = 12
   · simp [h12, Date.daysInMonth]
   · have := dim_bounds ano (mes + 1)
     simp [h12]; omega
 
-/-- The monthly deadline always falls after the month it refers to (including December → January). -/
-theorem prazoMensal_apos_mes (ano mes : Nat) (h : 1 ≤ mes ∧ mes ≤ 12) :
-    (⟨ano, mes, Date.daysInMonth ano mes⟩ : Date) < prazoDadosMensais ano mes := by
-  unfold prazoDadosMensais
+/-- The named date always falls after the month it refers to (including December → January). -/
+theorem dataNominalMensal_apos_mes (ano mes : Nat) (h : 1 ≤ mes ∧ mes ≤ 12) :
+    (⟨ano, mes, Date.daysInMonth ano mes⟩ : Date) < dataNominalMensal ano mes := by
+  unfold dataNominalMensal
   show Date.key _ < Date.key _
   have hd := (dim_bounds ano mes).2
   by_cases h12 : mes = 12
   · subst h12
     simp [Date.key]; omega
   · simp [h12, Date.key]; omega
+
+-- 15 February 2026 is a Sunday and 31 March 2024 is Easter Sunday: both ends pass to the Monday
+example : [16, 17].map (fun d => envioMensalTempestivo 2026 1 ⟨2026, 2, d⟩) = [true, false] ∧
+    [1, 2].map (fun d => envioAnualTempestivo 2023 ⟨2024, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Kinds of installation of art. 31 n.º 2 n). -/
 inductive Instalacao | centroEletroprodutor | armazenamento | upac
