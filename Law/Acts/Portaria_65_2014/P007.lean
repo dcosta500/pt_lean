@@ -327,7 +327,9 @@ def frostCovered (crop : String) (stageReached calendarDateReached : Bool) : Boo
   | .calendar => calendarDateReached
   | .none => true   -- no temporal restriction stated: contract dates only
 
-/-- Source: Portaria 65/2014 [anexo] art. 20 n.º 2 a) ii)–xi), xvi), xvii), xix) (vigor 2021-03-17). "em 50 % / pelo menos 50 % das árvores/plantas". -/
+/-- Source: Portaria 65/2014 [anexo] art. 20 n.º 2 a) ii)–xi), xvi), xvii), xix) (vigor
+2021-03-17). «em 50 % das árvores», «pelo menos 50 % das árvores» or «pelo menos 50 % das
+plantas». -/
 def atLeastHalf (reached total : Nat) : Bool := 2 * reached ≥ total
 
 /-- Source: Portaria 65/2014 [anexo] art. 20 n.º 2 a) xiii) (vigor 2021-03-17). Autumn beet: ≥ 50 % of plants with ≥ 10 leaves. -/

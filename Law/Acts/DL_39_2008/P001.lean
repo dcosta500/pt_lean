@@ -27,8 +27,11 @@ import Law.Common
 * Facts left to judgment (e.g. "obras materialmente impossíveis", "motivo fundamentado", whether a position is a
   "discordância fundamentada") are `Bool` inputs. Facts defined in other articles (art. 4.º types, RJUE, regime da propriedade
   horizontal, RJCE) are inputs or are only referred to.
-* Art. 11.º n.º 2 c) (pousadas): the two limbs "explorados pela ENATUR ou por terceiros (franquia ou cessão)" and "instalados em
-  imóveis classificados ... ou em edifícios representativos de uma época" are both required; the second limb has two
+* Art. 11.º n.º 2 c) (pousadas): the two limbs «explorados diretamente pela ENATUR […] ou por
+  terceiros mediante celebração de contratos de franquia ou de cessão de exploração» and
+  «instalados em imóveis classificados como de interesse nacional, de interesse público ou de
+  interesse municipal ou em edifícios que, pela sua antiguidade, valor arquitetónico e histórico,
+  sejam representativos de uma determinada época» are both required; the second limb has two
   alternatives (`classifiedProperty`, `representativeBuilding`).
 * Art. 12.º n.º 2 / 14.º n.º 2: the contiguity-or-common-area condition is only a constraint when several buildings are involved.
 * Art. 29.º: the DB text lists a) and b) with no conjunction; both readings (alternative / cumulative) are encoded
@@ -39,9 +42,11 @@ import Law.Common
   both readings are encoded (`ConvocationReading`) and shown to differ in both directions.
 * Art. 63.º n.º 7: "maioria simples dos votos dos proprietários presentes ou representados" is read as more than half of the votes
   of those present or represented (abstentions count as present).
-* Art. 75.º n.º 3: "como tal reconhecidas pela entidade competente ou, no caso de [propriedade plural], quando os títulos ...
-  estiverem aceites em depósito ou ... autorizados a comercializar direitos" is read as: the works are impossible/compromising AND
-  (recognised by the entity OR (plural property AND title deposited or authorised)).
+* Art. 75.º n.º 3: «como tal reconhecidas pela entidade competente para a aprovação da
+  classificação ou, no caso de empreendimentos turísticos em propriedade plural, quando os
+  respetivos títulos constitutivos estiverem aceites em depósito ou que estejam autorizados a
+  comercializar direitos» is read as: the works are impossible/compromising AND (recognised by the
+  entity OR (plural property AND title deposited or authorised)).
 * Art. 68.º: durations of "até dois anos" are checked as: end not after the same day two years later (29 February clamped to 28).
 
 ## Findings

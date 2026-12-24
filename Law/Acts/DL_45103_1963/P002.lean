@@ -23,8 +23,9 @@ tributável); 70, 71, 72, 75, 76 (complaint, deadlines, district commission, its
   property situation also holds) is `art58_p2_cessacaoVerificadaEstrita`; `art58_leituras_diferem` gives the case where they
   differ. Art. 58 § 3: the condition "situadas em concelhos ou bairros diferentes" is read as qualifying only the
   "instalações comerciais ou industriais", not the filiais and other permanent representations.
-* Art. 61 c): "renda, ou taxa de ocupação, ou soma anual dos ordenados e salários" is a list of quantities, each with its own
-  before/after pair; any one varying by strictly more than 20 % triggers the duty.
+* Art. 61 c): «renda, ou taxa de ocupação, ou da soma anual dos ordenados e salários» is a list of
+  quantities, each with its own before/after pair; any one varying by strictly more than 20 %
+  triggers the duty.
 * Art. 64 § 1 and § 2: the fixed days (31 May, 10 February) fall in the year given as input.
 * Art. 66 a)/b): "quando deva presumir" / "deva concluir" are the Bool inputs `presumeLucro`, `concluiPodiaTerObtido`.
   Art. 66 § 2 sets a ceiling per person that applies to group B without regular accounts and to group C only.

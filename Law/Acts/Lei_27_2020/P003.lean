@@ -121,9 +121,9 @@ provisions of n.º 1 a): 11.º, 17.º, 18.º, 20.º, 30.º, 32.º, 41.º, 42.º 
 def listadaN3 (artigo : Nat) : Bool :=
   [11, 17, 18, 20, 30, 32, 41, 42].contains artigo || (138 ≤ artigo && artigo ≤ 140)
 
-/-- Source: Lei 27/2020 [anexo] art. 184 n.º 3 (vigor 1900-01-01). A listed article is included in the provisions of n.º 1 a)
-"nos termos em que seja aplicável em concreto ao plano"; unlisted ones may be as well ("nomeadamente"), so this
-is only a sufficient condition. -/
+/-- Source: Lei 27/2020 [anexo] art. 184 n.º 3 (vigor 1900-01-01). A listed article is included in
+the provisions of n.º 1 a) «nos termos em que sejam aplicáveis em concreto ao plano de pensões»;
+unlisted ones may be as well ("nomeadamente"), so this is only a sufficient condition. -/
 def abrangidaN3 (aplicavelAoPlano : Nat → Bool) (artigo : Nat) : Bool :=
   listadaN3 artigo && aplicavelAoPlano artigo
 

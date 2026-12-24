@@ -19,8 +19,9 @@ assistance, equivalent or higher-range vehicle at no cost), 14 / 14-A (two-year 
 * Periods in business days (dias úteis) are taken as an elapsed business-day count (`Nat`) supplied by the
   caller; calendar periods use `Law.Date`. Months are added on the same day number (`addMonths`, day not
   normalised; immaterial for the comparisons made).
-* Art. 18 n.º 1: «de 1500 a 2500, no caso de pessoas singulares, ou até 7500, no caso de pessoas coletivas»
-  gives no separate minimum for legal persons; we read the 1 500 € minimum as shared.
+* Art. 18 n.º 1: «de (euro) 1500 a (euro) 2500, no caso de pessoas singulares, ou até (euro) 7500,
+  no caso de pessoas coletivas» gives no separate minimum for legal persons; we read the 1 500 €
+  minimum as shared.
 * Art. 17 n.º 2 (halving of both limits for attempt and negligence) is used for the coima frames and
   defined locally with its own Source line.
 * Art. 4 n.º 2 b) «salvo se já se encontrar cumprido o limite referido na alínea anterior» is read as: an

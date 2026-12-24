@@ -37,9 +37,10 @@ import Law.Common
   before the month of the request (n.º 4 effect from the request, n.º 7 July to December). The contribution rate of the
   independent worker is a parameter; one third is paid during the support and the remainder (the part not rounded
   down) is the deferred part (n.º 9).
-* Art. 329 n.º 2 to 4: the pairing "31 de março de 2020 ou 2021, por reunirem as condições em 2019 ou 2020,
-  respetivamente" is read as 2020 with conditions in 2019, and 2021 with conditions in 2020. Anyone outside the groups of
-  n.º 2, or whose period is exhausted, is simply under the new wording (the text says nothing else).
+* Art. 329 n.º 2 to 4: the pairing «31 de março de 2020 ou 2021, por reunirem as respetivas
+  condições em 2019 ou 2020, respetivamente» is read as 2020 with conditions in 2019, and 2021
+  with conditions in 2020. Anyone outside the groups of n.º 2, or whose period is exhausted, is
+  simply under the new wording (the text says nothing else).
 * Art. 336: the amount consigned under n.º 3 b) and 4 b) ("50 % da receita consignada", by reference to mapa I) is an
   input; the assessed IRC of the previous year is an input.
 * Art. 349: `none` means "the transitional rule gives no percentage" (before 2020, and after the last year listed). For

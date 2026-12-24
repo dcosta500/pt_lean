@@ -149,8 +149,9 @@ def grandeRodoviaria (identified : Bool) (passagens : Nat) : Bool := identified 
 /-- Reference periods. -/
 inductive Periodo | diurno | entardecer | nocturno deriving DecidableEq, Repr
 
-/-- Source: DL 9/2007 [anexo] art. 3 p) (vigor 1900-01-01). "Período diurno - das 7 às 20 horas; Período do
-entardecer - das 20 às 23 horas; Período nocturno - das 23 às 7 horas" (minute of day `m < 1440`). -/
+/-- Source: DL 9/2007 [anexo] art. 3 p) (vigor 1900-01-01). «i) Período diurno - das 7 às 20
+horas; ii) Período do entardecer - das 20 às 23 horas; iii) Período nocturno - das 23 às 7 horas»
+(minute of day `m < 1440`). -/
 def periodo (m : Nat) : Periodo :=
   if 420 ≤ m ∧ m < 1200 then .diurno else if 1200 ≤ m ∧ m < 1380 then .entardecer else .nocturno
 
