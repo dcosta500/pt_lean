@@ -28,6 +28,10 @@ classification and appeal).
   h)), the year to start the practice (35 n.º 8 a), 41 n.º 5) and the keeping of records (75, 76).
   All have more than six months. The yearly review of 78 n.º 5 is a frequency. "Imediatamente" (49)
   is no period.
+* Art. 34 n.º 2, «não junte os elementos solicitados»: only what is delivered from the
+  notification on answers it (`art34n2Rejected`), because the elements are those that the
+  notification asks for. The alternative is that an applicant who had already joined them did not
+  fail to do so.
 * Doses are natural numbers of microsievert (1 mSv = 1000 uSv) per year; equivalent doses likewise.
 * "Um ano" and "cinco anos" in dates use `addYears`, which keeps month and day; 29 February maps to 28 February
   (the text does not say).

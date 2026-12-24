@@ -661,11 +661,18 @@ def regulationDeadline (C : Cal) : Nat := cpaEnd C false entryIntoForce.toDays 1
 
 example : entryIntoForce = ⟨2014, 6, 15⟩ := by decide +kernel
 
-/-- 13 October 2014 is the end in consecutive days. With the days of the CPA it is never earlier,
-and the exact date depends on the holidays of 2014. -/
-theorem regulation_not_before_13_october (C : Cal) :
-    Date.toDays ⟨2014, 10, 13⟩ ≤ regulationDeadline C := by
-  have e : entryIntoForce.toDays + 120 = Date.toDays ⟨2014, 10, 13⟩ := by decide +kernel
-  exact e ▸ cpa_ge_cont C entryIntoForce.toDays 120
+/-- Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01). The holidays of 2014: Corpo de
+Deus and 1 December did not count from 2013. The other two dates that the law removed, 5 October
+and 1 November, fell on a weekend in 2014. -/
+def calendario2014 : Cal :=
+  { pt with
+    hol := fun z => pt.hol z && z != Date.toDays ⟨2014, 6, 19⟩ && z != Date.toDays ⟨2014, 12, 1⟩ }
+
+/-- The regulation is due by 1 December 2014 with the holidays of that year; with the present ones,
+of `pt`, the end would be 3 December. -/
+theorem regulation_due_1_december :
+    regulationDeadline calendario2014 = Date.toDays ⟨2014, 12, 1⟩ ∧
+      regulationDeadline pt = Date.toDays ⟨2014, 12, 3⟩ := by
+  decide +kernel
 
 end Law.Acts.Lei_21_2014.P007

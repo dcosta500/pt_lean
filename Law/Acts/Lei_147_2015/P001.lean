@@ -28,11 +28,14 @@ Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
   Sunday or a holiday, and not when it is a Saturday.
 * Weeks are 7 calendar days and months end on the corresponding date (`addMonths`, Código Civil
   279.º c)). That this is so under the CPA, which only speaks of days and hours, is a reading.
+* The date of 15.º n.º 1 a), 1 January 2016, for telling the ASF, moves in the same way: it was a
+  Friday and a holiday, so the last day is Monday, 4 January, in both readings. The same date in the
+  body of n.º 1 is when the company must have stopped writing contracts, and does not move.
 * Not moved, because no act before the ASF ends them: the publication of the report (17.º), the
   change of the contracts of existing funds (29.º), the assessment of persons already performing
-  functions, which the undertaking makes (30.º n.º 3), and the periods in which a transitional rule
-  is in force (15.º, 17.º n.º 3, 18.º, 20.º to 22.º, 24.º, 25.º). The date of 22.º, 31 March 2022,
-  was a Thursday.
+  functions, which the undertaking makes (30.º n.º 3), and the periods in which a transitional
+  rule is in force (15.º n.º 3, 17.º n.º 3, 18.º, 20.º to 22.º, 24.º, 25.º). The date of 22.º, 31
+  March 2022, was a Thursday.
 * Assessments left to the ASF or to other authorities ("essencial à gestão sã e prudente", "progressos significativos",
   "suficientes") are Boolean inputs. A `pode...` definition says that the legal conditions of a power are met.
 * "Até 1 de janeiro de X" is read as including that day.
@@ -134,10 +137,19 @@ by 2016-01-01 and only runs off its portfolio. -/
 def deixouAte2016 (e : Cessacao15) : Bool :=
   e.apenasAdministraCarteira && (match e.deixouDeCelebrar with | some d => ate d (dt 2016 1 1) | none => false)
 
-/-- Source: Lei 147/2015 [decreto] art. 15 n.º 1 a) (vigor 1900-01-01). Item a): it told the ASF by 2016-01-01 that it
-will cease before 2019. -/
-def enquadraA15 (e : Cessacao15) : Bool :=
-  deixouAte2016 e && (match e.comunicouCessacao with | some d => ate d (dt 2016 1 1) | none => false)
+/-- Source: Lei 147/2015 [decreto] art. 15 n.º 1 a) (vigor 1900-01-01). Item a): it told the ASF
+by 2016-01-01 that it will cease before 2019. The date was a holiday, so the notice is in time
+until the next working day. -/
+def enquadraA15 (C : Cal) (e : Cessacao15) : Bool :=
+  deixouAte2016 e && (match e.comunicouCessacao with
+    | some d => ate d (transferido C (dt 2016 1 1))
+    | none => false)
+
+/-- A company that stopped in 2015 and told the ASF on Monday, 4 January 2016, is in category a). -/
+theorem comunicacao_a_4_de_janeiro (e : Cessacao15) (h : deixouAte2016 e = true)
+    (hc : e.comunicouCessacao = some (dt 2016 1 4)) : enquadraA15 pt e = true := by
+  have ht : ate (dt 2016 1 4) (transferido pt (dt 2016 1 1)) = true := by decide +kernel
+  simp [enquadraA15, h, hc, ht]
 
 /-- Source: Lei 147/2015 [decreto] art. 15 n.º 1 b) (vigor 1900-01-01). Item b): it is under recovery measures with an
 administrator. -/
@@ -164,18 +176,20 @@ def limiteB15 (e : Cessacao15) : Date :=
 /-- Source: Lei 147/2015 [decreto] art. 15 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). Decreto-Lei 94-B/98 is still applied to
 the company on day `t`: it is in category a) or b), meets n.º 2, and the RJASR does not yet apply to it under n.º 3. A
 company in both categories is covered while either limit has not been reached (favourable reading). -/
-def continuaDL94B15 (e : Cessacao15) (t : Date) : Bool :=
-  condicoes15n2 e && ((enquadraA15 e && antes t (limiteA15 e)) || (enquadraB15 e && antes t (limiteB15 e)))
+def continuaDL94B15 (C : Cal) (e : Cessacao15) (t : Date) : Bool :=
+  condicoes15n2 e && ((enquadraA15 C e && antes t (limiteA15 e)) ||
+    (enquadraB15 e && antes t (limiteB15 e)))
 
 /-- Source: Lei 147/2015 [decreto] art. 15 n.º 3 (vigor 1900-01-01). The same, but a company in both categories
 stops being covered at the earlier of the two limits (strict reading). -/
-def continuaDL94B15Estrito (e : Cessacao15) (t : Date) : Bool :=
-  condicoes15n2 e && (enquadraA15 e || enquadraB15 e) &&
-    (!enquadraA15 e || antes t (limiteA15 e)) && (!enquadraB15 e || antes t (limiteB15 e))
+def continuaDL94B15Estrito (C : Cal) (e : Cessacao15) (t : Date) : Bool :=
+  condicoes15n2 e && (enquadraA15 C e || enquadraB15 e) &&
+    (!enquadraA15 C e || antes t (limiteA15 e)) && (!enquadraB15 e || antes t (limiteB15 e))
 
 /-- From the day the RJASR applies under n.º 3, the old decree no longer does. -/
-theorem rjasr_depois_do_limite15 (e : Cessacao15) (t : Date) (h : ate (limiteA15 e) t = true)
-    (hB : ate (limiteB15 e) t = true) : continuaDL94B15 e t = false := by
+theorem rjasr_depois_do_limite15 (C : Cal) (e : Cessacao15) (t : Date)
+    (h : ate (limiteA15 e) t = true) (hB : ate (limiteB15 e) t = true) :
+    continuaDL94B15 C e t = false := by
   simp only [continuaDL94B15, ate, antes, decide_eq_true_eq] at *
   have h1 : ¬ t < limiteA15 e := by
     intro c; exact absurd (Nat.lt_of_lt_of_le c h) (Nat.lt_irrefl _)
@@ -190,8 +204,9 @@ def exemplo15 : Cessacao15 :=
     grupoTodoCessou := true, relatorioAnual := true, notificouAsf := true, progressoInsuficiente := none }
 
 theorem leituras15_diferem :
-    continuaDL94B15 exemplo15 (dt 2020 1 1) = true ∧ continuaDL94B15Estrito exemplo15 (dt 2020 1 1) = false := by
-  decide
+    continuaDL94B15 pt exemplo15 (dt 2020 1 1) = true ∧
+      continuaDL94B15Estrito pt exemplo15 (dt 2020 1 1) = false := by
+  decide +kernel
 
 /-! ## Decree, arts. 16.º and 17.º: transitional deadlines -/
 

@@ -28,8 +28,9 @@ import Law.Prazos.Counting
 * `fimPrazo` moves the end of what a service or organ files, sends or decides: the statutes of
   decreto art. 2 n.º 6, the justification of 13 n.º 2 and 29 n.º 2, the duties of 18 n.º 1, and the
   five days to convene a session by edital and letter (12 n.º 2, 28 n.º 2).
-* The six months of decreto art. 2 n.º 8 are counted in months already elapsed (`< 6`), without the
-  transfer of the end.
+* The abandonment of decreto art. 2 n.º 8 is a deliberation of an organ (art. 65 n.º 1), so the end
+  of its six months moves too (`inExitWindow`). Months and years end on the corresponding day
+  (`addMonths`). The three years of art. 65 n.º 2 are how long leaving has a cost, and do not move.
 * Holding a meeting (12 n.º 3, 22 n.º 2, 28 n.º 3) is not an act before a service, and the law fixes
   the days on which it may be held: those ends are not moved.
 * "Com a antecedência de cinco dias" (9, 11, 21, 22, 25, 27) is `sent + 5 ≤ start`, in running days.
@@ -76,7 +77,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.Lei_75_2013.P019
 
 open Law
-open Law.Prazos (Cal D roll pt)
+open Law.Prazos (Cal D addMonths roll pt)
 
 /-! ## Counting of periods -/
 
@@ -118,16 +119,32 @@ def statuteActionNeeded : CimChange → Bool
   | _ => true
 
 /-- Source: Lei 75/2013 [anexo] art. 65 n.º 2 (vigor 1900-01-01). An autarquia that abandons an association within
-the three years following its admission loses the benefits received and is barred for two years. -/
-def art65Penalty (yearsSinceJoining : Nat) : Bool := yearsSinceJoining < 3
+the three years following its admission loses the benefits received and is barred for two years. The
+three years are how long the penalty lasts: they end on the anniversary, which is not moved. -/
+def art65Penalty (joined left : Date) : Bool := decide (left ≤ addMonths joined 36)
 
-/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 (vigor 1900-01-01). The abandonment right of n.º 2 – 5 exercised within
-6 months after entry into force is exempt from art. 65 n.º 2. -/
-def abandonmentPenalty (successionCase : Bool) (monthsAfterEntry yearsSinceJoining : Nat) : Bool :=
-  if successionCase && monthsAfterEntry < 6 then false else art65Penalty yearsSinceJoining
+/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 and [anexo] art. 137 (vigor 1900-01-01); DL 4/2015
+[anexo] art. 87 f). The abandonment is exercised within 6 months after the entry into force. -/
+def inExitWindow (C : Cal) (entry exercised : Date) : Bool :=
+  decide (entry ≤ exercised) &&
+    decide (exercised.toDays ≤ roll C.opn (addMonths entry 6).toDays)
 
-theorem penalty_waived_in_window (y m : Nat) (hm : m < 6) : abandonmentPenalty true m y = false := by
-  simp [abandonmentPenalty, hm]
+/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 (vigor 1900-01-01). The abandonment right of n.º 2
+– 5 exercised in that window is exempt from art. 65 n.º 2. -/
+def abandonmentPenalty (C : Cal) (successionCase : Bool) (entry joined exercised : Date) : Bool :=
+  if successionCase && inExitWindow C entry exercised then false else art65Penalty joined exercised
+
+theorem penalty_waived_in_window (C : Cal) (entry joined exercised : Date)
+    (h : inExitWindow C entry exercised = true) :
+    abandonmentPenalty C true entry joined exercised = false := by
+  simp [abandonmentPenalty, h]
+
+/-- With the entry into force on 30 September 2013, the day after the local elections, the six
+months end on Sunday, 30 March 2014, and the right can still be exercised on Monday. -/
+example : inExitWindow pt ⟨2013, 9, 30⟩ ⟨2014, 3, 31⟩ = true ∧
+    inExitWindow pt ⟨2013, 9, 30⟩ ⟨2014, 4, 1⟩ = false ∧
+    inExitWindow pt ⟨2013, 9, 30⟩ ⟨2013, 9, 29⟩ = false := by
+  decide +kernel
 
 /-! ## Decreto art. 3 n.º 2 -/
 
