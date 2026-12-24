@@ -28,7 +28,8 @@ committee), 7 (financial resources, minimum level), 8 (initial contributions), 9
   before the Fundo or the Banco de Portugal: working days in 8 n.ºs 1 and 3 and 14 n.º 2, and an end
   that also moves from a Saturday.
 * `C` is any calendar. A period in "dias úteis" ends on its last working day (`addC`). The yearly
-  date of 31 March (7 n.º 4, 21) and the five years of a loan (10 n.º 12) move by the same rule. The
+  date of 31 March (7 n.º 4, 21), the end of April and of October for the instalments (9 n.º 4) and
+  the five years of a loan (10 n.º 12) move by the same rule. The
   30 days of 5 n.º 12 are counted back from the operation and do not move. The limits of a state or
   a right (the year of 12 n.º 2, the two years of 13 n.º 1 d), the three years between tests of 14
   n.º 14) do not move either; they are compared through `Date.key` (a 29 February start is
@@ -445,9 +446,18 @@ contribution fixed by the Banco. -/
 def contribuicaoPeriodica (taxa : Rate) (minimo : Cents) (saldosMensais : List Cents) : Cents :=
   max (baseIncidencia saldosMensais * taxa / 100000) minimo
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 9 n.º 4 (vigor 1900-01-01). The periodic contribution is paid in two instalments, the first during April and the second during October of the year to which it refers. -/
-def prestacaoPagaNoPrazo (ano : Nat) (primeira : Bool) (pagamento : Date) : Bool :=
-  decide (pagamento.y = ano) && decide (pagamento.m = if primeira then 4 else 10)
+/-- Source: Lei 23-A/2015 [anexo2] art. 9 n.º 4 (vigor 1900-01-01). The periodic contribution is
+paid in two instalments, the first during April and the second during October of the year to which
+it refers. The end of the month moves (`ateData`). -/
+def prestacaoPagaNoPrazo (C : Cal) (ano : Nat) (primeira : Bool) (pagamento : Date) : Bool :=
+  if primeira then decide (dt ano 4 1 ≤ pagamento) && ateData C (dt ano 4 30) pagamento
+  else decide (dt ano 10 1 ≤ pagamento) && ateData C (dt ano 10 31) pagamento
+
+/-- 31 October 2027 is a Sunday and 1 November a holiday: the second instalment can still be paid on
+the 2nd, but not on the 3rd. -/
+example : prestacaoPagaNoPrazo pt 2027 false (dt 2027 11 2) = true ∧
+    prestacaoPagaNoPrazo pt 2027 false (dt 2027 11 3) = false := by
+  decide +kernel
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 9 n.º 7 (vigor 1900-01-01). After a loan from another guarantee scheme, the periodic contributions of the following years must be enough to repay the loan and to restore the minimum level;
 `contribuicoesSeguintes` is their total, `deficeNivel` what is missing from the minimum level. -/

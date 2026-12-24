@@ -40,6 +40,9 @@ Articles 7, 9, 10, 11, 12, 14, 15, 18, 25, 26, 28, 30, 33, 36, 37, 38, 44, 50, 5
   is left out, Saturdays, Sundays and holidays do not count, and an end on a day the service is
   closed moves to the next working day. The dates of art. 30 n.º 2 for sending the lists move in the
   same way.
+* The «dilação» of CPA art. 88 (5, 15 or 30 days before the period begins, for an interested party
+  outside mainland Portugal) is left out. It may count in 28 n.º 4 a), where the provider is not
+  established in Portugal; n.º 5 excludes it for acts done by electronic means.
 * Art. 9 n.º 5 b): replacing a representative is not an act before a service, so its 30 days are
   counted in the same days but the end does not move.
 * Periods in months and years end on the corresponding date (`addMonths`). None of them is a
@@ -145,8 +148,9 @@ without a court-approved plan, or (n.º 2) a prohibition still in force. -/
 def notIdoneoMandatory (f : IdoneidadeFacts) : Bool :=
   (f.insolvent && !f.insolvencyPlan) || f.prohibitionInForce
 
-/-- Source: Lei 41/2015 [decreto] art. 9 n.º 7 (vigor 1900-01-01). The n.º 3 convictions no longer
-count «após o decurso do prazo de dois anos» from full compliance with the last sanction. -/
+/-- Source: Lei 41/2015 [decreto] art. 9 n.º 7, art. 52 (vigor 1900-01-01). The n.º 3 convictions
+no longer count «após o decurso do prazo de dois anos» from full compliance with the last
+sanction. -/
 def convictionsRelevant (f : IdoneidadeFacts) (today : Date) : Bool :=
   f.lastSanctionCompliance.all fun d => decide (today ≤ addMonths d 24)
 
@@ -394,8 +398,8 @@ anyone except the company hired by the owner. -/
 def mayInvokeNullity (lim1 value : Cents) (written isContractor : Bool) : Bool :=
   writtenFormRequired lim1 value && !written && !isContractor
 
-/-- Source: Lei 41/2015 [decreto] art. 26 n.º 4 (vigor 1900-01-01). Contracts are archived for 10
-years from acceptance of the works. -/
+/-- Source: Lei 41/2015 [decreto] art. 26 n.º 4, art. 52 (vigor 1900-01-01). Contracts are
+archived for 10 years from acceptance of the works. -/
 def archiveUntil (acceptance : Date) : Date := addMonths acceptance 120
 
 /-- Private-works certificate holders work in the band (10 %, 20 %] of class 1 only under written contracts. -/
@@ -520,8 +524,8 @@ def accessoryAllowed : Gravidade → Bool
   | .muitoGrave | .grave => true
   | .leve => false
 
-/-- Source: Lei 41/2015 [decreto] art. 38 n.º 3 (vigor 1900-01-01). Last day of an accessory
-sanction: the end fixed in it, at most two years from the definitive decision. -/
+/-- Source: Lei 41/2015 [decreto] art. 38 n.º 3, art. 52 (vigor 1900-01-01). Last day of an
+accessory sanction: the end fixed in it, at most two years from the definitive decision. -/
 def accessoryEnd (definitive fixedEnd : Date) : Date :=
   if fixedEnd ≤ addMonths definitive 24 then fixedEnd else addMonths definitive 24
 
@@ -547,7 +551,7 @@ titles cancelled «há menos de um ano». -/
 def cancelledListed (cancelled today : Date) : Bool :=
   decide (cancelled ≤ today) && decide (today < addMonths cancelled 12)
 
-/-- Source: Lei 41/2015 [decreto] art. 50 n.º 2 (vigor 1900-01-01). End of publication of a
+/-- Source: Lei 41/2015 [decreto] art. 50 n.º 2, art. 52 (vigor 1900-01-01). End of publication of a
 sanction: main sanctions two years from definitiveness (a); accessory sanctions and interim measures
 for their duration or until lifted or revoked (b, c). -/
 def publicationEnd (mainSanction : Bool) (definitive measureEnd : Date) : Date :=
