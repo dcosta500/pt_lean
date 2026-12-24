@@ -51,8 +51,9 @@ import Law.Common
   um período de 3 meses de ausência»): a new president is elected within 10 days.
 
 ## Notes (not findings)
-* Art. 8 n.º 4: a tie in the run-off is not resolved (no rule like art. 7 n.º 5); `art8_runoff` returns `none`
-  (`art8_runoff_tie_undecided`). General administrative law may fill this; left as a note.
+* Art. 8 n.º 4: a tie in the run-off is not resolved (no rule like art. 7 n.º 5); `art8_n4_runoff`
+  returns `none` (`art8_runoff_tie_undecided`). General administrative law may fill this; left as
+  a note.
 * Art. 8 n.º 6 requires the new election within 10 days "nos termos do presente artigo", while n.º 1 places the
   election in December; n.º 6 is read as the special timing rule for vacancies and for the end of 3
   months of absence.

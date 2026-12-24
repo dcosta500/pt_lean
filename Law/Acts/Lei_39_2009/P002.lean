@@ -57,8 +57,8 @@ sanctions (46), transitional deadlines (50) and entry into force (53).
   n.º 3 case, so 22 n.º 1 c) and d) (also in n.º 2) have two removal rules.
 * `autorizadores_diferem`: one authorizer in art. 24 n.º 2, two in art. 22 n.º 7.
 * `tentativa_*`: which attempts are punishable (explicit clause or Código Penal art. 23).
-* `agrav33_leituras`, `deslocacao_fora_33_2`: art. 33 n.º 2 stacked on or replacing n.º 1; a journey
-  to a match is in n.º 1 but not in n.º 2.
+* `agrava33_leituras`, `deslocacao_fora_33_2`: art. 33 n.º 2 stacked on or replacing n.º 1; a
+  journey to a match is in n.º 1 but not in n.º 2.
 * `cautelar_43_9_vs_42_1`: the interim ban of 43 n.º 9 omits alínea l), which 42 n.º 1 includes.
 * `portas_fechadas_tetos`: 41-A n.º 3 allows closed doors "até ao limite de uma época", 42 n.º 3 up
   to 12 spectacles, for overlapping promoter offences.

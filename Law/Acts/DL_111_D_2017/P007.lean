@@ -42,7 +42,7 @@ import Law.Civil.GeralObrigacoes
 
 ## Notes (not findings)
 * Art. 16 n.º 6 says «Findo o prazo referido no artigo anterior»; art. 15 has no period. The only period
-  in the vicinity is the three months of art. 16 n.º 5, which is how `art16_mayIssue` reads it.
+  in the vicinity is the three months of art. 16 n.º 5, which is how `art16MayIssue` reads it.
 * Art. 43 n.º 1 is contained in n.º 2 (`art43_1_within_2`): anything placed on the market by 2002-05-29
   was placed before 2015-06-01, and n.º 2 also allows putting into service.
 * Art. 5 n.º 2 b) and n.º 3 may both apply to a manually solid-fuel-fed hot-water assembly marketed as an

@@ -23,7 +23,7 @@ Triaged: 48 (competence).
   Art. 41 n.º 5 applies art. 21 "com as devidas adaptações": art. 21 n.º 2's 10-day notice is displaced by
   the special 90 days of n.º 3 (not modelled separately). Art. 41 n.º 4 says "o requerente"; read as the titular.
 * Art. 43 n.º 4 applies only to classes 1 and 2 with inactivity "superior a um e inferior a três anos";
-  n.º 2 (≥ 3 years) applies to all classes. Exactly one year: no request (`restart_partition`).
+  n.º 2 (≥ 3 years) applies to all classes. Exactly one year: no request (`restartRegime`).
 * Art. 44 n.º 4: "condições técnicas ou sanitárias", "fiel depositário adequado", approval for consumption are
   Bool inputs.
 * Art. 46: the RJCE amounts are not restated (the article only classifies); n.º 3 is the max of the two

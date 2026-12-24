@@ -36,7 +36,8 @@ import Law.Prazos.Counting
 ## Theorems
 * `medical_vs_rating_lapse`: a lapsed medical certificate (1 c)) is muito grave, a lapsed rating / endorsement
   (2 b)) only grave; a suspended / revoked one (1 o)) muito grave.
-* `expired_endorsement_overlap`, `instructor_monotone`: see above; holding nothing is never less grave.
+* `expired_endorsement_overlap`: see above; without an endorsement the offence is muito grave,
+  with an expired one it is grave.
 * `cessation_two_weeks_safe`: under any calendar, returning the certificate within 14 calendar days of a weekday
   cessation never breaches 3 e).
 * `report_late_le_never`: reporting an occurrence late (3 b)) is never graver than not reporting (2 f)).
