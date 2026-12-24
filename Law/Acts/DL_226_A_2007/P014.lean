@@ -13,7 +13,8 @@ import Law.Prazos.Counting
 * art. 66 n.ºs 1, 4 (technical responsible: qualification; 30-day communication of a change);
 * art. 67 n.ºs 2, 3, 5 (final inspection within 30 days, opinion within 20 days, energy follow-up);
 * art. 80 n.ºs 1–2, 4 (costs of inspection borne by the infractor; 15 days to pay; reference laboratory);
-* art. 81 n.ºs 1–4, 6 (classification of the environmental offences; publicity of the condemnation);
+* art. 81 n.ºs 1–4, 6 (classification of the environmental offences; frames, halved for an attempt;
+  publicity of the condemnation);
 * art. 84 (works done at the infractor's expense; 20 days to pay before the documents become executive title);
 * art. 85 (sanção pecuniária compulsória: daily amounts, one-month cap);
 * art. 89 (unlicensed uses existing on entry into force: 2-year application, alterations, fee, coima exemption);
@@ -22,39 +23,56 @@ import Law.Prazos.Counting
 
 ## Modelling choices and readings
 * Entry into force: art. 98 "entra em vigor no dia 1 de Junho de 2007" (read from the DB, defined locally).
-  Periods in years end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)); day periods are
-  counted as continuous days on `Date.toDays` numbers, the act being in time iff `act ≤ start + n`. The
-  decree does not say which counting regime applies (CPA art. 87 may apply to the administrative ones);
-  not applied.
+* The decree has no rule of its own on counting. The periods in days of a procedure (arts. 67 n.ºs
+  2–3, 80 n.º 2, 84 n.º 2) follow the CPA, art. 87: working days, and an end on a day when the
+  service is closed moves to the next working day (`Law.Prazos.cpaEnd`).
+* The other periods in days (arts. 46, 49 n.º 2, 62 n.º 5, 66 n.º 4, 70 n.º 2, 72 n.º 2) come after
+  the cessation, the title or a change, with no procedure open. They follow the Código Civil, arts.
+  279 and 296 (`Law.Prazos.ccEnd`): running days, 15 days are two weeks (d)), and an end on a Sunday
+  or holiday moves (e)). The other reading counts them as periods of a procedure, in working days.
+* Periods in years end on the corresponding day (`Law.Prazos.addMonths`, CC art. 279 c)), and an end
+  on a Sunday or holiday moves: that of art. 90 n.º 6 ends on Monday, 2 June 2008. Those of arts. 89
+  n.º 1 and 91 end on 1 June 2009, a Monday.
+* The DB has no act that extends the two years of art. 89 n.º 1: the consolidated text and the
+  republication (DL 11/2023, anexo XI) both say «no prazo de dois anos».
 * Judgment facts ("afectem", "se justifique", "especialidade adequada") are `Bool` inputs.
 * Art. 47: power in kW. The modality is chosen by purpose; the article only bounds the power of each.
 * Art. 81: an offence is identified by number (1–3) and letter; revoked letters (2 l), 3 e)) classify nothing.
   The coima frames are those of Lei 50/2006 (`Law.Coimas.Ambiente.t15`). In n.º 6 "montante máximo da coima
-  abstracta aplicável" is read as the maximum of the art. 22 frame (unmodified by arts. 23 / 26 Lei 50/2006).
+  abstracta aplicável" is read as the maximum of the art. 22 frame, halved for an attempt but
+  unmodified by arts. 23 / 26 Lei 50/2006.
+* Art. 81 n.º 4 punishes the attempt in every class. For the graves and muito graves both limits are
+  halved by Lei 50/2006 art. 10. That article does not cover the leves; this module halves them too,
+  by the special attenuation of DL 433/1982 arts. 13 n.º 2 and 18 n.º 3, which applies through Lei
+  50/2006 art. 2 n.º 1. The other reading: art. 10 leaves out the attempt of a leve, and there is
+  none to punish.
 * Art. 85: "um mês a contar da data fixada na decisão" is the window [date, addMonths date 1).
   Amounts in cents.
 
 ## Findings
-* `exemption89_unbounded`, `exemption89_after_deadline`: depends on the reading. Under art. 89 n.º 6
-  the users who applied in time «ficam isentos de aplicação de coima pela utilização não titulada
-  até à emissão do respectivo título» (same text in the republication in DL 11/2023, anexo XI).
-  Under n.º 3 the alterations imposed «são efectuadas no prazo fixado pela autoridade competente,
-  […] só sendo o título emitido após a sua realização». Art. 81 n.º 2 j) punishes «O incumprimento
-  dos prazos referidos nos n.os 1 e 3 do artigo 89.º», but does not end the exemption.
+None.
+
+## Notes (not findings)
+* Art. 89 n.º 6 (`exemption89_unbounded`, `exemption89_after_deadline`): the users who applied in
+  time «ficam isentos de aplicação de coima pela utilização não titulada até à emissão do respectivo
+  título» (same text in the republication in DL 11/2023, anexo XI). Under n.º 3 the alterations
+  imposed «são efectuadas no prazo fixado pela autoridade competente, […] só sendo o título emitido
+  após a sua realização». Art. 81 n.º 2 j) punishes «O incumprimento dos prazos referidos nos n.os 1
+  e 3 do artigo 89.º», but does not end the exemption. There are two readings, and only the first
+  leaves a gap:
   - the exemption ends only with the title: a user who never makes the alterations never gets one,
     and stays exempt from the muito grave coima of art. 81 n.º 3 a) at every date, exposed only to
     the grave offence of n.º 2 j);
   - the exemption presupposes a live procedure and protects only whoever meets the period of n.º 3:
-    it ends when that period is missed. No defect.
-
-## Notes (not findings)
+    it ends when that period is missed.
 * Art. 85 n.º 1 attaches the daily sanction to "cada dia de atraso no pagamento da coima" while its cases
   a)–b) are non-compliance with orders and with information duties; the daily amounts are formalized as written.
 * Art. 85 n.º 2: 250 € is both the maximum for natural persons and the minimum for legal persons (contiguous, no gap).
 * Art. 47: up to 5 MW both the I&D and the pre-commercial modality are open (`wave_5MW_both`); this is a choice
   by purpose, not a conflict.
-* Arts. 89 n.º 1, 90 n.º 6, 91 n.ºs 1, 2, 5 are spent transitional deadlines (2008-06-01 / 2009-06-01), formalized
-  because the art. 89 n.º 6 exemption and art. 81 n.º 2 j) still depend on them.
+* Arts. 89 n.º 1, 90 n.º 6, 91 n.ºs 1, 2, 5 are spent transitional deadlines (2008-06-02 /
+  2009-06-01), formalized because the art. 89 n.º 6 exemption and art. 81 n.º 2 j) still depend on
+  them.
 
 ## Left out
 * Art. 91 n.º 3: final dates of the concessions are in Anexo III, which the DB has only as "(ver documento
@@ -68,15 +86,24 @@ namespace Law.Acts.DL_226_A_2007.P014
 
 open Law
 open Law.Coimas.Ambiente (Grav Who Cul t15)
-open Law.Prazos (addMonths)
+open Law.Prazos (Cal addC_mono_s addMonths ccEnd ccOpen cpaEnd pt roll roll_mono)
 
 /-! ## Common: entry into force and day periods -/
 
 /-- Source: DL 226-A/2007 [decreto] art. 98 (vigor 1900-01-01). "entra em vigor no dia 1 de Junho de 2007". -/
 def entradaEmVigor : Date := ⟨2007, 6, 1⟩
 
-/-- An act on day `act` is within a period of `n` continuous days counted from `start` (start day excluded). -/
-def withinDays (start act : Date) (n : Nat) : Bool := act.toDays ≤ start.toDays + n
+/-- An act is within a period of `n` days of a procedure.
+
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def emPrazoUtil (C : Cal) (start act : Date) (n : Nat) : Bool :=
+  decide (act.toDays ≤ cpaEnd C false start.toDays n)
+
+/-- An act is within a period of `n` days that does not belong to a procedure.
+
+Source: DL 47344/1966 [anexo] art. 279 b), d), e) and art. 296 (vigor 1900-01-01). -/
+def emPrazoCivil (C : Cal) (start act : Date) (n : Nat) : Bool :=
+  decide (act.toDays ≤ ccEnd C start.toDays n)
 
 /-! ## Art. 46 — deactivation of abstractions -/
 
@@ -84,12 +111,15 @@ def withinDays (start act : Date) (n : Nat) : Bool := act.toDays ≤ start.toDay
 deactivated within 15 days after exploitation ceased (sealing per the authority, not modelled). -/
 def prazoDesativacao : Nat := 15
 
-/-- Source: DL 226-A/2007 [decreto] art. 46 (vigor 1900-01-01). Breach of art. 46: function lost and not
-deactivated by the 15th day after cessation (`desativada = none`: never deactivated). -/
-def breach46 (perdeuFuncao : Bool) (cessacao : Date) (desativada : Option Date) : Bool :=
+/-- Breach of art. 46: function lost and not deactivated in time (`desativada = none`: never
+deactivated).
+
+Source: DL 226-A/2007 [decreto] art. 46 (vigor 1900-01-01), "no prazo de 15 dias após a cessação da
+exploração"; DL 47344/1966 [anexo] art. 279 b), d), e) (vigor 1900-01-01). -/
+def breach46 (C : Cal) (perdeuFuncao : Bool) (cessacao : Date) (desativada : Option Date) : Bool :=
   perdeuFuncao && match desativada with
     | none => true
-    | some d => !withinDays cessacao d prazoDesativacao
+    | some d => !emPrazoCivil C cessacao d prazoDesativacao
 
 /-! ## Art. 47 — wave energy -/
 
@@ -120,13 +150,19 @@ art. 70 n.º 2 (vigor 1900-01-01); art. 72 n.º 2 (vigor 1900-01-01). Insurance 
 of the issuance of the licence / title. -/
 def prazoSeguro : Nat := 30
 
-/-- Source: DL 226-A/2007 [decreto] art. 49 n.º 2 (vigor 1900-01-01). The holder of a wastewater rejection licence
-complies iff the insurance / caução is in place within 30 days of issuance (same rule for arts. 62 n.º 5, 70 n.º 2,
-72 n.º 2). -/
-def seguroEmPrazo (emissao : Date) (apresentado : Option Date) : Bool :=
+/-- The holder of a wastewater rejection licence complies iff the insurance or caução is in place in
+time. The same rule holds for arts. 62 n.º 5, 70 n.º 2 and 72 n.º 2.
+
+Source: DL 226-A/2007 [decreto] art. 49 n.º 2 (vigor 1900-01-01), "no prazo de 30 dias a contar da
+emissão da licença"; DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def seguroEmPrazo (C : Cal) (emissao : Date) (apresentado : Option Date) : Bool :=
   match apresentado with
   | none => false
-  | some d => withinDays emissao d prazoSeguro
+  | some d => emPrazoCivil C emissao d prazoSeguro
+
+/-- Title of 1 May 2026: day 30 is Sunday, 31 May, and the last day is 1 June. -/
+example : seguroEmPrazo pt ⟨2026, 5, 1⟩ (some ⟨2026, 6, 1⟩) = true ∧
+    seguroEmPrazo pt ⟨2026, 5, 1⟩ (some ⟨2026, 6, 2⟩) = false := by decide +kernel
 
 /-- Kind of work, for art. 62 n.ºs 1–2. -/
 inductive Obra | edificacao | muro | vedacao | alteracao | demolicao | outra
@@ -177,22 +213,42 @@ adequate speciality and technical fitness recognised by the professional order. 
 def responsavelHabilitado (licenciaturaAdequada idoneidadeReconhecida : Bool) : Bool :=
   licenciaturaAdequada && idoneidadeReconhecida
 
-/-- Source: DL 226-A/2007 [decreto] art. 66 n.º 4 (vigor 1900-01-01). The promoter communicates a change of the
-technical responsible within 30 days, with the proposal of the new one and his termo de responsabilidade. -/
-def mudancaComunicada (mudanca : Date) (comunicacao : Option Date) (proposta termo : Bool) : Bool :=
+/-- The promoter communicates in time a change of the technical responsible, with the proposal of
+the new one and the respective termo de responsabilidade.
+
+Source: DL 226-A/2007 [decreto] art. 66 n.º 4 (vigor 1900-01-01), "no prazo de 30 dias"; DL
+47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def mudancaComunicada (C : Cal) (mudanca : Date) (comunicacao : Option Date)
+    (proposta termo : Bool) : Bool :=
   proposta && termo && match comunicacao with
     | none => false
-    | some d => withinDays mudanca d 30
+    | some d => emPrazoCivil C mudanca d 30
 
-/-- Source: DL 226-A/2007 [decreto] art. 67 n.ºs 2–3 (vigor 1900-01-01). Final inspection at most 30 days after
-the applicant's notice of completion; opinion within 20 days of the inspection. -/
-def autoridadeEmPrazo (notificacao vistoria parecer : Date) : Bool :=
-  withinDays notificacao vistoria 30 && withinDays vistoria parecer 20
+/-- Final inspection in time after the applicant's notice of completion, and opinion in time after
+the inspection.
 
-/-- Under art. 67 n.ºs 2–3 the opinion is due at the latest 50 days after the notice of completion. -/
-theorem parecer_max_50 (n v p : Date) (h : autoridadeEmPrazo n v p = true) :
-    p.toDays ≤ n.toDays + 50 := by
-  simp only [autoridadeEmPrazo, withinDays, Bool.and_eq_true, decide_eq_true_eq] at h; omega
+Source: DL 226-A/2007 [decreto] art. 67 n.ºs 2–3 (vigor 1900-01-01), "no prazo máximo de 30 dias",
+"no prazo de 20 dias"; DL 4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01). -/
+def autoridadeEmPrazo (C : Cal) (notificacao vistoria parecer : Date) : Bool :=
+  emPrazoUtil C notificacao vistoria 30 && emPrazoUtil C vistoria parecer 20
+
+/-- The latest opinion in time is the one that uses up both periods. -/
+theorem parecer_le_prazos_cheios (C : Cal) (n v p : Date)
+    (h : autoridadeEmPrazo C n v p = true) :
+    p.toDays ≤ cpaEnd C false (cpaEnd C false n.toDays 30) 20 := by
+  simp only [autoridadeEmPrazo, emPrazoUtil, Bool.and_eq_true, decide_eq_true_eq] at h
+  refine Nat.le_trans h.2 ?_
+  simp only [cpaEnd, Bool.false_eq_true, ↓reduceIte] at h ⊢
+  exact roll_mono _ (addC_mono_s _ h.1 20)
+
+/-- Completion notified on 2 March 2009: inspection until 14 April and opinion until 13 May, 72 days
+after the notice. -/
+example :
+    let vistoria := cpaEnd pt false (Date.toDays ⟨2009, 3, 2⟩) 30
+    Date.ofDays vistoria = ⟨2009, 4, 14⟩ ∧
+    Date.ofDays (cpaEnd pt false vistoria 20) = ⟨2009, 5, 13⟩ ∧
+    cpaEnd pt false vistoria 20 = Date.toDays ⟨2009, 3, 2⟩ + 72 := by
+  decide +kernel
 
 /-- Source: DL 226-A/2007 [decreto] art. 67 n.º 5 (vigor 1900-01-01). For energy infrastructures a favourable
 opinion must be communicated immediately to the DRE / DGEG. -/
@@ -204,21 +260,27 @@ def comunicarDGEG (energia parecerFavoravel : Bool) : Bool := energia && parecer
 whenever there is no title or the conditions of the title were breached. -/
 def encargosInfrator (semTitulo incumprimentoCondicoes : Bool) : Bool := semTitulo || incumprimentoCondicoes
 
-/-- Source: DL 226-A/2007 [decreto] art. 80 n.º 2 (vigor 1900-01-01). The infractor pays within at most 15 days
-of the notification. -/
-def pagamento80EmPrazo (notificacao pagamento : Date) : Bool := withinDays notificacao pagamento 15
+/-- The infractor pays the inspection costs in time.
+
+Source: DL 226-A/2007 [decreto] art. 80 n.º 2 (vigor 1900-01-01), "no prazo máximo de 15 dias"; DL
+4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01). -/
+def pagamento80EmPrazo (C : Cal) (notificacao pagamento : Date) : Bool :=
+  emPrazoUtil C notificacao pagamento 15
 
 /-- Source: DL 226-A/2007 [decreto] art. 80 n.º 4 (vigor 1900-01-01). On divergence of results on the same sample
 between the inspecting laboratory and the holder, the Laboratório de Referência do Ambiente analyses it. -/
 def analiseLRA (mesmaAmostra resultadosDivergem : Bool) : Bool := mesmaAmostra && resultadosDivergem
 
-/-- Source: DL 226-A/2007 [decreto] art. 84 n.ºs 1–2 (vigor 1900-01-01). After non-compliance with a reposition
-order the authority may do the works at the infractor's cost; the expense documents become executive title
-if not paid voluntarily within 20 days of notification (`pago = none`: not paid). -/
-def tituloExecutivo84 (notificacao hoje : Date) (pago : Option Date) : Bool :=
-  !withinDays notificacao hoje 20 && match pago with
+/-- After non-compliance with a reposition order the authority may do the works at the infractor's
+cost; the expense documents become executive title if not paid voluntarily in time (`pago = none`:
+not paid).
+
+Source: DL 226-A/2007 [decreto] art. 84 n.ºs 1–2 (vigor 1900-01-01), "no prazo de 20 dias a contar
+da sua notificação"; DL 4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01). -/
+def tituloExecutivo84 (C : Cal) (notificacao hoje : Date) (pago : Option Date) : Bool :=
+  !emPrazoUtil C notificacao hoje 20 && match pago with
     | none => true
-    | some d => !withinDays notificacao d 20
+    | some d => !emPrazoUtil C notificacao d 20
 
 /-! ## Art. 81 — classification of offences -/
 
@@ -231,18 +293,42 @@ def classe81 (n : Nat) (l : String) : Option Grav :=
       "r", "s", "t", "u"] then some .mg
   else none
 
-/-- Source: DL 226-A/2007 [decreto] art. 81 n.º 4 (vigor 2009-05-30). Attempt and negligence are punishable:
-every culpa of `Law.Coimas.Ambiente.Cul` and attempted acts give the frame of the class. -/
-def coimaFrame81 (n : Nat) (l : String) (w : Who) (c : Cul) (_tentativa : Bool) :
-    Option Law.Coimas.Ambiente.Frame :=
-  (classe81 n l).map (fun g => t15 g w c)
+/-- Frame of the class, with both limits halved for an attempt. For a leve that is a reading (see
+the header). An attempt presupposes dolo (DL 433/1982 art. 12 n.º 1, «que decidiu cometer»), so with
+`Cul.neg` the halved frame has no use.
 
-/-- Source: DL 226-A/2007 [decreto] art. 81 n.º 6 (vigor 2009-05-30). Publicity may be ordered for every muito grave
-condemnation, and for a grave one whose concrete coima exceeds half of the maximum of the abstract frame. -/
-def publicidade81 (g : Grav) (w : Who) (c : Cul) (coima : Nat) : Bool :=
+Source: Lei 50/2006 [corpo] art. 10 (vigor 1900-01-01), "sendo os limites mínimos e máximos da
+respectiva coima reduzidos a metade"; DL 433/1982 [corpo] art. 13 n.º 2 and art. 18 n.º 3 (vigor
+1995-10-01). -/
+def moldura81 (g : Grav) (w : Who) (c : Cul) (tentativa : Bool) : Law.Coimas.Ambiente.Frame :=
+  let f := t15 g w c
+  if tentativa then ⟨f.lo / 2, f.hi / 2⟩ else f
+
+/-- The halving is exact in cents. -/
+theorem moldura81_tentativa_metade (g : Grav) (w : Who) (c : Cul) :
+    2 * (moldura81 g w c true).lo = (moldura81 g w c false).lo ∧
+    2 * (moldura81 g w c true).hi = (moldura81 g w c false).hi := by
+  cases g <;> cases w <;> cases c <;> decide
+
+/-- Source: DL 226-A/2007 [decreto] art. 81 n.º 4 (vigor 2009-05-30), "A tentativa e a negligência
+são puníveis". Frame of the offence in number `n` and letter `l`. -/
+def coimaFrame81 (n : Nat) (l : String) (w : Who) (c : Cul) (tentativa : Bool) :
+    Option Law.Coimas.Ambiente.Frame :=
+  (classe81 n l).map (fun g => moldura81 g w c tentativa)
+
+/-- Use without a title attempted by a natural person: 10 000 to 100 000 €, half of the 20 000 to
+200 000 € of the consummated offence. -/
+example : coimaFrame81 3 "a" .sing .dolo true = some ⟨1000000, 10000000⟩ ∧
+    coimaFrame81 3 "a" .sing .dolo false = some ⟨2000000, 20000000⟩ := by decide
+
+/-- Publicity may be ordered for every muito grave condemnation, and for a grave one whose concrete
+coima exceeds half of the maximum of the abstract frame.
+
+Source: DL 226-A/2007 [decreto] art. 81 n.º 6 (vigor 2009-05-30). -/
+def publicidade81 (g : Grav) (w : Who) (c : Cul) (tentativa : Bool) (coima : Nat) : Bool :=
   match g with
   | .mg => true
-  | .grave => decide ((t15 .grave w c).hi < 2 * coima)
+  | .grave => decide ((moldura81 .grave w c tentativa).hi < 2 * coima)
   | .leve => false
 
 /-- Breach of art. 46 is the grave offence of n.º 2 h). -/
@@ -250,10 +336,10 @@ theorem art46_is_grave : classe81 2 "h" = some .grave := by decide
 
 /-- For every grave frame the publicity threshold lies strictly inside the frame: the minimum grave coima is never
 published, the maximum always may be. -/
-theorem publicity_threshold_inside (w : Who) (c : Cul) :
-    publicidade81 .grave w c (t15 .grave w c).lo = false ∧
-    publicidade81 .grave w c (t15 .grave w c).hi = true := by
-  cases w <;> cases c <;> decide
+theorem publicity_threshold_inside (w : Who) (c : Cul) (t : Bool) :
+    publicidade81 .grave w c t (moldura81 .grave w c t).lo = false ∧
+    publicidade81 .grave w c t (moldura81 .grave w c t).hi = true := by
+  cases w <;> cases c <;> cases t <;> decide
 
 /-! ## Art. 85 — sanção pecuniária compulsória -/
 
@@ -331,9 +417,13 @@ def isento89 (u : User89) (hoje : Date) : Bool :=
     | none => true
     | some t => decide (hoje < t)
 
-/-- Source: DL 226-A/2007 [decreto] art. 89 n.º 5 (vigor 1900-01-01). The water-resources fee is due during the
-2-year period whatever the issuance of the title (here: for any day of the period). -/
-def taxaDevida89 (hoje : Date) (_tituloEmitido : Bool) : Bool := decide (hoje ≤ prazo89)
+/-- The water-resources fee is due on every day of the 2-year period, whatever the issuance of the
+title.
+
+Source: DL 226-A/2007 [decreto] art. 89 n.º 5 (vigor 1900-01-01), "durante o prazo referido no n.º
+1". -/
+def taxaDevida89 (hoje : Date) (_tituloEmitido : Bool) : Bool :=
+  decide (entradaEmVigor ≤ hoje ∧ hoje ≤ prazo89)
 
 /-- Source: DL 226-A/2007 [decreto] art. 81 n.º 2 j) (vigor 2009-05-30), with art. 89 n.ºs 1, 3. Breach of the
 deadlines of art. 89 n.ºs 1 / 3 on date `hoje`. -/
@@ -344,10 +434,9 @@ def breach89 (u : User89) (hoje : Date) : Bool :=
     | none => true
     | some a => decide (u.prazoAlteracoes < a))
 
-/-- Finding that depends on the reading: if the exemption of art. 89 n.º 6 ends only with the title,
-a user who applied in time, had alterations imposed and never makes them is never issued a coherent
-title, and so is exempt from the coima for unlicensed use at every date. No defect if it protects
-only whoever meets the period of n.º 3. -/
+/-- One of the two readings of art. 89 n.º 6 (see the header): if the exemption ends only with the
+title, a user who applied in time, had alterations imposed and never makes them is never issued a
+coherent title, and so is exempt from the coima for unlicensed use at every date. -/
 theorem exemption89_unbounded (u : User89) (hc : tituloCoerente u) (hp : emPrazo89 u = true)
     (hi : u.alteracoesImpostas = true) (hn : u.alteracoesFeitas = none) (hoje : Date) :
     isento89 u hoje = true := by
@@ -371,9 +460,20 @@ theorem exemption89_after_deadline (u : User89) (hc : tituloCoerente u) (hp : em
 
 /-! ## Art. 90 — transitional rules on titles -/
 
-/-- Source: DL 226-A/2007 [decreto] art. 90 n.ºs 1–2 (vigor 2009-09-23). The decree applies to procedures pending on
-entry into force; titles issued under the previous law stay in force as issued. -/
-def aplicaRegimeNovo (pendenteEm2007 : Bool) (tituloAnterior : Bool) : Bool := pendenteEm2007 && !tituloAnterior
+/-- A procedure, in relation to the entry into force of the decree. -/
+inductive Processo90 | findoAntes | pendente | posterior deriving DecidableEq, Repr
+
+/-- The decree applies to the procedures pending on its entry into force and to the later ones. A
+title issued under the previous law (`tituloAnterior`) stays in force as issued.
+
+Source: DL 226-A/2007 [decreto] art. 90 n.ºs 1–2 (vigor 2009-09-23), "aplica-se aos processos
+pendentes à data da sua entrada em vigor". -/
+def aplicaRegimeNovo (processo : Processo90) (tituloAnterior : Bool) : Bool :=
+  processo != .findoAntes && !tituloAnterior
+
+/-- A licence requested in 2010 is under the decree, like a request pending in 2007. -/
+example : aplicaRegimeNovo .posterior false = true ∧ aplicaRegimeNovo .pendente false = true := by
+  decide
 
 /-- Source: DL 226-A/2007 [decreto] art. 90 n.º 4 (vigor 2009-09-23). A licence that must become a concession stays
 as issued unless the holder requests conversion; the concession term may not exceed what is needed to finish
@@ -381,11 +481,16 @@ amortising the investments made under the initial title (years). -/
 def conversaoValida (requerida : Bool) (prazoConcessao anosAmortizacaoRestantes : Nat) : Bool :=
   requerida && decide (prazoConcessao ≤ anosAmortizacaoRestantes)
 
-/-- Source: DL 226-A/2007 [decreto] art. 90 n.º 6 (vigor 2009-09-23). Protection-perimeter studies for existing
-abstractions within one year of entry into force (ends 2008-06-01). -/
-def prazo90_6 : Date := addMonths entradaEmVigor 12
+/-- Last day for the protection-perimeter studies of existing abstractions.
 
-def estudos90EmPrazo (entrega : Date) : Bool := decide (entrega ≤ prazo90_6)
+Source: DL 226-A/2007 [decreto] art. 90 n.º 6 (vigor 2009-09-23), "o prazo de um ano, contado da
+data de entrada em vigor"; DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
+def prazoEstudos90 : Date := Date.ofDays (roll (ccOpen pt) (addMonths entradaEmVigor 12).toDays)
+
+/-- 1 June 2008 is a Sunday. -/
+theorem prazoEstudos90_val : prazoEstudos90 = ⟨2008, 6, 2⟩ := by decide +kernel
+
+def estudos90EmPrazo (entrega : Date) : Bool := decide (entrega ≤ prazoEstudos90)
 
 /-! ## Art. 91 — hydro power plants -/
 
@@ -393,15 +498,25 @@ def estudos90EmPrazo (entrega : Date) : Bool := decide (entrega ≤ prazo90_6)
 n.º 1 elements) within at most two years of entry into force. -/
 def prazo91 : Date := addMonths entradaEmVigor 24
 
-/-- Source: DL 226-A/2007 [decreto] art. 91 n.º 2 (vigor 1900-01-01). The entities may use the water resources
-until the end of the period; they must deliver the art. 89 n.º 1 elements and sign the concession in it. -/
-def habilitado91 (hoje : Date) (contratoOutorgado : Bool) : Bool := contratoOutorgado || decide (hoje ≤ prazo91)
+/-- From the entry into force of the decree, the entities may use the water resources until the end
+of the period, and after it only with the concession signed.
 
-/-- Source: DL 226-A/2007 [decreto] art. 91 n.ºs 3, 6 (vigor 1900-01-01). The use starts on the entry into force of
-DL 183/95 (parameter `inicio183`; the final dates are in Anexo III, absent from the DB); a transfer of rights to the
-plant companies requires payment of the economic-financial equilibrium value. -/
-def transmissao91Valida (inicio183 inicioContrato : Date) (valorEquilibrioPago : Bool) : Bool :=
-  valorEquilibrioPago && decide (inicioContrato = inicio183)
+Source: DL 226-A/2007 [decreto] art. 91 n.º 2 (vigor 1900-01-01). -/
+def habilitado91 (hoje : Date) (contratoOutorgado : Bool) : Bool :=
+  decide (entradaEmVigor ≤ hoje) && (contratoOutorgado || decide (hoje ≤ prazo91))
+
+/-- The use counts from the entry into force of DL 183/95 (parameter `inicio183`; the final dates
+are in Anexo III, absent from the DB).
+
+Source: DL 226-A/2007 [decreto] art. 91 n.º 3 (vigor 1900-01-01). -/
+def inicioUtilizacao91Correto (inicio183 inicioContrato : Date) : Bool :=
+  decide (inicioContrato = inicio183)
+
+/-- A transfer of the rights to the plant companies requires the payment of the economic-financial
+equilibrium value; without a transfer nothing is due.
+
+Source: DL 226-A/2007 [decreto] art. 91 n.º 6 (vigor 1900-01-01). -/
+def valorEquilibrio91Cumprido (transmissao valorPago : Bool) : Bool := !transmissao || valorPago
 
 /-- Art. 91 n.º 2 and art. 89 n.º 1 set the same deadline for the art. 89 elements. -/
 theorem prazo91_eq_prazo89 : prazo91 = prazo89 := rfl
