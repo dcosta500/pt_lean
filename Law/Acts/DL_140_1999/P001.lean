@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 140/1999 (Rede Natura 2000, ZEC/ZPE): classification, land-use control, species protection, ringing,
@@ -20,8 +22,24 @@ import Law.Common
 * art. 25 n.ºs 1-3: restoration order, execution at the offender's cost, 20-day payment term and the executive title.
 
 ## Modelling choices and readings
-* Dates use `Law.Date`; "dias" without qualification are read as calendar days (`Date.addDays`). "Dias úteis" depend
-  on a calendar not given by the statute, so the number of working days elapsed (net of suspension) is an input.
+* Periods in days counted from dates, on `calendario`:
+  - the 30 days to appeal (art. 9 n.º 6) and the 20 days to pay (art. 25 n.º 3) run in an
+    administrative procedure and are working days, `workingDays`. The act has no rule of its own,
+    and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c);
+  - the reports (arts. 18 n.º 8 and 20 n.º 7) and the notice of the existing collections (art. 15
+    n.º 4) follow the Código Civil, art. 279: consecutive days, and an end on a Sunday or holiday
+    passes to the next working day, `reportDeadline`.
+* The "dias úteis" of arts. 9, 11, 18 and 20 are given as the number of working days elapsed (net of
+  suspension). A decision counts only from its own day on.
+* The six years of arts. 5 n.º 6 and 8 n.º 7 end on the corresponding day (`addYears`). By the
+  Código Civil, art. 279 e), an end on a Sunday or holiday would pass to the next working day.
+* Arts. 18 n.º 6 and 20 n.º 5: an authorisation given after the 45 working days leaves the request
+  `deemedRefused`, because the text only looks at the term. The other reading: the deemed refusal
+  does not stop the ICN from granting the authorisation later, and that decision then holds.
+* Art. 24 n.º 3, observation: art. 22 (vigor 2026-05-06) now punishes these infractions «nos termos
+  da Lei-Quadro das Contraordenações Ambientais», and that law splits the fines in another way (Lei
+  50/2006 [corpo] art. 73 n.º 1: 45 %, 30 %, 15 % and 10 %). Art. 24 n.º 3 still has 60/20/20 in the
+  DB. `splitFine` follows it; the later law may prevail.
 * Areas are in m² (1 ha = 10 000 m²). Percentages are tested exactly by integer cross-multiplication.
 * Art. 9 n.º 2 chapeau: read as "(a special plan applies and has not yet been revised/altered) or (no special plan
   applies and the municipal plan report lacks the art. 8 n.º 3 a) grounds)".
@@ -53,12 +71,22 @@ art. 20 n.ºs 3, 6, 9, art. 15 n.º 3 procedure beyond the proof requirement.
 namespace Law.Acts.DL_140_1999.P001
 
 open Law
+open Law.Prazos (addMonths calendario ccEnd cpaEnd)
 
 /-! ## Helpers -/
 
 /-- Add `k` calendar years, clamping 29 February to the last day of the target month. -/
-def addYears (t : Date) (k : Nat) : Date :=
-  ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
+def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
+
+/-- The last of `days` working days after `start`, in the administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def workingDays (start : Date) (days : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false start.toDays days)
+
+/-- The last day of a duty to report, `days` consecutive days after `start`.
+Source: DL 47344/1966 [anexo] art. 279 b) e e) (vigor 1900-01-01). -/
+def reportDeadline (start : Date) (days : Nat) : Date :=
+  Date.ofDays (ccEnd calendario start.toDays days)
 
 /-- Outcome of a request for an opinion (parecer) that is subject to a 45-working-day term. -/
 inductive ParecerStatus where
@@ -74,14 +102,26 @@ def parecerTermWorkdays : Nat := 45
 /-- Working days that count against the term: elapsed days minus the suspended ones. -/
 def effectiveWorkdays (elapsed suspended : Nat) : Nat := elapsed - suspended
 
-/-- Source: DL 140/1999 [decreto] art. 9 n.º 3, 4, 5 (vigor 2005-02-25). Status of an opinion: `issued = some (favourable, effective working day of issue)`;
-the term is 45 working days from the request, suspended under n.º 4 (the caller passes net days); silence after the term
-equals a favourable opinion; an opinion issued after the term is moot. -/
+/-- Source: DL 140/1999 [decreto] art. 9 n.º 3, 4, 5 (vigor 2005-02-25). Status of an opinion:
+`issued = some (favourable, effective working day of issue)`; the term is 45 working days from the
+request, suspended under n.º 4 (the caller passes net days); silence after the term equals a
+favourable opinion; an opinion issued after the term is moot, and one of a later day does not count
+yet. -/
 def parecerStatus (issued : Option (Bool × Nat)) (effectiveElapsed : Nat) : ParecerStatus :=
+  let silence := if parecerTermWorkdays < effectiveElapsed then .deemedFavorable else .pending
   match issued with
   | some (fav, d) =>
-      if d ≤ parecerTermWorkdays then (if fav then .favorable else .unfavorable) else .deemedFavorable
-  | none => if parecerTermWorkdays < effectiveElapsed then .deemedFavorable else .pending
+      if d ≤ parecerTermWorkdays ∧ d ≤ effectiveElapsed then
+        (if fav then .favorable else .unfavorable)
+      else silence
+  | none => silence
+
+/-- An unfavourable opinion of the 10th working day, seen on the 5th and on the 10th; one of the
+50th, seen on the 10th and on the 46th. -/
+example : parecerStatus (some (false, 10)) 5 = .pending ∧
+    parecerStatus (some (false, 10)) 10 = .unfavorable ∧
+    parecerStatus (some (false, 50)) 10 = .pending ∧
+    parecerStatus (some (false, 50)) 46 = .deemedFavorable := by decide
 
 /-! ## Art. 5 -/
 
@@ -187,13 +227,19 @@ def needsFavorableOpinion (coveredBySpecialPlan specialPlanRevised municipalRepo
 def art9OpinionStatus (issued : Option (Bool × Nat)) (elapsedWorkdays suspendedWorkdays : Nat) : ParecerStatus :=
   parecerStatus issued (effectiveWorkdays elapsedWorkdays suspendedWorkdays)
 
-/-- Source: DL 140/1999 [decreto] art. 9 n.º 2 (vigor 2005-02-25). The act may proceed only if an opinion is needed and is (expressly or tacitly) favourable, or none is needed. -/
+/-- Source: DL 140/1999 [decreto] art. 9 n.º 2 (vigor 2005-02-25). The act may proceed if no opinion
+is needed, or if it is (expressly or tacitly) favourable. -/
 def mayProceed (needed : Bool) (s : ParecerStatus) : Bool :=
   !needed || s == .favorable || s == .deemedFavorable
 
-/-- Source: DL 140/1999 [decreto] art. 9 n.º 6 (vigor 2005-02-25). Appeal to the Minister lies only against unfavourable opinions, within 30 days of notification. -/
+/-- Source: DL 140/1999 [decreto] art. 9 n.º 6 (vigor 2005-02-25). Appeal to the Minister lies only
+against unfavourable opinions, within 30 working days of the notification. -/
 def appealAdmissible (s : ParecerStatus) (notified appealDate : Date) : Bool :=
-  s == .unfavorable && decide (appealDate ≤ notified.addDays 30)
+  s == .unfavorable && decide (appealDate ≤ workingDays notified 30)
+
+/-- Notified on Friday, 12 September 2025: the 30 working days end on 24 October. -/
+example : appealAdmissible .unfavorable ⟨2025, 9, 12⟩ ⟨2025, 10, 24⟩ = true ∧
+    appealAdmissible .unfavorable ⟨2025, 9, 12⟩ ⟨2025, 10, 27⟩ = false := by decide +kernel
 
 theorem extension_boundary :
     constructionCaught true (.extension 50 100 99) = false ∧
@@ -290,7 +336,7 @@ def collectingProhibited (coveredBy11or12 annexD huntingLawPermits researchOrTea
   coveredBy11or12 && !(annexD && huntingLawPermits) && !(researchOrTeaching && purposeProven) && !provenCaptive
 
 /-- Source: DL 140/1999 [decreto] art. 15 n.º 4 (vigor 2013-11-13). Last day for existing collection holders to notify the ICN: 180 days from the entry into force of the diploma (a parameter). -/
-def collectionNoticeDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 180
+def collectionNoticeDeadline (entryIntoForce : Date) : Date := reportDeadline entryIntoForce 180
 
 /-- Source: DL 140/1999 [decreto] art. 15 n.º 4 (vigor 2013-11-13). A notice is in time iff given by the deadline. -/
 def collectionNoticeInTime (entryIntoForce notice : Date) : Bool :=
@@ -319,14 +365,31 @@ inductive AuthStatus where
   | deemedRefused
   deriving DecidableEq, Repr
 
-/-- Source: DL 140/1999 [decreto] art. 18 n.º 5, 6 (vigor 2005-02-25). Ringing authorisation: due within 45 working days; when not granted in that term the request is deemed refused. -/
-def ringingAuthStatus (decision : Option Bool) (decisionWorkday : Nat) (elapsedWorkdays : Nat) : AuthStatus :=
+/-- Source: DL 140/1999 [decreto] art. 18 n.º 5, 6 (vigor 2005-02-25). Ringing authorisation: due
+within 45 working days; when not granted in that term the request is deemed refused. A decision of a
+later day does not count yet. -/
+def ringingAuthStatus (decision : Option Bool) (decisionWorkday : Nat) (elapsedWorkdays : Nat) :
+    AuthStatus :=
+  let silence := if parecerTermWorkdays < elapsedWorkdays then .deemedRefused else .pending
   match decision with
-  | some g => if decisionWorkday ≤ parecerTermWorkdays then (if g then .granted else .refused) else .deemedRefused
-  | none => if parecerTermWorkdays < elapsedWorkdays then .deemedRefused else .pending
+  | some g =>
+      if decisionWorkday ≤ parecerTermWorkdays ∧ decisionWorkday ≤ elapsedWorkdays then
+        (if g then .granted else .refused)
+      else silence
+  | none => silence
+
+/-- Granted on the 10th working day, seen on the 5th and on the 10th; granted on the 50th, seen on
+the 10th and on the 46th. -/
+example : ringingAuthStatus (some true) 10 5 = .pending ∧
+    ringingAuthStatus (some true) 10 10 = .granted ∧
+    ringingAuthStatus (some true) 50 10 = .pending ∧
+    ringingAuthStatus (some true) 50 46 = .deemedRefused := by decide
 
 /-- Source: DL 140/1999 [decreto] art. 18 n.º 8 (vigor 2005-02-25). The ringing report is due within 30 days of the end of the credential's validity. -/
-def ringingReportDeadline (validUntil : Date) : Date := validUntil.addDays 30
+def ringingReportDeadline (validUntil : Date) : Date := reportDeadline validUntil 30
+
+/-- A credential valid until 12 September 2025: the 30 days end on Sunday, 12 October. -/
+example : ringingReportDeadline ⟨2025, 9, 12⟩ = ⟨2025, 10, 13⟩ := by decide +kernel
 
 /-- Source: DL 140/1999 [decreto] art. 18 n.º 8, 9 (vigor 2005-02-25). A new credential requires that the report for the previous one was delivered (n.º 9); the report is in time by the n.º 8 deadline. -/
 def newCredentialAllowed (reportDelivered : Bool) : Bool := reportDelivered
@@ -372,7 +435,7 @@ def licenceAuthStatus (decision : Option Bool) (decisionWorkday elapsedWorkdays 
   ringingAuthStatus decision decisionWorkday elapsedWorkdays
 
 /-- Source: DL 140/1999 [decreto] art. 20 n.º 7 (vigor 2005-02-25). Report on specimens taken, nests/eggs removed, places and methods is due within 30 days of the end of the licence. -/
-def licenceReportDeadline (licenceEnd : Date) : Date := licenceEnd.addDays 30
+def licenceReportDeadline (licenceEnd : Date) : Date := reportDeadline licenceEnd 30
 
 /-- Source: DL 140/1999 [decreto] art. 20 n.º 7, 8 (vigor 2005-02-25). Report delivered by the
 deadline, and not before the licence ends: «Findo o período de duração das licenças». -/
@@ -441,9 +504,14 @@ fulfilled in the fixed term. -/
 def mayRestoreAtOffendersCost (notified : Bool) (fixedDeadline today : Date) : Bool :=
   notified && decide (fixedDeadline < today)
 
-/-- Source: DL 140/1999 [decreto] art. 25 n.º 3 (vigor 2005-02-25). Costs unpaid 20 days after notification may be collected by tax enforcement. -/
+/-- Source: DL 140/1999 [decreto] art. 25 n.º 3 (vigor 2005-02-25). Costs unpaid 20 working days
+after the notification may be collected by tax enforcement. -/
 def costsCollectibleByTaxEnforcement (costNotified today : Date) (paid : Bool) : Bool :=
-  !paid && decide (costNotified.addDays 20 < today)
+  !paid && decide (workingDays costNotified 20 < today)
+
+/-- Notified on Monday, 15 September 2025: the 20 working days end on 13 October. -/
+example : costsCollectibleByTaxEnforcement ⟨2025, 9, 15⟩ ⟨2025, 10, 13⟩ false = false ∧
+    costsCollectibleByTaxEnforcement ⟨2025, 9, 15⟩ ⟨2025, 10, 14⟩ false = true := by decide +kernel
 
 /-- Source: DL 140/1999 [decreto] art. 25 n.º 3 (vigor 2005-02-25). The expense note is a sufficient enforceable title iff it states debtor's name and address, origin of debt, the amount in words and the date
 from which default interest runs. -/
