@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei das Finanças das Regiões Autónomas (LO 2/2013), batch 001: budget balance, annuality and multi-year framework,
@@ -7,7 +7,7 @@ import Law.Common
 
 ## Articles formalized (source: `LO 2/2013 [corpo]`, consolidated text in `data/dre.sqlite3`)
 Art. 16 (n.ºs 1-4), 17 (n.ºs 1, 4, 5), 20 (n.ºs 2, 3, 4, 5), 22 (n.ºs 1-4), 24 (n.ºs 3, 4, 5), 49 (n.ºs 1-3),
-51 (n.ºs 3, 4, 5, 7, 8, 9, 10, 11), 53 (n.ºs 1, 3), 58, 59 (n.º 2), 71 (n.ºs 2, 5).
+51 (n.ºs 3, 4, 5, 7, 8, 9, 10, 11), 53, 58, 59 (n.º 2), 71 (n.ºs 2, 5).
 
 ## Modelling choices and readings
 * Money is in cents and rates in milli-percent, both plain `Int` (the aliases `Cents`/`Rate` of `Law.Common` are not used because `omega` does not see through them). A percentage of an amount is kept exact, in units of 10⁻⁵ cent
@@ -31,11 +31,25 @@ Art. 16 (n.ºs 1-4), 17 (n.ºs 1, 4, 5), 20 (n.ºs 2, 3, 4, 5), 22 (n.ºs 1-4), 
 * Art. 51 n.º 7: the financing "pode ser ajustado ... até ao limite de 10 %" is read as: it moves towards the effective
   cost, in either direction, by at most 10 % of the amount of the candidacy. Art. 51 n.º 10: "desvios superiores a
   10 %" is read relative to the programmed amount.
-* Art. 53 n.º 1: the mean of the last three years is the sum divided by 3 (integer division).
+* Fixed dates (arts. 20 n.º 2, 22 n.º 1, 24 n.º 3, 51 n.os 5 and 8, 53 n.º 3) and the periods of
+  art. 71: an end on a Sunday or holiday passes to the first working day (Código Civil art. 279 e),
+  with art. 296). The calendar is the national one, without regional or municipal holidays.
+* Art. 53 n.º 1: the article says «diferença entre as receitas e as despesas», but the result is
+  «Os meios financeiros para fazer face aos encargos». In the order of the letter, a service that
+  costs more than it collects would give a negative amount. So the function is expenditure minus
+  receipts. The mean of the last three years is the sum divided by 3, rounded towards zero.
+* Art. 53 n.º 2: the yearly adjustment is the rate of art. 48 n.os 3 and 4: the change in the
+  State's current expenditure, and at most the change in GDP, both of year t-2 and both inputs.
 * Art. 59 n.º 2: "diminuir as taxas ... até ao limite de 30 %" has two readings: a relative reduction (regional rate at
   least 70 % of the national rate) or a reduction by 30 percentage points. Both are defined and compared.
-* Art. 71 n.º 5: the 90 days run from the first working day after publication, start day excluded; the working-day
-  calendar is a parameter. Art. 71 n.º 2: the 180 days run from the entry into force (a parameter, not given in the text).
+* Art. 71: the law was published on 2 September 2013 and is in force from 1 January 2014 (art. 74).
+  The 180 days of n.º 2 end on 30 June 2014. The 90 days of n.º 5 run from the first working day
+  after publication, start day excluded, and end on 2 December 2013.
+* Art. 16 was suspended, together with art. 40, and this module does not encode it: in Madeira in
+  2014 (Lei 83-C/2013 art. 142) and 2015 (Lei 82-B/2014 art. 143); in both regions in 2020 (Lei
+  27-A/2020 art. 3), 2021 (Lei 75-B/2020 art. 82) and 2022 (Lei 12/2022 art. 68), and again by the
+  2023 budget (Lei 24-D/2022 art. 48). The DB note on art. 16 says 2014 for Lei 82-B/2014; the text
+  of that art. 143 says 2015.
 * Facts left to judgment (interest, strategy, adequacy) are `Bool` inputs.
 
 ## Findings
@@ -44,13 +58,22 @@ show the two readings differ, which is recorded as a reading, not as a defect.)
 
 ## Left out
 Art. 17 n.ºs 2, 3, art. 20 n.º 1 and 6, art. 24 n.ºs 1, 2, 6, art. 49 n.º 2 in part (what counts as a "percentagem das
-transferências" is defined by art. 48, outside this batch), art. 51 n.ºs 1, 2, 6, art. 53 n.º 2, art. 59 n.ºs 1, 3-6 and art. 71
-n.ºs 1, 3, 4 are non-decidable, organisational or cross-references.
+transferências" is defined by art. 48, outside this batch), art. 51 n.ºs 1, 2, 6, art. 59
+n.ºs 1, 3-6 and art. 71 n.ºs 1, 3, 4 are non-decidable, organisational or cross-references.
+Art. 59 n.º 2 also lets the regions reduce the special consumption taxes, «de acordo com a
+legislação em vigor»: the limit is in other laws, so these taxes are not in `RegionalTax`.
 -/
 
 namespace Law.Acts.LO_2_2013.P001
 
 open Law
+open Law.Prazos (pt roll ccOpen ccEnd next)
+
+/-! ## Fixed dates -/
+
+/-- A fixed date for an act: a Sunday or holiday passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def dataParaAto (d : Date) : Date := Date.ofDays (roll (ccOpen pt) d.toDays)
 
 /-! ## Art. 16 -/
 
@@ -118,8 +141,10 @@ def art17_n4 (c : Commitment) (t : Nat) : Prop :=
 
 /-! ## Art. 20 -/
 
-/-- Source: LO 2/2013 [corpo] art. 20 n.º 2 (vigor 1900-01-01). The proposal for the multi-year framework is submitted by 31 May of each year. -/
-def art20_n2 (submitted : Date) (y : Nat) : Prop := submitted.y = y ∧ submitted ≤ (⟨y, 5, 31⟩ : Date)
+/-- Source: LO 2/2013 [corpo] art. 20 n.º 2 (vigor 1900-01-01) «até 31 de maio de cada ano». The
+proposal for the multi-year framework is submitted by then. -/
+def frameworkProposalOnTime (submitted : Date) (y : Nat) : Prop :=
+  submitted.y = y ∧ submitted ≤ dataParaAto ⟨y, 5, 31⟩
 
 /-- Source: LO 2/2013 [corpo] art. 20 n.º 3 (vigor 1900-01-01). The framework is updated yearly, in the decree approving the budget of year `y`, for the four following years. -/
 def frameworkYears (y : Nat) : List Nat := [y + 1, y + 2, y + 3, y + 4]
@@ -151,12 +176,19 @@ theorem every_framework_year_has_level (y : Nat) :
 
 /-! ## Art. 22 -/
 
-/-- Source: LO 2/2013 [corpo] art. 22 n.º 1 (vigor 1900-01-01). The monthly execution estimate for month `(y, m)` is due on the 15th of the following month. -/
+/-- Source: LO 2/2013 [corpo] art. 22 n.º 1 (vigor 1900-01-01) «até ao dia 15 do mês seguinte àquele
+a que diz respeito». Last day for the execution estimate of month `(y, m)`. -/
 def reportDeadline (y m : Nat) : Date :=
-  if m ≥ 12 then ⟨y + 1, 1, 15⟩ else ⟨y, m + 1, 15⟩
+  dataParaAto (if m ≥ 12 then ⟨y + 1, 1, 15⟩ else ⟨y, m + 1, 15⟩)
 
 /-- Source: LO 2/2013 [corpo] art. 22 n.º 1 (vigor 1900-01-01). The monthly estimate for month `(y, m)` is on time iff sent no later than that deadline. -/
 def reportOnTime (y m : Nat) (sent : Date) : Prop := sent ≤ reportDeadline y m
+
+/-- 15 March 2015 is a Sunday, so the estimate of February can be sent on Monday, 16 March. -/
+theorem report_domingo_passa :
+    reportOnTime 2015 2 ⟨2015, 3, 16⟩ ∧ ¬ reportOnTime 2015 2 ⟨2015, 3, 17⟩ := by
+  unfold reportOnTime
+  decide +kernel
 
 /-- Source: LO 2/2013 [corpo] art. 22 n.º 2-3 (vigor 1900-01-01). Retention rate (milli-percent) on the monthly twelfth of State transfers: 0 if no default, 10 % for the first two months of default, 20 % from the third. -/
 def retentionRate (monthsInDefault : Nat) : Int :=
@@ -242,11 +274,21 @@ def canClassifyCommonInterest (meetsCriteria councilFavourable : Bool) : Bool :=
 def candidacyComplete (hasDescription hasJustification hasFinancialProgramme : Bool) : Bool :=
   hasDescription && hasJustification && hasFinancialProgramme
 
-/-- Source: LO 2/2013 [corpo] art. 51 n.º 5 (vigor 1900-01-01). Candidacies are submitted to the Ministry of Finance by the end of June of year `y`. -/
-def candidacyOnTime (submitted : Date) (y : Nat) : Prop := submitted.y = y ∧ submitted ≤ (⟨y, 6, 30⟩ : Date)
+/-- Source: LO 2/2013 [corpo] art. 51 n.º 5 (vigor 1900-01-01). Candidacies are submitted to the
+Ministry of Finance by the end of June of year `y`. -/
+def candidacyOnTime (submitted : Date) (y : Nat) : Prop :=
+  submitted.y = y ∧ submitted ≤ dataParaAto ⟨y, 6, 30⟩
 
-/-- Source: LO 2/2013 [corpo] art. 51 n.º 5 (vigor 1900-01-01). The final decision (resolution of the Council of Ministers) is approved by the end of September of the same year. -/
-def decisionOnTime (decided : Date) (y : Nat) : Prop := decided.y = y ∧ decided ≤ (⟨y, 9, 30⟩ : Date)
+/-- Source: LO 2/2013 [corpo] art. 51 n.º 5 (vigor 1900-01-01). The final decision (resolution of
+the Council of Ministers) is approved by the end of September of the same year. -/
+def decisionOnTime (decided : Date) (y : Nat) : Prop :=
+  decided.y = y ∧ decided ≤ dataParaAto ⟨y, 9, 30⟩
+
+/-- 30 June 2019 and 30 September 2018 are Sundays. -/
+theorem art51_n5_domingo_passa :
+    candidacyOnTime ⟨2019, 7, 1⟩ 2019 ∧ decisionOnTime ⟨2018, 10, 1⟩ 2018 := by
+  unfold candidacyOnTime decisionOnTime
+  decide +kernel
 
 /-- Source: LO 2/2013 [corpo] art. 51 n.º 7 (vigor 1900-01-01). Approved financing adjusted to the effective cost, moving by at most 10 % of the amount of the candidacy (result in cents, exact: 10 % cap computed as `candidacy / 10`, rounded down). -/
 def adjustedFinancing (candidacy approved effectiveCost : Int) : Int :=
@@ -260,8 +302,10 @@ theorem adjustedFinancing_within_cap (c a e : Int) :
   simp only
   omega
 
-/-- Source: LO 2/2013 [corpo] art. 51 n.º 8 (vigor 1900-01-01). The monthly transfer is made by the 15th day of the month, per the project's work plan and only after the previous amount has been justified. -/
-def monthlyTransferAllowed (day : Nat) (previousJustified : Bool) : Prop := day ≤ 15 ∧ previousJustified = true
+/-- Source: LO 2/2013 [corpo] art. 51 n.º 8 (vigor 1900-01-01). The transfer of month `(y, m)` is
+made by the 15th day of that month, and only after the previous amount has been justified. -/
+def monthlyTransferAllowed (y m : Nat) (paid : Date) (previousJustified : Bool) : Prop :=
+  paid.y = y ∧ paid.m = m ∧ paid ≤ dataParaAto ⟨y, m, 15⟩ ∧ previousJustified = true
 
 /-- Source: LO 2/2013 [corpo] art. 51 n.º 9 (vigor 1900-01-01). With a late State Budget, the monthly transfer for multi-year projects approved in earlier years takes as reference the amount transferred in the same period of the previous year. -/
 def lateBudgetTransfer (samePeriodLastYear : Int) : Int := samePeriodLastYear
@@ -286,34 +330,70 @@ theorem deviation_threshold :
 
 /-! ## Art. 53 -/
 
-/-- Source: LO 2/2013 [corpo] art. 53 n.º 1 (vigor 1900-01-01). Financial means for a regionalised service: difference between receipts and expenditure transferred, averaged over the three years before the regionalisation (`y1 y2 y3` are the (receipts, expenditure) of those years; integer division by 3). -/
+/-- Source: LO 2/2013 [corpo] art. 53 n.º 1 (vigor 1900-01-01) «Os meios financeiros para fazer face
+aos encargos com os serviços regionalizados». Mean of expenditure minus receipts over the three
+years before the regionalisation; each argument is the (receipts, expenditure) of one year. -/
 def regionalisationFunding (y1 y2 y3 : Int × Int) : Int :=
-  ((y1.1 - y1.2) + (y2.1 - y2.2) + (y3.1 - y3.2)) / 3
+  ((y1.2 - y1.1) + (y2.2 - y2.1) + (y3.2 - y3.1)).tdiv 3
 
-/-- Source: LO 2/2013 [corpo] art. 53 n.º 3 (vigor 1900-01-01). Transfers are made in quarterly instalments, in the first 15 days of each quarter (months 1, 4, 7, 10). -/
-def instalmentDateOk (d : Date) : Prop := (d.m = 1 ∨ d.m = 4 ∨ d.m = 7 ∨ d.m = 10) ∧ 1 ≤ d.d ∧ d.d ≤ 15
+/-- A service that collects 2 million and costs 10 million a year needs 8 million (in cents). -/
+theorem funding_cobre_encargos :
+    regionalisationFunding (200000000, 1000000000) (200000000, 1000000000)
+      (200000000, 1000000000) = 800000000 := by decide
+
+/-- Source: LO 2/2013 [corpo] art. 48 n.os 3 and 4 (vigor 1900-01-01). Yearly rate (milli-percent):
+the change in the State's current expenditure in year t-2, and at most the change in GDP. -/
+def updateRate (expenditureGrowth gdpGrowth : Int) : Int := min expenditureGrowth gdpGrowth
+
+/-- Source: LO 2/2013 [corpo] art. 53 n.º 2 (vigor 1900-01-01). The amount after one yearly
+adjustment (units of 10⁻⁵ cent). -/
+def adjustedFunding (amount expenditureGrowth gdpGrowth : Int) : Int :=
+  amount * (100000 + updateRate expenditureGrowth gdpGrowth)
+
+/-- Source: LO 2/2013 [corpo] art. 53 n.º 3 (vigor 1900-01-01) «nos 15 primeiros dias de cada
+trimestre». The quarters start in months 1, 4, 7 and 10. -/
+def instalmentDateOk (d : Date) : Prop :=
+  (d.m = 1 ∨ d.m = 4 ∨ d.m = 7 ∨ d.m = 10) ∧ 1 ≤ d.d ∧ d ≤ dataParaAto ⟨d.y, d.m, 15⟩
+
+/-- 15 March 2015 and 15 April 2018 are Sundays. -/
+theorem transferencias_domingo_passa :
+    monthlyTransferAllowed 2015 3 ⟨2015, 3, 16⟩ true ∧ instalmentDateOk ⟨2018, 4, 16⟩ ∧
+      ¬ instalmentDateOk ⟨2018, 4, 17⟩ := by
+  unfold monthlyTransferAllowed instalmentDateOk
+  decide +kernel
 
 /-! ## Art. 58 -/
 
-/-- Source: LO 2/2013 [corpo] art. 58 (vigor 1900-01-01). The Legislative Assemblies may impose surcharges (adicionais) up to 10 % of the tax collected (`coleta`) in force in the region. -/
-def surchargeAllowed (surcharge coleta : Int) : Prop := surcharge * 100000 ≤ coleta * 10000
+/-- Source: LO 2/2013 [corpo] art. 58 (vigor 1900-01-01). The Legislative Assemblies may impose
+surcharges (adicionais) up to 10 % of the tax collected (`coleta`) in force in the region. -/
+def surchargeAllowed (surcharge coleta : Int) : Prop :=
+  0 ≤ surcharge ∧ surcharge * 100000 ≤ coleta * 10000
 
 /-! ## Art. 59 -/
 
-/-- Taxes whose national rates the regions may reduce. -/
+/-- Taxes whose national rates the regions may reduce by up to 30 %. -/
 inductive RegionalTax
   | irs
   | irc
   | iva
   deriving DecidableEq, Repr
 
-/-- Source: LO 2/2013 [corpo] art. 59 n.º 2 (vigor 2015-01-01). Relative reading: the regional rate (milli-percent) of IRS, IRC or IVA is at least 70 % of the national rate (reduction up to 30 %). -/
+/-- Source: LO 2/2013 [corpo] art. 59 n.º 2 (vigor 2015-01-01) «diminuir as taxas nacionais do IRS,
+do IRC e do IVA, até ao limite de 30 %». Relative reading: the regional rate (milli-percent) is at
+least 70 % of the national rate, and not above it. -/
 def reductionAllowedRelative (_ : RegionalTax) (national regional : Int) : Prop :=
-  0 ≤ regional ∧ 70 * national ≤ 100 * regional
+  0 ≤ regional ∧ regional ≤ national ∧ 70 * national ≤ 100 * regional
 
-/-- Source: LO 2/2013 [corpo] art. 59 n.º 2 (vigor 2015-01-01). Points reading: the regional rate is at most 30 percentage points below the national rate. -/
+/-- Source: LO 2/2013 [corpo] art. 59 n.º 2 (vigor 2015-01-01). Points reading: the regional rate is
+at most 30 percentage points below the national rate, and not above it. -/
 def reductionAllowedPoints (_ : RegionalTax) (national regional : Int) : Prop :=
-  0 ≤ regional ∧ national - regional ≤ 30000
+  0 ≤ regional ∧ regional ≤ national ∧ national - regional ≤ 30000
+
+/-- In neither reading can a region raise the rate. -/
+theorem subida_nao_e_reducao (t : RegionalTax) {n r : Int} (h : n < r) :
+    ¬ reductionAllowedRelative t n r ∧ ¬ reductionAllowedPoints t n r := by
+  unfold reductionAllowedRelative reductionAllowedPoints
+  omega
 
 /-- For national rates up to 100 %, the relative reading is the stricter one. -/
 theorem rel_implies_pp (t : RegionalTax) (n r : Int) (hn : n ≤ 100000)
@@ -329,25 +409,28 @@ theorem pp_not_implies_rel :
 
 /-! ## Art. 71 -/
 
-/-- Source: LO 2/2013 [corpo] art. 71 n.º 2 (vigor 1900-01-01). The protocol between the Tax Authority and regional tax authorities is concluded within 180 days of the law's entry into force. -/
-def protocolOnTime (entryIntoForce signed : Date) : Prop :=
-  signed.toDays ≤ entryIntoForce.toDays + 180
+/-- Source: LO 2/2013 [corpo] art. 74 (vigor 1900-01-01). -/
+def entradaEmVigor : Date := ⟨2014, 1, 1⟩
 
-/-- First working day strictly after day number `d`, searching at most `fuel` days ahead (returns `d + fuel + 1` if none). -/
-def firstWorkingAfter (isWorking : Nat → Bool) (d : Nat) : Nat → Nat
-  | 0 => d + 1
-  | fuel + 1 => if isWorking (d + 1) then d + 1 else firstWorkingAfter isWorking (d + 1) fuel
+/-- Source: LO 2/2013 [corpo] art. 71 n.º 2 (vigor 1900-01-01) «nos 180 dias após a entrada em vigor
+da presente lei». Last day for the protocol between the national and the regional tax authorities.
+-/
+def protocolDeadline : Date := Date.ofDays (ccEnd pt entradaEmVigor.toDays 180)
 
-/-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01). Last day for publishing the diploma of art. 36 n.º 2: 90 days after the first working day following publication of the law. -/
-def diplomaDeadline (isWorking : Nat → Bool) (publication : Date) : Nat :=
-  firstWorkingAfter isWorking publication.toDays 14 + 90
+/-- Source: LO 2/2013 [corpo] art. 71 n.º 2 (vigor 1900-01-01). -/
+def protocolOnTime (signed : Date) : Prop := signed ≤ protocolDeadline
 
-/-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01). The diploma is published on time iff its day number is at most the deadline. -/
-def diplomaOnTime (isWorking : Nat → Bool) (publication published : Date) : Prop :=
-  published.toDays ≤ diplomaDeadline isWorking publication
+/-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01) «no prazo de 90 dias a contar do 1.º
+dia útil seguinte ao da publicação da presente lei». Last day for the diploma of art. 36 n.º 2. -/
+def diplomaDeadline (publication : Date) : Date :=
+  Date.ofDays (ccEnd pt (next pt.biz publication.toDays) 90)
 
-/-- If every day is a working day, the deadline is exactly publication day + 91. -/
-theorem diplomaDeadline_all_working (p : Date) : diplomaDeadline (fun _ => true) p = p.toDays + 91 := by
-  simp [diplomaDeadline, firstWorkingAfter]
+/-- Source: LO 2/2013 [corpo] art. 71 n.º 5 (vigor 1900-01-01). -/
+def diplomaOnTime (publication published : Date) : Prop := published ≤ diplomaDeadline publication
+
+/-- The law was published on 2 September 2013. -/
+theorem prazos_da_norma_transitoria :
+    protocolDeadline = ⟨2014, 6, 30⟩ ∧ diplomaDeadline ⟨2013, 9, 2⟩ = ⟨2013, 12, 2⟩ := by
+  decide +kernel
 
 end Law.Acts.LO_2_2013.P001
