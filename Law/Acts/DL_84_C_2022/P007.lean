@@ -57,7 +57,7 @@ import Law.Prazos.Counting
   have to have run.
 * The 36, 24 and 12 months of 10 and 11 come as a number of months elapsed since the registration or
   the first contract. They are consecutive; whether the last day was moved because the IMT was
-  closed is left to the caller, and so is it with the 60 days of 10 n.º 6, given as a number.
+  closed is left to the caller.
 * Art. 56 (entry into force) fixes the day on which the act starts to bind: calendar days.
 * Periods in working days are modelled by the index of the working day on which the act happens (1 = first working
   day after the trigger); the holiday calendar is outside the text.

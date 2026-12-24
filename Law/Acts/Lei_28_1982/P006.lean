@@ -50,8 +50,10 @@ Context `corpo`: 15, 20, 26 (n.º 2-4), 31, 32, 62, 75-A, 77 (n.º 2, 4), 79, 79
 * Art. 75-A n.º 4 (alínea i): "com as necessárias adaptações" is read as requiring only the n.º 1 elements; the
   adaptation of n.º 2/3 is not decidable from the text. If a judge invited and the applicant stayed silent, the text states no
   consequence (n.º 7 speaks only of the relator's invitation): `Outcome.noConsequenceStated`.
-* Art. 103-A / 111: "resposta pelo recorrente no mesmo prazo" has two readings, concurrent with the Ministério Público's
-  10 days, or a fresh 10 days after its opinion; both are defined and `reply_readings_differ` shows they differ.
+* Art. 103-A / 111: "resposta pelo recorrente no mesmo prazo" has two readings, concurrent with
+  the Ministério Público's 10 days, or a fresh 10 days after its opinion; both are defined.
+  `reply_readings_differ` shows that they always differ when the period of the reply also runs in
+  the férias; if it is suspended, they may coincide.
 * Art. 79-D n.º 3: the MP's vista applies only if it is not the appellant.
 * Art. 107 n.º 5: effects run from the res judicata, not from publication.
 
@@ -470,8 +472,10 @@ def replyInTimeSequential103 (C : Cal) (correEmFerias : Bool) (opinion reply : N
 /-- Source: Lei 28/1982 [corpo] art. 103-A n.º 3 (vigor 2018-04-20). Appealing suspends the appealed decision. -/
 def appealSuspends103 : Bool := true
 
-/-- Outside the férias the two readings differ for every vista: with the opinion on its last day, a
-reply on the last day of reading B is late under reading A. -/
+/-- When the period of the reply also runs in the férias (`correEmFerias`), the two readings
+differ for every vista: with the opinion on its last day, a reply on the last day of reading B is
+late under reading A. If the period is suspended in the férias, the two last days may be the same.
+-/
 theorem reply_readings_differ (C : Cal) (vista : Nat) :
     ∃ opinion reply, mpOpinionInTime103 C vista opinion ∧
       replyInTimeSequential103 C true opinion reply ∧
