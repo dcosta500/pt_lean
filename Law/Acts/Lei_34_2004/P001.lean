@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 34/2004 (acesso ao direito e aos tribunais), batch 001
@@ -28,9 +29,20 @@ import Law.Common
 * Art. 25 n.º 1: the 30 days are continuous; the 8-B suspension is added; a closing day moves the end to the next open
   day (`fechado` is an input calendar). A decision made on the last day is in time; the tacit act exists from the next
   day if no decision was made by then.
-* "Dias" with no further qualification (art. 8-B n.º 3, art. 24 n.º 3, art. 27, art. 33, art. 34 n.º 4, art. 42 n.º 2,
+* "Dias" with no further qualification (art. 8-B n.º 3, art. 24 n.º 3, art. 27 n.º 3, art. 34 n.º 4,
+  art. 42 n.º 2,
   art. 45 n.º 1 h)) are plain day counts; the day of the triggering event is day 0 and the period ends that many days
   later. Days are plain naturals, not calendar dates, except where years or months are counted.
+* Art. 27 n.º 1: the challenge is delivered at the social security service and art. 37 applies the
+  Código do Procedimento Administrativo, so the 15 days are working days (its art. 87; `cpaEnd`).
+  The other reading: they are a procedural period, which art. 38 sends to the lei processual civil,
+  so they are continuous and suspended during the judicial holidays (`cpcEnd`).
+* Art. 33 n.º 1: the patrono brings the action in court, so the end passes from a Sunday, a holiday
+  or the judicial holidays (Código Civil, arts. 279 e) and 296; `ccEndJuizo`). Two other readings:
+  the application may be filed during the judicial holidays, so they are not equated to Sundays; or
+  it is a procedural period (art. 38), suspended during them.
+* Art. 11 n.º 1 b): the year is how long the benefit lasts, and not a period to sue, so its end does
+  not pass.
 * Art. 11 n.º 1 b) and art. 13 n.º 1: years are counted with `addYears` (the same day; 29 February becomes 28 February
   in a non-leap year); a year "decorre" when the date is strictly after the anniversary. Art. 11 n.º 2 speaks of
   "honorários de patrono", read as the modalities b) and e) of art. 16 ("compensação de patrono").
@@ -61,6 +73,7 @@ input of the length of the extension; art. 34 n.º 6 (same rules for supervening
 namespace Law.Acts.Lei_34_2004.P001
 
 open Law
+open Law.Prazos (calendario cpaEnd ccEndJuizo)
 
 
 /-- `t` plus `n` years: same day and month; 29 February in a non-leap target year becomes 28 February. -/
@@ -473,8 +486,15 @@ def novoTermo (d : Desfecho) (duracao : Nat) : Nat := inicioNovoPrazo d + duraca
 
 /-! ## Art. 27: judicial challenge -/
 
-/-- Source: Lei 34/2004 [decreto] art. 27 n.º 1 (vigor 2008-01-01). Last day to challenge: 15 days after knowing the decision. -/
-def prazoImpugnacao (conhecimento : Nat) : Nat := conhecimento + 15
+/-- Source: Lei 34/2004 [decreto] art. 27 n.º 1 (vigor 2008-01-01). Last day to challenge: 15 days
+after knowing the decision. Source: DL 4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01), through
+art. 37. Working days. -/
+def prazoImpugnacao (conhecimento : Nat) : Nat := cpaEnd calendario false conhecimento 15
+
+/-- From 10 April 2025, the 15 working days leave out Good Friday, 25 April and 1 May: the last day
+is Tuesday, 6 May. -/
+example : prazoImpugnacao (Date.toDays ⟨2025, 4, 10⟩) = Date.toDays ⟨2025, 5, 6⟩ := by
+  decide +kernel
 
 /-- Source: Lei 34/2004 [decreto] art. 27 n.º 1 (vigor 2008-01-01). The challenge is in time if filed within the 15 days. -/
 def impugnacaoTempestiva (conhecimento entrega : Nat) : Bool := decide (entrega ≤ prazoImpugnacao conhecimento)
@@ -498,11 +518,13 @@ inductive Resposta
 def servicoCumpre (recebida : Nat) : Resposta → Bool
   | .revoga d | .enviaAoTribunal d => decide (d ≤ recebida + 10)
 
-/-- Even filing on the last day, the service must have acted within 25 days of the applicant knowing the decision. -/
-theorem prazo_total_impugnacao (c e : Nat) (r : Resposta) (h1 : impugnacaoTempestiva c e = true)
+/-- Even filing on the last day, the service must have acted within 10 days of the end of the period
+to challenge. -/
+theorem resposta_ate_dez_dias_do_fim (c e : Nat) (r : Resposta)
+    (h1 : impugnacaoTempestiva c e = true)
     (h2 : servicoCumpre e r = true) :
-    (match r with | .revoga d | .enviaAoTribunal d => d) ≤ c + 25 := by
-  unfold impugnacaoTempestiva prazoImpugnacao at h1
+    (match r with | .revoga d | .enviaAoTribunal d => d) ≤ prazoImpugnacao c + 10 := by
+  unfold impugnacaoTempestiva at h1
   cases r <;> simp [servicoCumpre] at h2 <;> simp at h1 <;> simp <;> omega
 
 /-! ## Art. 29: scope of the final decision -/
@@ -554,7 +576,11 @@ def reembolsoDevido (s : Situacao) (impugnacaoProcedente : Bool) : Bool :=
 
 /-- Source: Lei 34/2004 [decreto] art. 33 n.º 1 e 2 (vigor 2008-01-01). Last day to file the action: 30 days from notification of the appointment, plus any extension granted. -/
 def prazoPropositura (notificacaoNomeacao : Nat) (prorrogacaoConcedida : Nat) : Nat :=
-  notificacaoNomeacao + 30 + prorrogacaoConcedida
+  ccEndJuizo calendario notificacaoNomeacao (30 + prorrogacaoConcedida)
+
+/-- The 30 days end on 6 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : prazoPropositura (Date.toDays ⟨2025, 7, 7⟩) 0 = Date.toDays ⟨2025, 9, 1⟩ := by
+  decide +kernel
 
 /-- Justification given for not filing. -/
 inductive Justificacao | nenhuma | apresentada (satisfatoria : Bool)

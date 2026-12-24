@@ -1,5 +1,6 @@
 import Law.Common
 import Law.LGT.Deadlines
+import Law.Fiscal.CPPT
 
 /-!
 # CIMT (DL 287/2003, anexo II): assessment, payment, lapse, annulment and cooperation duties
@@ -13,7 +14,15 @@ Foreign Affairs), 55 (public preference).
 ## Modelling choices and readings
 * Money in cents. Amounts annulled by eighths (44.º n.º 2, 45.º n.º 3) are kept exact, in eighths of a cent.
 * Years and months run by calendar date (Código Civil 279.º c), `Law.LGT.Deadlines`); "N dias a contar de" an event
-  ends on day N after it (279.º b)). The shift of a term ending on a Sunday or holiday (279.º e)) is not modelled.
+  ends on day N after it (279.º b)). The shift of a term ending on a Sunday or holiday (279.º e)) is
+  modelled only in 44.º n.º 1 and 55.º n.º 2.
+* 44.º n.º 1: the end passes from a Saturday, a Sunday or a holiday, and for the impugnação judicial
+  also from the judicial holidays (CPPT, art. 20 n.º 1, which refers to Código Civil, art. 279). The
+  reclamação is not filed in court, so the judicial holidays do not count for it.
+* 55.º n.º 2: the action is brought in a common court, so the end passes from a Sunday, a holiday or
+  the judicial holidays (Código Civil, arts. 279 e) and 296).
+* The other reading, in both: the petition may be filed during the judicial holidays, so they are
+  not equated to Sundays.
 * Dates have day granularity: "antes do contrato" allows the day of the contract itself, and the order of the two
   within that day is not visible.
 * 22.º n.º 4 and 34.º n.º 1 do not say from when the period runs. We take the date of the assessment paid
@@ -46,6 +55,8 @@ the compensatory and default interest rates (LGT); the form and contents of decl
 namespace Law.Acts.DL_287_2003.P003
 open Law Law.Date
 open Law.LGT.Deadlines (addMonths addYears dim_bounds)
+open Law.Fiscal.CPPT (shiftService shiftCourt)
+open Law.Prazos (passaFimEmJuizo)
 
 /-! ## 0. Dates -/
 
@@ -404,9 +415,30 @@ def anosCompletosEmFalta (inicio facto : Date) : Nat :=
 /-- An eighth of the tax times the years, in eighths of a cent (so `imposto * anos`). -/
 def anulado8 (imposto : Cents) (anos : Nat) : Int := imposto * anos
 
-/-- Source: DL 287/2003 [anexo2] art. 44 n.º 1 (vigor 1900-01-01). Last day to ask, by reclamação or impugnação judicial, for the annulment of IMT paid for an act that
-never took place: one year after the two years of validity of 22.º n.º 4. -/
-def limitePedido44 (liquidacao : Date) : Date := addYears (validade22 liquidacao) 1
+/-- The two ways of asking for the annulment. -/
+inductive ViaDeAnulacao | reclamacao | impugnacaoJudicial
+  deriving DecidableEq
+
+/-- The year of 44.º n.º 1 after the two years of validity of 22.º n.º 4, before the end passes. -/
+def fimNominal44 (liquidacao : Date) : Date := addYears (validade22 liquidacao) 1
+
+/-- Source: DL 287/2003 [anexo2] art. 44 n.º 1 (vigor 1900-01-01). Last day to ask for the annulment
+of IMT paid for an act that never took place.
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). The end passes to the next working
+day. -/
+def limitePedido44 (via : ViaDeAnulacao) (liquidacao : Date) : Date :=
+  let fim := (fimNominal44 liquidacao).toDays
+  ofDays (match via with
+    | .reclamacao => shiftService fim
+    | .impugnacaoJudicial => shiftCourt fim)
+
+/-- The year ends on a holiday, 25 April 2025: the last day is Monday the 28th in both. In August
+only the impugnação waits for the end of the judicial holidays. -/
+example : [ViaDeAnulacao.reclamacao, .impugnacaoJudicial].map (limitePedido44 · ⟨2022, 4, 25⟩) =
+      [⟨2025, 4, 28⟩, ⟨2025, 4, 28⟩] ∧
+    [ViaDeAnulacao.reclamacao, .impugnacaoJudicial].map (limitePedido44 · ⟨2022, 8, 1⟩) =
+      [⟨2025, 8, 1⟩, ⟨2025, 9, 1⟩] := by
+  decide +kernel
 
 /-- Source: DL 287/2003 [anexo2] art. 44 n.º 2 (vigor 1900-01-01). Amount annulled, in eighths of a cent: the whole tax, or, if the claimant had the goods delivered or
 used them, an eighth of the tax for each whole year missing to eight on the day possession was abandoned. Reading: the eight years run from the start of the
@@ -416,15 +448,18 @@ def anulado44 (imposto : Cents) (posse : Option (Date × Date)) : Int :=
   | none => 8 * imposto
   | some (inicio, abandono) => anulado8 imposto (anosCompletosEmFalta inicio abandono)
 
-/-- If possession began after the assessment and ended before an in-time request, at least five of the eight years are missing: 44.º n.º 2 never
-annuls less than five eighths in that case. It does not cover a promise with tradição paid afterwards (36.º n.º 5), where possession
+/-- If possession began after the assessment and ended by the end of the year of n.º 1, before that
+end passes, at least five of the eight years are missing: 44.º n.º 2 then annuls no less than five
+eighths. It does not cover a promise with tradição paid afterwards (36.º n.º 5), where possession
 begins before the assessment. -/
-theorem anulacao44_minimo (imposto : Cents) (h0 : 0 ≤ imposto) (liq inicio abandono pedido : Date)
-    (hl : liq.valid = true) (hi : inicio.valid = true) (h1 : liq ≤ inicio) (h2 : abandono ≤ pedido)
-    (h3 : pedido ≤ limitePedido44 liq) : 5 * imposto ≤ anulado44 imposto (some (inicio, abandono)) := by
+theorem anulacao44_minimo_ate_fim_nominal (imposto : Cents) (h0 : 0 ≤ imposto)
+    (liq inicio abandono : Date)
+    (hl : liq.valid = true) (hi : inicio.valid = true) (h1 : liq ≤ inicio)
+    (h2 : abandono ≤ fimNominal44 liq) :
+    5 * imposto ≤ anulado44 imposto (some (inicio, abandono)) := by
   have key : ∀ k, 3 ≤ k → abandono ≤ addYears inicio k := fun k hk =>
-    Nat.le_trans h2 (Nat.le_trans h3 (Nat.le_trans (Law.LGT.Deadlines.addYears_split_le liq 2 1)
-      (addYears_mono hl hi h1 hk)))
+    Nat.le_trans h2 (Nat.le_trans (Law.LGT.Deadlines.addYears_split_le liq 2 1)
+      (addYears_mono hl hi h1 hk))
   have hn : 5 ≤ anosCompletosEmFalta inicio abandono := by
     have hr : List.range 8 = [0, 1, 2] ++ [3, 4, 5, 6, 7] := by decide
     have e : ([3, 4, 5, 6, 7].filter fun k => decide (abandono ≤ addYears inicio k)) = [3, 4, 5, 6, 7] := by
@@ -435,6 +470,12 @@ theorem anulacao44_minimo (imposto : Cents) (h0 : 0 ≤ imposto) (liq inicio aba
   show 5 * imposto ≤ imposto * _
   rw [Int.mul_comm 5]
   exact Int.mul_le_mul_of_nonneg_left (by omega) h0
+
+/-- In the days that the judicial holidays add, only four years may be missing: possession from 1
+August 2022 to 20 August 2025, with an impugnação still in time until 1 September. -/
+example : anulado44 1 (some (⟨2022, 8, 1⟩, ⟨2025, 8, 20⟩)) = 4 ∧
+    (⟨2025, 8, 20⟩ : Date) ≤ limitePedido44 .impugnacaoJudicial ⟨2022, 8, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 287/2003 [anexo2] art. 45 n.os 1 e 3 (vigor 1900-01-01). Amount annulled, in eighths of a cent, when a resolutive condition is met or the contract is resolved on
 `facto`: an eighth of the tax per whole year missing to eight since the transfer. The eight years end at the close of the eighth anniversary (Código Civil 279.º c)), so a fact on that day is still
@@ -580,7 +621,10 @@ theorem tolerancia14_e_limiar55 (m : Cents) (h0 : 0 < m) :
 /-- Source: DL 287/2003 [anexo2] art. 55 n.º 2 (vigor 2009-01-01). Last day to bring the action: six months from the act or contract if the assessment preceded the transfer, otherwise
 from the assessment. -/
 def limiteAcao55 (liquidacaoPrecedeu : Bool) (ato liquidacao : Date) : Date :=
-  addMonths (if liquidacaoPrecedeu then ato else liquidacao) 6
+  passaFimEmJuizo (addMonths (if liquidacaoPrecedeu then ato else liquidacao) 6)
+
+/-- The six months end on 10 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : limiteAcao55 true ⟨2025, 2, 10⟩ ⟨2025, 1, 6⟩ = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-- Source: DL 287/2003 [anexo2] art. 55 n.º 2 (vigor 2009-01-01). The body in whose name the action is brought: the first to approach the Ministério Público (list in order of arrival). -/
 def autorDaAcao55 {O : Type} (porOrdemDeChegada : List O) : Option O := porOrdemDeChegada.head?

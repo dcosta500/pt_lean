@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 76-A/2006: transitional rules (art. 43, 63) and the administrative dissolution and liquidation
@@ -17,6 +18,10 @@ import Law.Common
 * Days are calendar days added to a `Date` (`Date.addDays`); no CPA or CC counting rule is applied, because
   the statute does not state one and the text says only "dias". A period "a contar da notificação" ends
   on the notification date plus its length, and an act is on time when done on or before that date.
+* Anexo III art. 12 n.º 1 (and 25 n.º 3): the challenge is filed at the serviço de registo (art. 12
+  n.º 2), so the end passes from a Saturday, a Sunday or a holiday, as in the registo comercial
+  (Código do Registo Predial, art. 155 n.º 3, through Código do Registo Comercial, art. 115). The
+  other reading: it is an act in court, and the judicial holidays also move the end.
 * "Um ano" and "três meses" are calendar years and months (`addYears`, `addMonths`, day clamped to the end of
   the month). "Período superior a um ano" in art. 4 n.º 1 a) is taken as a number of days above 365 and
   "dois anos consecutivos" as a number of whole years.
@@ -38,6 +43,9 @@ import Law.Common
 * `prazo_total_liquidacao_max_24_meses`: with the single extension of the same length, the total term is at most
   two years.
 
+## Findings
+None.
+
 ## Left out
 * Art. 43: expired on 2006-12-31 (triage).
 * Contents of notices that only list documents (art. 8 n.º 2 a), art. 9 n.º 1 a), c), d), n.º 6), publication
@@ -47,6 +55,7 @@ import Law.Common
 -/
 
 open Law
+open Law.Prazos (passaFimNoRegisto)
 
 namespace Law.Acts.DL_76_A_2006.P001
 
@@ -315,9 +324,14 @@ def declaresDissolutionAndClosing (hasAssetOrLiability : Bool) : Bool := !hasAss
 
 /-- Source: DL 76-A/2006 [anexo3] art. 12 n.º 1 (vigor 1900-01-01). A court challenge of the conservador's decision,
 with suspensive effect, is on time within 10 days of the notification. -/
-def challengeOnTime (notified filed : Date) : Prop := onTime notified filed 10
+def challengeOnTime (notified filed : Date) : Prop :=
+  filed ≤ passaFimNoRegisto (notified.addDays 10)
 
 instance (a b : Date) : Decidable (challengeOnTime a b) := by unfold challengeOnTime; infer_instance
+
+/-- The ten days end on Saturday, 14 June 2025: the last day is Monday the 16th. -/
+example : challengeOnTime ⟨2025, 6, 4⟩ ⟨2025, 6, 16⟩ ∧
+    ¬ challengeOnTime ⟨2025, 6, 4⟩ ⟨2025, 6, 17⟩ := by decide +kernel
 
 /-- Source: DL 76-A/2006 [anexo3] art. 12 n.º 1 (vigor 1900-01-01). The challenge suspends the decision. -/
 def decisionTakesEffect (challenged : Bool) : Bool := !challenged
@@ -475,10 +489,16 @@ def closingDecisionDeadline (concluded : Date) : Date := concluded.addDays 5
 liquidation on his own when the decision becomes final: no challenge was filed within 10 days of notification, or a
 filed challenge has been decided with final effect. -/
 def decisionFinal (notified today : Date) (challenged : Bool) (judgmentFinal : Bool) : Prop :=
-  if challenged then judgmentFinal = true else notified.addDays 10 < today
+  if challenged then judgmentFinal = true
+  else passaFimNoRegisto (notified.addDays 10) < today
 
 instance (n t : Date) (c j : Bool) : Decidable (decisionFinal n t c j) := by
   unfold decisionFinal; split <;> infer_instance
+
+/-- With the ten days ending on Saturday, 14 June 2025, the decision is final on Tuesday the 17th.
+-/
+example : ¬ decisionFinal ⟨2025, 6, 4⟩ ⟨2025, 6, 16⟩ false false ∧
+    decisionFinal ⟨2025, 6, 4⟩ ⟨2025, 6, 17⟩ false false := by decide +kernel
 
 /-- Source: DL 76-A/2006 [anexo3] art. 29 n.º 1 n.º 2 (vigor 2012-10-01). On an immediate request the conservador (or an
 officer with delegated powers) decides at once and registers dissolution and closing of the liquidation
@@ -563,7 +583,7 @@ theorem destituicao22_leituras_coincidem_apos_10_dias :
 notification on 2010-03-01. -/
 theorem challenge_cliff :
     challengeOnTime ⟨2010, 3, 1⟩ ⟨2010, 3, 11⟩ ∧ ¬ challengeOnTime ⟨2010, 3, 1⟩ ⟨2010, 3, 12⟩ := by
-  unfold challengeOnTime onTime; decide
+  decide +kernel
 
 /-- Someone who is not the entity itself always gets administrative liquidation (art. 4 n.º 4). -/
 theorem third_party_forces_administrative (a : Applicant) (h : a ≠ .entidadeComercial) (c : Bool) :

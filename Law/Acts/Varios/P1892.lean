@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Fiscal.CPPT
 
 /-!
 # Varios batch 1892: Azores medical incentives, President's remuneration, civil mobilisation,
@@ -44,6 +45,10 @@ Lei 19/2004 art. 4 (list of competences of municipal police: organisational).
 * Lei 53-E/2006 art. 15: n.º 3 presupposes that the interruption lasts while the process is pending (durable
   effect); time counted in days from the tax event; the eight years are the days from the event to the same date
   eight years later. Art. 16: periods in calendar days.
+* Lei 53-E/2006 art. 16 n.º 4: the impugnação is an act in court, so its end passes from a Saturday,
+  a Sunday, a holiday or the judicial holidays (CPPT, art. 20 n.º 1, applied through art. 2 e)). The
+  other reading: the petition may be filed during the judicial holidays, so they are not equated to
+  Sundays.
 * Lei 52/2007 art. 5: the annex III monthly rate is not in the DB (image); it is an input (milli-percent per month).
   "com o limite de 70 anos" is read as: months after the subscriber's 70th birthday are not counted.
   The sustainability factor (art. 3) is an input in millionths.
@@ -373,12 +378,19 @@ def art16_tacitRejection (reclamacao : Date) : Date := reclamacao.addDays 60
 
 /-- Source: Lei 53-E/2006 [corpo] art. 16 n.º 4-5 (vigor 1900-01-01). Judicial challenge is admissible only after a
 timely reclamação and within 60 days of the (tacit or express) rejection. -/
-def art16_impugnacaoOk (notification : Date) (reclamacao : Option Date) (rejection impugnacao : Date) : Bool :=
+def impugnacaoAdmissivel16 (notification : Date) (reclamacao : Option Date)
+    (rejection impugnacao : Date) : Bool :=
   match reclamacao with
   | none => false
-  | some r => decide (r ≤ art16_reclamacaoDeadline notification) && decide (impugnacao ≤ rejection.addDays 60)
+  | some r => decide (r ≤ art16_reclamacaoDeadline notification) &&
+      decide (impugnacao.toDays ≤ Law.Fiscal.CPPT.shiftCourt (rejection.toDays + 60))
 
-theorem art16_needs_reclamacao (n r i : Date) : art16_impugnacaoOk n none r i = false := rfl
+/-- The 60 days end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : [⟨2025, 4, 28⟩, ⟨2025, 4, 29⟩].map
+    (impugnacaoAdmissivel16 ⟨2025, 1, 6⟩ (some ⟨2025, 1, 20⟩) ⟨2025, 2, 24⟩) = [true, false] := by
+  decide +kernel
+
+theorem art16_needs_reclamacao (n r i : Date) : impugnacaoAdmissivel16 n none r i = false := rfl
 
 /-! ## Lei 52/2007 -/
 

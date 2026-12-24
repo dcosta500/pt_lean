@@ -13,7 +13,15 @@ import Law.Fiscal.CPPT
 * Days are day numbers (`Law.Date.toDays`); hours are used only for art. 188. A day count `k` that
   runs from day `t` ends on day `t + k` (the trigger day is not counted). Every deadline here is the
   *raw* last day: the transfer to the next working day (art. 20 n.º 1) is `Law.Fiscal.CPPT.shiftW`
-  and the procedural counting of art. 20 n.º 2 is `Law.Fiscal.CPPT.cpcEnd`; neither is applied here.
+  and the procedural counting of art. 20 n.º 2 is `Law.Fiscal.CPPT.cpcEnd`; neither is applied here,
+  except in arts. 143 to 145.
+* Arts. 143, 144 and 145 n.º 2: the challenge and the action are acts in court, so the end passes
+  from a Saturday, a Sunday, a holiday or the judicial holidays (art. 20 n.º 1, which refers to
+  Código Civil, art. 279; `Law.Fiscal.CPPT.shiftCourt`), although the challenges are urgent. The
+  other reading: the petition may be filed during the judicial holidays, so they are not equated to
+  Sundays (`Law.Fiscal.CPPT.shiftService`).
+* Arts. 143 n.º 1 and 144 n.º 1: the "15 dias" are kept as 15 days, because the text gives a number.
+  The other reading: they are the two weeks of Código Civil, art. 279 d).
 * Months and years are counted with `Law.Fiscal.CPPT.addMonths` (Código Civil art. 279 c)).
 * Money is in cents (`Nat`). The unidade de conta and the salário mínimo nacional are parameters.
   Art. 227 is kept exact by working in quarter-cents.
@@ -50,7 +58,8 @@ compute. Art. 188 n.º 1: form of the order. Art. 208 n.º 1: the contents of th
 namespace Law.Acts.DL_433_1999.P003
 
 open Law Law.Date
-open Law.Fiscal.CPPT (addMonths ValidDate months3 months12 oposicaoEndCC shiftW_ge)
+open Law.Fiscal.CPPT (addMonths ValidDate months3 months12 oposicaoEndCC shiftW_ge shiftCourt
+  shiftCourt_ge)
 
 /-! ## Arts. 143-144: seizures and precautionary measures -/
 
@@ -67,7 +76,12 @@ structure Seizure where
 seizure: 15 days from the record, or from the notification when tax law requires one. `none`: a
 required notification has not been made, so the term has not started. -/
 def seizureChallengeEnd (s : Seizure) : Option Nat :=
-  if s.notificationRequired then s.notifiedDay.map (· + 15) else some (s.recordDay + 15)
+  if s.notificationRequired then s.notifiedDay.map (fun d => shiftCourt (d + 15))
+  else some (shiftCourt (s.recordDay + 15))
+
+/-- The 15 days end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : seizureChallengeEnd ⟨toDays ⟨2025, 4, 10⟩, false, none⟩ =
+    some (toDays ⟨2025, 4, 28⟩) := by decide +kernel
 
 inductive Claimant | owner | holder | other
   deriving DecidableEq
@@ -110,7 +124,12 @@ def seizureChallengeOutcome (regularisedWhilePending courtReleases _fineImposed 
 /-- Source: DL 433/1999 [anexo] art. 144 n.º 1 (vigor 1900-01-01). Last day to challenge another
 precautionary measure: 15 days after it was carried out, or after the interested party's effective
 knowledge of it when that is later. -/
-def measureChallengeEnd (carriedOut knownOn : Nat) : Nat := max carriedOut knownOn + 15
+def measureChallengeEnd (carriedOut knownOn : Nat) : Nat :=
+  shiftCourt (max carriedOut knownOn + 15)
+
+/-- The 15 days end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : measureChallengeEnd (toDays ⟨2025, 4, 1⟩) (toDays ⟨2025, 4, 10⟩) =
+    toDays ⟨2025, 4, 28⟩ := by decide +kernel
 
 /-- Source: DL 433/1999 [anexo] art. 144 n.ºs 1, 4 e 5 (vigor 1900-01-01). What a challenge needs
 before the court can annul the measure in whole or in part: timely filing, reasons of fact and law,
@@ -126,16 +145,19 @@ the useful effects of the proceedings are barred. -/
 def administrationMayAct (decided compromisesUsefulEffect : Bool) : Bool :=
   decided || !compromisesUsefulEffect
 
-/-- Where no notification is required, an owner who learns of a seizure more than 15 days after the
-record is already out of time under art. 143, although the same late knowledge would leave the full 15
+/-- Where no notification is required, an owner who learns of a seizure after the end of the 15 days
+from the record is already out of time under art. 143, although the same late knowledge would leave
+the full 15
 days under art. 144 n.º 1. Art. 144 applies "sem prejuízo" of art. 143, so it does not help him. -/
 theorem seizure_term_ignores_late_knowledge (s : Seizure) (known : Nat)
-    (hn : s.notificationRequired = false) (hk : s.recordDay + 15 < known) :
+    (hn : s.notificationRequired = false) (hk : shiftCourt (s.recordDay + 15) < known) :
     seizureChallengeAdmissible s .owner known = false ∧
       known + 15 ≤ measureChallengeEnd s.recordDay known := by
   constructor
   · simp [seizureChallengeAdmissible, seizureChallengeEnd, hn]; omega
-  · unfold measureChallengeEnd; omega
+  · have := shiftCourt_ge (max s.recordDay known + 15)
+    unfold measureChallengeEnd
+    omega
 
 /-! ## Art. 145: action to have a right recognised -/
 
@@ -148,8 +170,11 @@ inductive RecognitionTrigger
 years after the right was constituted or the interested party knew of the injury. The article does not
 say which event governs when both exist, so the trigger is an input. -/
 def recognitionActionEnd : RecognitionTrigger → Date
-  | .rightConstituted d => addMonths d 48
-  | .injuryKnown d => addMonths d 48
+  | .rightConstituted d => ofDays (shiftCourt (toDays (addMonths d 48)))
+  | .injuryKnown d => ofDays (shiftCourt (toDays (addMonths d 48)))
+
+/-- The four years end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : recognitionActionEnd (.injuryKnown ⟨2021, 4, 25⟩) = ⟨2025, 4, 28⟩ := by decide +kernel
 
 /-- Source: DL 433/1999 [anexo] art. 145 n.ºs 1, 2 e 3 (vigor 1900-01-01). The action may be brought by
 whoever claims to hold the right or interest, within the term, and only if it is the most adequate
@@ -168,7 +193,7 @@ already barred before the injury was known; counted from the knowledge it is ope
 theorem constitution_term_can_expire_before_injury_is_known :
     recognitionActionEnd (.rightConstituted ⟨2020, 1, 10⟩) = ⟨2024, 1, 10⟩ ∧
     recognitionActionAdmissible true true (.rightConstituted ⟨2020, 1, 10⟩) ⟨2025, 3, 1⟩ = false ∧
-    recognitionActionEnd (.injuryKnown ⟨2025, 3, 1⟩) = ⟨2029, 3, 1⟩ := by decide
+    recognitionActionEnd (.injuryKnown ⟨2025, 3, 1⟩) = ⟨2029, 3, 1⟩ := by decide +kernel
 
 /-! ## Arts. 146-B and 146-D: appeal against direct access to bank information -/
 

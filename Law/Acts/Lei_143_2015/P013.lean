@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 143/2015 — Regime Jurídico do Processo de Adoção (RJPA), batch 013
@@ -28,6 +29,10 @@ Triaged: none.
 ## Modelling choices and readings
 * Day periods are calendar days with `Date.addDays`; procedural suspension rules are not in these articles and
   are not modelled. Month periods (art. 33, 34, 42, 44, 50) are whole elapsed months given as `Nat` inputs.
+* Art. 46 n.º 1: the appeal is presented to the entity that gave the decision (n.º 2), so the end of
+  the 30 days passes from a Sunday or a holiday (Código Civil, arts. 279 e) and 296), and the
+  judicial holidays do not count. The other reading: it is an act in court, and they also move the
+  end.
 * Ages are completed years. "maioridade" (art. 4 n.º 2) is 18 completed years; emancipation is not majority.
 * Decreto art. 11 "90 dias após a data da sua publicação": publication date 2015-09-08 (DR header shown by the DB)
   plus 90 days = 2015-12-07; decreto art. 7 n.º 1 adds 30 days to that date.
@@ -66,6 +71,7 @@ n.º 2 content of the information, art. 44 n.º 2–3 content of the evaluation,
 namespace Law.Acts.Lei_143_2015.P013
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Decreto art. 11 and 7 — entry into force and installation of the Council -/
 
@@ -476,7 +482,12 @@ theorem request_on_expiry_too_late (e : Date) (b : Bool) : renewable e e b = fal
 
 /-- Source: Lei 143/2015 [anexo] art. 46 n.º 1 (vigor 1900-01-01). Appeal against rejection within 30 days (of
 notification), to the family court of the seat of the deciding body. -/
-def appealInTime (notified filed : Date) : Bool := decide (filed ≤ notified.addDays 30)
+def appealInTime (notified filed : Date) : Bool :=
+  decide (filed ≤ passaFim (notified.addDays 30))
+
+/-- The 30 days end on Sunday, 6 July 2025: the last day is Monday the 7th. -/
+example : [⟨2025, 7, 7⟩, ⟨2025, 7, 8⟩].map (appealInTime ⟨2025, 6, 6⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 143/2015 [anexo] art. 46 n.º 2–3 (vigor 1900-01-01). If the deciding body does not repair the
 decision, it remits the file to court within at most 15 days. -/

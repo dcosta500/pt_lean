@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 31/2003 (adoption reform), batch 013: decreto art. 13; anexo arts. 1978–1984, 1991, 1992, 2002, 2002-A
@@ -37,7 +38,12 @@ import Law.Prazos.Counting
   (1980 n.º 2) coincides with "menos de 15".
 * 1979 n.º 3 "a partir dos 50 anos" is measured at the date of confiança, like the 60-year ceiling.
 * Periods in months / years use the CC 279 c) calendar rule (`Law.Prazos.addMonths`); days are calendar days
-  (no rolling to a working day, which would only lengthen them). "no prazo de N" includes the last day.
+  (no rolling to a working day, which would only lengthen them, except in regime art. 7 n.º 1). "no
+  prazo de N" includes the last day.
+* Regime art. 7 n.º 1: the appeal is presented to the body that gave the decision (n.º 2), so the
+  end of the 30 days passes from a Sunday or a holiday (Código Civil, arts. 279 e) and 296), and the
+  judicial holidays do not count. The other reading: it is an act in court, and they also move the
+  end.
 * 1982 n.º 3 "decorridas seis semanas após o parto" = on or after birth + 42 days; regime 8 n.º 2 "idade superior a
   seis semanas" = strictly after birth + 42 days (`confiancaAdmin_after_earliest_consent`).
 * Judgment facts ("motivos ponderosos", "grave dificuldade em as ouvir", "se este o julgar necessário",
@@ -80,6 +86,7 @@ they are kept as historical notes.
 namespace Law.Acts.Lei_31_2003.P013
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- "ter mais de `n` anos" in completed years (past the `n`-th birthday). -/
 def moreThan (n age : Nat) : Bool := n ≤ age
@@ -386,10 +393,13 @@ def appealable : SSDecision → Bool
 
 /-- Source: Lei 31/2003 [anexo] art. 7 n.ºs 1–4 (vigor 1900-01-01). Appeal within 30 days; if not repaired, remittal to
 court within 15 days; judge decides within 15 days; that decision is final. -/
-def appealDeadline (notified : Date) : Date := notified.addDays 30
+def appealDeadline (notified : Date) : Date := passaFim (notified.addDays 30)
 def remittalDeadline (appealFiled : Date) : Date := appealFiled.addDays 15
 def judgeDecisionDeadline (received : Date) : Date := received.addDays 15
 def courtDecisionAppealable : Bool := false
+
+/-- The 30 days end on Sunday, 6 July 2025: the last day is Monday the 7th. -/
+example : appealDeadline ⟨2025, 6, 6⟩ = ⟨2025, 7, 7⟩ := by decide +kernel
 
 structure AdminConfianca where
   birth : Date

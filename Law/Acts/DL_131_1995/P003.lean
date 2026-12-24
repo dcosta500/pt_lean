@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 131/95 (Código do Registo Civil, anexo) — batch 003
@@ -12,12 +13,21 @@ Ministério Público step and homologation), 278 n.º 4 (criminal record request
 
 ## Modelling choices
 * Periods in days are counted on day numbers (`Date.toDays`), the day of the event excluded, without moving the end to
-  a working day (the statute does not say whether these are procedural periods). The six months of art. 269 are
+  a working day (the statute does not say whether these are procedural periods), except in the
+  challenges of arts. 286 n.º 5, 288 n.º 1 and 292 n.º 3. The six months of art. 269 are
   counted with `Law.Prazos.addMonths`.
 * Facts left to judgment ("acautelar os interesses dos filhos") are `Bool` inputs.
 * Coimas are frames in cents.
 
 ## Readings
+* Arts. 286 n.º 5, 288 n.º 1 and 292 n.º 3: the Code has no rule on how these periods end, so the
+  end passes from a Sunday or a holiday (Código Civil, arts. 279 e) and 296). The petition is
+  delivered at the conservatória (art. 288 n.º 1), so the judicial holidays do not count. Two other
+  readings: it is an act in court, and they also move the end; or art. 231, on the processes of
+  Título III, brings in the Código de Processo Civil here too, and the period is suspended during
+  them.
+* Arts. 288 n.º 1 and 292 n.º 3: "15 dias" and "oito dias" are kept as that number of days. The
+  other reading: they are two weeks and one week (Código Civil, art. 279 d)).
 * Art. 288 n.º 1: "ou à notificação da decisão" is read as the alternative start of the 15 days when there was no note
   of reasons.
 * Art. 292 n.º 3 sets 8 days for appeals in marriage matters, "nos termos dos artigos anteriores" notwithstanding; the
@@ -40,6 +50,12 @@ open Law Law.Date Law.Prazos
 
 /-- `fim` is not later than `n` days after `inicio` (day numbers; the day of `inicio` is excluded). -/
 def emDias (inicio fim : Date) (n : Nat) : Bool := decide (fim.toDays ≤ inicio.toDays + n)
+
+/-- `entrega`, at the conservatória, is not later than the end of `n` days after `inicio`, passed
+from a Sunday or a holiday to the next day that is neither.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def entregueEmDias (inicio entrega : Date) (n : Nat) : Bool :=
+  decide (entrega.toDays ≤ roll (ccOpen calendario) (inicio.toDays + n))
 
 /-! ## Art. 269 — notoriety certificate -/
 
@@ -137,7 +153,11 @@ def decisaoHierarquica286EmPrazo (recurso decisao : Date) : Bool := emDias recur
 /-- Source: DL 131/1995 [anexo] art. 286 n.º 5 (vigor 2007-09-29). After a hierarchical appeal dismissed, a party who has
 not yet gone to court may challenge the conservador's order in court within 10 days of notification of the decision. -/
 def impugnacaoAposHierarquico286 (improcedente jaImpugnou : Bool) (notificacao impugnacao : Date) : Bool :=
-  improcedente && !jaImpugnou && emDias notificacao impugnacao 10
+  improcedente && !jaImpugnou && entregueEmDias notificacao impugnacao 10
+
+/-- The ten days end on Sunday, 27 July 2025: the last day is Monday the 28th. -/
+example : [⟨2025, 7, 28⟩, ⟨2025, 7, 29⟩].map
+    (impugnacaoAposHierarquico286 true false ⟨2025, 7, 17⟩) = [true, false] := by decide +kernel
 
 /-! ## Arts. 287 to 290 — appeal to court -/
 
@@ -148,7 +168,11 @@ def notaMotivosEmPrazo287 (declaraRecorrer : Bool) (declaracao entrega : Date) :
 
 /-- Source: DL 131/1995 [anexo] art. 288 n.º 1 (vigor 1900-01-01). The petition is filed within 15 days of the delivery
 of the note of reasons or, when there is none, of the notification of the decision (`inicio`). -/
-def peticaoRecurso288EmPrazo (inicio peticao : Date) : Bool := emDias inicio peticao 15
+def peticaoRecurso288EmPrazo (inicio peticao : Date) : Bool := entregueEmDias inicio peticao 15
+
+/-- The 15 days end on Sunday, 27 July 2025: the last day is Monday the 28th. -/
+example : [⟨2025, 7, 28⟩, ⟨2025, 7, 29⟩].map (peticaoRecurso288EmPrazo ⟨2025, 7, 12⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 131/1995 [anexo] art. 288 n.º 2 (vigor 1900-01-01). The conservador sustains or repairs the refusal by an
 order within five days of the petition being filed and registered. -/
@@ -175,23 +199,29 @@ def impugnavel292 (contrarioACasamento recusaValorProbatorio valorProbatorioParc
 
 /-- Source: DL 131/1995 [anexo] art. 292 n.º 3 (vigor 2007-09-29). The appeal is filed within eight days of the
 notification of the order appealed. -/
-def recurso292EmPrazo (notificacao recurso : Date) : Bool := emDias notificacao recurso 8
+def recurso292EmPrazo (notificacao recurso : Date) : Bool :=
+  entregueEmDias notificacao recurso 8
+
+/-- The eight days end on Sunday, 27 July 2025: the last day is Monday the 28th. -/
+example : [⟨2025, 7, 28⟩, ⟨2025, 7, 29⟩].map (recurso292EmPrazo ⟨2025, 7, 19⟩) =
+    [true, false] := by decide +kernel
 
 /-- A petition within the eight days of art. 292 n.º 3 is also within the 15 days of art. 288 n.º 1; the two differ for a
 petition filed on the 9th to 15th day. Art. 292 n.º 1 refers to the earlier articles, but n.º 3 is specific. -/
 theorem prazo292_mais_curto_que_288 :
     ∃ n p : Date, peticaoRecurso288EmPrazo n p = true ∧ recurso292EmPrazo n p = false := by
-  refine ⟨⟨2024, 3, 1⟩, ⟨2024, 3, 11⟩, ?_, ?_⟩ <;> decide
+  refine ⟨⟨2024, 3, 1⟩, ⟨2024, 3, 11⟩, ?_, ?_⟩ <;> decide +kernel
 
 theorem prazo292_implica_288 (n p : Date) (h : recurso292EmPrazo n p = true) :
     peticaoRecurso288EmPrazo n p = true := by
-  simp [recurso292EmPrazo, peticaoRecurso288EmPrazo, emDias] at *; omega
+  simp only [recurso292EmPrazo, peticaoRecurso288EmPrazo, entregueEmDias, decide_eq_true_eq] at *
+  exact Nat.le_trans h (roll_mono _ (by omega))
 
 /-- Art. 286 n.º 5 gives 10 days but "observando-se o disposto no n.º 1 do artigo 288", which gives 15. -/
 theorem prazo286_5_mais_curto_que_288 :
     ∃ n p : Date, peticaoRecurso288EmPrazo n p = true ∧
       impugnacaoAposHierarquico286 true false n p = false := by
-  refine ⟨⟨2024, 3, 1⟩, ⟨2024, 3, 13⟩, ?_, ?_⟩ <;> decide
+  refine ⟨⟨2024, 3, 1⟩, ⟨2024, 3, 13⟩, ?_, ?_⟩ <;> decide +kernel
 
 /-! ## Art. 295 — omitted declaration of birth or death -/
 

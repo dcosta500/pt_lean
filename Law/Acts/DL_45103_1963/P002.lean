@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 45103 (1963), batch 002: Código da Contribuição Industrial, groups B and C (declarations,
@@ -16,6 +17,10 @@ tributável); 70, 71, 72, 75, 76 (complaint, deadlines, district commission, its
   day, so only an upper bound is tested; art. 62 and art. 71 c) say "imediatos", so the first day is the day after the event.
 * "Um ano" (arts. 78, 79) is the same month and day one year later (`umAnoDepois`); for 29 February the comparison is by
   date key, so the last day is then 28 February.
+* Art. 78 § único: the appeal is an act in court, so the end of the year passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296; the holidays are those of
+  today's calendar). The other reading: the appeal may be filed during the judicial holidays, so
+  they are not equated to Sundays.
 * Art. 55: "Até 15 de Abril" has no stated start; any day from 1 January of the filing year is accepted. The filing year is the
   year after the activities (the text says "no ano anterior"). "No mês de Fevereiro" is any day of February.
 * Art. 58 § 2 d) ends "mas sem prejuízo do disposto nas alíneas anteriores". Main reading: the partition of the
@@ -73,6 +78,7 @@ reduction (discretionary), the content of the declarations.
 namespace Law.Acts.DL_45103_1963.P002
 
 open Law
+open Law.Prazos (addMonths ateFimEmJuizo)
 
 /-- Amounts in escudos. -/
 abbrev Escudos := Int
@@ -376,8 +382,13 @@ def art76_p2_ausenciaNaoInvalida (designado convocadoDevidamente : Bool) : Bool 
 
 /-- Source: DL 45103/1963 [anexo] art. 78 e § único (vigor 1975-08-06). The fixed lucro can be challenged only for omission of legal
 formalities, by appeal to the tax court of first instance within a year of the decision (no suspensive effect). -/
-def art78_recursoAdmissivel (preteridasFormalidades : Bool) (decisao interposicao : Date) : Bool :=
-  preteridasFormalidades && decide (decisao ≤ interposicao ∧ interposicao ≤ umAnoDepois decisao)
+def recursoAdmissivel78 (preteridasFormalidades : Bool) (decisao interposicao : Date) : Bool :=
+  preteridasFormalidades && decide (decisao ≤ interposicao) &&
+    ateFimEmJuizo (addMonths decisao 12) interposicao
+
+/-- The year ends on 2 August 1977, in the judicial holidays: the last day is 1 September. -/
+example : [⟨1977, 9, 1⟩, ⟨1977, 9, 2⟩].map (recursoAdmissivel78 true ⟨1976, 8, 2⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 45103/1963 [anexo] art. 79 e § 1 (vigor 1975-08-06). A request to the director-general for revision, for grave or
 notorious injustice, is well founded in form if grounded and filed within a year of the decision. -/

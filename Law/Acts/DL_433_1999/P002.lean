@@ -14,7 +14,12 @@ Nothing is triaged.
 * Days are day numbers (`Date.toDays`); money is in cents (`Nat`). `uc` (unidade de conta) is a parameter.
 * Ends of periods are nominal (last day = trigger + n; months by `Law.Fiscal.CPPT.addMonths`, years by
   `Law.LGT.Deadlines.addYears`). The transfer of an end falling on a closed day (art. 20 n.º 1) is `CPPT.shiftW`, and
-  the suspension in judicial holidays (art. 20 n.º 2) is `CPPT.cpcEnd`; neither is applied here.
+  the suspension in judicial holidays (art. 20 n.º 2) is `CPPT.cpcEnd`; neither is applied here,
+  except to the impugnação (arts. 102 and 134 n.ºs 1 and 3).
+* The impugnação is an act in court: its end passes from a Saturday, a Sunday, a holiday or the
+  judicial holidays (art. 20 n.º 1, which refers to Código Civil, art. 279; `CPPT.shiftCourt`). The
+  other reading: the petition may be filed during the judicial holidays, so they are not equated to
+  Sundays (`CPPT.shiftService`).
 * Where an article gives a period without saying what starts it, the trigger chosen is: art. 77-A n.º 3, the end of the
   instruction; art. 90-A n.º 3, the request, and n.º 4, the enquiry of the tax authority; art. 95-C n.º 3, the filing;
   art. 110 n.ºs 1 and 3, the notification of the representative of the Fazenda; art. 126, the judgment; art. 127 n.º 2,
@@ -63,7 +68,7 @@ and 262 (90-A n.º 5), and the periods the judge fixes freely (110 n.º 2).
 namespace Law.Acts.DL_433_1999.P002
 
 open Law Law.Date
-open Law.Fiscal.CPPT (addMonths ValidDate months3 alcada1)
+open Law.Fiscal.CPPT (addMonths ValidDate months3 alcada1 shiftCourt shiftCourt_le)
 open Law.LGT.Deadlines (addYears)
 
 /-! ## Art. 77-A — graciosa on tariff classification, origin or customs value -/
@@ -631,7 +636,10 @@ return. -/
 def fimReclamacao131 (apresentacaoDeclaracao : Date) : Nat := toDays (addYears apresentacaoDeclaracao 2)
 
 /-- Auxiliary: art. 102 n.º 1 of the CPPT (vigor 2015-01-01), three months to file the impugnação directly. -/
-def fimImpugnacaoDireta (facto : Date) : Nat := toDays (addMonths facto 3)
+def fimImpugnacaoDireta (facto : Date) : Nat := shiftCourt (toDays (addMonths facto 3))
+
+/-- The three months end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : fimImpugnacaoDireta ⟨2025, 1, 25⟩ = toDays ⟨2025, 4, 28⟩ := by decide +kernel
 
 /-- Last day of the first step of the route to court against a self-assessment: the necessary reclamação, or the direct
 impugnação when art. 131 n.º 3 applies. `facto` is the event of art. 102 n.º 1. An optional reclamação is not modelled. -/
@@ -639,11 +647,14 @@ def primeiroPasso131 (direito orientacoes : Bool) (apresentacao facto : Date) : 
   if reclamacaoNecessaria131 direito orientacoes then fimReclamacao131 apresentacao else fimImpugnacaoDireta facto
 
 /-- With the period of art. 102 starting no later than `k` days after the return is filed, the direct impugnação of
-the exempt taxpayer must be filed at least `635 - k` days before the necessary reclamação of the other one ends. -/
+the exempt taxpayer must be filed at least `571 - k` days before the necessary reclamação of the
+other one ends. The figure counts a shift of the first end by up to 64 days, more than the judicial
+holidays give. -/
 theorem dispensa131_encurta (ap facto : Date) (hf : ValidDate facto) (ha : ValidDate ap) (k : Nat)
     (hk : toDays facto ≤ toDays ap + k) (b : Bool) :
-    primeiroPasso131 true true ap facto + 635 ≤ primeiroPasso131 false b ap facto + k := by
+    primeiroPasso131 true true ap facto + 571 ≤ primeiroPasso131 false b ap facto + k := by
   have h3 := months3 facto hf
+  have hs := shiftCourt_le (toDays (addMonths facto 3))
   have hg : toDays ap + 727 ≤ toDays (addYears ap 2) := by
     have hy := Law.LGT.Deadlines.toDays_addYears_gap ap 0 2 ha.1
     have h0 : addYears ap 0 = ap := by
@@ -698,10 +709,16 @@ def reclamacaoNecessaria132 (exclusivamenteDireito segundoOrientacoesGenericas :
 /-- Source: DL 433/1999 [anexo] art. 134 n.ºs 1, 2, 7 (vigor 2019-11-16). Impugnação, on day `d`, of an act fixing a patrimonial value: any illegality
 (breach of legal formalities, or error of fact or law in the fixing), within three months of the notification, the administrative means of the
 valuation procedure being exhausted. -/
-def podeImpugnar134_1 (notificacao : Date) (d : Nat) (pretericaoFormalidades erroFactoOuDireito outraIlegalidade
-    meiosGraciososEsgotados : Bool) : Bool :=
+def podeImpugnarValor134 (notificacao : Date) (d : Nat)
+    (pretericaoFormalidades erroFactoOuDireito outraIlegalidade meiosGraciososEsgotados : Bool) :
+    Bool :=
   (pretericaoFormalidades || erroFactoOuDireito || outraIlegalidade) && meiosGraciososEsgotados
-    && decide (d ≤ toDays (addMonths notificacao 3))
+    && decide (d ≤ shiftCourt (toDays (addMonths notificacao 3)))
+
+/-- The three months end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : [⟨2025, 4, 28⟩, ⟨2025, 4, 29⟩].map (fun d : Date =>
+    podeImpugnarValor134 ⟨2025, 1, 25⟩ d.toDays true false false true) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 433/1999 [anexo] art. 134 n.ºs 3, 6 (vigor 2019-11-16). Day from which the 30 days run for an incorrect entry in the matriz: the
 notified refusal of the correction, if within 90 days of the request, or else the end of those 90 days. -/
@@ -715,7 +732,8 @@ def inicio134_3R2 (pedido : Nat) (recusa : Option Nat) : Nat := recusa.getD (ped
 
 /-- Source: DL 433/1999 [anexo] art. 134 n.ºs 3, 5, 6, 7 (vigor 2019-11-16). Impugnação, on day `d`, of an incorrect entry: only after a request for
 correction (`pedido = none`: none made; it may be made at any time), refused or unanswered for 90 days, within 30 days of that. -/
-def podeImpugnar134_3 (pedido : Option Nat) (recusa : Option Nat) (d : Nat) (meiosGraciososEsgotados : Bool) : Bool :=
+def podeImpugnarInscricao134 (pedido : Option Nat) (recusa : Option Nat) (d : Nat)
+    (meiosGraciososEsgotados : Bool) : Bool :=
   match pedido with
   | none => false
   | some p =>
@@ -723,7 +741,13 @@ def podeImpugnar134_3 (pedido : Option Nat) (recusa : Option Nat) (d : Nat) (mei
     let aberto := match recusa with
       | some r => decide (r ≤ d) || decide (p + 90 < d)
       | none => decide (p + 90 < d)
-    meiosGraciososEsgotados && aberto && decide (d ≤ i + 30)
+    meiosGraciososEsgotados && aberto && decide (d ≤ shiftCourt (i + 30))
+
+/-- The 30 days from a refusal end on a holiday, 25 April 2025: the last day is Monday the 28th. -/
+example : [⟨2025, 4, 28⟩, ⟨2025, 4, 29⟩].map (fun d : Date =>
+    podeImpugnarInscricao134 (some (toDays ⟨2025, 3, 3⟩)) (some (toDays ⟨2025, 3, 26⟩))
+      d.toDays true) = [true, false] := by
+  decide +kernel
 
 /-- The two readings differ exactly when the refusal is notified after the 90 days; the second then always ends later. -/
 theorem leituras134 (p : Nat) (recusa : Option Nat) :

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 403/1986 (Código do Registo Comercial, anexo) — batch 002
@@ -11,6 +12,9 @@ on the registry), 112-A (legalization of merchants' books), 112-B (appointment o
 ## Modelling choices
 * Periods in days are calendar days added to a start `Date` (`Law.Date.addDays`); the articles do not say "dias úteis".
   The result is the date on which the period runs out. Hours are plain `Nat` counts of elapsed hours.
+* Art. 104 n.º 2: the application is filed at the conservatória, so the end passes from a Saturday,
+  a Sunday or a holiday (Código do Registo Predial, art. 155 n.º 3, applied through art. 115). The
+  other reading: it is an act in court, and the judicial holidays also move the end.
 * Art. 102 n.º 1 does not say from when the 90 days run; the start is a parameter (`inicio`).
 * Art. 110 n.º 2 and 3: the reduced periods (5, 2 and 30 days) replace those of arts. 101-B n.º 1 (10 days), 101-B n.º 3
   (5 days) and 102 n.º 1 (90 days). The ordinary periods of 101-B are quoted in the article of 110 only as the values
@@ -36,6 +40,7 @@ determinar que seja previamente ouvido o conselho técnico" is a power, recorded
 namespace Law.Acts.DL_403_1986.P002
 
 open Law Law.Date
+open Law.Prazos (passaFimNoRegisto)
 
 /-! ## Art. 102 -/
 
@@ -80,7 +85,11 @@ def podeImpugnarJudicialmente104 (recursoImprocedente : Bool) : Bool := recursoI
 
 /-- Source: DL 403/1986 [anexo] art. 104 n.º 2 (vigor 2007-01-01). The challenge is filed at the competent registry
 within 20 days from the notification of the decision dismissing the hierarchical appeal. -/
-def fimPrazoImpugnacao104 (notificacao : Date) : Date := addDays notificacao 20
+def fimPrazoImpugnacao104 (notificacao : Date) : Date :=
+  passaFimNoRegisto (addDays notificacao 20)
+
+/-- The 20 days end on Saturday, 28 June 2025: the last day is Monday the 30th. -/
+example : fimPrazoImpugnacao104 ⟨2025, 6, 8⟩ = ⟨2025, 6, 30⟩ := by decide +kernel
 
 /-- Source: DL 403/1986 [anexo] art. 104 n.º 2 (vigor 2007-01-01). The application is in time when filed, at the
 competent registry, on or before the last day, and the hierarchical appeal was dismissed. -/

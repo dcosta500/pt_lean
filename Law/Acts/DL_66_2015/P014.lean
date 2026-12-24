@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 66/2015 (Regime Jurídico dos Jogos e Apostas Online, annex), batch 014 — contraordenação procedure
@@ -17,8 +18,13 @@ jurisdiction: the court may reduce or increase the coima; the decision must say 
 ## Modelling choices and readings
 * Days are day numbers (`Date.toDays`) and working days come from a calendar `Law.Prazos.Cal` (`Cal.biz`), so every
   theorem holds for every holiday calendar. Periods in years use `Law.Prazos.addMonths` (12 months a year).
-* 71 n.º 1: the 10 working days run from the day after the triggering notification (`addC`). The 30 days of 81 are
-  not said to be working days; they are kept as a number of days and their counting is not done here.
+* 71 n.º 1: the 10 working days run from the day after the triggering notification (`addC`). The 30
+  days of 81 n.º 2 are kept as a number of days and their counting is not done here.
+* 81 n.º 1: the general regime of the contraordenações applies subsidiarily (art. 86), and its art.
+  60 n.º 1 suspends the period to challenge the decision of the administrative authority on
+  Saturdays, Sundays and holidays, so the 30 days are working days (`appealLastDay`). The other
+  reading: 71 n.º 1 says "dias úteis" and 81 n.º 1 does not, so they are continuous (Código Civil,
+  art. 279).
 * 71 n.º 2: "por igual período" doubles the length. 81 n.ºs 1–2 declare their 30 days "não prorrogável"; the general
   extension of 71 n.º 2 is modelled as available only for extendable periods (`appeal_not_extendable`).
 * 72 n.º 4 a)/b): a registered letter to a seat or domicile in the Autonomous Regions satisfies both a) (first part
@@ -48,7 +54,8 @@ None.
 ## Left out
 74 n.ºs 1–2 (object of the proof, free evaluation: judgment); 72 n.º 8 (no-show does not stop the procedure) and
 81 n.ºs 3, 5–6, 8–9 (procedural attachment, evidence base, participation and standing in court) are recorded only as
-booleans where they carry a condition; the general regime (RGCO, DL 433/82) cited by 76 n.º 3 b) is not modelled.
+booleans where they carry a condition; the general regime (RGCO, DL 433/82) cited by 76 n.º 3 b) is
+not modelled, apart from its art. 60.
 -/
 
 namespace Law.Acts.DL_66_2015.P014
@@ -290,6 +297,17 @@ example :
 
 /-- Source: DL 66/2015 [anexo] art. 81 n.º 1 (vigor 1900-01-01). Appeal of the conviction: 30 days, not extendable. -/
 def appealDays (r : ExtensionRequest) : Nat := effectiveLength 30 false r
+
+/-- Last day of the appeal, for a conviction notified on day `notified`.
+Source: DL 66/2015 [anexo] art. 81 n.º 1 (vigor 1900-01-01).
+Source: DL 433/1982 [corpo] art. 60 n.º 1 (vigor 1995-10-01), through art. 86. Working days. -/
+def appealLastDay (C : Cal) (notified : Nat) (r : ExtensionRequest) : Nat :=
+  addC C.biz notified (appealDays r)
+
+/-- From 26 March 2025, the 30 working days leave out Good Friday, 25 April and 1 May: the last day
+is Monday, 12 May, even if an extension is requested. -/
+example : appealLastDay calendario (Date.toDays ⟨2025, 3, 26⟩) ⟨true, true, false⟩ =
+    Date.toDays ⟨2025, 5, 12⟩ := by decide +kernel
 
 /-- Source: DL 66/2015 [anexo] art. 81 n.º 2 (vigor 1900-01-01). Remittance of the file to the Ministério Público:
 30 days, not extendable. -/
