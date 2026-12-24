@@ -22,6 +22,8 @@ import Law.Common
 
 Time units: **months** (ℕ) for deadlines stated in months/years, ages in months (majority = 216);
 **days** (ℤ) for the 1798.º-family rules. Calendar-month arithmetic is abstracted to counting months.
+With no dates, the end of every period to sue is the nominal one: CC 279.º e) and 296.º, which pass
+it from a Sunday, a holiday or the judicial holidays, are not applied.
 
 ## FINDINGS
 * `three_year_cap_binds_iff`, `others_deadline_before_own`: in 1643.º n.º 1 a) (menoridade) the

@@ -29,7 +29,9 @@ import Law.Prazos.Counting
   rewritten or repealed (1739.º, 1817.º, 1818.º, 1820.º, 1854.º), and the database holds only the
   present text, so what they say is an input and is not read from today's articles.
 * Decree 13 n.º 2: the periods of CC 297.º are in days, through `GeralObrigacoes.end297`; a period
-  already over on 1 June 1967 is not reopened, since 297.º speaks of periods "em curso".
+  already over on 1 June 1967 is not reopened, since 297.º speaks of periods "em curso". There is no
+  calendar in `annulmentLastDay`: its end is the nominal one, and to sue it still passes from a
+  Sunday, a holiday or the judicial holidays (279.º e)).
 * Decree 19, "desde que não tenha caducado antes": main reading, before the Code entered into force
   (`mayInvestigateFiliation`); alternative, before the action is brought
   (`mayInvestigateFiliationB`). `filiation_readings_differ_iff` gives the exact cases.

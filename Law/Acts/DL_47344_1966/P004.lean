@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Civil.ReaisContratos
 
@@ -16,7 +17,10 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
 
 ## Modelling choices and readings
 * Periods in months and years end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)); periods in days are
-  nominal (trigger + n). The transfer of an end falling on a closed day is in `Law.Prazos.Counting` and not applied here.
+  nominal (trigger + n). The transfer of an end falling on a closed day (CC 279 e) and 296) is
+  applied only to the actions of CC 1595 and 1687: it passes from a Sunday, a holiday or the
+  judicial holidays (`emMesesEmJuizo`). The other reading: the application may be filed during the
+  judicial holidays, so they are not equated to Sundays.
   An act is in time up to and including the last day; a period "has run" from the day after.
 * CC 1422-A n.º 2: the text does not say whether all the units joined must be storage rooms or garages, or only the
   one that is not contiguous. Both readings are given; `juncao_leituras` has the exact cases that separate them.
@@ -64,12 +68,17 @@ of the marriage process (Código do Registo Civil, art. 145) and the content of 
 
 namespace Law.Acts.DL_47344_1966.P004
 
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths ateFimEmJuizo)
 
 /-! ## Periods -/
 
 /-- `t` is not later than the last day of a period of `n` months started on `s`. -/
 def emMeses (s : Date) (n : Nat) (t : Date) : Bool := decide (t ≤ addMonths s n)
+
+/-- An action brought on `t` is not later than the end of a period of `n` months started on `s`,
+passed from a Sunday, a holiday or the judicial holidays.
+Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
+def emMesesEmJuizo (s : Date) (n : Nat) (t : Date) : Bool := ateFimEmJuizo (addMonths s n) t
 
 /-- On day `t` the whole period of `n` months started on `s` has already run. -/
 def decorridos (s : Date) (n : Nat) (t : Date) : Bool := decide (addMonths s n < t)
@@ -491,7 +500,12 @@ def inicio1595 : FimDaPromessa → Date
 /-- Source: DL 47344/1966 [anexo] art. 1595 (vigor 1900-01-01). The right to claim back the gifts, or compensation, can
 be exercised on day `t` only within one year. -/
 def podeExigirRestituicaoOuIndemnizacao (f : FimDaPromessa) (t : Date) : Bool :=
-  decide (inicio1595 f ≤ t) && emMeses (inicio1595 f) 12 t
+  decide (inicio1595 f ≤ t) && emMesesEmJuizo (inicio1595 f) 12 t
+
+/-- The year ends on 5 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+    (podeExigirRestituicaoOuIndemnizacao (.rompimento ⟨2024, 8, 5⟩)) = [true, false] := by
+  decide +kernel
 
 /-! ## CC 1608, 1614 — impediment of guardianship; period to marry -/
 
@@ -665,7 +679,14 @@ spouse who did not consent or by the heirs, within six months of the applicant l
 three years after it. -/
 def podeAnular1687 (a : ActoSemConsentimento) (r : Requerente) (conhecimento celebracao t : Date) : Bool :=
   decide (sancao1687 a = .anulavel) && decide (r ≠ .outro) && decide (conhecimento ≤ t) &&
-  emMeses conhecimento 6 t && emMeses celebracao 36 t
+  emMesesEmJuizo conhecimento 6 t && emMesesEmJuizo celebracao 36 t
+
+/-- Both limits pass: the six months that end on 10 August 2025, and the three years that end on
+1 August 2025. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (podeAnular1687 .arrendamentoDaCasaDeMorada
+      .conjugeQueNaoConsentiu ⟨2025, 2, 10⟩ ⟨2025, 1, 10⟩) = [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (podeAnular1687 .arrendamentoDaCasaDeMorada
+      .conjugeQueNaoConsentiu ⟨2025, 7, 1⟩ ⟨2022, 8, 1⟩) = [true, false] := by decide +kernel
 
 /-- Acts of disposal or encumbrance of a movable. -/
 def ActoSemConsentimento.sobreMovel : ActoSemConsentimento → Bool
@@ -677,11 +698,15 @@ good faith of a movable not subject to registration. -/
 def anulabilidadeOponivel (a : ActoSemConsentimento) (sujeitoARegisto adquirenteDeBoaFe : Bool) : Bool :=
   decide (sancao1687 a = .anulavel) && !(a.sobreMovel && !sujeitoARegisto && adquirenteDeBoaFe)
 
-/-- A spouse who learns of the act only after the three years never has any day on which to seek the annulment. -/
+/-- A spouse who learns of the act only after the end of the three years never has any day on which
+to seek the annulment. -/
 theorem anulacao_conhecimento_tardio (a : ActoSemConsentimento) (r : Requerente) (con cel t : Date)
-    (h : addMonths cel 36 < con) (ht : con ≤ t) : podeAnular1687 a r con cel t = false := by
-  have : ¬ t ≤ addMonths cel 36 := Nat.not_le.mpr (Nat.lt_of_lt_of_le h ht)
-  simp [podeAnular1687, emMeses, this]
+    (h : emMesesEmJuizo cel 36 con = false) (ht : con.toDays ≤ t.toDays) :
+    podeAnular1687 a r con cel t = false := by
+  have : emMesesEmJuizo cel 36 t = false := by
+    simp only [emMesesEmJuizo, ateFimEmJuizo, decide_eq_false_iff_not] at h ⊢
+    omega
+  simp [podeAnular1687, this]
 
 /-! ## CC 1707-A — waiver of the status of heir -/
 
