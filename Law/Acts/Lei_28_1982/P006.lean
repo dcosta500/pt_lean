@@ -52,8 +52,9 @@ Context `corpo`: 15, 20, 26 (n.º 2-4), 31, 32, 62, 75-A, 77 (n.º 2, 4), 79, 79
   consequence (n.º 7 speaks only of the relator's invitation): `Outcome.noConsequenceStated`.
 * Art. 103-A / 111: "resposta pelo recorrente no mesmo prazo" has two readings, concurrent with
   the Ministério Público's 10 days, or a fresh 10 days after its opinion; both are defined.
-  `reply_readings_differ` shows that they always differ when the period of the reply also runs in
-  the férias; if it is suspended, they may coincide.
+  By `reply_readings_differ`, for every vista they differ when the opinion comes on its last day and
+  the period of the reply also runs in the férias; if it is suspended, the two last days may be the
+  same.
 * Art. 79-D n.º 3: the MP's vista applies only if it is not the appellant.
 * Art. 107 n.º 5: effects run from the res judicata, not from publication.
 

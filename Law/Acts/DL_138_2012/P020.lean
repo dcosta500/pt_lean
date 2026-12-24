@@ -437,12 +437,14 @@ def lapsed5to10 (daysSinceRenewalDue fiveY tenY : Nat) : Bool :=
   decide (fiveY < daysSinceRenewalDue ∧ daysSinceRenewalDue < tenY)
 
 /-- Source: DL 138/2012 [anexo] art. 37 n.ºs 7, 8 (vigor 2021-01-08). After a failure: one repetition at the same
-centre if requested within 90 days; after two failures, training and school propositura. -/
+centre if requested within 90 days; after two failures, training and school propositura. A request
+made before the failure («O candidato que reprove») is not a request for the repetition. -/
 inductive AfterFail | repeatSameCentre | schoolAndTraining | lost deriving DecidableEq, Repr
 
 def afterSpecialFail (failures failDay requestDay : Nat) : AfterFail :=
   if 2 ≤ failures then .schoolAndTraining
-  else if requestDay ≤ failDay + 90 then .repeatSameCentre else .lost
+  else if failDay ≤ requestDay ∧ requestDay ≤ failDay + 90 then .repeatSameCentre
+  else .lost
 
 /-! ## Article 39 -/
 

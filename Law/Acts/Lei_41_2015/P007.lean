@@ -42,7 +42,7 @@ Articles 7, 9, 10, 11, 12, 14, 15, 18, 25, 26, 28, 30, 33, 36, 37, 38, 44, 50, 5
   same way.
 * The «dilação» of CPA art. 88 (5, 15 or 30 days before the period begins, for an interested party
   outside mainland Portugal) is left out. It may count in 28 n.º 4 a), where the provider is not
-  established in Portugal; n.º 5 excludes it for acts done by electronic means.
+  established in Portugal; CPA art. 88 n.º 5 excludes it for acts done by electronic means.
 * Art. 9 n.º 5 b): replacing a representative is not an act before a service, so its 30 days are
   counted in the same days but the end does not move.
 * Periods in months and years end on the corresponding date (`addMonths`). None of them is a

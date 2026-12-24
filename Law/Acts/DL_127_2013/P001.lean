@@ -308,10 +308,12 @@ def reviewTerm (latestEvent : Date) : Date := addMonths latestEvent 84
 /-- Source: DL 127/2013 [decreto] art. 19-A n.º 2 (vigor 1900-01-01). The review request must be submitted at least six months before the end of the seven-year period. -/
 def reviewRequestDeadline (latestEvent : Date) : Date := subMonths (reviewTerm latestEvent) 6
 
-/-- Source: DL 127/2013 [decreto] art. 19-A n.º 2 (vigor 1900-01-01). The request was submitted in time (on or before the deadline). -/
+/-- Source: DL 127/2013 [decreto] art. 19-A n.º 2 (vigor 1900-01-01). The request was submitted in
+time (on or before the deadline). A request made before the latest event is that of an earlier
+review. -/
 def reviewRequestInTime (latestEvent : Date) (request : Option Date) : Bool :=
   match request with
-  | some r => r ≤ reviewRequestDeadline latestEvent
+  | some r => decide (latestEvent ≤ r) && decide (r ≤ reviewRequestDeadline latestEvent)
   | none => false
 
 /-- Source: DL 127/2013 [decreto] art. 19-A n.º 6 (vigor 1900-01-01). Without a request in time (n.º 2), the APA may (with reasons, n.º 8) suspend the LA, once the deadline has passed. -/
@@ -321,14 +323,14 @@ def apaMaySuspend (latestEvent : Date) (request : Option Date) (today : Date) : 
 /-- Source: DL 127/2013 [decreto] art. 19-A n.º 7 (vigor 1900-01-01). If the operator did not submit the request before the end of the seven-year period (a request on the last day is not "antes do termo"), the APA declares the LA lapsed (with reasons, n.º 8). -/
 def apaMustDeclareLapse (latestEvent : Date) (request : Option Date) (today : Date) : Bool :=
   let beforeTerm := match request with
-    | some r => r < reviewTerm latestEvent
+    | some r => decide (latestEvent ≤ r) && decide (r < reviewTerm latestEvent)
     | none => false
   !beforeTerm && reviewTerm latestEvent ≤ today
 
 namespace Art19A
 
 /-- A request submitted after the n.º 2 deadline but before the end of the period is late (suspension possible) yet never leads to lapse. -/
-theorem late_request_avoids_lapse (e r today : Date)
+theorem late_request_avoids_lapse (e r today : Date) (h0 : e ≤ r)
     (h1 : reviewRequestDeadline e < r) (h2 : r < reviewTerm e) :
     apaMustDeclareLapse e (some r) today = false ∧
       (reviewRequestInTime e (some r) = false) := by
@@ -337,8 +339,15 @@ theorem late_request_avoids_lapse (e r today : Date)
     have : (reviewRequestDeadline e).key < r.key := h1
     omega
   refine ⟨?_, ?_⟩
-  · simp [apaMustDeclareLapse, h2]
+  · simp [apaMustDeclareLapse, h0, h2]
   · simp [reviewRequestInTime, a]
+
+/-- Licence reviewed on 1 March 2020: the request of 2019 was for that review, so the APA may
+suspend it after 1 September 2026, and declares it lapsed at the end of the seven years. -/
+example :
+    apaMaySuspend ⟨2020, 3, 1⟩ (some ⟨2019, 6, 3⟩) ⟨2026, 10, 1⟩ = true ∧
+    apaMustDeclareLapse ⟨2020, 3, 1⟩ (some ⟨2019, 6, 3⟩) ⟨2027, 3, 1⟩ = true ∧
+    apaMaySuspend ⟨2020, 3, 1⟩ (some ⟨2026, 6, 3⟩) ⟨2026, 10, 1⟩ = false := by decide
 
 /-- Once the lapse window is open, the suspension window is open too (the request deadline lies six months before the end of the term). -/
 theorem lapse_implies_suspend (e today : Date) (h : (reviewRequestDeadline e).key < (reviewTerm e).key) :

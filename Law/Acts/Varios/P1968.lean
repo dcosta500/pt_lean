@@ -407,16 +407,19 @@ def grossTax (taxable : Cents) : Int := max 0 (scaled taxable 45000)
 
 /-- Source: DL 625/1971 [corpo] art. 4 n.º 6 g) (vigor 1981-09-06). The depreciation of a year is at
 most 25 % of the part of the cost of the concession that falls to the areas definitively demarcated
-for production and the areas abandoned, in proportion to the whole. Areas in one unit. -/
+for production and the areas abandoned, in proportion to the whole. Areas in one unit; the two parts
+cannot add up to more than the whole. -/
 def amortizacaoConcessaoOk (amortizacao custo : Cents)
     (areaTotal areaDemarcada areaAbandonada : Nat) : Bool :=
-  decide (0 < areaTotal) && decide (0 ≤ amortizacao) &&
+  decide (0 < areaTotal) && decide (areaDemarcada + areaAbandonada ≤ areaTotal) &&
+    decide (0 ≤ amortizacao) &&
     decide (amortizacao * 4 * areaTotal ≤ custo * (areaDemarcada + areaAbandonada))
 
 /-- With 200 of 1000 km² demarcated and 300 abandoned, half the cost counts: 12.5 % a year. -/
 example :
     amortizacaoConcessaoOk 125000 1000000 1000 200 300 = true ∧
-    amortizacaoConcessaoOk 125001 1000000 1000 200 300 = false := by decide
+    amortizacaoConcessaoOk 125001 1000000 1000 200 300 = false ∧
+    amortizacaoConcessaoOk 250001 1000000 1000 700 400 = false := by decide
 
 /-- Source: DL 625/1971 [corpo] art. 4 n.º 6-A a) (vigor 1981-09-06). The PRJ may not exceed the lower of 25 % of gross petroleum sales and 40 % of declared taxable income computed without the PRJ. -/
 def prjAllowed (prj sales taxableBeforePrj : Cents) : Bool :=

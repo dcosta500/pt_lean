@@ -23,9 +23,12 @@ import Law.Prazos.Counting
 * 174, 175, 178: transitional provisions.
 
 ## Modelling choices and readings
-* The act has no general rule on how to count. The periods for the Government to decide (arts. 10
-  n.º 7 and 34 n.º 1) follow the CPA, art. 87: working days, and an end on a day when the service is
-  closed moves to the next working day. The other periods for an act (arts. 32 n.º 2 b) and 174
+* The act has no general rule on how to count. The periods for the Government to decide follow
+  the CPA, art. 87, and an end on a day when the service is closed moves to the next working day.
+  The 60 days of art. 10 n.º 7 are working days. The six months of art. 34 n.º 1 run without a
+  break and only their end moves. Other reading: art. 87 d) sets the suspension of c) aside only
+  for periods of «mais de seis meses», so six months would leave out Saturdays, Sundays and
+  holidays. The other periods for an act (arts. 32 n.º 2 b) and 174
   n.º 1) follow the Código Civil, arts. 279 and 296: running days or months, and an end on a Sunday
   or holiday moves. The last day is still in time.
 * Art. 32 n.º 2 b): the notice to the ministry does not belong to a procedure already open, hence

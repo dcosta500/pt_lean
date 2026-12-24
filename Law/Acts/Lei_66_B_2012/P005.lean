@@ -29,8 +29,8 @@ import Law.Common
   capital contribution taken into account or on the deduction. Both readings are defined;
   `limit_readings_differ` gives a case where they differ.
 * Art. 244 n.º 2 a) ii): "percentagem de dedução situada entre os 25 % e os 50 %" is read as inclusive.
-* Art. 244 n.º 2 b): "investimentos de montante igual ou superior a 3 000 000 euros" is read as fixing the minimum amount
-  at exactly 3 000 000 euros (the decree may not set another threshold).
+* Art. 244 n.º 2 b): «investimentos de montante igual ou superior a (euro) 3 000 000» is read as
+  fixing the minimum amount at exactly 3 000 000 euros (the decree may not set another threshold).
 * Art. 247: "nos 60 dias posteriores" to the payment date is read as up to and including the 60th day after it.
 * Art. 251 n.º 1: the repristination covers only alíneas a) and b) of art. 2 n.º 1 of DL 20/90, input `alineaAouB`. Outside
   2013 the article gives no refund rule, so the function returns `none`.

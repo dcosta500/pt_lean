@@ -341,9 +341,17 @@ date, or receipt of the contract copy and art. 12 information if later. -/
 def withdrawalStart (conclusion receipt : Date) : Date := maxDate conclusion receipt
 
 /-- Source: DL 133/2009 [decreto] art. 17 n.º 1 (vigor 1900-01-01). Withdrawal effective: declaration dispatched on
-paper or durable medium within 14 calendar days of the start (n.º 3). -/
+paper or durable medium within 14 calendar days of the start (n.º 3). It may come before the receipt
+of the documents, but not before the contract that it revokes. -/
 def withdrawalEffective (conclusion receipt dispatched : Date) (durable : Bool) : Bool :=
-  durable && decide (dispatched ≤ (withdrawalStart conclusion receipt).addDays 14)
+  durable && decide (conclusion ≤ dispatched) &&
+    decide (dispatched ≤ (withdrawalStart conclusion receipt).addDays 14)
+
+/-- Contract of 5 March 2026, with the copy received on the 10th: a declaration of the 6th counts,
+one of the 4th does not. -/
+example :
+    withdrawalEffective ⟨2026, 3, 5⟩ ⟨2026, 3, 10⟩ ⟨2026, 3, 6⟩ true = true ∧
+    withdrawalEffective ⟨2026, 3, 5⟩ ⟨2026, 3, 10⟩ ⟨2026, 3, 4⟩ true = false := by decide +kernel
 
 /-- Source: DL 133/2009 [decreto] art. 17 n.º 4 (vigor 1900-01-01). Last day for the consumer to repay capital and
 interest: 30 days after dispatch. -/

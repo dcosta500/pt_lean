@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 248-A/99 (bases of the concession of motorways, anexo), batch 021
@@ -18,6 +19,13 @@ Base LXXXVII (arbitration; the DB row also carries the text headed LXXXVIII, pre
   are Monday to Friday, minus the list `hol`, a parameter. It must hold every weekday on which
   those services are closed: the national holidays, the municipal holiday of Lisboa and the days
   of "tolerância de ponto".
+* The base does not say what happens to an end in calendar days or months on a closed day, so CC
+  arts. 279 e) and 296 apply, as in `P019`: the end of a period for an act moves off a Sunday or a
+  holiday (`fimPrazo`; bases LXXXIV n.º 10, LXXXVII pre-litigation n.º 4 and LXXXIX n.º 9). Other
+  reading: base LXXXVI-A is the whole rule, and no end moves. The times that must pass before a
+  party may act (LXXVII n.ºs 1 and 7, LXXXIV n.º 4, the 30 days without a Comissão) do not move.
+  The periods of base XXXIII-A are numbers of days without dates, so a moved end is not seen: the
+  tacit approval of n.º 34 comes too early if the last day is a Sunday or a holiday.
 * LXXV n.º 2: on delay in opening a Lanço, the n.º 1 fine is applied per day: each daily fine lies between the n.º 1
   minimum and the tier cap of c) for that day; the total is capped by b). The daily caps rise with the delay and all
   lie inside the n.º 1 frame (`dailyCap_mono`, `dailyCap_within_frame`); the sum of the maximum daily fines first
@@ -71,8 +79,14 @@ without a decidable condition); LXXXIV n.os 3, 9, 11, 12; LXXXVII n.os 1, 2, 4, 
 namespace Law.Acts.DL_248_A_1999.P021
 
 open Law
+open Law.Prazos (pt ccOpen roll)
 
 /-! ## Calendar helpers -/
+
+/-- Last day of a period for an act: a Sunday or a holiday passes to the next open day.
+
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def fimPrazo (d : Date) : Date := Date.ofDays (roll (ccOpen pt) d.toDays)
 
 /-- Add `k` months, clamping the day to the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -413,7 +427,12 @@ theorem construction_no_extension (m : Modality) : modality true m ≠ .termExte
 
 /-- Source: DL 248-A/1999 [anexo] Base LXXXIV n.º 10 (vigor 2015-06-19). The event must be notified within 30 days of
 its occurrence. -/
-def rebalanceNoticeTimely (event notice : Date) : Bool := decide (notice.toDays ≤ event.toDays + 30)
+def rebalanceNoticeTimely (event notice : Date) : Bool :=
+  decide (notice ≤ fimPrazo (event.addDays 30))
+
+/-- Event of 1 May 2026: day 30 is Sunday, 31 May. -/
+example : rebalanceNoticeTimely ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ = true ∧
+    rebalanceNoticeTimely ⟨2026, 5, 1⟩ ⟨2026, 6, 2⟩ = false := by decide +kernel
 
 /-! ## Base LXXXVII — arbitration (and the pre-litigation text in the same DB row) -/
 
@@ -429,7 +448,7 @@ decision within 30 days of the reply (or reply deadline), or was not constituted
 for more than 30 days. -/
 def mayBypassPreLitigation (replyOrDeadline today : Date) (decisionNotified : Bool)
     (constitutedAtCommunication : Bool) (communication : Date) (constitutedBy : Option Date) : Bool :=
-  (!decisionNotified && decide (replyOrDeadline.toDays + 30 < today.toDays)) ||
+  (!decisionNotified && decide (fimPrazo (replyOrDeadline.addDays 30) < today)) ||
   (!constitutedAtCommunication &&
     match constitutedBy with
     | none => decide (communication.toDays + 30 < today.toDays)
@@ -456,6 +475,6 @@ def bastonarioDesignates (hol : List Date) (secondDesignation today : Date) (nam
 /-- Source: DL 248-A/1999 [anexo] Base LXXXIX n.º 9 (vigor 2015-06-19). Decision deadline: six months from
 constitution, extendable by the tribunal by at most 12 months. -/
 def awardDeadline (constitution : Date) (extensionMonths : Nat) : Date :=
-  addMonths constitution (6 + min extensionMonths 12)
+  fimPrazo (addMonths constitution (6 + min extensionMonths 12))
 
 end Law.Acts.DL_248_A_1999.P021

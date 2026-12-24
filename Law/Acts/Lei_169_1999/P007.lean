@@ -11,10 +11,12 @@ arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77
 ## Modelling choices and readings
 * General rule, art. 99-A (vigor 2002-01-16): «Salvo disposição em contrário, os prazos previstos na
   presente lei são contínuos.» So no day suspends a period. The article does not say whether the day
-  of the event counts, nor what happens when the end falls on a closed day. The CPA fills both,
-  since it applies to the organs of the autarquias (DL 4/2015 [anexo] art. 2 n.ºs 1 and 4 b)): the
-  day of the event is not counted (art. 87 b)) and an end on a day on which the service is closed
-  moves to the next working day (87 f)).
+  of the event counts, nor what happens when the end falls on a closed day. Both are
+  read as filled by the CPA, which applies to the organs of the autarquias (DL 4/2015 [anexo] art. 2
+  n.ºs 1 and 4 b)): the day of the event is not counted (art. 87 b)) and an end on a day on which
+  the service is closed moves to the next working day (87 f)). Other reading: the Código Civil fills
+  them (arts. 279 b) and e) and 296). The day of the event is not counted either, but an end on a
+  Saturday does not move.
 * The transfer (`fimPrazo`) applies to the acts done before an organ or service, and to the act by
   which the Government or the câmara marks the elections: the 30 days of arts. 11 n.º 2, 29 n.º 2
   and 47 n.º 2, the 8 days of art. 29 n.º 3 and the 30 days to justify an absence (art. 76 n.º 5).

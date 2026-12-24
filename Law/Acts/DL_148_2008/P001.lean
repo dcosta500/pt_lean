@@ -24,13 +24,16 @@ art. 38 (holder's obligations, retention), art. 39 (decision deadlines), art. 41
   days of art. 27 n.º 4 are two weeks (d)); counted to the letter, they end one day later. The
   60 days of art. 30 n.º 4 are a wait before the DGV may act, and do not move.
 * A suspension (arts. 11 n.º 2 and 39 n.º 2) lasts until the answer, at most 120 or 90 days. The
-  period to decide grows by those days, and only its new end moves.
+  period to decide grows by those days, and only its new end moves. For art. 39 n.º 2 this is a
+  reading. To the letter («mantendo-se a suspensão durante aquele período») the suspension lasts the
+  whole period fixed for the answer: with 90 days fixed and an answer on day 10, 90 days and not 10.
   A notice in advance (arts. 14 n.º 2, 16 n.º 2 and 17 n.º 1 g)) is counted back from its date and
   does not move.
 * Periods in years are compared on `Date.key` (`y*10000+m*100+d`), so "three years after 29
   February" is never an invalid date.
-* A period "no prazo de N dias" is met when the elapsed days are at most N. "Após N dias" / a tacit approval that
-  arises when the DGV did not act "no prazo de N dias" is read as strictly more than N elapsed days.
+* An act "no prazo de N dias" is in time up to the last day given by `ccEnd`, and the silence of the
+  DGV has its effect only after that day. Only the wait of art. 30 n.º 4 is counted in elapsed days:
+  strictly more than 60.
 * "Pelo menos" / "no mínimo" is at least; "de seis meses" (art. 4 n.º 5) is read as a minimum interval.
 * Art. 10: n.º 2 (invalid if the dossier does not comply) and n.º 3 (deemed valid when no request within 10 days) can
   both speak when the DGV stays silent about a defective dossier. `validityA` lets n.º 3 prevail, `validityB` lets
@@ -296,7 +299,10 @@ structure InfoRequest where
 /-- The answer period actually allowed: the fixed period, but at most `maxDays`. -/
 def InfoRequest.allowed (maxDays : Nat) (r : InfoRequest) : Nat := min r.fixedDays maxDays
 
-/-- Source: DL 148/2008 [decreto] art. 11 n.º 2 (vigor 1900-01-01); DL 148/2008 [decreto] art. 39
+/-- Whether the applicant answered by the end of the period fixed, which moves off a Sunday or a
+holiday.
+
+Source: DL 148/2008 [decreto] art. 11 n.º 2 (vigor 1900-01-01); DL 148/2008 [decreto] art. 39
 n.º 2 (vigor 2009-10-29); DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
 def InfoRequest.answeredInTime (maxDays : Nat) (r : InfoRequest) : Bool :=
   r.answered.any fun d => decide (d ≤ ccEnd pt r.requested (r.allowed maxDays))

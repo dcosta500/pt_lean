@@ -569,20 +569,21 @@ def podeDenunciarNoTermo (contratoTerminaNesteDia leiPermiteDenuncia : Bool) (_d
   contratoTerminaNesteDia && leiPermiteDenuncia
 
 /-- The days of `Date.toDays` before 1 March of year `y`. -/
-def diasAteMarco (y : Nat) : Nat := 365 * y + y / 4 - y / 100 + y / 400
+def daysBeforeMarch (y : Nat) : Nat := 365 * y + y / 4 - y / 100 + y / 400
 
-theorem diasAteMarco_passo (y : Nat) :
-    diasAteMarco y + 365 ≤ diasAteMarco (y + 1) ∧ diasAteMarco (y + 1) ≤ diasAteMarco y + 366 ∧
-      diasAteMarco y + 730 ≤ diasAteMarco (y + 2) ∧
-      diasAteMarco (y + 2) ≤ diasAteMarco y + 731 := by
-  unfold diasAteMarco
+theorem daysBeforeMarch_step (y : Nat) :
+    daysBeforeMarch y + 365 ≤ daysBeforeMarch (y + 1) ∧
+      daysBeforeMarch (y + 1) ≤ daysBeforeMarch y + 366 ∧
+      daysBeforeMarch y + 730 ≤ daysBeforeMarch (y + 2) ∧
+      daysBeforeMarch (y + 2) ≤ daysBeforeMarch y + 731 := by
+  unfold daysBeforeMarch
   omega
 
-theorem toDays_eq_diasAteMarco (y m d : Nat) :
-    toDays ⟨y, m, d⟩ = diasAteMarco (if m ≤ 2 then y - 1 else y) +
+theorem toDays_eq_daysBeforeMarch (y m d : Nat) :
+    toDays ⟨y, m, d⟩ = daysBeforeMarch (if m ≤ 2 then y - 1 else y) +
       (153 * (if m ≤ 2 then m + 9 else m - 3) + 2) / 5 + (d - 1) := rfl
 
-theorem daysInMonth_fevereiro (y : Nat) :
+theorem daysInMonth_february (y : Nat) :
     28 ≤ daysInMonth y 2 ∧ daysInMonth y 2 ≤ 29 := by
   cases h : isLeap y <;> simp [daysInMonth, h]
 
@@ -597,16 +598,16 @@ theorem dezoito_meses_em_dias (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) 
   obtain ⟨z, rfl⟩ : ∃ z, y = z + 1 := ⟨y - 1, by simp only at hy; omega⟩
   simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv
   obtain ⟨⟨⟨h1, h12⟩, hd⟩, hdm⟩ := hv
-  have p0 := diasAteMarco_passo z
-  have p1 := diasAteMarco_passo (z + 1)
-  have f1 := daysInMonth_fevereiro (z + 1)
-  have f3 := daysInMonth_fevereiro (z + 3)
+  have p0 := daysBeforeMarch_step z
+  have p1 := daysBeforeMarch_step (z + 1)
+  have f1 := daysInMonth_february (z + 1)
+  have f3 := daysInMonth_february (z + 3)
   have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨
       m = 11 ∨ m = 12 := by omega
-  rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    simp only [addMonths, toDays_eq_diasAteMarco] <;>
-    simp [daysInMonth, Nat.add_assoc] at hdm f1 f3 p1 ⊢ <;>
-    omega
+  rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  all_goals simp only [addMonths, toDays_eq_daysBeforeMarch]
+  all_goals simp [daysInMonth, Nat.add_assoc] at hdm f1 f3 p1 ⊢
+  all_goals omega
 
 /-- Source: Lei 35/2014 [decreto] art. 28 n.º 1 (vigor 1900-01-01). Whether a worker who should go to the board may return to work before it.
 

@@ -36,14 +36,14 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
 * Art. 35 n.º 5: the delivery of the bulletins is not an act of a case, and it can be argued that
   the suspension in the judicial holidays does not fit it. The letter of art. 180 makes no
   exception.
-* Arts. 82 n.º 4 and 158 n.º 6 are notices: at least N days between two facts of the relation
-  between the company and the Fundo or the worker, with no act in a case. They are read as
-  continuous days, counted back. Other reading: art. 180 covers them too, and the days are those
-  of the CPC (82) or of the code of the situation (158), as `antecedenciaArt180` counts them.
+* Arts. 82 n.º 4 and 158 n.º 6 are notices. A notice keeps a minimum distance before a fact; it is
+  not a «prazo» with a last day for an act, as that of art. 35 n.º 5 is. So they are read as outside
+  art. 180: continuous days, counted back. Other reading: art. 180 covers them too, and the days are
+  those of the CPC (82) or of the code of the situation (158), as `antecedenciaArt180` counts them.
 * The year of art. 17 n.º 4 is a period to sue, and the 3rd day of the month of art. 72 n.º 1 a
-  date to pay: both pass from a closed day to the next working day (CPC art. 138 n.º 2).
-* Periods in years run to the anniversary (`oneYearAfter`; 29 February maps to an invalid 29 Feb,
-  whose key still orders correctly between 28 Feb and 1 Mar).
+  date to pay: both pass from a closed day to the next working day (CPC art. 138 n.º 2). So does the
+  year of art. 128 n.º 2 b), a period to file a request in an occupational-disease case (art. 180,
+  CPA art. 87 f)).
 * Money in cents; rates and degrees in milli-percent (100 % = 100000). Products of cents and rates are kept
   exact (units stated per definition); IAS and the dismissal indemnity are parameters.
 * Art. 17 n.ºs 2–3: n.º 2 applies when the third-party indemnity is strictly greater than the employer's
@@ -110,9 +110,6 @@ def antecedenciaArt180 (s : Situacao) (aviso evento n : Nat) : Bool :=
     | .acidente => fun d => !pt.fer d
     | .doencaProfissional => pt.biz
   decide (n ≤ ((List.range (evento - aviso)).filter fun k => conta (aviso + k)).length)
-
-/-- The anniversary one year after `d` (end of a period "de um ano a contar" from `d`). -/
-def oneYearAfter (d : Date) : Date := ⟨d.y + 1, d.m, d.d⟩
 
 /-! ## Art. 17: accident caused by another worker or a third party -/
 
@@ -494,13 +491,16 @@ theorem pneumoTB_gt_ita (k m : Nat) : itaRate m < pneumoTBRate k := by
 /-- First day of the month after `d`. -/
 def nextMonthStart (d : Date) : Date := if d.m = 12 then ⟨d.y + 1, 1, 1⟩ else ⟨d.y, d.m + 1, 1⟩
 
-/-- Source: Lei 98/2009 [corpo] art. 128 n.ºs 1–3 (vigor 1900-01-01). Start of the IP pension.
-`certRef` = date to which the certification refers (`none` if it cannot date it: n.º 2 a)); `lateRequest`:
-request not filed within one year of the service's communication (n.º 2 b)); `provenEarlier`: the disease is
-proved to date from before. Floor of n.º 1 = earlier of request and participation. -/
+/-- Start of the IP pension. `certRef` = date to which the certification refers (`none` if it cannot
+date it: n.º 2 a)); `late`: request not filed within one year of the service's communication (n.º 2
+b)), whose end moves off a closed day; `provenEarlier`: the disease is proved to date from before.
+Floor of n.º 1 = earlier of request and participation.
+
+Source: Lei 98/2009 [corpo] arts. 128 n.ºs 1–3 and 180 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87
+f) (vigor 1900-01-01). -/
 def ipStart128 (certRef : Option Date) (request participation communication : Date)
     (provenEarlier : Bool) : Date :=
-  let late := decide (oneYearAfter communication < request)
+  let late := decide (roll pt.opn (addMonths communication 12).toDays < request.toDays)
   match certRef with
   | none => nextMonthStart request
   | some c =>
@@ -528,9 +528,17 @@ def ipStart128Max (c request participation : Date) : Date :=
   let floor := if participation < request then request else participation
   if c < floor then floor else c
 
+/-- Communication of 10 January 2025: the year ends on a Saturday, and a request of Monday, 12
+January 2026, is still in time. -/
+example :
+    ipStart128 (some ⟨2024, 1, 1⟩) ⟨2026, 1, 12⟩ ⟨2024, 3, 1⟩ ⟨2025, 1, 10⟩ false = ⟨2024, 3, 1⟩ ∧
+    ipStart128 (some ⟨2024, 1, 1⟩) ⟨2026, 1, 13⟩ ⟨2024, 3, 1⟩ ⟨2025, 1, 10⟩ false = ⟨2026, 2, 1⟩ :=
+    by decide +kernel
+
 theorem art128_readings_differ :
     ipStart128 (some ⟨2024, 1, 1⟩) ⟨2024, 6, 1⟩ ⟨2024, 3, 1⟩ ⟨2024, 1, 1⟩ false = ⟨2024, 3, 1⟩ ∧
-    ipStart128Max ⟨2024, 1, 1⟩ ⟨2024, 6, 1⟩ ⟨2024, 3, 1⟩ = ⟨2024, 6, 1⟩ := by decide
+    ipStart128Max ⟨2024, 1, 1⟩ ⟨2024, 6, 1⟩ ⟨2024, 3, 1⟩ = ⟨2024, 6, 1⟩ := by
+  decide +kernel
 
 /-! ## Arts. 139, 142, 153 -/
 

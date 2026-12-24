@@ -215,8 +215,8 @@ def turnoverShare : Rate := 15000
 marketing of some presentation not started on the date notified under art. 13 n.º 1, or any other
 breach of art. 13.
 
-Intent and negligence are governed by art. 30 n.º 2, then by DL 97/2015 art. 32 n.º 3, and by
-DL 433/1982 art. 8 n.º 1. -/
+Intent is governed by DL 433/1982 art. 8 n.º 1; negligence by art. 30 n.º 2, then by DL 97/2015
+art. 32 n.º 3. -/
 def offence (notStartedOnNotifiedDate otherArt13Breach : Bool) : Bool :=
   notStartedOnNotifiedDate || otherArt13Breach
 
