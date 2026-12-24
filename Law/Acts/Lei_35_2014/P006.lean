@@ -30,9 +30,10 @@ import Law.Prazos.Counting
 * Art. 404.º n.º 5: the 12 hours run hour by hour, on any day. Art. 402.º n.º 1 is the special rule:
   the arbitration may run «em qualquer dia do calendário».
 * The one month of 384 n.º 2 ends on the same day of the next month, and that end moves. The other
-  months and years (373 to 375, 384 n.º 4, 391 n.º 2, 402 n.º 5) are durations or minimum distances:
-  their end does not move. "Decorrido" and "após" hold from the next day. "Há menos de três anos"
-  (402 n.º 5) stops holding on the third anniversary.
+  months and years (373 to 375, 384 n.º 4, 391 n.º 2) are durations or minimum distances:
+  their end does not move. "Decorrido" and "após" hold from the next day.
+* "Há menos de três anos" (402 n.º 5) is counted back from the day of the decision (`mesesAntes`),
+  and the corresponding day is already out.
 * Art. 373.º: the minimum of one year of n.º 1 is applied to each of the periods that n.º 3 allows. It is not
   applied to renewals agreed under n.º 2 a), which the text leaves to the agreement.
 * Art. 373.º gives no duration to an agreement that fixes none, though art. 374.º n.º 3 supposes such agreements. CT art.

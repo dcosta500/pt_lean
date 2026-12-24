@@ -460,11 +460,12 @@ theorem janela_aceitacao_tacita_ate_litigio :
       podeRecorrerAnacom19 (toDays ⟨2026, 3, 2⟩) (toDays ⟨2026, 4, 1⟩) = false := by
   decide +kernel
 
-/-- That window does not always exist: a request received on 6 March 2026 can be taken to ANACOM
-on 6 April, the last of the 20 working days, when there is no tacit acceptance yet. -/
+/-- That window does not always exist: a request received on 27 March 2025 can be taken to ANACOM
+on 28 April, the last of the 20 working days, when there is no tacit acceptance yet. The 30th day is
+Saturday, 26 April, so the example holds even if an end on a Sunday or a holiday moved. -/
 theorem litigio_antes_da_aceitacao_tacita :
-    pedidoAcesso20 (toDays ⟨2026, 3, 6⟩) none (toDays ⟨2026, 4, 6⟩) = .pendente ∧
-      podeRecorrerAnacom19 (toDays ⟨2026, 3, 6⟩) (toDays ⟨2026, 4, 6⟩) = true := by
+    pedidoAcesso20 (toDays ⟨2025, 3, 27⟩) none (toDays ⟨2025, 4, 28⟩) = .pendente ∧
+      podeRecorrerAnacom19 (toDays ⟨2025, 3, 27⟩) (toDays ⟨2025, 4, 28⟩) = true := by
   decide +kernel
 
 /-- The 120 days: finishing on the last day is in time; one day later the right has lapsed. On the
@@ -841,6 +842,14 @@ def decisaoTitulo42 (reconhecimentoDeQualificacoesEstrangeiras : Bool) (pedido :
     | some (d, fav) => if d ≤ hoje then .expresso fav else .pendente
     | none => .pendente
   else silencio (fimPrazo pedido 20) decisao hoje
+
+/-- Request of 2 March 2026, granted on the 20th: on the 19th it is still pending. -/
+example :
+    decisaoTitulo42 false (toDays ⟨2026, 3, 2⟩) (some (toDays ⟨2026, 3, 20⟩, true))
+        (toDays ⟨2026, 3, 19⟩) = .pendente ∧
+      decisaoTitulo42 false (toDays ⟨2026, 3, 2⟩) (some (toDays ⟨2026, 3, 20⟩, true))
+        (toDays ⟨2026, 3, 20⟩) = .expresso true := by
+  decide +kernel
 
 /-- Source: DL 123/2009 [decreto] art. 42 n.º 3 (vigor 2013-09-08). In tacit deferral the proofs of submission of the request and of paying the fee serve as the title. -/
 def tituloValido42 (r : Resultado) (comprovativoDoPedido taxaPaga : Bool) : Bool :=
