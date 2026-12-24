@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 83-C/2013 (Orçamento do Estado para 2014), arts. 117 to 196 (selected)
@@ -11,8 +12,9 @@ import Law.Common
 * art. 126: balances of chapter 60. art. 128: ESM capital. art. 129: Greek programme.
 * art. 130, 131, 132, 133, 134, 136, 139: financing, debt, floating debt, exchange exposure, debt management.
 * art. 140: transfers to the autonomous regions.
-* art. 152: data exchange deadlines. art. 154 n.º 2: 60 days. art. 155: 50 % to the Fundo para a Modernização da
-  Justiça. art. 156 n.º 2: 30 days. art. 157: five-year prescription of court deposits.
+* art. 152: data exchange deadlines. art. 154 n.º 2: 60 working days. art. 155: 50 % to the Fundo
+  para a Modernização da Justiça. art. 156 n.º 2: 30 days. art. 157: five-year prescription of
+  court deposits.
 * art. 163 n.º 2 (contents of the legislative authorization: 80 % guarantee, municipalities concerned).
 * art. 176: IRS surcharge and its withholding. art. 177: IRS transitional rules (n.º 5, 6, 8, 9).
 * art. 196: additional on petroleum product tax.
@@ -37,6 +39,9 @@ import Law.Common
   The extra 1 500 000 000 EUR of art. 136 n.º 4 is "additional to the limit of art. 139"; art. 132 n.º 1 a) refers
   only to arts. 130 and 139, so the model takes the limits as a parameter.
 * Art. 152: "até ao final do mês de fevereiro de cada ano" is the last day of February of the year of sending.
+* Art. 154 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
+  are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
+  four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
 * Art. 157: the five years run from notification; they are elapsed on the day after `addMonths notified 60`.
 * Art. 176: `annualRmmg` and `rmmg` are parameters. The deduction of n.º 2 a) is taken from the coleta of the
   surcharge and cannot make it negative; the surcharge is due when positive, and a negative balance is a refund.
@@ -55,6 +60,20 @@ procedure); art. 163 n.º 1 (authorization itself); art. 176 n.º 3, 4, 6, 8 (re
 namespace Law.Acts.Lei_83_C_2013.P004
 
 open Law
+open Law.Prazos (pt cpaEnd)
+
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
 
 /-- Whole euros as cents. -/
 def eur (n : Int) : Cents := n * 100
@@ -397,10 +416,14 @@ def incomeChangeDeadline (change : Date) : Date :=
   let t := change.y * 12 + (change.m - 1) + 2
   lastDay (t / 12) (t % 12 + 1)
 
-/-- Source: Lei 83-C/2013 [decreto] art. 154 n.º 1 e 2 (vigor 1900-01-01). When land or equipment in a special-use or
-public-equipment area is released from public domain or public purposes and given other purposes, the municipality
-must redefine the land use; the council's deliberation is due within 60 days from the release. -/
-def deliberationDeadline (release : Date) : Date := Date.addDays release 60
+/-- Source: Lei 83-C/2013 [decreto] art. 154 n.º 2 (vigor 1900-01-01); DL 442/1991 [anexo] art. 72
+n.º 1 b) (vigor 2015-04-07). The câmara decides on the new land use within 60 working days of the
+date the release from the public domain or public purposes is found. -/
+def deliberationDeadline (release : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false release.toDays 60)
+
+/-- Found on 3 March 2014: Good Friday, 25 April and 1 May do not count; 10 June is later. -/
+example : deliberationDeadline ⟨2014, 3, 3⟩ = ⟨2014, 5, 29⟩ := by decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 155 (vigor 1900-01-01). 50 % of the proceeds of the sale of goods forfeited to
 the State go to the Fundo para a Modernização da Justiça; the remainder is the State's. -/

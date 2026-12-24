@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 66-B/2012 (Orçamento do Estado para 2013), batch 028: arts. 67, 68, 71, 126, 127, 131 to 135, 137, 140, 141,
@@ -20,7 +21,7 @@ import Law.Common
 * art. 141: transfers to the autonomous regions (table).
 * art. 143 n.º 2: 35 % reduction target of gross PPP charges.
 * art. 155: AT / social security data exchange deadlines.
-* art. 157 n.º 2: 60-day deadline.  art. 158: 50 % to the Fundo para a Modernização da Justiça.
+* art. 157 n.º 2: 60 working days.  art. 158: 50 % to the Fundo para a Modernização da Justiça.
 * art. 159: immediate transfer and the 30-day deadline.  art. 160: 5-year prescription.
 * art. 167 (legislative authorisation, guarantee for multimunicipal debts): scope (a, b, d), the 80 % cap (f), caducity.
 * art. 187 (IRS surcharge 3,5 %): base, deductions, refund, and the 3,5 % withholding.
@@ -42,6 +43,9 @@ import Law.Common
 * Art. 160: "cinco anos a contar da data" of notification is read as: the right can be exercised up to and including
   the same calendar day five years later (`addYears`; a 29 February start is not adjusted).
 * Art. 155 n.º 2: "até ao fim do segundo mês seguinte" a change = last day of the month two months after the change.
+* Art. 157 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
+  are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
+  four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
 * Art. 192 n.º 2: outside 2013..2017 the article sets nothing (`none`).
 
 ## Notes (not findings)
@@ -67,6 +71,20 @@ None.
 namespace Law.Acts.Lei_66_B_2012.P028
 
 open Law
+open Law.Prazos (pt cpaEnd)
+
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
 
 /-- Euros to cents. -/
 def eur (n : Int) : Int := n * 100
@@ -332,9 +350,14 @@ theorem change_deadline_wraps : atToSsChangeDeadline ⟨2013, 11, 20⟩ = ⟨201
 
 /-! ### Arts. 157 to 160 -/
 
-/-- Source: Lei 66-B/2012 [corpo] art. 157 n.º 2 (vigor 1900-01-01). The câmara deliberation is due within 60 days of
-the verification of the desafetação. -/
-def landUseDeliberationDeadline (desafetacao : Date) : Date := desafetacao.addDays 60
+/-- Source: Lei 66-B/2012 [corpo] art. 157 n.º 2 (vigor 1900-01-01); DL 442/1991 [anexo] art. 72
+n.º 1 b) (vigor 2015-04-07). The câmara decides within 60 working days of the verification of the
+desafetação. -/
+def landUseDeliberationDeadline (desafetacao : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false desafetacao.toDays 60)
+
+/-- Verified on 1 March 2013, a Friday: Good Friday, 25 April and 1 May do not count. -/
+example : landUseDeliberationDeadline ⟨2013, 3, 1⟩ = ⟨2013, 5, 29⟩ := by decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 158 (vigor 1900-01-01). Share of the sale proceeds of forfeited goods that goes
 to the Fundo para a Modernização da Justiça: 50 % (10⁻⁵ cent). -/
