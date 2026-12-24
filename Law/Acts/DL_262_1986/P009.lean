@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 import Law.Majorias.Votes
@@ -80,11 +81,6 @@ namespace Law.Acts.DL_262_1986.P009
 open Law Law.Prazos
 
 /-! ## Helpers -/
-
-/-- The end of a period for an act in court, passed from a Sunday, a holiday or a day of the
-judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def passaFimEmJuizo (fim : Date) : Date := Date.ofDays (ccEndJuizo calendario fim.toDays 0)
 
 /-- `x` is after `d` (or on it) and in the period of `n` days after it, whose end passes. -/
 def nosDiasSeguintes (d : Date) (n : Nat) (x : Date) : Bool :=

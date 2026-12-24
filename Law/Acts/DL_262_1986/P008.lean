@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -22,7 +23,7 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
   durations of 415, 450 n.º 4 and 456 n.º 2 b), the notices of
   451 n.º 1 and 453 n.º 1, or the minimum of 459 n.º 3.
 * 418 n.º 1 and 450 n.º 3 are requests to the court, so the judicial holidays count as Sundays and
-  the end passes them (Código Civil, art. 279 e), second part; `inTimeInCourt`). In the other
+  the end passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`). In the other
   reading a request can be filed during the judicial holidays, so they are not like Sundays and the
   end passes only Sundays and holidays.
 * 413 n.º 2 a), 396, 397, 400, 403 n.º 5, 412 n.º 1 and 441 n.º 1 a), to which the batch refers, are encoded only as far as needed.
@@ -119,12 +120,6 @@ Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
 def actEnd (start : Day) (days : Nat) : Day := roll (ccOpen calendario) (start + days)
 
 theorem actEnd_ge (start : Day) (days : Nat) : start + days ≤ actEnd start days := roll_ge _ _
-
-/-- `x` is not later than the end `last` of a period for a request to the court. The end passes
-from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def inTimeInCourt (last x : Date) : Bool :=
-  decide (x.toDays ≤ ccEndJuizo calendario last.toDays 0)
 
 theorem le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 
@@ -516,7 +511,7 @@ apply within 30 days after the meeting that elected board and council (after the
 def requestAdmissible418 (capital : Nat) (r : MinorityRequest) : Bool :=
   let last := later r.boardElection r.councilElection
   decide (0 < capital ∧ capital ≤ 10 * countingShares418 r) && r.votedAgainstWinningProposals && r.voteRecordedInMinutes &&
-  decide (last ≤ r.filed) && inTimeInCourt (last.addDays 30) r.filed
+  decide (last ≤ r.filed) && ateFimEmJuizo (last.addDays 30) r.filed
 
 /-- Meetings on 26 June 2026: day 30 falls in the judicial holidays, and the request may be filed
 until 1 September. -/
@@ -1200,7 +1195,7 @@ def justCause447 (breach culpable : Bool) : Bool := breach && culpable
 (CSC 449 n.ºs 1 and 2) until six months after publication of the annual report whose annex shows the acquisition or
 disposal. `disclosed = none`: no published report shows it yet. -/
 def inquiryOpen450 (shareholder : Bool) (disclosed : Option Date) (today : Date) : Bool :=
-  shareholder && disclosed.all fun p => inTimeInCourt (addMonths p 6) today
+  shareholder && disclosed.all fun p => ateFimEmJuizo (addMonths p 6) today
 
 /-- Source: DL 262/1986 [anexo] art. 450 n.ºs 1 e 2 (vigor 2006-06-30). What the same proceedings may order: dismissal, if the case calls
 for it, and compensation of those harmed, equal to the advantage obtained (CSC 449 n.º 1). -/

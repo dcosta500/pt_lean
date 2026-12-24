@@ -14,6 +14,8 @@ sets the period; here are only the rules on how it ends.
   numbers).
 * An act within some months of an event (`atoEmMeses`), an act in court by the end of a period
   (`ateFimEmJuizo`), and the end of a period in months of the registry (`fimNoRegisto`).
+* The last day itself, once passed: in court (`passaFimEmJuizo`) and in the registry
+  (`passaFimNoRegisto`).
 
 ## Interpretations
 * A period in working days ends on its last working day, and not on the weekend or holiday that
@@ -25,8 +27,9 @@ sets the period; here are only the rules on how it ends.
   `porData` or `semFeriados` for the modules that decide the day, or the holiday, by date.
 * `dentroDeDiasUteis` accepts an act done before the period starts. A module where that makes no
   sense adds the condition. `atoEmMeses` does not accept it: the act comes on or after the event.
-* In court the judicial holidays count as Sundays (`ateFimEmJuizo`), and a Saturday does not move
-  the end. In the registry a Saturday moves it (`fimNoRegisto`).
+* In court the judicial holidays count as Sundays (`ateFimEmJuizo`, `passaFimEmJuizo`), and a
+  Saturday does not move the end. In the registry a Saturday moves it (`fimNoRegisto`,
+  `passaFimNoRegisto`).
 
 ## Findings
 None.
@@ -53,6 +56,11 @@ Sunday or holiday to the next working day. Source: DL 47344/1966 [anexo] art. 27
 def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
   decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
 
+/-- The end of a period for an act in court, passed from a Sunday, a holiday or a day of the
+judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaFimEmJuizo (fim : Date) : Date := Date.ofDays (ccEndJuizo calendario fim.toDays 0)
+
 /-- `x` is not later than the end `fim` of a period for an act in court. The end passes from a
 Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
 Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
@@ -68,11 +76,16 @@ theorem ateFimEmJuizo_of_le (fim x : Date) (h : x.toDays ≤ fim.toDays) :
 theorem ateFimEmJuizo_self (d : Date) : ateFimEmJuizo d d = true :=
   ateFimEmJuizo_of_le d d (Nat.le_refl _)
 
+/-- The end of a period of the commercial registry, passed from a Saturday, Sunday or holiday to the
+next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
+403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
+def passaFimNoRegisto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
+
 /-- Last day of a period of `n` months for an act of the commercial registry or before it, passed to
 the next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
 403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
 def fimNoRegisto (d : Date) (n : Nat) : Date :=
-  Date.ofDays (roll calendario.opn (addMonths d n).toDays)
+  passaFimNoRegisto (addMonths d n)
 
 /-- The three ends differ. One month from Thursday, 26 November 2026, ends on Saturday, 26 December:
 an act stays on that day, the registry goes to Monday the 28th, and the court to 4 January, after
@@ -80,7 +93,8 @@ the judicial holidays. -/
 example : [26, 27].map (fun d => atoEmMeses ⟨2026, 11, 26⟩ 1 ⟨2026, 12, d⟩) = [true, false] ∧
     fimNoRegisto ⟨2026, 11, 26⟩ 1 = ⟨2026, 12, 28⟩ ∧
     [4, 5].map (fun d => ateFimEmJuizo (addMonths ⟨2026, 11, 26⟩ 1) ⟨2027, 1, d⟩) =
-      [true, false] := by
+      [true, false] ∧
+    passaFimEmJuizo ⟨2026, 12, 26⟩ = ⟨2027, 1, 4⟩ := by
   decide +kernel
 
 /-- The number of days of kind `util` after day `a` and up to day `b`. -/

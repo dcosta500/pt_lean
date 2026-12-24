@@ -38,10 +38,10 @@ None.
   without a corresponding day, the period ends on the last day of the month. Business days are
   counted in the national calendar, and the period ends on the last of them.
 * The end of a period for an act, or a fixed date for one, passes from a Sunday or holiday to the
-  next working day (Código Civil, arts. 279 e) and 296; `passaFim`): DL 51/2019 art. 15, DL 33/2019
-  art. 20, DL 63/2021 art. 14 n.os 3 and 4, and DL 87-A/2022 arts. 4, 5 n.º 2 and 6 n.º 3. These
-  acts are not steps of an administrative procedure: they designate members, amend statutes, approve
-  accounts, or settle the support between the State and the concessionaires. In the other reading
+  next working day (Código Civil, arts. 279 e) and 296; `passaFim`): DL 33/2019 art. 20, DL
+  63/2021 art. 14 n.os 3 and 4, and DL 87-A/2022 arts. 4, 5 n.º 2 and 6 n.º 3. These acts are not
+  steps of an administrative procedure: they amend statutes, approve accounts, or settle the
+  support between the State and the concessionaires. In the other reading
   the Código do Procedimento Administrativo counts them (DL 4/2015 art. 87): the periods in days are
   in working days, and a Saturday passes too.
 * DL 16/2021 art. 8 n.º 1: 31 December 2024 was a Tuesday and no holiday, so the date does not pass.
@@ -58,6 +58,10 @@ None.
   Administrativo: an end on a Saturday, Sunday or holiday passes (DL 4/2015 art. 87 f)). The months
   are counted by the dates. The other reading applies art. 87 c) too, because three months are not
   "mais de seis meses": the period would stop on Saturdays, Sundays and holidays, and end later.
+* DL 51/2019 art. 15: art. 14 applies the Código do Procedimento Administrativo to what the act
+  does not regulate, so the 60 days to designate the members are working days (`cpaEnd`; DL 4/2015
+  art. 87 c)). In the other reading the designation is no step of a procedure: the Código Civil
+  counts the 60 days one after the other, and only a Sunday or holiday moves the end.
 * DL 51/2019 art. 12 n.os 1 and 3: "vigente pelo período de três anos" is the duration of the plan,
   so its end does not pass. The day of the start is not counted, and the plan lasts through the
   corresponding day (Código Civil, art. 279 b) and c)). The other reading counts the day of the
@@ -98,7 +102,7 @@ conformity duty).
 namespace Law.Acts.Varios.P2009
 
 open Law
-open Law.Prazos (addMonths calendario dentroDeDiasUteis emFalta passaFim roll)
+open Law.Prazos (addMonths calendario cpaEnd dentroDeDiasUteis emFalta passaFim roll)
 
 /-! ## Helpers -/
 
@@ -232,15 +236,16 @@ when applicable, a specific mention of the high-value stretches. -/
 def planContentOk (annexElements hasHighValueStretch highValueMention : Bool) : Bool :=
   annexElements && (!hasHighValueStretch || highValueMention)
 
-/-- Source: DL 51/2019 [decreto] art. 15 n.º 1 e 2 (vigor 1900-01-01). Members of both bodies designated within 60
-days after entry into force (`entry` is an input). -/
+/-- Source: DL 51/2019 [decreto] art. 15 n.os 1 and 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01). Members of both bodies designated within 60 working days after entry into
+force (`entry` is an input). -/
 def designationTimely (entry designation : Date) : Bool :=
-  decide (designation ≤ passaFim (entry.addDays 60))
+  decide (designation.toDays ≤ cpaEnd calendario false entry.toDays 60)
 
-/-- From Thursday, 2 May 2019, the 60 days end on Monday, 1 July. From Wednesday the 1st they end on
-Sunday, 30 June, and the end passes to the same Monday. -/
-example : [1, 2].map (fun d => [1, 2].map fun j =>
-    designationTimely ⟨2019, 5, d⟩ ⟨2019, 7, j⟩) = [[true, false], [true, false]] := by
+/-- From Thursday, 2 May 2019, the 60 working days end on Monday, 29 July: the holidays of 10 and
+20 June are not counted. Counted one after the other, they would end on 1 July. -/
+example : [⟨2019, 7, 2⟩, ⟨2019, 7, 29⟩, ⟨2019, 7, 30⟩].map (designationTimely ⟨2019, 5, 2⟩) =
+    [true, true, false] := by
   decide +kernel
 
 /-! ## DL 33/2019 — SPAPPE -/
@@ -554,11 +559,17 @@ theorem quarter_deadlines :
       quarterReportDeadline 2023 4 = ⟨2024, 1, 20⟩ := by
   decide +kernel
 
-/-- 20 October 2024 was a Sunday: the report of the third quarter is in time on Monday the 21st, and
-an invoice received on 5 September may be paid that day too (45 days). -/
+/-- 20 October 2024 was a Sunday: the report of the third quarter is in time on Monday the 21st. The
+45 days of an invoice received on the 24th end on Sunday, 8 December, and it may be paid on Monday
+the 9th. -/
 example : quarterReportDeadline 2024 3 = ⟨2024, 10, 21⟩ ∧
-    [21, 22].map (fun d => processingCompliant 2024 3 ⟨2024, 10, 21⟩ ⟨2024, 9, 5⟩ ⟨2024, 10, d⟩) =
+    [9, 10].map (fun d => processingCompliant 2024 3 ⟨2024, 10, 21⟩ ⟨2024, 10, 24⟩ ⟨2024, 12, d⟩) =
       [true, false] := by
+  decide +kernel
+
+/-- With `entry` on 1 January 2023, the three years end on a holiday: the evaluation is due on
+Friday, 2 January 2026, and not on the day before. -/
+example : [1, 2].map (fun d => evaluationDue ⟨2023, 1, 1⟩ ⟨2026, 1, d⟩ false) = [false, true] := by
   decide +kernel
 
 /-- Thirty days from Friday, 5 June 2026, end on Sunday, 5 July: Monday the 6th is still in time. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -105,11 +106,6 @@ def actoEmPrazo (d : Date) (n : Nat) (x : Date) : Bool :=
 theorem actoEmPrazo_of_le (d x : Date) (n : Nat) (h : x.toDays ≤ d.toDays + n) :
     actoEmPrazo d n x = true :=
   decide_eq_true (Nat.le_trans h (roll_ge _ _))
-
-/-- The end of a period of the commercial registry, passed from a Saturday, Sunday or holiday to the
-next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
-403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
-def passaFimNoRegisto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
 
 /-- The event happened on or before `t`. -/
 def ocorrido (x : Option Date) (t : Date) : Bool := x.any (ate t)
@@ -1079,9 +1075,10 @@ theorem designacao_com_via_judicial (f : Falta393) (fim : Date)
     cases h1
   simp [nomeacaoJudicial394, ateDias, h2]
 
-/-- When day 60 is neither a Sunday nor a holiday, the two open together: on every day on which the
-shareholders may go to court, the supervisory body may designate, if there is no substitute, no
-election under the special rules and no failure of that body. -/
+/-- When day 60 is neither a Sunday nor a holiday, the two open together when the board cannot meet
+from the day of the absence: on every day on which the shareholders may go to court, the supervisory
+body may designate, if there is no substitute, no election under the special rules and no failure of
+that body. -/
 theorem via_judicial_com_designacao (f : Falta393) (fim : Date)
     (h0 : f.haSuplente = false) (h1 : f.eleitoPelasRegrasDo392 = false)
     (h2 : f.orgaoDeFiscalizacaoNaoDesignou = false)
