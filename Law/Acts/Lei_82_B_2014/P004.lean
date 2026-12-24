@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 82-B/2014 (Orçamento do Estado para 2015), ctx `corpo` — batch 004
@@ -10,10 +11,11 @@ Arts. 159, 189, 191, 228, 229, 234, 243, 248, 249, 250, 253, 257 and 259-A.
   deadline after notification for deposits found later.
 * art. 189 n.º 2: the 30-day deadline of the Government to amend the portaria on the subsídio social de mobilidade
   (n.º 1 only extends DL 66/2008 to sea transport and states no rule of its own).
-* art. 191: the sobretaxa de IRS of 3,5 % (base, collection, the deductions of n.º 2 a) and b), refund of c)), the
-  3,5 % withholding of n.º 6 and the moment of n.º 8. Paragraphs 3, 4, 7, 9 to 14 only allocate revenue, send to other
-  provisions or state declaration duties; they are not modelled except that n.º 5 and n.º 2 ("apenas") are read as
-  closing the list of deductions.
+* art. 191: the sobretaxa de IRS of 3,5 % (base, collection, the deductions of n.º 2 a) and b),
+  refund of c)), the 3,5 % withholding of n.º 6 and the moment of n.º 8. Paragraphs 3, 4, 7, 9 to
+  14 only allocate revenue, send to other provisions or state declaration duties; they are not
+  modelled. N.º 2 ("apenas") is read as closing the list of deductions. N.º 5 says something else:
+  art. 95 of the CIRS does not apply to the sobretaxa.
 * art. 228: IVA refund to IPSS and the Santa Casa in 2015 (50 %, or 100 % for the operations of art. 130 n.º 2 of
   Lei 55-A/2010; 50 % for food and drink in n.º 3).
 * art. 229: the adicional to the ISP rates, its cap of the earmark (30 000 000 €) and the 3 % retained by the AT.
@@ -49,24 +51,49 @@ Arts. 159, 189, 191, 228, 229, 234, 243, 248, 249, 250, 253, 257 and 259-A.
   applied to the whole product (`consignacaoSemRetencao`), is also defined and the two differ
   (`consignacao_leituras_divergem`).
 * Art. 229: the adicional is stored in units of 10⁻⁴ euro per litre (0,005 €/l = 50; 0,0025 €/l = 25).
-* Art. 253: "média aritmética simples das receitas arrecadadas ... nos últimos 36 meses" is the mean of the 36 monthly
-  receipts (`limiteMensal`); the alternative reading, that times 12 (`limiteAnualizado`), is also defined
-  (`leituras_253_divergem`).
+* Art. 253: "média aritmética simples das receitas arrecadadas ... nos últimos 36 meses" is read
+  as the mean of the three years, the sum of the 36 months divided by three (`limiteAnual`),
+  because it is compared with the budget of a year. The other reading, the mean of the 36 monthly
+  receipts (`limiteMensal`), is also defined (`leituras_253_divergem`). `Lei_83_C_2013/P005` (art.
+  253) and `Lei_7_A_2016/P026` (art. 64) follow the same reading.
 * Art. 248 to 250: the authorizations bind the Government; they are modelled as predicates that say whether a
   proposed rule is inside the authorized limits.
-* "dias" are calendar days (`Date.addDays`); the statute does not say otherwise.
+* Arts. 159 n.º 2, 189 n.º 2 and 243 n.º 2: the days are calendar days, and an end on a Sunday or
+  holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 b) and e)). A Saturday
+  does not move. Corpo de Deus, 5 October, 1 November and 1 December were not holidays from 2013 to
+  2015 (Lei 23/2012 art. 10 n.º 1), so the periods are counted with `calendario`.
+* Art. 189 n.º 2: the 30 days are read as running from the entry into force of the law, 1 January
+  2015 (art. 261 n.º 1); the article itself names no start.
+* Art. 257 n.º 1: Lei 11/2013 is not in the database. `lei11Vigente` starts on the date of that
+  law, 28 January 2013, which the article gives; its entry into force may be later.
 
 ## Findings
 None.
 
 ## Left out
-Art. 189 n.º 1, art. 191 n.º 3, 4, 7, 9 to 14, art. 249 n.º 2 a) ii) to vii), b) i) to iii), c) and n.º 3 (open-textured
-content of the regime), art. 250 n.º 2 a) to e), g) to j), art. 259-A n.º 2 (title for registration).
+Art. 189 n.º 1, art. 191 n.º 3, 4, 5, 7, 9 to 14, art. 248 n.º 1 and n.º 2 a), b), e) ii) and f)
+(liability of legal persons and directors, loss of the goods, optional accessory penalties), art.
+249 n.º 2 a) ii) to vii), b) i) to iii), c) and n.º 3 (open-textured content of the regime), art.
+250 n.º 2 a) to e), g) to j), art. 259-A n.º 2 (title for registration).
 -/
 
 namespace Law.Acts.Lei_82_B_2014.P004
 
 open Law
+open Law.Prazos (pt ccEnd)
+
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
 
 /-! ## Art. 159 -/
 
@@ -80,9 +107,11 @@ def transferenciaImediataDevida (existiaNaCGDEm20040101 jaTransferido : Bool) : 
 having jurisdiction: it never does ("independentemente de qualquer formalidade, designadamente de ordem do tribunal"). -/
 def transferenciaExigeOrdemDoTribunal : Bool := false
 
-/-- Source: Lei 82-B/2014 [corpo] art. 159 n.º 2 (vigor 1900-01-01). Deadline of the CGD, from the date of the
-notification by the IGFEJ or by a court, to transfer a deposit found later and not yet transferred: 30 days. -/
-def prazoTransferenciaAposNotificacao (notificacao : Date) : Date := notificacao.addDays 30
+/-- Source: Lei 82-B/2014 [corpo] art. 159 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+b) and e) (vigor 1900-01-01). Deadline of the CGD, from the date of the notification by the IGFEJ or
+by a court, to transfer a deposit found later and not yet transferred: 30 days. -/
+def prazoTransferenciaAposNotificacao (notificacao : Date) : Date :=
+  Date.ofDays (ccEnd calendario notificacao.toDays 30)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 159 n.º 2 (vigor 1900-01-01). The CGD complied with a notification if the
 transfer was made by the deadline. -/
@@ -91,10 +120,17 @@ def transferenciaEmPrazo (notificacao transferencia : Date) : Bool :=
 
 /-! ## Art. 189 -/
 
-/-- Source: Lei 82-B/2014 [corpo] art. 189 n.º 2 (vigor 1900-01-01). Last day for the Government to amend the portaria
-of art. 4 n.º 2 of DL 66/2008 so as to fix the subsídio social de mobilidade for sea transport: 30 days from `inicio`
-(the article does not say what starts the period; it is the caller's input). -/
-def prazoAlteracaoPortariaMobilidade (inicio : Date) : Date := inicio.addDays 30
+/-- Source: Lei 82-B/2014 [corpo] art. 261 n.º 1 (vigor 1900-01-01). Entry into force. -/
+def entradaEmVigor : Date := ⟨2015, 1, 1⟩
+
+/-- Source: Lei 82-B/2014 [corpo] art. 189 n.º 2 (vigor 1900-01-01). Last day for the Government to
+amend the portaria of art. 4 n.º 2 of DL 66/2008 so as to fix the subsídio social de mobilidade for
+sea transport: 30 days, read as running from the entry into force. -/
+def prazoAlteracaoPortariaMobilidade : Date :=
+  Date.ofDays (ccEnd calendario entradaEmVigor.toDays 30)
+
+/-- The 30th day is a Saturday, which does not move. -/
+example : prazoAlteracaoPortariaMobilidade = ⟨2015, 1, 31⟩ := by decide +kernel
 
 /-! ## Art. 191: sobretaxa de IRS -/
 
@@ -242,11 +278,18 @@ is attributed. -/
 def isencaoJurosSchuldschein (credorNaoResidente imputadoAEstabelecimentoEmPortugal : Bool) : Bool :=
   credorNaoResidente && !imputadoAEstabelecimentoEmPortugal
 
-/-- Source: Lei 82-B/2014 [corpo] art. 243 n.º 2 (vigor 1900-01-01). Deadline for the IGCP to check non-residence and
-absence of a permanent establishment: the payment date, or, if the beneficial owner was not known to it on that date,
-60 days after it learns who it is. -/
-def prazoVerificacaoIGCP (pagamento : Date) (beneficiarioConhecidoNaData : Bool) (conhecimento : Date) : Date :=
-  if beneficiarioConhecidoNaData then pagamento else conhecimento.addDays 60
+/-- Source: Lei 82-B/2014 [corpo] art. 243 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+b) and e) (vigor 1900-01-01). Deadline for the IGCP to check non-residence and absence of a
+permanent establishment: the payment date, or, if the beneficial owner was not known to it on that
+date, 60 days after it learns who it is. -/
+def prazoVerificacaoIGCP (pagamento : Date) (beneficiarioConhecidoNaData : Bool)
+    (conhecimento : Date) : Date :=
+  if beneficiarioConhecidoNaData then pagamento
+  else Date.ofDays (ccEnd calendario conhecimento.toDays 60)
+
+/-- Learnt on 4 February 2015: the 60th day is Easter Sunday, and the check of 6 April is in time.
+-/
+example : prazoVerificacaoIGCP ⟨2015, 2, 1⟩ false ⟨2015, 2, 4⟩ = ⟨2015, 4, 6⟩ := by decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 243 n.º 1 e 2 (vigor 1900-01-01). The exemption holds if the n.º 1 conditions
 hold and the IGCP made the check within the n.º 2 deadline. -/
@@ -348,25 +391,25 @@ def taxaTransacaoAutorizada (tipo : Nat) (taxa : Rate) : Bool :=
 
 /-! ## Art. 253 -/
 
-/-- Source: Lei 82-B/2014 [corpo] art. 253 (vigor 1900-01-01). Simple arithmetic mean of the receipts from property sales
-in the 36 months before the month of preparation (literal reading: the mean of the 36 monthly figures). -/
-def limiteMensal (receitasUltimos36Meses : List Cents) : Cents :=
-  receitasUltimos36Meses.sum / receitasUltimos36Meses.length
+/-- Source: Lei 82-B/2014 [corpo] art. 253 (vigor 1900-01-01). Mean of the receipts from property
+sales in the 36 months before the month of preparation, per year: their sum over three. -/
+def limiteAnual (receitasUltimos36Meses : List Cents) : Cents := receitasUltimos36Meses.sum / 3
 
-/-- Source: Lei 82-B/2014 [corpo] art. 253 (vigor 1900-01-01). Alternative reading: the monthly mean taken to a year
-(times 12), to be compared with an annual budget. -/
-def limiteAnualizado (receitasUltimos36Meses : List Cents) : Cents :=
-  limiteMensal receitasUltimos36Meses * 12
+/-- Source: Lei 82-B/2014 [corpo] art. 253 (vigor 1900-01-01). The other reading: the mean of the 36
+monthly receipts. -/
+def limiteMensal (receitasUltimos36Meses : List Cents) : Cents := receitasUltimos36Meses.sum / 36
 
-/-- Source: Lei 82-B/2014 [corpo] art. 253 (vigor 1900-01-01). The municipality may not budget (for 2016) receipts from
-property sales above the mean of the receipts of the last 36 months; literal reading. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 253 (vigor 1900-01-01). The municipality may not budget (for
+2016) receipts from property sales above the mean of the last 36 months, per year. -/
 def orcamentacaoPermitida (orcamentado : Cents) (receitasUltimos36Meses : List Cents) : Bool :=
-  receitasUltimos36Meses.length == 36 && decide (orcamentado ≤ limiteMensal receitasUltimos36Meses)
+  receitasUltimos36Meses.length == 36 && decide (orcamentado ≤ limiteAnual receitasUltimos36Meses)
 
 /-! ## Art. 257 -/
 
-/-- Source: Lei 82-B/2014 [corpo] art. 257 n.º 1 (vigor 1900-01-01). Lei 11/2013 remains in force until 2015-12-31. -/
-def lei11_2013Vigente (d : Date) : Bool := decide (d ≤ (⟨2015, 12, 31⟩ : Date))
+/-- Source: Lei 82-B/2014 [corpo] art. 257 n.º 1 (vigor 1900-01-01). Lei 11/2013, of 28 January, is
+in force until 2015-12-31, and not before its own date. -/
+def lei11Vigente (d : Date) : Bool :=
+  decide ((⟨2013, 1, 28⟩ : Date) ≤ d) && decide (d ≤ (⟨2015, 12, 31⟩ : Date))
 
 /-- Source: Lei 82-B/2014 [corpo] art. 257 n.º 2 (vigor 1900-01-01). In 2015, references to 2013 in the other deadlines
 of Lei 11/2013 are read as 2015. -/
@@ -544,15 +587,16 @@ theorem taxaTransacao_max (t : Nat) (x : Int) (h : taxaTransacaoAutorizada t x =
   · simp at h; exact Int.le_trans h.2 (by decide)
   · simp at h
 
-/-- The two readings of art. 253 differ by a factor of 12 and are not equivalent: with every monthly receipt equal to
-1000 cents, a budget of 5000 cents is above the literal limit but below the annualised one. -/
+/-- The two readings of art. 253 are not equivalent: with sales of 1 200 € a year (100 € a month), a
+budget of 1 200 € is allowed by the yearly mean and not by the monthly one. -/
 theorem leituras_253_divergem :
-    orcamentacaoPermitida 5000 (List.replicate 36 1000) = false ∧
-    decide (5000 ≤ limiteAnualizado (List.replicate 36 1000)) = true := by decide
+    orcamentacaoPermitida 120000 (List.replicate 36 10000) = true ∧
+    ¬ 120000 ≤ limiteMensal (List.replicate 36 10000) := by decide
 
-/-- Lei 11/2013 is in force on 2015-12-31 and no longer on 2016-01-01. -/
+/-- Lei 11/2013 is in force on 2015-12-31, and neither on 2016-01-01 nor before 2013. -/
 theorem lei11_2013_fronteira :
-    lei11_2013Vigente ⟨2015, 12, 31⟩ = true ∧ lei11_2013Vigente ⟨2016, 1, 1⟩ = false := by decide
+    lei11Vigente ⟨2015, 12, 31⟩ = true ∧ lei11Vigente ⟨2016, 1, 1⟩ = false ∧
+    lei11Vigente ⟨2012, 12, 31⟩ = false := by decide
 
 /-- The Banif ceiling is exactly 1 766 000 000 euros; a bigger increase, or one without despacho, is not
 authorised. -/
@@ -561,7 +605,11 @@ theorem banif_limite :
     aumentoCapitalBanifAutorizado (limiteAumentoCapitalBanif + 1) true true = false ∧
     aumentoCapitalBanifAutorizado 0 true false = false := by decide
 
-/-- 30 days after a notification on 2015-01-15 the deadline is 2015-02-14. -/
-theorem prazo159_exemplo : prazoTransferenciaAposNotificacao ⟨2015, 1, 15⟩ = ⟨2015, 2, 14⟩ := by decide
+/-- 30 days after a notification of 15 January 2015 is a Saturday, 14 February. After one of 16
+January it is a Sunday, and the deadline is Monday, 16 February. -/
+theorem prazo159_exemplo :
+    prazoTransferenciaAposNotificacao ⟨2015, 1, 15⟩ = ⟨2015, 2, 14⟩ ∧
+    prazoTransferenciaAposNotificacao ⟨2015, 1, 16⟩ = ⟨2015, 2, 16⟩ := by
+  decide +kernel
 
 end Law.Acts.Lei_82_B_2014.P004
