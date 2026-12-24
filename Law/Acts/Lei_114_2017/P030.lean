@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 114/2017 (Orçamento do Estado para 2018), batch 030: arts. 123 to 162
@@ -27,17 +28,32 @@ Triaged: art. 127 (organisational).
   branch applies to both benefits. `mantem_leituras_diferem` gives the case where they part (cessation benefit ended,
   partner back at work). Children a cargo are still required for maintenance (the increase "mantém-se" only for the
   alínea a) family). The 10 % is applied with floor rounding to the cent (no rounding rule in the text).
+  N.º 3 keeps an increase that the couple already had: `majoradaAntes` says so.
+* Art. 125 n.º 1: "durante o ano de 2018" is read as covering only requests filed in 2018
+  (`tempestivo125`). The other reading, where only the window of 90 days counts, is `janela125`.
+* The 90 days of art. 125 are consecutive: art. 80 n.º 11 of Lei 7-A/2016 applies DL 220/2006, whose
+  art. 72 n.º 1 says "90 dias consecutivos". Their end, and 31 May 2018 in art. 153 n.º 3, passes
+  from a Sunday or holiday to the next working day (Código Civil, art. 279 e), `passaFim`).
+* The other fixed dates of the module (arts. 134, 137, 138 and 153 n.os 1, 6), in 2018 and 2019, are
+  working days or a Saturday, which does not pass.
 * Art. 125 n.º 3 gives "no prazo máximo de 90 dias" without saying from when. `prazoN3` counts it from the January 2018
   notification; `prazoN3Alt` from the art. 80 n.º 4 Lei 7-A/2016 start (day after the end of the period, now 180 days).
   Under the second reading a beneficiary who had already completed more than 270 days is out of time before being
-  notified (`n3_alt_esvazia`), which would empty the special notification for most of its 180-360 day class; the first
-  reading is the coherent one. Recorded as a note, not a finding.
+  notified (`n3_alt_esvazia`), which would empty the special notification for those with 271 to 360
+  days; the first reading is the coherent one. Recorded as a note, not a finding.
 * Art. 134 n.º 3: with authorization, the a) and b) ceilings are pooled (2 600 M€ + 550 M€); without it each applies
   separately. Pooling never makes a compliant position non-compliant (`compensacao_alarga`).
 * Art. 136: n.º 4 places the n.º 3 (EIB) guarantees inside the n.º 1 ceiling; n.os 8 and 9 are silent, and are modelled
   as separate ceilings of their own.
-* Art. 141 / 147 n.º 4 / 142 n.º 2: the effective net-borrowing ceiling is 10 200 M€ + 1 000 M€ (+ any legal advance of
-  financing); IHRU borrowing counts within it. Art. 143 n.º 1 a) adds the 141 and 147 limits.
+* Arts. 141, 142 n.º 2 and 147 n.º 4: the net borrowing to execute the Budget, IHRU included, has
+  10 200 M€ (plus any legal advance of financing); the 1 000 M€ are only for the operations of art.
+  147 n.º 3. Art. 143 n.º 1 a) adds the limits of the two articles, that advance included.
+* Art. 153 n.º 3: the municipality substitutes an owner in breach who did not answer in five days.
+  The other reading: it substitutes every owner in breach, and the lack of an answer only adds the
+  notice (`substituicaoPermitida153Alt`). The five days are working days (Código do Procedimento
+  Administrativo, art. 87); the other reading: consecutive days.
+* Art. 153 n.º 7: "nos números anteriores" is read as the duties of the municipality, n.os 3 and 6.
+  The other reading adds the works of the owners by 15 March (n.º 1).
 * Art. 155: the n.º 4 centralised appropriation is the sum of the quantified measures for 2018 (alínea a) vi) and c) have
   no value and are excluded); for a) i) and b) iii) the 2018 instalment is used, for the others the stated value.
 * Art. 157 n.º 4: "na exata medida da respetiva diminuição, até ao montante total de 560 582,59 €": if the decreases
@@ -49,16 +65,19 @@ Triaged: art. 127 (organisational).
 None.
 
 ## Left out
-Art. 131 n.º 2 and n.º 3 (funding source, PARPÚBLICA authorization), 134 n.os 5, 8, 9 (FEAGA regularization upon
-reimbursement, reporting), 135 n.os 1, 2, 5 to 7, 9, 10 (obligations and competences, no numeric rule), 136 n.º 7
+Art. 131 n.º 1 a) to c) (authorizations without an amount), n.º 2 and n.º 3 (funding source,
+PARPÚBLICA authorization), 134 n.os 5, 8, 9 (FEAGA regularization upon reimbursement, reporting),
+135 n.os 2, 5 to 7, 8 c), 9, 10 (obligations and competences, no numeric rule), 136 n.º 7
 (quarterly list), 141 n.º 2 definition beyond the consolidation rule, 147 n.os 1 to 3 (types of operation), 153 n.os 4,
-5, 8 to 11 (access, police cooperation, direct award, credit line, prior audit dispensation), 154 n.os 2, 6, 8, 155 n.os 1,
-2, 6, 157 n.º 1 and n.º 5.
+5, 8 to 11 (access, police cooperation, direct award, credit line, prior audit dispensation), 154
+n.os 2, 4 (the loans do not count for the limits of Lei 73/2013), 6, 8, 155 n.os 1, 2, 6, 157 n.º 1
+and n.º 5.
 -/
 
 namespace Law.Acts.Lei_114_2017.P030
 
 open Law
+open Law.Prazos (calendario cpaEnd emFalta passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -138,11 +157,12 @@ def abrangido123 (aReceber pendente requeridoNaVigencia : Bool) : Bool :=
 
 /-- Source: Lei 114/2017 [corpo] art. 123 n.º 1, n.º 3, n.º 5, n.º 6 (vigor 1900-01-01). The increase is due when the
 person is in scope, has applied and proved the conditions, and either n.º 1 holds or, in a couple with children a cargo
-whose other member ceased to hold the benefit, n.º 3 keeps it (reading 1). -/
-def majoracaoDevida (a : Agregado123) (cessou : Option Cessou123) (requerido provado abrangido : Bool) : Bool :=
+whose other member ceased to hold the benefit, n.º 3 keeps the increase they had (reading 1). -/
+def majoracaoDevida (a : Agregado123) (cessou : Option Cessou123)
+    (majoradaAntes requerido provado abrangido : Bool) : Bool :=
   abrangido && requerido && provado &&
     (situacaoN1 a ||
-      (a.casal && a.titular && a.filhosACargo && !a.outroTitular &&
+      (majoradaAntes && a.casal && a.titular && a.filhosACargo && !a.outroTitular &&
         match cessou with
         | some c => mantemN3 c
         | none => false))
@@ -153,9 +173,13 @@ def montanteDiario123 (diario : Cents) (devida : Bool) : Cents :=
   if devida then diario + diario * 10 / 100 else diario
 
 /-- Without request (n.º 5) there is never an increase. -/
-theorem sem_requerimento_sem_majoracao (a : Agregado123) (c : Option Cessou123) (p ab : Bool) :
-    majoracaoDevida a c false p ab = false := by
+theorem sem_requerimento_sem_majoracao (a : Agregado123) (c : Option Cessou123)
+    (antes p ab : Bool) : majoracaoDevida a c antes false p ab = false := by
   simp [majoracaoDevida]
+
+/-- The other member left the benefit: the increase stays only if there was one. -/
+example : [true, false].map (majoracaoDevida ⟨true, false, true, false, true⟩
+    (some .sdComSSDSubsequente) · true true true) = [true, false] := by decide
 
 /-- The increase is at most 10 % and less than one cent short of it. -/
 theorem montante123_limites (d : Cents) :
@@ -183,13 +207,26 @@ def janela80 : Nat := 90
 180 days. -/
 def periodo125 : Nat := 180
 
-/-- Source: Lei 114/2017 [corpo] art. 125 n.º 1, n.º 2 (vigor 1900-01-01); Lei 7-A/2016 [corpo] art. 80 n.º 3 a), n.º 4
-(vigor 1900-01-01). Request in 2018 under the general rule: at least 180 days after the cessation, and no later than
-90 days after the end of that period. -/
+/-- Source: Lei 114/2017 [corpo] art. 125 n.º 2 (vigor 1900-01-01); Lei 7-A/2016 [corpo] art. 80
+n.º 3 a), n.º 4 (vigor 1900-01-01). At least 180 days after the cessation, and no later than 90 days
+after the end of that period. -/
+def janela125 (cessacao requerimento : Date) : Bool :=
+  decide (cessacao.addDays periodo125 ≤ requerimento) &&
+    decide (requerimento ≤ passaFim (cessacao.addDays (periodo125 + janela80)))
+
+/-- Source: Lei 114/2017 [corpo] art. 125 n.º 1, n.º 2 (vigor 1900-01-01). Request in 2018 under the
+general rule. -/
 def tempestivo125 (cessacao requerimento : Date) : Bool :=
-  requerimento.y == 2018 &&
-    decide (cessacao.addDays periodo125 ≤ requerimento) &&
-    decide (requerimento ≤ cessacao.addDays (periodo125 + janela80))
+  requerimento.y == 2018 && janela125 cessacao requerimento
+
+/-- Cessation on 2 August 2017: the window ends on 29 April 2018, a Sunday. -/
+example : [⟨2018, 4, 30⟩, ⟨2018, 5, 2⟩].map (tempestivo125 ⟨2017, 8, 2⟩) = [true, false] := by
+  decide +kernel
+
+/-- Cessation on 18 May 2018: a request of 10 January 2019 is in the window, but not in 2018. -/
+example : janela125 ⟨2018, 5, 18⟩ ⟨2019, 1, 10⟩ = true ∧
+    tempestivo125 ⟨2018, 5, 18⟩ ⟨2019, 1, 10⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 125 n.º 3 (vigor 1900-01-01). Those notified in January 2018: beneficiaries who had
 completed between 180 and 360 days since the end of the social unemployment benefit (counted at the notification). -/
@@ -199,19 +236,24 @@ def notificadoN3 (cessacao notificacao : Date) : Bool :=
 
 /-- Source: Lei 114/2017 [corpo] art. 125 n.º 3 (vigor 1900-01-01). Reading 1: the 90 days run from the notification. -/
 def prazoN3 (notificacao requerimento : Date) : Bool :=
-  decide (notificacao ≤ requerimento) && decide (requerimento ≤ notificacao.addDays 90)
+  decide (notificacao ≤ requerimento) &&
+    decide (requerimento ≤ passaFim (notificacao.addDays 90))
+
+/-- Notified on 31 January 2018: the last day, 1 May, is a holiday. -/
+example : [⟨2018, 5, 2⟩, ⟨2018, 5, 3⟩].map (prazoN3 ⟨2018, 1, 31⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 125 n.º 3 (vigor 1900-01-01); Lei 7-A/2016 [corpo] art. 80 n.º 4 (vigor
 1900-01-01). Reading 2: the 90 days run as in art. 80 n.º 4, from the end of the (180-day) period. -/
 def prazoN3Alt (cessacao requerimento : Date) : Bool :=
-  decide (requerimento ≤ cessacao.addDays (periodo125 + janela80))
+  decide (requerimento ≤ passaFim (cessacao.addDays (periodo125 + janela80)))
 
 /-- Under reading 2 a beneficiary notified on 2018-01-31 who had completed 300 days (cessation 2017-04-06) is already out
 of time on the day of the notification, although n.º 3 requires that he be notified. -/
 theorem n3_alt_esvazia :
     notificadoN3 ⟨2017, 4, 6⟩ ⟨2018, 1, 31⟩ = true ∧
     prazoN3Alt ⟨2017, 4, 6⟩ ⟨2018, 1, 31⟩ = false ∧
-    prazoN3 ⟨2018, 1, 31⟩ ⟨2018, 1, 31⟩ = true := by decide
+    prazoN3 ⟨2018, 1, 31⟩ ⟨2018, 1, 31⟩ = true := by decide +kernel
 
 /-! ## Art. 127: triaged (organisational). -/
 
@@ -308,7 +350,8 @@ theorem mesRetencao135_dezembro : mesRetencao135 (2018, 12) = (2019, 2) ∧ mesR
 
 /-! ## Art. 136 -/
 
-/-- Net annual flows of State guarantees, by heading. -/
+/-- State guarantees by heading: net annual flows in n.º 1; the other numbers give only an amount.
+-/
 structure Garantias136 where
   geral : Cents          -- n.º 1, other than EIB
   bei : Cents            -- n.º 3 (EIB), counted within n.º 1 (n.º 4)
@@ -389,26 +432,41 @@ debt of the entities of a) and b), counted only for debt owed to institutions ou
 def endividamento141 (emprestimosEstado dividaEntidadesExterna : Cents) : Cents :=
   emprestimosEstado + dividaEntidadesExterna
 
-/-- Source: Lei 114/2017 [corpo] art. 141 n.º 1, n.º 4, art. 147 n.º 4, art. 142 n.º 1 a), n.º 2 (vigor 1900-01-01). The
-increase (including IHRU borrowing, which is capped at 50 000 000 € and counts within the global limit) is within
-10 200 M€ + 1 000 M€ for art. 147 operations + any legal advance of financing. -/
-def endividamentoAutorizado (aumento ihru antecipacaoLegal : Cents) : Bool :=
-  decide (ihru ≤ 50000000 * euro) && decide (aumento + ihru ≤ limite141 + limite147 + antecipacaoLegal)
+/-- Source: Lei 114/2017 [corpo] art. 141 n.os 1, 4, 142 n.os 1 a), 2 and 147 n.os 3, 4 (vigor
+1900-01-01). The borrowing for the Budget, with that of the IHRU (at most 50 000 000 €), is within
+10 200 M€ plus the legal advance, and the one for the operations of art. 147 n.º 3 (`gestao147`)
+within 1 000 M€.
+
+`aumentoSemIHRU` and `gestao147` do not overlap, and neither includes `ihru`. -/
+def endividamentoAutorizado (aumentoSemIHRU ihru gestao147 antecipacaoLegal : Cents) : Bool :=
+  decide (ihru ≤ 50000000 * euro) &&
+    decide (aumentoSemIHRU + ihru ≤ limite141 + antecipacaoLegal) && decide (gestao147 ≤ limite147)
+
+/-- 10 700 M€ to execute the Budget are above the limit; 10 200 M€ and 500 M€ for art. 147 are not.
+-/
+example : endividamentoAutorizado (10700000000 * euro) 0 0 0 = false ∧
+    endividamentoAutorizado (10200000000 * euro) 0 (500000000 * euro) 0 = true := by decide
 
 /-- Source: Lei 114/2017 [corpo] art. 142 n.º 3 (vigor 1900-01-01). Urban-rehabilitation loans under n.º 1 b): maximum
 maturity 30 years. -/
 def prazoReabilitacao142 (anos : Nat) : Bool := decide (anos ≤ 30)
 
 /-- Source: Lei 114/2017 [corpo] art. 143 n.º 1 a), b), c), n.º 2 (vigor 1900-01-01). Net issuance proceeds may not exceed
-the art. 141 + 147 limits, plus amortizations in the year (excluding those made by the FRDP with privatisation
-receipts), plus other debt-reducing operations. -/
-def tetoEmissao143 (amortizacoes amortizacoesFRDPPrivatizacoes outrasReducoes : Cents) : Cents :=
-  limite141 + limite147 + (amortizacoes - amortizacoesFRDPPrivatizacoes) + outrasReducoes
+the art. 141 + 147 limits (with the advance of art. 141 n.º 4), plus amortizations in the year
+(excluding those made by the FRDP with privatisation receipts), plus other debt-reducing operations.
+
+The amounts come valued as b) and c) say: contract value at maturity, else expected market cost. -/
+def tetoEmissao143 (antecipacaoLegal amortizacoes amortizacoesFRDPPrivatizacoes
+    outrasReducoes : Cents) : Cents :=
+  limite141 + antecipacaoLegal + limite147 +
+    (amortizacoes - amortizacoesFRDPPrivatizacoes) + outrasReducoes
 
 /-- Source: Lei 114/2017 [corpo] art. 143 n.º 1, n.º 3 (vigor 1900-01-01). An issuance is authorized when within the
 ceiling and with a term of at most 50 years. -/
-def emissaoAutorizada143 (produtoLiquido amortizacoes frdp outras : Cents) (prazoAnos : Nat) : Bool :=
-  decide (produtoLiquido ≤ tetoEmissao143 amortizacoes frdp outras) && decide (prazoAnos ≤ 50)
+def emissaoAutorizada143 (produtoLiquido antecipacaoLegal amortizacoes frdp outras : Cents)
+    (prazoAnos : Nat) : Bool :=
+  decide (produtoLiquido ≤ tetoEmissao143 antecipacaoLegal amortizacoes frdp outras) &&
+    decide (prazoAnos ≤ 50)
 
 /-- Source: Lei 114/2017 [corpo] art. 144 n.º 1, n.º 2 (vigor 1900-01-01). Unhedged exposure in non-euro currencies at
 most 15 % of total direct State debt. -/
@@ -419,11 +477,16 @@ def exposicaoCambial144 (exposicaoNaoCoberta dividaDireta : Cents) : Bool :=
 moment. -/
 def dividaFlutuante145 (emissoesVivas : Cents) : Bool := decide (emissoesVivas ≤ 20000000000 * euro)
 
-/-- The art. 143 issuance ceiling with no amortizations or reductions is the combined 141 + 147 limit, 11 200 M€. -/
-theorem teto143_minimo : tetoEmissao143 0 0 0 = 11200000000 * euro := by decide
+/-- The art. 143 issuance ceiling with no advance, amortizations or reductions is the combined 141 +
+147 limit, 11 200 M€. -/
+theorem teto143_minimo : tetoEmissao143 0 0 0 0 = 11200000000 * euro := by decide
+
+/-- A legal advance of 500 M€ raises it to 11 700 M€. -/
+example : tetoEmissao143 (500000000 * euro) 0 0 0 = 11700000000 * euro := by decide
 
 /-- Amortizations funded by privatisations through the FRDP add nothing to the ceiling. -/
-theorem frdp_nao_conta (a o : Cents) : tetoEmissao143 a a o = tetoEmissao143 0 0 o := by
+theorem frdp_nao_conta (antecipacao a o : Cents) :
+    tetoEmissao143 antecipacao a a o = tetoEmissao143 antecipacao 0 0 o := by
   simp [tetoEmissao143]
 
 /-! ## Arts. 149 and 150 -/
@@ -448,20 +511,45 @@ the frame `(minimo, maximo)` of that article (an input) becomes `(2·minimo, 2·
 def molduraCoima153 (minimo maximo : Cents) (ano : Nat) : Cents × Cents :=
   if ano = 2018 then (2 * minimo, 2 * maximo) else (minimo, maximo)
 
-/-- Source: Lei 114/2017 [corpo] art. 153 n.º 3 (vigor 1900-01-01). The municipality may substitute a defaulting owner
-after communication and, when there is no answer within five days, a notice posted on site. -/
-def substituicaoPermitida153 (comunicacao atuacao : Date) (respondeu avisoAfixado : Bool) : Bool :=
-  !respondeu && avisoAfixado && decide (comunicacao.addDays 5 < atuacao)
+/-- Source: Lei 114/2017 [corpo] art. 153 n.º 3 (vigor 1900-01-01). Last day of the owner to answer:
+five working days after the communication. -/
+def fimResposta153 (comunicacao : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false comunicacao.toDays 5)
 
-/-- Source: Lei 114/2017 [corpo] art. 153 n.º 3, n.º 6, n.º 7 (vigor 1900-01-01). A municipality is in breach when the fuel
-management works are not all done by 2018-05-31 or its PMDFCI is not approved/updated by 2018-03-31. -/
-def incumprimento153 (trabalhosConcluidos pmdfci : Option Date) : Bool :=
-  (match trabalhosConcluidos with
-   | some d => !decide (d ≤ ⟨2018, 5, 31⟩)
-   | none => true) ||
-  (match pmdfci with
-   | some d => !decide (d ≤ ⟨2018, 3, 31⟩)
-   | none => true)
+/-- Source: Lei 114/2017 [corpo] art. 153 n.º 3 (vigor 1900-01-01). The municipality may substitute
+an owner in breach after communication and, when there is no answer within five days, a notice
+posted on site. -/
+def substituicaoPermitida153 (emIncumprimento : Bool) (comunicacao atuacao : Date)
+    (respondeu avisoAfixado : Bool) : Bool :=
+  emIncumprimento && !respondeu && avisoAfixado && decide (fimResposta153 comunicacao < atuacao)
+
+/-- Source: Lei 114/2017 [corpo] art. 153 n.º 3 (vigor 1900-01-01). The other reading: an owner in
+breach who answered is substituted too, without the notice. -/
+def substituicaoPermitida153Alt (emIncumprimento : Bool) (comunicacao atuacao : Date)
+    (respondeu avisoAfixado : Bool) : Bool :=
+  emIncumprimento && decide (comunicacao ≤ atuacao) &&
+    (respondeu || (avisoAfixado && decide (fimResposta153 comunicacao < atuacao)))
+
+/-- Communication on Monday, 16 April 2018: the last day to answer is the 23rd. -/
+example : [⟨2018, 4, 23⟩, ⟨2018, 4, 24⟩].map
+      (substituicaoPermitida153 true ⟨2018, 4, 16⟩ · false true) = [false, true] ∧
+    substituicaoPermitida153 true ⟨2018, 4, 16⟩ ⟨2018, 4, 24⟩ true false = false ∧
+    substituicaoPermitida153Alt true ⟨2018, 4, 16⟩ ⟨2018, 4, 24⟩ true false = true := by
+  decide +kernel
+
+/-- Source: Lei 114/2017 [corpo] art. 153 n.º 3, n.º 6, n.º 7 (vigor 1900-01-01). On the day `hoje`,
+a municipality is in breach when the fuel management works were not all done by 31 May 2018, or its
+PMDFCI was not approved or updated by 31 March 2018, and that day has passed. -/
+def incumprimento153 (hoje : Date) (trabalhosConcluidos pmdfci : Option Date) : Bool :=
+  emFalta (passaFim ⟨2018, 5, 31⟩) hoje trabalhosConcluidos ||
+    emFalta (passaFim ⟨2018, 3, 31⟩) hoje pmdfci
+
+/-- 31 May 2018 was Corpo de Deus: works finished on 1 June are in time. Nothing is missing on 1
+March. -/
+example : incumprimento153 ⟨2018, 6, 4⟩ (some ⟨2018, 6, 1⟩) (some ⟨2018, 3, 30⟩) = false ∧
+    incumprimento153 ⟨2018, 3, 1⟩ none none = false ∧
+    incumprimento153 ⟨2018, 6, 2⟩ none (some ⟨2018, 3, 30⟩) = true := by
+  decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 153 n.º 7 (vigor 1900-01-01). On breach, 20 % of the monthly twelfth of FEF current
 transfers is retained in the following month (exact, 10⁻⁵ cent). -/
@@ -476,8 +564,10 @@ theorem coima_so_2018 (a b : Cents) (y : Nat) (h : y ≠ 2018) : molduraCoima153
   simp [molduraCoima153, h]
 
 /-- A municipality that misses the PMDFCI deadline (31 March) is in breach in April, retained in May 2018. -/
-theorem pmdfci_tardio : incumprimento153 (some ⟨2018, 5, 1⟩) (some ⟨2018, 4, 1⟩) = true ∧
-    mesRetencao153 (2018, 4) = (2018, 5) := by decide
+theorem pmdfci_tardio :
+    incumprimento153 ⟨2018, 4, 2⟩ none (some ⟨2018, 4, 2⟩) = true ∧
+      mesRetencao153 (2018, 4) = (2018, 5) := by
+  decide +kernel
 
 /-! ## Art. 154 -/
 
@@ -493,7 +583,8 @@ half-yearly amortizations, and a rate not above the Republic's borrowing cost fo
 def condicoesEmprestimo154 (prazoAnos carenciaAnos amortizacoesPorAno : Nat) (taxa custoRepublica : Rate) : Bool :=
   decide (prazoAnos ≤ 20) && carenciaAnos == 2 && amortizacoesPorAno == 2 && decide (taxa ≤ custoRepublica + 150)
 
-/-- Number of half-yearly amortizations of a loan with the given term (after the two-year grace period). -/
+/-- Number of half-yearly amortizations of a loan with the given term, the two-year grace period
+being read as part of that term. -/
 def numeroAmortizacoes154 (prazoAnos : Nat) : Nat := 2 * (prazoAnos - 2)
 
 /-- A loan at the maximum term has 36 half-yearly amortizations, and at most 36 in any admissible loan. -/
@@ -508,22 +599,26 @@ def dotacaoFAM154 (montante : Cents) : Bool := decide (montante ≤ 10000000 * e
 
 /-! ## Art. 155 -/
 
-/-- Source: Lei 114/2017 [corpo] art. 155 n.º 3 a) i) to v), b) i) to iii) (vigor 1900-01-01). Values for 2018 of the
+/-- Source: Lei 114/2017 [corpo] art. 155 n.º 3 a) i) to v), b) i) to iii) (vigor 2018-01-01).
+Values for 2018 of the
 quantified measures: equipment 10 M€ (of 20 M€ over two years), PPE 10 M€, GIPS 5 M€, GAUF 1 M€, communications 10 M€,
 100 sapper teams 10 M€, sapper equipment 2,5 M€, pastoralism 2 M€ (of 5 M€ over three years). -/
 def medidas2018_155 : List Cents :=
   [10000000 * euro, 10000000 * euro, 5000000 * euro, 1000000 * euro, 10000000 * euro,
    10000000 * euro, 2500000 * euro, 2000000 * euro]
 
-/-- Source: Lei 114/2017 [corpo] art. 155 n.º 3 a) i), b) iii) (vigor 1900-01-01). Multi-year totals and their 2018
+/-- Source: Lei 114/2017 [corpo] art. 155 n.º 3 a) i), b) iii) (vigor 2018-01-01). Multi-year totals
+and their 2018
 instalments: (20 M€, 10 M€) and (5 M€, 2 M€). -/
 def plurianuais155 : List (Cents × Cents) := [(20000000 * euro, 10000000 * euro), (5000000 * euro, 2000000 * euro)]
 
-/-- Source: Lei 114/2017 [corpo] art. 155 n.º 4 (vigor 1900-01-01). Centralised appropriation: the sum of the quantified
+/-- Source: Lei 114/2017 [corpo] art. 155 n.º 4 (vigor 2018-01-01). Centralised appropriation: the
+sum of the quantified
 measures for 2018. -/
 def dotacaoCentralizada155 : Cents := medidas2018_155.foldl (· + ·) 0
 
-/-- Source: Lei 114/2017 [corpo] art. 155 n.º 5 (vigor 1900-01-01). When a measure is already funded in the executing
+/-- Source: Lei 114/2017 [corpo] art. 155 n.º 5 (vigor 2018-01-01). When a measure is already funded
+in the executing
 service's budget or by EU funds, the centralised appropriation covers only the difference. -/
 def recursoDotacao155 (valorMedida outroFinanciamento : Cents) : Cents := max (valorMedida - outroFinanciamento) 0
 

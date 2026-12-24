@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 114/2017 (Orçamento do Estado para 2018), batch 029: arts. 3 to 122
@@ -40,12 +41,21 @@ Triaged: art. 17 (superseded: all its deadlines fall in 2018).
   the maximum share the three alíneas exhaust 100 % (`n1_maximo_exaure`). N.º 7 always exhausts 100 %.
 * Art. 18 n.º 8: the phased payment is a step function of the date (`faseamento18`), monotone
   (`faseamento18_monotono`). N.º 5 counts working days as Monday to Friday minus a holiday list (parameter).
+  N.º 8 phases only the increases of n.º 7, those of n.º 1 a); promotions (n.º 1 b)) are not phased.
+* Art. 18 n.º 10: the despacho comes before the day on which the competition opens or goes on. For
+  the promotion itself, a despacho of the same day is accepted: a date has no hour.
+* Arts. 29 n.º 1 and 54: a last day on a Sunday or holiday passes to the next working day (Código
+  Civil, art. 279 e), `passaFim`). The two dates of art. 32 n.os 1, 2 fall on neither.
+* Art. 42 n.º 5: "aumentado em 20 %" is read as 120 % of the limit (`dentroLimite42`). The other
+  reading adds 20 points to the 60 % of the base pay of LTFP art. 120 n.º 3
+  (`dentroLimite42EmPontos`).
 * Art. 37 n.º 1: "o maior valor anual dos últimos cinco anos": the five annual totals are inputs; the cap is their
   maximum plus the n.º 2 charges. N.º 3 hiring is outside the cap; the n.º 4 parecer fixes number and amount.
 * Art. 46 n.º 2: the 75 % supplement is scaled by contracted hours / hours of the regime at retirement, floored to the
-  cent (rounding not stated). N.º 3: when weekly hours vary, the monthly average (floor) is used.
+  cent (rounding not stated). N.º 3: when weekly hours vary, the hours of the month are compared
+  with those of the regime in as many weeks, so the average is not rounded (`acrescimo46Medio`).
 * Art. 54: "um ano após a publicação": publication date 2017-12-29 (DB header of the act), deadline 2018-12-29; the
-  30 days of n.º 2 end on 2018-01-28.
+  30 days of n.º 2 end on 2018-01-28, a Sunday, and pass to 2018-01-29.
 * Art. 122: the old rule is taken only from this article's own words ("redução de 10 % no montante diário ... após 180
   dias da sua concessão"); after the revocation the daily amount is never reduced.
 
@@ -59,15 +69,17 @@ Triaged: art. 17 (superseded: all its deadlines fall in 2018).
 None.
 
 ## Left out
-Art. 3 n.os 1, 4, 5; art. 4 n.os 3, 5, 7, 9, 10, 12, 13, 15 (competences and redistribution); art. 6 n.os 2, 5; art. 9
-n.º 2; art. 10 n.os 1 to 4, 6 a) to d), f), g), 7 to 13 (authorizations without a decidable condition); art. 18 n.os 4,
-7, 10 to 12, 14; art. 26 n.º 5; art. 29 n.os 2, 3; art. 32 n.º 3; art. 37 n.os 5 to 7; art. 42 n.os 2, 4, 6; art. 46
-n.os 5 to 9; art. 54 n.os 3, 4; art. 56 n.º 2.
+Art. 3 n.os 1, 4, 5; art. 4 n.º 1 a) (the whole «Reserva» heading needs authorization: no share to
+compute); art. 4 n.os 3, 5, 7, 9, 10, 12, 13, 15 (competences and redistribution); art. 6 n.os 2, 5;
+art. 9 n.º 2; art. 10 n.os 1 to 4, 6 a) to d), f), g), 7 to 13 (authorizations without a decidable
+condition); art. 18 n.os 4, 12, 14; art. 26 n.º 5; art. 29 n.os 2, 3; art. 32 n.º 3; art. 37 n.os 5
+to 7; art. 42 n.os 4, 6; art. 46 n.os 5 to 9; art. 54 n.os 3, 4; art. 56 n.º 2.
 -/
 
 namespace Law.Acts.Lei_114_2017.P029
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -217,7 +229,8 @@ def respeitaN14 (cativos2018 cativos2017 : Cents) : Bool := decide (100 * cativo
 
 /-! ## Art. 6 -/
 
-/-- Source: Lei 114/2017 [corpo] art. 6 n.º 1 b) (vigor 1900-01-01). 10 % to the Fundo de Reabilitação e Conservação
+/-- Source: Lei 114/2017 [corpo] art. 6 n.º 1 b) (vigor 2018-01-01). 10 % to the Fundo de
+Reabilitação e Conservação
 Patrimonial, or to the Fundo de Salvaguarda do Património Cultural when the property serves the culture area. -/
 def taxaFundo6 : Rate := 10000
 
@@ -312,20 +325,27 @@ def debitoElegivel (c : Credor12) (vencido exigivel : Bool) : Bool :=
   vencido && exigivel && (match c with | .outro => false | _ => true)
 
 /-- Source: Lei 114/2017 [corpo] art. 12 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). Maximum retention (cents, exact 2-decimal
-comparison done by `retencaoPermitida`): eligible debts; for the regions also 5 % of the annual transfer; for local
-authorities only what Lei 73/2013 allows (`permitidoLei73`, a flag). -/
-def retencaoPermitida (dev : Devedor12) (c : Credor12) (vencido exigivel : Bool) (retencao transferenciaAnual : Cents)
+comparison done by `retencaoPermitida`): the eligible debt (`debito`); for the regions also 5 % of
+the annual transfer; for local authorities only what Lei 73/2013 allows (`permitidoLei73`, a flag).
+
+The special regime of the Código das Expropriações, saved by n.º 3, is not modelled. -/
+def retencaoPermitida (dev : Devedor12) (c : Credor12) (vencido exigivel : Bool)
+    (debito retencao transferenciaAnual : Cents)
     (permitidoLei73 : Bool) : Bool :=
-  debitoElegivel c vencido exigivel && decide (0 ≤ retencao) &&
+  debitoElegivel c vencido exigivel && decide (0 ≤ retencao) && decide (retencao ≤ debito) &&
     (match dev with
      | .organismoAutonomoAC => true
      | .regiaoAutonoma => decide (100 * retencao ≤ 5 * transferenciaAnual)
      | .autarquiaLocal => permitidoLei73)
 
 /-- Whatever the debt, a retention allowed from a region never exceeds 5 % of the annual transfer. -/
-theorem regiao_teto_5 (c : Credor12) (v e : Bool) (r t : Cents) (p : Bool) :
-    retencaoPermitida .regiaoAutonoma c v e r t p = true → 100 * r ≤ 5 * t := by
+theorem regiao_teto_5 (c : Credor12) (v e : Bool) (debito r t : Cents) (p : Bool) :
+    retencaoPermitida .regiaoAutonoma c v e debito r t p = true → 100 * r ≤ 5 * t := by
   simp [retencaoPermitida]
+
+/-- A debt of 100 € does not allow a retention of 1 000 000 €. -/
+example : retencaoPermitida .organismoAutonomoAC .cga true true (100 * euro) (1000000 * euro) 0
+    false = false := by decide
 
 /-- Source: Lei 114/2017 [corpo] art. 12 n.º 4 (vigor 1900-01-01). Transfers may be retained (and fund advances refused)
 while the required information is not supplied on time for a reason attributable to the bodies, until it is remedied. -/
@@ -344,7 +364,10 @@ never earlier: effective date of a valorisation. -/
 def efeitos18 (dataAto : Date) : Date := if dataAto < ⟨2018, 1, 1⟩ then ⟨2018, 1, 1⟩ else dataAto
 
 /-- Source: Lei 114/2017 [corpo] art. 18 n.º 2, n.º 3 (vigor 1900-01-01). One point per year not evaluated, or evaluated
-under a system without merit differentiation (the latter only where differentiation is guaranteed). -/
+under a system without merit differentiation (the latter only where differentiation is guaranteed).
+
+Not modelled: «outro regime legal vigente à data» and art. 42 of Lei 66-B/2007, which n.os 2 and 3
+save. -/
 def pontosAtribuidos (anosNaoAvaliados anosSemDiferenciacao : Nat) (diferenciacaoGarantida : Bool) : Nat :=
   anosNaoAvaliados + (if diferenciacaoGarantida then anosSemDiferenciacao else 0)
 
@@ -372,7 +395,8 @@ def prazoPonderacao18 (feriados : List Date) (comunicacao : Date) : Date := soma
 -- A communication on Friday 2018-03-02 gives a deadline on Friday 2018-03-09 (no holidays).
 example : prazoPonderacao18 [] ⟨2018, 3, 2⟩ = ⟨2018, 3, 9⟩ := by decide +kernel
 
-/-- Source: Lei 114/2017 [corpo] art. 18 n.º 8 a), b) (vigor 1900-01-01). Share of the pay increase paid on a date (given by
+/-- Source: Lei 114/2017 [corpo] art. 18 n.º 8 a), b) (vigor 1900-01-01). Share of the pay increase
+of n.º 1 a) paid on a date (given by
 its key `y*10000+m*100+d`): 25 % from 2018-01-01, 50 % from 2018-09-01, 75 % from 2019-05-01, 100 % from 2019-12-01. -/
 def faseamento18 (k : Nat) : Int :=
   if k < 20180101 then 0
@@ -386,7 +410,8 @@ theorem faseamento18_monotono (a b : Nat) (h : a ≤ b) : faseamento18 a ≤ fas
   repeat' split
   all_goals omega
 
-/-- Source: Lei 114/2017 [corpo] art. 18 n.º 8 (vigor 1900-01-01). Amount due on a date for a monthly increase (exact,
+/-- Source: Lei 114/2017 [corpo] art. 18 n.º 8 (vigor 1900-01-01). Amount due on a date for a
+monthly increase of n.º 1 a) (exact,
 10⁻⁵ cent). -/
 def acrescimoDevido18 (acrescimoMensal : Cents) (data : Date) : Int := scaled acrescimoMensal (faseamento18 data.key)
 
@@ -409,11 +434,19 @@ def emissorDespacho18 : Administracao → Emissor18
 
 /-- Source: Lei 114/2017 [corpo] art. 18 n.º 1 b), n.º 9, n.º 10, n.º 11, n.º 13 (vigor 1900-01-01). A promotion (including
 change of category or post, graduation, competition for a higher category, internal selection for level or step) is
-valid only with a favourable despacho of the competent issuer given before it (before opening or continuing the
-competition); otherwise it is null. -/
-def promocaoValida (adm : Administracao) (emissor : Emissor18) (favoravel : Bool) (despacho promocao : Date) : Bool :=
+valid only with a favourable prior despacho of the competent issuer; otherwise it is null.
+
+`procedimento` is the day on which the competition opens or goes on, if there is one (n.º 10). -/
+def promocaoValida (adm : Administracao) (emissor : Emissor18) (favoravel : Bool)
+    (despacho : Date) (procedimento : Option Date) (promocao : Date) : Bool :=
   decide (emissor = emissorDespacho18 adm) && favoravel && decide (despacho ≤ promocao) &&
-    decide (⟨2018, 1, 1⟩ ≤ promocao)
+    procedimento.all (fun p => decide (despacho < p)) && decide (⟨2018, 1, 1⟩ ≤ promocao)
+
+/-- Despacho of 1 June and promotion of 1 September 2018: null if the competition opened in March.
+-/
+example : [some ⟨2018, 3, 1⟩, some ⟨2018, 7, 2⟩, none].map (fun procedimento =>
+    promocaoValida .local .presidenteOrgaoExecutivo true ⟨2018, 6, 1⟩ procedimento ⟨2018, 9, 1⟩) =
+    [false, true, true] := by decide
 
 /-! ## Art. 26 -/
 
@@ -441,7 +474,11 @@ def prorrogacao26 (existiaEntradaVigor : Bool) (termo : Date) (acordo cedencia a
 
 /-- Source: Lei 114/2017 [corpo] art. 29 n.º 1 (vigor 1900-01-01). Each year, by 31 May, the Government publishes the
 multi-year forecast of entries and exits for the following four years: deadline and years covered. -/
-def previsao29 (ano : Nat) : Date × List Nat := (⟨ano, 5, 31⟩, [ano + 1, ano + 2, ano + 3, ano + 4])
+def previsao29 (ano : Nat) : Date × List Nat :=
+  (passaFim ⟨ano, 5, 31⟩, [ano + 1, ano + 2, ano + 3, ano + 4])
+
+/-- 31 May 2018 was Corpo de Deus. -/
+example : (previsao29 2018).1 = ⟨2018, 6, 1⟩ := by decide +kernel
 
 /-! ## Art. 32 -/
 
@@ -463,8 +500,10 @@ def teto37 (a b c d e : Cents) (encargosN2 : Cents) : Cents :=
   max a (max b (max c (max d e))) + encargosN2
 
 theorem teto37_cobre_cada_ano (a b c d e x : Cents) (hx : 0 ≤ x) :
-    a ≤ teto37 a b c d e x ∧ e ≤ teto37 a b c d e x := by
-  simp only [teto37]; simp only [Cents] at *; omega
+    a ≤ teto37 a b c d e x ∧ b ≤ teto37 a b c d e x ∧ c ≤ teto37 a b c d e x ∧
+      d ≤ teto37 a b c d e x ∧ e ≤ teto37 a b c d e x := by
+  simp only [teto37, Cents] at *
+  omega
 
 /-- Ways a hire can be lawful under art. 37. -/
 structure Contratacao37 where
@@ -504,12 +543,19 @@ value is within the limit. -/
 def dentroLimite42 (valor limiteLTFP : Int) (inem situacaoExcecionalRCM : Bool) : Bool :=
   if inem && situacaoExcecionalRCM then decide (100 * valor ≤ 120 * limiteLTFP) else decide (valor ≤ limiteLTFP)
 
-/-! ## Art. 46 -/
+/-- Source: Lei 114/2017 [corpo] art. 42 n.º 5 (vigor 2018-01-01). The other reading: 20 points of
+the base pay more, the limit being a percentage of it. -/
+def dentroLimite42EmPontos (valor limiteLTFP remuneracaoBase : Int)
+    (inem situacaoExcecionalRCM : Bool) : Bool :=
+  if inem && situacaoExcecionalRCM then
+    decide (100 * valor ≤ 100 * limiteLTFP + 20 * remuneracaoBase)
+  else decide (valor ≤ limiteLTFP)
 
-/-- Source: Lei 114/2017 [corpo] art. 46 n.º 3 (vigor 1900-01-01). When the normal working period differs from week to week,
-the monthly average is used (floor). -/
-def mediaSemanal46 (semanas : List Nat) : Nat :=
-  if semanas.length = 0 then 0 else semanas.foldl (· + ·) 0 / semanas.length
+/-- Base pay 1000, limit 600: 720 in one reading, 800 in the other. -/
+example : dentroLimite42 800 600 true true = false ∧
+    dentroLimite42EmPontos 800 600 1000 true true = true := by decide
+
+/-! ## Art. 46 -/
 
 /-- Source: Lei 114/2017 [corpo] art. 46 n.º 1, n.º 2 (vigor 1900-01-01). Supplement on top of the pension: 75 % of the pay
 of the category/step held at retirement, in proportion to contracted weekly hours when below the regime held at
@@ -517,6 +563,16 @@ retirement (floor to the cent). -/
 def acrescimo46 (remuneracao : Cents) (horasContratadas horasRegime : Nat) : Cents :=
   if horasRegime = 0 then 0
   else remuneracao * 75 * (min horasContratadas horasRegime : Nat) / (100 * (horasRegime : Int))
+
+/-- Source: Lei 114/2017 [corpo] art. 46 n.º 3 (vigor 1900-01-01). When the weeks differ, the
+average of the month counts: the hours of `semanas`, against those of the regime in as many weeks.
+-/
+def acrescimo46Medio (remuneracao : Cents) (semanas : List Nat) (horasRegime : Nat) : Cents :=
+  acrescimo46 remuneracao semanas.sum (semanas.length * horasRegime)
+
+/-- Weeks of 10, 11, 11 and 11 hours in a regime of 40 are 10,75 hours a week, not 10. -/
+example : acrescimo46Medio (4000 * euro) [10, 11, 11, 11] 40 = 80625 ∧
+    acrescimo46 (4000 * euro) 10 40 = 75000 := by decide
 
 /-- Source: Lei 114/2017 [corpo] art. 46 n.º 1 (vigor 1900-01-01). Monthly income: pension kept in full plus the supplement. -/
 def rendimento46 (pensao remuneracao : Cents) (horasContratadas horasRegime : Nat) : Cents :=
@@ -555,9 +611,11 @@ def publicacao : Date := ⟨2017, 12, 29⟩
 
 /-- Source: Lei 114/2017 [corpo] art. 54 n.º 1, n.º 2 (vigor 1900-01-01). Exceptional period of one year after publication
 for the regularisation (Timor-Leste), and 30 days for the Government to adopt the mechanisms. -/
-def prazos54 : Date × Date := ({ publicacao with y := publicacao.y + 1 }, Date.addDays publicacao 30)
+def prazos54 : Date × Date :=
+  (passaFim { publicacao with y := publicacao.y + 1 }, passaFim (publicacao.addDays 30))
 
-theorem prazos54_valor : prazos54 = (⟨2018, 12, 29⟩, ⟨2018, 1, 28⟩) := by decide +kernel
+/-- 29 December 2018 is a Saturday and does not pass; 28 January 2018 is a Sunday. -/
+theorem prazos54_valor : prazos54 = (⟨2018, 12, 29⟩, ⟨2018, 1, 29⟩) := by decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 54 n.º 1 (vigor 1900-01-01). A person who served in Timor-Leste, not covered by DL
 416/99, is regularised if the request falls within the period. -/
