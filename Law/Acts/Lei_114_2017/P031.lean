@@ -75,7 +75,8 @@ Art. 165 n.º 2 (AMA instructs requests); art. 171 n.os 1-2 apart from the perio
 art. 176 n.º 1 legal basis; art. 185 regulation by the minister; art. 192 n.º 1; art. 210 c) to g) (price fixed by the
 minister, voluntary municipal accession, tender, one-year pilot); art. 218, the preference for
 family farming and small-scale fishing («preferencialmente»); art. 232 n.º 1 opening clause; art.
-234 n.º 4 (documentation); art. 250 n.os 2 to 4 (capitation regime for the regions, regional adaptation); art. 251 n.os 4-5;
+234 n.º 4 (documentation); art. 250 n.os 2 to 4 (capitation regime for the regions, regional
+adaptation); art. 251 n.os 4-5;
 art. 283 n.º 2 (the surcharge is part of the art. 92 unit rates).
 -/
 
