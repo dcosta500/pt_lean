@@ -11,7 +11,8 @@ import Law.Prazos.Counting
   art. 20 (opinion on admissions), art. 42 (municipal and parish funds for 2009), art. 43 and 45 (time limits of the
   authorisations), art. 47, art. 50 (0,1 % of the FEF), art. 56 (FEFSS), art. 69 (IRS: disabled taxpayers in 2009),
   art. 71 (IRC: waste-treatment provisions), art. 87 (petroleum surcharge), art. 103 and 104 (FIIAH regime: all nine
-  items of the quoted regime and n.º 2).
+  items of the quoted regime and n.º 2). Art. 174 (entry into force), from outside the batch, gives
+  `inicioVigencia`.
 * Triaged (`results/triage/Lei_64_A_2008_001.jsonl`): art. 21, 74, 106.
 
 ## Modelling choices and readings
@@ -26,42 +27,92 @@ import Law.Prazos.Counting
 * Art. 4 n.º 4: "percentagens superiores" is read as an override that can only raise the ceiling, capped at 100 %.
   Facts of judgment (that the purpose is one of those listed, that the case is "especial e devidamente fundamentado")
   are `Bool` inputs.
-* Art. 5 n.º 1 c): "no final de cada semestre" is read as: no later than the last day of the semester.
+* Art. 5 n.º 1 c): "no final de cada semestre" is read as the date by which the service informs, so
+  a semester that ends on a Sunday or holiday gives until the next working day (`fimParaAto`, CC
+  art. 279 e); a Saturday does not move the date). In the other reading the words only say to which
+  moment the information refers, and the text sets no date for the delivery. Regime §9 n.º 2 ("no
+  termo daquele prazo") is read in the same way.
+* Art. 5 n.º 4 also covers n.º 1 d) (information for the inventory). `sujeitoADisciplinar` does not
+  test it, because its dates come from a programme still to be approved.
+* Arts. 8 n.ºs 1 and 2, 20 and 43 n.º 3 only state their end, 31 December 2009. They start with the
+  Lei, on 1 January 2009 (art. 174), so they say nothing about an act of 2008.
 * Art. 12: the 5 % ceiling of n.º 2 is a ceiling on the retention for debts (n.º 1); the retention for late information
-  (n.º 4) is left to the budget-execution decree-law and has no ceiling in this text.
+  (n.º 4) is left to the budget-execution decree-law and has no ceiling in this text. The 5 % is
+  tested against each retention, while the text limits what is retained from the annual transfer:
+  with several retentions in a year, `retido` has to be their sum.
 * Art. 16 n.º 2: "seis meses a contar de 1 de Janeiro de 2009" is `addMonths 2009-01-01 6` (CC art. 279: the start day is
   excluded), so the last day is 2009-07-01.
 * Art. 42 n.º 3: the tax deduction (to the "colecta") is read as the amount by which the municipality's variable share is
   below column (5): `col5 - col7` when positive.
+* Art. 42 n.º 4 cites the Local Finance Law as «Lei n.º 2/2007, de 15 de Fevereiro», and n.ºs 2, 3,
+  5, 7 and 11 as «de 15 de Janeiro», which is its date in the DB. The number identifies the act, so
+  the slip has no effect.
 * Art. 69 n.º 1-2: the excluded 10 % is `bruto / 10`, rounded down in the taxpayer's disfavour by less than one cent.
 * Art. 71 n.º 1: the four fiscal years are the four years *before* the year of the balance, as written
   ("quatro exercícios anteriores"); the balance is divided by four with the remainder, < 4 cents, unassigned.
-* Art. 103: the date of entry into force of the Lei is not in this batch and is a parameter.
+* Art. 69 n.º 3 and art. 71 n.º 2 take the date of entry into force as a parameter; it is
+  `inicioVigencia` (art. 174).
+* Art. 103: the Lei is in force from the start of 1 January 2009, so that day already counts and the
+  five years end with 31 December 2013, the same window as regime §8 n.º 1.
+* Arts. 103 and 104, later amendments: the DB still has the original text of both articles, and this
+  module formalizes that text. It is no longer the current one:
+  - art. 103 says «durante os cinco anos subsequentes à entrada em vigor da presente lei»; Lei
+    83-C/2013 art. 234 says «É prorrogado até 31 de dezembro de 2015 o prazo para constituição» and
+    also the period for the funds to acquire properties;
+  - regime §8 n.º 1 says «constituídos entre 1 de Janeiro de 2009 e 31 de Dezembro de 2013»; in Lei
+    83-C/2013 art. 235 it says «entre 1 de janeiro de 2009 e 31 de dezembro de 2015». The new n.ºs
+    14 to 16 withdraw the exemptions of n.ºs 6 to 8 from buildings without a lease within three
+    years, and art. 236 applies them to buildings acquired before 2014, counted from 1 January 2014;
+  - art. 104 n.º 2 says «vigora até 31 de Dezembro de 2020»; Lei 75-B/2020 art. 398 extends regime
+    §8 to 31 December 2025, «Para efeitos de aplicação do n.º 6 do artigo 71.º do EBF».
 * Art. 104 (FIIAH regime, items quoted inside n.º 1, cited below as "regime §k"): the 20 % limit on one participant is read as
   attached to the public-subscription clause (it follows "cuja"); the "média dos valores ... dos últimos seis meses" of
   §4 n.º 2 is read as the ratio of the six-month averages (average housing assets over average total assets).
+  In the year after a capital increase, §4 n.º 2 is read as leaving the whole amount of the increase
+  out of the total assets, even if part of it was already spent on housing. The other reading would
+  also leave out the housing bought with that money, which the text gives no way to identify.
+  The «primeiro ano de actividade» of §3 n.º 1 is counted from the constitution of the fund, the
+  date that §4 n.º 2 also uses; the text could also mean the first operation, which would end later.
+  Arrears of more than three months (§5 n.º 5) end the option for good: «cessa», and nothing in the
+  text brings it back when the tenant pays later.
   Portarias to be issued (§5 n.ºs 6-7, §7 n.º 6) and the criteria of competence of the commission members are left out.
 * Art. 20 n.º 2, 43 n.º 2, 45 n.ºs 3 and 6, art. 8 n.º 3 (the budget-alteration authorisation is modelled only by its purpose
   condition) are descriptive or open-textured and not modelled beyond what is said above.
 
 ## Findings
-* `citacao_lei_das_financas_locais_incoerente` (art. 42): n.ºs 2, 3, 5, 7 and 11 cite the Local
-  Finance Law as «Lei n.º 2/2007, de 15 de Janeiro» and n.º 4 as «Lei n.º 2/2007, de 15 de
-  Fevereiro»; the Lei 2/2007 is dated 2007-01-15 in the DB, so the date of n.º 4 is wrong in any
-  reading. The number identifies the act, so the reference does not change, and no effect is
-  claimed. The rule is of the 2009 budget and no longer has effects.
+None.
 
 ## Left out
 * art. 4 n.º 9 and art. 12 n.º 3 salvaguardas (references), art. 16 n.º 3, art. 42 n.ºs 7-8 (what the FFF includes),
-  regime §5 n.ºs 6-7 and §7 n.º 6 (portarias), regime §8 n.º 11 (who files returns).
+  the condition of art. 42 n.º 9 that the charges respect art. 27 of Lei 169/99,
+  regime §5 n.ºs 1-2 (the lease with the seller and the information given before the sale), regime
+  §7 n.ºs 3 and 5 (tasks and working rules of the committee), regime §5 n.ºs 6-7 and §7 n.º 6
+  (portarias), regime §8 n.º 11 (who files returns).
 -/
 
 namespace Law.Acts.Lei_64_A_2008.P001
 
 open Law
+open Law.Prazos (Cal addMonths ccOpen pt roll)
 
 /-- `x` does not exceed `r` milli-percent of `base`, exactly. -/
 abbrev withinPct (x base : Int) (r : Int) : Prop := x * 100000 ≤ base * r
+
+/-! ## Dates common to several articles -/
+
+/-- Source: Lei 64-A/2008 [decreto] art. 174 (vigor 1900-01-01), «A presente lei entra em vigor no
+dia 1 de Janeiro de 2009». -/
+def inicioVigencia : Date := ⟨2009, 1, 1⟩
+
+/-- The rules that end on 31 December 2009 cover the acts of 2009, not those of 2008. -/
+def noPeriodoDe2009 (data : Date) : Bool :=
+  decide (inicioVigencia ≤ data) && decide (data ≤ ⟨2009, 12, 31⟩)
+
+/-- Last day for an act due on the date `fim`: a Sunday or holiday passes to the next working day.
+
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01), «O prazo que termine em domingo ou dia
+feriado transfere-se para o primeiro dia útil». -/
+def fimParaAto (C : Cal) (fim : Date) : Nat := roll (ccOpen C) fim.toDays
 
 /-! ## Art. 2 — cativações -/
 
@@ -152,18 +203,32 @@ theorem sns_integrado_sujeito_n5 (b : Int) :
                ensinoSuperior := false, arOuPR := false } = 0 := by
   simp [cativoN5, cativoN3, excetuadoN5, scaled]
 
-/-- Even a verba under every paragraph is never frozen entirely: at most 90 % (35+7,5+2,5+25+20). -/
-theorem cativoTotal_le (v : Verba) (h : 0 ≤ v.base) : cativoTotal v ≤ scaled v.base 90000 := by
-  have h1 : cativoN1 v ≤ v.base * 35000 := by unfold cativoN1 scaled; by_cases c : v.lpm = true <;> simp [c] <;> omega
-  have h2 : cativoN2 v ≤ v.base * 7500 := by unfold cativoN2 scaled; by_cases c : v.cap50Nacional = true <;> simp [c] <;> omega
+theorem cativoN5_le (v : Verba) (h : 0 ≤ v.base) : cativoN5 v ≤ v.base * 20000 := by
+  unfold cativoN5 scaled
+  split <;> omega
+
+/-- At most 70 % is frozen (35 + 7,5 + 2,5 + 25): a verba of the LPM is outside n.º 5 (n.º 6), and
+without the 35 % of the LPM the other four paragraphs add up to 55 %. -/
+theorem cativoTotal_le (v : Verba) (h : 0 ≤ v.base) : cativoTotal v ≤ scaled v.base 70000 := by
+  have h2 : cativoN2 v ≤ v.base * 7500 := by
+    unfold cativoN2 scaled
+    split <;> omega
   have h3 : cativoN3 v ≤ v.base * 2500 := by
-    unfold cativoN3 scaled; by_cases c : (v.funcionamentoCentral && !(v.sns || v.ensinoSuperior) && !v.arOuPR) = true <;> simp [c] <;> omega
+    unfold cativoN3 scaled
+    split <;> omega
   have h4 : cativoN4 v ≤ v.base * 25000 := by
-    unfold cativoN4 scaled; by_cases c : (v.remunC0D0 && !v.arOuPR) = true <;> simp [c] <;> omega
-  have h5 : cativoN5 v ≤ v.base * 20000 := by
-    unfold cativoN5 scaled; by_cases c : (v.rubricaN5 && !excetuadoN5 v && !v.arOuPR) = true <;> simp [c] <;> omega
+    unfold cativoN4 scaled
+    split <;> omega
   unfold cativoTotal scaled
-  omega
+  cases hl : v.lpm with
+  | true =>
+    have h1 : cativoN1 v = v.base * 35000 := by simp [cativoN1, scaled, hl]
+    have h5 := cativoN5_lpm v hl
+    omega
+  | false =>
+    have h1 : cativoN1 v = 0 := by simp [cativoN1, hl]
+    have h5 := cativoN5_le v h
+    omega
 
 /-- The freeze of n.º 4 can be unfrozen (n.º 8 covers n.ºs 1-5) but never redistributed (n.º 9). -/
 theorem n4_nao_redistribuivel (a b : Bool) : redistribuicaoPermitida 4 a b = false := by
@@ -269,10 +334,14 @@ def entregueATempo (entrega : Option Date) : Bool :=
 read as due on the last day of the semester (`semestre` 1 or 2). -/
 def fimDoSemestre (ano semestre : Nat) : Date := if semestre = 1 then ⟨ano, 6, 30⟩ else ⟨ano, 12, 31⟩
 
-/-- A half-yearly report is on time when delivered by the end of the semester it concerns. -/
-def relatorioSemestralATempo (ano semestre : Nat) (entrega : Option Date) : Bool :=
+/-- A half-yearly report is on time when delivered by the end of the semester it concerns, or by the
+next working day if that end is a Sunday or holiday (`fimParaAto`).
+
+Source: Lei 64-A/2008 [decreto] art. 5 n.º 1 c) (vigor 1900-01-01), «no final de cada semestre de
+cada ano civil»; DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def relatorioSemestralATempo (C : Cal) (ano semestre : Nat) (entrega : Option Date) : Bool :=
   match entrega with
-  | some d => decide (d ≤ fimDoSemestre ano semestre)
+  | some d => decide (d.toDays ≤ fimParaAto C (fimDoSemestre ano semestre))
   | none => false
 
 /-- Source: Lei 64-A/2008 [decreto] art. 5 n.º 2 (vigor 1900-01-01). A ministry must send its occupation and conservation plans
@@ -281,7 +350,7 @@ def planoMinisterioEmFalta (plano : Option Date) : Bool := !entregueATempo plano
 
 /-- Source: Lei 64-A/2008 [decreto] art. 5 n.º 4 (vigor 1900-01-01). Violation of n.ºs 1 and 2 attracts the penalties of the
 disciplinary statute: a covered service that failed the valuation programme, the registry information or any half-yearly
-report, or a ministry that failed its plan. -/
+report, or a ministry that failed its plan. The information of n.º 1 d) is not tested here. -/
 def sujeitoADisciplinar (abrangido : Bool) (programa registral : Option Date) (relatoriosEmFalta : Bool)
     (plano : Option Date) : Bool :=
   (abrangido && (!entregueATempo programa || !entregueATempo registral || relatoriosEmFalta)) || planoMinisterioEmFalta plano
@@ -289,17 +358,23 @@ def sujeitoADisciplinar (abrangido : Bool) (programa registral : Option Date) (r
 theorem entrega_no_ultimo_dia : entregueATempo (some ⟨2009, 3, 31⟩) = true ∧ entregueATempo (some ⟨2009, 4, 1⟩) = false := by
   decide
 
+/-- 30 June 2013 is a Sunday, so Monday, 1 July, is still in time. -/
+theorem relatorio_semestre_que_acaba_ao_domingo :
+    relatorioSemestralATempo pt 2013 1 (some ⟨2013, 7, 1⟩) = true ∧
+    relatorioSemestralATempo pt 2013 1 (some ⟨2013, 7, 2⟩) = false := by
+  decide +kernel
+
 /-! ## Art. 8 — reorganisations and creation of services -/
 
 /-- Source: Lei 64-A/2008 [decreto] art. 8 n.º 1 (vigor 1900-01-01). Reorganisations are suspended until 2009-12-31, except those
 indispensable for compliance with the law or from which a reduction of expenditure results. -/
 def reorganizacaoPermitida (data : Date) (indispensavelPelaLei resultaDiminuicaoDespesa : Bool) : Bool :=
-  decide (⟨2009, 12, 31⟩ < data) || indispensavelPelaLei || resultaDiminuicaoDespesa
+  !noPeriodoDe2009 data || indispensavelPelaLei || resultaDiminuicaoDespesa
 
 /-- Source: Lei 64-A/2008 [decreto] art. 8 n.º 2 (vigor 1900-01-01). Until 2009-12-31 a service or structure may be created only
 if compensated by the extinction or rationalisation of existing ones within the same ministry, with a reduction of expenditure. -/
 def criacaoPermitida (data : Date) (compensadaNoMesmoMinisterio resultaDiminuicaoDespesa : Bool) : Bool :=
-  decide (⟨2009, 12, 31⟩ < data) || (compensadaNoMesmoMinisterio && resultaDiminuicaoDespesa)
+  !noPeriodoDe2009 data || (compensadaNoMesmoMinisterio && resultaDiminuicaoDespesa)
 
 /-- Source: Lei 64-A/2008 [decreto] art. 8 n.º 3 (vigor 1900-01-01). The Government may change the budget, whatever the
 organic and functional classifications, to apply n.ºs 1-2 (including 2008 reorganisations) or the special mobility regime. -/
@@ -312,11 +387,16 @@ regional development (read: all four signing). -/
 def despachoConjuntoCCDR (financas ambiente ordenamento desenvolvimentoRegional : Bool) : Bool :=
   financas && ambiente && ordenamento && desenvolvimentoRegional
 
-theorem criacao_2009_exige_compensacao_e_diminuicao (d : Date) (hd : d ≤ ⟨2009, 12, 31⟩) (a b : Bool)
-    (h : criacaoPermitida d a b = true) : a = true ∧ b = true := by
-  have : ¬ ((⟨2009, 12, 31⟩ : Date) < d) := by
-    intro hlt; exact absurd hd (Nat.not_le.mpr hlt)
-  simpa [criacaoPermitida, this] using h
+theorem criacao_2009_exige_compensacao_e_diminuicao (d : Date) (hd : noPeriodoDe2009 d = true)
+    (a b : Bool) (h : criacaoPermitida d a b = true) : a = true ∧ b = true := by
+  simpa [criacaoPermitida, hd] using h
+
+/-- The suspension of n.º 1 is of 2009: it reaches neither an act of 2008 nor one of 2010. -/
+theorem suspensao_so_em_2009 :
+    reorganizacaoPermitida ⟨2008, 12, 31⟩ false false = true ∧
+    reorganizacaoPermitida ⟨2009, 1, 1⟩ false false = false ∧
+    reorganizacaoPermitida ⟨2009, 12, 31⟩ false false = false ∧
+    reorganizacaoPermitida ⟨2010, 1, 1⟩ false false = true := by decide
 
 /-! ## Art. 12 — retention of transfers -/
 
@@ -336,9 +416,12 @@ def credorAdmitido : Credor → Bool
   | .outro => false
   | _ => true
 
-/-- Source: Lei 64-A/2008 [decreto] art. 12 n.º 1 (vigor 1900-01-01). A transfer may be retained for a debt due and payable to one
-of the listed creditors; the amount retained cannot exceed the debt. N.º 2: for autonomous regions, the retention may not exceed
-5 % of the annual transfer. N.º 3: for local authorities, only under the Local Finance Law's procedure (`nosTermosDaLei`). -/
+/-- The amount retained cannot exceed the debt. For the autonomous regions `retido` is the sum of
+the year's retentions, against 5 % of the annual transfer; for the local authorities the rule is in
+the Local Finance Law (`nosTermosDaLei`).
+
+Source: Lei 64-A/2008 [decreto] art. 12 n.ºs 1 to 3 (vigor 1900-01-01), «não pode ultrapassar 5 % do
+montante de transferência anual». -/
 def retencaoPorDividaPermitida (b : Beneficiario) (credor : Credor) (vencida exigivel : Bool)
     (divida transferenciaAnual retido : Int) (nosTermosDaLei : Bool) : Prop :=
   credorAdmitido credor = true ∧ vencida = true ∧ exigivel = true ∧ 0 ≤ retido ∧ retido ≤ divida ∧
@@ -392,7 +475,7 @@ theorem fimPrazoADSE_valor : fimPrazoInscricaoADSE = ⟨2009, 7, 1⟩ := by deci
 cadres of the Armed Forces and decisions on admission of militarised or equivalent staff with police and security functions need
 the favourable opinion of the finance and public-administration minister. -/
 def admissaoPermitida (data : Date) (abrangidaPorN1 parecerFavoravel : Bool) : Bool :=
-  decide (⟨2009, 12, 31⟩ < data) || !abrangidaPorN1 || parecerFavoravel
+  !noPeriodoDe2009 data || !abrangidaPorN1 || parecerFavoravel
 
 /-! ## Art. 42 — funds of the local authorities in 2009 -/
 
@@ -434,7 +517,7 @@ when the municipality takes less than column (5), else zero. -/
 def deducaoColectaIRS (coluna5 coluna7 : Int) : Int := if coluna7 ≤ coluna5 then coluna5 - coluna7 else 0
 
 /-- Source: Lei 64-A/2008 [decreto] art. 42 n.º 9 (vigor 1900-01-01). A parish whose charges (n.º 8) exceed its total revenue may
-ask the DGAL to finance the excess. -/
+ask the DGAL to finance the excess, if the charges respect art. 27 of Lei 169/99 (not modelled). -/
 def excessoAFinanciar (encargos receitasTotais : Int) : Int := if receitasTotais < encargos then encargos - receitasTotais else 0
 
 /-- Source: Lei 64-A/2008 [decreto] art. 42 n.º 10 (vigor 1900-01-01). The amount needed for the excess is withheld from the FFF
@@ -457,18 +540,11 @@ theorem retencao_freguesia_monotona (nec d1 d2 : Int) (hn : 0 ≤ nec) (h : d1 �
   unfold retencaoFreguesia
   exact Int.ediv_le_ediv (by decide) (Int.mul_le_mul_of_nonneg_left h hn)
 
-/-- Dates the same act is given in art. 42: n.º 2 and n.º 3 cite it as of 15 January, n.º 4 as of 15 February. -/
-def dataCitadaNosN2eN3 : Date := ⟨2007, 1, 15⟩
-def dataCitadaNoN4 : Date := ⟨2007, 2, 15⟩
-
-/-- The DB dates the Local Finance Law (act `Lei 2/2007`) at 2007-01-15, as in n.ºs 2 and 3, so the date of n.º 4 is wrong. -/
-theorem citacao_lei_das_financas_locais_incoerente : dataCitadaNosN2eN3 ≠ dataCitadaNoN4 := by decide
-
 /-! ## Art. 43 and 45 — time limits of the authorisations -/
 
 /-- Source: Lei 64-A/2008 [decreto] art. 43 n.º 3 (vigor 1900-01-01). The legislative authorisation on the municipal variable IRS
-share may be used until 2009-12-31. -/
-def autorizacaoFinancasLocaisUsavel (data : Date) : Bool := decide (data ≤ ⟨2009, 12, 31⟩)
+share may be used until 2009-12-31, from the entry into force. -/
+def autorizacaoFinancasLocaisUsavel (data : Date) : Bool := noPeriodoDe2009 data
 
 /-- Source: Lei 64-A/2008 [decreto] art. 45 n.º 1 (vigor 1900-01-01). Only during 2009 may the Government transfer to the
 municipalities the funds for decentralised competences (n.ºs 1, 2, 3 and 5 all say "no ano de 2009"). -/
@@ -621,10 +697,13 @@ theorem gasolina_o_dobro_do_gasoleo (l : Nat) :
 
 /-! ## Art. 103 and 104 — FIIAH -/
 
-/-- Source: Lei 64-A/2008 [decreto] art. 103 (vigor 1900-01-01). The FIIAH regime applies to funds constituted, and to properties
-acquired, in the five years after the entry into force of the Lei (a parameter). -/
-def abrangidoPeloRegimeFIIAH (entradaEmVigor data : Date) : Bool :=
-  decide (entradaEmVigor ≤ data) && decide (data ≤ Law.Prazos.addMonths entradaEmVigor 60)
+/-- Original text: Lei 83-C/2013 art. 234 later extended both periods to 31 December 2015 (header).
+The regime applies to funds constituted, and to properties acquired, in these five years.
+
+Source: Lei 64-A/2008 [decreto] art. 103 (vigor 1900-01-01), «durante os cinco anos subsequentes à
+entrada em vigor da presente lei»; art. 174 (vigor 1900-01-01). -/
+def abrangidoPeloRegimeFIIAH (data : Date) : Bool :=
+  decide (inicioVigencia ≤ data) && decide (data < addMonths inicioVigencia 60)
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §1: only a fund constituted with the characteristics
 of §§2 to 6 that adopts the denomination may carry the expression FIIAH; and no one else may. -/
@@ -635,8 +714,9 @@ def denominacaoFIIAHPermitida (usaExpressao cumpreCaracteristicas adotaDenominac
 subscription. -/
 def tipoFIIAHValido (fechado : Bool) : Bool := fechado
 
-/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §3 n.º 1: after the first year of activity (after
-`addMonths constituição 12`) the total assets must reach 10 million euros. -/
+/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §3 n.º 1: after the
+first year of activity, counted here from the constitution of the fund, the total assets must reach
+10 million euros. -/
 def primeiroAnoCompleto (constituicao hoje : Date) : Bool := decide (Law.Prazos.addMonths constituicao 12 < hoje)
 
 def ativoMinimoFIIAH : Int := 1000000000
@@ -646,9 +726,16 @@ at least 100 participants, none holding more than 20 % of total assets (read as 
 def dispersaoOk (publica : Bool) (ativoTotal : Int) (participacoes : List Int) : Bool :=
   !publica || (decide (100 ≤ participacoes.length) && participacoes.all fun p => decide (withinPct p ativoTotal 20000))
 
-/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §3 n.º 2: the part of a holding that exceeds the 20 %
-limit loses, immediately and automatically, the right to income distributions (units of 10⁻⁵ cent of holding). -/
-def excessoSuspenso (participacao ativoTotal : Int) : Int := max 0 (participacao * 100000 - ativoTotal * 20000)
+/-- The part of a holding above 20 % (units of 10⁻⁵ cent) loses at once the right to distributions.
+The limit is only of funds raised by public subscription, and only after the first year (§3 n.º 1).
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §3 n.º 2, «suspensão
+imediata e automática do direito à distribuição de rendimentos». -/
+def excessoSuspenso (constituicao hoje : Date) (publica : Bool)
+    (participacao ativoTotal : Int) : Int :=
+  if publica && primeiroAnoCompleto constituicao hoje then
+    max 0 (participacao * 100000 - ativoTotal * 20000)
+  else 0
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §3 n.º 3: on breach of n.º 1 the CMVM may revoke
 the authorisation. -/
@@ -670,24 +757,66 @@ def prazoComposicao (constituicao : Date) : Date := Law.Prazos.addMonths constit
 
 def prazoComposicaoAumento (aumento : Date) : Date := Law.Prazos.addMonths aumento 12
 
-/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §4 n.º 2: the composition rule is breached once the
-deadline has passed and the six-month average is below 75 %. -/
-def composicaoViolada (constituicao hoje : Date) (meses : List (Int × Int)) : Prop :=
-  prazoComposicao constituicao < hoje ∧ ¬ composicaoMediaSeisMeses meses
+structure AumentoCapital where
+  data : Date
+  montante : Int
+
+/-- Values at the end of a month: housing assets in Portugal and total assets. -/
+structure ValorMensal where
+  fimDoMes : Date
+  imoveis : Int
+  total : Int
+
+/-- Money of capital increases that was already in the fund on the date `mes` and whose year is
+still running on the day `hoje`. -/
+def montanteEmPrazo (aumentos : List AumentoCapital) (hoje mes : Date) : Int :=
+  ((aumentos.filter fun a =>
+    decide (a.data ≤ mes) && decide (hoje ≤ prazoComposicaoAumento a.data)).map (·.montante)).sum
+
+/-- Values of a month without the increases whose year is still running. -/
+def valorSemAumentos (aumentos : List AumentoCapital) (hoje : Date) (v : ValorMensal) : Int × Int :=
+  (v.imoveis, v.total - montanteEmPrazo aumentos hoje v.fimDoMes)
+
+/-- The composition rule is breached once the two years have passed and the six-month average is
+below 75 %. During the year after a capital increase, the average leaves out the amount of the
+increase.
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §4 n.º 2, «e de um ano a
+contar da data do aumento de capital, relativamente ao montante do aumento». -/
+def composicaoViolada (constituicao hoje : Date) (aumentos : List AumentoCapital)
+    (meses : List ValorMensal) : Prop :=
+  prazoComposicao constituicao < hoje ∧
+    ¬ composicaoMediaSeisMeses (meses.map (valorSemAumentos aumentos hoje))
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §5 n.º 3: the tenant's option to buy may be exercised
 until 2020-12-31. -/
 def fimOpcaoDeCompra : Date := ⟨2020, 12, 31⟩
 
-/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §5 n.ºs 4 and 5: the option is transmissible only on the
-holder's death, and lapses if the tenant is in arrears with the rent for more than three months (`inicioMora` is the day the
-arrears began). -/
-def opcaoDeCompraSubsiste (hoje : Date) (inicioMora : Option Date) : Bool :=
-  decide (hoje ≤ fimOpcaoDeCompra) &&
-  (match inicioMora with
-   | some m => !decide (Law.Prazos.addMonths m 3 < hoje)
-   | none => true)
+/-- Arrears with the rent: the day they began and the day they were paid, if they were. -/
+structure Mora where
+  inicio : Date
+  pagamento : Option Date
 
+/-- Whether, on the day `hoje`, the arrears had already lasted more than three months. A payment
+counts only from its own date. -/
+def moraExcedeTresMeses (hoje : Date) (mora : Mora) : Bool :=
+  match mora.pagamento with
+  | some pago => decide (addMonths mora.inicio 3 < pago) && decide (addMonths mora.inicio 3 < hoje)
+  | none => decide (addMonths mora.inicio 3 < hoje)
+
+/-- The option lasts until its final date, unless some arrears passed three months: it then ends for
+good, even if the tenant pays later. `moras` has all the arrears of the lease.
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §5 n.º 5, «cessa se o
+arrendatário incumprir a obrigação de pagamento da renda ao FIIAH por um período superior a três
+meses»; §5 n.º 3. -/
+def opcaoDeCompraSubsiste (hoje : Date) (moras : List Mora) : Bool :=
+  decide (hoje ≤ fimOpcaoDeCompra) && moras.all fun mora => !moraExcedeTresMeses hoje mora
+
+/-- Causes of transmission of the option.
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §5 n.º 4, «só é
+transmissível por morte do titular». -/
 inductive CausaTransmissao
   | morte
   | outra
@@ -718,7 +847,8 @@ structure FundoFiscal where
   cumpreCondicoesDosArtigosAnteriores : Bool
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §8 n.º 1: the regime is open to funds constituted between
-2009-01-01 and 2013-12-31 that operate under national law and meet the conditions of the earlier items. -/
+2009-01-01 and 2013-12-31 that operate under national law and meet the conditions of the earlier
+items. Original text: Lei 83-C/2013 art. 235 later moved the end to 2015-12-31 (header). -/
 def regimeFiscalAplica (f : FundoFiscal) : Bool :=
   decide ((⟨2009, 1, 1⟩ : Date) ≤ f.constituicao) && decide (f.constituicao ≤ ⟨2013, 12, 31⟩) &&
   f.operaSegundoLegislacaoNacional && f.cumpreCondicoesDosArtigosAnteriores
@@ -755,18 +885,20 @@ def deducaoColectaArrendatarioPermitida (f : FundoFiscal) (paraiso : Bool) (imov
   isencaoDisponivel f paraiso && imovelDoFundo && custoDaConversao
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §8 n.º 6: urban buildings for permanent-housing
-rental are exempt from IMI while in the fund's portfolio. -/
+rental are exempt from IMI while in the fund's portfolio. Original text, without the later n.ºs 14
+to 16 (header). -/
 def isentoIMI (f : FundoFiscal) (paraiso urbano arrendamentoHabitacaoPermanente naCarteira : Bool) : Bool :=
   isencaoDisponivel f paraiso && urbano && arrendamentoHabitacaoPermanente && naCarteira
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §8 n.º 7: IMT exemption on a) the fund's acquisitions of
 buildings destined exclusively to permanent-housing rental and b) the tenants' acquisitions, for own permanent housing, by
-exercising the option. -/
+exercising the option. Original text, without the later n.ºs 14 to 16 (header). -/
 def isentoIMT (f : FundoFiscal) (paraiso aquisicaoPeloFundoParaArrendamentoExclusivo aquisicaoPeloArrendatarioPorOpcao : Bool) : Bool :=
   isencaoDisponivel f paraiso && (aquisicaoPeloFundoParaArrendamentoExclusivo || aquisicaoPeloArrendatarioPorOpcao)
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §8 n.º 8: stamp duty is waived on all acts connected with
-the conversion or with the exercise of the option. -/
+the conversion or with the exercise of the option. Original text, without the later n.ºs 14 to 16
+(header). -/
 def isentoImpostoDoSelo (f : FundoFiscal) (paraiso conexoComConversao conexoComOpcao : Bool) : Bool :=
   isencaoDisponivel f paraiso && (conexoComConversao || conexoComOpcao)
 
@@ -792,46 +924,76 @@ FIIAH; the deadline is the earlier of the two. -/
 def fimRegimeTransitorio (autorizacao : Date) : Date :=
   if Law.Prazos.addMonths autorizacao 6 ≤ ⟨2009, 12, 31⟩ then Law.Prazos.addMonths autorizacao 6 else ⟨2009, 12, 31⟩
 
-/-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01). Regime §9 n.º 2: the transactions are reported to the CMVM at
-the end of that period. -/
-def comunicacaoTempestiva (autorizacao comunicacao : Date) : Bool :=
-  decide (comunicacao ≤ fimRegimeTransitorio autorizacao)
+/-- The transactions are reported at the end of that period, or on the next working day if it ends
+on a Sunday or holiday (`fimParaAto`). The period for the transactions themselves does not move.
+
+Source: Lei 64-A/2008 [decreto] art. 104 n.º 1 (vigor 1900-01-01), regime §9 n.º 2, «são comunicadas
+à CMVM no termo daquele prazo»; DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def comunicacaoTempestiva (C : Cal) (autorizacao comunicacao : Date) : Bool :=
+  decide (comunicacao.toDays ≤ fimParaAto C (fimRegimeTransitorio autorizacao))
 
 /-- Source: Lei 64-A/2008 [decreto] art. 104 n.º 2 (vigor 1900-01-01). The FIIAH regime lasts until 2020-12-31, when the funds convert
-into ordinary real-estate funds. -/
+into ordinary real-estate funds. Original text: Lei 75-B/2020 art. 398 later extended regime §8 to
+2025-12-31 (header). -/
 def regimeFIIAHVigora (hoje : Date) : Bool := decide (hoje ≤ ⟨2020, 12, 31⟩)
 
 /-- The purchase option is exercisable on the day the regime ends, the day of the conversion. -/
-theorem opcao_no_ultimo_dia_do_regime : opcaoDeCompraSubsiste ⟨2020, 12, 31⟩ none = true ∧ regimeFIIAHVigora ⟨2020, 12, 31⟩ = true ∧
-    opcaoDeCompraSubsiste ⟨2021, 1, 1⟩ none = false := by decide
+theorem opcao_no_ultimo_dia_do_regime :
+    opcaoDeCompraSubsiste ⟨2020, 12, 31⟩ [] = true ∧ regimeFIIAHVigora ⟨2020, 12, 31⟩ = true ∧
+    opcaoDeCompraSubsiste ⟨2021, 1, 1⟩ [] = false := by decide
 
 theorem opcao_so_por_morte (c : CausaTransmissao) : opcaoTransmissivel c = true ↔ c = .morte := by
   cases c <;> simp [opcaoTransmissivel]
 
-/-- The option lapses after more than three months of arrears (4 Jan against 1 Apr). -/
+/-- Arrears that began on 1 January: the option still exists on 1 April and has ended on 2 April. -/
 theorem opcao_mora_tres_meses :
-    opcaoDeCompraSubsiste ⟨2015, 4, 1⟩ (some ⟨2015, 1, 1⟩) = true ∧
-    opcaoDeCompraSubsiste ⟨2015, 4, 2⟩ (some ⟨2015, 1, 1⟩) = false := by decide
+    opcaoDeCompraSubsiste ⟨2015, 4, 1⟩ [⟨⟨2015, 1, 1⟩, none⟩] = true ∧
+    opcaoDeCompraSubsiste ⟨2015, 4, 2⟩ [⟨⟨2015, 1, 1⟩, none⟩] = false := by decide
+
+/-- Paying on the last day of the three months keeps the option; paying later does not restore it.
+-/
+theorem pagamento_tardio_nao_repoe_a_opcao :
+    opcaoDeCompraSubsiste ⟨2016, 1, 1⟩ [⟨⟨2015, 1, 1⟩, some ⟨2015, 4, 1⟩⟩] = true ∧
+    opcaoDeCompraSubsiste ⟨2016, 1, 1⟩ [⟨⟨2015, 1, 1⟩, some ⟨2015, 5, 4⟩⟩] = false := by decide
 
 /-- A public fund with a holder above 20 % in the second year (and nothing else wrong) can be revoked, and that holder's excess
 loses income rights. -/
 theorem excesso_individual_permite_revogacao (c h : Date) (ativo : Int) (ps : List Int) (p : Int)
     (hp : p ∈ ps) (hexc : ¬ withinPct p ativo 20000) (hano : primeiroAnoCompleto c h = true)
-    (hmin : ativoMinimoFIIAH ≤ ativo) : cmvmPodeRevogar c h true ativo ps = true ∧ 0 < excessoSuspenso p ativo := by
+    (hmin : ativoMinimoFIIAH ≤ ativo) :
+    cmvmPodeRevogar c h true ativo ps = true ∧ 0 < excessoSuspenso c h true p ativo := by
   constructor
   · unfold cmvmPodeRevogar dispersaoOk
     have : (ps.all fun q => decide (withinPct q ativo 20000)) = false := by
       rw [List.all_eq_false]
       exact ⟨p, hp, by simpa using hexc⟩
     simp [hano, hmin, this]
-  · unfold excessoSuspenso
-    unfold withinPct at hexc
+  · unfold withinPct at hexc
+    simp only [excessoSuspenso, hano, Bool.and_self, if_true]
     omega
+
+/-- Without public subscription there is no limit per participant, and nothing is suspended. -/
+theorem subscricao_particular_sem_suspensao (c h : Date) (p ativo : Int) :
+    excessoSuspenso c h false p ativo = 0 := by
+  simp [excessoSuspenso]
 
 /-- Below the 75 % in some months, a fund can still comply on the six-month average. -/
 theorem media_tolera_meses_abaixo :
     composicaoMediaSeisMeses [(70, 100), (70, 100), (80, 100), (80, 100), (80, 100), (80, 100)] := by
   unfold composicaoMediaSeisMeses composicaoMinima
+  decide
+
+/-- A fund of 2 March 2009 with 75 of housing in 100, which gets 100 more on 10 January 2012: the
+new money lowers the average, and there is no breach until the year of the increase ends. -/
+theorem aumento_de_capital_da_um_ano :
+    let aumentos : List AumentoCapital := [⟨⟨2012, 1, 10⟩, 100⟩]
+    let mesesDe2012 : List ValorMensal :=
+      [⟨⟨2011, 10, 31⟩, 75, 100⟩, ⟨⟨2011, 11, 30⟩, 75, 100⟩, ⟨⟨2011, 12, 31⟩, 75, 100⟩,
+       ⟨⟨2012, 1, 31⟩, 75, 200⟩, ⟨⟨2012, 2, 29⟩, 75, 200⟩, ⟨⟨2012, 3, 31⟩, 75, 200⟩]
+    ¬ composicaoViolada ⟨2009, 3, 2⟩ ⟨2012, 4, 2⟩ aumentos mesesDe2012 ∧
+    ¬ composicaoViolada ⟨2009, 3, 2⟩ ⟨2013, 1, 10⟩ aumentos mesesDe2012 ∧
+    composicaoViolada ⟨2009, 3, 2⟩ ⟨2013, 1, 11⟩ aumentos mesesDe2012 := by
+  unfold composicaoViolada composicaoMediaSeisMeses composicaoMinima
   decide
 
 /-- The exemption of §8 n.º 1 covers the first and last day of the window and nothing outside it. -/
@@ -840,11 +1002,16 @@ theorem janela_isencao (op cu : Bool) :
     regimeFiscalAplica ⟨⟨2008, 12, 31⟩, op, cu⟩ = false ∧ regimeFiscalAplica ⟨⟨2014, 1, 1⟩, op, cu⟩ = false := by
   cases op <;> cases cu <;> decide
 
-/-- With the Lei in force from 2009-01-01 (an assumption, the date is not in this batch) art. 103 reaches a fund constituted
-on 2014-01-01, which §8 n.º 1 no longer exempts. -/
-theorem escopo_103_vs_janela_isencao :
-    abrangidoPeloRegimeFIIAH ⟨2009, 1, 1⟩ ⟨2014, 1, 1⟩ = true ∧ regimeFiscalAplica ⟨⟨2014, 1, 1⟩, true, true⟩ = false := by
-  decide
+/-- The five years of art. 103 end with 2013, on the same day as the window of §8 n.º 1. -/
+theorem cinco_anos_acabam_com_2013 :
+    abrangidoPeloRegimeFIIAH ⟨2009, 1, 1⟩ = true ∧ abrangidoPeloRegimeFIIAH ⟨2013, 12, 31⟩ = true ∧
+    abrangidoPeloRegimeFIIAH ⟨2014, 1, 1⟩ = false := by decide
+
+/-- 5 July 2009, six months after an authorisation of 5 January, is a Sunday. -/
+theorem comunicacao_no_dia_util_seguinte :
+    comunicacaoTempestiva pt ⟨2009, 1, 5⟩ ⟨2009, 7, 6⟩ = true ∧
+    comunicacaoTempestiva pt ⟨2009, 1, 5⟩ ⟨2009, 7, 7⟩ = false := by
+  decide +kernel
 
 /-- Transitional deadline of §9: it is shorter than six months for authorisations after 2009-06-30. -/
 theorem transitorio_corte : fimRegimeTransitorio ⟨2009, 3, 1⟩ = ⟨2009, 9, 1⟩ ∧
