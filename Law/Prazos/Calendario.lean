@@ -26,19 +26,21 @@ Facts about the definitions of `Law/Prazos/Counting.lean`, computed over stated 
   attained): neither the CPA nor the CPC regime dominates the other.
 * `cpc_end_in_ferias`: CPC 138 n.º 2 can transfer the end of a suspended period *into* judicial
   holidays (Sat 15 Jul 2028 → Mon 17 Jul 2028).
-* `grace_gap`: the reading of "dias úteis" in CPC 139 n.º 5 matters by up to 45 days (15 Jul 2026:
-  window ends 20 Jul vs 3 Sep).
-* `day_vs_month_indeterminate`: 181 to 184 days are "more than six months" for some starts and not
-  for others.
+* `grace_gap`: the reading of "dias úteis" in CPC 139 n.º 5 matters by 45 days for a period that
+  ends on 15 Jul 2026 (the window ends on 20 Jul or on 3 Sep). Other dates may give more.
+* `day_vs_month_indeterminate`: six months are 181 days from 1 Jan 2027 and 184 from 1 Jul 2027. So
+  182 to 184 days are "more than six months" for some starts and not for others.
 
 ## Notes (not findings)
 * `ferias_69`: 69 days of judicial holidays every year 2025–2074; the Easter period never overlaps
   the others.
-* `holiday_collisions`, `collision_years`: 13 holidays on 13 days, except in 2038 (Easter is 25 de
-  Abril) and 2066 (Corpo de Deus is 10 de Junho); 5 holidays always inside judicial holidays, 6
-  when Easter is 24 April.
-* `easter_range`, and `gap_ok`: ≤ 5 days to the next business day, ≤ 48 to the next day outside the
-  judicial holidays, so the search fuel `W = 64` is never exhausted.
+* `holiday_collisions`, `collision_years`: in 2025–2074, 13 holidays on 13 days, except in 2038
+  (Easter is 25 de Abril) and 2066 (Corpo de Deus is 10 de Junho); 5 holidays always inside judicial
+  holidays (6 would need Easter on 24 April, which does not happen in these years).
+* `easter_range`: in 2000–2199 Easter falls on a Sunday between 22 March and 25 April.
+* `gap_ok`: in 2025–2029, ≤ 5 days to the next business day and ≤ 48 to the next day outside the
+  judicial holidays, so in those years the fuel `W = 64` is enough for these two searches. It does
+  not cover the searches that combine both conditions (`graceB`, `ccEndJuizo`).
 
 ## Left out
 Years outside the stated ranges, municipal holidays, Carnaval (Lei 7/2009 art. 235) and tolerância
@@ -96,8 +98,8 @@ theorem collision_years : (List.range 50).filter (fun i =>
 
 /-- 2025–2029: a business day is never more than 5 days away (5 is reached when Corpo de Deus
 falls on 9 June — Easter on 10 April: 2039, 2050, 2061, 2072 — so Thu–Sun are all closed), and a
-non-judicial-holiday day is never more than 48 days away: the fuel `W = 64` of every day search is
-never exhausted. -/
+non-judicial-holiday day is never more than 48 days away: the fuel `W = 64` is enough for these two
+searches in those years. -/
 theorem gap_ok : (List.range (D 2030 1 1 - D 2025 1 1)).all (fun i =>
     let d := D 2025 1 1 + i
     pt.biz (next pt.biz d) && d + 5 ≥ next pt.biz d && !(ferias (next (fun z => !ferias z) d)) &&
@@ -147,7 +149,8 @@ theorem cpc_cliff_2027 :
     ((List.range 12).flatMap fun m => [1, 8, 15, 22].map fun d => D 2027 (m+1) d).all (fun s =>
     toDays (addMonths (ofDays s) 6) + 8 ≤ cpcEnd pt false s 180) := by decide +kernel
 
-/-- Day counts 181–184 are "more than six months" for some starts and not for others. -/
+/-- Six months are 181 days from 1 January 2027 and 184 from 1 July 2027: 182 to 184 days are "more
+than six months" from the first and not from the second. -/
 theorem day_vs_month_indeterminate :
     toDays (addMonths ⟨2027, 1, 1⟩ 6) - D 2027 1 1 = 181 ∧
     toDays (addMonths ⟨2027, 7, 1⟩ 6) - D 2027 7 1 = 184 := by decide
