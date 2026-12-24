@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 498/1972 (Estatuto da Aposentação), part 2: arts. 77-80, 95, 115, 121, 122, 134-136
@@ -16,6 +16,16 @@ months (36 years = 432 months). Rates are milli-percent (0,14 % = 140).
 ## Modelling choices and readings
 * 77 n.º 1 points to 76 n.º 2: dismissal suspends the pension for three years (36 months). 77 n.º 2 extends the
   suspension to the duration of a sentence above three years. 77 n.º 3 is encoded as the number of months of pension lost.
+  `suspensaoMeses` takes the longer of the two times, so it supposes that the sentence starts with
+  the suspension. If it starts later, the suspension ends later, with the sentence.
+* 77 n.º 3 «pelo tempo correspondente à suspensão»: read as the suspension of the pension of n.os 1
+  and 2 (`mesesPensaoPerdidos`). The other reading is the time of the penalty that the court applied
+  (`mesesPensaoPerdidosPena`), as art. 76 n.º 1 does for disciplinary penalties: «por igual tempo».
+* 77 n.º 3 is of 1979 and cites arts. 55 n.º 6, 56 n.º 3 and 57 n.º 2 of the Código Penal. In the
+  Código Penal of the DB (DL 48/1995), art. 55 has no numbers and art. 56 has only two. The earlier
+  codes are not in the DB, so what became of this reference is not checked here.
+* 79 n.º 4: the 10 days are a duty to report, outside a procedure, so they are counted by the Código
+  Civil (arts. 279 and 296), and an end on a Sunday or holiday passes to the next working day.
 * 78 n.º 2 "Não podem exercer ... nos termos do número anterior": read as removing the *authorization* exception for
   those retired for incapacity or by compulsory retirement; the "lei especial" exception is left as written in n.º 1.
   The other reading (no exception at all) is `proibidoSemExcecaoN2`; they differ only when a special law permits.
@@ -26,7 +36,9 @@ months (36 years = 432 months). Rates are milli-percent (0,14 % = 140).
 * 79 n.º 1: pension and remuneration; the pension is kept "no montante correspondente à diferença" when it is higher.
   Total income is thus the larger of the two.
 * 80 n.º 4: exact value is a fraction; `pensaoDivididaNum`/`Den` give it, `pensaoDividida` floors (the text does not round).
-* 95 n.º 1: the 60 days run from an unspecified trigger in a) and from the notification in b); the days elapsed are inputs.
+* 95 n.º 1: the 60 days are working days (CPA art. 87 c)), because the request is an act of an
+  administrative procedure and the Estatuto has no rule of its own. In b) they run from the
+  notification; the text does not say from when they run in a), so that start is an input.
 * 121 n.º 2 "arredondada para a centena de escudos imediatamente superior" is read as the ceiling (a value already a
   multiple of 100$00 stays). The strict reading would add 100$00 to exact multiples.
 * 121 n.º 3: the 36th part of the gratificação times the months/12; the exact value is a fraction, floored in `parcelaAereo`.
@@ -45,6 +57,7 @@ Art. 51 (referred to by 121 n.º 1), the amount of the fee of 95 n.º 5 (set by 
 namespace Law.Acts.DL_498_1972.P002
 
 open Law
+open Law.Prazos (pt ccEnd cpaEnd)
 
 /-! ### Art. 77 -/
 
@@ -52,9 +65,20 @@ open Law
 def suspensaoMeses (penaMeses : Nat) : Nat :=
   if 36 < penaMeses then penaMeses else 36
 
-/-- Source: DL 498/1972 [corpo] art. 77 n.º 3 (vigor 1979-07-01). Months of pension lost: the whole suspension period when a final criminal conviction applies one of the Código Penal penalties listed. -/
+/-- Source: DL 498/1972 [corpo] art. 77 n.º 3 (vigor 1979-07-01) «pelo tempo correspondente à
+suspensão». Months of pension lost when a final conviction applies one of the listed penalties: the
+time of the suspension of n.os 1 and 2. -/
 def mesesPensaoPerdidos (condenacaoDefinitivaComPenaListada : Bool) (mesesSuspensao : Nat) : Nat :=
   if condenacaoDefinitivaComPenaListada then mesesSuspensao else 0
+
+/-- The other reading of art. 77 n.º 3: the time of the penalty that the court applied. -/
+def mesesPensaoPerdidosPena (condenacaoDefinitivaComPenaListada : Bool) (mesesPena : Nat) : Nat :=
+  if condenacaoDefinitivaComPenaListada then mesesPena else 0
+
+/-- With a penalty of 12 months the pension is lost for 36 months, or for 12. -/
+theorem perda_da_pensao_leituras :
+    mesesPensaoPerdidos true (suspensaoMeses 12) = 36 ∧ mesesPensaoPerdidosPena true 12 = 12 := by
+  decide
 
 /-! ### Art. 78 -/
 
@@ -93,8 +117,10 @@ def totalRecebido (pensao remuneracao : Int) : Int :=
 def totalTrabalhoEsporadico (pensao prestacaoUnica : Cents) : Cents :=
   pensao + prestacaoUnica
 
-/-- Source: DL 498/1972 [corpo] art. 79 n.º 4 (vigor 2019-02-01). Last day for the entity to communicate the start or end of functions (or, n.º 5, a change of remuneration is communicated; the 10 days are from n.º 4). -/
-def prazoComunicacao (data : Date) : Date := data.addDays 10
+/-- Source: DL 498/1972 [corpo] art. 79 n.º 4 (vigor 2019-02-01) «no prazo máximo de 10 dias a
+contar dos mesmos». Last day to communicate the start or the end of the functions. The communication
+of n.º 5 (changes of remuneration) has no period in the text. -/
+def prazoComunicacao (data : Date) : Date := Date.ofDays (ccEnd pt data.toDays 10)
 
 /-- Source: DL 498/1972 [corpo] art. 79 n.º 4 e 6 (vigor 2019-02-01). Communication is on time when made within 10 days of the event. -/
 def comunicacaoAtempo (evento comunicacao : Date) : Bool :=
@@ -102,6 +128,12 @@ def comunicacaoAtempo (evento comunicacao : Date) : Bool :=
 
 /-- Source: DL 498/1972 [corpo] art. 79 n.º 6 (vigor 2019-02-01). Late or missing communication makes the head of the entity and the retired person jointly and personally liable for the amounts wrongly paid. -/
 def respondemSolidariamente (comunicadoAtempo : Bool) : Bool := !comunicadoAtempo
+
+/-- Functions started on 1 May 2025: the tenth day, 11 May, is a Sunday. -/
+theorem comunicacao_domingo_passa :
+    comunicacaoAtempo ⟨2025, 5, 1⟩ ⟨2025, 5, 12⟩ = true ∧
+      comunicacaoAtempo ⟨2025, 5, 1⟩ ⟨2025, 5, 13⟩ = false := by
+  decide +kernel
 
 /-! ### Art. 80 -/
 
@@ -123,9 +155,12 @@ def pensaoDivididaDen (tempoInicialMeses : Nat) : Int := tempoInicialMeses
 def pensaoDividida (pensao : Cents) (tempoTotalMeses tempoInicialMeses : Nat) : Cents :=
   pensaoDivididaNum pensao tempoTotalMeses / pensaoDivididaDen tempoInicialMeses
 
-/-- Source: DL 498/1972 [corpo] art. 80 n.º 3 (vigor 1993-01-02). Division of the pension may only be requested after definitive end of functions; it is due from day 1 of the month after the request. -/
-def divisaoDevidaDesde (cessouDefinitivamente : Bool) (pedido : Date) : Option Date :=
-  if cessouDefinitivamente then
+/-- Source: DL 498/1972 [corpo] art. 80 n.º 3 (vigor 1993-01-02) «Nos casos em que o aposentado opte
+por manter a primeira aposentação». The division is requested only after the definitive end of the
+functions, and is due from day 1 of the month after the request. -/
+def divisaoDevidaDesde (mantemPrimeiraAposentacao cessouDefinitivamente : Bool)
+    (pedido : Date) : Option Date :=
+  if mantemPrimeiraAposentacao && cessouDefinitivamente then
     some (if pedido.m = 12 then ⟨pedido.y + 1, 1, 1⟩ else ⟨pedido.y, pedido.m + 1, 1⟩)
   else none
 
@@ -139,10 +174,25 @@ theorem pensaoDividida_teto (p : Cents) (t t' i : Nat) (h : 432 ≤ t) (h' : 432
 
 /-! ### Art. 95 -/
 
-/-- Source: DL 498/1972 [corpo] art. 95 n.º 1 (vigor 1900-01-01). The appeal board may be authorized on a reasoned proposal of the services within 60 days (a) or the subscriber's request within 60 days of notification (b). -/
-def juntaRecursoAdmissivel (autorizadaPelaCaixa propostaFundamentada requerimentoJustificado : Bool) (diasProposta diasDesdeNotificacao : Nat) : Bool :=
+/-- Source: DL 498/1972 [corpo] art. 95 n.º 1 (vigor 1900-01-01) «no prazo de 60 dias». Whether
+something delivered on `entrega` is in time, in working days from `inicio`. -/
+def dentroDos60Dias (inicio entrega : Date) : Bool :=
+  decide (entrega ≤ Date.ofDays (cpaEnd pt false inicio.toDays 60))
+
+/-- Source: DL 498/1972 [corpo] art. 95 n.º 1 (vigor 1900-01-01). The Caixa may authorize the appeal
+board on a reasoned proposal of the services (a) or a justified request of the subscriber (b). Each
+is the start of its 60 days (in b, the notification of the result) and the day of delivery. -/
+def juntaRecursoAdmissivel (autorizadaPelaCaixa : Bool)
+    (propostaFundamentada requerimentoJustificado : Option (Date × Date)) : Bool :=
   autorizadaPelaCaixa &&
-    ((propostaFundamentada && diasProposta ≤ 60) || (requerimentoJustificado && diasDesdeNotificacao ≤ 60))
+    (propostaFundamentada.any (fun p => dentroDos60Dias p.1 p.2) ||
+      requerimentoJustificado.any (fun r => dentroDos60Dias r.1 r.2))
+
+/-- Result notified on 2 March 2026: the 60 working days end on 27 May. -/
+theorem requerimento_dias_uteis :
+    juntaRecursoAdmissivel true none (some (⟨2026, 3, 2⟩, ⟨2026, 5, 27⟩)) = true ∧
+      juntaRecursoAdmissivel true none (some (⟨2026, 3, 2⟩, ⟨2026, 5, 28⟩)) = false := by
+  decide +kernel
 
 /-- Source: DL 498/1972 [corpo] art. 95 n.º 2 (vigor 1900-01-01). Composition: two Caixa doctors with no previous involvement plus one designated by the requester, who is replaced by the regional health administration's doctor if not designated in the time set. -/
 def composicaoValida (medicosCaixa medicosCaixaSemIntervencaoPrevia medicosRequerente medicosARS : Nat) (requerenteDesignouNoPrazo : Bool) : Bool :=
@@ -156,8 +206,11 @@ def taxaJuntaRecurso (taxa : Cents) (decisaoDesfavoravelAoRequerente : Bool) : C
 
 /-! ### Art. 115 -/
 
-/-- Source: DL 498/1972 [corpo] art. 115 al. a) (vigor 1900-01-01). Months counted as subscriber time: the time a reinstated (after disciplinary revision) officer was compulsorily away, on payment of the quotas. -/
-def tempoAfastadoContado (quotasLiquidadas reintegradoPorRevisao : Bool) (mesesAfastado : Nat) : Nat :=
+/-- Source: DL 498/1972 [corpo] art. 115 al. a) (vigor 1900-01-01) «aquele em que o militar,
+reintegrado por revisão de processo disciplinar, esteve compulsivamente afastado do serviço». Months
+counted as subscriber time, on payment of the quotas. -/
+def tempoAfastadoContado (quotasLiquidadas reintegradoPorRevisao : Bool)
+    (mesesAfastado : Nat) : Nat :=
   if quotasLiquidadas && reintegradoPorRevisao then mesesAfastado else 0
 
 /-- Source: DL 498/1972 [corpo] art. 115 al. b) (vigor 1900-01-01). Months added for officers recruited by legal requirement among higher-education graduates: the normal duration of the course, if they complete 15 years of active service in their corps, on payment of quotas. -/
@@ -166,11 +219,14 @@ def acrescimoCurso (quotasLiquidadas recrutadoPorExigenciaLegal : Bool) (duracao
 
 /-! ### Art. 121 -/
 
-/-- Round up a value in cents to a multiple of 100 escudos (10 000 cents). -/
-def arredondaCentena (x : Int) : Int := ((x + 9999) / 10000) * 10000
+/-- Source: DL 498/1972 [corpo] art. 121 n.º 2 (vigor 1900-01-01) «com redução a 80%, arredondada
+para a centena de escudos imediatamente superior». Submarine-service gratificação `g`, in cents. The
+one division is by 100 (the percentage) times 10 000 (100$00 in cents), so nothing is cut before. -/
+def gratificacaoImersao (g : Int) : Int := ((g * 80 + 999999) / 1000000) * 10000
 
-/-- Source: DL 498/1972 [corpo] art. 121 n.º 2 (vigor 1900-01-01). Submarine-service gratificação counted at 80 %, rounded up to the next 100$00 (ceiling reading). -/
-def gratificacaoImersao (g : Int) : Int := arredondaCentena (g * 80 / 100)
+/-- 80 % of 125$01 is 100$008, so the result is 200$00. -/
+theorem gratificacaoImersao_sem_corte :
+    gratificacaoImersao 12501 = 20000 ∧ gratificacaoImersao 12500 = 10000 := by decide
 
 /-- Source: DL 498/1972 [corpo] art. 121 n.º 2 (vigor 1900-01-01). Diver service gratificação counted at the amount of the last post in which the service was provided, without reduction. -/
 def gratificacaoMergulhador (g : Cents) : Cents := g
@@ -183,11 +239,10 @@ def baseCalculoReforma (remuneracoesPermanentesUltimoPosto gratImersao gratMergu
 def parcelaAereo (gratificacao menorOficialGeneral : Int) (mesesServico : Nat) : Int :=
   (min gratificacao menorOficialGeneral * (min mesesServico 432 : Nat)) / 432
 
-/-- Ceiling rounding in 121 n.º 2 overshoots the 80 % by less than 100$00. -/
+/-- Ceiling rounding in 121 n.º 2 overshoots the exact 80 % by less than 100$00. -/
 theorem gratificacaoImersao_limites (g : Int) :
-    g * 80 / 100 ≤ gratificacaoImersao g ∧ gratificacaoImersao g < g * 80 / 100 + 10000 := by
-  unfold gratificacaoImersao arredondaCentena
-  generalize g * 80 / 100 = y
+    g * 80 ≤ gratificacaoImersao g * 100 ∧ gratificacaoImersao g * 100 < g * 80 + 1000000 := by
+  unfold gratificacaoImersao
   constructor <;> omega
 
 /-- The air-service parcel never exceeds the capped gratificação. -/
