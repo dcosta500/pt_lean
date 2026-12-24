@@ -31,7 +31,9 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
   (20 days for 12 months); read instead as 20/22 of the entitlement it allows less (`proporcao_leituras`).
 * 136 n.º 2 c): the 72 hours run from the summons. 140 n.º 2 does not say what the 48 hours follow; both anchors are
   kept as `Inicio140`. In 140 n.º 1 the date of the exam is represented by its hour.
-* 135 n.º 3: the notice of 24 hours is one counted day before the absence, as `P004` counts notices.
+* 135 n.º 3: the notice of 24 hours is read as one counted day before the absence (CPA 87 e)), as
+  `P004` counts notices. If a notice is not a "prazo" in the sense of art. 3 of the approving act,
+  it is 24 running hours, and a notice late on the day before is not in time.
 * 139 n.ºs 1 to 5: the request is dated by its presentation for the 8 days of n.º 5 and by its receipt for the 24 hours
   of n.º 4, as written.
 * 151 n.º 2: "tempo de serviço prestado" is the part of the year with the bond in force, less suspension for causes
@@ -66,8 +68,10 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
   employer may name a doctor while social security is still in time; on the same day, both periods
   end together (`mesmo_dia_mesmo_fim`).
 * `reavaliacao_cabe_em_oito_dias`: without tolerância de ponto, the 8 days of 139 n.º 5 hold the
-  longest chain of 139 n.º 4 and 140 when the request is received within 24 hours (one day), in any
-  reading of the 72 hours. `reavaliacao_pode_exceder`: with a later receipt they may not.
+  longest chain of 139 n.º 4 and 140 when the request is received within 24 hours (one day), in
+  any reading of the 72 hours. `reavaliacao_pode_exceder`: with the 72 hours as three days, the 48
+  hours counted from the notice, and the request received on a working day after those 24 hours,
+  they may not.
 * `cinco_faltas_na_passagem_de_ano`: the duty to report of 206 n.º 3 has no reference period, unlike 297 n.º 3 g).
 * `parecer_sindical_consome_prazo`, `decisao_maximo_70`.
 
