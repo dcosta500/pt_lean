@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1798 — IPSS transition (DL 172-A/2014), PEDIP II (DL 177/94), essential public
@@ -31,7 +32,10 @@ market surveillance (DL 23/2011), IFAP (DL 195/2012)
 ## Modelling choices
 * Money in cents, rates in milli-percent (`Law.Common`). Shares that the statute does not round
   (DL 7/2004 art. 40, the +1/3 aggravation) are kept exact by cross-multiplying.
-* Dates of entry into force of the acts / regulations that start periods are parameters (not read).
+* Dates of entry into force of the acts / regulations that start periods are parameters. That of DL
+  172-A/2014 is known: by its art. 8 it is "no primeiro dia útil seguinte ao da sua publicação",
+  Monday, 17 November 2014. The year of art. 5 n.º 4 ended on 17 November 2015, a Tuesday, so there
+  is no end to pass from a Sunday or holiday.
 * Months/years are counted as the corresponding day, clamped to the month's last day (`addMonths`).
 * Working-day counts (Lei 23/96 art. 10 n.º 3, DL 23/2011 art. 5) are plain `Nat` counts; the
   calendar of working days is outside the text.
@@ -76,6 +80,10 @@ market surveillance (DL 23/2011), IFAP (DL 195/2012)
   4-year mark; art. 13 n.º 11 lists force-majeure causes non-exhaustively ("designadamente").
 
 ## Left out
+* DL 172-A/2014 art. 5 n.º 2, last part (for new mandates art. 21.º-C prevails at once over the
+  statutes), n.º 3 (art. 45.º of the Estatuto stays in force until the legislation on the Registo de
+  Pessoas Jurídicas Canónicas) and n.º 7 (the associations of volunteers become associações de
+  solidariedade social).
 * RAR 20/2004 art. 31 (organisational, triaged).
 * DL 23/2011 art. 6 n.º 6 and DL 195/2012 art. 12 n.º 1–5 (competence), DL 7/2004 art. 19-B
   n.º 2–4 (who compiles the lists, judicial challenge).
@@ -87,13 +95,7 @@ None.
 namespace Law.Acts.Varios.P1798
 
 open Law
-
-/-- Corresponding day `k` months later, clamped to the last day of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (addMonths)
 
 /-! ## DL 172-A/2014 art. 5 — IPSS transition -/
 
@@ -108,11 +110,25 @@ into force) for IPSS to adapt their statutes. -/
 def adaptationDeadline (entryIntoForce : Date) : Date := addMonths entryIntoForce 12
 
 /-- Source: DL 172-A/2014 [decreto] art. 5 n.º 4 (vigor 1900-01-01). An IPSS that did not adapt its
-statutes by the deadline loses the IPSS qualification and its registration is cancelled. -/
-def losesQualification (entryIntoForce : Date) (adaptedOn : Option Date) : Bool :=
-  match adaptedOn with
-  | some d => decide (adaptationDeadline entryIntoForce < d)
-  | none => true
+statutes by the deadline loses the IPSS qualification and its registration is cancelled. While the
+year runs, nothing is lost. -/
+def losesQualification (entryIntoForce today : Date) (adaptedOn : Option Date) : Bool :=
+  decide (adaptationDeadline entryIntoForce < today) &&
+    match adaptedOn with
+    | some d => decide (adaptationDeadline entryIntoForce < d)
+    | none => true
+
+/-- In force on 17 November 2014. Without adaptation, nothing is lost in January 2015 nor on the
+last day, 17 November 2015; the qualification is lost the day after. -/
+example : losesQualification ⟨2014, 11, 17⟩ ⟨2015, 1, 15⟩ none = false ∧
+    losesQualification ⟨2014, 11, 17⟩ ⟨2015, 11, 17⟩ none = false ∧
+    losesQualification ⟨2014, 11, 17⟩ ⟨2015, 11, 18⟩ none = true := by decide
+
+/-- An adaptation in time keeps the qualification on any later day. -/
+theorem adaptation_in_time_keeps_qualification (e today d : Date) (h : d ≤ adaptationDeadline e) :
+    losesQualification e today (some d) = false := by
+  have h' : ¬ adaptationDeadline e < d := Nat.not_lt.mpr h
+  simp [losesQualification, h']
 
 /-- Source: DL 172-A/2014 [decreto] art. 5 n.º 5 (vigor 1900-01-01). Single proposal: simple
 majority of the votes cast, abstentions not counted. -/
