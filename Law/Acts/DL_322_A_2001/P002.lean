@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 322-A/2001 (Regulamento Emolumentar dos Registos e Notariado, anexo) — batch 002
@@ -6,13 +7,20 @@ import Law.Common
 ## Articles formalized
 27 (emolumentos comuns), 27-A (procedimento especial de transmissão, oneração e registo de
 imóveis), 27-C (registo de fundações), 28 (isenções ou reduções emolumentares).
-(The DB text of art. 28 ends with fragments of DL 275/1993; they belong to another act and are not modelled here.)
 
 Units: money in cents (`Cents`), "euros" of the statute times 100. Percentages are plain integers (15 means 15 %).
-Where the statute reduces an amount by a fraction or percentage and says nothing about rounding, the reduction
-is computed with integer (floor) division of the *reduction*; the statute does not say how to round.
 
 ## Modelling choices and readings
+* Art. 25 n.º 14: what is paid after a reduction «prevista nesta tabela» is rounded «para a unidade
+  decimal mais próxima», a half upwards. "Esta tabela" is read as the whole table of the regulation,
+  so every fraction or percentage of art. 28 is rounded (`valorReduzido`); the other reading: only
+  the fees of art. 25. The decimal unit is read as the tenth of a euro; the other reading: the euro
+  (`valorReduzidoAoEuro`).
+* Art. 5 of the regulation: n.º 1 excludes «interpretação extensiva» and «integração analógica», and
+  by n.º 2, «em caso de dúvida sobre o emolumento devido, cobrar-se-á sempre o menor».
+* Decreto art. 7 n.º 2: two reductions of the same fact do not add up; the more favourable one
+  applies (`emolumentoMaisFavoravel`). The functions of art. 28 give the fee after one reduction
+  each.
 * Art. 27 n.º 1.1.2/1.1.3: "até sete folhas" are included in the base price; each sheet above seven pays the extra price.
 * Art. 27 n.º 3.5: the split two thirds / one third is computed on the fee minus the publication fee when the fee
   includes the publication (n.º 3.4: companies and cooperatives); for associations n.º 3.4 says the publication is
@@ -20,11 +28,14 @@ is computed with integer (floor) division of the *reduction*; the statute does n
 * Art. 27 n.º 5.1 and 5.1.1: read as alternatives (the specific fee for appeals against a "conta" or a refusal of a
   certidão replaces the general one). n.º 5.3 only makes sense for both fees at once under the other reading
   (cumulative); `appealNetPaidCumulative` shows that reading and `appeal_readings_differ` where they differ.
-* Art. 27 n.º 9.2: "até ao limite de 150 euros" is read as a cap on the surcharge for extra pages
-  (`copyFee`); `copyFeeTotalCap` is the reading where 150 euros caps the whole fee.
+* Art. 27 n.º 9.2: the text leaves in doubt whether 150 euros cap the whole fee (`copyFee`) or only
+  the surcharge for extra pages (`copyFeeSurchargeCap`). By art. 5 n.º 2, the lower one is the main
+  reading. The 30 000 euros of art. 27-A n.os 3, 3.1 and 7 stay a cap on the surcharge: there the
+  text says that the surcharge «acresce [...] até ao limite de».
 * Art. 27 n.º 7.5/7.6: one mandante and one mandatário are included; each further mandante or mandatário pays.
 * Art. 27-A n.º 4: "um terço do emolumento previsto" is read as one third of the whole emolument the procedure
-  would have cost (n.os 1/2 with the surcharges of n.os 1.1, 3, 3.1 and 7).
+  would have cost (n.os 1/2 with the surcharges of n.os 1.1, 3, 3.1 and 7). It is a fee of its own,
+  not a reduction, so art. 25 n.º 14 does not round it; it is truncated to the cent.
 * Art. 27-A n.º 1 vs 2: n.º 2 (only one fact registered) is read as the exception to n.º 1 ("independentemente do
   número de atos"), and n.º 1.1 (permuta with mortgage) as a surcharge on n.º 1 only.
 * Art. 27-A n.º 7.1: for a permuta the surcharge per extra property counts only from the third property.
@@ -36,7 +47,10 @@ is computed with integer (floor) division of the *reduction*; the statute does n
   ownership (n.º 6). n.º 7 (ownership and usufruct acquired together) is modelled as an extra route.
 * Art. 28 n.º 33.2: "o seu valor patrimonial, o valor declarado ou aquele que as partes lhe atribuírem se for
   superior" is read as the maximum of the three.
-* Art. 28 n.º 35/36: "no prazo de seis meses" is counted from the acquisition date (the text does not say from what).
+* Art. 28 n.º 35/36: "no prazo de seis meses" is counted from the acquisition date (the text does
+  not say from what); an end on a Sunday or holiday passes to the next working day (Código Civil,
+  art. 279 e), `passaFim`). For the units of n.º 36 it is enough that the placement «seja promovida»
+  in time, so the date is that of the request.
 * Art. 28 n.º 37 a): "idade igual ou inferior a 35 anos" is the number of completed years on the transmission date;
   the limit of the 4th bracket of CIMT art. 17 n.º 1 a) is a parameter (not in the text). "Primeira aquisição" is an
   input `firstOnerousAcquisition` (open-textured). n.º 38: "à data da transmissão ou nos três anos anteriores" is read
@@ -52,7 +66,9 @@ is computed with integer (floor) division of the *reduction*; the statute does n
   falls in neither (n.º 10.1 is «10000 ou menos eleitores», so the text does include an end where
   it means to). No other rule of the regulation gives it a reduction, and a purposive reading
   would have to choose one of the two against the words. The gap is only at that exact value, and
-  it is in the wording in force since 2026-04-16.
+  it is in the wording in force since 2026-04-16. Art. 5 n.º 1 of the regulation supports the gap,
+  because it excludes extensive interpretation and analogy; read as a doubt on the fee, n.º 2
+  («cobrar-se-á sempre o menor») would lead to the third of n.º 10.2.
 
 ## Left out
 N.os 11-17, 19-20, 22-24, 29-30 of art. 28 are revoked; art. 27 n.os 1.1.1, 2, 8.3 and art. 27-A
@@ -65,6 +81,7 @@ inputs, not modelled.
 namespace Law.Acts.DL_322_A_2001.P002
 
 open Law
+open Law.Prazos (addMonths passaFim)
 
 /-- Money in cents: written as `Int` itself (same as `Law.Cents`) so that `omega` sees through it. -/
 local notation "Cents" => Int
@@ -74,6 +91,30 @@ def cmin (a b : Int) : Int := if a ≤ b then a else b
 
 /-- Maximum of two amounts. -/
 def cmax (a b : Int) : Int := if a ≤ b then b else a
+
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.º 14 (vigor 1900-01-01). `fee` less `num / den`, rounded
+to the nearest multiple of `unidade` cents, a half upwards. -/
+def valorArredondado (unidade fee : Int) (num den : Nat) : Int :=
+  (2 * fee * ((den : Int) - num) + unidade * den) / (2 * unidade * den) * unidade
+
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.º 14 (vigor 1900-01-01). To the nearest tenth of a
+euro. -/
+def valorReduzido (fee : Int) (num den : Nat) : Int := valorArredondado 10 fee num den
+
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.º 14 (vigor 1900-01-01). The other reading: to the
+nearest euro. -/
+def valorReduzidoAoEuro (fee : Int) (num den : Nat) : Int := valorArredondado 100 fee num den
+
+/-- 65 euros less 15 % are 55.25 euros. -/
+example : valorReduzido 6500 15 100 = 5530 ∧ valorReduzidoAoEuro 6500 15 100 = 5500 := by decide
+
+/-- Source: DL 322-A/2001 [decreto] art. 7 n.º 2 (vigor 2010-10-01). Of the fees after each
+reduction of the same fact, the lowest; without reductions, the whole fee. -/
+def emolumentoMaisFavoravel (fee : Int) (comReducao : List Int) : Int := comReducao.foldl cmin fee
+
+/-- 100 euros with the 10 % of art. 28 n.º 27 and the 65 % of n.º 33: 35 euros, not 25. -/
+example : emolumentoMaisFavoravel 10000 [valorReduzido 10000 10 100, valorReduzido 10000 65 100] =
+    3500 := by decide
 
 /-! ## Art. 27 — Emolumentos comuns -/
 
@@ -228,14 +269,15 @@ def translationFee (documentsCertified pagesTranslated : Nat) : Cents :=
   2500 * (documentsCertified : Int) + 2000 * (pagesTranslated : Int)
 
 /-- Source: DL 322-A/2001 [anexo] art. 27 n.º 9.1 e 9.2 (vigor 2024-04-04). Pública-forma, conferência or photocopy
-with conferência: 18 euros up to four pages, plus 1 euro per page from the fifth, the surcharge capped at 150 euros. -/
+with conferência: 18 euros up to four pages, plus 1 euro per page from the fifth, 150 euros at most.
+-/
 def copyFee (pages : Nat) : Cents :=
-  1800 + cmin (100 * ((pages - 4 : Nat) : Int)) 15000
-
-/-- Source: DL 322-A/2001 [anexo] art. 27 n.º 9.1 e 9.2 (vigor 2024-04-04). Alternative reading: the limit of 150 euros
-caps the whole fee, not only the surcharge. -/
-def copyFeeTotalCap (pages : Nat) : Cents :=
   cmin (1800 + 100 * ((pages - 4 : Nat) : Int)) 15000
+
+/-- Source: DL 322-A/2001 [anexo] art. 27 n.º 9.1 e 9.2 (vigor 2024-04-04). The other reading: the
+limit of 150 euros caps only the surcharge. -/
+def copyFeeSurchargeCap (pages : Nat) : Cents :=
+  1800 + cmin (100 * ((pages - 4 : Nat) : Int)) 15000
 
 /-- Source: DL 322-A/2001 [anexo] art. 27 n.º 9.3 (vigor 2024-04-04). 17 euros per certification of the conformity of an
 electronic document with the original, with its digitisation. -/
@@ -283,12 +325,13 @@ theorem appealRefund_le (k : AppealKind) (o : AppealOutcome) : appealRefund k o 
   cases k <;> cases o <;> decide
 
 /-- The two readings of the 150-euro limit of n.º 9.2 agree up to 136 pages and differ from page 137 on. -/
-theorem copyFee_readings_agree (p : Nat) (h : p ≤ 136) : copyFee p = copyFeeTotalCap p := by
-  unfold copyFee copyFeeTotalCap cmin
+theorem copyFee_readings_agree (p : Nat) (h : p ≤ 136) : copyFee p = copyFeeSurchargeCap p := by
+  unfold copyFee copyFeeSurchargeCap cmin
   repeat' split
   all_goals omega
 
-theorem copyFee_readings_differ : copyFee 200 = 16800 ∧ copyFeeTotalCap 200 = 15000 := by decide
+theorem copyFee_readings_differ : copyFee 200 = 15000 ∧ copyFeeSurchargeCap 200 = 16800 := by
+  decide
 
 /-- Copy fee is monotone in the number of pages. -/
 theorem copyFee_mono (p : Nat) : copyFee p ≤ copyFee (p + 1) := by
@@ -343,13 +386,25 @@ def procedureFee (p : SpecialProcedure) : Cents :=
 reasons attributable to the parties, one third of the emolument is due (rounded down). -/
 def abandonedFee (p : SpecialProcedure) : Cents := procedureFee p / 3
 
-/-- Source: DL 322-A/2001 [anexo] art. 27-A n.º 5 e 5.1 (vigor 2015-11-01). Each consultation of registry databases costs
-the lowest price of a certidão for that kind of registry (online if it exists, paper otherwise), but only if there is no
-valid access code to a permanent certidão and the parties did not present the paper certidão. -/
-def consultationFee (hasValidPermanentCertificateCode paperCertificatePresented : Bool)
-    (prices : List (Option Cents × Cents)) : Cents :=
-  if hasValidPermanentCertificateCode || paperCertificatePresented then 0
-  else (prices.map fun (online, paper) => match online with | some o => o | none => paper).sum
+/-- One consultation of a registry database; the prices are those of the certidão of that registry.
+-/
+structure Consulta where
+  codigoDeAcessoValido : Bool
+  certidaoEmPapelApresentada : Bool
+  precoOnline : Option Cents
+  precoEmPapel : Cents
+
+/-- Source: DL 322-A/2001 [anexo] art. 27-A n.º 5 e 5.1 (vigor 2015-11-01). A consultation costs the
+certidão online, or on paper if there is none online; nothing if the parties have a valid access
+code to the permanent certidão or present it on paper. -/
+def consultationFee (consultas : List Consulta) : Cents :=
+  (consultas.map fun c =>
+    if c.codigoDeAcessoValido || c.certidaoEmPapelApresentada then 0
+    else c.precoOnline.getD c.precoEmPapel).sum
+
+/-- A valid code for one property does not waive the consultation of the other. -/
+example : consultationFee [⟨true, false, some 1500, 2000⟩, ⟨false, false, some 1500, 2000⟩] =
+    1500 := by decide
 
 /-- Source: DL 322-A/2001 [anexo] art. 27-A n.º 6 (vigor 2015-11-01). 50 euros for a certificate on a procedure not
 concluded for reasons attributable to the parties. -/
@@ -413,17 +468,22 @@ def foundationRegistrationFee (facts : List FoundationAct) (urgent coveredByOffi
   if coveredByOfficialCommunication then 0
   else multiFactFee facts + (if urgent then multiFactFee facts else 0)
 
+inductive AtoAcessorioFundacao where
+  | suprimentoDeDeficiencias | desistencia | recusa
+  deriving DecidableEq, Repr
+
 /-- Source: DL 322-A/2001 [anexo] art. 27-C n.º 5, 6 e 7 (vigor 2020-01-01). Ex officio supply of deficiencies: 30 euros;
 withdrawal of the request: 20 euros; refusal of registration: 50 euros. -/
-def foundationAncillaryFee : Nat → Cents
-  | 0 => 3000
-  | 1 => 2000
-  | _ => 5000
+def foundationAncillaryFee : AtoAcessorioFundacao → Cents
+  | .suprimentoDeDeficiencias => 3000
+  | .desistencia => 2000
+  | .recusa => 5000
 
 /-- Source: DL 322-A/2001 [anexo] art. 27-C n.º 10 (vigor 2020-01-01). The other registry fees of the Regulamento apply to
-foundations to the extent the act is analogous (the amount is the input `analogousFee`). -/
-def foundationAnalogousFee (analogousActExists : Bool) (analogousFee : Cents) : Cents :=
-  if analogousActExists then analogousFee else 0
+foundations to the extent the act is analogous (the amount is the input `analogousFee`); `none`: no
+fee is set. -/
+def foundationAnalogousFee (analogousActExists : Bool) (analogousFee : Cents) : Option Cents :=
+  if analogousActExists then some analogousFee else none
 
 /-- With a single fact the fee is that of the act. -/
 theorem multiFactFee_single (a : FoundationAct) : multiFactFee [a] = foundationFee a := by
@@ -495,23 +555,27 @@ value attributed to the properties, or the sum of their patrimonial values if hi
 def actValue (priceOrAttributedValue patrimonialSum : Cents) : Cents := cmax priceOrAttributedValue patrimonialSum
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 1 e 5 (vigor 2026-04-16). Reduction in 24ths actually applied to the deed fee:
-that of the table, or, for acquisitions under the conta poupança-habitação regime, the larger of the table and that
-regime's own reduction (`cphReduction24`). -/
+that of the table where it applies, or, under the conta poupança-habitação regime, the larger of it
+and that regime's own reduction (`cphReduction24`), which stands where the table does not apply. -/
 def appliedReduction24 (d : Deed) (value : Cents) (cphReduction24 : Option Nat) : Nat :=
-  if deedBenefitApplies d then
-    match cphReduction24 with
-    | some c => if deedReduction24 value ≤ c then c else deedReduction24 value
-    | none => deedReduction24 value
-  else 0
+  let daTabela := if deedBenefitApplies d then deedReduction24 value else 0
+  max daTabela (cphReduction24.getD 0)
 
-/-- Source: DL 322-A/2001 [anexo] art. 28 n.º 1 (vigor 2026-04-16). Deed fee after the reduction (reduction rounded down). -/
+/-- An urban purchase of 50 000 euros, not for own permanent home: the 12/24 of the regime stay. -/
+example : appliedReduction24 ⟨.saleAndPurchase, .urban, false, false, true, false⟩ 5000000
+    (some 12) = 12 := by decide
+
+/-- Source: DL 322-A/2001 [anexo] art. 28 n.º 1 (vigor 2026-04-16). Deed fee after the reduction. -/
 def reducedDeedFee (fee : Cents) (d : Deed) (value : Cents) (cphReduction24 : Option Nat) : Cents :=
-  fee - fee * (appliedReduction24 d value cphReduction24 : Int) / 24
+  if appliedReduction24 d value cphReduction24 = 0 then fee
+  else valorReduzido fee (appliedReduction24 d value cphReduction24) 24
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 2 e 3 (vigor 2026-04-16). Certidões to instruct the gift and partition deeds
 of n.º 1 (rustic property) get half off; the certidão must state its purpose, the only one it may be used for. -/
 def certificateReduction (fee : Cents) (kind : DeedKind) (nature : PropertyNature) : Cents :=
-  if (kind == .gift || kind == .partitionMortisCausa) && nature == .rustic then fee - fee / 2 else fee
+  if (kind == .gift || kind == .partitionMortisCausa) && nature == .rustic then
+    valorReduzido fee 1 2
+  else fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 3 (vigor 2026-04-16). A certidão with the reduction must mention its purpose. -/
 def reducedCertificateValid (mentionsPurpose : Bool) : Prop := mentionsPurpose = true
@@ -534,7 +598,7 @@ def municipalReduction (voters : Nat) : Option (Nat × Nat) :=
 made and carried out by the municipality in its exclusive Código da Estrada competences. -/
 def municipalFee (fee : Cents) (voters : Nat) (exclusiveRoadCodeCompetence : Bool) : Cents :=
   match municipalReduction voters with
-  | some (n, d) => if exclusiveRoadCodeCompetence then fee - fee * (n : Int) / (d : Int) else fee
+  | some (n, d) => if exclusiveRoadCodeCompetence then valorReduzido fee n d else fee
   | none => fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 18 (vigor 2026-04-16). Notarial and registry acts required to carry out
@@ -547,20 +611,21 @@ association (art. 27 n.º 3.2: 300 euros) is reduced by 100 euros. -/
 def studentAssociationFee : Cents := regimeFee .associationImmediate - 10000
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 25 (vigor 2026-04-16). Registry acts of arts. 22 and 25 requested
-electronically: all component fees reduced by 15 %. -/
+electronically: all component fees reduced by 15 %. `fee` is their sum, and only what is paid is
+rounded. -/
 def electronicReduction25 (fee : Cents) (electronic : Bool) : Cents :=
-  if electronic then fee - fee * 15 / 100 else fee
+  if electronic then valorReduzido fee 15 100 else fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 26 (vigor 2026-04-16). Land registry acts of art. 21 n.os 2.1 and 2.12
 requested electronically: reduced by 10 % when no provisional registration is requested or required under art. 92 n.º 1
 g) to j) of the Código do Registo Predial. -/
 def electronicReduction26 (fee : Cents) (electronic provisionalRequestedOrRequired : Bool) : Cents :=
-  if electronic && !provisionalRequestedOrRequired then fee - fee * 10 / 100 else fee
+  if electronic && !provisionalRequestedOrRequired then valorReduzido fee 10 100 else fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 27 (vigor 2026-04-16). Land registry acts of art. 21 n.os 2.7, 2.16.2, 2.17
 and 3 requested electronically: reduced by 10 %. -/
 def electronicReduction27 (fee : Cents) (electronic : Bool) : Cents :=
-  if electronic then fee - fee * 10 / 100 else fee
+  if electronic then valorReduzido fee 10 100 else fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 28 (vigor 2026-04-16). A deposit registration promoted by the conservatória
 under art. 29-A of the Código do Registo Comercial does not pay the art. 22 n.º 3 fee. -/
@@ -602,27 +667,22 @@ inductive SmallRusticProvision where
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 33, 33.1 e 33.1.1 (vigor 2026-04-16). Percentage reduction: 65 % for the
 listed fees of art. 21 and art. 27 n.º 7.7 to 7.7.3, 50 % for the procedure of art. 27-A n.os 1 and 2 and for art. 18
-n.os 6.2 to 6.10.5.1. -/
-def smallRusticPercent : SmallRusticProvision → Int
+n.os 6.2, 6.2.1, 6.2.2, 6.10.2, 6.10.3, 6.10.4 and 6.10.5.1 (a closed list). -/
+def smallRusticPercent : SmallRusticProvision → Nat
   | .art21AndArt27n77 => 65
   | .art27A => 50
   | .art18 => 50
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 33 a 33.2 (vigor 2026-04-16). Fee after the small-rustic reduction. -/
 def smallRusticFee (fee : Cents) (prov : SmallRusticProvision) (ps : List Parcel) : Cents :=
-  if onlySmallRustic ps then fee - fee * smallRusticPercent prov / 100 else fee
+  if onlySmallRustic ps then valorReduzido fee (smallRusticPercent prov) 100 else fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 34 (vigor 2026-04-16). Registry acts on a rustic or mixed property made
 available in the land exchange or land bank, related to that purpose: reduced by 75 %. -/
 def landBankFee (fee : Cents) (ruralOrMixed availableInLandBank relatedToThatPurpose : Bool) : Cents :=
-  if ruralOrMixed && availableInLandBank && relatedToThatPurpose then fee - fee * 75 / 100 else fee
-
-/-- Add `k` months to a date, clamping the day to the length of the resulting month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.m - 1 + k
-  let y := t.y + total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+  if ruralOrMixed && availableInLandBank && relatedToThatPurpose then
+    valorReduzido fee 75 100
+  else fee
 
 /-- Go back `k` years, clamping 29 February. -/
 def subYears (t : Date) (k : Nat) : Date :=
@@ -635,16 +695,23 @@ def forestManagementFee (fee : Cents) (acquiredForForestExploitation acquirerIsR
     (acquisition : Date) (placedUnderManagement : Option Date) : Cents :=
   match placedUnderManagement with
   | some d =>
-    if acquiredForForestExploitation && acquirerIsRecognisedEntityOrAssociate && d ≤ addMonths acquisition 6 then
-      fee - fee * 75 / 100
+    if acquiredForForestExploitation && acquirerIsRecognisedEntityOrAssociate &&
+        d ≤ passaFim (addMonths acquisition 6) then
+      valorReduzido fee 75 100
     else fee
   | none => fee
+
+/-- 15 November 2026 is a Sunday. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map
+    (forestManagementFee 10000 true true ⟨2026, 5, 15⟩ <| some ·) = [2500, 10000] := by
+  decide +kernel
 
 /-- An acquirer for n.os 37 to 41. -/
 structure Acquirer where
   birth : Date
   dependentForIrsInYear : Bool
-  /-- Urban housing property holdings: (start, end), `none` end = still held. -/
+  /-- Urban housing property holdings, without the one being acquired: (start, end), `none` end =
+  still held. -/
   housingHoldings : List (Date × Option Date)
   /-- Weight for proportional reduction (n.º 39). -/
   weight : Nat
@@ -687,7 +754,7 @@ exemptions: nothing if all acquirers qualify, proportional reduction by weight i
 def firstHomeRegistryFee (fee : Cents) (p : FirstHomeProperty) (as : List Acquirer) : Cents :=
   let total := (as.map (·.weight)).sum
   let ok := ((as.filter fun a => acquirerQualifies a p.transfer).map (·.weight)).sum
-  if propertyQualifies p && 0 < total then fee - fee * (ok : Int) / (total : Int) else fee
+  if propertyQualifies p && 0 < ok then valorReduzido fee ok total else fee
 
 /-- Source: DL 322-A/2001 [anexo] art. 28 n.º 40 e 41 (vigor 2026-04-16). Reduction of the fee of the special procedure
 of art. 27-A n.os 1 and 2 when used for the n.º 37 a) situation: 225 euros (one fact) or 450 euros (more than one) when all
@@ -716,30 +783,30 @@ theorem deedReduction24_le (v : Cents) : deedReduction24 v ≤ 18 := by
   repeat' split
   all_goals omega
 
-/-- Reduction never exceeds the fee: the reduced fee lies between zero and the fee. -/
-theorem reducedDeedFee_bounds (fee : Cents) (h : 0 ≤ fee) (d : Deed) (v : Cents) :
+/-- For a fee without cents below the tenth, as all those of the table, the reduced fee lies between
+zero and the fee. -/
+theorem reducedDeedFee_bounds_of_tenths (fee : Cents) (h : 0 ≤ fee) (ht : fee % 10 = 0) (d : Deed)
+    (v : Cents) :
     0 ≤ reducedDeedFee fee d v none ∧ reducedDeedFee fee d v none ≤ fee := by
   have hr : appliedReduction24 d v none ≤ 18 := by
     have := deedReduction24_le v
-    unfold appliedReduction24
-    split
-    · simpa using this
-    · omega
-  unfold reducedDeedFee
+    simp only [appliedReduction24, Option.getD_none]
+    split <;> omega
+  unfold reducedDeedFee valorReduzido valorArredondado
   generalize appliedReduction24 d v none = r at hr
   have h1 : fee * (r : Int) ≤ fee * 18 := Int.mul_le_mul_of_nonneg_left (by omega) h
   have h2 : 0 ≤ fee * (r : Int) := Int.mul_nonneg h (by omega)
-  omega
+  have h3 : 2 * fee * (((24 : Nat) : Int) - r) = 48 * fee - 2 * (fee * r) := by
+    rw [Int.mul_sub, Int.mul_assoc 2 fee (r : Int)]
+    omega
+  rw [h3]
+  split <;> omega
 
 /-- The conta poupança-habitação rule can only increase the reduction (n.º 5: applies "se for mais favorável"). -/
 theorem cph_never_hurts (d : Deed) (v : Cents) (c : Nat) :
     appliedReduction24 d v none ≤ appliedReduction24 d v (some c) := by
-  unfold appliedReduction24
-  split
-  · simp only []
-    repeat' split
-    all_goals omega
-  · omega
+  simp only [appliedReduction24, Option.getD_none, Option.getD_some]
+  omega
 
 /-- An isolated undivided share of an urban property for own home does not get the benefit unless the buyer ends with
 the whole ownership (n.º 6), absent the n.º 7 route. -/
@@ -751,8 +818,18 @@ theorem municipal_gap_at_50000 :
     municipalReduction 50000 = none ∧ municipalReduction 49999 = some (1, 3) ∧
     municipalReduction 50001 = some (1, 4) := by decide
 
-/-- Within the covered range the reduction is the larger the smaller the municipality (outside the gap). -/
-theorem municipal_reduction_monotone :
+/-- Where both have a reduction, that of the smaller municipality is not smaller. -/
+theorem municipal_reduction_antitone (v w n d n' d' : Nat) (h : v ≤ w)
+    (hv : municipalReduction v = some (n, d)) (hw : municipalReduction w = some (n', d')) :
+    n' * d ≤ n * d' := by
+  unfold municipalReduction at hv hw
+  repeat' split at hv
+  all_goals repeat' split at hw
+  all_goals cases hv
+  all_goals cases hw
+  all_goals omega
+
+theorem municipal_reduction_at_the_limits :
     municipalReduction 10000 = some (1, 2) ∧ municipalReduction 10001 = some (1, 3) ∧
     municipalReduction 99999 = some (1, 4) ∧ municipalReduction 100000 = none := by decide
 
@@ -783,8 +860,12 @@ theorem procedure_reduction_le_base (p : SpecialProcedure) (ok : Bool) (q t : Na
     all_goals omega
 
 /-- The family-home exemption gives no relief when no acquirer qualifies. -/
-theorem no_qualifying_acquirer (fee : Cents) (p : FirstHomeProperty) : firstHomeRegistryFee fee p [] = fee := by
-  simp [firstHomeRegistryFee]
+theorem no_qualifying_acquirer (fee : Cents) (p : FirstHomeProperty) (as : List Acquirer)
+    (h : ∀ a ∈ as, acquirerQualifies a p.transfer = false) :
+    firstHomeRegistryFee fee p as = fee := by
+  have hf : (as.filter fun a => acquirerQualifies a p.transfer) = [] := by
+    simpa using h
+  simp [firstHomeRegistryFee, hf]
 
 /-- An acquirer who held an urban dwelling within the three years before the transfer is excluded (n.º 38). -/
 theorem holder_excluded :

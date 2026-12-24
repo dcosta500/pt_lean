@@ -1,46 +1,91 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 322-A/2001 (Regulamento Emolumentar dos Registos e Notariado, anexo) — batch 001
 
-Articles formalized: 4 (validity of emolumentary exemptions), 18 (registo civil e nacionalidade), 20 (notariado),
-21 (registo predial), 22 (registo comercial), 23 (RNPC), 24 (registo de navios), 25 (registo de automóveis).
-Batch 002 (`P002.lean`) has arts. 27, 27-A, 27-C and 28; nothing is imported from it.
+## Articles formalized
+4 (validity of emolumentary exemptions), 18 (registo civil e nacionalidade), 20 (notariado),
+21 (registo predial), 22 (registo comercial), 23 (RNPC), 24 (registo de navios) and 25 (registo de
+automóveis). Batch 002 (`P002.lean`) has arts. 27, 27-A, 27-C and 28; nothing is imported from it.
 
-Units: money is integer cents (`Law.Cents`, spelled `Int` in signatures so that `omega` reads literals) (statute "euros" times 100: `e 175` is 175 euros, `0,10` euros is `10`). Each article is in its
-own sub-namespace (`Art18`, `Art20`, ...). A "verba" is encoded as a constructor of an inductive type plus a fee function.
+## Modelling choices and readings
+* Money is integer cents (`Law.Cents`, spelled `Int` in signatures so that `omega` reads
+  literals): `e 175` is 175 euros, `0,10` euros is `10`. Each article is in its own sub-namespace
+  (`Art18`, `Art20`, ...). A "verba" is a constructor of an inductive type plus a fee function.
+* Art. 5 of the Regulamento rules on doubts. N.º 1: "As disposições tabelares não admitem
+  interpretação extensiva nem integração analógica." N.º 2: "Em caso de dúvida sobre o emolumento
+  devido, cobrar-se-á sempre o menor."
+* Certificates and copies of documents (art. 18 n.º 7.1.1.1.1, art. 22 n.º 13.5.1): the limit of
+  150 euros caps the whole fee, the lower reading (art. 5 n.º 2). The other, a cap on what the
+  extra pages add, is `documentCertificateFeeSurchargeCap` (`docFee_readings_differ`).
+* The other limits are caps on the surcharge (the other reading caps the whole fee), because the
+  text ties them to it: "acrescido de ... por cada prédio/navio a mais, até ao limite de", "a ele
+  acresce por cada bem ... até ao limite de" (art. 18 n.os 6.2.2 b), 6.10.5 and 6.10.5.1 b); art.
+  21 n.os 1.2, 2.15, 2.16, 3.2.2, 4.3, 5.3, 22.3 and 23.2; art. 24 n.º 2.6). Art. 24 n.º 7.5.2
+  ("Por cada navio a mais, até ao máximo de") is worded like the page verbas; it is kept as a cap
+  on the extra ships, being written information and not a certificate or copy.
+* Art. 25 n.º 5.3.2: each access is priced by its own ordinal number (`accessFee`). The other
+  reading, all accesses at the price of the bracket of their total (`accessFeeBracket`), is lower
+  for some totals, but it is not followed despite art. 5 n.º 2: it would make 1001 accesses
+  cheaper than 1000 (`accessFee_bracket_not_monotone`).
+* Rounding, art. 25 n.º 14: "arredondados, por excesso ou por defeito, para a unidade decimal mais
+  próxima", halves up. Read as the tenth of a euro (`roundDecima`); the other reading rounds to
+  the euro (`roundEuro`, `halfReducedToEuro`; `confirmation_17_readings_differ`). The rule speaks
+  of reductions "previstas nesta tabela", read as the whole table, so it is applied to every
+  "reduzido a metade" of arts. 20-25 (`halfReduced`); the other reading: only the fees of art. 25.
+  "É devido metade" (art. 18 n.º 6.13) and "50 %" (art. 25 n.º 1.7) are
+  read as plain fractions, not reductions.
+* No rounding is given for other amounts. The 10 % over an effective cost (art. 18 n.º 13.3.1,
+  art. 25 n.º 5.6) is cut to the cent, the lower amount; the other percentages are exact.
+* Art. 4: the four years end at 24 h of the corresponding day (Código Civil art. 279 c)). It is a
+  duration: it does not move from a Sunday or holiday.
+* Art. 18 n.º 2.4: n.º 2.3.2 (a marriage outside hours, the text of n.º 3.2 placed under "Perda")
+  is not taken as a nationality procedure; read literally, "números anteriores" would include it.
+* Art. 18 n.º 6.13: half of the base amount of the verba, without surcharges (`feeDue`).
+* Art. 18 n.º 6.10.5.1 a): the fee includes one registration of acquisition, and the 125 euros
+  count beyond it. The other reading of "Por cada registo" charges every one.
+* Art. 20 n.º 7.1: "o emolumento do respectivo acto" is the amount of the act's own verba, without
+  the further habilitações of n.º 1.1.10.1; the other reading adds 80 % of 73 euros for each.
+* Art. 21 n.º 3.1 joins "não sejam lavrados na dependência de pedido de registo" and "não devam ser
+  de lavrar oficiosamente" with "ou". N.º 1 a) is followed: either one puts the annotation in the
+  fee of the registration.
+* Art. 23 n.º 2.6: the 10 working days run from the day of the rejection; the text does not say.
+  The other reading runs them from its notification (the caller then passes that day).
+* Art. 24 n.º 2.6 applies to inscriptions and annotations, not to the matrículas of n.º 1. The
+  annotations of n.º 3 are included; the other reading keeps the discount to n.º 2, where n.º 2.6
+  sits.
+* Art. 25 n.os 1.1 and 1.2: an initial registration asked after the 60 days is in neither; it is
+  read as paying as a subsequent one (65 euros; 30 up to 50 cm³). Observation, not a finding:
+  art. 5 n.º 1 excludes analogy, and art. 5 n.º 2 would point to the initial fee (55; 20).
+* Art. 25 n.º 1.3: the 180 days run from the dealer's acquisition to the resale. The other reading
+  runs them to the request for registration.
+* Art. 25 n.os 1.5 and 1.6: up to 50 cm³, n.º 1.6 prevails over n.º 1.5
+  (`ate50cm3_nameChange_readings_differ`).
+* Facts left to judgment are Boolean inputs (e.g. "tratando-se de bem a que se refere o n.º 1.6
+  do art. 25").
+* Where the first item of a series is free ("por cada bem, além do primeiro") the caller says which
+  kind the free first item is (`Holdings.first`); the statute does not say. N.º 6.10.5 has no
+  partitioners: one good of the whole inheritance is free (`Holdings.merged`).
 
-Common modelling choices and readings:
-* "até ao limite de X" after "acrescido de Y por cada prédio/navio a mais" (art. 21 n.os 1.2, 4.3, 5.3, 22.3, 23.2;
-  art. 24 n.os 2.6 and 7.5.2; art. 18 n.os 6.2.2 b), 6.10.5, 7.1.1.1.1; art. 22 n.º 13.5.1; art. 24 n.º 7.5.2) is read
-  as a cap on the *surcharge*, not on the whole fee. For art. 18 n.º 7.1.1.1.1 and art. 22 n.º 13.5.1 the alternative
-  reading (cap on the whole fee) is also defined and compared (`docFee_readings_differ`).
-* Percentages of an amount (50 %, 80 %, 10 %) are computed on cents; all statute amounts are whole euros or whole
-  tens of cents, so no rounding arises except for "reduzido a metade"/"reduções": art. 25 n.º 14 says that amounts
-  paid as a result of the *reductions* in "esta tabela" are rounded to the nearest euro, halves rounded up. That rule
-  sits in art. 25 but speaks of "esta tabela", so it is applied (`halfReduced`) to every phrase "reduzido a metade" in
-  arts. 20-25. Phrases of the form "é devido metade/50 %" (art. 18 n.º 6.13, art. 25 n.º 1.7) are read as plain
-  fractions, not reductions, and are exact.
-* Facts left to judgment are Boolean inputs (e.g. "tratando-se de bem a que se refere o n.º 1.6 do art. 25").
-* Where the first item of a series is free ("por cada bem, além do primeiro") the caller says which kind the free
-  first item is (`Holdings.first`); the statute does not say.
+## Findings
+* Art. 22 n.º 12 excepts from the refusal fee a number that the base gives as revoked. N.º 12:
+  "Pela recusa, excepto no caso abrangido pelo n.º 6 do artigo 52.º do Código do Registo
+  Comercial - (euro) 50." Código do Registo Comercial (DL 403/1986) art. 52 n.º 6: "[Revogado]."
 
-Findings: none claimed. Observed readings that differ are proved as theorems but are interpretation choices, not
-errors of the law: `accessFee_bracket_not_monotone` (art. 25 n.º 5.3.2 read as "each access at the price of the whole
-bracket" would make 1001 accesses cheaper than 1000; the marginal reading is monotone: `accessFee_monotone`),
-`docFee_readings_differ`, `light_nameChange_readings_differ` (art. 25 n.º 1.5 vs 1.6).
-
-Left out: art. 18 n.º 3.5 (which conservatória receives the fee), n.º 11 and the equivalent "emolumentos pessoais são
-pagos pelo IRN" rules (art. 21 n.º 14, art. 22 n.º 22, art. 25 n.os 8-9: bookkeeping), art. 21 n.os 1-1.1 (what the
-fee includes), art. 22 n.º 1 and art. 25 n.º 1.13 (inclusion), art. 23 n.º 8.1.1.1 beyond the 100 included accesses
-(the text gives no price for further accesses), art. 23 n.º 8.2.3.1 above 1000 records (no price given), art. 25
-n.º 4.1 (the DB text of the amount ends in "5..." and is unreadable), art. 25 n.º 8 and art. 22 n.º 1 ("valor único")
-are not computations. Revoked verbas are not modelled.
+## Left out
+Art. 18 n.º 3.4 (what the fees of n.os 3.1 and 3.2 include) and n.º 3.5 (which conservatória
+receives the fee); art. 18 n.º 11, art. 21 n.º 14, art. 22 n.º 22 and art. 25 n.º 9 ("emolumentos
+pessoais" paid by the IRN: bookkeeping); art. 22 n.º 1 and art. 25 n.º 8 ("valor único"); art. 21
+n.os 1 and 1.1 (what the fee includes; n.º 1 a) is used in `Art21.annotationFee`); art. 25 n.º 1.13
+(inclusion); art. 23 n.º 8.1.1.1 beyond the 100 included accesses and n.º 8.2.3.1 above 1000
+records (the text gives no price). Revoked verbas are not modelled.
 -/
 
 namespace Law.Acts.DL_322_A_2001.P001
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis uteisEntre)
 
 /-- `n` euros in cents. -/
 def e (n : Int) : Cents := n * 100
@@ -51,11 +96,19 @@ def cmin (a b : Int) : Int := if a ≤ b then a else b
 /-- Maximum of two amounts. -/
 def cmax (a b : Int) : Int := if a ≤ b then b else a
 
-/-- Round cents to the nearest euro, an exact half going up (art. 25 n.º 14). For non-negative amounts. -/
+/-- Round cents to the nearest tenth of a euro, an exact half going up (art. 25 n.º 14, "unidade
+decimal"). For non-negative amounts. -/
+def roundDecima (x : Int) : Int := (x + 5) / 10 * 10
+
+/-- The other reading of art. 25 n.º 14: round to the euro, an exact half going up. -/
 def roundEuro (x : Int) : Int := (x + 50) / 100 * 100
 
-/-- Half of an emolument as a "redução" subject to the rounding of art. 25 n.º 14. -/
-def halfReduced (x : Int) : Int := roundEuro (x / 2)
+/-- Half of an emolument as a "redução", in the tenth (art. 25 n.º 14). The exact half is rounded,
+not a half already cut to the cent. -/
+def halfReduced (x : Int) : Int := (x + 10) / 20 * 10
+
+/-- `halfReduced` in the other reading, rounded to the euro. -/
+def halfReducedToEuro (x : Int) : Int := (x + 100) / 200 * 100
 
 /-- `x` plus the same amount again when urgent ("é devido o valor do emolumento correspondente ao ato"). -/
 def urgentFee (urgent : Bool) (x : Int) : Int := if urgent then 2 * x else x
@@ -76,13 +129,14 @@ def validityYears (shorterPeriodYears : Option Nat) (structural : Bool) : Option
     | some k => if k ≤ 4 then k else 4
     | none => 4)
 
-/-- Source: DL 322-A/2001 [anexo] art. 4 (vigor 2003-09-22). Whether the exemption norm that began on `start` is
-still in force on `on` (it stops at the fourth anniversary at the latest). -/
+/-- Source: DL 322-A/2001 [anexo] art. 4 (vigor 2003-09-22). Whether the exemption norm that began
+on `start` is still in force on `on`: the period ends at 24 h of the anniversary (Código Civil art.
+279 c)), at the fourth at the latest. -/
 def inForce (start on : Date) (shorterPeriodYears : Option Nat) (structural : Bool) : Bool :=
   decide (start ≤ on) &&
     match validityYears shorterPeriodYears structural with
     | none => true
-    | some n => decide (on < ⟨start.y + n, start.m, start.d⟩)
+    | some n => decide (on ≤ ⟨start.y + n, start.m, start.d⟩)
 
 theorem validity_le_four (s : Option Nat) (b : Bool) (n : Nat)
     (h : validityYears s b = some n) : n ≤ 4 := by
@@ -97,7 +151,10 @@ theorem structural_never_expires (start on : Date) (s : Option Nat) (h : start �
     inForce start on s true = true := by
   simp [inForce, validityYears, h]
 
-theorem expired_after_four_years : inForce ⟨2020, 1, 1⟩ ⟨2024, 1, 1⟩ none false = false := by decide
+/-- Four years from 1 January 2020: still in force on 1 January 2024, not on the 2nd. -/
+theorem in_force_until_fourth_anniversary :
+    inForce ⟨2020, 1, 1⟩ ⟨2024, 1, 1⟩ none false = true ∧
+      inForce ⟨2020, 1, 1⟩ ⟨2024, 1, 2⟩ none false = false := by decide
 
 end Art4
 
@@ -146,7 +203,8 @@ def civilActFee : CivilAct → Int
   | .incompleteProcessCertificate | .nameConsultation => e 50
   | .foreignDeedTranscription => e 45
 
-/-- Nationality procedures of n.os 2.1 to 2.3.1 (those covered by n.º 2.4). -/
+/-- Nationality procedures of n.os 2.1 to 2.3.1 (those covered by n.º 2.4). N.º 2.3.2 is left out:
+it is a marriage, the text of n.º 3.2 again; read literally, "números anteriores" would cover it. -/
 def isNationalityProcedure : CivilAct → Bool
   | .nationalityAttribution | .acquisitionAdult | .acquisitionIncapaz | .nationalityLoss => true
   | _ => false
@@ -159,15 +217,18 @@ inductive Outcome where
 /-- Source: DL 322-A/2001 [anexo] art. 18 n.os 2.4 e 6.13 (vigor 2020-04-01). Fee due for an act given how it ended:
 liminar rejection of a nationality procedure: the whole fee (n.º 2.4); desistência or non-conclusion for reasons
 attributable to the parties: half (n.º 6.13); otherwise the whole fee. `none` where the article says nothing (liminar
-rejection of a non-nationality act). -/
+rejection of a non-nationality act).
+
+The half of n.º 6.13 is taken on the base amount of the verba: surcharges are not added. -/
 def feeDue (a : CivilAct) : Outcome → Option Int
   | .concluded => some (civilActFee a)
   | .abandonedByParties => some (civilActFee a / 2)
   | .liminarRejection => if isNationalityProcedure a then some (civilActFee a) else none
 
-/-- Kinds of goods in the partition surcharges (n.º 1.6 of art. 25 = light vehicles). -/
+/-- Kinds of goods in the partition surcharges. `ate50cm3`: the goods of art. 25 n.º 1.6
+(ciclomotores, and motorcycles, tricycles and quadricycles up to 50 cm³). -/
 inductive GoodKind where
-  | immovableOrShare | movable | lightVehicle
+  | immovableOrShare | movable | ate50cm3
   deriving DecidableEq, Repr
 
 /-- Surcharge per good beyond the first: 30 euros per immovable, quota or share, 20 per movable, 15 per good of art. 25
@@ -175,21 +236,30 @@ n.º 1.6. -/
 def goodSurcharge : GoodKind → Int
   | .immovableOrShare => e 30
   | .movable => e 20
-  | .lightVehicle => e 15
+  | .ate50cm3 => e 15
 
 /-- Goods adjudicated to one partitioner, and the kind of the free first good. -/
 structure Holdings where
   immovables : Nat
   movables : Nat
-  lightVehicles : Nat
+  ate50cm3 : Nat
   first : GoodKind
 
 /-- Surcharge for the goods of one partitioner beyond the first. -/
 def Holdings.extra (h : Holdings) : Int :=
   let imm := if h.first = .immovableOrShare then h.immovables - 1 else h.immovables
   let mov := if h.first = .movable then h.movables - 1 else h.movables
-  let lig := if h.first = .lightVehicle then h.lightVehicles - 1 else h.lightVehicles
-  goodSurcharge .immovableOrShare * imm + goodSurcharge .movable * mov + goodSurcharge .lightVehicle * lig
+  let vehicles := if h.first = .ate50cm3 then h.ate50cm3 - 1 else h.ate50cm3
+  goodSurcharge .immovableOrShare * imm + goodSurcharge .movable * mov
+    + goodSurcharge .ate50cm3 * vehicles
+
+/-- All the goods of an inheritance as one list, with a single free first good: n.º 6.10.5 speaks
+of no partitioners. -/
+def Holdings.merged (hs : List Holdings) : Holdings where
+  immovables := (hs.map (·.immovables)).sum
+  movables := (hs.map (·.movables)).sum
+  ate50cm3 := (hs.map (·.ate50cm3)).sum
+  first := (hs.head?.map (·.first)).getD .immovableOrShare
 
 /-- Source: DL 322-A/2001 [anexo] art. 18 n.os 6.2.2 b) e 6.10.5 (vigor 2020-04-01). Total surcharge for goods beyond the
 first of each partitioner, capped at 30 000 euros. -/
@@ -204,39 +274,71 @@ def divorcePartitionFee (partitionOnly otherAcquiresImmovables : Bool) (hs : Lis
   (if partitionOnly then civilActFee .partitionAndRegistry else civilActFee .divorceWithPartition)
     + (if otherAcquiresImmovables then e 125 else 0) + goodsSurcharge hs
 
-/-- Source: DL 322-A/2001 [anexo] art. 18 n.os 6.10.1 a 6.10.5.2 (vigor 2020-04-01). Fee of the simplified succession
-procedure: base fee of the chosen act; for n.º 6.10.2 plus the goods surcharge (n.º 6.10.5, goods beyond the first);
-for n.os 6.10.3 and 6.10.4 plus 125 euros per registration of acquisition of immovables and the goods surcharge
-(n.º 6.10.5.1); plus 50 euros when the procedure concerns the heirs or the partition of husband and wife (n.º 6.10.5.2). -/
-def successionFee (a : CivilAct) (spouses : Bool) (acquisitionRegistrations : Nat) (hs : List Holdings) : Int :=
-  civilActFee a + (if spouses then e 50 else 0) +
+/-- The procedures of n.os 6.10.1 to 6.10.4, the only ones to which n.º 6.10.5.2 adds 50 euros. -/
+def isSimplifiedSuccession : CivilAct → Bool
+  | .heirsHabilitation | .heirsHabilitationAndRegistry | .heirsHabilitationAndPartition
+  | .heirsPartitionAndRegistry => true
+  | _ => false
+
+/-- Source: DL 322-A/2001 [anexo] art. 18 n.os 6.10.1 a 6.10.5.2 (vigor 2020-04-01). Fee of the
+simplified succession: base amount; goods surcharge (n.os 6.10.5, 6.10.5.1 b)); 125 euros per
+registration of acquisition beyond the included one (n.º 6.10.5.1 a)); 50 euros for husband and
+wife (n.º 6.10.5.2).
+
+`acquisitionRegistrations` counts all of them, the included one too. -/
+def successionFee (a : CivilAct) (spouses : Bool) (acquisitionRegistrations : Nat)
+    (hs : List Holdings) : Int :=
+  civilActFee a + (if spouses && isSimplifiedSuccession a then e 50 else 0) +
     match a with
-    | .heirsHabilitationAndRegistry => goodsSurcharge (hs.take 1)
+    | .heirsHabilitationAndRegistry => goodsSurcharge [Holdings.merged hs]
     | .heirsHabilitationAndPartition | .heirsPartitionAndRegistry =>
-        e 125 * (acquisitionRegistrations : Int) + goodsSurcharge hs
+        e 125 * ((acquisitionRegistrations - 1 : Nat) : Int) + goodsSurcharge hs
     | _ => 0
 
-/-- Source: DL 322-A/2001 [anexo] art. 18 n.º 6.14 (vigor 2020-04-01). Database consultations in processes 6.1, 6.2,
-6.2.1 and 6.10: each costs the lowest price of an online (or paper, if no online one exists) certidão of each kind of
-registry (`lowestCertificateFee`, an input). Due even if the property is not described (n.º 6.14.1), but only if there
-is no valid permanent-certificate access code and no paper certificate is presented (n.º 6.14.2). -/
-def consultationFee (lowestCertificateFee : Int) (consultations : Nat) (validAccessCode paperCertificatePresented : Bool) :
-    Int :=
-  if validAccessCode || paperCertificatePresented then 0 else lowestCertificateFee * (consultations : Int)
+/-- Habilitation and partition, three heirs with one property each: one registration is in the
+425 euros and two are added. -/
+example : successionFee .heirsHabilitationAndPartition false 3
+    (List.replicate 3 ⟨1, 0, 0, .immovableOrShare⟩) = e 675 := by decide
 
-/-- Source: DL 322-A/2001 [anexo] art. 18 n.os 7.1.1.1 e 7.1.1.1.1 (vigor 2020-04-01). Certidão of a document or
-process: 30 euros up to 10 pages, plus 1 euro per page beyond the tenth, the surcharge capped at 150 euros. -/
+/-- Habilitation and registry with the goods given in two lists: the second property still counts.
+The 50 euros of husband and wife are not added to an act outside n.º 6.10. -/
+example : successionFee .heirsHabilitationAndRegistry false 0
+      (List.replicate 2 ⟨1, 0, 0, .immovableOrShare⟩) = e 405 ∧
+    successionFee .nameChange true 0 [] = e 200 := by decide
+
+/-- One consultation of a registry database (n.º 6.14): the lowest price of a certidão of that
+kind of registry, and the two facts of n.º 6.14.2. -/
+structure Consultation where
+  lowestCertificateFee : Int
+  validAccessCode : Bool
+  paperCertificatePresented : Bool
+
+/-- Source: DL 322-A/2001 [anexo] art. 18 n.º 6.14 (vigor 2020-04-01). Database consultations in
+processes 6.1, 6.2, 6.2.1 and 6.10: each costs the lowest price of an online certidão (paper, if
+there is no online one), even if the property is not described (n.º 6.14.1), unless there is a
+valid access code or the paper certidão is presented (n.º 6.14.2). -/
+def consultationFee (consultations : List Consultation) : Int :=
+  ((consultations.filter fun c => !(c.validAccessCode || c.paperCertificatePresented)).map
+    (·.lowestCertificateFee)).sum
+
+/-- Two consultations, one with a valid access code: only the other is paid. -/
+example : consultationFee [⟨e 10, true, false⟩, ⟨e 15, false, false⟩] = e 15 := by decide
+
+/-- Source: DL 322-A/2001 [anexo] art. 18 n.os 7.1.1.1 e 7.1.1.1.1 (vigor 2020-04-01). Certidão of
+a document or process: 30 euros up to 10 pages, plus 1 euro per page beyond the tenth, "até ao
+limite de (euro) 150", read as the limit of the whole fee (art. 5 n.º 2: the lower). -/
 def documentCertificateFee (pages : Nat) : Int :=
-  e 30 + cmin (e 150) (e 1 * ((pages - 10 : Nat) : Int))
-
-/-- Source: DL 322-A/2001 [anexo] art. 18 n.os 7.1.1.1 e 7.1.1.1.1 (vigor 2020-04-01). Alternative reading in which 150
-euros caps the whole fee. -/
-def documentCertificateFeeTotalCap (pages : Nat) : Int :=
   cmin (e 150) (e 30 + e 1 * ((pages - 10 : Nat) : Int))
 
-theorem docFee_readings_differ : documentCertificateFee 200 ≠ documentCertificateFeeTotalCap 200 := by decide
+/-- Source: DL 322-A/2001 [anexo] art. 18 n.os 7.1.1.1 e 7.1.1.1.1 (vigor 2020-04-01). The other
+reading: the 150 euros limit only what the extra pages add. -/
+def documentCertificateFeeSurchargeCap (pages : Nat) : Int :=
+  e 30 + cmin (e 150) (e 1 * ((pages - 10 : Nat) : Int))
 
-theorem docFee_le_180 (p : Nat) : documentCertificateFee p ≤ e 180 := by
+theorem docFee_readings_differ :
+    documentCertificateFee 200 ≠ documentCertificateFeeSurchargeCap 200 := by decide
+
+theorem docFee_le_150 (p : Nat) : documentCertificateFee p ≤ e 150 := by
   unfold documentCertificateFee cmin e; split <;> omega
 
 /-- Source: DL 322-A/2001 [anexo] art. 18 n.º 7.3 (vigor 2020-04-01). Uncertified photocopy: 1 euro per page or fraction
@@ -259,7 +361,9 @@ def statisticalAccessFee (national : Bool) : Int := if national then e 100 else 
 
 /-- Source: DL 322-A/2001 [anexo] art. 18 n.os 13.3.1 e 13.3.2.1-13.3.2.3 (vigor 2020-04-01). Information service: for
 scientific or statistical research needing special computing, the effective cost plus 10 %; for other lawful purposes
-0,10 euros per person, 100 euros per half-yearly list or 200 euros per yearly list. -/
+0,10 euros per person, 100 euros per half-yearly list or 200 euros per yearly list.
+
+The 10 % is cut to the cent: the text gives no rounding rule. -/
 inductive InfoService where
   | researchSpecial (effectiveCost : Int)
   | otherPerPerson (persons : Nat)
@@ -285,8 +389,15 @@ theorem nationality_liminar_dearer_than_abandonment :
 theorem goodsSurcharge_le (hs : List Holdings) : goodsSurcharge hs ≤ e 30000 := by
   unfold goodsSurcharge cmin e; split <;> omega
 
-theorem consultation_zero_with_code (l : Int) (n : Nat) (b : Bool) : consultationFee l n true b = 0 := by
-  simp [consultationFee]
+theorem consultation_zero_with_all_codes (consultations : List Consultation)
+    (h : ∀ c ∈ consultations, c.validAccessCode = true) : consultationFee consultations = 0 := by
+  have hnone : (consultations.filter fun c =>
+      !(c.validAccessCode || c.paperCertificatePresented)) = [] := by
+    rw [List.filter_eq_nil_iff]
+    intro c hc
+    simp [h c hc]
+  rw [consultationFee, hnone]
+  rfl
 
 end Art18
 
@@ -381,7 +492,10 @@ def miscFee : MiscService → Int
 
 /-- Source: DL 322-A/2001 [anexo] art. 20 n.º 7.1 e 7.2 (vigor 2007-01-18). Acts requested but not performed for reasons
 attributable to the parties: 80 % of the emolument of the act (without the n.º 1.2 surcharge); for partition and gift
-deeds (including proposal or acceptance of gift) plus half of the n.º 1.2 surcharge. -/
+deeds (including proposal or acceptance of gift) plus half of the n.º 1.2 surcharge.
+
+The act's amount is that of its own verba: the further habilitações of n.º 1.1.10.1 are not added
+(the lower reading; the other adds 80 % of 73 euros for each). -/
 def notPerformedFee (k : DeedKind) (goods : Nat) : Int :=
   actFee k * 80 / 100 +
     (match k with
@@ -413,7 +527,8 @@ def cappedAddOn (unit : Int) (n : Nat) : Int := cmin (e 30000) (unit * (n : Int)
 
 /-- Facts priced by a single amount (n.os 2.1, 2.7, 2.12, 2.17, 2.18). -/
 inductive RegFact where
-  | acquisitionAndMortgages | insolvencyOrSeizure | other | annexationOrDetachment | nonFractionation
+  | acquisitionAndMortgages | insolvencyOrSeizure | other | annexation | detachment
+  | nonFractionation
   deriving DecidableEq, Repr
 
 /-- Source: DL 322-A/2001 [anexo] art. 21 n.os 2.1, 2.7, 2.12, 2.17 e 2.18 (vigor 2026-04-16). Base fee of the registration
@@ -422,24 +537,25 @@ def baseFee : RegFact → Int
   | .acquisitionAndMortgages => e 500
   | .insolvencyOrSeizure => e 100
   | .other => e 250
-  | .annexationOrDetachment => e 250
+  | .annexation | .detachment => e 250
   | .nonFractionation => e 125
 
-/-- Source: DL 322-A/2001 [anexo] art. 21 n.º 1.2 (vigor 2026-04-16). A fact concerning several properties: whole fee for
-the first, plus 50 euros per additional property, up to 30 000 euros of surcharge; for annexation (n.º 2.17) and the burden
-of non-fractionation (n.º 2.18) the surcharge is due only from the third property on. -/
+/-- Source: DL 322-A/2001 [anexo] art. 21 n.º 1.2 (vigor 2026-04-16). A fact concerning several
+properties: whole fee for the first, plus 50 euros per additional property, up to 30 000 euros of
+surcharge; for annexation (verba 2.17, not detachment) and the burden of non-fractionation (verba
+2.18) the surcharge is due only from the third property on. -/
 def multiPropertyFee (f : RegFact) (properties : Nat) : Int :=
   let free := match f with
-    | .annexationOrDetachment | .nonFractionation => 2
+    | .annexation | .nonFractionation => 2
     | _ => 1
   baseFee f + cappedAddOn (e 50) (properties - free)
 
-/-- Source: DL 322-A/2001 [anexo] art. 21 n.os 2.15 e 3.2.2 (vigor 2026-04-16). Surcharge of 25 euros per subordinate
-description, unit, lot or parcel (constitution of horizontal property, periodic housing right, tourist developments,
-land transformation; n.º 3.2.2: created or altered by later acts), capped as in n.º 1.2; not due for mere reproduction of
-inscriptions or annotations or mention of reference marks (n.º 3.2.3). -/
-def subordinateUnitsAddOn (units : Nat) (mereReproduction : Bool) : Int :=
-  if mereReproduction then 0 else cappedAddOn (e 25) units
+/-- Source: DL 322-A/2001 [anexo] art. 21 n.os 2.15, 3.2.2 e 3.2.3 (vigor 2026-04-16). 25 euros
+per subordinate description, unit, lot or parcel, on the constitution (n.º 2.15) or when later
+acts create or alter them (n.º 3.2.2, `laterAct`), capped as in n.º 1.2. A mere reproduction or
+mention of reference marks is excepted from "o disposto no número anterior" (3.2.2) only. -/
+def subordinateUnitsAddOn (units : Nat) (laterAct mereReproduction : Bool) : Int :=
+  if laterAct && mereReproduction then 0 else cappedAddOn (e 25) units
 
 /-- Source: DL 322-A/2001 [anexo] art. 21 n.os 2.16 e 2.16.1 (vigor 2026-04-16). Acquisition registration based on
 habilitação de herdeiros, partilha of an estate or of conjugal property covering several properties: whole fee (`base`) for
@@ -454,11 +570,21 @@ def partitionRegistrationsFee (registrations : Nat) (propertiesPerPartitioner : 
   baseFee .other + e 125 * ((registrations - 1 : Nat) : Int) +
     e 30 * ((propertiesPerPartitioner.map (· - 1)).foldl (· + ·) 0 : Nat)
 
-/-- Source: DL 322-A/2001 [anexo] art. 21 n.os 3.1 e 3.2 (vigor 2026-04-16). Annotation to the description (60 euros) or to
-the inscription (100 euros, halved - as a "redução" - for annotations made ex officio and annotations of extinguishing
-facts, n.º 3.2.1). -/
-def annotationFee (toInscription officiousOrExtinctive : Bool) : Int :=
-  if toInscription then (if officiousOrExtinctive then halfReduced (e 100) else e 100) else e 60
+/-- The annotations of n.º 3, and the one of art. 101 n.º 1 of the Código do Registo Predial. -/
+inductive Annotation where
+  | toDescription (officiousOrOnRequest : Bool)
+  | toInscription (officiousOrExtinctive : Bool)
+  | art101n1
+
+/-- Source: DL 322-A/2001 [anexo] art. 21 n.os 1 a), 2.12, 3.1, 3.2 e 3.2.1 (vigor 2026-04-16). To
+the description: 60 euros, nothing if ex officio or on a registration request (n.º 1 a)). To the
+inscription: 100 euros, halved (a "redução") if ex officio or of an extinguishing fact. Under art.
+101 n.º 1 of the Código do Registo Predial: the 250 euros of n.º 2.12. -/
+def annotationFee : Annotation → Int
+  | .toDescription true => 0
+  | .toDescription false => e 60
+  | .toInscription reduced => if reduced then halfReduced (e 100) else e 100
+  | .art101n1 => baseFee .other
 
 /-- Source: DL 322-A/2001 [anexo] art. 21 n.os 4.1 a 4.4 (vigor 2026-04-16). Justification process including all resulting
 registrations: 400 euros, or 250 euros if only to cancel burdens or charges; 50 euros per additional property (limit of
@@ -534,11 +660,20 @@ theorem multiProperty_one_is_base (f : RegFact) : multiPropertyFee f 1 = baseFee
 
 /-- Annexation: the first two properties are free of surcharge, a third costs 50 euros more. -/
 theorem annexation_third_property :
-    multiPropertyFee .annexationOrDetachment 2 = e 250 ∧ multiPropertyFee .annexationOrDetachment 3 = e 300 := by
+    multiPropertyFee .annexation 2 = e 250 ∧ multiPropertyFee .annexation 3 = e 300 := by
   decide
 
-theorem refusal_never_above_act (art : Bool) (a : Int) (h : 0 ≤ a) : refusalFee art a ≤ cmax (e 50) a := by
-  unfold refusalFee cmin cmax e; (repeat' split) <;> omega
+/-- Detachment has no such exception: the second property already pays. -/
+example : multiPropertyFee .detachment 2 = e 300 := by decide
+
+/-- An annotation to the description made ex officio or on a registration request, one of art.
+101 n.º 1, and the units of a constitution that reproduces inscriptions. -/
+example : annotationFee (.toDescription true) = 0 ∧ annotationFee .art101n1 = e 250 ∧
+    subordinateUnitsAddOn 10 false true = e 250 := by decide
+
+theorem refusal_never_above_act (art : Bool) (a : Int) (h : 0 ≤ a) : refusalFee art a ≤ a := by
+  unfold refusalFee cmin e
+  (repeat' split) <;> omega
 
 theorem refusal_at_most_fifty (art : Bool) (a : Int) : refusalFee art a ≤ e 50 := by
   unfold refusalFee cmin e; (repeat' split) <;> omega
@@ -546,12 +681,15 @@ theorem refusal_at_most_fifty (art : Bool) (a : Int) : refusalFee art a ≤ e 50
 /-- When the justification fee is refunded on liminar rejection, the registry keeps exactly 50 euros. -/
 theorem liminarRefund_keeps_fifty : e 400 - liminarRefund (e 400) = e 50 := by decide
 
-/-- The annotation reduced to half is dearer than nothing and cheaper than the full fee. -/
-theorem annotation_halving : annotationFee true true < annotationFee true false := by decide
+/-- The annotation to the inscription reduced to half is cheaper than the full one. -/
+theorem annotation_halving :
+    annotationFee (.toInscription true) < annotationFee (.toInscription false) := by decide
 
-/-- The extinguishing-fact half applies only to the 100-euro annotation fee, not to the subordinate-unit surcharge. -/
+/-- The extinguishing-fact half applies only to the 100-euro annotation fee, not to the
+subordinate-unit surcharge. -/
 theorem unit_surcharge_independent_of_halving :
-    subordinateUnitsAddOn 10 false = e 250 ∧ annotationFee true true = e 50 := by decide
+    subordinateUnitsAddOn 10 false false = e 250 ∧
+      annotationFee (.toInscription true) = e 50 := by decide
 
 end Art21
 
@@ -606,7 +744,10 @@ def rectificationOtherFee : Int := e 250
 def oppositionFee : Int := e 100
 
 /-- Source: DL 322-A/2001 [anexo] art. 22 n.º 12 (vigor 2024-01-04). Refusal of a registration: 50 euros, except in the case
-of art. 52 n.º 6 of the Código do Registo Comercial (no fee). Unlike art. 21 n.º 12.1 this article has no "lower of" rule. -/
+of art. 52 n.º 6 of the Código do Registo Comercial (no fee). No "lower of" rule, unlike art. 21
+n.º 12.1.
+
+The base gives that art. 52 n.º 6 as revoked (see Findings). -/
 def refusalFee (art52n6 : Bool) : Int :=
   if art52n6 then 0 else e 50
 
@@ -647,10 +788,19 @@ def subscriptionFee (years : Nat) : Option Int :=
   match years with
   | 1 => some (e 25) | 2 => some (e 40) | 3 => some (e 60) | 4 => some (e 70) | _ => none
 
-/-- Source: DL 322-A/2001 [anexo] art. 22 n.os 13.5 e 13.5.1 (vigor 2024-01-04). Certificate or photocopy of documents: 30
-euros up to 10 pages, plus 1 euro per page more, the surcharge capped at 150 euros. -/
+/-- Source: DL 322-A/2001 [anexo] art. 22 n.os 13.5 e 13.5.1 (vigor 2024-01-04). Certificate or
+photocopy of documents: 30 euros up to 10 pages, plus 1 euro per page more, "até ao limite de
+(euro) 150", read as the limit of the whole fee (art. 5 n.º 2: the lower). -/
 def documentCertificateFee (pages : Nat) : Int :=
+  cmin (e 150) (e 30 + e 1 * ((pages - 10 : Nat) : Int))
+
+/-- Source: DL 322-A/2001 [anexo] art. 22 n.os 13.5 e 13.5.1 (vigor 2024-01-04). The other
+reading: the 150 euros limit only what the extra pages add. -/
+def documentCertificateFeeSurchargeCap (pages : Nat) : Int :=
   e 30 + cmin (e 150) (e 1 * ((pages - 10 : Nat) : Int))
+
+theorem docFee_readings_differ :
+    documentCertificateFee 200 ≠ documentCertificateFeeSurchargeCap 200 := by decide
 
 /-- Source: DL 322-A/2001 [anexo] art. 22 n.º 13.9 (vigor 2024-01-04). A fee for a certificate or photocopy collected when
 requested is refunded if its issue is refused. -/
@@ -686,7 +836,8 @@ theorem multiFact_two (a b : Int) (ha : 0 ≤ a) (_hb : 0 ≤ b) :
   simp [multiFactFee, List.foldl, cmax, cmin]
   split <;> split <;> omega
 
-/-- Two facts always cost less than the sum of their separate fees (the discount) but at least the larger. -/
+/-- Two facts never cost more than their separate fees added, nor less than the larger of the
+two. -/
 theorem multiFact_two_between (a b : Int) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     cmax a b ≤ multiFactFee [a, b] ∧ multiFactFee [a, b] ≤ a + b := by
   rw [multiFact_two a b ha hb]
@@ -723,10 +874,16 @@ def tradeNameFee : Int := e 60
 gives no refund. -/
 def certificateRefund (_withdrawnOrRejected : Bool) : Int := 0
 
-/-- Source: DL 322-A/2001 [anexo] art. 23 n.º 2.6 (vigor 2015-11-01). After a rejection (n.º 2.5) the amount paid may be
-transferred, once only, to a new request of the same applicant filed within at most 10 working days. -/
-def paymentTransferable (rejected alreadyTransferred sameApplicant : Bool) (workingDaysToNewRequest : Nat) : Bool :=
-  rejected && !alreadyTransferred && sameApplicant && decide (workingDaysToNewRequest ≤ 10)
+/-- Source: DL 322-A/2001 [anexo] art. 23 n.º 2.6 (vigor 2015-11-01). After a rejection (n.º 2.5)
+the amount paid may be transferred, once only, to a new request of the same applicant filed on
+`pedido`, within at most 10 working days.
+
+The days run from `indeferimento`, the day of the rejection (a reading: the text does not say). A
+request before it is not a new one. -/
+def paymentTransferable (rejected alreadyTransferred sameApplicant : Bool)
+    (indeferimento pedido : Date) : Bool :=
+  rejected && !alreadyTransferred && sameApplicant && decide (indeferimento ≤ pedido) &&
+    dentroDeDiasUteis calendario.biz indeferimento 10 pedido
 
 /-- Source: DL 322-A/2001 [anexo] art. 23 n.º 3 (vigor 2015-11-01). Inscription in the central file of legal persons: 20 euros
 for entities subject to commercial registration; 50 euros for others, and for tax identification of foreign legal persons
@@ -738,13 +895,17 @@ inductive ReligiousAct where
   | inscription | cancellationAnnotation | otherAnnotation | withdrawalOfInscription
   deriving DecidableEq, Repr
 
-/-- Source: DL 322-A/2001 [anexo] art. 23 n.os 6.1 a 6.6 (vigor 2015-11-01). Inscription 60 euros, cancellation annotation 40,
-other annotations 25, withdrawal of the inscription request 60; urgency the value of the act again; plus the n.º 3.1 fee
+/-- Source: DL 322-A/2001 [anexo] art. 23 n.os 6.1 a 6.6 (vigor 2015-11-01). Inscription 60 euros,
+cancellation annotation 40, other annotations 25, withdrawal of the inscription request 60;
+urgency "na realização do registo" the value again, so not on a withdrawal; plus the n.º 3.1 fee
 (20 euros) when due. -/
 def religiousFee (a : ReligiousAct) (urgent fcpcDue : Bool) : Int :=
-  urgentFee urgent (match a with
+  urgentFee (urgent && decide (a ≠ .withdrawalOfInscription)) (match a with
     | .inscription => e 60 | .cancellationAnnotation => e 40 | .otherAnnotation => e 25
     | .withdrawalOfInscription => e 60) + (if fcpcDue then e 20 else 0)
+
+/-- A withdrawal asked as urgent registers nothing: it is not doubled. -/
+example : religiousFee .withdrawalOfInscription true false = e 60 := by decide
 
 /-- Source: DL 322-A/2001 [anexo] art. 23 n.os 7.1, 7.2 e 7.5 (vigor 2015-11-01). Certificate or copy of computer registry and
 documents: 10 euros, 5 euros when requested by religious legal persons; written information 5,50 euros. -/
@@ -781,10 +942,23 @@ theorem paperCopy_monotone (a b : Nat) (h : a ≤ b) : paperCopyFee a ≤ paperC
   have : (a - 1000 + 1000 - 1) / 1000 ≤ (b - 1000 + 1000 - 1) / 1000 := by omega
   omega
 
-theorem transfer_only_once : paymentTransferable true true true 3 = false := by decide
+theorem transfer_only_once (rejected same : Bool) (indeferimento pedido : Date) :
+    paymentTransferable rejected true same indeferimento pedido = false := by
+  simp [paymentTransferable]
 
-theorem transfer_deadline : paymentTransferable true false true 10 = true ∧ paymentTransferable true false true 11 = false := by
-  decide
+/-- Rejected on Friday, 30 October 2026: the 10 working days end on Friday, 13 November. -/
+theorem transfer_deadline :
+    [13, 14, 15].map (fun d =>
+        paymentTransferable true false true ⟨2026, 10, 30⟩ ⟨2026, 11, d⟩) =
+      [true, false, false] := by
+  decide +kernel
+
+/-- Up to Saturday the 14th there are still only 10 working days, so a request of that day is late
+although a count of the days up to it gives 10. -/
+example : uteisEntre calendario.biz (⟨2026, 10, 30⟩ : Date).toDays
+      (⟨2026, 11, 14⟩ : Date).toDays = 10 ∧
+    paymentTransferable true false true ⟨2026, 10, 30⟩ ⟨2026, 11, 14⟩ = false := by
+  decide +kernel
 
 end Art23
 
@@ -805,10 +979,13 @@ def actFee : Act → Int
   | .matricula => e 50 | .inscription => e 150 | .inscriptionSpecial => e 100 | .priorAcquisition => e 80
   | .transcribedInscription => e 60 | .art89f => e 60 | .cancellationAnnotation => e 80 | .otherAnnotation => e 50
 
-/-- Source: DL 322-A/2001 [anexo] art. 24 n.º 2.6 (vigor 2015-11-01). A fact concerning several ships: whole fee for the
-first, plus 50 % of the registration emolument for each ship more, the surcharge capped at 5000 euros. -/
+/-- Source: DL 322-A/2001 [anexo] art. 24 n.os 1.1 e 2.6 (vigor 2015-11-01). A fact concerning
+several ships: whole fee for the first, plus 50 % of the registration emolument for each ship more,
+the surcharge capped at 5000 euros. A matrícula is paid "por cada matrícula de navio" (n.º 1.1):
+n.º 2.6 is under "Inscrições e averbamentos". Applied to the annotations of n.º 3 too. -/
 def multiShipFee (a : Act) (ships : Nat) : Int :=
-  actFee a + cmin (e 5000) (actFee a / 2 * ((ships - 1 : Nat) : Int))
+  if a = .matricula then actFee a * (ships : Int)
+  else actFee a + cmin (e 5000) (actFee a / 2 * ((ships - 1 : Nat) : Int))
 
 /-- Source: DL 322-A/2001 [anexo] art. 24 n.os 4, 5 e 6 (vigor 2015-11-01). Urgency: the emolument of the act again;
 withdrawal of the registration request 20 euros; refusal 50 euros. -/
@@ -829,7 +1006,7 @@ euros up to nine pages, plus 1 euro for each page from the tenth. -/
 def documentCertificateFee (pages : Nat) : Int := e 20 + e 1 * ((pages - 9 : Nat) : Int)
 
 /-- Source: DL 322-A/2001 [anexo] art. 24 n.º 7.4 (vigor 2015-11-01). Confirmation of the content of a certificate or
-photocopy: the emolument of its issue, reduced to half (rounded to the euro, art. 25 n.º 14). -/
+photocopy: the emolument of its issue, reduced to half (in the tenth, art. 25 n.º 14). -/
 def confirmationFee (issueFee : Int) : Int := halfReduced issueFee
 
 /-- Source: DL 322-A/2001 [anexo] art. 24 n.os 7.5.1, 7.5.2 e 7.6 (vigor 2015-11-01). Written information: 11 euros for one
@@ -847,18 +1024,28 @@ def certificateRefund (collectedAtRequest refused : Bool) (fee : Int) : Int :=
 2, 3 or 7 of the Código do Registo Predial: 30 euros. -/
 def officiousSupplyFee : Int := e 30
 
-theorem multiShip_cap (a : Act) (n : Nat) : multiShipFee a n ≤ actFee a + e 5000 := by
-  unfold multiShipFee cmin e; split <;> omega
+theorem multiShip_cap_except_matricula (a : Act) (n : Nat) (h : a ≠ .matricula) :
+    multiShipFee a n ≤ actFee a + e 5000 := by
+  simp only [multiShipFee, if_neg h]
+  unfold cmin e
+  split <;> omega
+
+/-- The matrícula of three ships is paid three times in full. -/
+example : multiShipFee .matricula 3 = e 150 := by decide
 
 /-- A certificate of documents of exactly nine pages costs the base fee; the tenth page already costs 1 euro more
 (here the tenth page is itself "a mais"), unlike art. 18 n.º 7.1.1.1 where ten pages are still included. -/
 theorem docs_tenth_page : documentCertificateFee 9 = e 20 ∧ documentCertificateFee 10 = e 21 := by decide
 
-/-- With an odd emolument the rounding of art. 25 n.º 14 matters: half of 21 euros is 10,50, rounded up to 11. -/
-theorem confirmation_rounds_up : confirmationFee (e 21) = e 11 := by decide
+/-- On a whole number of euros the half is already in tenths: nothing is rounded. -/
+theorem confirmation_whole_euro_exact (n : Nat) :
+    confirmationFee (e (n : Int)) = 50 * (n : Int) := by
+  unfold confirmationFee halfReduced e
+  omega
 
 theorem confirmation_le_issue (f : Int) (h : 0 ≤ f) : confirmationFee f ≤ f := by
-  unfold confirmationFee halfReduced roundEuro; omega
+  unfold confirmationFee halfReduced
+  omega
 
 end Art24
 
@@ -866,34 +1053,38 @@ end Art24
 
 namespace Art25
 
-/-- Vehicle class: ordinary, or moped/motorcycle/tricycle/quadricycle up to 50 cm³ (n.º 1.6). -/
+/-- Vehicle class: ordinary, or `ate50cm3`: ciclomotor, or motorcycle, tricycle or quadricycle up
+to 50 cm³ (n.º 1.6). -/
 inductive VehicleClass where
-  | ordinary | light
+  | ordinary | ate50cm3
   deriving DecidableEq, Repr
 
-/-- Source: DL 322-A/2001 [anexo] art. 25 n.os 1.1 a 1.3 e 1.5 a 1.6.2 (vigor 1900-01-01). Fee of a vehicle registration:
-initial registration (first plate assigned in the previous 60 days) 55 euros (light: 20); subsequent 65 euros (light:
-30); property acquired by resale from a dealer whose main activity is buying and selling vehicles for resale, within 180
-days after the dealer's acquisition: 30 euros; change of name, firm, residence or seat: 35 euros. For light vehicles
-n.º 1.6 is read as prevailing over n.º 1.5 (see `light_nameChange_readings_differ`). -/
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.os 1.1 a 1.3 e 1.5 a 1.6.2 (vigor 1900-01-01). Initial
+registration (first plate in the previous 60 days) 55 euros (up to 50 cm³: 20); subsequent 65
+(30); resale by a dealer within 180 days of its acquisition: 30; change of name, firm, residence
+or seat: 35. For up to 50 cm³, n.º 1.6 is read as prevailing over n.º 1.5.
+
+An initial registration asked after the 60 days pays as a subsequent one, and `daysToResale` runs
+to the resale: both are readings (see the header). -/
 def registrationFee (cls : VehicleClass) (initialWithin60Days nameOrResidenceChange : Bool)
-    (resaleByDealer : Bool) (daysSinceDealerAcquisition : Nat) : Int :=
+    (resaleByDealer : Bool) (daysToResale : Nat) : Int :=
   match cls with
-  | .light => if initialWithin60Days then e 20 else e 30
+  | .ate50cm3 => if initialWithin60Days then e 20 else e 30
   | .ordinary =>
     if nameOrResidenceChange then e 35
     else if initialWithin60Days then e 55
-    else if resaleByDealer && decide (daysSinceDealerAcquisition ≤ 180) then e 30
+    else if resaleByDealer && decide (daysToResale ≤ 180) then e 30
     else e 65
 
 /-- Source: DL 322-A/2001 [anexo] art. 25 n.os 1.5 e 1.6 (vigor 1900-01-01). Alternative reading: n.º 1.5 (name change
-35 euros) prevails over n.º 1.6.2 also for light vehicles. -/
+35 euros) prevails over n.º 1.6.2 also up to 50 cm³. -/
 def registrationFeeNameFirst (cls : VehicleClass) (initialWithin60Days nameOrResidenceChange : Bool)
     (resaleByDealer : Bool) (days : Nat) : Int :=
   if nameOrResidenceChange then e 35 else registrationFee cls initialWithin60Days false resaleByDealer days
 
-theorem light_nameChange_readings_differ :
-    registrationFee .light false true false 0 ≠ registrationFeeNameFirst .light false true false 0 := by decide
+theorem ate50cm3_nameChange_readings_differ :
+    registrationFee .ate50cm3 false true false 0 ≠
+      registrationFeeNameFirst .ate50cm3 false true false 0 := by decide
 
 /-- Source: DL 322-A/2001 [anexo] art. 25 n.º 1.4 (vigor 1900-01-01). The buyer owes the dealer the emolument the dealer
 paid for the registration in the dealer's favour under n.º 1.2 (65 euros). -/
@@ -918,10 +1109,10 @@ def refusalFee (actEmolument : Int) : Int := cmin (e 25) actEmolument
 n.os 2 and 3 of Decreto 55/75: 10 euros. -/
 def officiousSupplyFee : Int := e 10
 
-/-- Source: DL 322-A/2001 [anexo] art. 25 n.os 2.1 a 2.4.2 (vigor 1900-01-01). Certificate or photocopy with certification of
-another fact 17 euros; confirmation of content: the emolument of the issue reduced to half (rounded to the euro,
-n.º 14); second copy or replacement of a registration certificate 30 euros; written information on the current registered
-owner and charges 5 euros, on previous owners 7 euros. -/
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.os 2.1 a 2.4.2 (vigor 1900-01-01). Certificate with
+certification of another fact 17 euros; confirmation of content: the emolument of the issue
+reduced to half (in the tenth, n.º 14); second copy or replacement of a registration certificate
+30; written information on the current owner and charges 5, on previous owners 7. -/
 def certificationFee : Int := e 17
 
 def certificateConfirmationFee (issueFee : Int) : Int := halfReduced issueFee
@@ -938,10 +1129,10 @@ statistical research: 100 euros per set of 500 000 plates or part on paper, 50 e
 def researchInformationFee (paper : Bool) (plates : Nat) : Int :=
   (if paper then e 100 else e 50) * (ceilDiv plates 500000 : Nat)
 
-/-- Source: DL 322-A/2001 [anexo] art. 25 n.os 5.3.1 e 5.3.2 (vigor 1900-01-01). Electronic access: monthly subscription of
-150 euros, compulsorily for at least six months, plus per access in the month: 1 euro up to 1000 accesses, 0,90 from 1001
-to 5000, 0,80 from 5001 to 50 000, 0,50 from 50 001 to 100 000, 0,30 above 100 000. Read marginally: each access is priced
-by its own ordinal number. -/
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.os 5.3.1 e 5.3.2 (vigor 1900-01-01). What the accesses
+of a month add to the 150 euros subscription (`subscriptionCommitment`, not summed here): 1 euro up
+to 1000, 0,90 from 1001 to 5000, 0,80 to 50 000, 0,50 to 100 000, 0,30 above. Read marginally: each
+access is priced by its own ordinal number. -/
 def accessFee (accesses : Nat) : Int :=
   100 * (min accesses 1000 : Nat) + 90 * (min accesses 5000 - min accesses 1000 : Nat)
     + 80 * (min accesses 50000 - min accesses 5000 : Nat) + 50 * (min accesses 100000 - min accesses 50000 : Nat)
@@ -963,6 +1154,7 @@ effective cost plus 10 %. -/
 def partialCopyFee (paper : Bool) (plates : Nat) : Int :=
   (if paper then e 2000 else e 300) * (ceilDiv plates 500 : Nat)
 
+/-- N.º 5.6: the 10 % is cut to the cent; the text gives no rounding rule. -/
 def specialInformationFee (effectiveCost : Int) : Int := effectiveCost + effectiveCost / 10
 
 /-- Source: DL 322-A/2001 [anexo] art. 25 n.os 6 e 7 (vigor 1900-01-01). Justification process 100 euros; instruction and
@@ -971,9 +1163,14 @@ def justificationFee : Int := e 100
 
 def rectificationFee : Int := e 125
 
-/-- Source: DL 322-A/2001 [anexo] art. 25 n.º 14 (vigor 1900-01-01). Amounts resulting from emolumentary reductions are
-rounded to the nearest euro, an exact half rounding up. -/
-def reducedAmountRounded (x : Int) : Int := roundEuro x
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.º 14 (vigor 1900-01-01). Amounts resulting from
+emolumentary reductions are rounded to the nearest tenth of a euro ("unidade decimal"), an exact
+half rounding up. -/
+def reducedAmountRounded (x : Int) : Int := roundDecima x
+
+/-- Source: DL 322-A/2001 [anexo] art. 25 n.º 4.1 (vigor 1900-01-01). Intermediation: 5 euros for
+each remessa of requests and documents (the dots after the amount are the table's leaders). -/
+def remessaFee (remessas : Nat) : Int := e 5 * (remessas : Int)
 
 theorem accessFee_monotone (a b : Nat) (h : a ≤ b) : accessFee a ≤ accessFee b := by
   unfold accessFee; omega
@@ -982,10 +1179,12 @@ theorem accessFee_bracket_not_monotone : accessFeeBracket 1001 < accessFeeBracke
 
 theorem accessFee_1000_1001 : accessFee 1000 = 100000 ∧ accessFee 1001 = 100090 := by decide
 
-theorem rounding_half_up : reducedAmountRounded 1050 = 1100 ∧ reducedAmountRounded 1049 = 1000 := by decide
+theorem rounding_half_up :
+    reducedAmountRounded 525 = 530 ∧ reducedAmountRounded 524 = 520 := by decide
 
-/-- The confirmation of a 17-euro certificate: half is 8,50 euros, rounded up to 9. -/
-theorem confirmation_17 : certificateConfirmationFee (e 17) = e 9 := by decide
+/-- The confirmation of a 17-euro certificate: 8,50 euros in the tenth, 9 to the euro. -/
+theorem confirmation_17_readings_differ :
+    certificateConfirmationFee (e 17) = 850 ∧ halfReducedToEuro (e 17) = e 9 := by decide
 
 /-- The reservation fee for an ordinary subsequent registration is not rounded: 32,50 euros. -/
 theorem reservation_ordinary : reservationFee (e 65) = 3250 := by decide
