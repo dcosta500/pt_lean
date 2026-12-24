@@ -34,6 +34,9 @@ import Law.Prazos.Counting
   over the end of the previous penalty (so it also covers an infraction committed while that penalty is still being
   served, which overlaps with the circumstance of alínea f).
 * Art. 52 n.º 1: the penalty starting on day `s` with `n` days ends on day `s + n` (at the hour the guard parade is relieved).
+* Art. 55 is a prescription, so its ends do not pass to a working day, not even that of the six
+  months of n.º 3. The six months of art. 129 n.º 2 (batch 002) are a period for an act, and their
+  end does.
 * Art. 55: interruption restarts the whole period (the text says only "interrompe-se"); the criminal-law period of
   n.º 2 is subject to the same interruptions and suspensions; suspension intervals supplied by the caller must be
   disjoint. A suspension of alínea a) counts only if the process ends up establishing infractions of which the

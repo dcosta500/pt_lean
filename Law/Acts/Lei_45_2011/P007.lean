@@ -18,6 +18,10 @@ monthly information to ESPAP, cheap vehicles) and 22 (annual report, evaluation)
   judicial holidays and an end on a closed day moves (`fimPrazo`). In the cases of CPP art. 103
   n.º 2 a) to e), such as those with persons in custody, the period also runs in the judicial
   holidays (CPP art. 104 n.º 2); that is the input `urgente`. Art. 4.º-A counts in hours.
+* Dates fixed for an act (arts. 20.º-A n.º 7 and 22 n.º 1) follow the same rule: on a closed day
+  they pass to the first working day (CPC art. 138 n.º 2).
+* Arts. 4 n.º 3, 12 n.º 3 and 20.º-A n.º 2: the text fixes only the last day. An act before the
+  event is not late, so no first day is checked.
 * Money in cents; the unit of account (UC) is a parameter `uc`.
 * Art. 4 n.º 1: both conditions (a) "e" (b) must hold; the prison frame is the maximum in years (`≥ 3`), the value must
   be strictly above 1000 UC. N.º 2 (other cases) needs prior PGR authorisation and a weighing of value and complexity,
@@ -51,7 +55,7 @@ art. 20.º-A n.ºs 1, 5, 6, 8, 9 and 11 and art. 22 n.º 2: duties or remissions
 namespace Law.Acts.Lei_45_2011.P007
 
 open Law
-open Law.Prazos (cpcEnd pt)
+open Law.Prazos (cpcEnd pt roll)
 
 /-! ## Art. 21 — counting of periods -/
 
@@ -151,6 +155,14 @@ def valuationMayStart (urgente : Bool) (notifDay : Nat) (decisionDay : Option Na
   | none => decide (fimPrazo urgente notifDay 10 < d)
   | some dec => decide (dec ≤ d)
 
+/-- Notification of 10 July 2026: five days run before the judicial holidays and five after, to
+Saturday, 5 September, which passes to Monday the 7th. In an urgent case they end on 20 July. -/
+example :
+    valuationMayStart false (Date.toDays ⟨2026, 7, 10⟩) none (Date.toDays ⟨2026, 9, 7⟩) = false ∧
+    valuationMayStart false (Date.toDays ⟨2026, 7, 10⟩) none (Date.toDays ⟨2026, 9, 8⟩) = true ∧
+    valuationMayStart true (Date.toDays ⟨2026, 7, 10⟩) none (Date.toDays ⟨2026, 7, 21⟩) = true := by
+  decide +kernel
+
 /-- Complaint to the judge against the homologation of the valuation within 10 days after
 notification.
 
@@ -158,6 +170,13 @@ Source: Lei 45/2011 [corpo] art. 12 n.º 3 (vigor 2026-09-01); Lei 45/2011 [corp
 (vigor 2017-05-31). -/
 def valuationComplaintInTime (urgente : Bool) (notifDay requestDay : Nat) : Bool :=
   decide (requestDay ≤ fimPrazo urgente notifDay 10)
+
+/-- The same notification: a complaint of 7 September 2026 is in time, one of the 8th is not. -/
+example :
+    valuationComplaintInTime false (Date.toDays ⟨2026, 7, 10⟩) (Date.toDays ⟨2026, 9, 7⟩) = true ∧
+    valuationComplaintInTime false (Date.toDays ⟨2026, 7, 10⟩) (Date.toDays ⟨2026, 9, 8⟩) =
+      false := by
+  decide +kernel
 
 /-- Source: Lei 45/2011 [corpo] art. 12 n.º 4 (vigor 2026-09-01). The owner or possessor may ask for delivery against
 deposit of the valuation amount only if the asset is not relevant evidence. -/
@@ -252,18 +271,40 @@ Source: Lei 45/2011 [corpo] art. 20-A n.ºs 2-4 (vigor 2019-01-01); Lei 45/2011 
 def gabCeases (urgente : Bool) (c : Nat) (pending : Bool) (startedDay : Option Nat) : Bool :=
   pending || startedDay.any (fun s => decide (s ≤ fimPrazo urgente c 5))
 
+/-- Communication of 13 July 2026: the five days end on 3 September, after the judicial holidays. -/
+example :
+    gabCeases false (Date.toDays ⟨2026, 7, 13⟩) false (some (Date.toDays ⟨2026, 9, 3⟩)) = true ∧
+    gabCeases false (Date.toDays ⟨2026, 7, 13⟩) false (some (Date.toDays ⟨2026, 9, 4⟩)) =
+      false := by
+  decide +kernel
+
 theorem late_start_barred (u : Bool) (c s : Nat) (h : fimPrazo u c 5 < s) :
     gabCeases u c false (some s) = false := by
   simp [gabCeases, h]
 
-/-- Source: Lei 45/2011 [corpo] art. 20-A n.º 7 (vigor 2019-01-01). The GAB informs ESPAP by the 15th of each month. -/
-def espapInfoInTime (t : Date) : Bool := decide (t.d ≤ 15)
+/-- The GAB informs ESPAP by the 15th of each month; `y` and `mes` are the month of the duty.
+
+Source: Lei 45/2011 [corpo] art. 20-A n.º 7 (vigor 2019-01-01); Lei 45/2011 [corpo] art. 21 n.º 1
+(vigor 2017-05-31). -/
+def espapInfoInTime (y mes : Nat) (t : Date) : Bool :=
+  decide (t.toDays ≤ roll pt.opn (Date.toDays ⟨y, mes, 15⟩))
+
+/-- 15 March 2026 is a Sunday. -/
+example :
+    espapInfoInTime 2026 3 ⟨2026, 3, 16⟩ = true ∧ espapInfoInTime 2026 3 ⟨2026, 3, 17⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 22 — report and evaluation -/
 
-/-- Source: Lei 45/2011 [corpo] art. 22 n.º 1 (vigor 2017-05-31). The joint report on year `y` is due by 31 March of
-the following year. -/
-def reportDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+/-- The joint report on year `y` is due by 31 March of the following year.
+
+Source: Lei 45/2011 [corpo] art. 22 n.º 1 (vigor 2017-05-31); Lei 45/2011 [corpo] art. 21 n.º 1
+(vigor 2017-05-31). -/
+def reportDeadline (y : Nat) : Date := Date.ofDays (roll pt.opn (Date.toDays ⟨y + 1, 3, 31⟩))
+
+/-- 31 March 2024 was a Sunday. -/
+example : reportDeadline 2023 = ⟨2024, 4, 1⟩ ∧ reportDeadline 2025 = ⟨2026, 3, 31⟩ := by
+  decide +kernel
 
 /-- Source: Lei 45/2011 [corpo] art. 22 n.º 3 (vigor 2017-05-31). The offices' activity is evaluated within five years
 of a start date the article leaves open. -/

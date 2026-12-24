@@ -30,9 +30,9 @@ import Law.Prazos.Counting
   12 n.º 2 «são contínuos» (art. 24 n.º 2): the lengths in arts. 10 and 12 are continuous days.
 * The 44 days of the single declarant (art. 15 n.º 3) are read as a period of the same procedure, in
   working days. Art. 24 n.º 1 names only the tender; without it CPA art. 87 gives the same count.
-* Arts. 18 n.º 3 and 23 n.º 5 are outside the tender and have no counting rule in the anexo: they
-  are administrative periods, counted by CPA art. 87. The 60 days of art. 22 n.º 4 before the
-  transfer and the 90 days of art. 23 n.º 3 are lengths given by the caller.
+* Arts. 18 n.º 3, 21 n.º 5 and 23 n.º 5 are outside the tender and have no counting rule in the
+  anexo: they are administrative periods, counted by CPA art. 87. The 60 days of art. 22 n.º 4
+  before the transfer and the 90 days of art. 23 n.º 3 are lengths given by the caller.
 * Months use a local `addMonths` clamping to month end.
 * Money in cents, rates in milli-percent (`Law.Common`). The anexo II score is kept exact, scaled by
   10 000 (percent × percent); criterion values are integer inputs (their own formulas are arts. 3–6 of
@@ -60,7 +60,7 @@ beyond the valve boundary.
 namespace Law.Acts.Portaria_1213_2010.P007
 
 open Law
-open Law.Prazos (addC_mono_k addC_mono_s cpaEnd pt roll_mono)
+open Law.Prazos (addC_mono_k addC_mono_s cpaEnd pt roll roll_mono)
 
 /-! ## Art. 24 — counting of periods -/
 
@@ -265,6 +265,14 @@ c) e f) (vigor 1900-01-01). -/
 def writeOffAuthorised (received today : Nat) (approved objected : Bool) : Bool :=
   approved || (!objected && decide (fimPrazo received 30 < today))
 
+/-- Request received on 2 March 2026: the 30 working days end on 14 April, and the authorisation is
+tacit from the 15th. In continuous days it was so from 2 April. -/
+example :
+    writeOffAuthorised (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 4, 14⟩) false false = false ∧
+    writeOffAuthorised (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 4, 15⟩) false false =
+      true := by
+  decide +kernel
+
 /-- Source: Portaria 1213/2010 [anexo] art. 18 n.º 4 (vigor 1900-01-01). Alienating or encumbering licence assets requires prior ministerial authorisation. -/
 def mayAlienate (ministerAuthorised : Bool) : Bool := ministerAuthorised
 
@@ -274,9 +282,20 @@ def mayAlienate (ministerAuthorised : Bool) : Bool := ministerAuthorised
 def projectPeriodValid (months : Nat) (dgegExtension : Bool) : Bool :=
   months ≤ 6 || dgegExtension
 
-/-- Source: Portaria 1213/2010 [anexo] art. 21 n.º 5 (vigor 1900-01-01). The inspection must take place at the latest three months after the start date stated in the declaration. -/
+/-- The inspection takes place at the latest three months after the start date stated in the
+declaration.
+
+Source: Portaria 1213/2010 [anexo] art. 21 n.º 5 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 f)
+(vigor 1900-01-01). -/
 def inspectionInTime (declaredStart inspection : Date) : Bool :=
-  decide (inspection ≤ addMonths declaredStart 3)
+  decide (inspection.toDays ≤ roll pt.opn (addMonths declaredStart 3).toDays)
+
+/-- Start on 2 March 2026: 2 June is a Tuesday. From 14 March the three months end on Sunday, 14
+June, and pass to the 15th. -/
+example :
+    inspectionInTime ⟨2026, 3, 2⟩ ⟨2026, 6, 3⟩ = false ∧
+    inspectionInTime ⟨2026, 3, 14⟩ ⟨2026, 6, 15⟩ = true ∧
+    inspectionInTime ⟨2026, 3, 14⟩ ⟨2026, 6, 16⟩ = false := by decide +kernel
 
 /-! ## Art. 22 — transfer of the licence -/
 
@@ -320,6 +339,10 @@ def bondReducible (commitmentsMet : Rate) : Bool := decide (commitmentsMet ≥ 5
 Source: Portaria 1213/2010 [anexo] art. 23 n.º 5 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
 c) e f) (vigor 1900-01-01). -/
 def bondReleaseDeadline (fullCompliance : Nat) : Nat := fimPrazo fullCompliance 60
+
+/-- Full compliance on 2 March 2026: 60 working days, not the 1 May of 60 continuous days. -/
+example : Date.ofDays (bondReleaseDeadline (Date.toDays ⟨2026, 3, 2⟩)) = ⟨2026, 5, 27⟩ := by
+  decide +kernel
 
 /-- Source: Portaria 1213/2010 [anexo] art. 23 n.º 4 (vigor 1900-01-01). The DGEG may forfeit the bond, without court decision, on breach of award obligations or minimum commitments. -/
 def bondForfeitable (breach : Bool) : Bool := breach

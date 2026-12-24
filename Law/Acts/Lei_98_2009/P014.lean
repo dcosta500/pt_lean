@@ -25,8 +25,10 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
 * Doubt on art. 166 n.º 4: the opinion is an act of a public service, not of a court, and it can
   be argued that the suspension in the judicial holidays does not fit it. The letter of art. 180
   makes no exception, and it is what is followed here.
-* The one-year period of art. 179 n.º 1 is continuous in both codes (CPC art. 138 n.º 1, CPA art. 87
-  d)). Whether an end on a closed day moves is not decided here: the anniversary is used.
+* The one-year period of art. 179 n.º 1 is continuous in both codes (CPC art. 138 n.º 1, CPA art.
+  87 d)). It is a caducidade, and its end is read as not moving from a closed day: the anniversary
+  is used. Other reading: art. 180 also sends to CPC art. 138 n.º 2 and CPA art. 87 f), and it
+  would move.
 * Periods in years run to the anniversary (`yearsAfter`), as in batch 013; 29 February
   maps to an invalid 29 Feb whose key still orders between 28 Feb and 1 Mar.
 * Art. 179 n.º 1: if the event caused death the period runs from death (death takes precedence over a prior
