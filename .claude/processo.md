@@ -79,8 +79,11 @@ scope is a list of paths in backticks, one per line; `*` and `**` are allowed. T
 
 7. Open the PR against `main` from your fork, with the PR template: `Closes #<n>`, what changes, the output of the
    checks, the findings and notes for the reviewer.
-8. Wait for the CI. A maintainer must approve the first workflow run of a PR from a fork, only after reading the diff
-   and with `policy` green on that SHA (see [Review and merge](#review-and-merge)).
+8. Wait for the CI. This repository [requires approval for all external contributors][fork-approval], so a maintainer
+   must approve every run of a PR from a fork that waits for approval, and not only the first: each one at its SHA, only
+   after reading the diff and with `policy` green on that SHA (see [Review and merge](#review-and-merge)).
+
+[fork-approval]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
 
 Do not run `python3 tools/batches.py plan`: it renumbers the open batches. Do not edit files that the original author
 generates or curates (`results/batches.json`, `results/coverage.json`, `results/REPORT*.md`,
@@ -203,17 +206,19 @@ once, in `lake build`, and their warnings do not fail. Compilation errors, `decl
 `lean` does not compile to the end still fail: `ci` reads the last two from what Lake records of each module, and a
 record that is missing or cannot be read fails. `ci.yml` fetches the original's `main` before the sandbox starts.
 
-`ci` compiles inside a bubblewrap sandbox. Before that, it checks that `lean-toolchain` names the toolchain that
-`ci.yml` pins, because elan runs that toolchain's `lean --version` outside the sandbox: a new toolchain changes both
-files. Inside the sandbox there is no network, only `lo`, and the namespaces of network, processes, hostname, IPC,
-users, mounts and cgroups are new. A seccomp filter refuses `io_uring` and every socket family other than `AF_UNIX`,
-`AF_INET`, `AF_INET6` and `AF_NETLINK`, so `AF_VSOCK` too. The checkout has no credentials, and the environment holds
-only `PATH`, `HOME`, `LANG`, `GIT_OPTIONAL_LOCKS` and `PWD`. Only the checkout is writable, and its `.git` is
-read-only. `/usr`, the Lean toolchain and, of `/etc`, only `/etc/ld.so.cache` are there, read-only; nothing else of
-the runner is. A self-test runs in every `ci` run and fails the job if any of this does not hold. It tries to connect
-by name and to a literal IP, to read and write outside the checkout, to read a file with `include_str` and to open an
-`AF_VSOCK` socket, each with a control that works outside the sandbox, and it checks the namespaces and the
-environment.
+`ci` compiles inside a bubblewrap sandbox. Before that, it checks that `lean-toolchain` holds exactly the toolchain
+that `ci.yml` pins and a newline, because elan runs that toolchain's `lean --version` outside the sandbox: a new
+toolchain changes both files. Inside the sandbox there is no network, only `lo`, and the namespaces of network,
+processes, hostname, IPC, users, mounts and cgroups are new. A seccomp filter refuses `io_uring`, every system call
+that is not of x86_64 (i386 and x32) and every socket family other than `AF_UNIX`, `AF_INET`, `AF_INET6` and
+`AF_NETLINK`, so `AF_VSOCK` too. The checkout has no credentials, and the environment holds only `PATH`, `HOME`,
+`LANG`, `GIT_OPTIONAL_LOCKS` and `PWD`; that of process 1 of the sandbox, which is `bwrap` itself, is empty. Only the
+checkout is writable, and its `.git` is read-only. `/usr`, the Lean toolchain and, of `/etc`, only `/etc/ld.so.cache`
+are there, read-only; nothing else of the runner is. A self-test runs in every `ci` run and fails the job if one of
+its checks fails. It tries to connect by name and to a literal IP, to read and write outside the checkout, to read a
+file with `include_str`, to open a socket of each refused family, to call `io_uring` and to make an i386 and an x32
+system call. The network, the files read and the refused system calls have a control outside the sandbox. It also
+checks the namespaces and the two environments.
 
 ### Review and merge
 
