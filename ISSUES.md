@@ -173,7 +173,7 @@ Lean: [`Law/Acts/DL_47344_1966/P003.lean`](Law/Acts/DL_47344_1966/P003.lean): `p
 **25. Refund of contributions at a rate of zero or less**  
 [Código Contributivo, art. 266](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34514575-43572275)  
 The 8,5 % refund rate is reduced by the whole gap to the general rate (34,75 %), with no floor. At a global rate of 26,25 % or less, nothing is refunded.  
-Other reading: the deduction does not go below zero, or the refund is not available in the regimes with those rates.  
+Other reading: «essa diferença» is not the whole gap between the two global rates, or the refund does not apply in the regimes with those rates.  
 Lean: [`Law/Acts/Lei_110_2009/P003.lean`](Law/Acts/Lei_110_2009/P003.lean): `reembolso_positivo_iff`
 
 ## All reviewed findings
