@@ -23,7 +23,9 @@ and 4), XXVII, XXX, XXXI, XXXII, XXXIII, XXXIV. Triaged (1): base I (definitions
   approval periods of bases XXVII and XXX are counted on a day index (`Nat`, day 0 = the triggering
   event). For "dias úteis" the index is that of the days on which the services are open in Lisboa,
   so neither the municipal holiday nor a "tolerância de ponto" counts.
-  An index has no dates, so a moved end is not seen in the silences counted on it.
+  An index has no dates, so a moved end is not seen on it. The periods to refuse in calendar days
+  (bases XII n.º 3, XIV n.º 1, XXX n.º 1 and XXXI n.º 2) then give the tacit approval too early when
+  the last day is a Sunday or a holiday: the refusal would still be in time on the next working day.
 * Tacit authorisations ("consideram-se tacitamente concedidas se não forem recusadas, por escrito,
   no prazo de N dias") use one helper `tacita`: granted after day N with no written refusal on or
   before it. On day N the grantor can still refuse.
@@ -378,7 +380,8 @@ inductive LeituraXXV | assinatura | limiteInicioObras
   deriving DecidableEq, Repr
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 b) (vigor 2015-06-19). Months from the signature to the
-deadline for the first lanço to enter service (43 months from the date referred to in a)). -/
+deadline for the first lanço to enter service (43 months from the date referred to in a)), before
+any end moves. -/
 def mesesPrimeiroLanco : LeituraXXV → Nat
   | .assinatura => 43
   | .limiteInicioObras => 22 + 43
@@ -387,9 +390,15 @@ def mesesPrimeiroLanco : LeituraXXV → Nat
 motorways must be in service. -/
 def mesesTotalidade : Nat := 80
 
-/-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 b) (vigor 2015-06-19). Deadline for the first lanço. -/
+/-- Deadline for the first lanço. In the second reading the 43 months start on the limit of a),
+which may already have moved.
+
+Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 b) (vigor 2015-06-19); DL 47344/1966 [anexo] art.
+279 e) (vigor 1900-01-01). -/
 def limitePrimeiroLanco (l : LeituraXXV) (assinatura : Date) : Date :=
-  fimPrazo (addMonths assinatura (mesesPrimeiroLanco l))
+  match l with
+  | .assinatura => fimPrazo (addMonths assinatura 43)
+  | .limiteInicioObras => fimPrazo (addMonths (limiteInicioObras assinatura) 43)
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 c) (vigor 2015-06-19). Deadline for all motorways. -/
 def limiteTotalidade (assinatura : Date) : Date := fimPrazo (addMonths assinatura mesesTotalidade)
@@ -398,6 +407,10 @@ def limiteTotalidade (assinatura : Date) : Date := fimPrazo (addMonths assinatur
 example : limitePrimeiroLanco .assinatura ⟨2026, 1, 5⟩ = ⟨2029, 8, 6⟩ ∧
     limitePrimeiroLanco .limiteInicioObras ⟨2026, 1, 8⟩ = ⟨2031, 6, 9⟩ ∧
     limiteTotalidade ⟨2026, 1, 5⟩ = ⟨2032, 9, 6⟩ := by decide +kernel
+
+/-- Signed on 7 January 2026: a) ends on 8 November 2027, already moved, and 43 months later is
+Sunday, 8 June 2031. -/
+example : limitePrimeiroLanco .limiteInicioObras ⟨2026, 1, 7⟩ = ⟨2031, 6, 9⟩ := by decide +kernel
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 (vigor 2015-06-19); Base XXV n.º 4 (vigor 2015-06-19). The
 concessionária is in breach of a deadline only if the date is passed and the delay is not imputable to the concedente

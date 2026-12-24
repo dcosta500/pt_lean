@@ -33,7 +33,8 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
   kept as `Inicio140`. In 140 n.º 1 the date of the exam is represented by its hour.
 * 135 n.º 3: the notice of 24 hours is read as one counted day before the absence (CPA 87 e)), as
   `P004` counts notices. If a notice is not a "prazo" in the sense of art. 3 of the approving act,
-  it is 24 running hours, and a notice late on the day before is not in time.
+  it can be read as 24 running hours, and a notice late on the day before is not in time; or by the
+  Código Civil (arts. 279 d) and 296), where 24 hours are one calendar day, and it is in time.
 * 139 n.ºs 1 to 5: the request is dated by its presentation for the 8 days of n.º 5 and by its receipt for the 24 hours
   of n.º 4, as written.
 * 151 n.º 2: "tempo de serviço prestado" is the part of the year with the bond in force, less suspension for causes

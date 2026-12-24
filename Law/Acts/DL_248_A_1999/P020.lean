@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 248-A/1999, batch 020: bases of the motorway concession (anexo, Bases XXXVII to LXVIII)
@@ -42,8 +43,14 @@ import Law.Common
   contenham a indicação de dias úteis, caso em que apenas se contam os dias em que os serviços da
   Administração Pública se encontrem abertos ao público em Lisboa» (base LXXXVI-A). "Dias úteis"
   are input counts of those days, so neither the municipal holiday of Lisboa nor a "tolerância de
-  ponto" counts. "Um ano"/"seis meses"/"um mês" are calendar months added with the day clamped to
-  the end of the target month (`addMonths`).
+  ponto" counts. The base does not say what happens to an end on a closed day, so CC arts. 279 e)
+  and 296 apply, as in `P019`: the end of a period for an act, and a fixed last day, move off a
+  Sunday or a holiday (`fimPrazo`; bases XXXVII n.º 8, XXXIX, XLIII, XLIV, XLV, LV n.º 7, LIX, LXV-B
+  n.º 10 e), LXV-BA and LXVIII n.ºs 9 and 11). Other reading: base LXXXVI-A is the whole rule, and
+  no end moves. Notices in advance (XXXVII n.º 2, L, LXV-B n.º 10 c)) and the time the caução lasts
+  do not move. The 60 days of base LV n.º 2 are a count of days without dates: if the last one is a
+  Sunday or a holiday, the tacit authorisation comes too early. "Um ano"/"seis meses"/"um mês" are
+  calendar months added with the day clamped to the end of the target month (`addMonths`).
 * Judgment conditions (accessibility "imprescindíveis", "razões atendíveis", "motivos inerentes ao serviço",
   level-of-service B, safety conditions) are `Bool` inputs.
 * Base XLVIII n.º 2: the two conditions a) and b) are read as cumulative (adhesion to electronic tolling and proof of
@@ -94,6 +101,7 @@ n.º 4, Base LXV-B n.º 19, 20 metric) and the location of the service areas (Ba
 namespace Law.Acts.DL_248_A_1999.P020
 
 open Law
+open Law.Prazos (pt ccOpen roll)
 
 /-! ## Calendar helpers -/
 
@@ -103,6 +111,11 @@ def addMonths (t : Date) (k : Nat) : Date :=
   let y := idx / 12
   let m := idx % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+
+/-- Last day of a period for an act: a Sunday or a holiday passes to the next open day.
+
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def fimPrazo (d : Date) : Date := Date.ofDays (roll (ccOpen pt) d.toDays)
 
 /-- `a` on or before `b`. -/
 def onOrBefore (a b : Date) : Bool := decide (a ≤ b)
@@ -140,7 +153,7 @@ def receptionAct (favourableHomologated finishingWorks finishingReportReceivable
 /-- Source: DL 248-A/1999 [anexo] art. Base XXXVII n.º 8 (vigor 2015-06-19). Final written and drawn project
 delivered within one year of the inspections. -/
 def finalProjectTimely (inspection delivered : Date) : Bool :=
-  onOrBefore delivered (addMonths inspection 12)
+  onOrBefore delivered (fimPrazo (addMonths inspection 12))
 
 theorem no_opening_without_accessibility (f w : Bool) :
     openingOutcome f false w = .refused := by
@@ -155,7 +168,7 @@ def cadastralScaleOk (denominator : Nat) : Bool := 0 < denominator && denominato
 /-- Source: DL 248-A/1999 [anexo] art. Base XXXIX n.º 2 (vigor 2015-06-19). Demarcation and plan concluded within one
 year of the inspection report on the entry into service of each lanço. -/
 def demarcationTimely (inspectionReport concluded : Date) : Bool :=
-  onOrBefore concluded (addMonths inspectionReport 12)
+  onOrBefore concluded (fimPrazo (addMonths inspectionReport 12))
 
 /-! ## Base XL — service areas -/
 
@@ -193,7 +206,7 @@ def serviceAreaContractFate (e : ConcessionEnd) (demandWorkingDaysBefore : Optio
 /-- Source: DL 248-A/1999 [anexo] art. Base XLIII (vigor 1900-01-01). The service area starts operating at the latest
 six months after the entry into service of its lanço. -/
 def serviceAreaOperatingTimely (lancoInService operating : Date) : Bool :=
-  onOrBefore operating (addMonths lancoInService 6)
+  onOrBefore operating (fimPrazo (addMonths lancoInService 6))
 
 /-! ## Base XLIV — maintenance -/
 
@@ -208,7 +221,7 @@ def liableForStandard (nonConform pavementStandard provenAffectedByGRP grpBorneB
 /-- Source: DL 248-A/1999 [anexo] art. Base XLIV n.º 9 (vigor 2015-06-19). Agreement amending the Plano de Controlo
 de Qualidade after a change of law: within 90 days of its entry into force, unless the law sets another period. -/
 def pcqAmendmentDeadline (lawInForce : Date) (lawPeriod : Option Nat) : Date :=
-  lawInForce.addDays (lawPeriod.getD 90)
+  fimPrazo (lawInForce.addDays (lawPeriod.getD 90))
 
 /-! ## Base XLV — transfer of the existing lanços -/
 
@@ -219,7 +232,7 @@ def transferPrice : Cents := 5486776868
 /-- Source: DL 248-A/1999 [anexo] art. Base XLV n.º 3 (vigor 2015-06-19). The joint ad perpetuam rei memoriam
 inspection takes place within 30 days of the signing date. -/
 def transferInspectionTimely (signing inspection : Date) : Bool :=
-  onOrBefore signing inspection && onOrBefore inspection (signing.addDays 30)
+  onOrBefore signing inspection && onOrBefore inspection (fimPrazo (signing.addDays 30))
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XLV n.º 1 (vigor 2015-06-19). Exploitation and conservation of the
 existing lanços are the concessionaire's from 24h of the signing date (read: from the next day), and toll collection
@@ -325,7 +338,7 @@ def operatorAssignmentAuthorised (decision : Option Bool) (daysSinceRequest : Na
 /-- Source: DL 248-A/1999 [anexo] art. Base LV n.º 7 (vigor 2015-06-19). Agreement amending the Manual de Operação e
 Manutenção after a change of law: within 90 days of its entry into force, unless the law sets another period. -/
 def manualAmendmentDeadline (lawInForce : Date) (lawPeriod : Option Nat) : Date :=
-  lawInForce.addDays (lawPeriod.getD 90)
+  fimPrazo (lawInForce.addDays (lawPeriod.getD 90))
 
 /-! ## Base LV-A — lane closures -/
 
@@ -374,9 +387,13 @@ def quarterEnd (y q : Nat) : Date :=
 /-- Source: DL 248-A/1999 [anexo] art. Base LIX n.º 2 (vigor 2015-06-19). Quarterly complaints report sent within the
 30 days following the end of the quarter. -/
 def complaintsReportTimely (y q : Nat) (sent : Date) : Bool :=
-  onOrBefore sent ((quarterEnd y q).addDays 30)
+  onOrBefore sent (fimPrazo ((quarterEnd y q).addDays 30))
 
 example : (quarterEnd 2026 4).addDays 30 = ⟨2027, 1, 30⟩ := by decide +kernel
+
+/-- For the last quarter of 2027 the 30th day is Sunday, 30 January 2028. -/
+example : complaintsReportTimely 2027 4 ⟨2028, 1, 31⟩ = true ∧
+    complaintsReportTimely 2027 4 ⟨2028, 2, 1⟩ = false := by decide +kernel
 
 /-! ## Base LXII — project contracts -/
 
@@ -471,7 +488,7 @@ def mapsDeadline (y : Nat) : Date := ⟨y, 2, Date.daysInMonth y 2 - 15⟩
 /-- Source: DL 248-A/1999 [anexo] art. Base LXV-B n.º 10 e) (vigor 2015-06-19). The concessionaire may complain of
 the reconciliation amount within 30 days of receiving the maps. -/
 def reconciliationComplaintTimely (mapsReceived complaint : Date) : Bool :=
-  onOrBefore complaint (mapsReceived.addDays 30)
+  onOrBefore complaint (fimPrazo (mapsReceived.addDays 30))
 
 example : mapsDeadline 2028 = ⟨2028, 2, 14⟩ ∧ mapsDeadline 2027 = ⟨2027, 2, 13⟩ := by decide
 
@@ -523,7 +540,7 @@ def accidentAdjustment (isConc isWeighted : Int) : Int :=
 /-- Source: DL 248-A/1999 [anexo] art. Base LXV-BA n.º 3 (vigor 1900-01-01). The invoice with the accumulated
 retentions is sent by day 10 of each payment month of Base LXV-B n.º 10 a). -/
 def retentionInvoiceTimely (y m : Nat) (sent : Date) : Bool :=
-  onAccountMonths.contains m && onOrBefore sent ⟨y, m, 10⟩
+  onAccountMonths.contains m && onOrBefore sent (fimPrazo ⟨y, m, 10⟩)
 
 /-- Source: DL 248-A/1999 [anexo] art. Base LXV-BA n.º 2 (vigor 1900-01-01). Cash still owed by the Concedente on an
 instalment after deducting the retained tolls. -/
@@ -621,11 +638,13 @@ def guaranteeChangeApproved (writtenRefusal expressApproval : Bool) (workingDays
 
 /-- Source: DL 248-A/1999 [anexo] art. Base LXVIII n.º 9 (vigor 2015-06-19). After the caução is used, its full
 amount is restored within one month of the notification of the despacho. -/
-def caucaoRestoredTimely (notified restored : Date) : Bool := onOrBefore restored (addMonths notified 1)
+def caucaoRestoredTimely (notified restored : Date) : Bool :=
+  onOrBefore restored (fimPrazo (addMonths notified 1))
 
 /-- Source: DL 248-A/1999 [anexo] art. Base LXVIII n.º 11 (vigor 2015-06-19). The caução may be withdrawn within one
 year of the term. -/
-def caucaoWithdrawable (term d : Date) : Bool := onOrBefore term d && onOrBefore d (addMonths term 12)
+def caucaoWithdrawable (term d : Date) : Bool :=
+  onOrBefore term d && onOrBefore d (fimPrazo (addMonths term 12))
 
 /-- Finding that depends on the reading: if Base LXVIII n.º 11 allows the withdrawal on any day of
 the year, on the term date itself and on the other dates tested up to the end of that year the
@@ -634,6 +653,6 @@ concessionaire. No defect if the withdrawal takes effect only after the year. -/
 theorem caucao_withdrawable_while_required :
     ∀ d ∈ [(⟨2030, 7, 6⟩ : Date), ⟨2030, 12, 31⟩, ⟨2031, 7, 6⟩],
       caucaoRequired ⟨2030, 7, 6⟩ d = true ∧ caucaoWithdrawable ⟨2030, 7, 6⟩ d = true := by
-  decide
+  decide +kernel
 
 end Law.Acts.DL_248_A_1999.P020

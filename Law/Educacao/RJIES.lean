@@ -732,7 +732,10 @@ não inferior a três anos". -/
 def fundingContractOk (years : Nat) : Prop := 3 ≤ years
 
 /-- Source: Lei 62/2007 [corpo] art. 91 n.º 3 (vigor 2026-08-01) — "no prazo máximo de oito dias".
-Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count, in working days. -/
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count, in working days.
+
+Other reading: by the Código Civil eight days are one week (art. 279 d)). For a vacancy of 5 January
+2026 the period ends on the 12th, and here on the 15th. -/
 def electionOpeningInTime (C : Law.Prazos.Cal) (vacancy opening : Law.Date) : Bool :=
   vacancy.toDays ≤ opening.toDays &&
     opening.toDays ≤ Law.Prazos.cpaEnd C false vacancy.toDays 8

@@ -83,7 +83,7 @@ inductive Category
 def seriousDamageCents : Cents := 200000000
 
 /-- Guided systems of art. 3 n.º 2. -/
-inductive System
+inductive SistemaGuiado
   | heavyRail | metro | lightMetro | lightRail | tram | funicular
   deriving DecidableEq, Repr
 
@@ -96,9 +96,10 @@ structure Occurrence where
   seriousInjuries : Nat
   /-- Immediately assessable damage to rolling stock, infrastructure or environment. -/
   damageCents : Cents
-  /-- Judgment: "outro acidente semelhante ... com impacto manifesto na regulamentação de segurança". -/
+  /-- Judgment: another accident of the kind, «que tenha um impacto manifesto na regulamentação de
+  segurança ferroviária ou na gestão da segurança». -/
   similarWithManifestImpact : Bool
-  system : System
+  system : SistemaGuiado
   /-- Art. 3: within national territory and GPIAAF competence. -/
   inScope : Bool
   /-- Art. 8 n.º 1: in Portuguese territory. -/

@@ -19,8 +19,6 @@ import Law.Common
 * Art. 63 n.º 3 b) i) to iii): the criteria the future decree must adopt are encoded as the test of "devoluto".
   "Durante um ano" is read as at least 365 days of vacancy. Art. 63 n.º 3 b) iii) lists exclusions "entre outros", so
   the other exclusions are an input `outraExclusao`.
-* The matters of art. 63 n.º 2 (obras coercivas) are measures of the future decree; they are not computable and are
-  left out, as is the list of matters of art. 64.
 
 ## What the theorems show
 * Counted from publication, the 120-day period of arts. 63 and 64 n.º 1 ends on the very day the rest of the law
@@ -33,8 +31,9 @@ import Law.Common
 None.
 
 ## Left out
-The measures of art. 63 n.º 2, how vacancy is detected and by whom (63 n.º 3 c)), and the lists of
-matters of arts. 63 n.º 1 and 64.
+The measures of the future decree on obras coercivas (63 n.º 2), which are not computable; how
+vacancy is detected, by whom and by what procedure (63 n.º 3 c)); and the lists of matters of arts.
+63 n.º 1 and 64.
 -/
 
 namespace Law.Acts.Lei_6_2006.P002

@@ -77,11 +77,10 @@ import Law.Prazos.Counting
   (`art2A_n3_lists_art7`), and n.º 4 makes their violation a contraordenação «nos termos do
   disposto no artigo 27.º e seguintes» of that act, whose n.º 2 gives 50 € to 250 €. The two
   frames are disjoint.
-  - Reading 1: art. 4 n.º 4 fixes the coima of every passenger of DL 7/2014, and art. 2-A n.º 4 only
-    calls in the rest of the regime of DL 9/2015.
-  - Reading 2: art. 2-A is the special rule for the public service by inland waterways, with the
-    50 € to 250 € of art. 27 n.º 2, and art. 4 n.º 4 stays for the other passengers.
-
+  Reading 1: art. 4 n.º 4 fixes the coima of every passenger of DL 7/2014, and art. 2-A n.º 4 only
+  calls in the rest of the regime of DL 9/2015.
+  Reading 2: art. 2-A is the special rule for the public service by inland waterways, with the 50 €
+  to 250 € of art. 27 n.º 2, and art. 4 n.º 4 stays for the other passengers.
   There are two frames for the same fact only if neither rule is special. No theorem proves that
   art. 4 n.º 4 covers these passengers. The act that gave DL 7/2014 its wording of 2026-12-01 is
   not in the DB.

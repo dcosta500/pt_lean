@@ -33,7 +33,8 @@ Decree (`[decreto]`, vigor 2026-02-17):
 * **art. 13-A** sanctioning resolution: force majeure / accepted justification exclude it; 10 dias úteis reply;
   declaration if reasons or plan are not accepted; reversion without payment.
 * **art. 14-A** valuation committee of three, majority conclusions within 45 days.
-* **art. 15** one-year requisition then optional integration; 60-day opt-out from publication.
+* **art. 15** one-year requisition then optional integration; 60-day opt-out from publication; bases
+  of the deductions for who keeps the link to the CGA.
 * **art. 16** early retirement: 25 y service / 50 y age + 20 y / 60 y age, within 180 days; request in 120 days;
   company opinion in 30 days; 20 % bonus capped at the 36-year pension; 10-year ban on paid public service.
 Annex (statutes, `[anexo]`, vigor 1900-01-01):
@@ -99,12 +100,9 @@ None.
 Numbers that no definition cites: ownership, scope of the concession and duties with no figure or
 condition of their own. Decreto: 5 n.º 1; 6 n.ºs 2 to 4; 6-C n.ºs 1 to 3; 6-D n.ºs 1, 3, 4, 12, 14
 and 15; 6-F n.º 1; 7-A n.ºs 1 and 7; 7-B n.ºs 2, 4 to 6 and 10; 8-A n.ºs 3, 4 and 9 to 11; 8-B
-n.ºs 1, 4, 5 and 7; 10 n.º 2; 13-A n.ºs 4 and 7; 14-A n.ºs 1 and 4 to 6; 15 n.ºs 1, 5 and 6; 16
+n.ºs 1, 4, 5 and 7; 10 n.º 2; 13-A n.ºs 4 and 7; 14-A n.ºs 1 and 4 to 6; 15 n.º 1; 16
 n.º 7; 17 n.º 3. Annex: 6 n.º 4 (who may hold class A shares), 8 n.ºs 4 and 6, 11 n.º 1, 13 n.º 2.
-Some do have a condition of their own, and are left out for another reason:
-* Decreto, 15 n.ºs 5 and 6: who keeps the link to the CGA pays on the salary of the category in
-  the public service, with its progressions, and to the social security on the difference. Those
-  salaries are not in the act.
+One does have a condition of its own, and is left out for another reason:
 * Annex, 8 n.º 6: the preference over class B shares, «a sociedade primeiro e depois todos os
   accionistas», follows the conditions of n.ºs 3 to 5 «com as devidas adaptações», which the text
   does not say.
@@ -553,6 +551,31 @@ def requisitionEnd (start : Date) : Date := addMonths start 12
 
 /-- Source: DL 171/2001 [decreto] art. 15 n.º 3 (vigor 2026-02-17). Opt-out within 60 days of publication. -/
 def optOutDeadline : Nat := publication.toDays + 60
+
+/-- Base of the deductions to the CGA, for a worker integrated for good who chooses to keep that
+link (`none` for the others). `vencimentoCategoria` is an input: the salary of the category held on
+the date of the choice, with the career progressions already in it.
+
+Source: DL 171/2001 [decreto] art. 15 n.º 5 (vigor 2026-02-17), «de acordo com o vencimento da
+categoria do trabalhador à data da opção». -/
+def baseDescontosCGA (integrado mantemCGA : Bool) (vencimentoCategoria : Cents) : Option Cents :=
+  if integrado && mantemCGA then some vencimentoCategoria else none
+
+/-- Base of the deductions of the same worker to the social security; zero if the pay is not above
+the salary of the category.
+
+Source: DL 171/2001 [decreto] art. 15 n.º 6 (vigor 2026-02-17), «sobre o eventual diferencial para a
+remuneração efectivamente auferida pelo trabalhador». -/
+def baseDescontosSegurancaSocial (integrado mantemCGA : Bool)
+    (vencimentoCategoria remuneracao : Cents) : Option Cents :=
+  if integrado && mantemCGA then some (max 0 (remuneracao - vencimentoCategoria)) else none
+
+/-- Paid 2 000 € with a category of 1 500 €: 1 500 € for the CGA and 500 € for the social security.
+-/
+example :
+    baseDescontosCGA true true 150000 = some 150000 ∧
+    baseDescontosSegurancaSocial true true 150000 200000 = some 50000 ∧
+    baseDescontosSegurancaSocial true true 150000 140000 = some 0 := by decide
 
 /-! ## Art. 16 — early retirement -/
 

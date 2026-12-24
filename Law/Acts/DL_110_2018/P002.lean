@@ -14,9 +14,11 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
 ## Modelling choices and readings
 * General rule, art. 27 (vigor 1900-01-01): «Os prazos estabelecidos no presente Código são
   contínuos.» It does not say whether the day of the event counts, nor what happens when the end
-  falls on a closed day. The CPA fills both, since it applies to the special administrative
-  procedures (DL 4/2015 [anexo] art. 2 n.ºs 1 and 5): the day of the event is not counted (art. 87
-  b)) and an end on a day on which the service is closed moves to the next working day (87 f)).
+  falls on a closed day. Both are read as filled by the CPA, which applies to the special
+  administrative procedures (DL 4/2015 [anexo] art. 2 n.ºs 1 and 5): the day of the event is not
+  counted (art. 87 b)) and an end on a day on which the service is closed moves to the next working
+  day (87 f)). Other reading: the Código Civil fills them (arts. 279 b) and e) and 296). The day of
+  the event is not counted either, but an end on a Saturday does not move.
 * So a period is not suspended on any day, and `transfere` moves its end for the acts before the
   INPI and for the INPI's own despachos: arts. 204, 205, 229, 230, 239, 262, 263, 264, 266 n.º 5,
   269 and 298.

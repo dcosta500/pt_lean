@@ -13,9 +13,9 @@ import Law.Prazos.Counting
 * Dates are `Law.Date`; "N anos/meses" are added with a local `addMonths` (clamped to the last day of the month).
   Day periods are counted as day numbers (`Date.toDays`), the trigger day itself not counted.
 * «anunciados no Diário do Governo com trinta dias de antecedência, pelo menos» (463 § 2, 473 §
-  único) is checked as `announce + 30 ≤ event`. "Publicados três meses antes, pelo menos" (474 §
-  único, 483 § único) is counted back from the event (`Law.Prazos.mesesAntes`): the last day is
-  the corresponding one, or the end of that month.
+  único) is checked as `announce + 30 ≤ event`. «serão publicados pelo Govêrno três meses antes,
+  pelo menos» (474 § único, 483 § único) is counted back from the event (`Law.Prazos.mesesAntes`):
+  the last day is the corresponding one, or the end of that month.
 * Classifications (466, 477, 486) are integers on the 0-20 scale; "inferior a 10 valores" excludes, so 10 passes.
   The graded list is ordered by classification; ties are kept in input order (the statute gives no tie-break here;
   art. 489 § 2 gives military service as preference, an input to the comparison).

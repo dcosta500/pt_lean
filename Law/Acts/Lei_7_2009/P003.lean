@@ -21,12 +21,14 @@ import Law.Trabalho.Tempo
   Periods in months or years use `Law.Prazos.addMonths`.
 * The Code has no general rule on how to count, so a period for an act between private parties
   follows the Código Civil (arts. 279 and 296, `ccEnd`): arts. 191 n.ºs 1 and 2 (employer), 202
-  n.º 3 and 254 n.º 1. "15 dias" are then two weeks (art. 279 d)), and an end on a Sunday or
-  holiday moves to the next open day (art. 279 e)).
+  n.º 3 and 254 n.º 1. Art. 191 n.º 1 is one period, that of the claim; the notice it asks for to
+  the public employment service goes with the claim and has the same end. "15 dias" are then two
+  weeks (art. 279 d)), and an end on a Sunday or holiday moves to the next open day (art. 279 e)).
 * Periods before the labour inspectorate or the public employment service count in working days
   (CPA art. 87, `cpaEnd`): art. 191 n.ºs 2 (inspectorate), 4 and 5. Reading: the Code does not
   call these steps an administrative procedure. In the other reading they too follow the Código
-  Civil; the observations on art. 191 give both counts.
+  Civil; the observations on art. 191 give both counts for n.ºs 2 and 4. In n.º 5 the eight days
+  would then be one week (art. 279 d)), with an end that moves (e)).
 * Notices in advance and durations (arts. 188, 196, 217) and time in arrears (arts. 190 n.º 1 and
   191 n.º 2, "período superior a") are counted continuously and their end does not move. The "oito
   dias" of notice in art. 196 are taken as eight days, not as the "uma semana" of CC art. 279 d).

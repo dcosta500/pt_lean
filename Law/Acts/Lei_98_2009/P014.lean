@@ -26,14 +26,16 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   be argued that the suspension in the judicial holidays does not fit it. The letter of art. 180
   makes no exception, and it is what is followed here.
 * The one-year period of art. 179 n.º 1 is continuous in both codes (CPC art. 138 n.º 1, CPA art.
-  87 d)). It is a caducidade, and its end is read as not moving from a closed day: the anniversary
-  is used. Other reading: art. 180 also sends to CPC art. 138 n.º 2 and CPA art. 87 f), and it
-  would move.
-* Periods in years run to the anniversary (`yearsAfter`), as in batch 013; 29 February
-  maps to an invalid 29 Feb whose key still orders between 28 Feb and 1 Mar.
+  87 d)). It is a period to sue, so an end on a closed day passes to the next working day: art. 180
+  sends to CPC art. 138 n.º 2 for accidents and to CPA art. 87 f) for occupational diseases. The
+  year of art. 17 n.º 4 (batch 013) moves in the same way. Other reading: a caducidade extinguishes
+  the right and ends on the corresponding day (CC art. 279 c)), even if it is a Sunday or a holiday.
+* The five years of art. 179 n.º 2 are a prescription: they run to the anniversary (`yearsAfter`)
+  and do not move; 29 February maps to an invalid 29 Feb whose key still orders between 28 Feb and 1
+  Mar.
 * Art. 179 n.º 1: if the event caused death the period runs from death (death takes precedence over a prior
   discharge); otherwise only a *formally communicated* discharge starts it; with neither, it has not started.
-  The period is the anniversary itself inclusive (action on the anniversary is in time).
+  An action on the last day, the anniversary or the working day that follows it, is in time.
 * Art. 179 n.ºs 2–3: the prescription runs from the later of maturity and personal knowledge; without knowledge
   it never runs. "Pelo serviço com competências …" and "por decisão judicial" are a `Bool` input: benefits fixed
   otherwise are outside n.º 2.
@@ -60,7 +62,7 @@ condition. Art. 169 n.º 2: the content of CT art. 566 (not part of this act).
 namespace Law.Acts.Lei_98_2009.P014
 
 open Law
-open Law.Prazos (cpaEnd cpcEnd pt)
+open Law.Prazos (addMonths cpaEnd cpcEnd pt roll)
 
 /-- The anniversary `n` years after `d`. -/
 def yearsAfter (n : Nat) (d : Date) : Date := ⟨d.y + n, d.m, d.d⟩
@@ -198,13 +200,31 @@ def caducidadeStart (death : Option Date) (discharge : Option Date) (formallyCom
   | some d => some d
   | none => if formallyCommunicated then discharge else none
 
-/-- Source: Lei 98/2009 [corpo] art. 179 n.º 1 (vigor 1900-01-01). The right of action to the benefits lapses one
-year after the clinical discharge formally communicated to the victim or, if the event caused death, after death.
-`true` = the right has lapsed at `actionDate`. -/
-def actionLapsed (death discharge : Option Date) (formallyCommunicated : Bool) (actionDate : Date) : Bool :=
+/-- Last day to sue for the benefits: one year after `inicio`, passed from a closed day to the next
+working day. Both codes to which art. 180 sends move the end.
+
+Source: Lei 98/2009 [corpo] arts. 179 n.º 1 and 180 (vigor 1900-01-01);
+Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01);
+DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def fimDoAnoParaAcao (inicio : Date) : Nat := roll pt.opn (addMonths inicio 12).toDays
+
+/-- Whether the right of action to the benefits has lapsed on `actionDate`.
+
+Source: Lei 98/2009 [corpo] art. 179 n.º 1 (vigor 1900-01-01), «caduca no prazo de um ano a contar
+da data da alta clínica formalmente comunicada ao sinistrado ou, se do evento resultar a morte, a
+contar desta». -/
+def actionLapsed (death discharge : Option Date) (formallyCommunicated : Bool)
+    (actionDate : Date) : Bool :=
   match caducidadeStart death discharge formallyCommunicated with
   | none => false
-  | some s => decide (yearsAfter 1 s < actionDate)
+  | some s => decide (fimDoAnoParaAcao s < actionDate.toDays)
+
+/-- Discharge communicated on 10 January 2025: the year ends on a Saturday, and an action of Monday,
+12 January 2026, is still in time. -/
+theorem acao_no_dia_util_seguinte :
+    actionLapsed none (some ⟨2025, 1, 10⟩) true ⟨2026, 1, 12⟩ = false ∧
+    actionLapsed none (some ⟨2025, 1, 10⟩) true ⟨2026, 1, 13⟩ = true := by
+  decide +kernel
 
 /-- Source: Lei 98/2009 [corpo] art. 179 n.ºs 2–3 (vigor 1900-01-01). Benefits fixed by a court decision or by the
 occupational-risk service prescribe five years after maturity, the period not running before the beneficiary has

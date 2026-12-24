@@ -44,7 +44,7 @@ Decreto art. 6 (transitional); Código arts. 2, 5, 8-C, 11, 12, 16-B, 28-A, 28-C
   notified by edital, the heirs of a dead holder (without habilitação) also by edital.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
   starts on the corresponding day, or at the end of a shorter month. So is the year of
-  art. 44 n.º 2.
+  art. 44 n.º 2. In art. 31 n.º 5 («há menos de um ano») the corresponding day is already out.
 
 ## Findings
 None. Checked: art. 12 lets voluntary mortgages above the value limit never lapse (a deliberate cliff, see

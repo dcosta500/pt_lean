@@ -29,8 +29,10 @@ Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
 * Weeks are 7 calendar days and months end on the corresponding date (`addMonths`, Código Civil
   279.º c)). That this is so under the CPA, which only speaks of days and hours, is a reading.
 * The date of 15.º n.º 1 a), 1 January 2016, for telling the ASF, moves in the same way: it was a
-  Friday and a holiday, so the last day is Monday, 4 January, in both readings. The same date in the
-  body of n.º 1 is when the company must have stopped writing contracts, and does not move.
+  Friday and a holiday, so the last day is Monday, 4 January. By the Código Civil it is the same if
+  a Saturday is not a working day; if it is, as in `ccEnd`, the last day is Saturday, 2 January. The
+  same date in the body of n.º 1 is when the company must have stopped writing contracts, and does
+  not move.
 * Not moved, because no act before the ASF ends them: the publication of the report (17.º), the
   change of the contracts of existing funds (29.º), the assessment of persons already performing
   functions, which the undertaking makes (30.º n.º 3), and the periods in which a transitional

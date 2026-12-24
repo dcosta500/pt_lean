@@ -120,7 +120,8 @@ def statuteActionNeeded : CimChange → Bool
 
 /-- Source: Lei 75/2013 [anexo] art. 65 n.º 2 (vigor 1900-01-01). An autarquia that abandons an association within
 the three years following its admission loses the benefits received and is barred for two years. The
-three years are how long the penalty lasts: they end on the anniversary, which is not moved. -/
+three years are the window in which leaving has this penalty, not a period for an act: they end on
+the anniversary, which is not moved. -/
 def art65Penalty (joined left : Date) : Bool := decide (left ≤ addMonths joined 36)
 
 /-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 and [anexo] art. 137 (vigor 1900-01-01); DL 4/2015
