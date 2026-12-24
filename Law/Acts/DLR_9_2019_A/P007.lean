@@ -241,9 +241,10 @@ def revocationLawful (f : RevocationFacts) (notified : Bool) (replyWorkingDays :
 def registrable (regionLaunchOrReturnSite operatedByRegionalLicensee : Bool) : Bool :=
   regionLaunchOrReturnSite || operatedByRegionalLicensee
 
-/-- Source: DLR 9/2019/A [corpo] art. 18 n.ºs 5–6 (vigor 1900-01-01). Registration information
-within two days after launch, and not before it («dois dias após o lançamento do objeto
-espacial»); every update within two days of the change. -/
+/-- Source: DLR 9/2019/A [corpo] art. 18 n.ºs 5–6 (vigor 1900-01-01). Registration information within
+two days after launch, and not before it («dois dias após o lançamento do objeto espacial»); every
+update within two days of the change, and not before it, because an update presupposes the
+change. -/
 def registrationTimely (event submitted : Date) : Bool :=
   decide (event.toDays ≤ submitted.toDays) && decide (submitted.toDays ≤ event.toDays + 2)
 
