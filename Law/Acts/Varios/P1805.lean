@@ -30,6 +30,15 @@ import Law.Prazos.Auxiliares
 
 ## Modelling choices and readings
 * "N dias" are calendar days (`Date.addDays`); "N meses/anos" use `addMonths` (same day number, clamped to month end).
+* Estatuto arts. 30 n.º 1, 34 n.º 2, 48 n.º 3 and 64 n.º 1, and DL 42-A/2016 art. 5 n.º 2: a last
+  day on a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`).
+  The prescriptions of Estatuto art. 22 and the archive of art. 36 do not pass.
+* DL 199/2006 art. 7-D n.º 5 and DL 42-A/2016 art. 7 n.º 6: the periods belong to administrative
+  procedures: working days (Código do Procedimento Administrativo, art. 87, `cpaEnd`). The other
+  reading: consecutive days; for DL 199/2006, because its art. 8 n.º 3 says «10 dias úteis» and
+  art. 7-D only «dias».
+* DL 42-A/2016 art. 5 n.º 2 sets only a last day: a despacho signed before the year starts is in
+  time.
   DL 199/2006 art. 8 n.º 3 counts working days: the working-day calendar is a parameter `wd : Date → Bool`.
 * DL 199/2006 art. 8 n.ºs 3 and 4: the request is an act in court, so the end of either period
   passes from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The
@@ -47,6 +56,9 @@ import Law.Prazos.Auxiliares
 None.
 
 ## Notes
+* DL 191-B/1979 art. 1 is modelled in its wording of 1979, since changed. In the consolidated
+  Estatuto (DL 142/1973), art. 30 n.º 1 gives 12 months, art. 34 lets the omitted heir apply «a todo
+  o tempo», and art. 41 n.º 2 no longer asks for a judgment (`DL_142_1973/P007`).
 * DL 199/2006 art. 7-A and art. 8 n.º 4 both give 6 months renewable once, so the pre-judicial mandate and the
   deadline to request liquidation end together (`prejudicial_matches_nominal_request_end`) when that
   day is not a Sunday, a holiday or in the judicial holidays: only the deadline passes to a later
@@ -64,22 +76,20 @@ None.
 ## Left out
 Lists of qualitative duties in DL 21/2017 art. 7 a)-c), e)-k) and art. 9 d)-h), j) (kept as named Bool inputs only
 where they condition something), the revenue list of DL 42-A/2016 art. 4 n.º 1 and n.º 2, 4-6, expenses of art. 5
-n.º 1, 3-5, art. 7 n.º 4 exceptions (beyond a flag), DL 191-B/1979 Estatuto arts. 6, 7, 10, 16, 23, 25, 40, 43, 46, 62,
-67 (procedural or reference-only).
+n.º 1, 3-5, art. 7 n.º 4 exceptions (beyond a flag), DL 191-B/1979 Estatuto arts. 6, 7, 10, 16, 23,
+25, 40, 46, 62, 67 (procedural or reference-only). Estatuto art. 43 (grandchildren): its conditions
+are only facts about the parents (death, absence, means), which would all be inputs. Also Estatuto
+arts. 4 n.º 2 and 5 n.os 3, 4 (who enrols, where to apply, date of the enrolment), 13 n.º 3 (effect
+of the suspension), 30 n.os 2 to 7 (end and payment of the pension) and 47 n.º 1 d), e) (end of the
+incapacity, «indignidade»).
 -/
 
 namespace Law.Acts.Varios.P1805
 
 open Law
+open Law.Prazos (addMonths calendario cpaEnd passaFim)
 
 /-! ## Date helpers -/
-
-/-- Add `k` calendar months, keeping the day number and clamping to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- First day of the month following the month of `t`. -/
 def firstOfNextMonth (t : Date) : Date :=
@@ -109,9 +119,14 @@ example : vigorLei3_2014 = ⟨2014, 2, 27⟩ := by decide +kernel
 def retentionYears : Nat := 10
 
 /-- Source: DL 21/2017 [decreto] art. 7 d) (vigor 1900-01-01). The manufacturer keeps the technical documentation and
-the EU declaration until 10 years after placing on the market: compliant at `t` iff kept whenever `t` is before that. -/
+the EU declaration until 10 years after placing on the market: the last day, ten years after, still
+counts. -/
 def manufacturerRetentionOk (placed t : Date) (kept : Bool) : Bool :=
-  kept || decide (addMonths placed (12 * retentionYears) ≤ t)
+  kept || decide (addMonths placed (12 * retentionYears) < t)
+
+example : [⟨2027, 3, 1⟩, ⟨2027, 3, 2⟩].map (manufacturerRetentionOk ⟨2017, 3, 1⟩ · false) =
+    [false, true] := by
+  decide
 
 /-- Manufacturer duties of DL 21/2017 art. 7 that are decidable from flags. -/
 structure ManufacturerState where
@@ -199,7 +214,7 @@ def recordRetentionEnd (received supplied : Option Date) : Option Date :=
 
 /-- Manufacturer (art. 7 d)) and importer (art. 9 i)) retention ends coincide. -/
 theorem retention_same (placed t : Date) :
-    manufacturerRetentionOk placed t false = decide (importerRetentionEnd placed ≤ t) := by
+    manufacturerRetentionOk placed t false = decide (importerRetentionEnd placed < t) := by
   simp [manufacturerRetentionOk, importerRetentionEnd]
 
 /-! ## DL 191-B/1979 art. 1: Estatuto das Pensões de Sobrevivência (new wording) -/
@@ -279,11 +294,13 @@ def completionPeriodValid (days : Nat) : Bool := decide (15 ≤ days)
 of the month after death if requested within six months of death; otherwise from the 1st of the month after the
 request. -/
 def pensionStart (death request : Date) : Date :=
-  if request ≤ addMonths death 6 then firstOfNextMonth death else firstOfNextMonth request
+  if request ≤ passaFim (addMonths death 6) then firstOfNextMonth death
+  else firstOfNextMonth request
 
+/-- 15 July 1990 is a Sunday: the last day is the 16th, and one day later five months are lost. -/
 theorem pension_start_cliff :
-    pensionStart ⟨1990, 1, 15⟩ ⟨1990, 7, 15⟩ = ⟨1990, 2, 1⟩ ∧
-    pensionStart ⟨1990, 1, 15⟩ ⟨1990, 7, 16⟩ = ⟨1990, 8, 1⟩ := by decide
+    pensionStart ⟨1990, 1, 15⟩ ⟨1990, 7, 16⟩ = ⟨1990, 2, 1⟩ ∧
+    pensionStart ⟨1990, 1, 15⟩ ⟨1990, 7, 17⟩ = ⟨1990, 8, 1⟩ := by decide +kernel
 
 /-- Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01). Estatuto art. 31 n.º 1: pension and deductions are
 rounded to whole escudos (100 centavos), down if the fraction is under $50, up otherwise. -/
@@ -299,9 +316,15 @@ theorem roundEscudo_close (c : Nat) : roundEscudo c ≤ c + 50 ∧ c ≤ roundEs
 1st of the month after the own request, which must be filed within six months of death (art. 30 n.º 1) or, when it
 rests on a defect of an earlier habilitação, within six months of learning of the defect. -/
 def omittedHeirStart (death request : Date) (defectKnown : Option Date) : Option Date :=
-  let inWindow := decide (request ≤ addMonths death 6) ||
-    (match defectKnown with | some k => decide (request ≤ addMonths k 6) | none => false)
+  let inWindow := decide (request ≤ passaFim (addMonths death 6)) ||
+    (match defectKnown with
+      | some k => decide (request ≤ passaFim (addMonths k 6))
+      | none => false)
   if inWindow then some (firstOfNextMonth request) else none
+
+example : [⟨1990, 7, 16⟩, ⟨1990, 7, 17⟩].map (omittedHeirStart ⟨1990, 1, 15⟩ · none) =
+    [some ⟨1990, 8, 1⟩, none] := by
+  decide +kernel
 
 /-- Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01). Estatuto art. 36: payment records are kept 3 years;
 afterwards no complaint about those payments is admitted. -/
@@ -343,7 +366,11 @@ lose the pension by marriage get a one-off subsidy (unless under DL 197/77 compl
 months of the marriage. -/
 def marriageSubsidy (k : PensionerKind) (underDL197_77 : Bool) (marriage request : Date) : Bool :=
   marriageEndsPension k && (k == .spouseOrEx || k == .ordinaryDescendant) && !underDL197_77 &&
-  decide (request ≤ addMonths marriage 6)
+  decide (request ≤ passaFim (addMonths marriage 6))
+
+example : [⟨1990, 7, 16⟩, ⟨1990, 7, 17⟩].map (marriageSubsidy .spouseOrEx false ⟨1990, 1, 15⟩) =
+    [true, false] := by
+  decide +kernel
 
 theorem no_subsidy_without_loss (u : Bool) (m r : Date) :
     marriageSubsidy .incapacitatedChild u m r = false ∧ marriageSubsidy .ascendant u m r = false := by
@@ -351,7 +378,12 @@ theorem no_subsidy_without_loss (u : Bool) (m r : Date) :
 
 /-- Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01). Estatuto art. 64 n.º 1: heirs may ask for the new regime
 within 30 days of habilitação. -/
-def heirsNewRegimeOk (habilitacao request : Date) : Bool := decide (request ≤ habilitacao.addDays 30)
+def heirsNewRegimeOk (habilitacao request : Date) : Bool :=
+  decide (request ≤ passaFim (habilitacao.addDays 30))
+
+/-- 6 July 1980 is a Sunday. -/
+example : [⟨1980, 7, 7⟩, ⟨1980, 7, 8⟩].map (heirsNewRegimeOk ⟨1980, 6, 6⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## DL 191-B/1979 art. 4: transitional window (spent) -/
 
@@ -422,21 +454,31 @@ structure Complainant where
   capital : Rate
   votes : Rate
 
+/-- Source: DL 199/2006 [corpo] art. 7-D n.º 5 (vigor 1900-01-01). Last day to complain, 10 working
+days after the act is known. -/
+def fimReclamacao (known : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false known.toDays 10)
+
+example : fimReclamacao ⟨2026, 6, 1⟩ = ⟨2026, 6, 17⟩ := by decide +kernel
+
 /-- Source: DL 199/2006 [corpo] art. 7-D n.º 5 (vigor 1900-01-01). Standing to complain to the Banco de Portugal about
 a harmful act: an interested creditor, or qualified holders reaching, alone or together, 10 % of capital or of votes;
 within 10 days of knowledge. -/
 def complaintAdmissible (cs : List Complainant) (known filed : Date) : Bool :=
   let q := cs.filter (·.qualifiedHolder)
-  decide (filed ≤ known.addDays 10) &&
+  decide (filed ≤ fimReclamacao known) &&
   (cs.any (·.creditor) ||
     decide (10000 ≤ (q.map (·.capital)).foldr (· + ·) 0) ||
     decide (10000 ≤ (q.map (·.votes)).foldr (· + ·) 0))
 
 /-- Source: DL 199/2006 [corpo] art. 7-D n.º 5 (vigor 1900-01-01). The Banco de Portugal decides within 20 days. -/
-def complaintDecisionDeadline (filed : Date) : Date := filed.addDays 20
+def complaintDecisionDeadline (filed : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false filed.toDays 20)
+
+example : complaintDecisionDeadline ⟨2026, 6, 1⟩ = ⟨2026, 7, 1⟩ := by decide +kernel
 
 /-- Two 5 % qualified holders together have standing; each alone does not. -/
-theorem joint_standing (k f : Date) (hf : f ≤ k.addDays 10) :
+theorem joint_standing (k f : Date) (hf : f ≤ fimReclamacao k) :
     let h : Complainant := ⟨false, true, 5000, 0⟩
     complaintAdmissible [h] k f = false ∧ complaintAdmissible [h, h] k f = true := by
   simp [complaintAdmissible, hf]
@@ -455,7 +497,12 @@ theorem cese_tariff_share_ge_two_thirds (r e t : Nat) (h : ceseAllocationValid r
 /-- Source: DL 42-A/2016 [decreto] art. 5 n.º 2 (vigor 2025-01-01). The annual commission despacho is issued by
 30 January of each year. -/
 def commissionDespachoTimely (year : Nat) (issued : Date) : Bool :=
-  decide (issued.y = year) && decide (issued ≤ ⟨year, 1, 30⟩)
+  decide (issued ≤ passaFim ⟨year, 1, 30⟩)
+
+/-- 30 January 2028 is a Sunday. -/
+example : [⟨2027, 12, 20⟩, ⟨2028, 1, 31⟩, ⟨2028, 2, 1⟩].map (commissionDespachoTimely 2028) =
+    [true, true, false] := by
+  decide +kernel
 
 /-- Annual support programme of art. 7 n.º 3. -/
 structure Programme where
@@ -463,8 +510,9 @@ structure Programme where
   amountPerTypology : List (String × Nat)
   annualMax : Option Nat
 
-/-- Source: DL 42-A/2016 [decreto] art. 7 (vigor 2025-01-01). The programme must state support types and beneficiaries
-(n.º 3 a)) and the annual amount for each type (f)); the plan fixes a maximum per year (n.º 5), and the amounts
+/-- Source: DL 42-A/2016 [decreto] art. 7 (vigor 2025-01-01). The programme must state support types
+(n.º 3 a); the eligible beneficiaries, also required there, are not modelled) and the annual amount
+for each type (f)); the plan fixes a maximum per year (n.º 5), and the amounts
 cannot exceed it; the plan proposal follows ANMP consultation, answered within 10 days at most (n.º 6). -/
 def programmeValid (p : Programme) : Bool :=
   !p.typologies.isEmpty &&
@@ -474,6 +522,9 @@ def programmeValid (p : Programme) : Bool :=
   | none => false
 
 /-- Source: DL 42-A/2016 [decreto] art. 7 n.º 6 (vigor 2025-01-01). Last day for the ANMP opinion. -/
-def anmpDeadline (consulted : Date) : Date := consulted.addDays 10
+def anmpDeadline (consulted : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false consulted.toDays 10)
+
+example : anmpDeadline ⟨2026, 6, 1⟩ = ⟨2026, 6, 17⟩ := by decide +kernel
 
 end Law.Acts.Varios.P1805
