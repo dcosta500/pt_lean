@@ -47,7 +47,7 @@ import Law.Prazos.Suspensos
   refere o número anterior fica sujeita à delimitação de uma unidade de execução», but the previous
   one says «9 - (Revogado.)». The text does not say any more to which cases the rule applies.
   - N.º 8, the last one still in force. N.º 15 supports it: for the reclassifications of n.º 8, it
-    registers «a delimitação da unidade de execução […] previstos no n.º 10».
+    registers the «delimitação da unidade de execução […] previstos no n.º 10».
   - All those without a detail plan, from the first words of n.º 10, those of n.º 7 included.
   - None, because the provision referred to no longer exists.
 
