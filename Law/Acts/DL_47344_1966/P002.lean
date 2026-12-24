@@ -35,7 +35,7 @@ of the right to repurchase), 986, 988, 991, 993, 1013 (civil partnership), 1024,
 * CC 1220 n.º 2: recognition "equivale à denúncia", so it is treated as a denunciation made on the same day;
   `reconhecimento_leituras` compares with recognition at any time.
 
-## Finding
+## Findings
 * CC 1102 n.º 3 (`descendente_leituras`): for a termination for the housing of a descendant it requires only alíneas a) and b) of
   n.º 1 and does not mention the payment of one year's rent, which n.º 1 attaches to "O direito de denúncia para
   habitação do senhorio". Depends on reading that phrase as "housing of the landlord", in parallel with "habitação do

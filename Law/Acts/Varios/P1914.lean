@@ -58,7 +58,7 @@ import Law.Prazos.Counting
   art. 2 n.º 1 a) only matters for embarkation outside the EU.
 * `historic_ship_exclusion_bites`: the historic-ship exclusion (≤ 36 passengers) only adds ships
   certified for 13–36 passengers to the general ≤ 12 exclusion.
-* FINDING `passenger_frames_conflict`, `inland_passenger_art7_both`: see below.
+* `passenger_frames_conflict`, `art2A_n3_lists_art7`: see Findings.
 * `uas_900g_never_required`, `no_offence_before_portaria`: the 900 g threshold is strict; no
   art. 12 n.º 2 h) offence before the portaria of art. 16 n.º 5 fixes the date.
 * `dgal_deadline_2019_before_eif`: for start year 2019 the general 30 June deadline of art. 6 n.º 5
@@ -69,16 +69,22 @@ import Law.Prazos.Counting
 * `seniority_dominates`: art. 8 n.º 3 is lexicographic — seniority decides before evaluation.
 * `imi_only_shortfall`, `financing_total`: art. 9 n.º 3 IMI covers exactly the shortfall.
 
-## FINDING
-* DL 7/2014 art. 4 n.º 4 vs art. 2-A n.ºs 3–4. Art. 4 n.º 4: «constituindo contraordenações
-  imputáveis aos passageiros as infrações previstas no artigo 27.º do referido decreto-lei, puníveis
-  com coima de 750 EUR a 1500 EUR». Art. 2-A n.º 3 subjects inland-waterway public-service
-  passengers to DL 9/2015 arts. 4–16 (so to art. 7, passenger duties) and n.º 4 makes their
-  violation a contraordenação «nos termos do disposto no artigo 27.º e seguintes» of DL 9/2015, whose
-  art. 27 n.º 2 (read from the DB, vigor 2026-09-06) punishes passengers with 50 € to 250 €. The two
-  frames are disjoint (`passenger_frames_conflict`), and the same conduct falls under both
-  (`inland_passenger_art7_both`). Depends on reading art. 2-A n.º 4 as importing the art. 27 frames;
-  read as lex specialis, art. 4 n.º 4 would prevail and the 50–250 € frame would never apply.
+## Findings
+* `passenger_frames_conflict` (depends on the reading): DL 7/2014 art. 4 n.º 4 against art. 2-A
+  n.os 3 and 4. By art. 4 n.º 4, the infractions of DL 9/2015 art. 27 imputable to passengers are
+  «puníveis com coima de 750 EUR a 1500 EUR». Art. 2-A n.º 3 subjects the passengers of the public
+  service by inland waterways to DL 9/2015 arts. 4 to 16 and 19 to 25, so to the duties of art. 7
+  (`art2A_n3_lists_art7`), and n.º 4 makes their violation a contraordenação «nos termos do
+  disposto no artigo 27.º e seguintes» of that act, whose n.º 2 gives 50 € to 250 €. The two
+  frames are disjoint.
+  - Reading 1: art. 4 n.º 4 fixes the coima of every passenger of DL 7/2014, and art. 2-A n.º 4 only
+    calls in the rest of the regime of DL 9/2015.
+  - Reading 2: art. 2-A is the special rule for the public service by inland waterways, with the
+    50 € to 250 € of art. 27 n.º 2, and art. 4 n.º 4 stays for the other passengers.
+
+  There are two frames for the same fact only if neither rule is special. No theorem proves that
+  art. 4 n.º 4 covers these passengers. The act that gave DL 7/2014 its wording of 2026-12-01 is
+  not in the DB.
 
 ## Notes (not findings)
 * DL 7/2014 art. 2-A n.º 3 cites DL 9/2015 "de 15 de janeiro" and n.º 4 "de 9 de janeiro"; the DB
@@ -91,8 +97,10 @@ import Law.Prazos.Counting
 * DL 7/2014 art. 4 n.º 1 operator frames (300–3 740 € / 500–15 000 €) differ from DL 9/2015
   art. 27 n.ºs 1 and 3 (750–3 740 € / 1 500–7 500 €), but they cover different conducts.
 * DL 57/2019 arts. 11 n.ºs 2–4 and 12 n.º 2 concern 2019 only (spent), kept for completeness.
-* Left out: DL 7/2014 art. 2-A n.º 1 and art. 3 n.ºs 1–2 (organisational); the content of the
-  Regulation articles cited in art. 4 (each alínea is one Bool conduct); DL 185/2014 art. 40 (triaged).
+
+## Left out
+DL 7/2014 art. 2-A n.º 1 and art. 3 n.ºs 1–2 (organisational); the content of the Regulation
+articles cited in art. 4 (each alínea is one Bool conduct); DL 185/2014 art. 40 (triaged).
 -/
 
 namespace Law.Acts.Varios.P1914
@@ -343,13 +351,13 @@ theorem attempt_eq_negligence_7 (b : Frame) : coimaFrame7 b false true = coimaFr
 coima of 50 € to 250 €. -/
 def dl9PassengerFrame : Frame := ⟨eur 50, eur 250⟩
 
-/-- FINDING: the frame of DL 7/2014 art. 4 n.º 4 and the DL 9/2015 art. 27 n.º 2 frame imported by
-art. 2-A n.º 4 do not even overlap. -/
+/-- **Finding** (depends on the reading). The frame of DL 7/2014 art. 4 n.º 4 and that of DL 9/2015
+art. 27 n.º 2, to which art. 2-A n.º 4 sends, do not overlap. -/
 theorem passenger_frames_conflict : passengerFrame7.disjoint dl9PassengerFrame := by
   unfold Frame.disjoint; decide
 
 /-- The passenger-duties article (DL 9/2015 art. 7) is among those art. 2-A n.º 3 applies. -/
-theorem inland_passenger_art7_both : dl9ArticleApplies 7 = true := by decide
+theorem art2A_n3_lists_art7 : dl9ArticleApplies 7 = true := by decide
 
 /-! ## DL 7/2014 art. 5 — complaints -/
 

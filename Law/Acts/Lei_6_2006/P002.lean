@@ -29,8 +29,12 @@ import Law.Common
 * Art. 58: if the primitive tenant dies and the successor has not exploited the establishment for more than three
   years, no communication can save the lease (`art58_sem_tres_anos_termina`).
 
-## Finding
+## Findings
 None.
+
+## Left out
+The measures of art. 63 n.º 2, how vacancy is detected and by whom (63 n.º 3 c)), and the lists of
+matters of arts. 63 n.º 1 and 64.
 -/
 
 namespace Law.Acts.Lei_6_2006.P002

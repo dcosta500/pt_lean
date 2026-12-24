@@ -44,7 +44,7 @@ import Law.Common
 * Article 24 n.º 2 does not say when the 30 days start; the start is an input. The same holds for the five days of
   article 23 n.º 3.
 
-## Finding
+## Findings
 * `mixed_overlap` (with `mixed_overlap_proper`): a mixed-use vehicle can meet both article 8 n.º 1 b) (40 % of table A)
   and article 9 n.º 1 a) (15 % of table B). Neither rule contains the other, and no article of the Code says which
   prevails; article 7 n.º 1 b), as worded in Lei 64-B/2011, sends to table A only mixed-use vehicles "que não sejam
