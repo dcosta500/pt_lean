@@ -26,6 +26,9 @@ months (36 years = 432 months). Rates are milli-percent (0,14 % = 140).
   codes are not in the DB, so what became of this reference is not checked here.
 * 79 n.º 4: the 10 days are a duty to report, outside a procedure, so they are counted by the Código
   Civil (arts. 279 and 296), and an end on a Sunday or holiday passes to the next working day.
+  Saturday counts as a working day (`ccEnd`). For functions started on 21 April 2026, the tenth day
+  is the holiday of 1 May, and the period ends on Saturday, 2 May. In the other reading (`ccEndR2`),
+  Saturday does not count and the period ends on Monday, 4 May.
 * 78 n.º 2 "Não podem exercer ... nos termos do número anterior": read as removing the *authorization* exception for
   those retired for incapacity or by compulsory retirement; the "lei especial" exception is left as written in n.º 1.
   The other reading (no exception at all) is `proibidoSemExcecaoN2`; they differ only when a special law permits.
@@ -75,7 +78,7 @@ def mesesPensaoPerdidos (condenacaoDefinitivaComPenaListada : Bool) (mesesSuspen
 def mesesPensaoPerdidosPena (condenacaoDefinitivaComPenaListada : Bool) (mesesPena : Nat) : Nat :=
   if condenacaoDefinitivaComPenaListada then mesesPena else 0
 
-/-- With a penalty of 12 months the pension is lost for 36 months, or for 12. -/
+/-- With a penalty of 12 months, after a dismissal, the pension is lost for 36 months, or for 12. -/
 theorem perda_da_pensao_leituras :
     mesesPensaoPerdidos true (suspensaoMeses 12) = 36 ∧ mesesPensaoPerdidosPena true 12 = 12 := by
   decide
@@ -122,7 +125,8 @@ contar dos mesmos». Last day to communicate the start or the end of the functio
 of n.º 5 (changes of remuneration) has no period in the text. -/
 def prazoComunicacao (data : Date) : Date := Date.ofDays (ccEnd pt data.toDays 10)
 
-/-- Source: DL 498/1972 [corpo] art. 79 n.º 4 e 6 (vigor 2019-02-01). Communication is on time when made within 10 days of the event. -/
+/-- Source: DL 498/1972 [corpo] art. 79 n.º 4 e 6 (vigor 2019-02-01). Communication is on time when
+made on or before `prazoComunicacao`. -/
 def comunicacaoAtempo (evento comunicacao : Date) : Bool :=
   decide (comunicacao ≤ prazoComunicacao evento)
 
