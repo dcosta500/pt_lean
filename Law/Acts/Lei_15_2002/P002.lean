@@ -708,7 +708,8 @@ theorem leituras101_iguais_sem_atraso (inicio : Date) (d : Nat) :
 /-- The 30-day request of artigo 60 n.º 3 was designed for a three-month period. Applied to the one month of 101: counted
 in dias úteis it always outlasts the month; counted continuously it does so when the month has fewer than 30 days.
 Without a suspension (59 n.º 4), a request made in that excess comes when the month is already over
-and there is nothing left to interrupt (`inicio101`). -/
+and there is nothing left to interrupt (`inicio101`), unless the end of the month passed to a later
+day (`fimMes101`): notified on 22 February 2027, a request of 23 March still interrupts. -/
 theorem janela60_excede_mes (t : Date) (h : VDate t) :
     toDays (fimBase101 t) < addUtil (toDays t) 30 ∧
     toDays (fimBase101 ⟨2027, 1, 31⟩) < toDays ⟨2027, 1, 31⟩ + 30 := by
@@ -716,6 +717,11 @@ theorem janela60_excede_mes (t : Date) (h : VDate t) :
   have := addMonths1_bounds t h
   have := addUtil_bounds (toDays t) 30 (by omega)
   unfold fimBase101; omega
+
+/-- The month from 22 February 2027 ends in the Easter judicial holidays and passes to 30 March. -/
+example : inicio101 ⟨2027, 2, 22⟩ 0 (some (toDays ⟨2027, 3, 23⟩, ⟨2027, 3, 31⟩)) =
+    ⟨2027, 3, 31⟩ := by
+  decide +kernel
 
 inductive Liminar102
   | indeferimento

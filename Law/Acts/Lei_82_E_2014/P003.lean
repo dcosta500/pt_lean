@@ -31,7 +31,7 @@ import Law.Fiscal.CPPT
 * Art. 140 n.º 3, "a impossibilidade de ser efetuada a correção (…) ou de o respetivo montante ser
   levado em conta": main reading, either impossibility is enough (`specialStart`). Alternative: both
   routes must be closed (`specialStartBoth`). `specialStart_readings_differ_iff` gives the exact
-  cases, and `either_reading_not_after_return` a consequence that speaks for the alternative.
+  cases, and `either_reading_ends_before_return` a consequence that speaks for the alternative.
 * Art. 152: amounts are exact, in 10⁻⁵ cent (`Law.scaled`); the text has no rounding rule.
 
 ## Observations (none is claimed as an error in the law)
@@ -207,13 +207,12 @@ theorem specialStart_readings_differ_iff (w : Withholding) :
   cases a <;> cases b <;> cases c <;> simp [specialStart, specialStartBoth]
 
 /-- Under the main reading, an undue withholding on account of the tax that the payer can no longer
-correct but that the final assessment can still absorb starts the periods on 20 January. The
-impugnação then ends before 30 June, the last day to file the return on which that assessment is
-based, and the reclamação no later than that day, passed in the same way. -/
-theorem either_reading_not_after_return (w : Withholding) (g : Date)
+correct but that the final assessment can still absorb starts the periods on 20 January. Both then
+end before 30 June, the last day to file the return on which that assessment is based. -/
+theorem either_reading_ends_before_return (w : Withholding) (g : Date)
     (hu : w.undue = true) (hc : w.correctionPossible = false) :
-    substituidoReclamacaoLastDay (specialStart w) false w g ≤
-        Law.Fiscal.CPPT.shiftService (toDays (Law.IRS.Incidencia.filingEnd (w.year + 1))) ∧
+    substituidoReclamacaoLastDay (specialStart w) false w g <
+        toDays (Law.IRS.Incidencia.filingEnd (w.year + 1)) ∧
     ∃ n, substituidoImpugnacaoLastDay (specialStart w) w g false = some n ∧
       n < toDays (Law.IRS.Incidencia.filingEnd (w.year + 1)) := by
   have hs : specialStart w = true := by simp [specialStart, hu, hc]
@@ -223,7 +222,7 @@ theorem either_reading_not_after_return (w : Withholding) (g : Date)
   refine ⟨?_, _, rfl, ?_⟩
   · simp only [substituidoReclamacaoLastDay, substituidoStart, hs, if_true, Law.Fiscal.CPPT.rgEnd,
       Bool.false_eq_true, if_false]
-    apply Law.Fiscal.CPPT.shiftService_mono
+    apply Law.Fiscal.CPPT.shiftService_lt
     simp [toDays, Law.IRS.Incidencia.filingEnd]
     omega
   · simp only [substituidoStart, hs, if_true, ha]
