@@ -1,16 +1,23 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 62/2007 (RJIES) — batch 002: arts. 183, 184, 185 (transitional provisions)
 
-Articles formalized: 183 (adequacy deadline), 184 (entry into force; start of the new governing bodies),
+## Articles formalized
+183 (adequacy deadline), 184 (entry into force; start of the new governing bodies),
 185 (evaluation five years after entry into force).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Publication date of the law: 2007-09-10 (header of the DRE text). "30 dias após a sua publicação" is counted as
   publication date + 30 calendar days (`Date.addDays`).
-* Months are added keeping the day of the month, clamped to the last day of the target month (the statute does not
-  say how to count "18 meses"). Years likewise.
+* Periods in months and years end on the corresponding day, or on the last day of a shorter month
+  (`Law.Prazos.addMonths`; CC arts. 279 c) and 296, because the act has no rule of its own). The
+  18 months of art. 183 n.º 3 are a period for an act, so an end on a Sunday or holiday moves to
+  the next open day (CC art. 279 e)), and Saturday is open. In the reading where only Monday to
+  Friday are open (`Law.Prazos.ccEndR2`), the end of 2009 moves to Monday 13 April and not to
+  Saturday 11. In n.º 1 the end of the 18 months only marks which school year comes next, and does
+  not move.
 * Art. 183 n.º 1: "o início do ano lectivo subsequente ao termo do prazo" needs the calendar of school years, which is
   not in the text: it is the parameter `nextSchoolYearStart : Date → Date` (start of the first school year beginning
   after the given date). "até ao início" is read as inclusive: adequacy done on the start date itself is in time.
@@ -31,20 +38,17 @@ Modelling choices and readings:
   working day after it.
 * Art. 185: evaluation date = entry into force (general, 30 days after publication) plus five years.
 
-Findings: none.
-Left out: the content of arts. 47, 49, 174 (other batches); the evaluation procedure itself.
+## Findings
+None.
+
+## Left out
+The content of arts. 47, 49, 174 (other batches); the evaluation procedure itself.
 -/
 
 namespace Law.Acts.Lei_62_2007.P002
 
 open Law
-
-/-- Add `k` months to a date keeping the day, clamped to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (Cal pt addMonths ccOpen roll)
 
 /-- Add `k` years to a date (29 February clamps to 28 February in non-leap years). -/
 def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
@@ -108,24 +112,29 @@ def adequacyInTimeN1 (nextSchoolYearStart : Date → Date) (isPolytechnic : Bool
     (lawInForce especialistaDecreeInForce : Date) (done : Option Date) : Prop :=
   ∃ d, done = some d ∧ d ≤ deadlineN1 nextSchoolYearStart isPolytechnic lawInForce especialistaDecreeInForce
 
-/-- Source: Lei 62/2007 [corpo] art. 183 n.º 1 (vigor 1900-01-01). Revocation of the authorisation of the study cycles
-is available exactly when adequacy was not in time. -/
+/-- Source: Lei 62/2007 [corpo] art. 183 n.º 1 (vigor 1900-01-01). Revocation of the authorisation
+of the study cycles is available exactly when adequacy was not in time. It is the final outcome:
+`none` means that adequacy never came, not that it has not come yet. -/
 def authorisationRevocable (nextSchoolYearStart : Date → Date) (isPolytechnic : Bool)
     (lawInForce especialistaDecreeInForce : Date) (done : Option Date) : Prop :=
   ¬ adequacyInTimeN1 nextSchoolYearStart isPolytechnic lawInForce especialistaDecreeInForce done
 
 /-- Source: Lei 62/2007 [corpo] art. 183 n.º 3 (vigor 1900-01-01). Deadline for private institutions and their founding
-entities to adapt to the law: 18 months from entry into force. -/
-def deadlineN3 (lawInForce : Date) : Date := addMonths lawInForce 18
+entities to adapt to the law: 18 months from entry into force.
+Source: DL 47344/1966 [anexo] art. 279 c) and e) (vigor 1900-01-01): the end of the period. -/
+def deadlineN3 (C : Cal) (lawInForce : Date) : Date :=
+  Date.ofDays (roll (ccOpen C) (addMonths lawInForce 18).toDays)
 
 /-- Source: Lei 62/2007 [corpo] art. 183 n.º 3 (vigor 1900-01-01). Private-institution adaptation (done on `done`) in time. -/
-def adaptationInTimeN3 (lawInForce : Date) (done : Option Date) : Prop :=
-  ∃ d, done = some d ∧ d ≤ deadlineN3 lawInForce
+def adaptationInTimeN3 (C : Cal) (lawInForce : Date) (done : Option Date) : Prop :=
+  ∃ d, done = some d ∧ d ≤ deadlineN3 C lawInForce
 
 /-- Source: Lei 62/2007 [corpo] art. 183 n.º 3 (vigor 1900-01-01). If a private institution or its founding entity is late,
-the public-interest recognition and the authorisation of the study cycles may be revoked. -/
-def recognitionAndAuthorisationRevocable (lawInForce : Date) (done : Option Date) : Prop :=
-  ¬ adaptationInTimeN3 lawInForce done
+the public-interest recognition and the authorisation of the study cycles may be revoked. It is the
+final outcome: `none` means that the adaptation never came. -/
+def recognitionAndAuthorisationRevocable (C : Cal) (lawInForce : Date) (done : Option Date) :
+    Prop :=
+  ¬ adaptationInTimeN3 C lawInForce done
 
 /-- Source: Lei 62/2007 [corpo] art. 185 (vigor 1900-01-01). Date of the evaluation of the law's application: five years
 after entry into force. -/
@@ -133,19 +142,25 @@ def evaluationDate (pub : Date) : Date := addYears (entryIntoForce pub) 5
 
 -- Concrete dates.
 example : entryIntoForce publication = ⟨2007, 10, 10⟩ := by decide +kernel
-example : deadlineN3 (entryIntoForce publication) = ⟨2009, 4, 10⟩ := by decide
+/-- 10 April 2009 was Good Friday. -/
+example : deadlineN3 pt (entryIntoForce publication) = ⟨2009, 4, 11⟩ := by decide +kernel
 example : evaluationDate publication = ⟨2012, 10, 10⟩ := by decide
 
 instance (n : Date → Date) (p : Bool) (a b : Date) (d : Option Date) :
     Decidable (adequacyInTimeN1 n p a b d) := by
   unfold adequacyInTimeN1; cases d <;> simp <;> infer_instance
 
-/-- A private institution's n.º 3 deadline (18 months from entry into force) always falls before its n.º 1 deadline
-(school-year start after the same 18 months), provided "subsequente" means strictly later. So a private,
-non-polytechnic institution that meets n.º 1 only at the last moment is already late under n.º 3. -/
-theorem n3_before_n1 (s : Date → Date) (hs : ∀ d, d < s d) (a b : Date) :
-    deadlineN3 a < deadlineN1 s false a b := by
-  simp [deadlineN3, deadlineN1, clockStart, hs]
+/-- If the school year after the 18 months (n.º 1) starts later than the end of the n.º 3 period,
+a private, non-polytechnic institution that adapts on the last day of n.º 1 meets that number but
+is already late under n.º 3. -/
+theorem last_day_n1_late_n3 (C : Cal) (s : Date → Date) (a b : Date)
+    (hs : deadlineN3 C a < s (addMonths a 18)) :
+    adequacyInTimeN1 s false a b (some (deadlineN1 s false a b)) ∧
+      ¬ adaptationInTimeN3 C a (some (deadlineN1 s false a b)) := by
+  refine ⟨⟨_, rfl, Nat.le_refl _⟩, ?_⟩
+  rintro ⟨d, h1, h2⟩
+  cases h1
+  exact absurd h2 (Nat.not_le.mpr hs)
 
 /-- The evaluation date is five years after the entry into force, never before it (checked for the actual publication). -/
 theorem evaluation_after_entry : entryIntoForce publication < evaluationDate publication := by decide +kernel

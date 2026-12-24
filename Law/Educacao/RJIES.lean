@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # RJIES — Regime Jurídico das Instituições de Ensino Superior (`Lei 62/2007`)
@@ -106,13 +107,15 @@ consolidated text, most articles with `vigor 2026-08-01`, i.e. after the 2026 re
 
 ## Deliberately left out
 Art. 164.º (coimas) is formalized in `Law/Coimas/Frames.lean`. Purely procedural or qualitative
-provisions (missions, requirements of arts. 40.º–45.º, autonomy, accreditation, budgeting rules whose
-limits are fixed by each year's State Budget, private institutions' organs) have no quantitative
-content. Parameters such as the rector's or the "direção superior de 1.º grau" pay are kept abstract
-(percentages only). Calendar deadlines are given as day-count predicates without month arithmetic,
-counted in consecutive calendar days: the business-day rule of the CPA (art. 87.º), which may govern
-the 60-day homologation and 8-day opening deadlines, is not applied. The fiscal único cap is read as
-20 % + 7 % per unit (the increment added to the n.º 2 base), one of the possible readings of n.º 3.
+provisions (missions, requirements of arts. 40.º–45.º, autonomy, accreditation, budgeting rules
+whose limits are fixed by each year's State Budget, private institutions' organs) have no
+quantitative content. Parameters such as the rector's or the "direção superior de 1.º grau" pay
+are kept abstract (percentages only). The periods for a decision, 60 days to homologate the
+statutes (art. 69.º n.º 1) and eight days to open an election (art. 91.º n.º 3), count in working
+days (CPA art. 87.º, `Law.Prazos.cpaEnd`), because the act has no rule of its own. The 21 days of
+art. 86.º n.º 11 and the 90 days of incapacity of art. 91.º n.º 2 are counted continuously. The
+fiscal único cap is read as 20 % + 7 % per unit (the increment added to the n.º 2 base), one of
+the possible readings of n.º 3.
 -/
 
 namespace Law.Educacao.RJIES
@@ -364,8 +367,14 @@ theorem revision_gap_one_vacancy :
 publicação da última revisão" (same calendar day four years later, via the sortable key). -/
 def revisableByTime (lastPub t : Law.Date) : Bool := lastPub.key + 40000 ≤ t.key
 
-/-- Source: Lei 62/2007 [corpo] art. 69 n.º 1 (vigor 2026-08-01) — homologation "no prazo de 60 dias". -/
-def homologationDeadline (submitted : Law.Date) : Law.Date := submitted.addDays 60
+/-- Source: Lei 62/2007 [corpo] art. 69 n.º 1 (vigor 2026-08-01) — homologation "no prazo de 60
+dias".
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count, in working days. -/
+def homologationDeadline (C : Law.Prazos.Cal) (submitted : Law.Date) : Law.Date :=
+  Law.Date.ofDays (Law.Prazos.cpaEnd C false submitted.toDays 60)
+
+/-- Statutes submitted on 5 January 2026: the last day is 30 March. -/
+example : homologationDeadline Law.Prazos.pt ⟨2026, 1, 5⟩ = ⟨2026, 3, 30⟩ := by decide +kernel
 
 /-! ## 4. Election of the rector — art. 86.º -/
 
@@ -722,11 +731,13 @@ theorem foundation_needs_coalition (N a b c d : Nat) (h : CompRounded N a b c d)
 não inferior a três anos". -/
 def fundingContractOk (years : Nat) : Prop := 3 ≤ years
 
-/-- Source: Lei 62/2007 [corpo] art. 91 n.º 3 (vigor 2026-08-01) — "no prazo máximo de oito dias";
-n.º 2 — "por mais de 90 dias". -/
-def electionOpeningInTime (vacancy opening : Law.Date) : Bool :=
-  vacancy.toDays ≤ opening.toDays && opening.toDays ≤ vacancy.toDays + 8
+/-- Source: Lei 62/2007 [corpo] art. 91 n.º 3 (vigor 2026-08-01) — "no prazo máximo de oito dias".
+Source: DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01): the count, in working days. -/
+def electionOpeningInTime (C : Law.Prazos.Cal) (vacancy opening : Law.Date) : Bool :=
+  vacancy.toDays ≤ opening.toDays &&
+    opening.toDays ≤ Law.Prazos.cpaEnd C false vacancy.toDays 8
 
+/-- Source: Lei 62/2007 [corpo] art. 91 n.º 2 (vigor 2026-08-01) — "por mais de 90 dias". -/
 def incapacityTriggersCG (start today : Law.Date) : Bool := start.toDays + 90 < today.toDays
 
 end Law.Educacao.RJIES
