@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Código das Sociedades Comerciais (DL 262/1986, anexo): supervision of sociedades anónimas, accounts, capital increase
@@ -13,17 +14,40 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
 ## Modelling choices and readings
 * Money is in cents, percentages in milli-percent. Where only days are counted a date is its serial number
   (`Day`, e.g. `Date.toDays`); a period of `n` days after day `d` has `d + n` as last day. Months and years end on the
-  corresponding day (`Law.Prazos.addMonths`). The transfer of an end falling on a closed day is not applied.
+  corresponding day (`Law.Prazos.addMonths`).
+* "Oito dias" and "quinze dias" are counted as such; the Código Civil, art. 279 d), treats them as
+  one and two weeks, which end one day earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `actEnd`), because the Code has no rule of its own. It does not pass in the
+  durations of 415, 450 n.º 4 and 456 n.º 2 b), the notices of
+  451 n.º 1 and 453 n.º 1, or the minimum of 459 n.º 3.
+* 418 n.º 1 and 450 n.º 3 are requests to the court, so the judicial holidays count as Sundays and
+  the end passes them (Código Civil, art. 279 e), second part; `inTimeInCourt`). In the other
+  reading a request can be filed during the judicial holidays, so they are not like Sundays and the
+  end passes only Sundays and holidays.
 * 413 n.º 2 a), 396, 397, 400, 403 n.º 5, 412 n.º 1 and 441 n.º 1 a), to which the batch refers, are encoded only as far as needed.
 * 414 n.º 5: the list is open ("nomeadamente"), so other circumstances are an input. "Reeleita por mais de dois mandatos"
   is read as more than two re-elections; `reelection_readings` gives the only case where "more than two terms" differs.
-* 414 n.º 3: the conditions "neste último caso" are required of shareholders only, as written. The list of who "pode ser" is
-  read as exhaustive: law firms, audit firms and shareholders. A non-shareholder who is an individual (even an individual
-  auditor) is not in the list, so is not admitted as one of the remaining members (the auditor required by n.º 2 sits in
-  the separate `auditor` slot of `Council`).
+* 414 n.º 3: the conditions "neste último caso" are required of shareholders only, as written. The
+  list of who "pode ser" is read as exhaustive: law firms, audit firms and shareholders. A
+  non-shareholder who is an individual (even an individual auditor) is not in the list, so is not
+  admitted as one of the remaining members (the auditor required by n.º 2 sits in the separate
+  `auditor` slot of `Council`). A law or audit firm that holds shares is refused, because a
+  shareholder must be a natural person; in the other reading the firm is admitted as a firm,
+  whatever its shares.
+* 423-B n.º 6: the audit committee is made of directors, who need not be shareholders (390 n.º 3),
+  so a natural person with full capacity who holds no shares is admitted. To the letter, the list
+  of 414 n.º 3 applies as it stands and that person is refused (`committee_status_readings`).
+* 415 n.º 2: if neither the contract nor the general meeting designates the chair, the council
+  chooses (414-B n.º 1).
+* 416 n.º 2: the Ordem appoints "oficiosamente", in the exercise of a public power, so the 15 days
+  are working days (Código do Procedimento Administrativo, art. 87, `cpaEnd`). The text does not
+  say that this is an administrative procedure; if it is not, the days run without a break and the
+  end passes as in 416 n.º 1.
 * 414-A n.º 1 h): the five companies are other companies; `five_companies_readings` shows why the audited one is not counted.
-* 414-A n.º 2: the designation lapses when a ground appears that the person did not have at the designation, even if
-  another ground was already present.
+* 414-A n.º 2: the designation lapses when a ground appears that the person did not have at the
+  designation, even if another ground was already present. Family grounds are compared relative by
+  relative; 425 n.º 7 is read in the same way.
 * 414-A n.º 3: encoded as written; see Findings.
 * 423 n.º 1 and 445 n.º 2 a): "todos os trimestres" / "em cada trimestre" are read as calendar quarters.
 * 415 n.º 3: an alternate who is an auditor replaces only an auditor. When no auditor alternate is left the paragraph does
@@ -31,6 +55,8 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
 * 418 n.º 5: shares count when held three months before the earlier of the two meetings, counted
   back from it.
 * 419 n.º 4: the 30 days are counted from the end of the functions.
+* 420-A n.º 3: the 15 days for the request run from the end of the 30 days, already passed if it
+  fell on a closed day.
 * 420-A n.º 4: if no meeting is held, the eight days run from the end of the 15 days for the meeting (the second period of
   n.º 3). n.º 6 is read as protecting the communications themselves; n.º 5 governs their omission.
 * 423 n.º 2: the majority is of the members taking part; the casting vote comes from 414-B n.º 2 and 395 n.º 3.
@@ -38,6 +64,9 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
   a parameter (`family_of_directors`).
 * 430: n.º 3 is applied to every suspension, the limit of two months only to n.º 1 b). For an administrator named in the
   statutes n.º 1 names no organ; 441 n.º 1 a) supplies one (`statutory_administrator_dismissal`).
+* 445 n.º 1: 397 n.º 1 forbids only advances over one month. A smaller advance is treated as any
+  other contract, which needs the authorization of 397 n.º 2; in the other reading it is simply
+  allowed.
 * 450 n.º 3: before a report discloses the transaction the six months have not started, and the inquiry is open.
 * 451 n.º 1 does not mention the audit committee although the heading does; its members sit on the board that prepares
   the documents (423-B n.º 1). It is not treated as a recipient.
@@ -83,6 +112,19 @@ open Law Law.Prazos
 
 /-- Serial number of a calendar day. -/
 abbrev Day := Nat
+
+/-- Last day to do an act within `days` days after `start`. The end passes from a Sunday or holiday
+to the next working day, as in `passaFim`.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def actEnd (start : Day) (days : Nat) : Day := roll (ccOpen calendario) (start + days)
+
+theorem actEnd_ge (start : Day) (days : Nat) : start + days ≤ actEnd start days := roll_ge _ _
+
+/-- `x` is not later than the end `last` of a period for a request to the court. The end passes
+from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def inTimeInCourt (last x : Date) : Bool :=
+  decide (x.toDays ≤ ccEndJuizo calendario last.toDays 0)
 
 theorem le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 
@@ -213,10 +255,16 @@ inductive Kin
 def familyGrounds : List Ground :=
   [.specialAdvantages, .manager, .managerOfRelated, .partnerOfControlling, .competitor]
 
+/-- A relative of the candidate, with the grounds that apply to the relative. -/
+structure Relative where
+  /-- tells one relative from another -/
+  person : Nat
+  kin : Kin
+  grounds : List Ground
+
 structure Candidate where
   grounds : List Ground
-  /-- spouse and relatives, each with the grounds that apply to them -/
-  family : List (Kin × List Ground)
+  family : List Relative
   /-- h) other companies in which the person has management or supervision functions -/
   otherCompanies : Nat
   /-- h) law firm, audit firm or auditor: outside the limit of five -/
@@ -234,13 +282,22 @@ def kin414A : Kin → Bool
   | .directLine => true
   | .collateral n => decide (n ≤ 3)
 
-/-- Source: DL 262/1986 [anexo] art. 414-A n.º 1 g) (vigor 2019-02-10). Spouse and relatives in the direct line or up to the
-third collateral degree of a person barred by a), b), c), d) or f); only the spouse of a person barred by e).
+/-- Source: DL 262/1986 [anexo] art. 414-A n.º 1 g) (vigor 2019-02-10). Whether ground `g` of a
+relative bars the candidate: a), b), c), d) or f), for the spouse and relatives in the direct line
+or up to the third collateral degree; e), for the spouse only. -/
+def barsRelative : Kin → Ground → Bool
+  | .spouse, .supplier => true
+  | k, g => kin414A k && familyGrounds.contains g
+
+/-- The bars that reach the candidate through the family, each with the relative it comes from.
 `set` is the list of grounds set aside by another rule (none for the fiscal council). -/
-def barredByFamily (set : List Ground) (family : List (Kin × List Ground)) : Bool :=
-  family.any fun (k, gs) =>
-    (kin414A k && gs.any fun g => familyGrounds.contains g && !set.contains g) ||
-    ((match k with | .spouse => true | _ => false) && gs.contains .supplier && !set.contains .supplier)
+def familyBars (set : List Ground) (family : List Relative) : List (Nat × Ground) :=
+  family.flatMap fun r =>
+    (r.grounds.filter fun g => barsRelative r.kin g && !set.contains g).map (r.person, ·)
+
+/-- At least one bar reaches the candidate through the family. -/
+def barredByFamily (set : List Ground) (family : List Relative) : Bool :=
+  !(familyBars set family).isEmpty
 
 /-- The list of n.º 1 with some grounds set aside, for the person (`setOwn`) and through the family (`setFamily`). -/
 def incompatibleExcept (setOwn setFamily : List Ground) (c : Candidate) : Bool :=
@@ -255,11 +312,12 @@ def incompatible (c : Candidate) : Bool := incompatibleExcept [] [] c
 /-- h) five or more other companies, outside the exempt professions. -/
 def fiveOrMore (c : Candidate) : Bool := !c.exemptProfession && decide (5 ≤ c.otherCompanies)
 
-/-- Source: DL 262/1986 [anexo] art. 414-A n.º 2 (vigor 2019-02-10). A ground that appears after the designation makes the
-designation lapse, even if the person already had another ground at the time. -/
+/-- Source: DL 262/1986 [anexo] art. 414-A n.º 2 (vigor 2019-02-10). A ground that appears after
+the designation makes the designation lapse, even if the person already had another ground at the
+time, own or of the family. -/
 def lapses (atDesignation now : Candidate) : Bool :=
   (now.grounds.any fun g => !atDesignation.grounds.contains g) ||
-  (barredByFamily [] now.family && !barredByFamily [] atDesignation.family) ||
+  ((familyBars [] now.family).any fun b => !(familyBars [] atDesignation.family).contains b) ||
   (fiveOrMore now && !fiveOrMore atDesignation) ||
   (now.auditorIncompatibility && !atDesignation.auditorIncompatibility) ||
   (now.dependentAdult && !atDesignation.dependentAdult) ||
@@ -268,10 +326,25 @@ def lapses (atDesignation now : Candidate) : Bool :=
 
 /-- A designation can only lapse for a ground that now applies. -/
 theorem lapses_implies_incompatible (a n : Candidate) (h : lapses a n = true) : incompatible n = true := by
-  simp [lapses, incompatible, incompatibleExcept, fiveOrMore] at h ⊢
-  rcases h with (((((⟨x, hx, _⟩ | h) | h) | h) | h) | h) | h
-  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨x, hx⟩)))))
-  all_goals simp_all
+  simp only [lapses, Bool.or_eq_true] at h
+  simp only [incompatible, incompatibleExcept, Bool.or_eq_true]
+  rcases h with (((((h | h) | h) | h) | h) | h) | h
+  · obtain ⟨x, hx, _⟩ := List.any_eq_true.mp h
+    exact .inl (.inl (.inl (.inl (.inl (.inl (List.any_eq_true.mpr ⟨x, hx, rfl⟩))))))
+  · obtain ⟨b, hb, _⟩ := List.any_eq_true.mp h
+    have hf : barredByFamily [] n.family = true := by
+      simp [barredByFamily, List.ne_nil_of_mem hb]
+    exact .inl (.inl (.inl (.inl (.inl (.inr hf)))))
+  all_goals simp_all [fiveOrMore]
+
+/-- A brother had special advantages at the election; later the spouse starts to supply services to
+the company. The second bar makes the designation lapse, and the first alone does not. -/
+example :
+    let brother : Relative := ⟨1, .collateral 2, [.specialAdvantages]⟩
+    let elected : Candidate :=
+      ⟨[], [brother, ⟨2, .spouse, []⟩], 0, false, false, false, false, false⟩
+    lapses elected { elected with family := [brother, ⟨2, .spouse, [.supplier]⟩] } = true ∧
+    lapses elected elected = false := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 414-A n.º 3 (vigor 2019-02-10). Null designation, as written: breach of the
 incompatibility in n.º 1 of "o artigo anterior" (414: the sole auditor or alternate may not be a shareholder) or of one in
@@ -338,15 +411,23 @@ def termMonths415 (indicated : Option Nat) : Option Nat :=
 /-- Last day of the term of a person elected on `start` for `months`. -/
 def termEnd415 (start : Date) (months : Nat) : Date := addMonths start months
 
-/-- Source: DL 262/1986 [anexo] art. 415 n.º 2 (vigor 2006-06-30). The chair is an effective member designated by the contract or
-the general meeting; a replacement during the term is chosen by the other members from among themselves and serves
-only to the end of the original period. -/
-def chairOk415 {α : Type} [DecidableEq α] (effective : List α) (formerChair : Option α) (chair : α)
-    (byContractOrMeeting byOtherMembers : Bool) (servesUntil originalEnd : Date) : Bool :=
+/-- Source: DL 262/1986 [anexo] arts. 414-B n.º 1, 415 n.º 2 (vigor 2006-06-30). The chair is the
+effective member designated by the contract or the general meeting (`designated`) or, if they
+designate none, the one the council chooses. A replacement during the term is chosen by the other
+members from among themselves and serves only to the end of the original period. -/
+def chairOk415 {Person : Type} [DecidableEq Person] (effective : List Person)
+    (designated formerChair : Option Person) (chair : Person) (chosenByMembers : Bool)
+    (servesUntil originalEnd : Date) : Bool :=
   effective.contains chair &&
-  match formerChair with
-  | none => byContractOrMeeting
-  | some old => byOtherMembers && chair != old && servesUntil = originalEnd
+  match formerChair, designated with
+  | some old, _ => chosenByMembers && chair != old && servesUntil = originalEnd
+  | none, some d => chair = d
+  | none, none => chosenByMembers
+
+/-- The meeting elects members 1, 2 and 3 and names no chair: the council may choose member 1. If
+the meeting named member 2, the council may not. -/
+example : [none, some 2].map (fun d =>
+    chairOk415 [1, 2, 3] d none 1 true ⟨2029, 12, 31⟩ ⟨2029, 12, 31⟩) = [true, false] := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 415 n.º 3 (vigor 2006-06-30). Whether an alternate may take the place of a member who is
 temporarily prevented or has left: an auditor alternate only for an auditor; another alternate, unless the member is
@@ -384,12 +465,19 @@ theorem non_auditor_cannot_fill_auditor_seat (alt : Member) (h : isAuditor alt =
 /-- Source: DL 262/1986 [anexo] art. 416 n.º 1 (vigor 2006-06-30). The failure to designate the auditor by the end of the legal
 period is reported to the Ordem within the following 15 days, by any shareholder or member of the governing bodies. -/
 def reportOk416 (legalPeriodEnd reported : Day) (byShareholderOrOfficer : Bool) : Bool :=
-  byShareholderOrOfficer && decide (legalPeriodEnd < reported ∧ reported ≤ legalPeriodEnd + 15)
+  byShareholderOrOfficer && decide (legalPeriodEnd < reported ∧ reported ≤ actEnd legalPeriodEnd 15)
 
-/-- Source: DL 262/1986 [anexo] art. 416 n.ºs 2 e 3 (vigor 2006-06-30). The Ordem must appoint an auditor within 15 days of the
-communication; the person appointed is subject to the incompatibilities of CSC 414-A. -/
+/-- Source: DL 262/1986 [anexo] art. 416 n.ºs 2 e 3 (vigor 2006-06-30); DL 4/2015 [anexo] art. 87
+(vigor 1900-01-01). The Ordem must appoint an auditor within 15 working days of the communication;
+the person appointed is subject to the incompatibilities of CSC 414-A. -/
 def officialAppointmentOk416 (communicated appointed : Day) (m : Member) (c : Candidate) : Bool :=
-  decide (appointed ≤ communicated + 15) && isAuditor m && !incompatible c
+  decide (appointed ≤ cpaEnd calendario false communicated 15) && isAuditor m && !incompatible c
+
+/-- Communication on Monday, 2 March 2026: the Ordem may appoint until 23 March. In the other
+reading, with running days, the period ends on 17 March. -/
+example :
+    cpaEnd calendario false (Date.toDays ⟨2026, 3, 2⟩) 15 = Date.toDays ⟨2026, 3, 23⟩ ∧
+    actEnd (Date.toDays ⟨2026, 3, 2⟩) 15 = Date.toDays ⟨2026, 3, 17⟩ := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 416 n.º 2 (vigor 2006-06-30). The auditor in office after the official appointment: the one
 appointed, unless the general meeting elects another, who only completes the current period (end date unchanged). -/
@@ -428,7 +516,12 @@ apply within 30 days after the meeting that elected board and council (after the
 def requestAdmissible418 (capital : Nat) (r : MinorityRequest) : Bool :=
   let last := later r.boardElection r.councilElection
   decide (0 < capital ∧ capital ≤ 10 * countingShares418 r) && r.votedAgainstWinningProposals && r.voteRecordedInMinutes &&
-  decide (last ≤ r.filed ∧ r.filed ≤ last.addDays 30)
+  decide (last ≤ r.filed) && inTimeInCourt (last.addDays 30) r.filed
+
+/-- Meetings on 26 June 2026: day 30 falls in the judicial holidays, and the request may be filed
+until 1 September. -/
+example : [1, 2].map (fun d => requestAdmissible418 1000 ⟨[(100, ⟨2025, 1, 2⟩)], true, true,
+    ⟨2026, 6, 26⟩, ⟨2026, 6, 26⟩, ⟨2026, 9, d⟩⟩) = [true, false] := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 418 n.ºs 1 e 2 (vigor 2006-06-30). Most effective members (each with an alternate) the court
 may appoint, by number of minorities with an admissible request: one for one minority, two for several; only one more
@@ -488,7 +581,7 @@ theorem board_reaches_substitution :
 /-- Source: DL 262/1986 [anexo] art. 419 n.º 4 (vigor 2006-06-30). Members of the council and auditors present to the chair of the
 general meeting, within 30 days of the end of their functions, a report on the supervision carried out. -/
 def finalReportInTime419 (functionsEnded : Day) (presented : Option Day) : Bool :=
-  presented.any fun d => decide (d ≤ functionsEnded + 30)
+  presented.any fun d => decide (d ≤ actEnd functionsEnded 30)
 
 /-- Source: DL 262/1986 [anexo] art. 419 n.º 5 (vigor 2006-06-30). Once the report is presented, the chair of the general meeting
 must at once give copies to the management and the fiscal council and in due time submit it to the meeting. -/
@@ -516,9 +609,15 @@ structure Vigilance where
   /-- the auditor's request, by registered letter, for a general meeting -/
   generalMeetingRequest : Option Day
 
+/-- Last day for the chair's reply (420-A n.º 2). -/
+def replyEnd420A (v : Vigilance) : Day := actEnd v.received 30
+
+/-- Last day to ask for a board meeting (420-A n.º 3), counted from the last day for the reply. -/
+def requestEnd420A (v : Vigilance) : Day := actEnd (replyEnd420A v) 15
+
 /-- Source: DL 262/1986 [anexo] art. 420-A n.º 2 (vigor 2006-06-30). The chair must reply by registered letter within 30 days of
 receiving the letter. -/
-def repliedInTime420A (v : Vigilance) : Bool := v.reply.any fun d => decide (d ≤ v.received + 30)
+def repliedInTime420A (v : Vigilance) : Bool := v.reply.any fun d => decide (d ≤ replyEnd420A v)
 
 /-- Source: DL 262/1986 [anexo] art. 420-A n.º 3 (vigor 2006-06-30). The auditor must ask for a board meeting if there is no reply in
 time or the reply is not considered satisfactory. -/
@@ -526,20 +625,21 @@ def mustRequestBoard420A (v : Vigilance) : Bool := !(repliedInTime420A v && v.re
 
 /-- Source: DL 262/1986 [anexo] art. 420-A n.º 3 (vigor 2006-06-30). The request is made within 15 days after the end of the 30 days
 for the reply, even if an unsatisfactory reply came earlier. -/
-def requestedInTime420A (v : Vigilance) : Bool := v.request.any fun d => decide (d ≤ v.received + 30 + 15)
+def requestedInTime420A (v : Vigilance) : Bool :=
+  v.request.any fun d => decide (d ≤ requestEnd420A v)
 
 /-- Source: DL 262/1986 [anexo] art. 420-A n.º 3 (vigor 2006-06-30). The day of the board meeting, if held within 15 days of the
 request made on day `req`. -/
 def meetingInTime420A (v : Vigilance) (req : Day) : Option Day :=
-  v.meeting.filter fun d => decide (req ≤ d ∧ d ≤ req + 15)
+  v.meeting.filter fun d => decide (req ≤ d ∧ d ≤ actEnd req 15)
 
 /-- Source: DL 262/1986 [anexo] art. 420-A n.º 4 (vigor 2006-06-30). If that meeting is not held, or its measures are not considered
 adequate, last day for the auditor to ask for a general meeting: eight days after the end of the period for the meeting,
 or after the meeting. `none`: no duty to ask. -/
 def generalMeetingDeadline420A (v : Vigilance) (req : Day) : Option Day :=
   match meetingInTime420A v req with
-  | none => some (req + 15 + 8)
-  | some m => if v.measuresAdequate then none else some (m + 8)
+  | none => some (actEnd (actEnd req 15) 8)
+  | some m => if v.measuresAdequate then none else some (actEnd m 8)
 
 /-- Source: DL 262/1986 [anexo] art. 420-A n.ºs 1, 3 e 4 (vigor 2006-06-30). The auditor fulfilled all the duties. -/
 def auditorComplied420A (v : Vigilance) : Bool :=
@@ -564,19 +664,25 @@ difficulties in the normal pursuit of the object must report them immediately to
 def memberDutyMet420A (noticedFacts reportedToAuditorAtOnce byRegisteredLetter : Bool) : Bool :=
   !noticedFacts || (reportedToAuditorAtOnce && byRegisteredLetter)
 
-/-- The whole procedure, from receipt of the letter to the last day to ask for a general meeting, takes at most 68 days. -/
-theorem procedure_at_most_68_days (v : Vigilance) (req last : Day) (h1 : v.request = some req)
-    (h2 : requestedInTime420A v = true) (h3 : generalMeetingDeadline420A v req = some last) :
-    last ≤ v.received + 68 := by
-  simp [requestedInTime420A, h1] at h2
-  unfold generalMeetingDeadline420A at h3
-  split at h3
-  · simp at h3; unfold Day at *; omega
-  · rename_i m hm
-    simp [meetingInTime420A, Option.filter_eq_some_iff] at hm
-    split at h3
-    · simp at h3
-    · simp at h3; unfold Day at *; omega
+/-- With no board meeting and the request made on its last day, the last day to ask for a general
+meeting is never less than 68 days after the letter is received. -/
+theorem longest_procedure_at_least_68_days (v : Vigilance) (last : Day) (hm : v.meeting = none)
+    (h : generalMeetingDeadline420A v (requestEnd420A v) = some last) :
+    v.received + 68 ≤ last := by
+  simp [generalMeetingDeadline420A, meetingInTime420A, hm] at h
+  have h1 := actEnd_ge v.received 30
+  have h2 := actEnd_ge (replyEnd420A v) 15
+  have h3 := actEnd_ge (requestEnd420A v) 15
+  have h4 := actEnd_ge (actEnd (requestEnd420A v) 15) 8
+  unfold requestEnd420A replyEnd420A Day at *
+  omega
+
+/-- It may be more. Letter received on 6 March 2026: day 30 is Easter Sunday, and the four periods
+end on 6 April, 21 April, 6 May and 14 May, day 69. -/
+example :
+    let v : Vigilance := ⟨true, Date.toDays ⟨2026, 3, 6⟩, none, false, none, none, false, none⟩
+    [replyEnd420A v, requestEnd420A v].map Date.ofDays = [⟨2026, 4, 6⟩, ⟨2026, 4, 21⟩] ∧
+    generalMeetingDeadline420A v (requestEnd420A v) = some (v.received + 69) := by decide +kernel
 
 /-! ## CSC 423 — meetings and resolutions of the fiscal council -/
 
@@ -630,14 +736,29 @@ who manage the company. -/
 def committeeMemberOk (familyToo : Bool) (m : CommitteeMember) : Bool :=
   !m.executiveFunctions && !incompatibleExcept [.manager] (if familyToo then [.manager] else []) m.candidate
 
-/-- Source: DL 262/1986 [anexo] art. 423-B (vigor 1900-01-01). Composition of the audit committee: part of the board, the number of
-members fixed in the statutes and never fewer than three; no executive functions or incompatibilities (n.º 3); an
-independent expert for issuers of securities and large companies (n.º 4); a majority of independents for issuers of
-shares (n.º 5); the conditions for shareholders and firms of CSC 414 n.º 3 (n.º 6). -/
+/-- Source: DL 262/1986 [anexo] arts. 390 n.º 3 (vigor 2006-06-30), 423-B n.º 6 (vigor
+1900-01-01). Who may sit on the audit committee under 414 n.º 3: those it admits and, since
+directors need not be shareholders, a natural person with full capacity who holds no shares. -/
+def committeeStatusOk (m : Member) : Bool :=
+  remainingMemberOk m || (!m.shareholder && m.kind = .natural && m.fullCapacity)
+
+/-- The two readings of 423-B n.º 6 differ exactly for a natural person with full capacity who holds
+no shares: to the letter of 414 n.º 3 that person is refused. -/
+theorem committee_status_readings (m : Member) :
+    committeeStatusOk m ≠ remainingMemberOk m ↔
+      m.shareholder = false ∧ m.kind = .natural ∧ m.fullCapacity = true := by
+  rcases m with ⟨k, _, _ | _, _ | _, _, _, _⟩
+  all_goals cases k <;> simp [committeeStatusOk, remainingMemberOk]
+
+/-- 414 n.º 3 is read so that a natural person who holds no shares is admitted
+(`committeeStatusOk`). Source: DL 262/1986 [anexo] art. 423-B (vigor 1900-01-01). Composition of
+the audit committee: part of the board, with the number of members fixed in the statutes, at least
+three; no executive functions or incompatibilities (n.º 3); an independent expert (n.º 4) and a
+majority of independents (n.º 5) where required; the conditions of CSC 414 n.º 3 (n.º 6). -/
 def committeeOk (familyToo securitiesOrLarge listedShares : Bool) (boardSize fixedInStatutes : Nat)
     (ms : List CommitteeMember) : Bool :=
   decide (ms.length < boardSize ∧ 3 ≤ ms.length ∧ ms.length = fixedInStatutes) &&
-  ms.all (committeeMemberOk familyToo) && ms.all (fun m => remainingMemberOk m.member) &&
+  ms.all (committeeMemberOk familyToo) && ms.all (fun m => committeeStatusOk m.member) &&
   expertAndIndependenceOk securitiesOrLarge listedShares (ms.map (·.member))
 
 /-- A company with an audit committee needs at least four directors. -/
@@ -646,7 +767,8 @@ theorem committee_needs_four_directors (f s l : Bool) (n k : Nat) (ms : List Com
   simp [committeeOk] at h; omega
 
 /-- A candidate with no ground except being the spouse of a director of the same company. -/
-def spouseOfDirector : Candidate := ⟨[.manager], [(.spouse, [.manager])], 0, false, false, false, false, false⟩
+def spouseOfDirector : Candidate :=
+  ⟨[.manager], [⟨1, .spouse, [.manager]⟩], 0, false, false, false, false, false⟩
 
 /-- Whether a non-executive director married to another director of the company may sit on the audit committee depends
 only on the reading of "com excepção do disposto na alínea b)". -/
@@ -724,8 +846,8 @@ structure AdministratorFacts where
   substituteUnder437 : Bool
   /-- b) member of a supervisory body of a company in a relation of control or group -/
   supervisesRelated : Bool
-  /-- c) ties to persons in the situation of b) -/
-  kinSupervisingRelated : List Kin
+  /-- c) persons in the situation of b), each with a number that tells them apart and the tie -/
+  kinSupervisingRelated : List (Nat × Kin)
   /-- d) -/
   fullCapacity : Bool
 
@@ -736,7 +858,7 @@ def kin425 : Kin → Bool
 
 /-- Grounds b), c) and d) of 425 n.º 6. -/
 def barred425bcd (f : AdministratorFacts) : Bool :=
-  f.supervisesRelated || f.kinSupervisingRelated.any kin425 || !f.fullCapacity
+  f.supervisesRelated || f.kinSupervisingRelated.any (fun r => kin425 r.2) || !f.fullCapacity
 
 /-- Source: DL 262/1986 [anexo] art. 425 n.ºs 6 e 7 (vigor 1900-01-01). The designation is null: a) member of the supervisory council
 (save the substitution of CSC 437), b) member of a supervisory body of a related company, c) spouse, direct line or
@@ -744,9 +866,14 @@ up to second collateral degree of a person in b), d) lack of full capacity. Bein
 def designationNull425 (f : AdministratorFacts) : Bool :=
   (f.onSupervisoryCouncil && !f.substituteUnder437) || barred425bcd f
 
-/-- Source: DL 262/1986 [anexo] art. 425 n.º 7 (vigor 1900-01-01). Immediate end of functions when b), c) or d) appears later; a) is
-not in that list. -/
-def ceases425 (atDesignation now : AdministratorFacts) : Bool := !barred425bcd atDesignation && barred425bcd now
+/-- Source: DL 262/1986 [anexo] art. 425 n.º 7 (vigor 1900-01-01). Immediate end of functions when
+b), c) or d) appears later, even if another was already present; a) is not in that list. -/
+def ceases425 (atDesignation now : AdministratorFacts) : Bool :=
+  let kinBars (f : AdministratorFacts) :=
+    (f.kinSupervisingRelated.filter fun r => kin425 r.2).map (·.1)
+  (now.supervisesRelated && !atDesignation.supervisesRelated) ||
+  ((kinBars now).any fun p => !(kinBars atDesignation).contains p) ||
+  (!now.fullCapacity && atDesignation.fullCapacity)
 
 /-- Source: DL 262/1986 [anexo] art. 425 n.º 8 (vigor 1900-01-01). A legal person designated administrator (rule of CSC 390 n.º 4) must
 name a natural person, who serves in his or her own name; both answer jointly for that person's acts. Result: who
@@ -758,8 +885,10 @@ def liable425 {α : Type} (legalPerson : Bool) (designated : α) (namedNaturalPe
 and Y supervises company B, X may be designated administrator of the related company A (425 n.º 6 c) stops at the second
 degree); but X's post makes Y, without any other ground, incompatible in B (414-A n.º 1 c) and g), third degree). -/
 theorem third_degree_mismatch :
-    designationNull425 ⟨false, false, false, [.collateral 3], true⟩ = false ∧
-    incompatible ⟨[], [(.collateral 3, [.managerOfRelated])], 0, false, false, false, false, false⟩ = true := by decide
+    designationNull425 ⟨false, false, false, [(1, .collateral 3)], true⟩ = false ∧
+    incompatible
+      ⟨[], [⟨1, .collateral 3, [.managerOfRelated]⟩], 0, false, false, false, false, false⟩ =
+      true := by decide
 
 /-! ## CSC 430 — dismissal and suspension of administrators -/
 
@@ -907,16 +1036,35 @@ def dealing445 (priorAuthorization interestedVoted favourableOpinion ownTrade sp
 /-- Source: DL 262/1986 [anexo] art. 445 n.º 2 a) (vigor 2006-06-30). The supervisory council meets at least once in each quarter. -/
 def meetingsOk445 (year : Nat) (meetings : List Date) : Bool := everyQuarter year meetings
 
-/-- Source: DL 262/1986 [anexo] art. 445 n.º 2 b) (vigor 2006-06-30). The executive board may itself convene the council if its chair has
-not convened it to meet within the 15 days after receiving the board's request. -/
-def boardMayConvene445 (requestReceived : Option Day) (convenedToMeetOn : Option Day) : Bool :=
-  requestReceived.any fun r => !(convenedToMeetOn.any fun d => decide (d ≤ r + 15))
+/-- Source: DL 262/1986 [anexo] art. 445 n.º 2 b) (vigor 2006-06-30). On day `today` the executive
+board may itself convene the council: the 15 days after its chair received the board's request
+have ended, and the chair did not convene it to meet within them. -/
+def boardMayConvene445 (requestReceived convenedToMeetOn : Option Day) (today : Day) : Bool :=
+  requestReceived.any fun r =>
+    decide (actEnd r 15 < today) && !(convenedToMeetOn.any fun d => decide (d ≤ actEnd r 15))
 
-/-- Source: DL 262/1986 [anexo] art. 445 n.º 2 c) (vigor 2006-06-30). A request to declare a resolution of the council null may be made by
-any administrator or member of the council, within one year of knowledge of the irregularity and not more than three years
-after the resolution (periods of CSC 412 n.º 1). -/
-def nullityRequestOk445 (administrator councilMember : Bool) (resolution knowledge request : Date) : Bool :=
-  (administrator || councilMember) && decide (request ≤ addMonths knowledge 12) && decide (request ≤ addMonths resolution 36)
+/-- Request received on 2 March 2026 and nothing convened: not yet on the 17th, only from the
+18th. -/
+example : [3, 17, 18].map (fun d =>
+    boardMayConvene445 (some (Date.toDays ⟨2026, 3, 2⟩)) none (Date.toDays ⟨2026, 3, d⟩)) =
+    [false, false, true] := by decide +kernel
+
+/-- Both ends pass from a Sunday or holiday, but not the judicial holidays: the request is not made
+to a court. Source: DL 262/1986 [anexo] art. 445 n.º 2 c) (vigor 2006-06-30). A request to declare a
+resolution of the council null may be made by any administrator or member of the council, within
+one year of knowledge of the irregularity and not more than three years after the resolution
+(periods of CSC 412 n.º 1). -/
+def nullityRequestOk445 (administrator councilMember : Bool)
+    (resolution knowledge request : Date) : Bool :=
+  (administrator || councilMember) && decide (request ≤ passaFim (addMonths knowledge 12)) &&
+  decide (request ≤ passaFim (addMonths resolution 36))
+
+/-- Resolution of 8 March 2023: the three years end on a Sunday, so a request of the Monday is in
+time and one of the Tuesday is not. -/
+example :
+    nullityRequestOk445 true false ⟨2023, 3, 8⟩ ⟨2026, 2, 2⟩ ⟨2026, 3, 9⟩ = true ∧
+    nullityRequestOk445 true false ⟨2023, 3, 8⟩ ⟨2026, 2, 2⟩ ⟨2026, 3, 10⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 445 n.º 3 (vigor 2006-06-30). Minimum security, by deposit or insurance, for the liability of each
 member (amounts of CSC 396 n.º 1): 250 000 euros for issuers of securities and large companies, 50 000 for the others. -/
@@ -931,8 +1079,15 @@ def securityDispensed445 (securitiesOrLarge waived remunerated : Bool) : Bool :=
 it must be given, at the minimum or the higher amount of the contract, within 30 days of designation. -/
 def ceasesForLackOfSecurity445 (dispensed securitiesOrLarge : Bool) (contractAmount : Cents) (designated today : Day)
     (given : Option (Day × Cents)) : Bool :=
-  !dispensed && decide (designated + 30 < today) &&
-  !(given.any fun g => decide (g.1 ≤ designated + 30 ∧ max contractAmount (minimumSecurity445 securitiesOrLarge) ≤ g.2))
+  let last := actEnd designated 30
+  let required := max contractAmount (minimumSecurity445 securitiesOrLarge)
+  !dispensed && decide (last < today) && !(given.any fun g => decide (g.1 ≤ last ∧ required ≤ g.2))
+
+/-- Designation on 6 March 2026: day 30 is Easter Sunday, so security given on Monday, 6 April, is
+in time and security given on the 7th is not. -/
+example : [6, 7].map (fun d => ceasesForLackOfSecurity445 false false 0 (Date.toDays ⟨2026, 3, 6⟩)
+    (Date.toDays ⟨2026, 4, 8⟩) (some (Date.toDays ⟨2026, 4, d⟩, 5000000))) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 445 n.º 3 (vigor 2006-06-30). The security is kept until the end of the calendar year after the
 one in which the functions ended (CSC 396 n.º 4). -/
@@ -1018,8 +1173,8 @@ def mustCommunicate447 (h : Holder) : Issuer → Item → Bool
 holding; 30 days after the fact for the others, and always in time for the annex to the annual report. `annexClosed` is the
 last day on which the fact can still enter the annex of the report for its year. -/
 def deadline447 (annexClosed : Day) (dateOfFact : Day) : Item → Day
-  | .initialHolding => dateOfFact + 30
-  | _ => min (dateOfFact + 30) annexClosed
+  | .initialHolding => actEnd dateOfFact 30
+  | _ => min (actEnd dateOfFact 30) annexClosed
 
 /-- Source: DL 262/1986 [anexo] art. 447 n.ºs 4 e 7 (vigor 1997-01-05). Valid communication: in writing, to the management and the
 supervisory bodies, by the last day. -/
@@ -1045,7 +1200,7 @@ def justCause447 (breach culpable : Bool) : Bool := breach && culpable
 (CSC 449 n.ºs 1 and 2) until six months after publication of the annual report whose annex shows the acquisition or
 disposal. `disclosed = none`: no published report shows it yet. -/
 def inquiryOpen450 (shareholder : Bool) (disclosed : Option Date) (today : Date) : Bool :=
-  shareholder && disclosed.all fun p => decide (today ≤ addMonths p 6)
+  shareholder && disclosed.all fun p => inTimeInCourt (addMonths p 6) today
 
 /-- Source: DL 262/1986 [anexo] art. 450 n.ºs 1 e 2 (vigor 2006-06-30). What the same proceedings may order: dismissal, if the case calls
 for it, and compensation of those harmed, equal to the advantage obtained (CSC 449 n.º 1). -/
@@ -1165,14 +1320,26 @@ def opinionOk452 (consideredReport consideredAccounts consideredCertification : 
 
 /-- Source: DL 262/1986 [anexo] art. 452 n.º 4 (vigor 2006-06-30). Last day to send the report and opinion to the board: 15 days after
 receiving the documents, that is, the last of report and accounts (`accounts`) and certification. -/
-def opinionDeadline452 (accounts certification : Day) : Day := max accounts certification + 15
+def opinionDeadline452 (accounts certification : Day) : Day :=
+  actEnd (max accounts certification) 15
 
-/-- The opinion is certain to be ready 15 days before the general meeting, when the shareholders' consultation begins
-(CSC 289 n.º 1 e)), exactly when accounts and certification have both arrived 30 days before. 451 n.º 1 ensures this for
-the accounts, and neither 451 nor 452 sets a date for the certification. -/
-theorem certification_needed_30_days_before (accounts certification meeting : Day) :
-    opinionDeadline452 accounts certification + 15 ≤ meeting ↔ accounts + 30 ≤ meeting ∧ certification + 30 ≤ meeting := by
-  unfold opinionDeadline452 Day at *; omega
+/-- For the opinion to be certain 15 days before the general meeting, when the shareholders'
+consultation begins (CSC 289 n.º 1 e)), accounts and certification must both have arrived 30 days
+before. 451 n.º 1 ensures this for the accounts; neither 451 nor 452 sets a date for the
+certification. -/
+theorem certain_opinion_needs_30_days (accounts certification meeting : Day)
+    (h : opinionDeadline452 accounts certification + 15 ≤ meeting) :
+    accounts + 30 ≤ meeting ∧ certification + 30 ≤ meeting := by
+  have := actEnd_ge (max accounts certification) 15
+  unfold opinionDeadline452 Day at *
+  omega
+
+/-- The 30 days may not be enough. Documents received on 21 March 2026: day 15 is Easter Sunday, the
+opinion may come on 6 April, and only 14 days are left before a meeting on 20 April. -/
+example :
+    Date.toDays ⟨2026, 3, 21⟩ + 30 = Date.toDays ⟨2026, 4, 20⟩ ∧
+    opinionDeadline452 (Date.toDays ⟨2026, 3, 21⟩) (Date.toDays ⟨2026, 3, 21⟩) + 14 =
+      Date.toDays ⟨2026, 4, 20⟩ := by decide +kernel
 
 /-! ## CSC 453 — companies with a supervisory council -/
 
@@ -1251,8 +1418,10 @@ def announcementOk457 (statedLimitedToSubscriptions : Option Bool) (limitedToSub
 
 /-- Source: DL 262/1986 [anexo] art. 457 n.º 3 (vigor 1986-11-29). When the resolution is without effect, the management must notify the
 subscribers within 15 days of the close of the subscription and return at once all the sums received. -/
-def dutiesMet457 (increase : Option Cents) (closed : Day) (notified : Option Day) (returnedAtOnce received : Cents) : Bool :=
-  increase.isSome || ((notified.any fun d => decide (d ≤ closed + 15)) && returnedAtOnce == received)
+def dutiesMet457 (increase : Option Cents) (closed : Day) (notified : Option Day)
+    (returnedAtOnce received : Cents) : Bool :=
+  increase.isSome ||
+    ((notified.any fun d => decide (d ≤ actEnd closed 15)) && returnedAtOnce == received)
 
 /-! ## CSC 459 — notice and period for pre-emption -/
 

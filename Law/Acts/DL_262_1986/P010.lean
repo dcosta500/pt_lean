@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Societario.CSC
 
 /-!
@@ -39,7 +40,16 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
   maximum is the ceiling (DL 433/1982 art. 17 n.º 4, through CSC 529 n.º 2). Whether the reduced amount may go below the
   minimum is not said; here it may (`CoimaPorNegligencia` does not bind the minimum).
 * Entry into force of the Code: 1 November 1986 (DL 262/1986 [decreto] 2 n.º 1). Periods in years end on the
-  corresponding day; the transfer of an end falling on a closed day is not applied.
+  corresponding day.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own: 376 n.º 1 and 66-B n.º 9
+  b) (through 528 n.º 1), 533 n.º 1 and the day fixed under 533 n.º 3. It does not pass in the
+  maximum of five years of 533 n.º 3, in the five years of 538 or in 540 n.º 1. In the other
+  reading of 533 n.º 3 the maximum is itself a period for the act of paying up, so its end passes.
+* 531 n.º 4: the claim is an act in court, so the judicial holidays count as Sundays and the end
+  passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`). In the other reading an
+  action can be filed during the judicial holidays, so they are not like Sundays and the end passes
+  only Sundays and holidays.
 * 531 n.º 4: while a challenge to the resolution is pending the period has not started, and a claim is in time.
   `impugnacao_reabre` shows what follows literally when the challenge comes after the first 60 days.
 * 533 n.º 3: the text does not say from when the five years run; here, from the capital increase. 533 n.º 4: an increase
@@ -75,6 +85,18 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
 namespace Law.Acts.DL_262_1986.P010
 
 open Law Law.Prazos
+
+/-- `x` is not later than the end `fim` of a period for an act in court. The end passes from a
+Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def ateFimEmJuizo (fim x : Date) : Bool :=
+  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
+
+/-- An act no later than the last day of the period, before any passing, is in time. -/
+theorem ateFimEmJuizo_of_le (fim x : Date) (h : x.toDays ≤ fim.toDays) :
+    ateFimEmJuizo fim x = true := by
+  simp only [ateFimEmJuizo, ccEndJuizo, decide_eq_true_eq]
+  exact Nat.le_trans h (roll_ge _ _)
 
 /-! ## Penalty frames -/
 
@@ -318,11 +340,13 @@ structure Requisitos74 where
 def Requisitos74.ok (r : Requisitos74) : Bool :=
   r.ilicitudeECulpaDiminutas && r.danoReparado && r.semRazoesDePrevencaoContra
 
-/-- Source: DL 262/1986 [anexo] art. 519 n.º 5 (vigor 2022-03-21). In the case of n.º 2 only, with a weighty motive that was a
-mere mistaken understanding without lack of zeal, the judge may attenuate the penalty specially or (Código Penal 74
-n.º 3 being met) release from it. -/
+/-- Source: DL 262/1986 [anexo] art. 519 n.º 5 (vigor 2022-03-21). In the case of n.º 2 only, so
+not if the author also gave untrue information (n.º 1): with a weighty motive that was a mere
+mistaken understanding without lack of zeal, the judge may attenuate the penalty specially or
+(Código Penal 74 n.º 3 being met) release from it. -/
 def faculdades519 (f : Factos519) (r : Requisitos74) : List Faculdade :=
-  if f.n2 && f.motivoPonderoso && f.semFaltaDeZelo && f.apenasCompreensaoErronea then
+  if f.n2 && !f.contrariasAVerdade && f.motivoPonderoso && f.semFaltaDeZelo &&
+      f.apenasCompreensaoErronea then
     .atenuacaoEspecial :: (if r.ok then [.dispensaDePena] else [])
   else []
 
@@ -530,7 +554,7 @@ def Coima.admite (k : Coima) (c : Cents) : Prop := k.min ≤ c ∧ c ≤ k.max
 /-- End of the period of CSC 376 n.º 1: three months after the end of the year, five if the company must present consolidated
 accounts or applies the equity method. -/
 def fimPrazo376 (encerramento : Date) (contasConsolidadas equivalenciaPatrimonial : Bool) : Date :=
-  addMonths encerramento (if contasConsolidadas || equivalenciaPatrimonial then 5 else 3)
+  passaFim (addMonths encerramento (if contasConsolidadas || equivalenciaPatrimonial then 5 else 3))
 
 /-- The document had not been submitted by `fim`, and `hoje` is after `fim`. -/
 def foraDePrazo (fim hoje : Date) (submetido : Option Date) : Bool :=
@@ -575,8 +599,14 @@ def coima528n1 (f : Factos528n1) : Option Coima :=
     foraDePrazo (fimPrazo376 f.encerramento f.contasConsolidadas f.equivalenciaPatrimonial) f.hoje f.contas.submetido
   let separado := f.relatorioSeparadoAplicavel &&
     (f.relatorioSeparado.omissaoPropria || f.relatorioSeparado.impediuOutrem) &&
-    foraDePrazo (addMonths f.encerramento 6) f.hoje f.relatorioSeparado.submetido
+    foraDePrazo (passaFim (addMonths f.encerramento 6)) f.hoje f.relatorioSeparado.submetido
   if f.gerenteOuAdministrador && (contas || separado || f.violou65A) then some ⟨5000, 150000⟩ else none
+
+/-- Year closed on 31 December 2023: the three months end on Easter Sunday, 31 March 2024, so
+accounts submitted on Monday, 1 April, are in time and those submitted on the 2nd are not. -/
+example : [1, 2].map (fun d => (coima528n1 ⟨true, ⟨2024, 4, 30⟩, ⟨2023, 12, 31⟩, false, false,
+    ⟨some ⟨2024, 4, d⟩, true, false⟩, true, false, ⟨none, false, false⟩, false⟩).isSome) =
+    [false, true] := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 528 n.º 2 (vigor 2022-03-21). A company that omits in external acts, wholly or partly, the
 indications of art. 171: coima of 250 € to 1500 €. -/
@@ -650,12 +680,31 @@ theorem coima528n5_geral_sem_destinatario (t : TituloDoDever) (membro comunicou 
 /-- Entry into force of the Code (DL 262/1986 [decreto] 2 n.º 1). -/
 def entradaEmVigor : Date := ⟨1986, 11, 1⟩
 
+inductive Medida531 where
+  | extincao
+  | limitacao
+  deriving DecidableEq, Repr
+
+inductive VotoPlural where
+  /-- Not lawfully created before the entry into force. -/
+  | semDireito
+  | mantido
+  | limitado
+  | extinto
+  deriving DecidableEq, Repr
+
 /-- Source: DL 262/1986 [anexo] art. 531 n.ºs 1 e 2 (vigor 1987-05-21). Plural voting rights lawfully created before the entry
-into force survive, until a resolution with the requirements of an amendment of the contract extinguishes them; the holders'
-consent (`consentimentoDosTitulares`) changes nothing. -/
-def votoPluralMantido (constituido : Date) (legalmente : Bool) (extintoComoAlteracaoDoContrato : Bool)
-    (_consentimentoDosTitulares : Bool) : Bool :=
-  legalmente && decide (constituido < entradaEmVigor) && !extintoComoAlteracaoDoContrato
+into force survive, until a resolution with the requirements of an amendment of the contract
+(`deliberacao`) extinguishes or limits them; the holders' consent (`consentimentoDosTitulares`)
+changes nothing. -/
+def votoPlural531 (constituido : Date) (legalmente : Bool) (deliberacao : Option Medida531)
+    (_consentimentoDosTitulares : Bool) : VotoPlural :=
+  if legalmente && decide (constituido < entradaEmVigor) then
+    match deliberacao with
+    | none => .mantido
+    | some .limitacao => .limitado
+    | some .extincao => .extinto
+  else .semDireito
 
 /-- Source: DL 262/1986 [anexo] art. 531 n.º 3 (vigor 1987-05-21). The company owes an equitable compensation for extinguishing or
 limiting the rights if they were granted in return for special contributions beyond the capital contributions. -/
@@ -674,17 +723,23 @@ inductive Impugnacao where
 partner learning of the resolution or, if it is challenged, of the judgment becoming final. -/
 def pedidoTempestivo531 (conhecimento : Date) (i : Impugnacao) (pedido : Date) : Bool :=
   match i with
-  | .nenhuma => decide (pedido ≤ conhecimento.addDays 60)
+  | .nenhuma => ateFimEmJuizo (conhecimento.addDays 60) pedido
   | .pendente => true
-  | .transitada t => decide (pedido ≤ t.addDays 60)
+  | .transitada t => ateFimEmJuizo (t.addDays 60) pedido
+
+/-- Known on 26 May 2026: day 60 falls in the judicial holidays, and the claim may be filed until 1
+September. -/
+example : [1, 2].map (fun d => pedidoTempestivo531 ⟨2026, 5, 26⟩ .nenhuma ⟨2026, 9, d⟩) =
+    [true, false] := by decide +kernel
 
 /-- Read literally, a challenge revives a claim already out of time: the same claim, late counting from knowledge, is in time if a
 judgment on the resolution became final at most 60 days before it. (An annulment action has its own 30 days, CSC 59 n.º 2,
 but an action for nullity may come later.) -/
-theorem impugnacao_reabre (k t p : Date) (hk : k.addDays 60 < p) (ht : p ≤ t.addDays 60) :
+theorem impugnacao_reabre (k t p : Date) (hk : ateFimEmJuizo (k.addDays 60) p = false)
+    (ht : p.toDays ≤ (t.addDays 60).toDays) :
     pedidoTempestivo531 k .nenhuma p = false ∧ pedidoTempestivo531 k (.transitada t) p = true := by
-  have : ¬ p ≤ k.addDays 60 := Nat.not_le.mpr hk
-  simp [pedidoTempestivo531, this, ht]
+  simp only [pedidoTempestivo531]
+  exact ⟨hk, ateFimEmJuizo_of_le _ _ ht⟩
 
 /-- A capital increase made under art. 533. -/
 structure Aumento where
@@ -710,7 +765,10 @@ def deveAumentar533 (s : Sociedade533) : Bool :=
 
 /-- Source: DL 262/1986 [anexo] art. 533 n.º 1 (vigor 2006-06-30). Last day for the increase: three years after the entry into
 force. -/
-def fimPrazoAumento533 : Date := addMonths entradaEmVigor 36
+def fimPrazoAumento533 : Date := passaFim (addMonths entradaEmVigor 36)
+
+/-- 1 November 1989 was a holiday, so the period ends on the 2nd. -/
+example : fimPrazoAumento533 = ⟨1989, 11, 2⟩ := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 533 n.º 2 (vigor 2006-06-30). The incorporation of reserves, revaluation reserves included,
 for this increase passes by simple majority of the votes cast. -/
@@ -718,9 +776,11 @@ def incorporacaoDeReservasAprovada533 (votosAFavor votosContra : Int) : Prop :=
   Societario.CSC.simpleMaj votosAFavor votosContra
 
 /-- Source: DL 262/1986 [anexo] art. 533 n.º 3 (vigor 2006-06-30). Last admissible day for paying up an increase by new
-contributions: the day fixed, at most five years after the increase. -/
+contributions: the day fixed, which passes from a Sunday or holiday, but never later than five years
+after the increase, a limit that does not pass. -/
 def ultimoDiaLiberacao533 (a : Aumento) : Date :=
-  if a.fimLiberacao ≤ addMonths a.data 60 then a.fimLiberacao else addMonths a.data 60
+  let maximo := addMonths a.data 60
+  if passaFim a.fimLiberacao ≤ maximo then passaFim a.fimLiberacao else maximo
 
 /-- Source: DL 262/1986 [anexo] art. 533 n.º 4 (vigor 2006-06-30). On day `hoje` the company is to be dissolved: it had to increase
 the capital and did not reach the minimum in the three years, or did and did not pay it up in time. -/
