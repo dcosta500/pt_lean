@@ -47,6 +47,10 @@ import Law.Prazos.Suspensos
 * Art. 157 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
   are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
   four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
+* Fixed dates and reporting periods (arts. 71 n.º 2, 127, 155, 159 n.º 2 and 198 n.º 3): an end on
+  a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). A Saturday
+  does not move: 15 February 2014 (art. 127) stays. The five years of art. 160 extinguish a right,
+  and do not move.
 * Art. 192 n.º 2: outside 2013..2017 the article sets nothing (`none`).
 
 ## Notes (not findings)
@@ -72,7 +76,7 @@ None.
 namespace Law.Acts.Lei_66_B_2012.P028
 
 open Law
-open Law.Prazos (calendario cpaEnd)
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
 
 /-- Euros to cents. -/
 def eur (n : Int) : Int := n * 100
@@ -181,9 +185,9 @@ theorem reducao_boundary : reducao2pc 100 98 = true ∧ reducao2pc 100 99 = fals
 /-! ### Art. 71 -/
 
 /-- Source: Lei 66-B/2012 [corpo] art. 71 n.º 2 (vigor 1900-01-01). Data for quarter `q` (1..4) of year `y` are due
-by the 15th of the month after the quarter ends. -/
+by the 15th of the month after the quarter ends, or by the next working day. -/
 def militaryDataDeadline (y q : Nat) : Date :=
-  if q ≥ 4 then ⟨y + 1, 1, 15⟩ else ⟨y, 3 * q + 1, 15⟩
+  passaFim (if q ≥ 4 then ⟨y + 1, 1, 15⟩ else ⟨y, 3 * q + 1, 15⟩)
 
 /-- Source: Lei 66-B/2012 [corpo] art. 71 n.º 4 (vigor 1900-01-01). A branch that has not delivered stops having its
 personnel files needing a finance / defence opinion processed. -/
@@ -193,7 +197,12 @@ def personnelFilesProcessed (y q : Nat) (entrega : Option Date) (hoje : Date) : 
      | some d => decide (d ≤ militaryDataDeadline y q)
      | none => false)
 
-theorem q4_deadline_next_year : militaryDataDeadline 2013 4 = ⟨2014, 1, 15⟩ := rfl
+theorem q4_deadline_next_year : militaryDataDeadline 2013 4 = ⟨2014, 1, 15⟩ := by decide +kernel
+
+/-- For the other quarters of 2013 the 15th is an open day too. -/
+example : [1, 2, 3].map (militaryDataDeadline 2013) =
+    [⟨2013, 4, 15⟩, ⟨2013, 7, 15⟩, ⟨2013, 10, 15⟩] := by
+  decide +kernel
 
 /-! ### Art. 126 -/
 
@@ -322,19 +331,30 @@ def pppTargetMet (valorOriginal encargos2013 : Cents) : Bool := decide (100 * en
 /-! ### Art. 155 -/
 
 /-- Source: Lei 66-B/2012 [corpo] art. 155 n.º 1 (vigor 1900-01-01). Social security sends the previous year's benefits
-to the AT by the end of February of year `y`. -/
-def ssToAtDeadline (y : Nat) : Date := ⟨y, 2, Date.daysInMonth y 2⟩
+to the AT by the end of February of year `y`, or by the next working day. -/
+def ssToAtDeadline (y : Nat) : Date := passaFim ⟨y, 2, Date.daysInMonth y 2⟩
 
 /-- Source: Lei 66-B/2012 [corpo] art. 155 n.º 2 (vigor 1900-01-01). The AT sends the income of annexes A, B, C, D, J
 up to 60 days after the IRS filing deadline (a parameter) and, on any change, by the end of the second month after it. -/
-def atToSsDeadline (prazoEntregaIRS : Date) : Date := prazoEntregaIRS.addDays 60
+def atToSsDeadline (prazoEntregaIRS : Date) : Date :=
+  Date.ofDays (ccEnd calendario prazoEntregaIRS.toDays 60)
 
 /-- See `atToSsDeadline`: deadline after a change made on `alteracao`. -/
-def atToSsChangeDeadline (alteracao : Date) : Date := endOfMonthAfter alteracao.y alteracao.m 2
+def atToSsChangeDeadline (alteracao : Date) : Date :=
+  passaFim (endOfMonthAfter alteracao.y alteracao.m 2)
 
-theorem ss_deadline_leap : ssToAtDeadline 2016 = ⟨2016, 2, 29⟩ ∧ ssToAtDeadline 2013 = ⟨2013, 2, 28⟩ := by decide
+theorem ss_deadline_leap :
+    ssToAtDeadline 2016 = ⟨2016, 2, 29⟩ ∧ ssToAtDeadline 2013 = ⟨2013, 2, 28⟩ := by
+  decide +kernel
 
-theorem change_deadline_wraps : atToSsChangeDeadline ⟨2013, 11, 20⟩ = ⟨2014, 1, 31⟩ := by decide
+theorem change_deadline_wraps : atToSsChangeDeadline ⟨2013, 11, 20⟩ = ⟨2014, 1, 31⟩ := by
+  decide +kernel
+
+/-- 30 June 2013 is a Sunday: a change of April is sent by 1 July. For a filing deadline of 30 April
+2013 the 60th day is Saturday, 29 June, which does not move. -/
+example : atToSsChangeDeadline ⟨2013, 4, 10⟩ = ⟨2013, 7, 1⟩ ∧
+    atToSsDeadline ⟨2013, 4, 30⟩ = ⟨2013, 6, 29⟩ := by
+  decide +kernel
 
 /-! ### Arts. 157 to 160 -/
 
@@ -356,8 +376,12 @@ transferred must be transferred at once, with no court order. -/
 def mustTransferNow (existiaEm2004_01_01 jaTransferido : Bool) : Bool := existiaEm2004_01_01 && !jaTransferido
 
 /-- Source: Lei 66-B/2012 [corpo] art. 159 n.º 2 (vigor 1900-01-01). After an IGFEJ notification, CGD has 30 days to
-transfer later-found deposits. -/
-def cgdTransferDeadline (notificacao : Date) : Date := notificacao.addDays 30
+transfer later-found deposits; an end on a Sunday or holiday passes to the next working day. -/
+def cgdTransferDeadline (notificacao : Date) : Date :=
+  Date.ofDays (ccEnd calendario notificacao.toDays 30)
+
+/-- Notified on 1 March 2013, the 30th day is Easter Sunday, 31 March. -/
+example : cgdTransferDeadline ⟨2013, 3, 1⟩ = ⟨2013, 4, 1⟩ := by decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 160 n.º 1 (vigor 1900-01-01). The right to recover a court deposit prescribes
 five years after the holder was notified of the right to ask for it (unless a special rule says otherwise); then the
@@ -491,8 +515,12 @@ in the 1st quarter of 2013. -/
 def mustFileChange (isentoAlinea33 : Bool) (volume2012 : Cents) (reuneArt53 : Bool) : Bool :=
   isentoAlinea33 && (decide (eur 10000 < volume2012) || !reuneArt53)
 
-/-- Filing date within the 1st quarter of 2013. -/
-def filedInQ1 (d : Date) : Bool := decide (⟨2013, 1, 1⟩ ≤ d) && decide (d ≤ ⟨2013, 3, 31⟩)
+/-- Filing date within the 1st quarter of 2013, or on the working day to which its end passes. -/
+def filedInQ1 (d : Date) : Bool :=
+  decide (⟨2013, 1, 1⟩ ≤ d) && decide (d ≤ passaFim ⟨2013, 3, 31⟩)
+
+/-- 31 March 2013 is Easter Sunday: a declaration filed on 1 April is still in time. -/
+example : filedInQ1 ⟨2013, 4, 1⟩ = true ∧ filedInQ1 ⟨2013, 4, 2⟩ = false := by decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 198 n.º 4 (vigor 1900-01-01). Those taxpayers are in the general VAT regime from
 2013-04-01. -/

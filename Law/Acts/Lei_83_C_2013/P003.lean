@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 83-C/2013 (Orçamento do Estado para 2014), Capítulo III secções V-VI and Capítulos IV-V
@@ -48,10 +50,16 @@ import Law.Common
   below 1350 €, and never below zero.
 * Art. 77: n.º 2 b) "restantes situações" with income equal to 2000 € gives a limit of 0, as does a). N.º 7 "não tiver
   outro rendimento mensal" is income equal to zero; the CGA reduction is a parameter function. Suspension for lack of
-  the IRS declaration (n.º 4) starts after 31 May and ends on the first day of the month after delivery.
+  the IRS declaration (n.º 4) starts after the deadline of n.º 3 and ends on the first day of the
+  month after delivery.
 * Art. 79: "mais favorável" is the higher factor.
-* Art. 82: the 10 days of n.º 2 and the 60 days of art. 86 are counted from the day after the start (`addDays`).
-  "Pensão total inferior a uma vez e meia o valor do IAS" is `2 * pension < 3 * IAS`. The terça parte is a floor.
+* Fixed dates and reporting periods (art. 76 n.os 8 and 10, art. 77 n.º 3, art. 82 n.os 2 and 5,
+  art. 86 n.º 1 and art. 96 n.º 2): counted from the day after the start, and an end on a Sunday or
+  holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 b) and e)). A Saturday does
+  not move. The dates of arts. 85 and 94 n.º 7 are open days. The 90 days of art. 92 n.º 2 are a
+  condition of the protocol, not a period for an act, and do not move.
+* Art. 82: "Pensão total inferior a uma vez e meia o valor do IAS" is `2 * pension < 3 * IAS`. The
+  terça parte is a floor.
   The médicos ressalvados keep the regime of the DL 89/2010 (outside the article).
 * Art. 84 n.º 1 c): the transfer is the municipality's participation of 5 % (column 5 of map XIX)
   times the deliberated percentage over 5 %. The database only has the title of map XIX. The words
@@ -100,6 +108,7 @@ art. 115 n.º 5 (destination of the revenue).
 namespace Law.Acts.Lei_83_C_2013.P003
 
 open Law
+open Law.Prazos (calendario ccEnd passaFim)
 
 /-! ## Helpers -/
 
@@ -487,11 +496,17 @@ def destinoCES (daSegurancaSocialOuCPAS : Bool) : DestinoCES :=
 
 /-- Source: Lei 83-C/2013 [decreto] art. 76 n.º 8 (vigor 1900-01-01). Last day for the paying entity to deduct and hand in
 the CES: the 15th of the month after the one in which the benefit is due (`mesDaPrestacao` is any date of that month). -/
-def prazoEntregaCES (mesDaPrestacao : Date) : Date := diaDoMesSeguinte mesDaPrestacao 15
+def prazoEntregaCES (mesDaPrestacao : Date) : Date :=
+  passaFim (diaDoMesSeguinte mesDaPrestacao 15)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 76 n.º 10 (vigor 1900-01-01). Last day to report to the CGA the amounts paid per
 beneficiary in a month: the 20th of that month, whether or not they reach the minimum value of incidence. -/
-def prazoComunicacaoCGA (mes : Date) : Date := diaDoMes mes 20
+def prazoComunicacaoCGA (mes : Date) : Date := passaFim (diaDoMes mes 20)
+
+/-- 15 June 2014 is a Sunday, and 20 April 2014 is Easter Sunday. -/
+example : prazoEntregaCES ⟨2014, 5, 1⟩ = ⟨2014, 6, 16⟩ ∧
+    prazoComunicacaoCGA ⟨2014, 4, 1⟩ = ⟨2014, 4, 21⟩ := by
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 76 n.º 11 (vigor 1900-01-01). The head of the entity is jointly liable with the
 beneficiary (for the CES not received and the amounts wrongly paid) when the report was not made in time. -/
@@ -590,15 +605,20 @@ def subvencaoDevida (reducaoCGA : Cents → Cents) (s : Subvencao) : Cents :=
   else if s.rendimentoMedio == 0 then reducaoCGA s.valor
   else subvencaoN2 s
 
+/-- Source: Lei 83-C/2013 [decreto] art. 77 n.º 3 (vigor 1900-01-01). Last day to hand in the IRS
+declaration (or certificate) in the year `ano`: 31 May, or the next working day. -/
+def prazoDeclaracaoIRS (ano : Nat) : Date := passaFim ⟨ano, 5, 31⟩
+
 /-- Source: Lei 83-C/2013 [decreto] art. 77 n.º 3 e 4 (vigor 1900-01-01). Payment on date `d` is suspended when the IRS
-declaration (or certificate) of the previous year was not delivered by 31 May: it is suspended after that date until the
-first day of the month after delivery (`entrega` is the delivery date in the year of `d`). -/
+declaration (or certificate) of the previous year was not delivered in time: it is suspended after
+the deadline until the first day of the month after delivery (`entrega` is the delivery date in the
+year of `d`). -/
 def pagamentoSuspenso (entrega : Option Date) (d : Date) : Bool :=
-  let fimMaio : Date := ⟨d.y, 5, 31⟩
-  decide (fimMaio < d) &&
+  let prazo := prazoDeclaracaoIRS d.y
+  decide (prazo < d) &&
     match entrega with
     | none => true
-    | some e => decide (fimMaio < e) && decide (d < primeiroDiaMesSeguinte e)
+    | some e => decide (prazo < e) && decide (d < primeiroDiaMesSeguinte e)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 77 n.º 5 (vigor 1900-01-01). What is received in violation must be repaid; it is
 deducted from the subsidies still to be paid in the year, up to their amount. The first part is the deduction, the second
@@ -634,16 +654,20 @@ theorem escarpa_sem_rendimento (reducaoCGA : Cents → Cents) (v : Cents) (h : 1
     omega
   · simp [subvencaoDevida]; exact h
 
-/-- Delivering the declaration on 31 May avoids any suspension in the year. -/
-theorem entrega_ate_31_maio_sem_suspensao (d : Date) (e : Date) (h : e ≤ ⟨d.y, 5, 31⟩) :
+/-- 31 May 2014 is a Saturday and does not move. -/
+example : prazoDeclaracaoIRS 2014 = ⟨2014, 5, 31⟩ := by decide +kernel
+
+/-- Delivering the declaration by the deadline avoids any suspension in the year. -/
+theorem entrega_em_prazo_sem_suspensao (d e : Date) (h : e ≤ prazoDeclaracaoIRS d.y) :
     pagamentoSuspenso (some e) d = false := by
-  have h1 : ¬ (⟨d.y, 5, 31⟩ < e) := by
+  have h1 : ¬ (prazoDeclaracaoIRS d.y < e) := by
     intro hh
     exact absurd (Nat.lt_of_lt_of_le hh h) (Nat.lt_irrefl _)
   simp [pagamentoSuspenso, h1]
 
-/-- Without delivery, every payment after 31 May is suspended and every payment up to 31 May is not. -/
-theorem sem_entrega_suspensao (d : Date) : pagamentoSuspenso none d = decide (⟨d.y, 5, 31⟩ < d) := by
+/-- Without delivery, a payment after the deadline is suspended and one up to it is not. -/
+theorem sem_entrega_suspensao (d : Date) :
+    pagamentoSuspenso none d = decide (prazoDeclaracaoIRS d.y < d) := by
   simp [pagamentoSuspenso]
 
 /-! ## Article 79 -/
@@ -755,11 +779,16 @@ the pension service within 10 days of the start (counted from the day after). -/
 def comunicouNoPrazoN2 (inicio : Date) (comunicacao : Option Date) : Bool :=
   match comunicacao with
   | none => false
-  | some c => decide (c ≤ inicio.addDays 10)
+  | some c => decide (c.toDays ≤ ccEnd calendario inicio.toDays 10)
+
+/-- Functions started on 1 May 2014: the 10th day is a Sunday. -/
+example : comunicouNoPrazoN2 ⟨2014, 5, 1⟩ (some ⟨2014, 5, 12⟩) = true ∧
+    comunicouNoPrazoN2 ⟨2014, 5, 1⟩ (some ⟨2014, 5, 13⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 82 n.º 5 (vigor 1900-01-01). The paying entities report to the CGA, until the
 20th of each month, the amounts paid that month per beneficiary. -/
-def prazoComunicacaoMensalCGA (mes : Date) : Date := diaDoMes mes 20
+def prazoComunicacaoMensalCGA (mes : Date) : Date := passaFim (diaDoMes mes 20)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 82 n.º 9 (vigor 1900-01-01). The head of the public entity is jointly liable with
 the beneficiary for the sums wrongly paid when a report of n.º 5 or n.º 8 was not made on time. -/
@@ -976,7 +1005,12 @@ theorem prazo_auto_30_outubro :
 entities of multimunicipal water, sanitation or waste systems presents a payment plan within 60 days of `inicio` (the entry
 into force), for an agreement of at most five years (`meses` of the agreement). -/
 def planoRegularizacaoValido (inicio apresentacao : Date) (mesesAcordo : Nat) : Bool :=
-  decide (apresentacao ≤ inicio.addDays 60) && decide (mesesAcordo ≤ 60)
+  decide (apresentacao.toDays ≤ ccEnd calendario inicio.toDays 60) && decide (mesesAcordo ≤ 60)
+
+/-- From 1 January 2014, the 60th day is Sunday, 2 March: a plan of 3 March is in time. -/
+example : planoRegularizacaoValido ⟨2014, 1, 1⟩ ⟨2014, 3, 3⟩ 60 = true ∧
+    planoRegularizacaoValido ⟨2014, 1, 1⟩ ⟨2014, 3, 4⟩ 60 = false := by
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 86 n.º 2 (vigor 1900-01-01). Credit privilege in 2014 of the managing entities over
 the deduction from transfers, for the debts overdue since 1 January 2012 (read: due on or before that day). -/
@@ -1136,7 +1170,13 @@ def duodecimoIRS : Cents := transferenciaIRSVariavel / 12
 
 /-- Source: Lei 83-C/2013 [decreto] art. 96 n.º 2 (vigor 1900-01-01). Last day to pay the twelfth of a month: the 15th of the
 corresponding month. -/
-def prazoDuodecimo (mes : Date) : Date := diaDoMes mes 15
+def prazoDuodecimo (mes : Date) : Date := passaFim (diaDoMes mes 15)
+
+/-- In 2014 only the twelfths of June (a Sunday) and August (a holiday) pass to the 16th. -/
+example : (List.range 12).filter (fun m => prazoDuodecimo ⟨2014, m + 1, 1⟩ != ⟨2014, m + 1, 15⟩) =
+      [5, 7] ∧
+    prazoDuodecimo ⟨2014, 6, 1⟩ = ⟨2014, 6, 16⟩ ∧ prazoDuodecimo ⟨2014, 8, 1⟩ = ⟨2014, 8, 16⟩ := by
+  decide +kernel
 
 /-- Twelve floored twelfths fall short of the total by less than twelve cents, which the statute does not allocate. -/
 theorem duodecimos_sobra :

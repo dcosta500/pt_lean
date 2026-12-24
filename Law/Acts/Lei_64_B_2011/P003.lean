@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 64-B/2011 (Orçamento do Estado para 2012), batch 003
@@ -41,15 +43,25 @@ No article of the batch is triaged.
   not say what happens then.
 * RGIT art. 114 n.º 2: the lower bound is 15 % and the upper bound half of the missing tax, never above the abstract maximum
   (an input, not in the text).
-* Art. 166 (RERT III): the "majoração em 60 %" is the surcharge of 60 % of the tax due, so the total is 160 % of it. "Em
-  simultâneo ou nos 10 dias posteriores" means payment date within [declaration date, declaration date + 10 days].
-  The 10 dias úteis of n.º 6 and 7 are an input (business days elapsed).
+* Art. 166 (RERT III): the "majoração em 60 %" is the surcharge of 60 % of the tax due, so the total
+  is 160 % of it. "Em simultâneo ou nos 10 dias posteriores" means payment from the declaration date
+  to the 10th day after it. The 10 dias úteis of n.º 6 and 7 are an input (business days elapsed).
 * Art. 193: the cap of RGCO art. 17 is not in the text and is an input (`rgcoCap`); negligence reduces that capped maximum by
   one third (checked as `3 * fine <= 2 * max`, exact).
 * Art. 200: the five years end on the fifth anniversary of the notification (day clamped to the month length); the right
   is prescribed from the day after. "Salvo norma especial" is a `Bool` input.
 * Art. 202: an option communicated after the 10 days is read as no option (the text only speaks of "sem que tenha sido
   manifestada a opção" after that deadline).
+* Art. 197 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
+  are working days (CPA of 1991, art. 72 n.º 1 b)).
+* Other periods for an act (art. 166, RERT III artigo 5 n.º 3; art. 173 n.º 2; art. 193 n.os 5 and
+  6; art. 199 n.º 2; art. 202 n.º 3; art. 208 n.º 7): an end on a Sunday or holiday passes to the
+  next working day (DL 47344/1966 [anexo] art. 279 e)). A Saturday does not move: 30 June 2012 (art.
+  166) and 31 March 2012 (art. 208 n.º 8) stay. The other fixed dates (arts. 151 and 164) are open
+  days. The five years of art. 200 extinguish a right, and do not move.
+* `calendario` takes out four holidays from 2013 to 2015 (Lei 23/2012 art. 10 n.º 1). In 2012 it is
+  the national calendar.
+* Art. 193 n.º 6: the 60 days run from the last day to pay, after it passes to a working day.
 * Art. 208 n.º 9: liability requires having (or being able to reach) funds and not paying.
 * Art. 211: the text does not say how a shortfall of revenue is split between a) and b); `art211Valid` only requires the
   caps and the total not to exceed the revenue.
@@ -84,6 +96,7 @@ to 13).
 namespace Law.Acts.Lei_64_B_2011.P003
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
 
 /-- Whole euros as cents. -/
 def eur (n : Nat) : Cents := (n : Int) * 100
@@ -557,7 +570,8 @@ def rert3DeclaredValue (assets : List Rert3Asset) : Cents := (assets.map rert3Va
 
 /-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 5 n.º 2 and 3: the declaration is due by 30 June 2012; payment together with it or within 10 days after the declaration was received. -/
 def rert3OnTime (declaredOn paidOn : Date) : Bool :=
-  decide (declaredOn ≤ ⟨2012, 6, 30⟩) && decide (declaredOn ≤ paidOn) && decide (paidOn ≤ declaredOn.addDays 10)
+  decide (declaredOn ≤ ⟨2012, 6, 30⟩) && decide (declaredOn ≤ paidOn) &&
+    decide (paidOn.toDays ≤ ccEnd calendario declaredOn.toDays 10)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 166 (vigor 1900-01-01). RERT III artigo 4 n.º 3: the effects do not occur if, when the declaration is filed, an assessment procedure has begun, or a criminal or contra-ordenação procedure known to the taxpayer covers the assets. -/
 def rert3EffectsAvailable (assessmentProcedureStarted knownPenalProceedingCoveringAssets : Bool) : Bool :=
@@ -590,11 +604,18 @@ theorem rert3_total_is_160_percent (t : Cents) : t * 100000 + rert3Surcharge t =
 
 /-- Paying on the day of the declaration, or 10 days later, is on time; 11 days later is not. -/
 theorem rert3_payment_window :
-    rert3OnTime ⟨2012, 5, 2⟩ ⟨2012, 5, 12⟩ = true ∧ rert3OnTime ⟨2012, 5, 2⟩ ⟨2012, 5, 13⟩ = false := by decide
+    rert3OnTime ⟨2012, 5, 2⟩ ⟨2012, 5, 12⟩ = true ∧
+      rert3OnTime ⟨2012, 5, 2⟩ ⟨2012, 5, 13⟩ = false := by
+  decide +kernel
+
+/-- Declared on 28 June 2012, the 10th day is Sunday, 8 July: a payment of the 9th is on time. -/
+example : rert3OnTime ⟨2012, 6, 28⟩ ⟨2012, 7, 9⟩ = true ∧
+    rert3OnTime ⟨2012, 6, 28⟩ ⟨2012, 7, 10⟩ = false := by
+  decide +kernel
 
 /-- A declaration filed on 1 July 2012 is late whatever the payment. -/
 theorem rert3_declaration_after_deadline_late :
-    rert3OnTime ⟨2012, 7, 1⟩ ⟨2012, 7, 1⟩ = false := by decide
+    rert3OnTime ⟨2012, 7, 1⟩ ⟨2012, 7, 1⟩ = false := by decide +kernel
 
 /-! ### Art. 172 -/
 
@@ -616,7 +637,11 @@ theorem art172_five_percent_boundary :
 
 /-- Source: Lei 64-B/2011 [decreto] art. 173 n.º 2 (vigor 1900-01-01). Deadline of the IGCP verification of non-residence: the payment date, or 60 days after it when the beneficial owner is not known on that date. -/
 def art173VerificationDeadline (paymentDate : Date) (beneficialOwnerKnownAtPayment : Bool) : Date :=
-  if beneficialOwnerKnownAtPayment then paymentDate else paymentDate.addDays 60
+  if beneficialOwnerKnownAtPayment then paymentDate
+  else Date.ofDays (ccEnd calendario paymentDate.toDays 60)
+
+/-- Paid on 25 April 2012, the 60th day is Sunday, 24 June. -/
+example : art173VerificationDeadline ⟨2012, 4, 25⟩ false = ⟨2012, 6, 25⟩ := by decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 173 n.º 1 and 2 (vigor 1900-01-01). Interest on Schuldscheindarlehen loans of the IGCP from abroad is exempt from IRS or IRC if the creditor is a non-resident without a permanent establishment to which the loan is imputed and the IGCP verified this by the deadline. -/
 def art173Exempt (isSchuldscheinLoanOfIgcp creditorNonResident loanImputedToPermanentEstablishment : Bool)
@@ -650,7 +675,11 @@ def art193FineWithin (taxa rgcoCap fine : Cents) (negligent : Bool) : Bool :=
     (if negligent then decide (3 * fine ≤ 2 * art193Max taxa rgcoCap) else decide (fine ≤ art193Max taxa rgcoCap))
 
 /-- Source: Lei 64-B/2011 [decreto] art. 193 n.º 5 and 6 (vigor 1900-01-01). The taxa is due 10 days after the interpelação; the auto de notícia must be drawn up within the 60 days after that limit. -/
-def art193AutoDeadline (interpelation : Date) : Date := (interpelation.addDays 10).addDays 60
+def art193AutoDeadline (interpelation : Date) : Date :=
+  Date.ofDays (ccEnd calendario (ccEnd calendario interpelation.toDays 10) 60)
+
+/-- Asked to pay on 5 April 2012: the 10th day is a Sunday, so the 60 days run from 16 April. -/
+example : art193AutoDeadline ⟨2012, 4, 5⟩ = ⟨2012, 6, 15⟩ := by decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 193 n.º 8 (vigor 1900-01-01). The coima is split 40 % to the State, 35 % to the entity drawing up the auto, 25 % to the DGCI (units of 10^-5 cent). -/
 def art193Split (fine : Cents) : Int × Int × Int := (scaled fine 40000, scaled fine 35000, scaled fine 25000)
@@ -675,8 +704,14 @@ theorem art193_min_within (taxa rgcoCap : Cents) (h : art193Min taxa ≤ art193M
 
 /-! ### Art. 197, 199, 200 -/
 
-/-- Source: Lei 64-B/2011 [decreto] art. 197 n.º 2 (vigor 1900-01-01). The municipal council decides within 60 days of the verification of the desafectação. -/
-def art197Deadline (desafectacaoDate : Date) : Date := desafectacaoDate.addDays 60
+/-- Source: Lei 64-B/2011 [decreto] art. 197 n.º 2 (vigor 1900-01-01); DL 442/1991 [anexo] art. 72
+n.º 1 b) (vigor 2015-04-07). The câmara decides within 60 working days of the verification of the
+desafectação. -/
+def art197Deadline (desafectacaoDate : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false desafectacaoDate.toDays 60)
+
+/-- Verified on 1 March 2012: Good Friday, 25 April and 1 May do not count. -/
+example : art197Deadline ⟨2012, 3, 1⟩ = ⟨2012, 5, 29⟩ := by decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 197 n.º 2 (vigor 1900-01-01). The deliberation is in time if taken by that deadline. -/
 def art197InTime (desafectacaoDate deliberatedOn : Date) : Bool := decide (deliberatedOn ≤ art197Deadline desafectacaoDate)
@@ -685,7 +720,11 @@ def art197InTime (desafectacaoDate deliberatedOn : Date) : Bool := decide (delib
 def art199MustTransferNow (existedOn20040101 alreadyTransferred : Bool) : Bool := existedOn20040101 && !alreadyTransferred
 
 /-- Source: Lei 64-B/2011 [decreto] art. 199 n.º 2 (vigor 1900-01-01). For deposits found later, the IGFIJ may notify the CGD, which has 30 days to transfer. -/
-def art199TransferDeadline (notifiedOn : Date) : Date := notifiedOn.addDays 30
+def art199TransferDeadline (notifiedOn : Date) : Date :=
+  Date.ofDays (ccEnd calendario notifiedOn.toDays 30)
+
+/-- Notified on 2 March 2012, the 30th day is Sunday, 1 April. -/
+example : art199TransferDeadline ⟨2012, 3, 2⟩ = ⟨2012, 4, 2⟩ := by decide +kernel
 
 /-- Source: Lei 64-B/2011 [decreto] art. 200 n.º 1 (vigor 1900-01-01). The last day of the five years counted from the notification of the right to claim the refund. -/
 def art200LastDay (notifiedOn : Date) : Date := addYears notifiedOn 5
@@ -710,7 +749,8 @@ inductive Art202Option where
   deriving DecidableEq, Repr
 
 /-- Source: Lei 64-B/2011 [decreto] art. 202 n.º 3 (vigor 1900-01-01). The option is communicated within 10 days of the entry into force. -/
-def art202OptionDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 10
+def art202OptionDeadline (entryIntoForce : Date) : Date :=
+  Date.ofDays (ccEnd calendario entryIntoForce.toDays 10)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 202 n.º 3 (vigor 1900-01-01). Beneficiaries already in function at entry into force must opt, except those who already opted under Lei 55-A/2010 art. 173. -/
 def art202MustOpt (inFunctionsAtEntryIntoForce alreadyOptedUnderOldRegime : Bool) : Bool :=
@@ -728,7 +768,9 @@ theorem art202_default_is_pension (e : Date) : art202Suspended e none = .suspend
 /-- An option for the remuneration communicated one day late is ignored and the pension is suspended (reading). -/
 theorem art202_late_option_ignored :
     art202Suspended ⟨2012, 1, 1⟩ (some (.suspendRemuneration, ⟨2012, 1, 12⟩)) = .suspendPension ∧
-    art202Suspended ⟨2012, 1, 1⟩ (some (.suspendRemuneration, ⟨2012, 1, 11⟩)) = .suspendRemuneration := by decide
+    art202Suspended ⟨2012, 1, 1⟩ (some (.suspendRemuneration, ⟨2012, 1, 11⟩)) =
+      .suspendRemuneration := by
+  decide +kernel
 
 /-! ### Art. 206 -/
 
@@ -751,7 +793,7 @@ def art208Chronological : List Date → Bool
 
 /-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 7 (vigor 1900-01-01). The IGF publishes the summary by the end of the month following the semester (semester 1 ends in June, semester 2 in December). -/
 def art208IgfDeadline (year semester : Nat) : Date :=
-  if semester == 1 then monthEnd year 7 else monthEnd (year + 1) 1
+  passaFim (if semester == 1 then monthEnd year 7 else monthEnd (year + 1) 1)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 8 (vigor 1900-01-01). The tables on the situation at 31 December 2011 are published by the end of March 2012. -/
 def art208FirstPublicationDeadline : Date := monthEnd 2012 3
@@ -763,13 +805,10 @@ def art208ManagerLiable (hadOrCouldAccessFunds paidAsRequired createdConditions 
 /-- Source: Lei 64-B/2011 [decreto] art. 208 n.º 10 (vigor 1900-01-01). The borrowing authorization of art. 95 may be used up to 1 000 000 000 EUR for regularizing supplier debts. -/
 def art208BorrowingWithinLimit (used : Cents) : Bool := decide (used ≤ eur 1000000000)
 
-theorem art208_igf_after_semester_end (y : Nat) :
-    (⟨y, 6, 30⟩ : Date) < art208IgfDeadline y 1 ∧ (⟨y, 12, 31⟩ : Date) < art208IgfDeadline y 2 := by
-  refine ⟨?_, ?_⟩ <;>
-  (show Date.key _ < Date.key _
-   simp only [art208IgfDeadline, monthEnd, Date.daysInMonth, Date.key]
-   simp
-   try omega)
+/-- The two deadlines of 2012 are open days. -/
+theorem art208_igf_deadlines_2012 :
+    art208IgfDeadline 2012 1 = ⟨2012, 7, 31⟩ ∧ art208IgfDeadline 2012 2 = ⟨2013, 1, 31⟩ := by
+  decide +kernel
 
 theorem art208_chronological_example :
     art208Chronological [⟨2011, 1, 5⟩, ⟨2011, 1, 5⟩, ⟨2011, 3, 1⟩] = true ∧
