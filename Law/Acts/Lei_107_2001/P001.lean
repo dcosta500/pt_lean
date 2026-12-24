@@ -29,9 +29,10 @@ Context: `corpo` (the act itself).
     from a day on which the service is closed to the next working day (art. 87 f)). Art. 23 applies
     the Código do Procedimento Administrativo to the «procedimentos administrativos previstos na
     legislação do património cultural», and the initiative is of the administration. The other
-    reading: the annulment is asked in court, outside that procedure, and the year limits a right
-    and does not pass. If the Código Civil applied to it, DL 47344/1966 [anexo] art. 279 e) would
-    pass an end on a Sunday or holiday (first part) or in the judicial holidays (second part);
+    reading: the annulment is asked in court, outside that procedure, and the year follows the
+    Código Civil (DL 47344/1966 [anexo] arts. 279 e) and 296). An end on a Sunday, a holiday or in
+    the judicial holidays passes: known on 8 August 2024, the year ends on 1 September 2025, and
+    not on 8 August;
   - the year and the 18 months of art. 24 and the communications of arts. 36 n.º 2 and 54 n.º 2
     follow the Código Civil, art. 279: an end on a Sunday or holiday passes to the next working day
     (al. e)), and "15 dias" are two weeks (al. d));

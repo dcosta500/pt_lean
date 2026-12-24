@@ -192,7 +192,7 @@ def suspensionMustBeCommunicated (request : Date) (documentsOn : Option Date) (t
 
 /-- The suspension (art. 29 n.º 3) does not wait for the declaration: with the period ending on
 Friday, 12 September 2025, it starts on Saturday, and the declaration is due on Monday. -/
-theorem suspension_before_declaration_when_term_is_friday :
+theorem suspension_before_declaration_in_september_2025 :
     suspensionStart ⟨2025, 9, 12⟩ = ⟨2025, 9, 13⟩ ∧
       declarationDay ⟨2025, 9, 12⟩ = ⟨2025, 9, 15⟩ := by
   decide +kernel

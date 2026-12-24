@@ -30,8 +30,13 @@ import Law.Prazos.Suspensos
 * Days are `Nat`; "N dias a contar de / após" a date does not count that date (last day = date + N).
 * Portaria 295/2026 has no counting rule of its own. The 15 days of art. 3 n.º 6 and the 10 days of
   art. 13 n.º 1 h) are periods of an administrative procedure and count in working days (DL 4/2015
-  art. 87). The other reading takes the "dias" of the text as consecutive days. The fixed dates of
-  art. 13 pass to the first working day when the service is closed (DL 4/2015 art. 87 f)).
+  art. 87). The other reading takes the "dias" of the text as consecutive days. The dilação of
+  art. 88, for those who live outside the mainland, is not modelled: the diplomats in the external
+  service are such a case.
+* The fixed dates of Portaria 295/2026 art. 13 pass to the first working day when the service is
+  closed (DL 4/2015 art. 87 f)). The other reading keeps them on the day that the text names. It
+  matters in a), «até ao dia 31 de dezembro do ano anterior a que se refere a avaliação»: for 2029,
+  `phaseDeadline` gives 2 January 2029, already in the year of the evaluation.
 * Portaria 295/2026 art. 3 n.º 2: "seis meses" is a parameter in days (`sixMonthsDays`); the strict "superior".
   Art. 3 n.º 6 gives no consequence for a late or missing option: we only decide whether the option is valid.
   Art. 9 n.º 2 «dos quais apenas um membro deste Conselho» is read as exactly one Council member among the five
@@ -45,6 +50,9 @@ import Law.Prazos.Suspensos
 * Decreto 2-A/2020 art. 4 n.º 1 a) «maiores de 70 anos» is age > 70 (completed years). Health-risk status is an input.
   Art. 23 e) "um terço" is the floor of seats / 3.
 * DLR 11/1983/M: surcharges kept exact (`Cents × Rate`, units of 10⁻⁵ cent). Months are indexed `y*12 + (m-1)`.
+  Art. 2 n.os 3 and 4 are duties to report, outside any procedure: consecutive days, and an end on a
+  Sunday or holiday passes (Código Civil, art. 279 e)). The end of the deposit passes too, and the
+  10 days of n.º 3 follow it. The other reading counts them from the last day of the month.
 * DLR 15/2005/M art. 12: gradients in milli-percent, radii in centimetres. "Justificação" is a Bool input.
 * DLR 1/2011/M art. 3: "antiguidade não superior a 25 anos, contada a partir da data da primeira matrícula" is
   `t ≤ firstRegistration + 25 years` (same calendar day). National comparison: Lei 13/2006 art. 5 n.º 3 b) (read in
@@ -111,7 +119,7 @@ Triaged: DLR 1/2011/M art. 1 (reference-only), art. 5 (organisational).
 namespace Law.Acts.Varios.P1977
 
 open Law
-open Law.Prazos (calendario cpaEnd roll)
+open Law.Prazos (calendario cpaEnd passaFim roll)
 
 /-! ## Helpers -/
 
@@ -276,11 +284,14 @@ def phaseOptional : Phase → Bool
   | .revision | .paritaria => true
   | _ => false
 
-/-- Even a notification on the last day of phase g) leaves the 10 days before 31 May. -/
+/-- A notification on any day from 1 to 15 April leaves the 10 days before 31 May (evaluations of
+2026 to 2035), and so does one on the last day of phase g) when the 15th passes (2026 to 2100). -/
 theorem p295_review_window_before_homologation :
+    (∀ y ∈ List.range' 2026 10, ∀ d ∈ List.range' 1 15,
+      paritariaDeadline ⟨y + 1, 4, d⟩ < ⟨y + 1, 5, 31⟩) ∧
     ∀ y ∈ List.range' 2026 75,
       paritariaDeadline (diaAberto ⟨y + 1, 4, 15⟩) < ⟨y + 1, 5, 31⟩ := by
-  decide +kernel
+  constructor <;> decide +kernel
 
 /-- Council choices under art. 14 n.º 1. -/
 structure CouncilChoice where
@@ -581,8 +592,15 @@ def coveredMonth (deposit : Nat) : Nat := deposit - 1
 def depositMonthAlt (collection : Nat) : Nat := collection + 1
 
 /-- Source: DLR 11/1983/M [corpo] art. 2 n.º 3 (vigor 1900-01-01). Within 10 days after the deposit period ends, the
-insurer sends the deposit slip and the list of collections by line. -/
-def reportDeadline (depositMonthIdx : Nat) : Date := (lastDayOfMonth depositMonthIdx).addDays 10
+insurer sends the deposit slip and the list of collections by line. Both ends pass a Sunday or
+holiday. -/
+def reportDeadline (depositMonthIdx : Nat) : Date :=
+  passaFim ((passaFim (lastDayOfMonth depositMonthIdx)).addDays 10)
+
+/-- Deposit in April 2026: the 10 days end on Sunday, 10 May, and pass to Monday. Deposit in May:
+the 31st is a Sunday, so the 10 days run from 1 June, and 11 June is a Thursday. -/
+example : reportDeadline (monthIdx 2026 4) = ⟨2026, 5, 11⟩ ∧
+    reportDeadline (monthIdx 2026 5) = ⟨2026, 6, 11⟩ := by decide +kernel
 
 /-- Finding (depends on the reading): if «mês anterior» is the month before the deposit, it is never
 the month of the collections. There is no defect if it is the month of the collections itself. -/
@@ -596,9 +614,13 @@ theorem dlr11_1983_readings_differ :
     reportDeadline (depositMonthAlt (monthIdx 2026 1)) = ⟨2026, 3, 10⟩ := by decide +kernel
 
 /-- Source: DLR 11/1983/M [corpo] art. 2 n.º 4 (vigor 1900-01-01). ISP reports by 31 March (semester ended
-31 December) and 30 September (semester ended 30 June). -/
+31 December) and 30 September (semester ended 30 June), passed from a Sunday or holiday. -/
 def ispReportDeadline (y : Nat) (secondSemesterOfPreviousYear : Bool) : Date :=
-  if secondSemesterOfPreviousYear then ⟨y, 3, 31⟩ else ⟨y, 9, 30⟩
+  passaFim (if secondSemesterOfPreviousYear then ⟨y, 3, 31⟩ else ⟨y, 9, 30⟩)
+
+/-- 31 March 2024 was Easter Sunday: until Monday, 1 April. -/
+example : ispReportDeadline 2024 true = ⟨2024, 4, 1⟩ ∧
+    ispReportDeadline 2024 false = ⟨2024, 9, 30⟩ := by decide +kernel
 
 /-! ## DLR 15/2005/M — Madeira regional road network -/
 

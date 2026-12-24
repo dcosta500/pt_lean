@@ -38,7 +38,8 @@ import Law.Prazos.Suspensos
 * Art. 59 n.º 5 and art. 63 n.º 5: the 18 and the 6 months are periods to make an act, and an end on
   a Sunday or holiday passes to the next working day (Código Civil art. 279 e)). The other reading
   takes them as periods of the administrative procedure, and then an end on a Saturday passes too
-  (DL 4/2015 art. 87 f)).
+  (DL 4/2015 art. 87 f)). The 6 months would also be suspended on Saturdays, Sundays and holidays
+  (art. 87 c)), because d) includes those days only in periods of "mais de seis meses".
 * Art. 59 n.º 6, art. 73 n.os 2 and 4: silence has effect only when the period is over. Until then,
   without an answer, the result is `none` (`effectiveOpinion`, `effectiveReply`, `outcome`).
 * "Dias úteis" depend on a calendar the statute does not give: a parameter `cal : Nat → Bool` over `Date.toDays`.

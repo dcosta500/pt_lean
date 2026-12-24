@@ -73,7 +73,8 @@ Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
   consecutivos" is read as the opposite of n.º 2 a): there were not three consecutive years of
   excess (`deixaDeAplicar4n3`). It can also be read as three consecutive years without any excess,
   and then one or two years of excess are enough to keep the entity in the regime.
-* RJASR 43.º n.º 5: the refusal comes only after the day that the ASF set.
+* RJASR 43.º n.º 5: the refusal comes only after the day that the ASF set or, if the service is
+  closed on it, after the next working day (13.º and CPA art. 87 f)).
 * RJASR 39.º n.º 5 is applied also to the insurances brought in by n.º 6 ("regime previsto nos números anteriores").
 * RJASR 43.º n.º 8: the registration is deemed made on the day after the 30 days when the ASF has not pronounced in
   them; the period runs from the receipt of the duly filed application or, if more information was requested, from the
@@ -623,17 +624,24 @@ the ASF exceptionally authorised transitional performance before registration. -
 def podeExercer43 (registado autorizadoTransitoriamente : Bool) : Bool := registado || autorizadoTransitoriamente
 
 /-- Source: Lei 147/2015 [anexo] art. 43 n.º 5 (vigor 2021-07-01). Registration is refused when
-the applicant, notified to cure deficiencies in a reasonable period, did not do so by the day set.
-On `hoje` that day is over. -/
-def recusaPorInsuficiencia43 (insuficiente : Bool) (prazoFixado hoje : Date)
+the applicant, notified to cure deficiencies in a reasonable period, did not do so by the day set,
+passed to the next working day if the ASF is closed on it. On `hoje` that day is over. -/
+def recusaPorInsuficiencia43 (C : Cal) (insuficiente : Bool) (prazoFixado hoje : Date)
     (supriuEm : Option Date) : Bool :=
-  insuficiente && antes prazoFixado hoje && !supriuEm.any fun d => ate d prazoFixado
+  let fim := transferido C prazoFixado
+  insuficiente && antes fim hoje && !supriuEm.any fun d => ate d fim
 
 /-- With a period until 30 June 2027 and a document still missing: no refusal on the 10th nor on the
 30th, but only from 1 July. -/
-example : recusaPorInsuficiencia43 true (dt 2027 6 30) (dt 2027 6 10) none = false ∧
-    recusaPorInsuficiencia43 true (dt 2027 6 30) (dt 2027 6 30) none = false ∧
-    recusaPorInsuficiencia43 true (dt 2027 6 30) (dt 2027 7 1) none = true := by decide
+example : recusaPorInsuficiencia43 pt true (dt 2027 6 30) (dt 2027 6 10) none = false ∧
+    recusaPorInsuficiencia43 pt true (dt 2027 6 30) (dt 2027 6 30) none = false ∧
+    recusaPorInsuficiencia43 pt true (dt 2027 6 30) (dt 2027 7 1) none = true := by decide +kernel
+
+/-- With a period until Sunday, 27 June 2027, a document handed in on Monday is still in time. -/
+example :
+    recusaPorInsuficiencia43 pt true (dt 2027 6 27) (dt 2027 6 29) (some (dt 2027 6 28)) = false ∧
+    recusaPorInsuficiencia43 pt true (dt 2027 6 27) (dt 2027 6 29) none = true := by
+  decide +kernel
 
 /-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Day
 the 30 days end: counted from the receipt of the duly instructed application or, if more information

@@ -34,6 +34,9 @@ Nothing is triaged.
 * What the statute leaves to judgment ("gestão sã e prudente", "motivo atendível", "essencial à descoberta da verdade",
   whether a breach is "grave") is a Boolean input. A `pode...` definition says that the legal conditions of a power are
   met, not that it must be used. Values outside the text (UC, RMMG) are parameters, in cents.
+* 299.º n.º 6: «no prazo de três meses após a notificação da decisão» is read as setting only the
+  end. Once the decision is taken, an authority that knows it may ask before being notified. The
+  other reading: «após a notificação» sets the start too, and an earlier request does not count.
 * 299.º n.º 2 and n.º 7: the three kinds of delegated act of 260.º of the Directive are three Booleans (`Atos299`):
   `criterios` (n.º 2), `equivalencia` (n.º 3) and `temporario` (n.º 5). n.º 2 is read literally: an act "nos termos dos
   n.os 2, 3 ou 5" of any of the three kinds excludes the verification by the authority.
@@ -52,11 +55,12 @@ Nothing is triaged.
   nothing is filed (the day after it is also computed, `pagamento20_nao_depois_de_23`).
 * 22.º n.º 2: costs are divided among *all* the accused in equal parts and only the convicted pay their part. Rounding is not
   stated; integer division is used.
-* 26.º n.º 1: the five years run from the day the decision becomes definitive or res judicata, an input.
+* 26.º n.º 1: the five years run from the day the decision becomes definitive or res judicata, an
+  input. The disclosure starts on the day after the period to challenge (`inicioDivulgacao26`).
 * 8.º n.º 5 (annex III): capital out of participant contributions is not capped; only the rest is subject to one third.
 * 20.º n.º 4 (annex III): the authorisation is deemed given on the day after the ninetieth day, with
   the period running from the latest of the filings. A decision of the ASF after that day does
-  not undo it.
+  not undo it, and one from before the latest filing is not about it and does not count.
 
 ## Findings
 None.
@@ -89,8 +93,7 @@ None.
   312.º n.º 2, n.º 3, n.º 5, n.º 6, n.º 8, n.º 10. 318.º n.º 1 (reference to the administrative courts).
 * Annex II 3.º n.º 1 a) to c), n.º 2, n.º 3 (powers without a computable condition), 9.º n.º 3 (appeal with immediate rise and
   no suspensive effect), n.º 7, 14.º n.º 1, n.º 3, n.º 4, 17.º n.os 3 to 5, 20.º n.º 1 d) to f),
-  22.º n.º 3, 26.º n.º 1 the start of the disclosure («decorrido o prazo de impugnação judicial»;
-  only its five years are here), 26.º n.º 2,
+  22.º n.º 3, 26.º n.º 2,
   28.º n.os 3 and 4. Annex III 8.º n.º 1, n.º 4, n.º 6, n.º 9, 19.º n.º 1, 22.º n.º 1, n.º 3, n.º 6.
 -/
 
@@ -138,8 +141,8 @@ def decisaoRegular299 (consultou segueCriterios contrariaAto alteracoesSignifica
 
 /-- Source: Lei 147/2015 [anexo] art. 299 n.º 6 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
 authorities that disagree may submit the dispute to EIOPA within three months after the notification
-of the decision. The text sets only the end: an authority that knew the decision earlier may ask
-before being notified. -/
+of the decision. Only the end is asked: the decision is already taken, and an authority that knew it
+earlier may ask before being notified. -/
 def diferendoEmPrazo299 (C : Cal) (notificacao dia : Date) : Bool :=
   decide (dia.toDays ≤ roll C.opn (addMonths notificacao 3).toDays)
 
@@ -700,6 +703,16 @@ theorem pagamento20_nao_depois_de_23 (c : Nat) : fimPagamento20 c ≤ fimPagamen
 
 /-! ## Annex II, 26.º: publication of the decision -/
 
+/-- Source: Lei 147/2015 [anexo2] art. 26 n.º 1 (vigor 2019-01-21). First day of the disclosure:
+«decorrido o prazo de impugnação judicial», counted from the day the accused learned of the
+decision, and even if it was challenged. -/
+def inicioDivulgacao26 (conhecimento : Nat) : Nat := fimImpugnacao28 conhecimento + 1
+
+/-- Learned on Monday, 1 March 2027: the 15 working days end on the 22nd, and the disclosure starts
+on the 23rd. -/
+example : Date.ofDays (inicioDivulgacao26 (Date.toDays ⟨2027, 3, 1⟩)) = ⟨2027, 3, 23⟩ := by
+  decide +kernel
+
 /-- Source: Lei 147/2015 [anexo2] art. 26 n.º 1 (vigor 2019-01-21). The decision is published on the ASF website for five years
 from the day it becomes definitive or res judicata, even if challenged (with express mention of that). -/
 def fimDivulgacao26 (definitivaOuTransitada : Date) : Date := addMonths definitivaOuTransitada 60
@@ -843,10 +856,17 @@ def ultimoRecebimento20 (datas : List Date) : Option Date :=
 /-- Source: Lei 147/2015 [anexo3] art. 20 n.º 4, art. 5-B (vigor 1900-01-01). If the ASF does not
 decide within 90 days of receiving the requests, or their amendments or complementary documents, the
 setting up is deemed authorised as requested. `pronuncia` is the day of the decision of the ASF, if
-any: it counts only within the 90 days. -/
+any: it counts only within the 90 days, from the last receipt (`ultimo`) to their end. -/
 def autorizadoTacitamente20 (C : Cal) (ultimo hoje : Date) (pronuncia : Option Date) : Bool :=
   let fim := cpaEnd C false ultimo.toDays 90
-  decide (fim < hoje.toDays) && !pronuncia.any (fun d => decide (d.toDays ≤ fim))
+  decide (fim < hoje.toDays) &&
+    !pronuncia.any (fun d => decide (ultimo ≤ d) && decide (d.toDays ≤ fim))
+
+/-- Last documents received on 1 March 2027: the 90 working days end on 8 July. A decision of 26
+February, on the earlier file, does not count, and one of 8 July does. -/
+example :
+    let r := fun d => autorizadoTacitamente20 pt ⟨2027, 3, 1⟩ ⟨2027, 8, 2⟩ (some d)
+    r ⟨2027, 2, 26⟩ = true ∧ r ⟨2027, 7, 8⟩ = false := by decide +kernel
 
 /-- A decision after the 90 days does not undo the tacit authorisation. -/
 theorem pronuncia_tardia_nao_desfaz20 (C : Cal) (ultimo hoje d : Date)

@@ -551,10 +551,11 @@ def advancePhaseB (financing eligibleExcludingWorks : Cents) : Cents :=
 def instalmentValid (financing amount executedOrProven : Cents) : Bool :=
   decide (amount ≤ pct financing 25000) || decide (amount ≤ executedOrProven)
 
-/-- Source: DL 37/2018 [corpo] art. 22 n.º 9 (vigor 2025-11-01). Release of an instalment after the
-advance: the works executed since the start (`executedWorks`) are worth at least 80 % of the last
-instalment paid and 100 % of the others. `paid` has the instalments already paid, the last one
-first; with none paid, there is still no advance. -/
+/-- Release of an instalment after the advance, for the entities of n.º 8 (art. 26 a) to c), with
+comparticipation). `paid` has the instalments already paid, the last one first; with none paid,
+there is still no advance. `executedWorks` are the works executed since the start, shown with the
+receipts of their payment. Source: DL 37/2018 [corpo] art. 22 n.º 9 (vigor 2025-11-01): at least
+80 % of the last instalment paid and 100 % of the others. -/
 def nextInstalmentReleasable (paid : List Cents) (executedWorks : Cents) : Bool :=
   match paid with
   | [] => false

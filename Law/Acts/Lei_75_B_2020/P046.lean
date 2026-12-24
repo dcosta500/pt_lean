@@ -227,9 +227,11 @@ def creditLineTotal : Cents := 500000000
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 12 (vigor 2021-07-24). New grant fits within the credit line. -/
 def grantFits (alreadyGranted request : Cents) : Bool := decide (alreadyGranted + request ≤ creditLineTotal)
 
-/-- Owners' 15 March default leaves room for the communication and the five days before the municipal deadline. -/
+/-- An owner in default on 15 March and told on the next day may be substituted before the municipal
+deadline: the five working days are over by then. -/
 theorem owner_substitution_window :
-    atLeastDaysBefore (Date.addDays (fuelWorkDeadline .n2) 1) municipalDeadline 5 = true := by decide
+    fimDiasUteis (Date.addDays (fuelWorkDeadline .n2) 1) 5 < municipalDeadline := by
+  decide +kernel
 
 /-- A default on the n.º 1 b) works exists only from 1 June, after the municipal deadline. -/
 theorem infra_default_after_municipal_deadline :
