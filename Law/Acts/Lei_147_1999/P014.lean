@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 147/1999 (LPCJP — children and young people at risk), batch 014
@@ -8,20 +9,38 @@ import Law.Common
 92 (urgent judicial procedure: 48-hour provisional decision), 98 (commission decision: 8-day period,
 agreement or referral to court), 105 (procedural initiative), 108 (social information 8 days / social
 report 30 days), 109 (instruction ≤ 4 months), 112 (conference for a negotiated decision: who is
-convoked), 114 (judicial debate: 10-day written pleadings, when there is no debate at revision),
+convoked), 114 (judicial debate: 10-day written pleadings, dispensation, when there is no debate at
+revision),
 120 (majority vote, order of voting), 123 (appeals: appealable decisions, standing, 30-day decision),
 124 (appeal pleadings 10 days, suspensive effect).
 
 ## Modelling choices and readings
 * "com idade superior a 12 anos" / "com mais de 12 anos" (arts. 105, 112, 114; also art. 5 f)) read as
-  completed years `> 12`; the input is the age in completed years.
-* Day periods are counted as calendar days with `Date.addDays`; hours (art. 92) as elapsed hours;
-  months / years with local `addMonths` / `addYears` that keep the day of the month (no normalisation of
-  31st / 29 February — immaterial for the comparisons proven here).
+  completed years `> 12`; the input is the age in completed years. The other reading counts from the
+  day of the 12th birthday, and then a child of 12 may request, is convoked and is notified.
+* Months and years between dates follow Código Civil, art. 279 c), by art. 296
+  (`Law.Prazos.addMonths`).
+* Art. 11 n.º 1 g): «decorridos seis meses» is time elapsed, true from the day after the last one;
+  a Sunday or holiday does not move it. The other reading applies art. 279 e) and waits for the next
+  working day.
+* Art. 108 n.º 2: the 8 and 30 days pass from a Sunday or holiday (Código Civil, art. 279 e)); the
+  judicial holidays do not move them, because the process is urgent (art. 102 n.º 1). The 8 days are
+  kept as 8; the other reading takes them as one week (art. 279 d)), which is 7.
+* Arts. 114 n.º 1, 123 n.º 3 and 124 n.º 1: the process already runs, so these periods follow civil
+  procedure (arts. 124 n.º 1 and 126): they run through the judicial holidays (art. 102 n.º 1) and
+  the end passes from a Saturday, Sunday or holiday (Lei 41/2013, art. 138). The other reading
+  applies Código Civil, art. 279 e), by which a Saturday does not move it.
+* Arts. 114 n.º 1 and 124 n.º 1 do not say from when the 10 days run: we count from the notification
+  (of the judge, of the decision, or of the appellant's pleadings), whose day is an input.
+* Art. 92 n.º 1: the 48 hours are elapsed hours from the request of the MP, since the protection is
+  urgent. The other reading is Código Civil, art. 279 d): 48 hours are two days.
+* Art. 88 n.º 4: the authorisation is asked for the personal consultation only. The other reading
+  asks for it also when the child consults through a lawyer.
 * Judgment calls (maturity in art. 88 n.º 4, authorisation by the judge / president, "interesse
   legítimo", "manifestamente improváveis", relevance of other persons in art. 112, the court's own choice
   of the effect of an appeal in art. 124 n.º 2) are `Bool` inputs.
-* Art. 88 n.º 6: "maioridade" taken as 18, from the act's own definition in art. 5 a) (read from the DB).
+* Art. 88 n.º 6: «maioridade» is that of the Código Civil, 18 (art. 130); art. 5 a) of this act
+  defines «criança ou jovem».
   The extended ages are those of art. 63 n.º 1 d) (continuation requested, 21) and n.º 2 (education /
   training, 25), as art. 88 n.º 6 itself states.
 * Art. 88 n.ºs 6 and 9 both fix a destruction date for a commission file archived under art. 21 n.º 2 c);
@@ -53,25 +72,28 @@ None.
 Content of art. 92 n.º 2 (inquiries, police assistance, daytime entry into homes: powers, not a
 decidable condition), the identity secrecy of art. 88 n.º 8 beyond the no-notification rule (it refers
 to CC art. 1985 and Lei 143/2015 arts. 4–5), the content of agreements under arts. 55–57 (art. 98 n.º 3).
+Also: arts. 92 n.º 3, 114 n.os 3 and 4 and 120 n.º 1; the late practice of an act with a fine (Lei
+41/2013, art. 139 n.º 5). The periods of arts. 92 n.º 1 and 98 n.º 2 take hours and a number of
+days, not dates, so no last day is computed for them.
 -/
 
 namespace Law.Acts.Lei_147_1999.P014
 
 open Law
+open Law.Prazos (addMonths calendario cpcEnd passaFim)
 
 /-! ## Calendar helpers -/
 
-/-- Same day of the month, `n` years later (no normalisation). -/
-def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
-
-/-- Same day of the month, `n` months later (no normalisation). -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let z := t.m - 1 + n
-  ⟨t.y + z / 12, z % 12 + 1, t.d⟩
+/-- Source: Lei 41/2013 [anexo] art. 138 n.os 1-2 (vigor 1900-01-01). Last day of a period of `days`
+days in an urgent civil process: it runs through the judicial holidays and passes from a day the
+court is closed. -/
+def urgentCivilEnd (start : Date) (days : Nat) : Date :=
+  Date.ofDays (cpcEnd calendario true start.toDays days)
 
 /-! ## Art. 88 — reserved process -/
 
-/-- Source: Lei 147/1999 [anexo] art. 5 a) (vigor 1900-01-01). Majority age implicit in "criança ou jovem — a pessoa com menos de 18 anos". -/
+/-- Source: DL 47344/1966 [anexo] art. 130 (vigor 1978-04-01). The age of majority of the Código
+Civil, at which art. 88 n.º 6 destroys the commission file. -/
 def majorityAge : Nat := 18
 
 /-- Who asks to consult the process. -/
@@ -133,11 +155,11 @@ def destructionAge : Retention → Nat
   | .trainingArt63_2 => 25
 
 /-- Source: Lei 147/1999 [anexo] art. 88 n.º 9 (vigor 1900-01-01). File archived under art. 21 n.º 2 c) (liminary archiving): destroyed two years after archiving. -/
-def liminaryDestruction (archived : Date) : Date := addYears archived 2
+def liminaryDestruction (archived : Date) : Date := addMonths archived 24
 
 /-- Source: Lei 147/1999 [anexo] art. 88 n.ºs 6 and 9 (vigor 1900-01-01). Destruction date of a commission file; under n.º 9 the earlier of the two dates (cumulative reading). -/
 def destructionDate (birth : Date) (ret : Retention) (liminaryArchive : Option Date) : Date :=
-  let byAge := addYears birth (destructionAge ret)
+  let byAge := addMonths birth (12 * destructionAge ret)
   match liminaryArchive with
   | none => byAge
   | some a =>
@@ -160,17 +182,20 @@ theorem destruction_ages_ordered :
 
 /-- Archived at 17 (liminary): n.º 6 (majority) comes before n.º 9 (two years). -/
 theorem n6_earlier_than_n9_late_archive :
-    addYears ⟨2000, 1, 1⟩ (destructionAge .standard) < liminaryDestruction ⟨2017, 6, 1⟩ := by
+    addMonths ⟨2000, 1, 1⟩ (12 * destructionAge .standard) < liminaryDestruction ⟨2017, 6, 1⟩ := by
   decide
 
 /-- Archived at 3: n.º 9 brings destruction forward by many years. -/
 theorem n9_earlier_than_n6_young_child :
-    liminaryDestruction ⟨2003, 6, 1⟩ < addYears ⟨2000, 1, 1⟩ (destructionAge .standard) := by
+    liminaryDestruction ⟨2003, 6, 1⟩ < addMonths ⟨2000, 1, 1⟩ (12 * destructionAge .standard) := by
   decide
+
+/-- Born on 29 February 2008: the file goes on 28 February 2026, a date that exists. -/
+example : destructionDate ⟨2008, 2, 29⟩ .standard none = ⟨2026, 2, 28⟩ := by decide
 
 /-- The cumulative reading never keeps a file beyond the age limit of n.º 6. -/
 theorem destruction_never_after_age_limit (b : Date) (r : Retention) (o : Option Date) :
-    destructionDate b r o ≤ addYears b (destructionAge r) := by
+    destructionDate b r o ≤ addMonths b (12 * destructionAge r) := by
   unfold destructionDate
   cases o with
   | none => exact Nat.le_refl _
@@ -221,16 +246,16 @@ inductive CommissionOutcome where
   | archive
   | writtenAgreement      -- n.º 3, arts. 55-57
   | judicialIntervention  -- n.º 4 → art. 11 n.º 1 d)
-  | noMeasure
   deriving DecidableEq, Repr
 
-/-- Source: Lei 147/1999 [anexo] art. 98 n.ºs 1, 3, 4 (vigor 2015-10-01). Outcome of the restricted commission's deliberation. -/
+/-- Source: Lei 147/1999 [anexo] art. 98 n.ºs 1, 3, 4 (vigor 2015-10-01). Outcome of the restricted
+commission's deliberation: without agreement, a situation that no longer subsists is archived. -/
 def commissionOutcome (dangerConfirmedAndSubsists agreement situationPersists : Bool) :
     CommissionOutcome :=
   if !dangerConfirmedAndSubsists then .archive
   else if agreement then .writtenAgreement
   else if situationPersists then .judicialIntervention
-  else .noMeasure
+  else .archive
 
 /-! ## Art. 105 — procedural initiative -/
 
@@ -251,9 +276,16 @@ def art11gRequester : Party → Bool
   | .parent | .legalRepresentative | .deFactoGuardian => true
   | _ => false
 
-/-- Source: Lei 147/1999 [anexo] art. 11 n.º 1 g) (vigor 2015-10-01). Six months after the commission learned of the situation without any decision. -/
+/-- Source: Lei 147/1999 [anexo] art. 11 n.º 1 g) (vigor 2015-10-01). «Decorridos seis meses» after
+the commission learned of the situation, with no decision: true only after the last day. -/
 def art11gCase (known today : Date) (decisionTaken : Bool) : Bool :=
-  !decisionTaken && decide (addMonths known 6 ≤ today)
+  !decisionTaken && decide (addMonths known 6 < today)
+
+/-- Known on 14 January 2026: not yet on 14 July. Known on 31 August 2025: from 1 March 2026. -/
+example : [14, 15].map (fun d => art11gCase ⟨2026, 1, 14⟩ ⟨2026, 7, d⟩ false) = [false, true] ∧
+    art11gCase ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ false = false ∧
+    art11gCase ⟨2025, 8, 31⟩ ⟨2026, 3, 1⟩ false = true := by
+  decide
 
 theorem child_standing_only_via_art105 :
     mayInitiate (.child 13) true = true ∧ art11gRequester (.child 13) = false := by
@@ -270,11 +302,20 @@ def socialEvidenceDays : SocialEvidence → Nat
   | .information => 8
   | .report => 30
 
-/-- Source: Lei 147/1999 [anexo] art. 108 n.º 2 (vigor 2015-10-01). Delivery deadline from the judge's request. -/
+/-- Source: Lei 147/1999 [anexo] art. 108 n.º 2 (vigor 2015-10-01). Last day to deliver, from the
+judge's request, passed from a Sunday or holiday. -/
 def socialEvidenceDue (requested : Date) (k : SocialEvidence) : Date :=
-  requested.addDays (socialEvidenceDays k)
+  passaFim (requested.addDays (socialEvidenceDays k))
 
-/-- Source: Lei 147/1999 [anexo] art. 109 (vigor 1900-01-01). Instruction may not exceed four months: last admissible date. -/
+/-- Asked on 5 June 2026: the report is due on Monday, 6 July, as the 30th day is a Sunday; the
+information has its 8 days, to Saturday, 13 June. -/
+example : socialEvidenceDue ⟨2026, 6, 5⟩ .report = ⟨2026, 7, 6⟩ ∧
+    socialEvidenceDue ⟨2026, 6, 5⟩ .information = ⟨2026, 6, 13⟩ := by
+  decide +kernel
+
+/-- Source: Lei 147/1999 [anexo] art. 109 (vigor 1900-01-01). Last day of the four months of
+instruction, a duration that does not pass. The article does not say from which act: `start` is
+taken as the opening of instruction. -/
 def instructionDeadline (start : Date) : Date := addMonths start 4
 
 /-- Source: Lei 147/1999 [anexo] art. 109 (vigor 1900-01-01). Is the instruction still within its time limit on `today`? -/
@@ -284,7 +325,7 @@ def instructionWithinLimit (start today : Date) : Bool := decide (today ≤ inst
 theorem report_can_overrun_instruction :
     instructionDeadline ⟨2025, 1, 10⟩ < socialEvidenceDue ⟨2025, 5, 1⟩ .report ∧
     instructionWithinLimit ⟨2025, 1, 10⟩ ⟨2025, 5, 1⟩ = true := by
-  decide
+  decide +kernel
 
 /-! ## Art. 112 / 114 — conference and judicial debate -/
 
@@ -295,8 +336,15 @@ def convokedToConference (p : Party) (deemedRelevant : Bool) : Bool :=
   | .child age => decide (age > 12)
   | .other => deemedRelevant
 
-/-- Source: Lei 147/1999 [anexo] art. 114 n.º 1 (vigor 2015-10-01). Days to plead in writing and offer evidence. -/
-def pleadingDays : Nat := 10
+/-- Source: Lei 147/1999 [anexo] art. 114 n.º 1 (vigor 2015-10-01). Last day to plead in writing and
+offer evidence: 10 days from the notification. -/
+def pleadingEnd (notified : Date) : Date := urgentCivilEnd notified 10
+
+/-- Notified on 1 July 2026, the 10th day is a Saturday; notified on 20 July, the period runs in
+the judicial holidays. -/
+example : pleadingEnd ⟨2026, 7, 1⟩ = ⟨2026, 7, 13⟩ ∧
+    pleadingEnd ⟨2026, 7, 20⟩ = ⟨2026, 7, 30⟩ := by
+  decide +kernel
 
 /-- Source: Lei 147/1999 [anexo] art. 114 n.º 1 (vigor 2015-10-01). Persons notified to plead (same circle as art. 112 minus third parties). -/
 def notifiedToPlead : Party → Bool
@@ -324,17 +372,21 @@ inductive RevisionDecision where
   | prorogation (m : Measure)
   deriving DecidableEq, Repr
 
-/-- Source: Lei 147/1999 [anexo] art. 114 n.ºs 1, 5 (vigor 2015-10-01). Is there a judicial debate? Outside revision: when no protection / civil agreement was reached or it is manifestly improbable. At revision (art. 62): only for substitution or prorogation of a placement measure. -/
-def debateHeld (revision : Option RevisionDecision) (noAgreementOrImprobable : Bool) : Bool :=
+/-- Source: Lei 147/1999 [anexo] art. 114 n.ºs 1, 5 e art. 110 n.ºs 2-3 (vigor 2015-10-01). Is
+there a debate? Without agreement, or with one manifestly improbable, unless the judge dispensed it
+for an absence in unknown parts (`dispensed`). At revision, only for substitution or prorogation
+of a placement. -/
+def debateHeld (revision : Option RevisionDecision) (noAgreementOrImprobable dispensed : Bool) :
+    Bool :=
   match revision with
-  | none => noAgreementOrImprobable
+  | none => noAgreementOrImprobable && !dispensed
   | some .substitution => true
   | some (.prorogation m) => isPlacement m
   | some _ => false
 
 /-- Prorogation of a measure in the natural environment never gets a debate; of a placement it always does. -/
-theorem prorogation_debate_iff_placement (m : Measure) (x : Bool) :
-    debateHeld (some (.prorogation m)) x = isPlacement m := rfl
+theorem prorogation_debate_iff_placement (m : Measure) (x dispensed : Bool) :
+    debateHeld (some (.prorogation m)) x dispensed = isPlacement m := rfl
 
 theorem conference_and_pleading_same_core (p : Party) (h : p ≠ .other) (r : Bool) :
     convokedToConference p r = notifiedToPlead p := by
@@ -370,7 +422,7 @@ theorem president_votes_last (s1 s2 : SocialJudge) :
 
 inductive DecisionKind where
   | measureApplication | measureAlteration | measureCessation
-  | siblingContacts      -- art. 62-A n.º 7
+  | siblingContacts      -- art. 62-A n.º 7: only the decision that authorised them
   | other
   deriving DecidableEq, Repr
 
@@ -389,20 +441,37 @@ theorem appeal_standing_no_age_floor :
     notifiedToPlead (.child 5) = false := by
   decide
 
-/-- Source: Lei 147/1999 [anexo] art. 123 n.º 3 (vigor 2015-10-01). Appeal against measure g): decided within 30 days of receipt of the file by the higher court. -/
-def appealGDecisionDue (received : Date) : Date := received.addDays 30
+/-- Source: Lei 147/1999 [anexo] art. 123 n.º 3 (vigor 2015-10-01). Last day to decide the appeal
+against measure g): 30 days from the receipt of the file by the higher court. -/
+def appealGDecisionDue (received : Date) : Date := urgentCivilEnd received 30
 
-/-- Source: Lei 147/1999 [anexo] art. 124 n.º 1 (vigor 2015-10-01). Days for appeal pleadings and for the reply. -/
-def appealPleadingDays : Nat := 10
+/-- The 30th day of 4 June 2026 is a Saturday; that of 10 July is a Sunday in the judicial
+holidays, which do not move it further. -/
+example : appealGDecisionDue ⟨2026, 6, 4⟩ = ⟨2026, 7, 6⟩ ∧
+    appealGDecisionDue ⟨2026, 7, 10⟩ = ⟨2026, 8, 10⟩ := by
+  decide +kernel
 
-/-- Source: Lei 147/1999 [anexo] art. 124 n.º 2 (vigor 2015-10-01). Is the appeal suspensive? Fixed by law for measure g) and sibling-contact decisions; otherwise set by the lower court (`courtSetsSuspensive`). -/
+/-- Source: Lei 147/1999 [anexo] art. 124 n.º 1 (vigor 2015-10-01). Last day of the 10 days for the
+appeal pleadings, or for the reply, from the notification that starts them. -/
+def appealPleadingEnd (notified : Date) : Date := urgentCivilEnd notified 10
+
+/-- Notified on 1 July 2026: the 10th day is a Saturday. -/
+example : appealPleadingEnd ⟨2026, 7, 1⟩ = ⟨2026, 7, 13⟩ := by decide +kernel
+
+/-- Source: Lei 147/1999 [anexo] art. 124 n.º 2 (vigor 2015-10-01). Is the appeal suspensive? By law
+if the decision applies g), first or in revision (`appliesG`), or authorised sibling contacts;
+otherwise the lower court sets it (`courtSetsSuspensive`). -/
 def appealSuspensive (k : DecisionKind) (appliesG courtSetsSuspensive : Bool) : Bool :=
-  if (k == .measureApplication && appliesG) || k == .siblingContacts then true
+  if appliesG || k == .siblingContacts then true
   else courtSetsSuspensive
 
-theorem g_appeal_always_suspensive (c : Bool) :
-    appealSuspensive .measureApplication true c = true ∧
-    appealSuspensive .siblingContacts false c = true := by
+/-- Whatever the lower court sets. -/
+theorem g_appeal_always_suspensive (k : DecisionKind) (appliesG court : Bool) :
+    appealSuspensive k true court = true ∧
+    appealSuspensive .siblingContacts appliesG court = true := by
   simp [appealSuspensive]
+
+/-- A revision that replaces residential care by the measure g). -/
+example : appealSuspensive .measureAlteration true false = true := by decide
 
 end Law.Acts.Lei_147_1999.P014

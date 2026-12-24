@@ -33,6 +33,9 @@ years), XLIV (rescue after 15 years with one year's notice; net book value).
 * Tacit approvals (Base X n.º 2, XII n.º 5, XIII n.º 3) and art. 135 n.º 3 share one model, `tacitOutcome`:
   an express reply inside the window decides; a refusal / objection after the window is too late; silence until the
   window closes means approval.
+* Base XL n.º 7: that the sequestro lasts «por seis meses» is time elapsed, so the option arises the
+  day after the last one (Código Civil, art. 279 c)); a Sunday or holiday does not move it. The
+  other reading applies art. 279 e) and waits for the next working day.
 * Art. 135 n.º 4 lists the only grounds of objection; an objection on other grounds is treated as not raised.
   "Maioria" (n.º 5) is read as strictly more than half.
 * "Nos três anos seguintes" (art. 139 n.º 2, art. 141 n.º 1) read as planned year p with y < p ≤ y + 3.
@@ -533,10 +536,16 @@ concessionaire. -/
 def sequestrationGround (imputable stoppage graveDeficiency infrastructureDeficiency : Bool) : Bool :=
   imputable && (stoppage || graveDeficiency || infrastructureDeficiency)
 
-/-- Source: DL 62/2020 [anexo] art. Base XL n.º 7 (vigor 1900-01-01). The concessionaire may rescind if the
-sequestration lasts six months after normal operation was restored. -/
+/-- Source: DL 62/2020 [anexo] art. Base XL n.º 7 (vigor 1900-01-01). The concessionaire may rescind
+if the sequestration lasts six months after normal operation was restored, once the last day of
+those months has passed. -/
 def concessionaireMayRescind (normalRestored today : Date) (stillSequestered : Bool) : Bool :=
-  stillSequestered && decide (addMonths normalRestored 6 ≤ today)
+  stillSequestered && decide (addMonths normalRestored 6 < today)
+
+/-- Restored on 14 January 2026: no option yet on 14 July. -/
+example : [14, 15].map (fun d => concessionaireMayRescind ⟨2026, 1, 14⟩ ⟨2026, 7, d⟩ true) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo] art. Base XL n.º 8 e n.º 9 (vigor 1900-01-01). The concedente may rescind at once if
 the concessionaire does not resume within the fixed period, or if grave deficiencies persist after resumption. -/

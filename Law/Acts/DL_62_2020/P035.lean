@@ -36,6 +36,10 @@ Triaged: none.
 * Money is `Cents` (1 € = 100); ratios are `Rate` (milli-percent). Day periods are calendar-day counts on day
   numbers, except the 10 *dias úteis* of anexo II Base XXI n.º 2, counted with `Law.Prazos.addC` on the business
   days of an arbitrary calendar `Law.Prazos.Cal`. Year periods use `addYears` on `Law.Date`.
+* Anexo II Base XXXVIII n.º 7: that the sequestro lasts «por seis meses» is time elapsed, counted
+  with `Law.Prazos.addMonths` (Código Civil, art. 279 c)), so the option arises the day after the
+  last one; a Sunday or holiday does not move it. The other reading applies art. 279 e) and waits
+  for the next working day.
 * Judgment facts (gravidade, sanável, força maior, interesse público, imputabilidade, "infundadamente recusada",
   "julgue oportuno") are `Bool` inputs. IPC-updated ceilings and the portaria insurance minimum are parameters.
 * Rescission (anexo I XLV, anexo II XLIII) n.º 6 is read as applying to every rescission by the grantor
@@ -210,9 +214,16 @@ theorem resumption_rules_differ_iff :
   refine ⟨rfl, rfl, ?_⟩
   intro c r o; cases c <;> cases r <;> cases o <;> decide
 
-/-- Source: DL 62/2020 [anexo2] art. Base XXXVIII n.º 7 (vigor 1900-01-01). Concessionaire's option to rescind: sequestro still in force six months after normal functioning was restored. -/
-def concessionaireMayExit (stillSequestered : Bool) (monthsSinceRestored : Nat) : Bool :=
-  stillSequestered && decide (6 ≤ monthsSinceRestored)
+/-- Source: DL 62/2020 [anexo2] art. Base XXXVIII n.º 7 (vigor 1900-01-01). The concessionaire may
+opt to rescind if the sequestro lasts six months after normal functioning was restored, once the
+last day of those months has passed. -/
+def concessionaireMayExit (stillSequestered : Bool) (normalRestored today : Date) : Bool :=
+  stillSequestered && decide (Law.Prazos.addMonths normalRestored 6 < today)
+
+/-- Restored on 14 January 2026: no option yet on 14 July. -/
+example : [14, 15].map (fun d => concessionaireMayExit true ⟨2026, 1, 14⟩ ⟨2026, 7, d⟩) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo2] art. Base XXXVIII n.º 7 (vigor 1900-01-01). Effect of that exit read literally ("aplicável o disposto na base xliii" = rescission by the grantor). -/
 def exitEffectLiteral : RescEffect := effectII
@@ -221,7 +232,7 @@ def exitEffectLiteral : RescEffect := effectII
 it means Base XLIV, the rescission by the concessionaire. Only the wrong reference is claimed: the
 loss of the compensation and of the caução is the literal result of the wrong number. -/
 theorem sequestro_exit_readings_differ :
-    concessionaireMayExit true 6 = true ∧
+    concessionaireMayExit true ⟨2026, 1, 14⟩ ⟨2026, 7, 15⟩ = true ∧
     exitEffectLiteral.compensationToConcessionaire = false ∧ exitEffectLiteral.caucaoLost = true ∧
     concessionaireRescEffectII.compensationToConcessionaire = true ∧
     concessionaireRescEffectII.caucaoLost = false := by decide

@@ -44,6 +44,9 @@ import Law.Prazos.Counting
   or makes the firm a subsidiary. What counts as "participação qualificada" is defined elsewhere: input.
 * 72 n.º 4-6: a single suspension is modelled (the first valid request); whether several requests can each
   suspend is not settled by the text. The suspension counts only for requests made by day 50 (n.º 3, 5).
+* 46 n.º 2: «decorridos seis meses» is time elapsed, true from the day after the last one (Código
+  Civil, art. 279 c)); a Sunday or holiday does not move it. The other reading applies art. 279 e)
+  and waits for the next working day.
 * 88 n.º 1 and 3: the 6-month period is extended by the days of suspension (`addDays` after `addMonths`).
 * 95 n.º 4 and 5: the individual decision is due "no prazo de quatro meses a contar da data de comunicação",
   the same end date as the joint-decision period of n.º 3 (`individual_deadline_eq_joint_deadline`): read
@@ -157,13 +160,18 @@ theorem branch_silence_is_refusal (filed today : Date) (h : addMonths filed 3 < 
 
 /-! ## Article 46 — scope of the remuneration section -/
 
-/-- Source: DL 109-H/2021 [anexo] art. 46 n.º 1 e 2 (vigor 1900-01-01). The section ceases to apply to a firm
-that has met the small and non-interconnected conditions without interruption since `since`, once six months
-have elapsed and it has notified the CMVM. -/
+/-- Source: DL 109-H/2021 [anexo] art. 46 n.º 1 e 2 (vigor 1900-01-01). The section ceases to apply
+to a firm that has met the small and non-interconnected conditions without interruption since
+`since`, after the last day of six months and once it has notified the CMVM. -/
 def sectionDisapplied (since : Option Date) (notified : Bool) (today : Date) : Bool :=
   match since with
   | none => false
-  | some d => notified && decide (addMonths d 6 ≤ today)
+  | some d => notified && decide (addMonths d 6 < today)
+
+/-- Conditions met since 14 January 2026: the section still applies on 14 July. -/
+example : [14, 15].map (fun d => sectionDisapplied (some ⟨2026, 1, 14⟩) true ⟨2026, 7, d⟩) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 109-H/2021 [anexo] art. 46 n.º 3 (vigor 1900-01-01). A firm that assesses it no longer meets the
 conditions must notify the CMVM and comply with the chapter within 12 months of the assessment. -/
@@ -182,7 +190,7 @@ def applicationBases (groupCapitalTest consolidation thirdCountrySubIllegal : Bo
 
 /-- Leaving the section takes at least six months from when the conditions are first met. -/
 theorem disapplied_needs_six_months (d today : Date) (n : Bool)
-    (h : sectionDisapplied (some d) n today = true) : addMonths d 6 ≤ today := by
+    (h : sectionDisapplied (some d) n today = true) : addMonths d 6 < today := by
   simp [sectionDisapplied] at h; exact h.2
 
 /-! ## Articles 50, 55 — committees -/
