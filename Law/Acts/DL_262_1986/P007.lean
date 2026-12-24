@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Código das Sociedades Comerciais (DL 262/1986, anexo): sociedades anónimas, bonds, general meeting, board, audit board
@@ -15,18 +16,33 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
 ## Modelling choices and readings
 * Money is in cents; shares and capital are in any common unit (only ratios matter) and percentages are compared by
   cross-multiplication. "Até um terço" is `3 * k ≤ n`, so nothing is rounded.
-* Dates are compared by day number. Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`); a
-  period of `n` days after day `d` has `d + n` as last day. The transfer of an end that falls on a closed day
-  (Código Civil 279 e), `Law.Prazos.Counting`) is not applied here.
+* Dates are compared by day number. Periods in months or years end on the corresponding day
+  (`Law.Prazos.addMonths`); a period of `n` days after day `d` has `d + n` as last day. "Quinze
+  dias" (375 n.ºs 4 and 5) is counted as such; the Código Civil, art. 279 d), treats it as two
+  weeks, which end one day earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in
+  the exercise time of 372-B n.º 3, in the notice periods of 377 n.º 4 and 378 n.º 3, in the
+  durations of 387 n.º 2, 391 n.º 4, 394 n.º 1 and 398, nor in the time the security of 396 n.º 4
+  is kept.
+* 370 n.º 4: the periods of the commercial registry are continuous, and an end on a Saturday passes
+  too (Código do Registo Predial, art. 155 n.º 2 and 3, through the Código do Registo Comercial,
+  art. 115; `passaFimNoRegisto`).
+* An act dated after `hoje` does not exist yet: it is left out before the period is checked. A
+  failure exists only after the last day of the period.
 * 370 n.º 2: a different periodicity in the conditions counts only if it is not above 12 months; otherwise the legal one.
   n.º 1 and n.º 4: the conditions can only shorten the periods.
 * 374 n.º 4: the order is number of shares, then seniority, then age. The text does not break a tie on all three.
-* 375 n.º 4: "antes de decorridos 45 dias" includes day 45, as in CSC 168. n.º 6: the request counts as not granted when it
-  is refused, when the 15 days pass without publication, or when the meeting called is outside n.º 4. n.º 7: "nos casos
-  previstos no número anterior, se o tribunal julgar procedente o requerimento" governs both the expenses of calling and
-  holding and the court costs; the paragraph says nothing of who bears them otherwise.
+* 375 n.º 4: "antes de decorridos 45 dias" includes day 45, as in CSC 168. The 45 days are a
+  period for holding the meeting, so their end passes; in the other reading they are a maximum
+  interval, which does not. n.º 6: the request counts as not granted when it is refused, when the
+  15 days pass without publication, or when the meeting called is outside n.º 4. n.º 7: "nos casos
+  previstos no número anterior, se o tribunal julgar procedente o requerimento" governs both the
+  expenses of calling and holding and the court costs; the paragraph says nothing of who bears
+  them otherwise.
 * 377 n.º 1: "nos casos especiais previstos na lei" is read of every body listed after it, not
   only of the court; n.º 7 adds the previous request to the chair.
+* 377 n.º 4: the month is counted back from the meeting (`Law.Prazos.mesesAntes`).
 * 377 n.º 4: "deve mediar, pelo menos, 21 dias" is read as a meeting on day `d + 21` or later.
 * 378 n.º 1: a request may also be made before the notice, so only the end of the 5 days is checked.
 * 391 n.º 4: a term of `k` calendar years ends on 31 December of the `k`-th year, the first being that of the designation.
@@ -42,10 +58,14 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
 * 392 n.º 7: "nos sistemas previstos nos números anteriores" is not read as bringing the election of n.º 1 under the
   outvoted-minority vote: the list that wins the separate vote of n.º 4 is itself a winning proposal, and n.º 8 pairs n.ºs 6 and
   7. No conflict with n.º 5 is claimed.
+* 408 n.º 1: who concluded and who ratified are not added up ("ou por eles ratificados"); in the
+  other reading a transaction concluded by some and ratified by the rest binds the company.
 * 408 n.º 1: the contract can lower the number of directors needed, not raise it above the majority.
 * 410 n.º 7: main reading, majority of the votes of all the directors who are present, represented or vote by letter, so an
   abstention counts against; `leituras410` compares it with a majority of the votes cast. Directors barred by n.º 6
   count for the quorum but not for the vote.
+* 412 n.º 1: the year and the limit of three years both pass from a Sunday or holiday, but not the
+  judicial holidays: the request goes to the board or the general meeting, not to a court.
 * 412 n.º 2: "os prazos referidos no número anterior não se aplicam" lifts only the periods; the
   request of one of those listed in n.º 1 is still needed.
 * 412 n.º 3: "desde que esta não verse" is read of the null resolution that is replaced; `leituras412` compares it with the
@@ -73,8 +93,23 @@ open Law Law.Prazos
 /-- `x` is on or before `d`. -/
 def ate (d x : Date) : Bool := decide (x.toDays ≤ d.toDays)
 
-/-- `x` is no later than `n` days after `d`. -/
+/-- `x` is no later than `n` days after `d`, for a duration: the end does not pass. -/
 def ateDias (d : Date) (n : Nat) (x : Date) : Bool := decide (x.toDays ≤ d.toDays + n)
+
+/-- `x` is no later than the end of the `n` days after `d` for an act, passed from a Sunday or
+holiday. Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def actoEmPrazo (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (x.toDays ≤ roll (ccOpen calendario) (d.toDays + n))
+
+/-- What is in time before any passing is in time. -/
+theorem actoEmPrazo_of_le (d x : Date) (n : Nat) (h : x.toDays ≤ d.toDays + n) :
+    actoEmPrazo d n x = true :=
+  decide_eq_true (Nat.le_trans h (roll_ge _ _))
+
+/-- The end of a period of the commercial registry, passed from a Saturday, Sunday or holiday to the
+next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
+403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
+def passaFimNoRegisto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
 
 /-- The event happened on or before `t`. -/
 def ocorrido (x : Option Date) (t : Date) : Bool := x.any (ate t)
@@ -88,16 +123,78 @@ def peloMenosPct (pct parte total : Nat) : Bool := decide (pct * total ≤ 100 *
 theorem meses_1_a_12 {m : Nat} (h1 : 1 ≤ m) (h2 : m ≤ 12) :
     m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by omega
 
-/-- One month spans 28 to 31 days. -/
-theorem um_mes (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
-    t.toDays + 28 ≤ (addMonths t 1).toDays ∧ (addMonths t 1).toDays ≤ t.toDays + 31 := by
+/-- The date one month before, with the month and the year written out. -/
+theorem mes_anterior (y m d : Nat) (h1 : 1 ≤ m) (h2 : m ≤ 12) (hy : 1 ≤ y) :
+    mesesAntes ⟨y, m, d⟩ 1 =
+      if m = 1 then ⟨y - 1, 12, min d 31⟩ else ⟨y, m - 1, min d (Date.daysInMonth y (m - 1))⟩ := by
+  by_cases h : m = 1
+  · subst h
+    have e1 : (y * 12 + (1 - 1) - 1) / 12 = y - 1 := by omega
+    have e2 : (y * 12 + (1 - 1) - 1) % 12 + 1 = 12 := by omega
+    simp only [mesesAntes, e1, e2, if_true]
+    rfl
+  · have e1 : (y * 12 + (m - 1) - 1) / 12 = y := by omega
+    have e2 : (y * 12 + (m - 1) - 1) % 12 + 1 = m - 1 := by omega
+    simp only [mesesAntes, e1, e2, if_neg h]
+
+/-- The leap days counted up to a year, against those up to the year before. -/
+theorem dias_bissextos (y : Nat) (hy : 1 ≤ y) :
+    y / 4 + y / 400 + (y - 1) / 100 =
+      (y - 1) / 4 + (y - 1) / 400 + y / 100 + (if Date.isLeap y then 1 else 0) := by
+  have a1 : y / 4 = (y - 1) / 4 + (if y % 4 = 0 then 1 else 0) := by split <;> omega
+  have a2 : y / 100 = (y - 1) / 100 + (if y % 100 = 0 then 1 else 0) := by split <;> omega
+  have a3 : y / 400 = (y - 1) / 400 + (if y % 400 = 0 then 1 else 0) := by split <;> omega
+  have b1 : y % 100 = 0 → y % 4 = 0 := by omega
+  have b2 : y % 400 = 0 → y % 100 = 0 := by omega
+  rw [a1, a2, a3]
+  by_cases c1 : y % 4 = 0
+  all_goals by_cases c2 : y % 100 = 0
+  all_goals by_cases c3 : y % 400 = 0
+  all_goals simp [Date.isLeap, c1, c2, c3] at b1 b2 ⊢
+  all_goals omega
+
+/-- From a day of March to the same day of February, or the last one, there are 28 to 31 days. -/
+theorem um_mes_antes_marco (y d : Nat) (h1 : 1 ≤ d) (h2 : d ≤ 31) (hy : 2 ≤ y) :
+    (Date.mk y 2 (min d (Date.daysInMonth y 2))).toDays + 28 ≤ (Date.mk y 3 d).toDays ∧
+      (Date.mk y 3 d).toDays ≤ (Date.mk y 2 (min d (Date.daysInMonth y 2))).toDays + 31 := by
+  have hb := dias_bissextos y (by omega)
+  have hc : y / 100 ≤ y / 4 := by omega
+  have hd : (y - 1) / 100 ≤ (y - 1) / 4 := by omega
+  cases hl : Date.isLeap y
+  all_goals
+    simp [hl] at hb
+    simp [Date.daysInMonth, Date.toDays, hl, Nat.min_def]
+    generalize y / 4 = q4 at *
+    generalize y / 100 = q100 at *
+    generalize y / 400 = q400 at *
+    generalize (y - 1) / 4 = p4 at *
+    generalize (y - 1) / 100 = p100 at *
+    generalize (y - 1) / 400 = p400 at *
+    split <;> omega
+
+/-- The day one month before a date is 28 to 31 days before it. -/
+theorem um_mes_antes (t : Date) (hv : t.valid = true) (hy : 2 ≤ t.y) :
+    (mesesAntes t 1).toDays + 28 ≤ t.toDays ∧ t.toDays ≤ (mesesAntes t 1).toDays + 31 := by
   obtain ⟨y, m, d⟩ := t
   simp only at hy
-  unfold Date.valid at hv
-  have := meses_1_a_12 (m := m) (by simp at hv; omega) (by simp at hv; omega)
-  cases h1 : Date.isLeap y <;>
-  rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    simp [Date.daysInMonth, addMonths, Date.toDays, h1, Nat.min_def] at hv ⊢ <;> (repeat' split) <;> omega
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv
+  obtain ⟨⟨⟨hm1, hm2⟩, hd1⟩, hd2⟩ := hv
+  rw [mes_anterior y m d hm1 hm2 (by omega)]
+  by_cases h3 : m = 3
+  · subst h3
+    exact um_mes_antes_marco y d hd1 hd2 hy
+  have hd3 : Date.daysInMonth y 2 ≤ 29 := by
+    cases hl : Date.isLeap y <;> simp [Date.daysInMonth, hl]
+  by_cases h2 : m = 2
+  · subst h2
+    simp only [Date.daysInMonth, Date.toDays, Nat.min_def] at hd2 hd3 ⊢
+    simp
+    split <;> omega
+  rcases meses_1_a_12 hm1 hm2 with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  all_goals first | exact absurd rfl h2 | exact absurd rfl h3 | skip
+  all_goals
+    simp [Date.daysInMonth, Date.toDays, Nat.min_def] at hd2 ⊢
+    (repeat' split) <;> omega
 
 /-! ## CSC 370 — capital increase resulting from the conversion of bonds -/
 
@@ -106,7 +203,7 @@ after the end of the period for conversion requests (of each such period, if the
 number of days set in the conditions of the issue. -/
 def declaracaoEmPrazo370 (fimDoPrazoDePedidos : Date) (diasNasCondicoes : Option Nat) (declaracao : Date) : Bool :=
   decide (fimDoPrazoDePedidos.toDays < declaracao.toDays) &&
-    ateDias fimDoPrazoDePedidos (min 30 (diasNasCondicoes.getD 30)) declaracao
+    actoEmPrazo fimDoPrazoDePedidos (min 30 (diasNasCondicoes.getD 30)) declaracao
 
 /-- Treatment of requests when there is only a moment from which conversion may be asked: length of the cycle in months,
 date on which a request takes effect, and first and last day for the declaration. -/
@@ -131,10 +228,10 @@ def ciclo370 (condicoes : Option Ciclo370) : Ciclo370 :=
   | none => cicloLegal370
 
 /-- Source: DL 262/1986 [anexo] art. 370 n.º 2 (vigor 2015-03-02). The written declaration for a request made on day `pedido` is
-within the window of the cycle that applies. -/
+within the window of the cycle that applies, whose last day passes from a Sunday or holiday. -/
 def declaracaoNaJanela370 (condicoes : Option Ciclo370) (pedido declaracao : Date) : Bool :=
   let j := (ciclo370 condicoes).janela pedido
-  decide (j.1.toDays ≤ declaracao.toDays) && ate j.2 declaracao
+  decide (j.1.toDays ≤ declaracao.toDays) && ate (passaFim j.2) declaracao
 
 /-- How the conditions of the issue organise the conversion: fixed periods for the requests, or only a starting moment. -/
 inductive Modo370
@@ -147,12 +244,20 @@ def efeito370 : Modo370 → Date
   | .comPrazo fim => fim
   | .soMomentoInicial pedido c => (ciclo370 c).efeito pedido
 
-/-- Source: DL 262/1986 [anexo] art. 370 n.º 4 (vigor 2015-03-02). Last day to register the increase: two months from the
-declaration, or the earlier day that results from the conditions. -/
+/-- Source: DL 262/1986 [anexo] art. 370 n.º 4 (vigor 2015-03-02). Last day to register the
+increase: two months from the declaration, or the earlier day that results from the conditions,
+passed as an end of the commercial registry. -/
 def ultimoDiaRegisto370 (declaracao : Date) (diaPelasCondicoes : Option Date) : Date :=
-  match diaPelasCondicoes with
-  | some c => if ate (addMonths declaracao 2) c then c else addMonths declaracao 2
-  | none => addMonths declaracao 2
+  let legal := addMonths declaracao 2
+  passaFimNoRegisto (match diaPelasCondicoes with
+    | some c => if ate legal c then c else legal
+    | none => legal)
+
+/-- Declaration of 1 July 2026: the two months end on Tuesday 1 September. Declaration of 5 July:
+they end on Saturday the 5th, so the last day is Monday the 7th. -/
+example : ultimoDiaRegisto370 ⟨2026, 7, 1⟩ none = ⟨2026, 9, 1⟩ ∧
+    ultimoDiaRegisto370 ⟨2026, 7, 5⟩ none = ⟨2026, 9, 7⟩ := by
+  decide +kernel
 
 /-- In the legal cycle a request never takes effect before it is made, and the period for the declaration opens on the
 day after the effect. -/
@@ -318,30 +423,46 @@ def deveSerConvocada375 (leiDetermina orgaoEntendeConveniente : Bool) (r : Optio
 
 /-- What the chair did with the request. -/
 inductive Resposta375
-  | convocou (publicacao reuniao : Date)
-  | indeferiu (justificacaoEscrita : Option Date)
+  /-- `justificacaoEscrita`: day of the written reasons for not calling the meeting under n.º 4. -/
+  | convocou (publicacao reuniao : Date) (justificacaoEscrita : Option Date)
+  | indeferiu (dia : Date) (justificacaoEscrita : Option Date)
   | nadaFez
 
-/-- Source: DL 262/1986 [anexo] art. 375 n.º 4 (vigor 2006-06-30). Publication within 15 days of receipt and meeting before 45 days
-from the publication have passed. -/
+/-- Source: DL 262/1986 [anexo] art. 375 n.º 4 (vigor 2006-06-30). Publication within 15 days of
+receipt and meeting before 45 days from the publication have passed. -/
 def convocacaoConforme375 (recepcao publicacao reuniao : Date) : Bool :=
-  ateDias recepcao 15 publicacao && ateDias publicacao 45 reuniao
+  actoEmPrazo recepcao 15 publicacao && actoEmPrazo publicacao 45 reuniao
 
-/-- Source: DL 262/1986 [anexo] art. 375 n.ºs 4, 5 (vigor 2006-06-30). The chair complies by calling the meeting under n.º 4 or by
-giving written reasons within the same 15 days. -/
+/-- Source: DL 262/1986 [anexo] art. 375 n.ºs 4, 5 (vigor 2006-06-30). The chair complies by calling
+the meeting under n.º 4 or by giving written reasons within the same 15 days. For use as a final
+balance, when those days are over. -/
 def presidenteCumpre375 (recepcao : Date) : Resposta375 → Bool
-  | .convocou p r => convocacaoConforme375 recepcao p r
-  | .indeferiu (some j) => ateDias recepcao 15 j
-  | .indeferiu none => false
+  | .convocou p r j => convocacaoConforme375 recepcao p r || j.any (actoEmPrazo recepcao 15)
+  | .indeferiu _ j => j.any (actoEmPrazo recepcao 15)
   | .nadaFez => false
 
-/-- Source: DL 262/1986 [anexo] art. 375 n.º 6 (vigor 2006-06-30). On day `hoje` the shareholders of a valid request that was not
-granted may ask the court to call the meeting. -/
+/-- Source: DL 262/1986 [anexo] art. 375 n.º 6 (vigor 2006-06-30). On day `hoje` the shareholders
+of a valid request that was not granted may ask the court to call the meeting: it was refused by
+then, the 15 days ended without a publication in them, or the meeting called is after the 45 days.
+-/
 def convocacaoJudicial375 (r : Requerimento375) (resposta : Resposta375) (hoje : Date) : Bool :=
+  let prazoFindo := !actoEmPrazo r.recepcao 15 hoje
   valido375 r && match resposta with
-    | .convocou p m => !convocacaoConforme375 r.recepcao p m
-    | .indeferiu _ => true
-    | .nadaFez => !ateDias r.recepcao 15 hoje
+    | .convocou p m _ =>
+      if actoEmPrazo r.recepcao 15 p then ate hoje p && !convocacaoConforme375 r.recepcao p m
+      else prazoFindo
+    | .indeferiu dia _ => ate hoje dia || prazoFindo
+    | .nadaFez => prazoFindo
+
+/-- Request received on 1 September 2026. A refusal of the 14th does not count on the 5th; without a
+publication the way to the court opens on the 17th, whether or not one comes on the 21st. -/
+example :
+    let requerimento : Requerimento375 := ⟨5, 100, true, true, true, true, ⟨2026, 9, 1⟩⟩
+    let judicial := convocacaoJudicial375 requerimento
+    judicial (.indeferiu ⟨2026, 9, 14⟩ none) ⟨2026, 9, 5⟩ = false ∧
+    judicial (.convocou ⟨2026, 9, 21⟩ ⟨2026, 10, 30⟩ none) ⟨2026, 9, 16⟩ = false ∧
+    judicial (.convocou ⟨2026, 9, 21⟩ ⟨2026, 10, 30⟩ none) ⟨2026, 9, 17⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 375 n.º 7 (vigor 2006-06-30). In the case of judicial convocation of n.º 6, the expenses of the call and
 the meeting and the court costs are borne by the company if the court grants the request. -/
@@ -362,15 +483,18 @@ def formaAdmitida377 (f : Forma377) (contratoSubstitui todasNominativas accionis
   | .cartaRegistada => contratoSubstitui && todasNominativas
   | .correioElectronico => contratoSubstitui && todasNominativas && accionistaConsentiu
 
-/-- Source: DL 262/1986 [anexo] art. 377 n.º 4 (vigor 2006-06-30). First day on which the meeting can be held: one month after the
-last publication, 21 days after the letters or e-mails are sent (as day number). -/
-def primeiroDia377 (f : Forma377) (divulgacao : Date) : Nat :=
+/-- Source: DL 262/1986 [anexo] art. 377 n.º 4 (vigor 2006-06-30). The interval between notice and
+meeting is respected: the last publication at least one month before the meeting, counted back, or
+the letters or e-mails sent at least 21 days before it. -/
+def antecedencia377 (f : Forma377) (divulgacao reuniao : Date) : Bool :=
   match f with
-  | .publicacao => (addMonths divulgacao 1).toDays
-  | _ => divulgacao.toDays + 21
+  | .publicacao => ate (mesesAntes reuniao 1) divulgacao
+  | _ => decide (divulgacao.toDays + 21 ≤ reuniao.toDays)
 
-/-- Source: DL 262/1986 [anexo] art. 377 n.º 4 (vigor 2006-06-30). The interval between notice and meeting is respected. -/
-def antecedencia377 (f : Forma377) (divulgacao reuniao : Date) : Bool := decide (primeiroDia377 f divulgacao ≤ reuniao.toDays)
+/-- For a meeting on 30 April 2026 the last day to publish is 30 March. -/
+example : antecedencia377 .publicacao ⟨2026, 3, 30⟩ ⟨2026, 4, 30⟩ = true ∧
+    antecedencia377 .publicacao ⟨2026, 3, 31⟩ ⟨2026, 4, 30⟩ = false := by
+  decide +kernel
 
 inductive Convocante377 | presidenteDaMesa | comissaoDeAuditoria | conselhoGeralESupervisao | conselhoFiscal | tribunal
   deriving DecidableEq
@@ -435,19 +559,25 @@ def localEscolhidoPeloOrgao377 (l : Local377) (motivosJustificam : Bool) : Bool 
   | .sede => true
   | _ => motivosJustificam && localAdmitido377 l
 
-/-- A published notice on request of shareholders always leaves a window: the month of 377 n.º 4 ends at least 14 days
-before the 45 days of 375 n.º 4. -/
-theorem janela_375_377 (p : Date) (hv : p.valid = true) (hy : 1 ≤ p.y) :
-    primeiroDia377 .publicacao p + 14 ≤ p.toDays + 45 := by
-  have := (um_mes p hv hy).2
-  simp only [primeiroDia377]; omega
+/-- A published notice on request of shareholders always leaves a window: the last day to publish
+and each of the 14 days before it respect both the month of 377 n.º 4 and the 45 days of 375 n.º
+4. -/
+theorem janela_375_377 (publicacao reuniao : Date) (hv : reuniao.valid = true)
+    (hy : 2 ≤ reuniao.y) (h1 : publicacao.toDays ≤ (mesesAntes reuniao 1).toDays)
+    (h2 : (mesesAntes reuniao 1).toDays ≤ publicacao.toDays + 14) :
+    antecedencia377 .publicacao publicacao reuniao = true ∧
+      actoEmPrazo publicacao 45 reuniao = true := by
+  have := (um_mes_antes reuniao hv hy).2
+  exact ⟨decide_eq_true h1, actoEmPrazo_of_le _ _ _ (by omega)⟩
 
 /-! ## CSC 376 — annual general meeting -/
 
-/-- Source: DL 262/1986 [anexo] art. 376 n.º 1 (vigor 2006-06-30). Last day for the annual meeting: three months from the end of the
-financial year, five if the company must present consolidated accounts or applies the equity method. -/
+/-- Source: DL 262/1986 [anexo] art. 376 n.º 1 (vigor 2006-06-30). Last day for the annual
+meeting: three months from the end of the financial year, five if the company must present
+consolidated accounts or applies the equity method, passed from a Sunday or holiday. -/
 def ultimoDia376 (encerramento : Date) (contasConsolidadas equivalenciaPatrimonial : Bool) : Date :=
-  addMonths encerramento (if contasConsolidadas || equivalenciaPatrimonial then 5 else 3)
+  passaFim (addMonths encerramento
+    (if contasConsolidadas || equivalenciaPatrimonial then 5 else 3))
 
 /-- Business of the annual meeting. -/
 inductive Assunto376
@@ -465,23 +595,31 @@ documents. Result: the meeting can still be called later (always), and those res
 def consequencias376 (conselhoPediu apresentouPropostasEDocumentos : Bool) : Bool × Bool :=
   (true, !(conselhoPediu && apresentouPropostasEDocumentos))
 
-/-- With a financial year equal to the calendar year and no consolidation, a published notice is in time only if it is
-published by the end of February. -/
-theorem publicacao_ate_fevereiro (y m d : Nat) (hv : (⟨y + 1, m, d⟩ : Date).valid = true) :
-    primeiroDia377 .publicacao ⟨y + 1, m, d⟩ ≤ (ultimoDia376 ⟨y, 12, 31⟩ false false).toDays ↔ m ≤ 2 := by
-  unfold Date.valid at hv
-  have := meses_1_a_12 (m := m) (by simp at hv; omega) (by simp at hv; omega)
-  cases h1 : Date.isLeap (y + 1) <;>
-  rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    simp [Date.daysInMonth, addMonths, primeiroDia377, ultimoDia376, Date.toDays, h1, Nat.min_def] at hv ⊢ <;>
-    (repeat' split) <;> omega
+/-- With a financial year equal to the calendar year and no consolidation, a published notice for a
+meeting on the last day is in time only if published by the end of February, when 31 March is
+neither a Sunday nor a holiday. -/
+theorem publicacao_ate_fevereiro (y : Nat) (publicacao : Date)
+    (h : ultimoDia376 ⟨y, 12, 31⟩ false false = ⟨y + 1, 3, 31⟩) :
+    antecedencia377 .publicacao publicacao (ultimoDia376 ⟨y, 12, 31⟩ false false) =
+      ate ⟨y + 1, 2, Date.daysInMonth (y + 1) 2⟩ publicacao := by
+  have hm : min 31 (Date.daysInMonth (y + 1) 2) = Date.daysInMonth (y + 1) 2 := by
+    cases h1 : Date.isLeap (y + 1) <;> simp [Date.daysInMonth, h1]
+  rw [h, antecedencia377, mes_anterior _ _ _ (by omega) (by omega) (by omega)]
+  simp [hm]
+
+/-- The last day was 31 March in 2026. In 2024 that day was Easter Sunday, so the last day was 1
+April and the notice could still be published on 1 March. -/
+example : ultimoDia376 ⟨2025, 12, 31⟩ false false = ⟨2026, 3, 31⟩ ∧
+    ultimoDia376 ⟨2023, 12, 31⟩ false false = ⟨2024, 4, 1⟩ ∧
+    antecedencia377 .publicacao ⟨2024, 3, 1⟩ ⟨2024, 4, 1⟩ = true := by
+  decide +kernel
 
 /-! ## CSC 378 — additions to the agenda -/
 
 /-- Source: DL 262/1986 [anexo] art. 378 n.ºs 1, 2 (vigor 1900-01-01). The holders of the 5 % of 375 n.º 2 ask for the inclusion in
 writing, addressed to the chair, up to five days after the last publication of the notice. -/
 def pedidoValido378 (accoes capital : Nat) (escritoAoPresidenteDaMesa : Bool) (ultimaPublicacao pedido : Date) : Bool :=
-  minoria375 accoes capital && escritoAoPresidenteDaMesa && ateDias ultimaPublicacao 5 pedido
+  minoria375 accoes capital && escritoAoPresidenteDaMesa && actoEmPrazo ultimaPublicacao 5 pedido
 
 /-- Source: DL 262/1986 [anexo] art. 378 n.º 3 (vigor 1900-01-01). Days before the meeting by which the new matters must be
 communicated, in the same form as the notice: five by registered letter, ten by publication; for e-mail the text has no
@@ -496,17 +634,20 @@ text gives no period. -/
 def comunicacaoEmPrazo378 (f : Forma377) (comunicacao reuniao : Date) : Option Bool :=
   (antecedencia378 f).map fun n => decide (comunicacao.toDays + n ≤ reuniao.toDays)
 
-/-- Source: DL 262/1986 [anexo] art. 378 n.º 4 (vigor 1900-01-01). If a valid request is not satisfied, those concerned may ask the
-court to call a new meeting on the matters (first component); the costs follow 375 n.º 7 (second component). -/
+/-- Source: DL 262/1986 [anexo] art. 378 n.º 4 (vigor 1900-01-01). If a valid request is not
+satisfied, those concerned may ask the court to call a new meeting on the matters (first
+component); the costs follow 375 n.º 7 (second component). For use after the last day to
+communicate the matters (n.º 3). -/
 def novaAssembleia378 (pedidoValido satisfeito : Bool) (procedente : Bool) : Bool × Bool :=
   (pedidoValido && !satisfeito, aCargoDaSociedade375 procedente)
 
-/-- With a published notice, after the last day for the request there are still at least 13 days to communicate the new
-matters ten days before the meeting. -/
-theorem tempo378 (p r : Date) (hv : p.valid = true) (hy : 1 ≤ p.y) (h : antecedencia377 .publicacao p r = true) :
-    p.toDays + 5 + 13 + 10 ≤ r.toDays := by
-  have := (um_mes p hv hy).1
-  simp [antecedencia377, primeiroDia377] at h; omega
+/-- With a published notice, after the five days for the request, before any passing, there are
+still at least 13 days to communicate the new matters ten days before the meeting. -/
+theorem tempo378 (p r : Date) (hv : r.valid = true) (hy : 2 ≤ r.y)
+    (h : antecedencia377 .publicacao p r = true) : p.toDays + 5 + 13 + 10 ≤ r.toDays := by
+  have h1 := (um_mes_antes r hv hy).1
+  simp only [antecedencia377, ate, decide_eq_true_eq] at h
+  omega
 
 /-- Finding. 378 n.º 3 requires the same form as the notice, "até cinco dias ou dez dias antes [...] conforme se trate de
 carta registada ou de publicação"; e-mail, a form allowed by 377 n.º 3, is exactly the one left without a period. -/
@@ -833,8 +974,9 @@ structure Falta393 where
   haSuplente : Bool
   membros : Nat
   emExercicio : Nat
-  /-- Days since the absence. -/
-  dias : Nat
+  /-- Day of the absence, and day on which the question is asked. -/
+  falta : Date
+  hoje : Date
   orgaoDeFiscalizacaoNaoDesignou : Bool
 
 /-- Source: DL 262/1986 [anexo] art. 393 n.ºs 3, 7 (vigor 2006-06-30). How the absent director is replaced: an alternate; without one,
@@ -844,7 +986,8 @@ by his alternate or by a new election under the same rules. -/
 def substituicao393 (f : Falta393) : Substituicao393 :=
   if f.haSuplente then .chamadaDeSuplente
   else if f.eleitoPelasRegrasDo392 then .eleicao
-  else if f.dias ≤ 60 then (if quorum410 f.membros f.emExercicio then .cooptacao else .eleicao)
+  else if actoEmPrazo f.falta 60 f.hoje then
+    (if quorum410 f.membros f.emExercicio then .cooptacao else .eleicao)
   else if f.orgaoDeFiscalizacaoNaoDesignou then .eleicao else .designacaoPeloOrgaoDeFiscalizacao
 
 /-- Source: DL 262/1986 [anexo] art. 393 n.º 4 (vigor 2006-06-30). Co-optation and designation by the supervisory body go to the next
@@ -897,27 +1040,48 @@ position of a sole director (390 n.º 2) and the directors who remained cease. -
 def estatutoAposNomeacao394 (nomeadoPeloTribunal : Bool) : Estatuto394 :=
   if nomeadoPeloTribunal then .administradorUnico else .funcoesTerminadas
 
-/-- With a term that ends on 31 December, the request for lack of election opens on 29 or 30 June of the next year, so always
-after the last day of the annual meeting (376), even with the longer period of five months. -/
+/-- With a term that ends on 31 December, the request for lack of election opens on 29 or 30 June of
+the next year, so at least 29 days after 31 May, where the longer period of the annual meeting (376)
+ends before any passing. -/
 theorem abertura394 (y : Nat) (hoje : Date) :
     (nomeacaoJudicial394 none false false ⟨y, 12, 31⟩ false hoje = true →
-      (ultimoDia376 ⟨y, 12, 31⟩ true false).toDays < hoje.toDays) ∧
+      (addMonths ⟨y, 12, 31⟩ 5).toDays + 29 ≤ hoje.toDays) ∧
     nomeacaoJudicial394 none false false ⟨y, 12, 31⟩ false ⟨y + 1, 6, 30⟩ = true ∧
     nomeacaoJudicial394 none false false ⟨y, 12, 31⟩ false ⟨y + 1, 6, 28⟩ = false := by
-  have hL : Date.isLeap (y + 1) = true ∨ Date.isLeap (y + 1) = false := by cases Date.isLeap (y + 1) <;> simp
+  have hL : Date.isLeap (y + 1) = true ∨ Date.isLeap (y + 1) = false := by
+    cases Date.isLeap (y + 1) <;> simp
   refine ⟨?_, ?_, ?_⟩ <;>
-    simp [nomeacaoJudicial394, ateDias, ultimoDia376, addMonths, Date.toDays, Date.daysInMonth] <;> omega
+    simp [nomeacaoJudicial394, ateDias, addMonths, Date.toDays, Date.daysInMonth] <;> omega
 
-/-- When the board cannot meet from the day of the absence, the power of the supervisory body (393 n.º 3 c)) and the right of the
-shareholders to go to court (394 n.º 1) begin on the same day, the 61st. -/
-theorem dia61 (falta hoje : Date) (f : Falta393) (h0 : f.haSuplente = false) (h1 : f.eleitoPelasRegrasDo392 = false)
-    (h2 : f.orgaoDeFiscalizacaoNaoDesignou = false) (h3 : hoje.toDays = falta.toDays + f.dias) (fim : Date) :
-    substituicao393 f = .designacaoPeloOrgaoDeFiscalizacao ↔
-      nomeacaoJudicial394 (some falta) true false fim true hoje = true := by
-  by_cases h : f.dias ≤ 60
-  · cases hq : quorum410 f.membros f.emExercicio <;>
-      simp [substituicao393, nomeacaoJudicial394, ateDias, h0, h1, h, hq] <;> omega
-  · simp [substituicao393, nomeacaoJudicial394, ateDias, h0, h1, h2, h]; omega
+/-- When the board cannot meet from the day of the absence, on every day on which the supervisory
+body may designate (393 n.º 3 c)) the shareholders may already go to court (394 n.º 1). -/
+theorem designacao_com_via_judicial (f : Falta393) (fim : Date)
+    (h : substituicao393 f = .designacaoPeloOrgaoDeFiscalizacao) :
+    nomeacaoJudicial394 (some f.falta) true false fim true f.hoje = true := by
+  have h1 : actoEmPrazo f.falta 60 f.hoje = false := by
+    cases hp : actoEmPrazo f.falta 60 f.hoje
+    · rfl
+    · unfold substituicao393 at h
+      rw [hp] at h
+      split at h
+      · cases h
+      · split at h
+        · cases h
+        · simp only [if_true] at h
+          split at h <;> cases h
+  have h2 : ¬ f.hoje.toDays ≤ f.falta.toDays + 60 := fun hle => by
+    rw [actoEmPrazo_of_le _ _ _ hle] at h1
+    cases h1
+  simp [nomeacaoJudicial394, ateDias, h2]
+
+/-- The two may open on different days: after an absence of 2 September 2026 day 60 is Sunday 1
+November, so on the Monday the board may still co-opt, and the shareholders may already go to
+court. -/
+example :
+    let falta : Falta393 := ⟨false, false, 5, 4, ⟨2026, 9, 2⟩, ⟨2026, 11, 2⟩, false⟩
+    substituicao393 falta = .cooptacao ∧
+    nomeacaoJudicial394 (some falta.falta) true false ⟨2028, 12, 31⟩ true falta.hoje = true := by
+  decide +kernel
 
 /-! ## CSC 413 — audit board -/
 
@@ -994,7 +1158,15 @@ def caucaoAte396 (cessacaoDeFuncoes : Date) : Date := ⟨cessacaoDeFuncoes.y + 1
 not given in the 30 days after the designation or election, or not kept up. -/
 def cessacaoImediata396 (dispensada : Bool) (designacao : Date) (prestada : Option Date) (deixouDeSeManter : Bool)
     (hoje : Date) : Bool :=
-  !dispensada && ((!ateDias designacao 30 hoje && !prestada.any (ateDias designacao 30)) || deixouDeSeManter)
+  !dispensada &&
+    ((!actoEmPrazo designacao 30 hoje && !prestada.any (actoEmPrazo designacao 30)) ||
+      deixouDeSeManter)
+
+/-- Designation of 2 October 2026: day 30 is Sunday 1 November, so security given on the Monday is
+in time. -/
+example :
+    cessacaoImediata396 false ⟨2026, 10, 2⟩ (some ⟨2026, 11, 2⟩) false ⟨2026, 11, 3⟩ = false := by
+  decide +kernel
 
 /-- In the companies with the higher minimum the only exemption is that of n.º 5. -/
 theorem dispensa_nas_grandes (c k d e r : Bool) (h : (c || k) = true) :
@@ -1136,7 +1308,8 @@ the end of office: an incapacity or incompatibility that would have barred the d
 the director neither left office nor removed the incompatibility. -/
 def deveDeclararTermo401 (impediriaADesignacao : Bool) (ocorrencia : Date) (deixouOCargoOuRemoveu : Option Date)
     (hoje : Date) : Bool :=
-  impediriaADesignacao && !ateDias ocorrencia 30 hoje && !deixouOCargoOuRemoveu.any (ateDias ocorrencia 30)
+  impediriaADesignacao && !actoEmPrazo ocorrencia 30 hoje &&
+    !deixouOCargoOuRemoveu.any (actoEmPrazo ocorrencia 30)
 
 /-! ## CSC 403 — removal of directors -/
 
@@ -1221,9 +1394,10 @@ def legitimidade412 : Requerente412 → Bool
   | _ => false
 
 /-- Source: DL 262/1986 [anexo] art. 412 n.º 1 (vigor 2006-06-30). One year from knowledge of the irregularity, and never after three years
-from the date of the resolution. -/
+from the date of the resolution; both ends pass from a Sunday or holiday. -/
 def emPrazo412 (deliberacao conhecimento hoje : Date) : Bool :=
-  ate (addMonths conhecimento 12) hoje && ate (addMonths deliberacao 36) hoje
+  ate (passaFim (addMonths conhecimento 12)) hoje &&
+    ate (passaFim (addMonths deliberacao 36)) hoje
 
 /-- Source: DL 262/1986 [anexo] art. 412 n.ºs 1, 2 (vigor 2006-06-30). The board or the general
 meeting can declare the nullity of, or annul, a defective resolution at the request of those in
@@ -1265,10 +1439,10 @@ theorem leituras412 (v : Vicio412) (e : Bool) :
 meeting still can, at the request of those in n.º 1, when it appraises acts of directors. -/
 theorem conhecimento_tardio412 (r : Requerente412) (b : Bool) (d c h : Date)
     (hr : legitimidade412 r = true)
-    (h1 : (addMonths d 36).toDays < c.toDays) (h2 : c.toDays ≤ h.toDays) :
+    (h1 : (passaFim (addMonths d 36)).toDays < c.toDays) (h2 : c.toDays ≤ h.toDays) :
     podeInvalidar412 .conselhoDeAdministracao b r d c h = false ∧
       podeInvalidar412 .assembleiaGeral true r d c h = true := by
-  have : ¬ h.toDays ≤ (addMonths d 36).toDays := by omega
+  have : ¬ h.toDays ≤ (passaFim (addMonths d 36)).toDays := by omega
   simp [podeInvalidar412, emPrazo412, ate, this, hr]
 
 end Law.Acts.DL_262_1986.P007

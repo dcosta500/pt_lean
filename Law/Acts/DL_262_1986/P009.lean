@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Majorias.Votes
 
 /-!
@@ -14,8 +15,19 @@ sociedades coligadas: 483 (simple participation), 485 (reciprocal participations
 accounts and non-financial statement); crimes: 509 to 514.
 
 ## Modelling choices and readings
-* Periods in months end on the corresponding day (`Law.Prazos.addMonths`); "nos n dias seguintes" to day `d` has `d + n`
-  as last day. The transfer of an end that falls on a closed day (Código Civil 279 e)) is not applied here.
+* Periods in months end on the corresponding day (`Law.Prazos.addMonths`); "nos n dias seguintes"
+  to day `d` has `d + n` as last day. "Oito dias" (462 n.º 2) is counted as such; the Código
+  Civil, art. 279 d), treats it as one week, which ends one day earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in the
+  durations of 464 n.º 3, 501 n.º 2 and 506, nor in the minimum of 30 days of 490 n.º 5.
+* 490 n.º 6 and 497: the action or opposition is an act in court, so the judicial holidays count
+  as Sundays and the end passes them (Código Civil, art. 279 e), second part; `passaFimEmJuizo`).
+  In the other reading an action can be filed during the judicial holidays, so they are not like
+  Sundays and the end passes only Sundays and holidays.
+* 499 n.º 1: the option is not an act in court, but it is made "dentro do prazo fixado para a
+  oposição", so it ends on the same day. In the other reading only the length of the period is
+  taken, and its end passes only Sundays and holidays.
 * 460 n.º 4 and 464 n.º 1 use the qualified majority of CSC 383 n.ºs 2-3 and 386 n.ºs 3-5 (`Law.Majorias.Votes`), because a
   capital increase amends the contract. A contract clause can only add to it: a lower one changes nothing.
 * 462 n.º 2: the letter is counted from its dispatch, as in CSC 459 n.º 3. The usufrutuário receives the right for what is
@@ -33,7 +45,12 @@ accounts and non-financial statement); crimes: 509 to 514.
 * 492 n.º 4: equal participation is read as the same positive number of seats for each company.
 * 497 n.º 3: the contract is forbidden before the period is over "ou" before the known oppositions are decided, so it is
   allowed only when both have happened.
-* 490 n.º 6: the action is timely only from the end of the period given (or the receipt of the offer) up to 30 days after it.
+* 490 n.º 6: for lack of an offer the action opens on the day after the period given ends, because
+  until then the offer can still be made. In both cases it closes 30 days after the end or the
+  receipt.
+* 490 n.ºs 1, 2 and 5: the six months of `limiteOfertaProtectora` run from the passed end of the 30
+  days.
+* 508-G n.º 3: a group with no policy on any matter has no results to state.
 * 508-G n.º 8: the exemption is tied to a separate report with the full contents of n.º 2; whether it was also published as
   n.º 9 requires (`publicidadeRegular508G`) is not made a condition of the exemption, which the text does not state.
 * 506 n.º 1: an exercise is complete if the contract was in force from its first to its last day. Both companies are
@@ -50,8 +67,8 @@ accounts and non-financial statement); crimes: 509 to 514.
 ## Findings
 * `quotas_sem_registo490`: 490 n.º 2 allows a consideration in own quotas, but the deposit of n.º 4 lists only "dinheiro,
   acções ou obrigações". If the list is exhaustive, an acquisition paid in quotas can never be registered.
-* `nenhuma_impedida485`: 485 n.º 2 bars only the company that communicated later. If neither has communicated, or both
-  did on the same day, no company is barred.
+* `nenhuma_impedida485`: 485 n.º 2 bars only the company that communicated later. If neither has
+  communicated, no company is barred.
 
 ## Left out
 The procedure of the opposition (497 n.º 2, by reference to the merger) beyond the duty to inform; the amount of the
@@ -64,11 +81,18 @@ open Law Law.Prazos
 
 /-! ## Helpers -/
 
-/-- `x` is after `d` (or on it) and no later than `n` days after it. -/
-def nosDiasSeguintes (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x ≤ d.addDays n)
+/-- The end of a period for an act in court, passed from a Sunday, a holiday or a day of the
+judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaFimEmJuizo (fim : Date) : Date := Date.ofDays (ccEndJuizo calendario fim.toDays 0)
 
-/-- `x` is after `d` (or on it) and no later than `n` months after it. -/
-def nosMesesSeguintes (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x ≤ addMonths d n)
+/-- `x` is after `d` (or on it) and in the period of `n` days after it, whose end passes. -/
+def nosDiasSeguintes (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (d ≤ x) && decide (x ≤ passaFim (d.addDays n))
+
+/-- `x` is after `d` (or on it) and in the period of `n` months after it, whose end passes. -/
+def nosMesesSeguintes (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
 
 /-- A vote in the general meeting of a sociedade anónima. Shares in `impedidas` belong to holders barred from voting. -/
 structure Votacao where
@@ -154,15 +178,17 @@ def minimoPreferencia459 : Aviso462 → Nat
   | .anuncio => 15
   | .comunicacaoEscrita => 21
 
-/-- Source: DL 262/1986 [anexo] art. 462 n.ºs 1 and 2 (vigor 1986-11-29). Who may take part in the increase on day
-`hoje`: whoever the parties agreed; without agreement the titular da raiz, and the usufrutuário once the 8 or 10 days
-have passed without the former exercising the right. `exercicioRaiz` is the day the titular da raiz exercised it. -/
+/-- For use while the pre-emption period runs: its end is not checked. `exercicioRaiz` is the day
+the titular da raiz exercised the right.
+Source: DL 262/1986 [anexo] art. 462 n.ºs 1 and 2 (vigor 1986-11-29). Who may take part in the
+increase on day `hoje`: whoever the parties agreed; without agreement the titular da raiz, and the
+usufrutuário once the 8 or 10 days have passed without the former exercising the right. -/
 def titularDoDireito462 (acordo : Option Titular462) (aviso : Aviso462) (dataAviso : Date)
     (exercicioRaiz : Option Date) (hoje : Date) : Titular462 :=
   match acordo with
   | some t => t
   | none =>
-    let limite := dataAviso.addDays (diasDaRaiz462 aviso)
+    let limite := passaFim (dataAviso.addDays (diasDaRaiz462 aviso))
     if decide (hoje ≤ limite) || exercicioRaiz.any (fun x => decide (x ≤ limite)) then .raiz else .usufrutuario
 
 /-- Source: DL 262/1986 [anexo] art. 462 n.º 3 (vigor 1986-11-29). A written communication, when required, goes to both. -/
@@ -188,8 +214,10 @@ value of each right at that moment, stated exactly (no rounding rule is given). 
 def Reparticao462 (quantia valorRaiz valorUsufruto parteRaiz parteUsufruto : Cents) : Prop :=
   parteRaiz + parteUsufruto = quantia ∧ parteRaiz * (valorRaiz + valorUsufruto) = quantia * valorRaiz
 
-/-- If the titular da raiz is silent, the minimum pre-emption period leaves the usufrutuário 7 days after an
-announcement and 11 after a letter. -/
+/-- If the titular da raiz is silent, the minimum pre-emption period leaves the usufrutuário 7 days
+after an announcement and 11 after a letter, counted before any end passes. Fewer may be left when
+the end of the titular da raiz passes: after a letter of 1 October 2026 it goes from Sunday the 11th
+to Monday the 12th, and 10 days are left until the 22nd. -/
 theorem dias_restantes_usufrutuario462 (a : Aviso462) (prazo : Nat) (h : minimoPreferencia459 a ≤ prazo) :
     prazo - diasDaRaiz462 a ≥ match a with | .anuncio => 7 | .comunicacaoEscrita => 11 := by
   cases a
@@ -272,11 +300,16 @@ def efeito473 (faltamComanditarios : Bool) (faltamComanditadosDesde regularizada
   match faltamComanditadosDesde with
   | none => soAdministrativa
   | some d =>
-    let limite := d.addDays 90
+    let limite := passaFim (d.addDays 90)
     if regularizadaEm.any (fun r => decide (r ≤ limite) && decide (r ≤ hoje)) then soAdministrativa
     else if limite < hoje then .dissolvida
     else if faltamComanditarios then .dissolucaoAdministrativaPossivel
     else .prazoDeRegularizacao
+
+/-- No comanditados since 3 August 2026: day 90 is Sunday 1 November, so a regularization of the
+Monday is in time. -/
+example : efeito473 false (some ⟨2026, 8, 3⟩) (some ⟨2026, 11, 2⟩) ⟨2026, 11, 3⟩ = .nenhum := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 476 (vigor 1900-01-01). Amendment, merger, division or transformation: all the
 comanditados and comanditários with at least two thirds of the capital held by that class. The contract may waive the
@@ -338,10 +371,11 @@ def reciprocas485 (aEmB capitalB bEmA capitalA : Nat) : Bool := atinge10 aEmB ca
 inductive Sociedade | a | b
   deriving DecidableEq
 
-/-- Source: DL 262/1986 [anexo] art. 485 n.º 2 (vigor 1987-07-13). The company that may not acquire more shares of the
-other, once the participations are reciprocal (n.º 1): the one that made the later communication (CSC 484 n.º 1); a silent
-one counts as later than one that did communicate. The text names none if neither communicated or both did on the same
-day. -/
+/-- Two communications of the same day are not told apart, because a `Date` has no hours.
+Source: DL 262/1986 [anexo] art. 485 n.º 2 (vigor 1987-07-13). The company that may not
+acquire more shares of the other, once the participations are reciprocal (n.º 1): the one that
+made the later communication (CSC 484 n.º 1); a silent one counts as later than one that did
+communicate. The text names none if neither communicated. -/
 def impedida485 (reciprocas : Bool) (comunicacaoA comunicacaoB : Option Date) : Option Sociedade :=
   if !reciprocas then none else
   match comunicacaoA, comunicacaoB with
@@ -350,15 +384,9 @@ def impedida485 (reciprocas : Bool) (comunicacaoA comunicacaoB : Option Date) : 
   | none, some _ => some .a
   | none, none => none
 
-/-- **Finding.** Even with reciprocal participations, no company is barred from new acquisitions if neither has
-communicated, or if both did on the same day. -/
-theorem nenhuma_impedida485 (x y : Option Date) (h : x = y) : impedida485 true x y = none := by
-  subst h
-  cases x with
-  | none => rfl
-  | some d =>
-    have : ¬ d < d := Nat.lt_irrefl d.key
-    simp [impedida485, this]
+/-- **Finding.** Even with reciprocal participations, no company is barred from new acquisitions if
+neither has communicated. -/
+theorem nenhuma_impedida485 : impedida485 true none none = none := rfl
 
 /-- What happens to an acquisition. -/
 inductive Consequencia485
@@ -419,7 +447,7 @@ inductive Deliberacao489 | dissolucaoDaDependente | alienacao | manutencao
 
 /-- Source: DL 262/1986 [anexo] art. 489 n.º 2 (vigor 1987-07-13). Last day for the management of the controlling company
 to call its general meeting: six months from the moment there are no other members. -/
-def limiteConvocacao489 (dominioTotal : Date) : Date := addMonths dominioTotal 6
+def limiteConvocacao489 (dominioTotal : Date) : Date := passaFim (addMonths dominioTotal 6)
 
 /-- Source: DL 262/1986 [anexo] art. 489 n.º 4 (vigor 1987-07-13). The group relation ends if either company no longer has
 its seat in Portugal, if the controlling one is dissolved, or if more than 10 % of the capital of the dependent one
@@ -525,12 +553,12 @@ theorem quotas_sem_registo490 (consignado unidades : Nat) (valores : List Nat) (
 /-- Source: DL 262/1986 [anexo] art. 490 n.ºs 2 and 5 (vigor 2022-01-30). End of the period for the offer, word for word:
 six months from the communication; without a communication it never starts. -/
 def limiteOfertaLiteral (_atingidaEm : Date) (comunicacao : Option Date) : Option Date :=
-  comunicacao.map (addMonths · 6)
+  comunicacao.map fun d => passaFim (addMonths d 6)
 
 /-- Source: DL 262/1986 [anexo] art. 490 n.ºs 1, 2 and 5 (vigor 2022-01-30). The same end if an omitted communication is
 treated as made on the last of its 30 days. -/
 def limiteOfertaProtectora (atingidaEm : Date) (comunicacao : Option Date) : Option Date :=
-  some (addMonths (comunicacao.getD (atingidaEm.addDays 30)) 6)
+  some (passaFim (addMonths (comunicacao.getD (passaFim (atingidaEm.addDays 30))) 6))
 
 /-- The two readings differ exactly when the controlling company never made the communication it owed. -/
 theorem leituras490 (atingidaEm : Date) (c : Option Date) :
@@ -547,20 +575,21 @@ def exigenciaValida490 (limite : Option Date) (ofertaFeitaEm : Option Date) (exi
 
 /-- Why the free member goes to court. -/
 inductive FundamentoAccao490
-  /-- No offer by the end of the period given under n.º 5. -/
+  /-- No offer by the end of the period given under n.º 5 (its last day, already passed). -/
   | faltaDeOferta (fimDoPrazoConcedido : Date)
   /-- An offer received and considered insufficient. -/
   | ofertaInsatisfatoria (recepcao : Date)
 
 /-- Source: DL 262/1986 [anexo] art. 490 n.º 6 (vigor 2022-01-30). Last day for the action: 30 days from the end of the
-period given or from the receipt of the offer. -/
+period given or from the receipt of the offer, passed as an act in court. -/
 def limiteAccao490 : FundamentoAccao490 → Date
-  | .faltaDeOferta fim => fim.addDays 30
-  | .ofertaInsatisfatoria recepcao => recepcao.addDays 30
+  | .faltaDeOferta fim => passaFimEmJuizo (fim.addDays 30)
+  | .ofertaInsatisfatoria recepcao => passaFimEmJuizo (recepcao.addDays 30)
 
-/-- First day on which the action can be brought: the end of the period given, or the receipt of the offer. -/
+/-- First day on which the action can be brought: the day after the end of the period given, or that
+of the receipt of the offer. -/
 def inicioAccao490 : FundamentoAccao490 → Date
-  | .faltaDeOferta fim => fim
+  | .faltaDeOferta fim => fim.addDays 1
   | .ofertaInsatisfatoria recepcao => recepcao
 
 /-- What the court decides for a successful free member. -/
@@ -574,6 +603,11 @@ shares acquired by the controlling company from the day the action was brought, 
 (`valorFixado`) and orders it paid. -/
 def accao490 (f : FundamentoAccao490) (proposta : Date) (valorFixado : Cents) : Option Sentenca490 :=
   if inicioAccao490 f ≤ proposta ∧ proposta ≤ limiteAccao490 f then some ⟨proposta, valorFixado⟩ else none
+
+/-- Period given until 30 September 2026: no action on that day, and an action on the next one. -/
+example : accao490 (.faltaDeOferta ⟨2026, 9, 30⟩) ⟨2026, 9, 30⟩ 100 = none ∧
+    accao490 (.faltaDeOferta ⟨2026, 9, 30⟩) ⟨2026, 10, 1⟩ 100 = some ⟨⟨2026, 10, 1⟩, 100⟩ := by
+  decide +kernel
 
 /-! ## CSC 506 — end of the contrato de subordinação -/
 
@@ -737,11 +771,12 @@ inductive Notificacao497
   | anuncio (ultimaPublicacao : Date)
   | cartaRegistada (recepcao : Date)
 
-/-- Source: DL 262/1986 [anexo] art. 497 n.º 1 (vigor 1900-01-01). Last day for the opposition: 90 days from the last
-publication of the announcement or from the receipt of the registered letter. -/
+/-- Source: DL 262/1986 [anexo] art. 497 n.º 1 (vigor 1900-01-01). Last day for the opposition: 90
+days from the last publication of the announcement or from the receipt of the registered letter,
+passed as an act in court. -/
 def termoOposicao497 : Notificacao497 → Date
-  | .anuncio d => d.addDays 90
-  | .cartaRegistada d => d.addDays 90
+  | .anuncio d => passaFimEmJuizo (d.addDays 90)
+  | .cartaRegistada d => passaFimEmJuizo (d.addDays 90)
 
 /-- Source: DL 262/1986 [anexo] art. 497 n.º 1 (vigor 1900-01-01). A free member may oppose the contract in that period, for
 breach of the law or for an insufficient consideration. -/
@@ -771,7 +806,8 @@ inductive Opcao499 | alienacao | garantiaDeLucro
 opposition, the end of the opposition period; with opposition, three months after his judgment became final
 (`none` while it is not). -/
 def limiteOpcao499 (n : Notificacao497) (deduziuOposicao : Bool) (transito : Option Date) : Option Date :=
-  if deduziuOposicao then transito.map (addMonths · 3) else some (termoOposicao497 n)
+  if deduziuOposicao then transito.map fun t => passaFim (addMonths t 3)
+  else some (termoOposicao497 n)
 
 /-- Source: DL 262/1986 [anexo] art. 499 n.ºs 1 and 2 (vigor 1900-01-01). The choice between sale and guaranteed profit is
 effective if communicated in writing to both companies in that period. An opponent chooses only after the final
@@ -822,15 +858,24 @@ def execucaoContraDirectora501 (tituloContra : List Devedora501) : Bool := titul
 
 /-- Source: DL 262/1986 [anexo] art. 508-A n.º 2 (vigor 2006-06-30). The consolidated documents are presented and considered
 within five months of the end of the exercise. -/
-def limiteContasConsolidadas508A (encerramento : Date) : Date := addMonths encerramento 5
+def limiteContasConsolidadas508A (encerramento : Date) : Date :=
+  passaFim (addMonths encerramento 5)
 
-/-- Source: DL 262/1986 [anexo] art. 508-A n.ºs 1 and 2 (vigor 2006-06-30). A company bound by law to consolidate complies
-if its managers submit the consolidated management report, accounts and other documents, and the competent bodies
-consider them, in that period. -/
+/-- Source: DL 262/1986 [anexo] art. 508-A n.ºs 1 and 2 (vigor 2006-06-30). On day `hoje` a company
+bound by law to consolidate is not in breach: the period still runs, or in it the managers submitted
+the consolidated management report, accounts and other documents and the competent bodies considered
+them. -/
 def cumpre508A (obrigadaAConsolidar relatorio contas demaisDocumentos : Bool) (encerramento : Date)
-    (apreciadosEm : Option Date) : Bool :=
-  !obrigadaAConsolidar || (relatorio && contas && demaisDocumentos &&
-    apreciadosEm.any fun d => decide (d ≤ limiteContasConsolidadas508A encerramento))
+    (apreciadosEm : Option Date) (hoje : Date) : Bool :=
+  let limite := limiteContasConsolidadas508A encerramento
+  !obrigadaAConsolidar || decide (hoje ≤ limite) ||
+    (relatorio && contas && demaisDocumentos && apreciadosEm.any fun d => decide (d ≤ limite))
+
+/-- Accounts of 2025 not yet considered: no breach on 1 March 2026. The period ends on 1 June,
+because 31 May is a Sunday. -/
+example : cumpre508A true true true true ⟨2025, 12, 31⟩ none ⟨2026, 3, 1⟩ = true ∧
+    limiteContasConsolidadas508A ⟨2025, 12, 31⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 508-A n.º 3 (vigor 2006-06-30). The managers of each subsidiary or associated company in
 the consolidation must send, in good time (a judgment), the report and accounts, the legal certification or the
@@ -893,12 +938,14 @@ structure Demonstracao508G where
   recorreASistema : Bool
   sistemaEspecificado : Bool
 
-/-- Source: DL 262/1986 [anexo] art. 508-G n.ºs 2, 3, 4 and 6 (vigor 2017-08-02). Complete contents: business model, policy
-on each matter or an explanation for its absence, results, risks and indicators; reference to the accounts if
-appropriate; and the name of the framework used, if any. -/
+/-- Source: DL 262/1986 [anexo] art. 508-G n.ºs 2, 3, 4 and 6 (vigor 2017-08-02). Complete
+contents: business model, policy on each matter or an explanation for its absence, results of the
+policies if there are any, risks and indicators; reference to the accounts if appropriate; and the
+name of the framework used, if any. -/
 def conteudoCompleto508G (d : Demonstracao508G) : Bool :=
-  d.modeloEmpresarial && questoes508G.all (fun q => d.politica q || d.explicacao q) && d.resultados && d.riscos &&
-    d.indicadores && (!d.referenciaAdequada || d.referenciaAsContas) && (!d.recorreASistema || d.sistemaEspecificado)
+  d.modeloEmpresarial && questoes508G.all (fun q => d.politica q || d.explicacao q) &&
+    (d.resultados || !questoes508G.any d.politica) && d.riscos && d.indicadores &&
+    (!d.referenciaAdequada || d.referenciaAsContas) && (!d.recorreASistema || d.sistemaEspecificado)
 
 /-- Source: DL 262/1986 [anexo] art. 508-G n.º 5 (vigor 2017-08-02). Information on imminent facts or matters under
 negotiation may be left out in exceptional cases, with a reasoned and signed opinion that disclosure may seriously harm
@@ -917,7 +964,7 @@ management report, or put on the company's site within six months of the balance
 report. -/
 def publicidadeRegular508G (balanco : Date) : Publicidade508G → Bool
   | .comORelatorioConsolidado => true
-  | .naInternet data referido => decide (data ≤ addMonths balanco 6) && referido
+  | .naInternet data referido => decide (data ≤ passaFim (addMonths balanco 6)) && referido
 
 /-- Source: DL 262/1986 [anexo] art. 508-G n.ºs 7 and 8 (vigor 2017-08-02). Exemption: a parent that is also a subsidiary and
 whose information, with that of its subsidiaries, is in the consolidated report of another company (under the CSC or
