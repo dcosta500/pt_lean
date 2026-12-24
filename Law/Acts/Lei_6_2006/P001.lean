@@ -25,8 +25,13 @@ Unqualified article numbers are those of the act (ctx `decreto`).
     (`limiteProcesso`).
   - The câmara municipal (art. 13-B n.º 3): working days (DL 4/2015 [anexo] art. 87, `limiteUteis`).
   - The other periods for an act (arts. 10, 13-B, 32, 34 and 36): Código Civil art. 279
-    (`limiteCivil`). An end on a Sunday or holiday passes to the next day that is not one, and "15
-    dias" (art. 32 n.º 2) are two weeks (al. d)).
+    (`limiteCivil`). An end on a Sunday or holiday passes to the next day that is not one.
+  - Art. 32 n.º 2, "15 dias": two weeks, by art. 279 d). The other reading is to the letter, 15
+    days, so one day more.
+  - Art. 13-B n.º 7: the injunction is asked for at the BAS (DL 34/2021 [anexo] art. 3), not between
+    the parties. The judicial holidays do not count as Sundays here, because that procedure is
+    urgent (art. 20 n.º 2) and runs in them. The other reading: they do, as in art. 21 n.º 1 below,
+    and an end in them passes to the first working day after.
   - Art. 21 n.º 1: the deposit is challenged in court, so the judicial holidays count as Sundays
     (art. 279 e), second part, `ccEndJuizo`).
 * These do not pass the end: the 30 days to wait in art. 10 n.os 3 and 5 b), the presumption of the
@@ -79,14 +84,18 @@ Unqualified article numbers are those of the act (ctx `decreto`).
   (`grau60_art36_mas_nao_art57e`); the title of art. 36 says "superior a 60 %", its text "igual ou superior".
 
 ## Findings
-* **Arts. 14 n.º 2 and 26 n.º 4 b) send to criteria that no longer exist.** Both compute a rent by
+* **Arts. 14 n.º 2 and 26 n.º 4 b) refer to alíneas that no longer exist.** Both take a rent from
   "os critérios previstos nas alíneas a) e b) do n.º 2 do artigo 35.º". Since 7 October 2023 (Lei
-  56/2023 art. 36), art. 35 n.º 2 is only "A renda pode ser atualizada nos termos do artigo 24.º".
-  The same law amended art. 14 and kept the reference. So the law does not say how to compute the
-  indemnity for lack of permanent residence, nor the rent for those of arts. 1102 and 1103 of the
-  Código Civil (`sem_criterios_do_art35`). Arts. 33 n.º 5 b) and 54 n.os 2 and 6 c), outside this
-  batch, have the same reference. The gap could be filled by reading it as made to the former text;
-  nothing in the law says so.
+  56/2023 art. 36), art. 35 n.º 2 has no alíneas: "A renda pode ser atualizada nos termos do artigo
+  24.º". The same law amended art. 14 and kept the reference. Arts. 33 n.º 5 b) and 54 n.os 2 and 6
+  c), outside this batch, have it too. What rent results depends on the reading
+  (`LeituraRemissao35`, `remissao_vazia_do_art35`):
+  - the reference is to the former text, and the former criteria still apply;
+  - it is to n.º 2 as it stands, and the rent is the one updated by art. 24;
+  - it is empty. Then the indemnities of art. 26 n.º 4 b) use the rent of the contract, because
+    arts. 1102 n.º 1 and 1103 n.os 6 a) and 9 of the Código Civil already set them by the rent ("um
+    ano de renda", "dois anos da renda", "10 anos de renda"). Only for the indemnity of art. 14 n.º
+    2 is no amount left.
 
 ## Left out
 Art. 26 n.º 4 a) keeps in force art. 107 n.º 1 a) of the RAU, a revoked act that is not in the
@@ -101,7 +110,8 @@ open Law.Prazos (calendario ccEnd ccEndJuizo cpaEnd cpcEnd addMonths)
 
 /-- The last day of a period in an urgent procedure (despejo or IMA).
 Source: Lei 6/2006 [decreto] art. 15-S n.º 5 e 10 (vigor 2023-10-07); DL 34/2021 [anexo] art. 20 n.º
-2 e art. 21 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138 n.º 1 e 2 (vigor 1900-01-01). -/
+2 (vigor 2023-10-07) e art. 21 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138 n.º 1 e 2 (vigor
+1900-01-01). -/
 def limiteUrgente (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (cpcEnd calendario true inicio.toDays dias)
 
@@ -111,7 +121,7 @@ Source: Lei 6/2006 [decreto] art. 14 n.º 1 (vigor 2023-10-07); Lei 41/2013 [ane
 def limiteProcesso (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (cpcEnd calendario false inicio.toDays dias)
 
-/-- The last day of a period between landlord and tenant.
+/-- The last day of a period counted by the Código Civil.
 Source: DL 47344/1966 [anexo] art. 279 b), d) e e) (vigor 1900-01-01). -/
 def limiteCivil (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (ccEnd calendario inicio.toDays dias)
@@ -347,27 +357,60 @@ def podePedirIndemnizacao (fundamentoFaltaResidenciaPermanente outraResidenciaNa
 example : podePedirIndemnizacao true false true false false = false ∧
     podePedirIndemnizacao true false true true false = true := by decide
 
-/-- The rent computed by the criteria of art. 35 n.º 2 a) and b) (an input), while they exist.
+/-- The readings of a reference to art. 35 n.º 2 a) and b) after these alíneas ceased to exist. -/
+inductive LeituraRemissao35
+  /-- to the former text: the former criteria still apply -/
+  | textoAnterior
+  /-- to n.º 2 as it stands: the rent updated by art. 24 -/
+  | textoAtual
+  /-- to nothing -/
+  | semConteudo
+  deriving DecidableEq, Repr
+
+/-- The rents that the readings may lead to. -/
+structure RendasDaRemissao where
+  /-- by the former criteria of art. 35 n.º 2 a) and b) -/
+  criteriosAnteriores : Cents
+  atualizadaPeloArt24 : Cents
+  contrato : Cents
+
+/-- The rent that a reference to art. 35 n.º 2 a) and b) gives; `none` if it is empty.
 Source: Lei 6/2006 [decreto] art. 35 n.º 2 (vigor 2023-10-07) "A renda pode ser atualizada nos
 termos do artigo 24.º". -/
-def rendaPelosCriteriosDoArt35 (dia : Date) (renda : Cents) : Option Cents :=
-  if dia < ⟨2023, 10, 7⟩ then some renda else none
+def rendaDaRemissao35 (l : LeituraRemissao35) (dia : Date) (r : RendasDaRemissao) : Option Cents :=
+  if dia < ⟨2023, 10, 7⟩ then some r.criteriosAnteriores
+  else match l with
+    | .textoAnterior => some r.criteriosAnteriores
+    | .textoAtual => some r.atualizadaPeloArt24
+    | .semConteudo => none
 
 /-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The indemnity for each rent
 period, from the end of the time to contest until the actual delivery. -/
-def indemnizacaoPorPeriodo (dia : Date) (rendaCriteriosArt35 : Cents) : Option Cents :=
-  rendaPelosCriteriosDoArt35 dia rendaCriteriosArt35
+def indemnizacaoPorPeriodo (l : LeituraRemissao35) (dia : Date) (r : RendasDaRemissao) :
+    Option Cents :=
+  rendaDaRemissao35 l dia r
 
 /-- Source: Lei 6/2006 [decreto] art. 26 n.º 4 b) (vigor 2015-01-18). The rent for the indemnities
-of art. 1102 n.º 1 and art. 1103 n.os 6 a) and 9 of the Código Civil. -/
-def rendaParaIndemnizacaoDaDenuncia (dia : Date) (rendaCriteriosArt35 : Cents) : Option Cents :=
-  rendaPelosCriteriosDoArt35 dia rendaCriteriosArt35
+of art. 1102 n.º 1 and art. 1103 n.os 6 a) and 9 of the Código Civil. Without the special rule, it
+is the rent of the contract. -/
+def rendaParaIndemnizacaoDaDenuncia (l : LeituraRemissao35) (dia : Date) (r : RendasDaRemissao) :
+    Cents :=
+  (rendaDaRemissao35 l dia r).getD r.contrato
 
-/-- **Finding.** From 7 October 2023 the criteria that arts. 14 n.º 2 and 26 n.º 4 b) refer to do
-not exist, and neither amount can be computed. -/
-theorem sem_criterios_do_art35 (dia : Date) (renda : Cents) (h : ¬ dia < ⟨2023, 10, 7⟩) :
-    indemnizacaoPorPeriodo dia renda = none ∧ rendaParaIndemnizacaoDaDenuncia dia renda = none := by
-  simp [indemnizacaoPorPeriodo, rendaParaIndemnizacaoDaDenuncia, rendaPelosCriteriosDoArt35, h]
+/-- **Finding.** The alíneas that arts. 14 n.º 2 and 26 n.º 4 b) refer to do not exist since 7
+October 2023. This records what follows in one reading, in which the reference is empty: no amount
+for art. 14 n.º 2, and the rent of the contract for art. 26 n.º 4 b). In the other two, both are
+computed. -/
+theorem remissao_vazia_do_art35 (dia : Date) (r : RendasDaRemissao) (h : ¬ dia < ⟨2023, 10, 7⟩) :
+    indemnizacaoPorPeriodo .semConteudo dia r = none ∧
+      rendaParaIndemnizacaoDaDenuncia .semConteudo dia r = r.contrato := by
+  simp [indemnizacaoPorPeriodo, rendaParaIndemnizacaoDaDenuncia, rendaDaRemissao35, h]
+
+/-- An amount is missing only in that reading, and only since that day. -/
+theorem indemnizacao_sem_valor_iff (l : LeituraRemissao35) (dia : Date) (r : RendasDaRemissao) :
+    indemnizacaoPorPeriodo l dia r = none ↔ l = .semConteudo ∧ ¬ dia < ⟨2023, 10, 7⟩ := by
+  by_cases h : dia < ⟨2023, 10, 7⟩ <;> cases l <;>
+    simp [indemnizacaoPorPeriodo, rendaDaRemissao35, h]
 
 /-- Source: Lei 6/2006 [decreto] art. 14 n.º 4 (vigor 2023-10-07). During the action, if rents, charges or expenses
 for two months or more are unpaid and undeposited, the tenant is notified to pay within 10 days (and to prove it). -/
