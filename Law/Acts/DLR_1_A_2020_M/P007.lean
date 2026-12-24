@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 1-A/2020/M (Madeira budget 2020), arts. 7–78 (batch 007)
 
-Formalized:
+## Articles formalized
 * art. 7 — net-debt increase: ceiling of n.º 1 (an input: the amount resulting from the second amendment to the
   State Budget 2020), plus at most 158 700 000 € of new loans for the new Hospital Central (n.º 2), plus the
   unused 2019 balances (n.º 3).
@@ -43,7 +44,7 @@ Formalized:
 * art. 78 — DLR 30/2013/M: exceptional regime extended to 31-12-2020; waiting period two years for requests from
   01-01-2020.
 
-Readings / modelling choices:
+## Modelling choices and readings
 * art. 7: the n.º 3 balances are read as raising the aggregate ceiling (n.os 1 + 2); the hospital loans are also
   capped on their own at 158,7 M€. The n.º 1 amount comes from another law and is an input.
 * art. 10: an entity outside the perimeter with negative equity borrowing more than one year from a bank needs
@@ -57,10 +58,15 @@ Readings / modelling choices:
   (DLR 42-A/2016/M art. 59 n.º 7, read from the DB), modelled as an input `annual`; result rounded down to the
   cent. The pro-rating by time served (n.º 4) is left out (it is a full-year model).
 * art. 51 n.º 5: "nos primeiros 10 dias úteis" is modelled by the working-day index of the communication.
+* arts. 23 n.º 2, 43 and 50 n.º 3: a last day on a Sunday or holiday passes to the next working day
+  (Código Civil, art. 279 e), `passaFim`). The dates of arts. 49 and 75 do not pass: the first
+  bounds the window without compensation, and payment starts the day after; the second closes the
+  accounts.
 
-Triaged: art. 67 (superseded — a programme to approve in 2020, no computable rule).
+## Left out
+Art. 67 (superseded — a programme to approve in 2020, no computable rule).
 
-Notes (not findings):
+## Notes (not findings)
 * art. 57 has notches at each band edge: one cent more of monthly pay can lower the allowance (at 750 € from
   210 € to 157,50 €; at 2 800 € from 196 € to 98 €) (`insularity_notch_750`, `insularity_notch_2800`). This is the
   ordinary effect of whole-income bands, also present in the 2017 table of DLR 42-A/2016/M art. 59 n.º 9.
@@ -74,15 +80,17 @@ Notes (not findings):
   neither n.º 1 (not "existentes") nor n.º 2 (not 31-12-2019) (`mobility_gap`). Entry date is an input.
 * arts. 43, 45, 47, 50, 57, 69, 75 are by their own text limited to 2020; arts. 23, 75 run into early 2021.
 
-Findings: none.
-
 Left out: art. 11 n.º 2, art. 22 n.os 5–8, art. 47 n.os 4–5, art. 51 n.os 6, 9–11, art. 55 n.os 5–7 (competence,
 scope and reporting duties with no decidable condition beyond those modelled).
+
+## Findings
+None.
 -/
 
 namespace Law.Acts.DLR_1_A_2020_M.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 7 — net debt -/
 
@@ -244,7 +252,10 @@ theorem frozen_le_appropriation (r : Rubric22) (a : Cents) (e x s u : Bool) (ha 
 def balanceDeliveryDeadline : Date := ⟨2021, 4, 30⟩
 
 /-- Source: DLR 1-A/2020/M [decreto] art. 23 n.º 2 (vigor 1900-01-01). Waiver request deadline: 28-02-2021. -/
-def waiverRequestDeadline : Date := ⟨2021, 2, 28⟩
+def waiverRequestDeadline : Date := passaFim ⟨2021, 2, 28⟩
+
+/-- 28 February 2021 is a Sunday. -/
+example : waiverRequestDeadline = ⟨2021, 3, 1⟩ := by decide +kernel
 
 /-- Source: DLR 1-A/2020/M [decreto] art. 23 n.º 1, n.º 2 e n.º 4 (vigor 1900-01-01). An SFA must deliver its
 own-revenue balance unless it is inside the perimeter (n.º 4) or a waiver requested by 28-02-2021 was granted. -/
@@ -262,8 +273,9 @@ def balanceCompliant (inPerimeter : Bool) (req : Option Date) (granted : Bool) (
     | some t => decide (t ≤ balanceDeliveryDeadline)
     | none => false
 
-/-- A waiver granted on a late request (1 March 2021) does not release the duty. -/
-theorem late_waiver_ineffective : mustDeliverBalance false (some ⟨2021, 3, 1⟩) true = true := by decide
+/-- A waiver granted on a late request (2 March 2021) does not release the duty. -/
+theorem late_waiver_ineffective : mustDeliverBalance false (some ⟨2021, 3, 2⟩) true = true := by
+  decide +kernel
 
 /-! ## Arts. 26–28 — competence to authorise expenditure -/
 
@@ -404,8 +416,13 @@ inductive Semester | first | second
 /-- Source: DLR 1-A/2020/M [decreto] art. 43 (vigor 1900-01-01). Approval deadline of the 2020 consolidated
 recruitment map: day 15 of the 2nd month of the semester. -/
 def recruitmentMapDeadline : Semester → Date
-  | .first => ⟨2020, 2, 15⟩
-  | .second => ⟨2020, 8, 15⟩
+  | .first => passaFim ⟨2020, 2, 15⟩
+  | .second => passaFim ⟨2020, 8, 15⟩
+
+/-- 15 February 2020 is a Saturday; 15 August is a Saturday and a holiday. -/
+example : [Semester.first, .second].map recruitmentMapDeadline =
+    [⟨2020, 2, 15⟩, ⟨2020, 8, 17⟩] := by
+  decide +kernel
 
 /-- Source: DLR 1-A/2020/M [decreto] art. 43 (vigor 1900-01-01). Approval on time. -/
 def recruitmentMapOnTime (s : Semester) (approved : Date) : Bool := decide (approved ≤ recruitmentMapDeadline s)
@@ -522,7 +539,7 @@ def incentiveEnd : Date := ⟨2020, 12, 31⟩
 
 /-- Source: DLR 1-A/2020/M [decreto] art. 50 n.º 3 (vigor 1900-01-01). Deadline for the joint order: 30 days from
 publication (DR of 2020-01-31). -/
-def jointOrderDeadline : Date := (⟨2020, 1, 31⟩ : Date).addDays 30
+def jointOrderDeadline : Date := passaFim ((⟨2020, 1, 31⟩ : Date).addDays 30)
 
 /-- Source: DLR 1-A/2020/M [decreto] art. 50 n.º 1, n.º 4 e n.º 6 (vigor 1900-01-01). Entitlement for production
 on date `d`: exceptional and justified case, doctor in a medical career, shortage specialty, effective service at
@@ -533,7 +550,8 @@ def incentiveDue (d : Date) (exceptionalJustified medicalCareer shortageSpecialt
   decide (d ≤ incentiveEnd) && exceptionalJustified && medicalCareer && shortageSpecialty && atSESARAM &&
     beyondNormalHours && weeklyRestRespected && !otherShortageIncentive
 
-theorem joint_order_deadline_value : jointOrderDeadline = ⟨2020, 3, 1⟩ := by decide
+/-- The 30th day is Sunday, 1 March 2020. -/
+theorem joint_order_deadline_value : jointOrderDeadline = ⟨2020, 3, 2⟩ := by decide +kernel
 
 theorem not_cumulable (d : Date) (a b c e f g : Bool) : incentiveDue d a b c e f g true = false := by
   simp [incentiveDue]

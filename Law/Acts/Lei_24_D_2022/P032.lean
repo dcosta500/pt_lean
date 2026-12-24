@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 24-D/2022 (Orçamento do Estado para 2023), batch 032: arts. 42 to 95
@@ -55,6 +56,9 @@ Nothing triaged.
   86, Lei 82/2023 art. 59) keeps 10 % with the base month moved one year (`reducao63_mesma_taxa`); deduction cap (Lei
   82/2023 art. 74) and property-sale cap (Lei 82/2023 art. 70) unchanged apart from the budget year; annulment of credits
   (Lei 82/2023 art. 82) has the same conditions; regional borrowing (Lei 82/2023 art. 47) keeps 50 % and 75 000 000 €.
+* The transfer of art. 56 n.º 2 is an act, and the sendings of art. 95 n.os 2 and 3 are duties to
+  report: the end passes from a Sunday or holiday
+  to the next working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Notes (not findings)
 * Art. 62 n.º 7 compares 31 December 2022 with September 2021 while art. 63 uses September 2022 as base: the window looks
@@ -81,6 +85,7 @@ except the deadline of n.º 4 (annex II not in the text); art. 72 n.os 2, 3, 6 t
 namespace Law.Acts.Lei_24_D_2022.P032
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -282,7 +287,12 @@ def irsVariavel56 : Cents := 524540075 * euro
 /-- Source: Lei 24-D/2022 [decreto] art. 56 n.º 2 (vigor 1900-01-01). Monthly transfer: one twelfth, by day 15 of the
 month of 2023, with `12 * pago = total` exactly. -/
 def pagamentoDuodecimo56Licito (mes : Nat) (dataPagamento : Date) (pago total : Cents) : Bool :=
-  decide (dataPagamento ≤ ⟨2023, mes, 15⟩) && decide (12 * pago = total)
+  decide (dataPagamento ≤ passaFim ⟨2023, mes, 15⟩) && decide (12 * pago = total)
+
+/-- 15 January 2023 is a Sunday. -/
+example : [⟨2023, 1, 16⟩, ⟨2023, 1, 17⟩].map (pagamentoDuodecimo56Licito 1 · 1 12) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 73/2013 [corpo] art. 26 n.º 1 (vigor 2019-01-01). Municipalities have a variable participation of up to
 5 % of IRS (in milli-percent). -/
@@ -670,20 +680,24 @@ def investimentoFNRELicito92 (investimento : Cents) : Bool := decide (investimen
 
 /-- Source: Lei 24-D/2022 [decreto] art. 95 n.º 2 (vigor 1900-01-01). Social security and CGA send to AT the benefits of
 year `ano - 1` by the end of February of year `ano`. -/
-def prazoEnvioPrestacoes95 (ano : Nat) : Date := fimDoMes ano 2
+def prazoEnvioPrestacoes95 (ano : Nat) : Date := passaFim (fimDoMes ano 2)
 
 /-- Source: Lei 24-D/2022 [decreto] art. 95 n.º 3 (vigor 1900-01-01). AT sends the IRS income data 60 days after the
 filing deadline. -/
-def prazoEnvioIRS95 (prazoEntregaIRS : Date) : Date := Date.addDays prazoEntregaIRS 60
+def prazoEnvioIRS95 (prazoEntregaIRS : Date) : Date := passaFim (Date.addDays prazoEntregaIRS 60)
 
 /-- Source: Lei 24-D/2022 [decreto] art. 95 n.º 3 (vigor 1900-01-01). After an alteration: by the end of the second month
 following the alteration. -/
-def prazoAlteracao95 (alteracao : Date) : Date := fimDoMesSeguinte alteracao 2
+def prazoAlteracao95 (alteracao : Date) : Date := passaFim (fimDoMesSeguinte alteracao 2)
 
 /-- The February deadline moves with leap years; an alteration in November is due by the end of January. -/
 theorem prazos95 :
     prazoEnvioPrestacoes95 2024 = ⟨2024, 2, 29⟩ ∧ prazoEnvioPrestacoes95 2023 = ⟨2023, 2, 28⟩ ∧
-    prazoAlteracao95 ⟨2023, 11, 15⟩ = ⟨2024, 1, 31⟩ := by decide
+    prazoAlteracao95 ⟨2023, 11, 15⟩ = ⟨2024, 1, 31⟩ := by
+  decide +kernel
+
+/-- 30 April 2023 is a Sunday, and 1 May a holiday. -/
+example : prazoAlteracao95 ⟨2023, 2, 15⟩ = ⟨2023, 5, 2⟩ := by decide +kernel
 
 /-- Entry-into-force deadlines of arts. 42, 55, 66 and the 72 extinction date. -/
 theorem prazos_entrada_vigor :

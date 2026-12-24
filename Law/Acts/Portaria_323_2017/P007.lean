@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 323/2017 (VITIS — vineyard restructuring and conversion aid), batch 007
@@ -35,6 +36,12 @@ Nothing triaged.
 * Judgment calls (IVV authorisations, «situações excecionais», «circunstâncias especiais», parecer requirements) are
   `Bool` inputs. Unit values and densities of Anexos III–IV are parameters.
 * Anexo I minimum areas (0,30 / 0,50 / 2,0 ha) and Anexo III n.º 2.1 iv) / n.º 2.2 are defined locally from the DB.
+* Art. 5 n.º 3 g) and j): the dates are for an act of the IFAP, and pass from a Sunday or holiday to
+  the next working day (Código Civil, art. 279 e), `passaFim`). The other reading of g): 15 October
+  does not pass, because it closes the financial year (`paymentDeadline_closes_finYear`). The dates
+  of arts. 9 n.º 2, 13 and 16 are still nominal.
+* Art. 12 n.º 2: 15 June passes in the same way. «Não prorrogável» forbids an extension by decision;
+  it does not change how the end is counted. The other reading: 15 June never passes.
 
 ## Findings
 * Art. 20 n.º 5 with n.º 4 (depends on the reading): an agrupada member in breach must «devolver,
@@ -73,6 +80,7 @@ older campaigns; n.º 3 conditions decisions on EU funding).
 namespace Law.Acts.Portaria_323_2017.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Area in m² (= 0,0001 ha, the four-decimal hectare of art. 2 b)). -/
 abbrev Area := Nat
@@ -158,11 +166,15 @@ def supportCovered (b : Basis) (a : Action) (parcelConditions art21Covered : Boo
 
 /-- Source: Portaria 323/2017 [decreto] art. 5 n.º 3 g) (vigor 1900-01-01). Aid paid in year `y` is on time if paid
 by 15 October of that year. -/
-def ifapPaymentOnTime (y : Nat) (paid : Date) : Bool := decide (paid ≤ ⟨y, 10, 15⟩)
+def ifapPaymentOnTime (y : Nat) (paid : Date) : Bool := decide (paid ≤ passaFim ⟨y, 10, 15⟩)
+
+/-- 15 October 2023 is a Sunday. -/
+example : [⟨2023, 10, 16⟩, ⟨2023, 10, 17⟩].map (ifapPaymentOnTime 2023) = [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 5 n.º 3 j) (vigor 1900-01-01). IFAP sends IVV the Reg. 2016/1150 art. 19
 n.º 2 data by 31 December of each year. -/
-def ifapReportOnTime (y : Nat) (sent : Date) : Bool := decide (sent ≤ ⟨y, 12, 31⟩)
+def ifapReportOnTime (y : Nat) (sent : Date) : Bool := decide (sent ≤ passaFim ⟨y, 12, 31⟩)
 
 /-- The 15 October payment deadline is the last day of a financial year (art. 2 d)): it closes the financial year
 begun the previous 16 October, and the next day opens a new one. -/
@@ -289,8 +301,15 @@ theorem earliest_investment_start (y : Nat) (opening closing start : Date)
 /-- Source: Portaria 323/2017 [decreto] art. 12 n.º 2 (vigor 2020-12-03). A change to an approved application of
 campaign y/y+1 is admissible only by 15 June y+1 (non-extendable, save exceptional cases accepted by IVV and IFAP),
 always before the on-site control, and never increasing the aid. -/
-def changeAdmissible (y : Nat) (submitted : Date) (exceptional beforeOnSiteControl increasesAid : Bool) : Bool :=
-  (exceptional || decide (submitted ≤ ⟨y + 1, 6, 15⟩)) && beforeOnSiteControl && !increasesAid
+def changeAdmissible (y : Nat) (submitted : Date)
+    (exceptional beforeOnSiteControl increasesAid : Bool) : Bool :=
+  (exceptional || decide (submitted ≤ passaFim ⟨y + 1, 6, 15⟩)) && beforeOnSiteControl &&
+    !increasesAid
+
+/-- 15 June 2025 is a Sunday. -/
+example : [⟨2025, 6, 16⟩, ⟨2025, 6, 17⟩].map (changeAdmissible 2024 · false true false) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 323/2017 [decreto] art. 12 n.º 4 (vigor 2020-12-03). Minor changes (no change request needed). -/
 inductive MinorChange

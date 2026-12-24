@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 039: arts. 102 to 163
@@ -27,7 +28,9 @@ Triaged: none.
 * Entry into force: art. 338 (read in the DB) says the law enters into force the day after publication; the publication
   date 2022-06-27 is the DB header of the act. So `entradaEmVigor = 2022-06-28`.
 * Art. 102 n.º 13: "no prazo máximo de 180 dias a contar da entrada em vigor" counted as 180 calendar days after
-  2022-06-28, i.e. until 2022-12-25; this falls inside "Em 2022" of n.º 1 (`janela180_dentro_de_2022`), so the two
+  2022-06-28. The last is 25 December 2022, a Sunday and a holiday, and passes to Monday the 26th
+  (Código Civil, art. 279 e), `passaFim`; so do the ends of art. 122 n.os 2 and 3). This falls
+  inside "Em 2022" of n.º 1 (`janela180_dentro_de_2022`), so the two
   periods do not conflict. The 25-year ceiling is counted in months (300).
 * Art. 102 n.º 10 covers both debt newly recognised and debt already recognised by 2021-12-31, i.e. every debt of an
   agreement: the exception then turns only on the despacho (`n10_so_depende_do_despacho`).
@@ -78,6 +81,7 @@ line; 163 n.os 1, 4.
 namespace Law.Acts.Lei_12_2022.P039
 
 open Law
+open Law.Prazos (passaFim)
 
 def euro : Cents := 100
 def cem : Rate := 100000
@@ -92,7 +96,7 @@ theorem entradaEmVigor_eq : entradaEmVigor = ⟨2022, 6, 28⟩ := by decide +ker
 /-! ## Art. 102 — debt-regularisation agreements -/
 
 /-- Source: Lei 12/2022 [corpo] art. 102 n.º 13 (vigor 1900-01-01). Last day to conclude an agreement with the 30 % benefit. -/
-def limiteCelebracao : Date := entradaEmVigor.addDays 180
+def limiteCelebracao : Date := passaFim (entradaEmVigor.addDays 180)
 
 /-- Source: Lei 12/2022 [corpo] art. 102 n.º 1 (vigor 1900-01-01). Agreement concluded in 2022, payment period ≤ 25 years. -/
 def acordoAdmissivel (celebracao : Date) (periodoMeses : Nat) : Bool :=
@@ -102,14 +106,14 @@ def acordoAdmissivel (celebracao : Date) (periodoMeses : Nat) : Bool :=
 def acordoComReducao (celebracao : Date) (periodoMeses : Nat) : Bool :=
   acordoAdmissivel celebracao periodoMeses && decide (entradaEmVigor ≤ celebracao) && decide (celebracao ≤ limiteCelebracao)
 
-theorem limiteCelebracao_eq : limiteCelebracao = ⟨2022, 12, 25⟩ := by decide +kernel
+theorem limiteCelebracao_eq : limiteCelebracao = ⟨2022, 12, 26⟩ := by decide +kernel
 
 /-- The 180-day window of n.º 13 ends inside 2022, so it never extends the "Em 2022" of n.º 1. -/
 theorem janela180_dentro_de_2022 (c : Date) (hm : c.m ≤ 12) (hd : c.d ≤ 31)
     (h1 : entradaEmVigor ≤ c) (h2 : c ≤ limiteCelebracao) : c.y = 2022 := by
   rw [entradaEmVigor_eq] at h1; rw [limiteCelebracao_eq] at h2
   have a : (2022 * 10000 + 6 * 100 + 28 : Nat) ≤ c.y * 10000 + c.m * 100 + c.d := h1
-  have b : c.y * 10000 + c.m * 100 + c.d ≤ (2022 * 10000 + 12 * 100 + 25 : Nat) := h2
+  have b : c.y * 10000 + c.m * 100 + c.d ≤ (2022 * 10000 + 12 * 100 + 26 : Nat) := h2
   omega
 
 /-- Source: Lei 12/2022 [corpo] art. 102 n.º 2 (vigor 1900-01-01). References to 2019-12-31 read as 2021-12-31. -/
@@ -232,19 +236,22 @@ def aplicaOnerosidade (ocupanteEntidadePublica comContrato dispensado : Bool) : 
 /-! ## Art. 122 — information deadlines -/
 
 /-- Source: Lei 12/2022 [corpo] art. 122 n.º 2 (vigor 1900-01-01). Social benefits of year `y` sent to the AT by the end of February of `y+1`. -/
-def prazoPrestacoes (y : Nat) : Date := ⟨y + 1, 2, Date.daysInMonth (y + 1) 2⟩
+def prazoPrestacoes (y : Nat) : Date := passaFim ⟨y + 1, 2, Date.daysInMonth (y + 1) 2⟩
 
 /-- Source: Lei 12/2022 [corpo] art. 122 n.º 3 (vigor 1900-01-01). IRS income data: 60 days after the filing deadline. -/
-def prazoRendimentosIRS (prazoEntregaIRS : Date) : Date := prazoEntregaIRS.addDays 60
+def prazoRendimentosIRS (prazoEntregaIRS : Date) : Date := passaFim (prazoEntregaIRS.addDays 60)
 
 /-- Source: Lei 12/2022 [corpo] art. 122 n.º 3 (vigor 1900-01-01). Changes: by the end of the second month after the change. -/
 def prazoAlteracao (alteracao : Date) : Date :=
   let m := alteracao.m + 2
   let (y, m) := if m > 12 then (alteracao.y + 1, m - 12) else (alteracao.y, m)
-  ⟨y, m, Date.daysInMonth y m⟩
+  passaFim ⟨y, m, Date.daysInMonth y m⟩
 
-example : prazoPrestacoes 2023 = ⟨2024, 2, 29⟩ := by decide
-example : prazoAlteracao ⟨2022, 11, 15⟩ = ⟨2023, 1, 31⟩ := by decide
+example : prazoPrestacoes 2023 = ⟨2024, 2, 29⟩ := by decide +kernel
+example : prazoAlteracao ⟨2022, 11, 15⟩ = ⟨2023, 1, 31⟩ := by decide +kernel
+
+/-- 30 April 2023 is a Sunday, and 1 May a holiday. -/
+example : prazoAlteracao ⟨2023, 2, 15⟩ = ⟨2023, 5, 2⟩ := by decide +kernel
 
 /-! ## Art. 124 — Garantia para a Infância -/
 

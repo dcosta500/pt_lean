@@ -1,11 +1,12 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 54-G/2023 (apoio ao setor apícola 2023-2027): art. 70 (comunicações) and art. 71
 (disposições transitórias para os anos apícolas de 2023 e 2024)
 
-## Formalized
+## Articles formalized
 * art. 70 — reporting duties to the GPP: deadline 15 February of the year following execution
   (n.º 1, DGADR and IFAP reports), end of each calendar year (n.º 2, IFAP control report), annual
   update of lists (n.º 3, DGAV / INIAV), union/federation association list sent with the last
@@ -23,7 +24,7 @@ art. 18 n.º 2 (support level 70 %, up to 90 %), art. 57 n.º 3 (normal window 1
 the apícola year), art. 62 (execution 1 Aug – 31 Jul), art. 72 (in force the day after publication,
 effects from 1 Jan 2023). Publication date 2023-02-27 is from the DB header of the act.
 
-## Modelling choices
+## Modelling choices and readings
 * Rates in milli-percent (`Rate`, 100 % = 100000). Percent thresholds are checked exactly on
   integers (`count * 100 ≥ pct * total`). The rounding of the 40 % reduction is not stated; amounts
   are kept as exact products (cents × milli-percent) to avoid choosing one.
@@ -32,6 +33,8 @@ effects from 1 Jan 2023). Publication date 2023-02-27 is from the DB header of t
   holidays (`Law.Prazos.pt.biz`). Result: 1 Mar – 4 Apr 2023 (`window2023_dates`).
 * Criteria i)–iii) are resolved per intervention (applications are "por intervenção", art. 57
   n.º 2); `none` = the text gives no answer.
+* Arts. 57 n.º 3 and 70 n.os 1 and 2: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Theorems
 * `normal_windows_closed_before_vigor`: the art. 57 n.º 3 windows for 2023 (Jan–Feb 2022) and 2024
@@ -73,6 +76,7 @@ Content of reports and lists (art. 70); OTE / declaração de existências mecha
 namespace Law.Acts.Portaria_54_G_2023.P014
 
 open Law Law.Date
+open Law.Prazos (passaFim)
 
 /-! ## Context from the same act (outside the batch) -/
 
@@ -91,17 +95,27 @@ def normalYearEnd (y : Nat) : Date := ⟨y, 7, 31⟩
 
 /-- Source: Portaria 54-G/2023 [decreto] art. 57 n.º 3 (vigor 1900-01-01). Normal application
 window: 15 January to 15 February before the start of the apícola year (so of year `y - 1`). -/
-def normalWindow (y : Nat) : Date × Date := (⟨y - 1, 1, 15⟩, ⟨y - 1, 2, 15⟩)
+def normalWindow (y : Nat) : Date × Date :=
+  (⟨y - 1, 1, 15⟩, passaFim ⟨y - 1, 2, 15⟩)
+
+/-- 15 February 2026 is a Sunday. -/
+example : (normalWindow 2027).2 = ⟨2026, 2, 16⟩ := by decide +kernel
 
 /-! ## Art. 70 — reporting -/
 
 /-- Source: Portaria 54-G/2023 [decreto] art. 70 n.º 1 (vigor 1900-01-01). Deadline for the DGADR
 analysis report (a) and the IFAP financial-execution report (b): 15 Feb of the following year. -/
-def reportDeadline (executionYear : Nat) : Date := ⟨executionYear + 1, 2, 15⟩
+def reportDeadline (executionYear : Nat) : Date := passaFim ⟨executionYear + 1, 2, 15⟩
+
+/-- 15 February 2026 is a Sunday. -/
+example : reportDeadline 2025 = ⟨2026, 2, 16⟩ := by decide +kernel
 
 /-- Source: Portaria 54-G/2023 [decreto] art. 70 n.º 2 (vigor 1900-01-01). IFAP global control
 report: at the end of each calendar year (modelled as 31 December). -/
-def controlReportDeadline (calendarYear : Nat) : Date := ⟨calendarYear, 12, 31⟩
+def controlReportDeadline (calendarYear : Nat) : Date := passaFim ⟨calendarYear, 12, 31⟩
+
+/-- 31 December 2023 is a Sunday. -/
+example : controlReportDeadline 2023 = ⟨2024, 1, 2⟩ := by decide +kernel
 
 /-- Reporting facts for one execution year. -/
 structure Art70Facts where

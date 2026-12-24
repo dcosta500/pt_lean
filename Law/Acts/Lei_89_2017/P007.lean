@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 89/2017 (Regime Jurídico do Registo Central do Beneficiário Efetivo, RCBE) — batch 007
 
-Articles formalized:
+## Articles formalized
 * context `decreto`: arts. 5, 6 n.º 1, 23, 25;
 * context `anexo` (Regime Jurídico do RCBE): arts. 4, 12, 13, 14, 15, 19, 20, 21, 24-A, 26, 34.
 Nothing triaged.
@@ -31,7 +32,9 @@ Nothing triaged.
   the business day, unless prior compliance is proven to the obliged entity. N.º 1 likewise ("antes da prestação").
 * Anexo art. 15: the annual confirmation is due by 31 December of each year; n.º 2 (confirmation with the IES) is an
   optional route and not modelled separately. N.º 3: dispensed iff there was an earlier update in the same civil year
-  and no fact requiring an alteration occurred afterwards.
+  and no fact requiring an alteration occurred afterwards. The date passes from a Sunday or holiday
+  to the next working day (Código Civil, art. 279 e), `passaFim`). The periods in days are still
+  nominal.
 * Anexo arts. 19–21, 24-A, 34: retention periods ("cinco anos", "18 meses", "10 anos") as year/month counts from the
   stated trigger; the access rules as Boolean predicates over the listed data items.
 
@@ -58,6 +61,7 @@ condition.
 namespace Law.Acts.Lei_89_2017.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -262,7 +266,7 @@ theorem late_notice_overruns_rcbe_deadline (alt k : Nat) :
 /-! ## Anexo art. 15 — annual confirmation -/
 
 /-- Source: Lei 89/2017 [anexo] art. 15 n.º 1 (vigor 2020-09-01). Annual confirmation due by 31 December. -/
-def annualDeadline (year : Nat) : Date := ⟨year, 12, 31⟩
+def annualDeadline (year : Nat) : Date := passaFim ⟨year, 12, 31⟩
 
 /-- Source: Lei 89/2017 [anexo] art. 15 n.º 3 (vigor 2020-09-01). The annual confirmation is dispensed when the entity
 updated earlier in the same civil year and no alteration-triggering fact has occurred since. -/
@@ -270,12 +274,18 @@ def annualDispensed (updatedEarlierThisYear factSinceUpdate : Bool) : Bool :=
   updatedEarlierThisYear && !factSinceUpdate
 
 /-- Source: Lei 89/2017 [anexo] art. 15 n.ºs 1 and 3 (vigor 2020-09-01). Compliance for `year`: dispensed, or a
-confirmation dated on or before 31 December of that year (and in that year). -/
+confirmation made from the start of that year to its last day, which may pass into January. In this
+reading one confirmation on 2 January 2024 counts for 2023 and for 2024. -/
 def annualComplies (year : Nat) (updatedEarlierThisYear factSinceUpdate : Bool) (confirmation : Option Date) : Bool :=
   annualDispensed updatedEarlierThisYear factSinceUpdate ||
     match confirmation with
-    | some c => decide (c.y = year) && decide (c ≤ annualDeadline year)
+    | some c => decide (⟨year, 1, 1⟩ ≤ c) && decide (c ≤ annualDeadline year)
     | none => false
+
+/-- 31 December 2023 is a Sunday. -/
+example : [⟨2024, 1, 2⟩, ⟨2024, 1, 3⟩].map (annualComplies 2023 false false <| some ·) =
+    [true, false] := by
+  decide +kernel
 
 /-- A December fact (here from 2 December 2025 on) after an earlier update removes the dispensation, while the art. 14
 deadline for that fact falls in January of the next year, after the 31 December confirmation deadline. -/
@@ -283,7 +293,7 @@ theorem annual_confirmation_squeezes_art14 :
     annualDispensed true true = false ∧
     ∀ d : Fin 30, annualDeadline 2025 < Date.addDays ⟨2025, 12, d.val + 2⟩ updatePeriod := by
   refine ⟨rfl, ?_⟩
-  decide
+  decide +kernel
 
 /-! ## Anexo art. 19 — public information -/
 

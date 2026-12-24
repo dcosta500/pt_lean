@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 75-B/2020 (Orçamento do Estado para 2021), batch 045: arts. 146 to 189
@@ -32,7 +33,8 @@ Triaged: art. 188 (`superseded`, legislative authorisation limited to the 2021 e
 * Art. 146: the age/amount branches are read as applying to debts "por contribuições, prestações ou rendas"; the other
   three grounds apply to any credit.
 * Art. 151 n.º 3: initial sending within 60 days of the IRS filing deadline (input); after an alteration, by the last
-  day of the second month after the month of the alteration.
+  day of the second month after the month of the alteration. In n.os 2 and 3 the end passes from a
+  Sunday or holiday to the next working day (Código Civil, art. 279 e), `passaFim`).
 * Art. 154: "prorrogados por seis meses" adds six calendar months to the end date, clamping the day to the month length.
 * Art. 156 n.º 9 floor is applied on top of the amount of n.os 3 to 8 (`apoioComPiso156`): "tem um limite mínimo" for
   "o apoio previsto no presente artigo", i.e. every case.
@@ -81,6 +83,7 @@ aggregate, an input); art. 180 n.º 2 (definition of exposure, an input); art. 1
 namespace Law.Acts.Lei_75_B_2020.P045
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -154,21 +157,26 @@ def jurosMoraDevidos148 (anoContrapartida : Nat) (pagamento : Date) : Bool :=
 
 /-- Source: Lei 75-B/2020 [decreto] art. 151 n.º 2 (vigor 1900-01-01). Social security and CGA send AT the benefits paid in
 the previous year by the end of February of year `ano`. -/
-def prazoEnvioPrestacoes151 (ano : Nat) : Date := fimDoMes ano 2
+def prazoEnvioPrestacoes151 (ano : Nat) : Date := passaFim (fimDoMes ano 2)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 151 n.º 3 (vigor 1900-01-01). AT sends the IRS income data within 60 days after
 the IRS filing deadline (an input). -/
 def prazoEnvioIRS151 (prazoEntregaDeclaracao : Date) : Date :=
-  Date.addDays prazoEntregaDeclaracao 60
+  passaFim (Date.addDays prazoEntregaDeclaracao 60)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 151 n.º 3 (vigor 1900-01-01). After any alteration, AT sends it by the end of the
 second month following the alteration. -/
 def prazoEnvioAlteracao151 (alteracao : Date) : Date :=
   let t := addMonths ⟨alteracao.y, alteracao.m, 1⟩ 2
-  fimDoMes t.y t.m
+  passaFim (fimDoMes t.y t.m)
 
-example : prazoEnvioPrestacoes151 2024 = ⟨2024, 2, 29⟩ := by decide
-example : prazoEnvioAlteracao151 ⟨2021, 11, 15⟩ = ⟨2022, 1, 31⟩ := by decide
+example : prazoEnvioPrestacoes151 2024 = ⟨2024, 2, 29⟩ := by decide +kernel
+example : prazoEnvioAlteracao151 ⟨2021, 11, 15⟩ = ⟨2022, 1, 31⟩ := by decide +kernel
+
+/-- 28 February and 29 August 2021 are Sundays. -/
+example : prazoEnvioPrestacoes151 2021 = ⟨2021, 3, 1⟩ ∧
+    prazoEnvioIRS151 ⟨2021, 6, 30⟩ = ⟨2021, 8, 30⟩ := by
+  decide +kernel
 
 /-! ## Art. 154 -/
 

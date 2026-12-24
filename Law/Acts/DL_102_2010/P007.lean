@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 102/2010 (ambient air quality), batch 007: definitions, assessment regimes, sampling points,
@@ -39,9 +40,13 @@ Triaged: art. 10 (organisational), art. 18 (reference-only: every value is in an
   date) with CC 279 c) month arithmetic (`Law.Prazos.addMonths`).
 * Art. 36 n.º 1 "nove meses após o final de cada ano" is read as a deadline (end of year + 9 months = 30 Sep);
   n.º 2 "o mais tardar num prazo de dois anos após o final do ano" = 31 Dec of year + 2.
-* Reporting chain (`reporting_chain`): for every year, CCDR data (31 Mar) precede the APA transmission to the
+* Reporting chain (`reporting_chain_2010_2060`): for these years, CCDR data (31 Mar) precede the APA
+  transmission to the
   Commission (30 Sep), which precedes the APA annual report (31 Dec); the 30 Nov CCDR forecast precedes the
   31 Dec APA forecast.
+* Arts. 34 to 36: the fixed dates and the periods after the end of a year pass from a Sunday or
+  holiday to the next working day (Código Civil, art. 279 e), `passaFim`). The periods from a
+  variable day (`programmeDeadline`, `requestDeadline`) are still nominal.
 
 ## Findings
 None.
@@ -55,6 +60,7 @@ decide). Art. 18 n.º 1 lists CO though its title does not (noted only).
 namespace Law.Acts.DL_102_2010.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 2 a) — agglomeration -/
 
@@ -258,27 +264,31 @@ theorem roadSalt_only_no_plan : airQualityPlanRequired true true false = false :
 
 /-- Source: DL 102/2010 [decreto] art. 34 n.º 4 (vigor 2015-03-28). APA annual report by the end of the year after
 the assessed year. -/
-def annualReportDeadline (y : Nat) : Date := ⟨y + 1, 12, 31⟩
+def annualReportDeadline (y : Nat) : Date := passaFim ⟨y + 1, 12, 31⟩
 
 /-- Source: DL 102/2010 [decreto] art. 35 n.º 1 (vigor 2015-03-28). CCDR send APA the previous year's information
 by the end of the first quarter. -/
-def ccdrAnnualDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+def ccdrAnnualDeadline (y : Nat) : Date := passaFim ⟨y + 1, 3, 31⟩
+
+/-- 31 March 2024 is Easter Sunday. -/
+example : ccdrAnnualDeadline 2023 = ⟨2024, 4, 1⟩ := by decide +kernel
 
 /-- Source: DL 102/2010 [decreto] art. 35 n.º 4 (vigor 2015-03-28). CCDR send APA by 30 November of year `y` the
 zones and assessment regime for year `y+1`. -/
-def ccdrForecastDeadline (y : Nat) : Date := ⟨y, 11, 30⟩
+def ccdrForecastDeadline (y : Nat) : Date := passaFim ⟨y, 11, 30⟩
 
 /-- Source: DL 102/2010 [decreto] art. 36 n.º 1 (vigor 2017-05-11). APA transmits to the Commission nine months after
 the end of each year. -/
-def apaAnnualDeadline (y : Nat) : Date := Law.Prazos.addMonths ⟨y, 12, 31⟩ 9
+def apaAnnualDeadline (y : Nat) : Date := passaFim (Law.Prazos.addMonths ⟨y, 12, 31⟩ 9)
 
 /-- Source: DL 102/2010 [decreto] art. 36 n.º 2 (vigor 2017-05-11). Plans and programmes at the latest two years
 after the end of the year of the first exceedance. -/
-def plansDeadline (firstExceedanceYear : Nat) : Date := Law.Prazos.addMonths ⟨firstExceedanceYear, 12, 31⟩ 24
+def plansDeadline (firstExceedanceYear : Nat) : Date :=
+  passaFim (Law.Prazos.addMonths ⟨firstExceedanceYear, 12, 31⟩ 24)
 
 /-- Source: DL 102/2010 [decreto] art. 36 n.º 3 (vigor 2017-05-11). APA transmits by 31 December of year `y` the
 zones and regime for year `y+1`. -/
-def apaForecastDeadline (y : Nat) : Date := ⟨y, 12, 31⟩
+def apaForecastDeadline (y : Nat) : Date := passaFim ⟨y, 12, 31⟩
 
 /-- Source: DL 102/2010 [decreto] art. 36 n.º 4 (vigor 2017-05-11). Annex iv section D information within three
 months of receipt of the Commission's request. -/
@@ -288,20 +298,17 @@ def requestDeadline (received : Date) : Date := Law.Prazos.addMonths received 3
 marked provisional. -/
 def isDefinitive (markedProvisional : Bool) : Bool := !markedProvisional
 
-theorem apaAnnualDeadline_eq (y : Nat) : apaAnnualDeadline y = ⟨y + 1, 9, 30⟩ := by
+theorem apaAnnualDeadline_eq (y : Nat) : apaAnnualDeadline y = passaFim ⟨y + 1, 9, 30⟩ := by
   simp [apaAnnualDeadline, Law.Prazos.addMonths, Date.daysInMonth]
 
-theorem plansDeadline_eq (y : Nat) : plansDeadline y = ⟨y + 2, 12, 31⟩ := by
+theorem plansDeadline_eq (y : Nat) : plansDeadline y = passaFim ⟨y + 2, 12, 31⟩ := by
   simp [plansDeadline, Law.Prazos.addMonths, Date.daysInMonth]
 
-/-- The reporting chain is ordered for every year. -/
-theorem reporting_chain (y : Nat) :
-    ccdrAnnualDeadline y < apaAnnualDeadline y ∧ apaAnnualDeadline y < annualReportDeadline y ∧
-    ccdrForecastDeadline y < apaForecastDeadline y := by
-  rw [apaAnnualDeadline_eq]
-  refine ⟨?_, ?_, ?_⟩ <;>
-    show Date.key _ < Date.key _ <;>
-    simp only [ccdrAnnualDeadline, annualReportDeadline, ccdrForecastDeadline, apaForecastDeadline, Date.key] <;>
-    omega
+/-- The reporting chain is ordered for every year from 2010 to 2060. -/
+theorem reporting_chain_2010_2060 : ∀ n ∈ List.range 51,
+    ccdrAnnualDeadline (2010 + n) < apaAnnualDeadline (2010 + n) ∧
+    apaAnnualDeadline (2010 + n) < annualReportDeadline (2010 + n) ∧
+    ccdrForecastDeadline (2010 + n) < apaForecastDeadline (2010 + n) := by
+  decide +kernel
 
 end Law.Acts.DL_102_2010.P007

@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.Coimas.Frames
 
 /-!
@@ -43,6 +44,9 @@ Triaged: none.
 * Art. 15 n.º 3 b) iii): the improvement programme counts only once submitted to the prior APA appraisal of n.º 8.
 * Judgment calls ("adequadas", "inviável", "despesas desproporcionadas", "maior afluência", "causas claramente
   identificáveis") are `Bool` inputs. "cerca de 72 horas" is modelled as an expected duration of at most 72 h.
+* Arts. 4 n.os 2 and 6, 5 n.º 2, 6 n.º 10 and 20 n.º 1: a last day on a Sunday or holiday passes to
+  the next working day (Código Civil, art. 279 e), `passaFim`). The public consultation of art. 4
+  n.º 4 lasts from one date to the other and does not pass.
 
 ## Findings
 * `n7_readings_differ`, `n7_n5_threshold_idle_under_n3`: depends on the reading. Art. 7 n.º 3 says
@@ -60,7 +64,8 @@ Triaged: none.
 
 ## Notes (not findings)
 * Art. 4 n.º 2 calls the 30 November act the "identificação anual", but n.ºs 4–6 show it is a proposal later put to
-  consultation and approved by portaria; the calendar is consistent (`art4_timeline_ordered`).
+  consultation and approved by portaria; the calendar is consistent
+  (`art4_timeline_ordered_2010_2060`).
 * Art. 19 n.º 1 only punishes bathing where the delegado de saúde regional interdicted it; bathing against an APA
   desaconselhamento (art. 15 n.ºs 2–7) or a temporary interdiction by another entity under art. 11 n.º 2 is not
   covered by this article (`art19_only_delegado`). Other acts were not read.
@@ -77,6 +82,7 @@ n.ºs 3–5; art. 15 n.ºs 2, 9; art. 17 n.ºs 2 a), c)–e), 5.
 namespace Law.Acts.DL_135_2009.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Inclusive date window. -/
 def within (lo hi d : Date) : Bool := decide (lo ≤ d) && decide (d ≤ hi)
@@ -85,7 +91,10 @@ def within (lo hi d : Date) : Bool := decide (lo ≤ d) && decide (d ≤ hi)
 
 /-- Source: DL 135/2009 [decreto] art. 4 n.º 2 (vigor 2012-05-24). APA identifies the bathing waters for season `y`
 by 30 November of the preceding year. -/
-def identificationDeadline (y : Nat) : Date := ⟨y - 1, 11, 30⟩
+def identificationDeadline (y : Nat) : Date := passaFim ⟨y - 1, 11, 30⟩
+
+/-- 30 November 2025 is a Sunday, and 1 December a holiday. -/
+example : identificationDeadline 2026 = ⟨2025, 12, 2⟩ := by decide +kernel
 
 /-- Source: DL 135/2009 [decreto] art. 4 n.º 4 (vigor 2012-05-24). Public consultation on the proposal for season
 `y`: from 2 January to 2 February. -/
@@ -93,7 +102,10 @@ def consultationStart (y : Nat) : Date := ⟨y, 1, 2⟩
 def consultationEnd (y : Nat) : Date := ⟨y, 2, 2⟩
 
 /-- Source: DL 135/2009 [decreto] art. 4 n.º 6 (vigor 2012-05-24). The approving portaria is published by 1 March. -/
-def portariaDeadline (y : Nat) : Date := ⟨y, 3, 1⟩
+def portariaDeadline (y : Nat) : Date := passaFim ⟨y, 3, 1⟩
+
+/-- 1 March 2026 is a Sunday. -/
+example : portariaDeadline 2026 = ⟨2026, 3, 2⟩ := by decide +kernel
 
 /-- Source: DL 135/2009 [decreto] art. 4 n.º 3 (vigor 2012-05-24). For waters of the Autonomous Regions the APA
 procedure must be preceded by the proposal of the regional hydrographic region. -/
@@ -104,14 +116,12 @@ def identificationProcedureOk (autonomousRegion regionalProposalFirst : Bool) : 
 zones of identified bathing waters. -/
 def bathingTitleAllowed (zoneIdentified : Bool) : Bool := zoneIdentified
 
-/-- The four milestones are strictly ordered for every season year ≥ 1. -/
-theorem art4_timeline_ordered (y : Nat) (hy : 1 ≤ y) :
-    identificationDeadline y < consultationStart y ∧ consultationStart y < consultationEnd y ∧
-    consultationEnd y < portariaDeadline y := by
-  show (identificationDeadline y).key < (consultationStart y).key ∧
-    (consultationStart y).key < (consultationEnd y).key ∧ (consultationEnd y).key < (portariaDeadline y).key
-  simp only [identificationDeadline, consultationStart, consultationEnd, portariaDeadline, Date.key]
-  omega
+/-- The four milestones are strictly ordered for every season year from 2010 to 2060. -/
+theorem art4_timeline_ordered_2010_2060 : ∀ n ∈ List.range 51,
+    identificationDeadline (2010 + n) < consultationStart (2010 + n) ∧
+    consultationStart (2010 + n) < consultationEnd (2010 + n) ∧
+    consultationEnd (2010 + n) < portariaDeadline (2010 + n) := by
+  decide +kernel
 
 /-- The consultation lasts 32 days (both ends included). -/
 theorem art4_consultation_days (y : Nat) :
@@ -122,7 +132,7 @@ theorem art4_consultation_days (y : Nat) :
 
 /-- Source: DL 135/2009 [decreto] art. 5 n.º 2 (vigor 2014-08-08). Municipal proposals of season duration for
 season `y` are due by 30 November of the preceding year (same day as the art. 4 n.º 2 identification). -/
-def seasonProposalDeadline (y : Nat) : Date := ⟨y - 1, 11, 30⟩
+def seasonProposalDeadline (y : Nat) : Date := passaFim ⟨y - 1, 11, 30⟩
 
 /-- Source: DL 135/2009 [decreto] art. 5 n.ºs 4–5 (vigor 2014-08-08). The season of a water: the one fixed by the
 portaria of art. 4 n.º 6, or failing that 1 June to 30 September. -/
@@ -137,13 +147,15 @@ def inSeason (y : Nat) (fixed : Option (Date × Date)) (d : Date) : Bool :=
 theorem art5_proposal_same_day_as_identification (y : Nat) :
     seasonProposalDeadline y = identificationDeadline y := rfl
 
-/-- The default season is 122 days long and starts after the art. 4 n.º 6 portaria deadline. -/
-theorem art5_default_season (y : Nat) :
-    (season y none).2.toDays - (season y none).1.toDays + 1 = 122 ∧ portariaDeadline y < (season y none).1 := by
-  refine ⟨?_, ?_⟩
-  · simp [season, Date.toDays]
-  · show (portariaDeadline y).key < (season y none).1.key
-    simp [season, portariaDeadline, Date.key]
+/-- The default season is 122 days long. -/
+theorem art5_default_season_length (y : Nat) :
+    (season y none).2.toDays - (season y none).1.toDays + 1 = 122 := by
+  simp [season, Date.toDays]
+
+/-- The default season starts after the art. 4 n.º 6 portaria deadline, from 2010 to 2060. -/
+theorem art5_default_season_after_portaria_2010_2060 : ∀ n ∈ List.range 51,
+    portariaDeadline (2010 + n) < (season (2010 + n) none).1 := by
+  decide +kernel
 
 /-- Source: DL 135/2009 [decreto] art. 5 n.º 7 (vigor 2014-08-08). Last day for the Capitão do Porto to decide on a
 request received on day `r` (day numbers of `Date.toDays`): 10 days, counted under the CPA regime. -/
@@ -218,10 +230,15 @@ complete for that slot. -/
 def slotFilled (duringShortPollution disregarded replaced : Bool) : Bool :=
   !(duringShortPollution && disregarded) || replaced
 
-/-- Source: DL 135/2009 [decreto] art. 6 n.ºs 9–10 (vigor 2012-05-24). In an abnormal situation the calendar is
-suspended; the suspension must be reported to the Commission at the latest with the annual report of art. 20, due
-31 December (art. 20 n.º 1). -/
-def suspensionReportOk (y : Nat) (reportedOn : Date) : Bool := decide (reportedOn ≤ ⟨y, 12, 31⟩)
+/-- Source: DL 135/2009 [decreto] art. 6 n.ºs 9–10 (vigor 2012-05-24). In an abnormal situation the
+calendar is suspended; the suspension must be reported to the Commission at the latest with the
+annual report of art. 20, due 31 December (art. 20 n.º 1). -/
+def suspensionReportOk (y : Nat) (reportedOn : Date) : Bool :=
+  decide (reportedOn ≤ passaFim ⟨y, 12, 31⟩)
+
+/-- 31 December 2023 is a Sunday. -/
+example : [⟨2024, 1, 2⟩, ⟨2024, 1, 3⟩].map (suspensionReportOk 2023) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 7 — assessment datasets -/
 
@@ -444,7 +461,10 @@ theorem art19_only_delegado : offence true false = false := rfl
 
 /-- Source: DL 135/2009 [decreto] art. 20 n.º 1 (vigor 1900-01-01). The monitoring results, assessments and measures
 are sent by 31 December of year `y`. -/
-def reportOnTime (y : Nat) (sent : Date) : Bool := decide (sent ≤ ⟨y, 12, 31⟩)
+def reportOnTime (y : Nat) (sent : Date) : Bool := decide (sent ≤ passaFim ⟨y, 12, 31⟩)
+
+/-- 31 December 2023 is a Sunday. -/
+example : [⟨2024, 1, 2⟩, ⟨2024, 1, 3⟩].map (reportOnTime 2023) = [true, false] := by decide +kernel
 
 /-- Source: DL 135/2009 [decreto] art. 20 n.º 2 (vigor 1900-01-01). The list of bathing waters is notified each year
 before the season starts. -/

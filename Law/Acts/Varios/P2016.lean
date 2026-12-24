@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios 2016: PROF regulations (Alentejo, Centro Interior, Centro Litoral), Estatuto da Agricultura
@@ -41,6 +42,8 @@ import Law.Prazos.Counting
   market price are inputs. Coefficients are `Rate` (milli-percent, 1 = 100000).
 * Portaria 138-B/2021 art. 4: days since vaccination / since the positive TAAN are inputs; "há pelo menos 14 dias"
   is `14 ≤ d`, "há mais de 11 dias e menos de 180 dias" is `11 < d < 180`.
+* Portaria 244/2020 art. 3 n.º 4: a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Findings
 None.
@@ -367,7 +370,10 @@ SEN; the transfer is due by 31 December of the year after the one the values ref
 Source: Portaria 244/2020 [corpo] art. 3 n.ºs 3-4 (vigor 1900-01-01). -/
 def fundoShare (value budget : Cents) : Cents := min value budget
 def senShare (value budget : Cents) : Cents := value - fundoShare value budget
-def transferDeadline (year : Nat) : Date := ⟨year + 1, 12, 31⟩
+def transferDeadline (year : Nat) : Date := passaFim ⟨year + 1, 12, 31⟩
+
+/-- 31 December 2023 is a Sunday. -/
+example : transferDeadline 2022 = ⟨2024, 1, 2⟩ := by decide +kernel
 
 theorem shares_split (v b : Cents) :
     fundoShare v b + senShare v b = v ∧ fundoShare v b ≤ b ∧ 0 ≤ senShare v b := by

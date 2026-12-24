@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios 1823: sale of social housing (DL 141/88), VAT refunds to the Church and IPSS (DL 20/90), GNR officers
@@ -39,6 +40,11 @@ import Law.Prazos.Counting
   `seniorityYearLicenciado`).
 * DL 150/2019 art. 15 "de forma equitativa" is read as equal shares; rounding is not stated (exact division by
   scaling: `equalShares`).
+* DL 20/1990 arts. 3 n.º 4 (end of February) and 5 (end of June): a last day on a Sunday or holiday
+  passes to the next working day. The periods in months of arts. 3 n.º 3 and 5 are still nominal.
+* DL 257/2009 arts. 19 n.º 1 and 27 n.º 2 are duties to report: consecutive days, and a last day on
+  a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `ccEnd`,
+  `passaFim`).
 
 ## Findings
 None.
@@ -49,7 +55,7 @@ None.
   10 January can be filed only up to 10 January of the next year): `cumulative_window_shortened`. The n.º 4 rule is
   naturally read as special and displacing n.º 3, so no rule is lost.
 * DL 20/1990 art. 5: requests filed in the art. 3 n.º 4 window would under the general rule be credited by end of
-  May; the June date only gives more time (`june_after_general`).
+  May; the June date only gives more time (`general_by_30_june`).
 * DL 257/2009 art. 7 n.º 4 "Em derrogação do disposto no número anterior" restates exactly the 10 % / 90 % rule of
   n.º 3: redundant, no conflict.
 * DL 257/2009 art. 18 n.º 3 ("independentemente") prevails over n.º 1-2: several varieties each at the 100 ha floor
@@ -236,11 +242,17 @@ def requestValid (doc filed : Date) (confirmed : Bool) : Bool := requestTimely d
 /-- Source: DL 20/1990 [corpo] art. 3 n.º 4 (vigor 2011-01-01). Requests for art. 2 n.º 1 b) are filed in January
 or February and cover only the operations of the previous year. -/
 def assetRequestWindow (operationYear : Nat) (filed : Date) : Bool :=
-  filed.y == operationYear + 1 && (filed.m == 1 || filed.m == 2)
+  let fevereiro := Date.daysInMonth (operationYear + 1) 2
+  decide (⟨operationYear + 1, 1, 1⟩ ≤ filed) &&
+    decide (filed ≤ passaFim ⟨operationYear + 1, 2, fevereiro⟩)
+
+/-- 28 February 2027 is a Sunday. -/
+example : [⟨2027, 3, 1⟩, ⟨2027, 3, 2⟩].map (assetRequestWindow 2026) = [true, false] := by
+  decide +kernel
 
 theorem cumulative_window_shortened :
     assetRequestWindow 2025 ⟨2026, 2, 1⟩ = true ∧ requestTimely ⟨2025, 1, 10⟩ ⟨2026, 2, 1⟩ = false := by
-  decide
+  decide +kernel
 
 /-- Source: DL 20/1990 [corpo] art. 4 (vigor 2007-01-01). The originals are kept for four years. -/
 def mayDiscardOriginals (request today : Date) : Bool := decide (addMonths request 48 ≤ today)
@@ -248,10 +260,14 @@ def mayDiscardOriginals (request today : Date) : Bool := decide (addMonths reque
 /-- Source: DL 20/1990 [corpo] art. 5 (vigor 2007-01-01). Once granted, the refund is credited at the end of the
 three months following receipt; for art. 3 n.º 4 requests, by the end of the following June. -/
 def creditDeadline (received : Date) (assetRequest : Bool) : Date :=
-  if assetRequest then ⟨received.y, 6, 30⟩ else addMonths received 3
+  if assetRequest then passaFim ⟨received.y, 6, 30⟩ else addMonths received 3
 
-theorem june_after_general (r : Date) (hm : r.m = 1 ∨ r.m = 2) (hd : r.d ≤ 31) :
-    creditDeadline r false ≤ creditDeadline r true := by
+/-- 30 June 2024 is a Sunday. -/
+example : creditDeadline ⟨2024, 2, 1⟩ true = ⟨2024, 7, 1⟩ := by decide +kernel
+
+/-- The end of June is never before the general three months; if it passes, it is only later. -/
+theorem general_by_30_june (r : Date) (hm : r.m = 1 ∨ r.m = 2) (hd : r.d ≤ 31) :
+    creditDeadline r false ≤ ⟨r.y, 6, 30⟩ := by
   show Date.key _ ≤ Date.key _
   rcases hm with h | h <;>
   · simp [creditDeadline, addMonths, Date.key, h]
@@ -406,7 +422,12 @@ def packageLawful (netWeight annexMax : Nat) : Bool := decide (netWeight ≤ ann
 
 /-- Source: DL 257/2009 [decreto] art. 19 n.º 1 (vigor 2011-04-19). Multiplication fields are notified to the
 DGADR at the latest 20 days after sowing or planting. -/
-def fieldNoticeTimely (sowing notice : Nat) : Bool := decide (notice ≤ sowing + 20)
+def fieldNoticeTimely (sowing notice : Nat) : Bool := decide (notice ≤ ccEnd calendario sowing 20)
+
+/-- Sown on Monday, 2 June 2025: the 20th day is Sunday the 22nd. -/
+example : [23, 24].map (fun d => fieldNoticeTimely (Date.toDays ⟨2025, 6, 2⟩)
+    (Date.toDays ⟨2025, 6, d⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 257/2009 [decreto] art. 19 n.º 2 e 3 (vigor 2011-04-19). Producers report output before the
 marketing campaign; if the art. 18 limits may be exceeded, the DGADR allocates a quantity to each producer, which
@@ -416,7 +437,10 @@ def producerMayMarket (reportedBeforeCampaign capsAtRisk : Bool) (allocation : N
 
 /-- Source: DL 257/2009 [decreto] art. 27 n.º 2 (vigor 2011-04-19). Suppliers report the quantities of varieties
 for particular conditions placed on the national market by 31 December of each year. -/
-def reportDeadline (year : Nat) : Date := ⟨year, 12, 31⟩
+def reportDeadline (year : Nat) : Date := passaFim ⟨year, 12, 31⟩
+
+/-- 31 December 2023 is a Sunday. -/
+example : reportDeadline 2023 = ⟨2024, 1, 2⟩ := by decide +kernel
 
 /-! ## DL 150/2019 — ECOMPENSA -/
 

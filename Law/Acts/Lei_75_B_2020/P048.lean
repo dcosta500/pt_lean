@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 75-B/2020 (Orçamento do Estado para 2021), arts. 354 to 419: COVID-19 measures, consignments, ISP transition,
@@ -59,7 +60,9 @@ import Law.Common
   date on (completion date ≤ 2022-01-01). Completion is `Option Date` (`none` = never).
 * Art. 418 n.º 5: "primeiro dia útil do mês seguinte" is the month after the AT's deferral; business days are a
   parameter. Art. 419 n.º 4: the 30 days are counted as calendar days (the article gives no counting rule).
-* Art. 354 n.º 3: "ano seguinte" is the year after the budget year 2021.
+* Art. 354 n.º 3: "ano seguinte" is the year after the budget year 2021. This date and the end of
+  the 30 days of art. 390 n.º 5 pass from a Sunday or holiday to the next working day (Código Civil,
+  art. 279 e), `passaFim`).
 
 ## Findings
 * Art. 418 (`Art418.december_request_impossible`, `Art418.no_plan_after_november`): depends on the
@@ -84,6 +87,7 @@ Art. 354 n.º 1, 2, 4 (programmatic duties), 361 n.º 4-6 (plan "adequado", Port
 namespace Law.Acts.Lei_75_B_2020.P048
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Key of a date, unfolded (helper for `omega`). -/
 theorem le_iff_key (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
@@ -93,12 +97,16 @@ namespace Art354
 
 /-- Source: Lei 75-B/2020 [decreto] art. 354 n.º 3 (vigor 1900-01-01). Report on accessibility budget lines due by
 31 March of the year after the budget year (2021). -/
-def reportDeadline (budgetYear : Nat := 2021) : Date := ⟨budgetYear + 1, 3, 31⟩
+def reportDeadline (budgetYear : Nat := 2021) : Date := passaFim ⟨budgetYear + 1, 3, 31⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 354 n.º 3 (vigor 1900-01-01). A report sent on `sent` is on time. -/
 def reportOnTime (sent : Date) (budgetYear : Nat := 2021) : Bool := decide (sent ≤ reportDeadline budgetYear)
 
-example : reportOnTime ⟨2022, 3, 31⟩ = true ∧ reportOnTime ⟨2022, 4, 1⟩ = false := by decide
+example : reportOnTime ⟨2022, 3, 31⟩ = true ∧ reportOnTime ⟨2022, 4, 1⟩ = false := by
+  decide +kernel
+
+/-- 31 March 2024 is Easter Sunday. -/
+example : reportDeadline 2023 = ⟨2024, 4, 1⟩ := by decide +kernel
 
 end Art354
 
@@ -449,7 +457,10 @@ def taxDue (ps : List Passenger) : Nat := 200 * (ps.filter (fun p => !exempt p))
 
 /-- Source: Lei 75-B/2020 [decreto] art. 390 n.º 5 (vigor 1900-01-01). Regulation due 30 days after entry into force
 (a parameter). -/
-def regulationDeadline (entry : Date) : Date := entry.addDays 30
+def regulationDeadline (entry : Date) : Date := passaFim (entry.addDays 30)
+
+/-- 31 January 2021 is a Sunday. -/
+example : regulationDeadline ⟨2021, 1, 1⟩ = ⟨2021, 2, 1⟩ := by decide +kernel
 
 theorem tax_le (ps : List Passenger) : taxDue ps ≤ 200 * ps.length := by
   unfold taxDue; exact Nat.mul_le_mul_left _ (List.length_filter_le _ _)

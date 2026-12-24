@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 84/2024 — Comité de Cogestão da pesca do polvo no Algarve (batch 007)
@@ -23,7 +24,7 @@ force "no dia seguinte ao da sua publicação" ([decreto] art. 4), i.e. 2024-03-
 * [anexo] art. 19 — executive quorum, consensus, else ¾ of members present, one vote each.
 * [anexo] art. 20 — causes of cessation of executive mandates.
 
-## Modelling choices
+## Modelling choices and readings
 * Periods "de 180 dias" / "15 dias" are counted in calendar days with the start day excluded
   (`Date.addDays`); the 5 "dias úteis" use `Law.Prazos.addC (Cal.biz C)` for any calendar `C`.
 * "Publicação dos presentes estatutos" (anexo art. 3 n.º 2) is read as the publication of the
@@ -33,6 +34,9 @@ force "no dia seguinte ao da sua publicação" ([decreto] art. 4), i.e. 2024-03-
   represented (art. 10 n.º 5 b)), elsewhere one per member (art. 10 n.º 2). Approval iff the
   weighted yes ≥ 75 % of 100 %. The comparison is exact (cross-multiplied).
 * Judgment calls are `Bool` inputs (`idoneidadeAffected`, "incumpram as regras de cogestão", …).
+* [anexo] art. 10 n.º 5 c): a last day on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`). The periods of 180 and 15 days are still
+  nominal.
 
 ## Findings
 * `election_ban_readings`: anexo art. 10 n.º 10 bans «a representação constante do n.º 4» in the
@@ -63,6 +67,7 @@ measures of DL 73/2020 art. 17 n.º 1 and the reservation of DL 73/2020 art. 14 
 namespace Law.Acts.Portaria_84_2024.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Publication of Portaria 84/2024 (DB header: DR n.º 47/2024, Série I de 2024-03-06). -/
 def publication : Date := ⟨2024, 3, 6⟩
@@ -188,11 +193,17 @@ def memberWeight (g : Group) (licences : Nat) : Nat := if g = .pesca then licenc
 
 /-- Source: Portaria 84/2024 [anexo] art. 10 n.º 5 c) (vigor 1900-01-01). Deadline (31 Dec of year
 `y`) for associations/POs to send DGRM the list of represented holders for year `y+1`. -/
-def assocListDeadline (y : Nat) : Date := ⟨y, 12, 31⟩
+def assocListDeadline (y : Nat) : Date := passaFim ⟨y, 12, 31⟩
+
+/-- 31 December 2028 is a Sunday. -/
+example : assocListDeadline 2028 = ⟨2029, 1, 2⟩ := by decide +kernel
 
 /-- Source: Portaria 84/2024 [anexo] art. 10 n.º 5 c) (vigor 1900-01-01). Deadline (31 Jan of year
 `y`) for DGRM to send members the updated list of licensed vessels and their representatives. -/
-def dgrmListDeadline (y : Nat) : Date := ⟨y, 1, 31⟩
+def dgrmListDeadline (y : Nat) : Date := passaFim ⟨y, 1, 31⟩
+
+/-- 31 January 2027 is a Sunday. -/
+example : dgrmListDeadline 2027 = ⟨2027, 2, 1⟩ := by decide +kernel
 
 /-- Which representativeness governs the fishing-group weights in a year. -/
 inductive Representativeness | annualList | constitutionConsultation
