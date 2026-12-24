@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 6/2006 (Novo Regime do Arrendamento Urbano, NRAU), batch 001
@@ -13,20 +15,44 @@ Unqualified article numbers are those of the act (ctx `decreto`).
   the tenant, housing).
 
 ## Modelling choices and readings
-* Days are calendar days counted on `Date.toDays`; "no prazo de N dias a contar de D" is `fim ≤ D + N`. The statute
-  refers to the Código de Processo Civil for the counting of procedural time limits (art. 15-S n.º 5); that counting
-  (suspension in holidays, dilação) is not modelled, so a procedural time limit here is the plain calendar one.
+* A period is counted by the regime of the act that it limits, always with `calendario`:
+  - Procedimento especial de despejo (arts. 15-C to 15-S): the Código de Processo Civil, without
+    dilação (art. 15-S n.º 5). The procedure is urgent (n.º 10), so the period also runs in the
+    judicial holidays, and an end on a day without courts passes to the next working day
+    (`limiteUrgente`). The later days that CPC art. 139 n.º 5 allows with a fine are not modelled.
+  - IMA (art. 15-T n.º 2): the same, by DL 34/2021 [anexo] arts. 20 n.º 2 and 21.
+  - Acção de despejo (art. 14 n.º 4): the processo comum, suspended in the judicial holidays
+    (`limiteProcesso`).
+  - The câmara municipal (art. 13-B n.º 3): working days (DL 4/2015 [anexo] art. 87, `limiteUteis`).
+  - The other periods for an act (arts. 10, 13-B, 32, 34 and 36): Código Civil art. 279
+    (`limiteCivil`). An end on a Sunday or holiday passes to the next day that is not one, and "15
+    dias" (art. 32 n.º 2) are two weeks (al. d)).
+  - Art. 21 n.º 1: the deposit is challenged in court, so the judicial holidays count as Sundays
+    (art. 279 e), second part, `ccEndJuizo`).
+* These do not pass the end: the 30 days to wait in art. 10 n.os 3 and 5 b), the presumption of the
+  10th day (n.os 4 and 5 b)) and the two months of art. 34 n.º 1, at the end of which the denúncia
+  takes effect.
+* An act not yet done is only missing when its last day has passed (`emFalta`), so the functions
+  that ask for it receive the day of the question (`hoje`).
 * Facts left to judgment or to other provisions (what the future notice must say, whether a ground of the Código Civil
   is met, the amounts of art. 35, of the taxa de justiça, of the UC, RMMG, RMNA, RABC) are `Bool` or `Cents` inputs.
 * Art. 10: the first letter is "excluded" from n.º 1 when it is of one of the kinds of n.º 2 a) or b); the exception
   "salvo ... domicílio convencionado" is read as attached to b) only. A second letter is required (n.º 3) when an
   excluded letter was refused or signed by another person, or when any letter came back unclaimed.
-* Art. 14 n.º 2: the "exceção dos casos de sucessão mortis causa" is read as excluding a property acquired by succession.
+* Art. 13-B n.º 5: the injunction and the penalty are read as open only after the 30 days of n.º 4,
+  also when the situation "se mantenha" uncorrected: the penalty runs from the end of that period,
+  and n.º 7 counts from it the time to ask for the injunction.
+* Art. 14 n.º 2: the "exceção dos casos de sucessão mortis causa" is read as excluding a property
+  acquired by succession. "Na área dos concelhos" qualifies the other residence and the property.
 * Art. 15-B: n.º 2 lists what the requerente must do; art. 15-C lists the only grounds of refusal. They are different
   predicates (`conteudoObrigatorio`, `recusavel`). The DB text has two items lettered "l)" (signature, IBAN) and an
   "m)"; both are required here.
-* Art. 15-F: a late response of the landlord is not a case here; the opposition is "por não deduzida" when the taxa or the
-  caução is not paid.
+* Art. 15-F: a late response of the landlord is not a case here; the opposition is "por não
+  deduzida" when the taxa or the caução is not paid. With apoio judiciário granted, or asked for and
+  not finally refused, there is no taxa to pay (n.os 5 and 7).
+* Art. 15-T n.º 3: the penalty of art. 13-B n.º 5 b) comes from the intimation of art. 13-B, which
+  is the title of als. c) to e) only. An injunction under a) or b) gives none. A penalty that the
+  tenant has from another intimation follows art. 13-B and is not part of it.
 * Art. 15-LA n.º 6: the monthly cap is 1,5 RMMG and the total cap 9 RMMG; they are kept as `2 * p ≤ 3 * rmmg` to avoid
   rounding.
 * Art. 34 n.º 1: the 30 days to deliver the premises run from the date the denúncia takes effect ("então").
@@ -34,8 +60,14 @@ Unqualified article numbers are those of the act (ctx `decreto`).
   qualifies alínea b) only.
 * Art. 57 n.º 1 d): "menos de 1 ano de idade ou que com ele convivesse há mais de um ano e seja menor de idade ou,
   tendo idade inferior a 26 anos, frequente ..." is read as `idade < 1 ano ∨ (convivência > 1 ano ∧ (menor ∨ (< 26 ∧
-  ensino)))`. Durations are in months and "mais de um ano" is `> 12` months. The age of majority is an input.
+  ensino)))`. The age of majority is an input.
+* Arts. 36 and 57: residence, living together and união de facto are given in months, and a month
+  begun counts as one. "Mais de um ano" is `> 12`: one year and 20 days are 13 months.
+* Art. 57 n.º 6: "caso frequente" is read at the date of death. The text also admits the date of
+  majority: a child of 10 who at 18 attends the 12th year would then pass to the NRAU only at 26.
 * Art. 57 n.º 2: the tie-break "em igualdade de condições" is read as between survivors in the same alínea.
+* Two references are out of date and change no result. Art. 15-S n.º 1 c) cites the taxa of "n.º 8
+  do artigo 15.º-B", now n.º 9, and art. 15-B n.º 2 i) cites n.º 7, now n.º 8 (Lei 56/2023 art. 36).
 
 ## What the theorems show
 * Art. 15-B / 15-C: a requerimento may lack things art. 15-B demands without being refusable
@@ -47,30 +79,56 @@ Unqualified article numbers are those of the act (ctx `decreto`).
   (`grau60_art36_mas_nao_art57e`); the title of art. 36 says "superior a 60 %", its text "igual ou superior".
 
 ## Findings
-None.
+* **Arts. 14 n.º 2 and 26 n.º 4 b) send to criteria that no longer exist.** Both compute a rent by
+  "os critérios previstos nas alíneas a) e b) do n.º 2 do artigo 35.º". Since 7 October 2023 (Lei
+  56/2023 art. 36), art. 35 n.º 2 is only "A renda pode ser atualizada nos termos do artigo 24.º".
+  The same law amended art. 14 and kept the reference. So the law does not say how to compute the
+  indemnity for lack of permanent residence, nor the rent for those of arts. 1102 and 1103 of the
+  Código Civil (`sem_criterios_do_art35`). Arts. 33 n.º 5 b) and 54 n.os 2 and 6 c), outside this
+  batch, have the same reference. The gap could be filled by reading it as made to the former text;
+  nothing in the law says so.
 
 ## Left out
-Art. 10 n.º 5 b) cites art. 9 n.º 7 (not in this batch); the lists of matters to be regulated (15-S n.º 9) and the
-contents of the future decrees are not computable.
+Art. 26 n.º 4 a) keeps in force art. 107 n.º 1 a) of the RAU, a revoked act that is not in the
+database. Art. 10 n.º 5 b) cites art. 9 n.º 7 (not in this batch); the lists of matters to be
+regulated (15-S n.º 9) and the contents of the future decrees are not computable.
 -/
 
 namespace Law.Acts.Lei_6_2006.P001
 
 open Law
+open Law.Prazos (calendario ccEnd ccEndJuizo cpaEnd cpcEnd addMonths)
 
-/-- `fim` is at most `dias` calendar days after `inicio`. -/
-def dentroDe (inicio fim : Date) (dias : Nat) : Bool := decide (fim.toDays ≤ inicio.toDays + dias)
+/-- The last day of a period in an urgent procedure (despejo or IMA).
+Source: Lei 6/2006 [decreto] art. 15-S n.º 5 e 10 (vigor 2023-10-07); DL 34/2021 [anexo] art. 20 n.º
+2 e art. 21 (vigor 1900-01-01); Lei 41/2013 [anexo] art. 138 n.º 1 e 2 (vigor 1900-01-01). -/
+def limiteUrgente (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpcEnd calendario true inicio.toDays dias)
 
-theorem dentroDe_mono (i f : Date) (a b : Nat) (h : a ≤ b) (hh : dentroDe i f a = true) : dentroDe i f b = true := by
-  simp only [dentroDe, decide_eq_true_eq] at *
-  omega
+/-- The last day of a period in the acção de despejo, a processo comum.
+Source: Lei 6/2006 [decreto] art. 14 n.º 1 (vigor 2023-10-07); Lei 41/2013 [anexo] art. 138 n.º 1 e
+2 (vigor 1900-01-01). -/
+def limiteProcesso (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpcEnd calendario false inicio.toDays dias)
 
-/-- Adds `k` calendar months, clamping the day to the last day of the resulting month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- The last day of a period between landlord and tenant.
+Source: DL 47344/1966 [anexo] art. 279 b), d) e e) (vigor 1900-01-01). -/
+def limiteCivil (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
+
+/-- The last day of a period of the câmara municipal, in working days.
+Source: DL 4/2015 [anexo] art. 87 (vigor 1900-01-01). -/
+def limiteUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+
+/-- On the day `hoje`, the last day has passed and the act was not done by it. -/
+def emFalta (limite hoje : Date) (ato : Option Date) : Bool :=
+  decide (limite < hoje) && !(ato.any fun a => decide (a ≤ limite))
+
+/-- Nothing is missing until the last day has passed. -/
+theorem nada_em_falta_no_prazo (limite hoje : Date) (ato : Option Date) (h : ¬ limite < hoje) :
+    emFalta limite hoje ato = false := by
+  simp [emFalta, h]
 
 /-! ## Art. 10 — vicissitudes of the communication -/
 
@@ -102,10 +160,14 @@ n.º 2: an excluded letter refused or signed by someone else, or a letter return
 def exigeNovaCarta (c : Carta) (r : Resultado) : Bool :=
   (excluidaDoN1 c && (r == Resultado.recusada || r == Resultado.assinadaPorOutro)) || r == Resultado.naoLevantada
 
-/-- Source: Lei 6/2006 [decreto] art. 10 n.º 3 (vigor 2019-02-13). The new letter goes 30 to 60 days after the date of
-sending of the first. -/
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 3 (vigor 2019-02-13). The new letter goes 30 to 60 days
+after the date of sending of the first. Only the 60th day passes to the next working day. -/
 def novaCartaNoPrazo (primeira segunda : Date) : Bool :=
-  decide (primeira.toDays + 30 ≤ segunda.toDays ∧ segunda.toDays ≤ primeira.toDays + 60)
+  decide (primeira.toDays + 30 ≤ segunda.toDays) && decide (segunda ≤ limiteCivil primeira 60)
+
+/-- First letter of 5 March 2025: the 60th day is Sunday, 4 May. -/
+example : novaCartaNoPrazo ⟨2025, 3, 5⟩ ⟨2025, 5, 5⟩ = true ∧
+    novaCartaNoPrazo ⟨2025, 3, 5⟩ ⟨2025, 5, 6⟩ = false := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 10 n.º 4 (vigor 2019-02-13). If the new letter is again returned (refused, or
 unclaimed) the communication is deemed received on the 10th day after its sending. -/
@@ -135,10 +197,11 @@ theorem excluida_recusada_exige_nova_carta (c : Carta) (h : excluidaDoN1 c = tru
 theorem nao_levantada_nunca_pelo_n1 (c : Carta) : realizadaPeloN1 c Resultado.naoLevantada = false := by
   simp [realizadaPeloN1]
 
-/-- The new letter must wait at least 30 days and the interval is non-empty. -/
-theorem nova_carta_intervalo (p s : Date) (h : novaCartaNoPrazo p s = true) :
-    p.toDays + 30 ≤ s.toDays ∧ s.toDays ≤ p.toDays + 60 := by
-  simpa [novaCartaNoPrazo] using h
+/-- The new letter must wait at least 30 days. -/
+theorem nova_carta_espera_30_dias (p s : Date) (h : novaCartaNoPrazo p s = true) :
+    p.toDays + 30 ≤ s.toDays := by
+  simp only [novaCartaNoPrazo, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
 
 /-- Under the literal text, a second letter of an excluded kind signed by another person is neither covered by n.º 1
 (excluded) nor by n.º 4 (only refusal and unclaimed): no deemed receipt applies to it. -/
@@ -196,20 +259,37 @@ theorem requisitos_alargam_para_ambito_menor (a : Associacao) (h : reuneRequisit
 facts on which it rests. -/
 def intimacaoValida (nosTermosArt9 expoeFactos : Bool) : Bool := nosTermosArt9 && expoeFactos
 
-/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 3 (vigor 2019-02-13). The inspection requested of the câmara municipal is
-carried out within 20 days (of the request) and the report issued within 10 days after it. -/
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 3 (vigor 2019-02-13). The inspection requested of the
+câmara municipal is carried out within 20 working days of the request, and the report issued within
+10 after it. -/
 def vistoriaEAutoNosPrazos (requerimento realizacao emissaoAuto : Date) : Bool :=
-  dentroDe requerimento realizacao 20 && dentroDe realizacao emissaoAuto 10
+  decide (realizacao ≤ limiteUteis requerimento 20) &&
+    decide (emissaoAuto ≤ limiteUteis realizacao 10)
 
-/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 4 (vigor 2019-02-13). The landlord answers within 30 days from receipt of
-the intimation, by showing the measures taken or stating the reasons for not taking them. -/
+/-- Requested on 6 January 2025: the inspection may be on 3 February and the report on the 17th. -/
+example : vistoriaEAutoNosPrazos ⟨2025, 1, 6⟩ ⟨2025, 2, 3⟩ ⟨2025, 2, 17⟩ = true ∧
+    vistoriaEAutoNosPrazos ⟨2025, 1, 6⟩ ⟨2025, 2, 4⟩ ⟨2025, 2, 17⟩ = false := by decide +kernel
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 4 (vigor 2019-02-13). The last day for the landlord
+to answer: 30 days from receipt of the intimation. -/
+def limiteRespostaIntimacao (recebida : Date) : Date := limiteCivil recebida 30
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 4 (vigor 2019-02-13). The landlord answers in time,
+by showing the measures taken or stating the reasons for not taking them. -/
 def respostaDoSenhorioValida (recebida resposta : Date) (demonstraMedidas expoeRazoes : Bool) : Bool :=
-  dentroDe recebida resposta 30 && (demonstraMedidas || expoeRazoes)
+  decide (resposta ≤ limiteRespostaIntimacao recebida) && (demonstraMedidas || expoeRazoes)
 
-/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 5 (vigor 2019-02-13). The tenant may seek an injunction and the penalty
-if there was no valid reply, or the situation remains unjustifiedly uncorrected. -/
-def podeRequererInjuncaoEExigirSancao (respostaValida situacaoPersisteInjustificadamente : Bool) : Bool :=
-  !respostaValida || situacaoPersisteInjustificadamente
+/-- Received on 1 August 2025: the 30th day is Sunday, 31 August. -/
+example : respostaDoSenhorioValida ⟨2025, 8, 1⟩ ⟨2025, 9, 1⟩ true false = true ∧
+    respostaDoSenhorioValida ⟨2025, 8, 1⟩ ⟨2025, 9, 2⟩ true false = false := by decide +kernel
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 5 (vigor 2019-02-13). The tenant may seek an
+injunction and the penalty if there was no valid reply, or the situation remains unjustifiedly
+uncorrected. In both cases the period of n.º 4 has ended. -/
+def podeRequererInjuncaoEExigirSancao (recebida hoje : Date)
+    (respostaValida situacaoPersisteInjustificadamente : Bool) : Bool :=
+  decide (limiteRespostaIntimacao recebida < hoje) &&
+    (!respostaValida || situacaoPersisteInjustificadamente)
 
 /-- Source: Lei 6/2006 [decreto] art. 13-B n.º 6 (vigor 2019-02-13). The penalty is raised by 50 % when the tenant is 65
 or older, or has a proven degree of disability of 60 % or more. -/
@@ -223,14 +303,16 @@ def sancaoDiariaIntimacao (elevada : Bool) : Cents := if elevada then 2000 + 200
 period until compliance is shown, or the injunction is decreed; `dias` is the number of such days. -/
 def sancaoTotalIntimacao (dias : Nat) (elevada : Bool) : Cents := dias * sancaoDiariaIntimacao elevada
 
-/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). The intimation lapses, and the penalty with it, if the
-injunction is not requested within 30 days from the end of the n.º 4 period (that is, within 60 days of receipt), or
-is refused. `pedido` is the date of the request, if any; `hoje` is the day on which the question is asked (without a
-request, the intimation has lapsed only once the 60 days have run). -/
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). The intimation lapses, and the
+penalty with it, if the injunction is refused or not requested within 30 days from the end of the
+period of n.º 4. `pedido` is the date of the request, if any. -/
 def intimacaoCaduca (recebida : Date) (pedido : Option Date) (indeferida : Bool) (hoje : Date) : Bool :=
-  indeferida || match pedido with
-    | none => decide (recebida.toDays + 60 < hoje.toDays)
-    | some p => !dentroDe recebida p 60
+  indeferida || emFalta (limiteCivil (limiteRespostaIntimacao recebida) 30) hoje pedido
+
+/-- Received on 1 August 2025: the reply until 1 September, and the injunction until 1 October. -/
+example : intimacaoCaduca ⟨2025, 8, 1⟩ (some ⟨2025, 10, 1⟩) false ⟨2025, 10, 10⟩ = false ∧
+    intimacaoCaduca ⟨2025, 8, 1⟩ none false ⟨2025, 10, 1⟩ = false ∧
+    intimacaoCaduca ⟨2025, 8, 1⟩ none false ⟨2025, 10, 2⟩ = true := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). A lapsed intimation extinguishes the penalty. -/
 def sancaoExigivel (caduca : Bool) (total : Cents) : Cents := if caduca then 0 else total
@@ -251,18 +333,41 @@ theorem sancao_elevada_limiares :
 
 /-! ## Art. 14 — acção de despejo -/
 
-/-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The landlord may ask, together with the despejo for lack
-of permanent residence, an indemnity equal to the rent, when the tenant has another residence in the area of the
-concelhos of Lisboa or Porto and neighbours (or in the concelho elsewhere), or a dwelling bought after the start of
-the lease and not by succession. -/
-def podePedirIndemnizacao (fundamentoFaltaResidenciaPermanente outraResidenciaNaArea imovelHabitacaoAdquiridoAposInicio
-    imovelAdquiridoPorSucessao : Bool) : Bool :=
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The landlord may ask, together
+with the despejo for lack of permanent residence, an indemnity equal to the rent, when the tenant
+has another residence, or a dwelling bought after the start of the lease and not by succession, in
+the area of the concelhos of Lisboa or Porto and neighbours (or in the concelho elsewhere). -/
+def podePedirIndemnizacao (fundamentoFaltaResidenciaPermanente outraResidenciaNaArea
+    imovelHabitacaoAdquiridoAposInicio imovelNaArea imovelAdquiridoPorSucessao : Bool) : Bool :=
   fundamentoFaltaResidenciaPermanente &&
-    (outraResidenciaNaArea || (imovelHabitacaoAdquiridoAposInicio && !imovelAdquiridoPorSucessao))
+    (outraResidenciaNaArea ||
+      (imovelHabitacaoAdquiridoAposInicio && imovelNaArea && !imovelAdquiridoPorSucessao))
 
-/-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The indemnity per rent period equals the rent computed by
-the criteria of article 35 n.º 2 a) and b) (an input), from the end of the time to contest until the actual delivery. -/
-def indemnizacaoPorPeriodo (rendaCriteriosArt35 : Cents) : Cents := rendaCriteriosArt35
+/-- A tenant of Lisboa who buys a house in the Algarve does not owe the indemnity. -/
+example : podePedirIndemnizacao true false true false false = false ∧
+    podePedirIndemnizacao true false true true false = true := by decide
+
+/-- The rent computed by the criteria of art. 35 n.º 2 a) and b) (an input), while they exist.
+Source: Lei 6/2006 [decreto] art. 35 n.º 2 (vigor 2023-10-07) "A renda pode ser atualizada nos
+termos do artigo 24.º". -/
+def rendaPelosCriteriosDoArt35 (dia : Date) (renda : Cents) : Option Cents :=
+  if dia < ⟨2023, 10, 7⟩ then some renda else none
+
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The indemnity for each rent
+period, from the end of the time to contest until the actual delivery. -/
+def indemnizacaoPorPeriodo (dia : Date) (rendaCriteriosArt35 : Cents) : Option Cents :=
+  rendaPelosCriteriosDoArt35 dia rendaCriteriosArt35
+
+/-- Source: Lei 6/2006 [decreto] art. 26 n.º 4 b) (vigor 2015-01-18). The rent for the indemnities
+of art. 1102 n.º 1 and art. 1103 n.os 6 a) and 9 of the Código Civil. -/
+def rendaParaIndemnizacaoDaDenuncia (dia : Date) (rendaCriteriosArt35 : Cents) : Option Cents :=
+  rendaPelosCriteriosDoArt35 dia rendaCriteriosArt35
+
+/-- **Finding.** From 7 October 2023 the criteria that arts. 14 n.º 2 and 26 n.º 4 b) refer to do
+not exist, and neither amount can be computed. -/
+theorem sem_criterios_do_art35 (dia : Date) (renda : Cents) (h : ¬ dia < ⟨2023, 10, 7⟩) :
+    indemnizacaoPorPeriodo dia renda = none ∧ rendaParaIndemnizacaoDaDenuncia dia renda = none := by
+  simp [indemnizacaoPorPeriodo, rendaParaIndemnizacaoDaDenuncia, rendaPelosCriteriosDoArt35, h]
 
 /-- Source: Lei 6/2006 [decreto] art. 14 n.º 4 (vigor 2023-10-07). During the action, if rents, charges or expenses
 for two months or more are unpaid and undeposited, the tenant is notified to pay within 10 days (and to prove it). -/
@@ -273,9 +378,15 @@ tenant, notified under n.º 4, did not pay or deposit within the 10 days. -/
 def podeRequererDespejoImediato (mesesEmFalta : Nat) (pagouNosDezDias : Bool) : Bool :=
   tenantNotificadoParaPagar mesesEmFalta && !pagouNosDezDias
 
-/-- Source: Lei 6/2006 [decreto] art. 14 n.º 4 (vigor 2023-10-07). The payment must be made within 10 days of the
-notification. -/
-def pagamentoNosDezDias (notificacao pagamento : Date) : Bool := dentroDe notificacao pagamento 10
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 4 (vigor 2023-10-07). The payment must be made within
+10 days of the notification. -/
+def pagamentoNosDezDias (notificacao pagamento : Date) : Bool :=
+  decide (pagamento ≤ limiteProcesso notificacao 10)
+
+/-- Notified on 10 July 2025: five days run until the judicial holidays, and the others from 1
+September. -/
+example : pagamentoNosDezDias ⟨2025, 7, 10⟩ ⟨2025, 9, 5⟩ = true ∧
+    pagamentoNosDezDias ⟨2025, 7, 10⟩ ⟨2025, 9, 6⟩ = false := by decide +kernel
 
 /-- Immediate despejo needs at least two months of arrears. -/
 theorem despejo_imediato_exige_dois_meses (m : Nat) (p : Bool) (h : podeRequererDespejoImediato m p = true) :
@@ -404,13 +515,25 @@ def recusavel (r : Requerimento) : Bool :=
   !(r.contratoMaisRecenteQueQuatroAnos || r.juntaComprovativoImposto) ||
   !r.pedidoAjustado
 
-/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 3 (vigor 2023-10-07). After a refusal a new requerimento may be filed within
-10 days after the notification of the refusal, and the procedure is deemed to start on the original date. -/
-def novoRequerimentoNoPrazo (notificacaoRecusa novo : Date) : Bool := dentroDe notificacaoRecusa novo 10
+/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 3 (vigor 2023-10-07). After a refusal, a new
+requerimento may be filed within 10 days after the notification of the refusal. -/
+def novoRequerimentoNoPrazo (notificacaoRecusa novo : Date) : Bool :=
+  decide (novo ≤ limiteUrgente notificacaoRecusa 10)
 
-/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 3 (vigor 2023-10-07). The start of the procedure after a second filing is the
-start date of the first. -/
-def inicioAposRecusa (inicioPrimeiro : Option Date) : Option Date := inicioPrimeiro
+/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 3 (vigor 2023-10-07). The start of the procedure
+after a second filing: the start date of the first if the second was in time, and otherwise its
+own. -/
+def inicioAposRecusa (notificacaoRecusa novo : Date) (inicioPrimeiro inicioNovo : Option Date) :
+    Option Date :=
+  if novoRequerimentoNoPrazo notificacaoRecusa novo then inicioPrimeiro else inicioNovo
+
+/-- Refusal notified on 7 November 2025: a filing of Monday, the 17th, keeps the first date, and one
+of 17 December does not. -/
+example :
+    inicioAposRecusa ⟨2025, 11, 7⟩ ⟨2025, 11, 17⟩ (some ⟨2025, 10, 1⟩) (some ⟨2025, 11, 17⟩) =
+      some ⟨2025, 10, 1⟩ ∧
+    inicioAposRecusa ⟨2025, 11, 7⟩ ⟨2025, 12, 17⟩ (some ⟨2025, 10, 1⟩) (some ⟨2025, 12, 17⟩) =
+      some ⟨2025, 12, 17⟩ := by decide +kernel
 
 /-- A requerimento that fulfils everything is not refusable. -/
 theorem completo_nao_recusavel : recusavel Requerimento.completo = false := by decide
@@ -442,7 +565,8 @@ def prazoRespostaRequerido : Nat := 15
 
 /-- Source: Lei 6/2006 [decreto] art. 15-D n.º 1 (vigor 2023-10-07). The last day to comply or oppose, from the
 notification. -/
-def requeridoAtempo (notificacao resposta : Date) : Bool := dentroDe notificacao resposta prazoRespostaRequerido
+def requeridoAtempo (notificacao resposta : Date) : Bool :=
+  decide (resposta ≤ limiteUrgente notificacao prazoRespostaRequerido)
 
 /-- What the notification must contain (art. 15-D n.º 4). -/
 structure ConteudoNotificacao where
@@ -474,6 +598,15 @@ rents. -/
 def caucaoDevida (emAtraso renda : Cents) (casoCC1083 apoioJudiciario : Bool) : Cents :=
   if casoCC1083 && !apoioJudiciario then min emAtraso (6 * renda) else 0
 
+/-- The request for apoio judiciário (dispensa or pagamento faseado) of the respondent. -/
+inductive ApoioJudiciario
+  | naoPedido
+  /-- Granted, or asked for and still without a final decision. -/
+  | concedidoOuPendente
+  /-- Finally refused, with the date of the notification. -/
+  | indeferido (notificacao : Date)
+  deriving DecidableEq, Repr
+
 /-- The facts of an opposition. -/
 structure Oposicao where
   apresentadaEm : Date
@@ -481,23 +614,41 @@ structure Oposicao where
   taxaPagaComAOposicao : Bool
   /-- Amount of caução paid with the opposition. -/
   caucaoPaga : Cents
-  /-- The respondent asked for dispensa or pagamento faseado and it was finally refused on this date. -/
-  indeferimentoApoioNotificadoEm : Option Date
+  apoio : ApoioJudiciario
+  /-- Date of a payment of the taxa after the opposition. -/
   taxaPagaEm : Option Date
 
-/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 7 (vigor 2023-10-07). Where the apoio judiciário (dispensa or pagamento faseado)
-was finally refused, the taxa must be paid within 5 days from the notification of the refusal. -/
-def taxaRegular (o : Oposicao) : Bool :=
-  match o.indeferimentoApoioNotificadoEm, o.taxaPagaEm with
-  | none, _ => o.taxaPagaComAOposicao
-  | some n, some p => o.taxaPagaComAOposicao || dentroDe n p 5
-  | some _, none => o.taxaPagaComAOposicao
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 5 e 7 (vigor 2023-10-07). The taxa is paid with the
+opposition, "salvo nos casos de apoio judiciário". After a final refusal of the apoio it must be
+paid within 5 days from the notification. -/
+def taxaRegular (o : Oposicao) (hoje : Date) : Bool :=
+  o.taxaPagaComAOposicao || match o.apoio with
+    | .naoPedido => false
+    | .concedidoOuPendente => true
+    | .indeferido n => !emFalta (limiteUrgente n 5) hoje o.taxaPagaEm
 
-/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 1 (vigor 2023-10-07). The respondent may oppose within 15 days of the
-notification, by electronic means in the BAS (n.º 2); without the taxa (n.º 5, 7) or caução (n.º 6) the opposition is
-deemed not lodged. -/
-def oposicaoDeduzida (notificacao : Date) (o : Oposicao) (caucao : Cents) : Bool :=
-  dentroDe notificacao o.apresentadaEm 15 && o.viaEletronicaNoBAS && taxaRegular o && decide (caucao ≤ o.caucaoPaga)
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 1, 2, 6 e 7 (vigor 2023-10-07). The respondent may
+oppose within 15 days of the notification, by electronic means in the BAS; without the taxa or the
+caução the opposition is deemed not lodged. -/
+def oposicaoDeduzida (notificacao : Date) (o : Oposicao) (caucao : Cents) (hoje : Date) : Bool :=
+  decide (o.apresentadaEm ≤ limiteUrgente notificacao 15) && o.viaEletronicaNoBAS &&
+    taxaRegular o hoje && decide (caucao ≤ o.caucaoPaga)
+
+/-- Notified on Friday, 7 November 2025: the 15th day is a Saturday, and Monday, the 24th, is in
+time. -/
+example :
+    oposicaoDeduzida ⟨2025, 11, 7⟩ ⟨⟨2025, 11, 24⟩, true, true, 0, .naoPedido, none⟩ 0
+      ⟨2025, 11, 24⟩ = true ∧
+    oposicaoDeduzida ⟨2025, 11, 7⟩ ⟨⟨2025, 11, 25⟩, true, true, 0, .naoPedido, none⟩ 0
+      ⟨2025, 11, 25⟩ = false := by decide +kernel
+
+/-- With apoio judiciário the opposition stands without the taxa. If it is refused, with
+notification on 3 November 2025, the taxa is due until Monday, the 10th. -/
+example :
+    let o : Oposicao := ⟨⟨2025, 10, 20⟩, true, false, 0, .concedidoOuPendente, none⟩
+    let recusado : Oposicao := { o with apoio := .indeferido ⟨2025, 11, 3⟩ }
+    taxaRegular o ⟨2025, 12, 1⟩ = true ∧ taxaRegular recusado ⟨2025, 11, 10⟩ = true ∧
+      taxaRegular recusado ⟨2025, 11, 11⟩ = false := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 15-F n.º 3 (vigor 2023-10-07). With the opposition the tenant identifies the persons to
 whom the right is communicable, the matrimonial property regime (when applicable), other lawful residents, any
@@ -508,7 +659,8 @@ def oposicaoIdentificaTudo (pessoasComunicaveis regimeDeBensOuNaoAplicavel outro
 
 /-- Source: Lei 6/2006 [decreto] art. 15-F n.º 4 (vigor 2023-10-07). The respondent may raise the incident of intervenção
 principal provocada within the period for the opposition (15 days from the notification). -/
-def intervencaoDoRequeridoNoPrazo (notificacao pedido : Date) : Bool := dentroDe notificacao pedido 15
+def intervencaoDoRequeridoNoPrazo (notificacao pedido : Date) : Bool :=
+  decide (pedido ≤ limiteUrgente notificacao 15)
 
 /-- The caução never exceeds six rents, nor the arrears. -/
 theorem caucao_limites (a r : Int) (c j : Bool) (ha : 0 ≤ a) (hr : 0 ≤ r) :
@@ -523,12 +675,10 @@ theorem caucao_limites (a r : Int) (c j : Bool) (ha : 0 ≤ a) (hr : 0 ≤ r) :
 theorem caucao_isento_apoio (a r : Cents) (c : Bool) : caucaoDevida a r c true = 0 := by
   simp [caucaoDevida]
 
-/-- An opposition lodged after the 15 days is never deduced. -/
-theorem oposicao_tardia (n : Date) (o : Oposicao) (c : Cents) (h : n.toDays + 15 < o.apresentadaEm.toDays) :
-    oposicaoDeduzida n o c = false := by
-  simp only [oposicaoDeduzida, dentroDe]
-  have : ¬ (o.apresentadaEm.toDays ≤ n.toDays + 15) := by omega
-  simp [this]
+/-- An opposition lodged after the last day is never deduced. -/
+theorem oposicao_tardia (n : Date) (o : Oposicao) (c : Cents) (hoje : Date)
+    (h : ¬ o.apresentadaEm ≤ limiteUrgente n 15) : oposicaoDeduzida n o c hoje = false := by
+  simp [oposicaoDeduzida, h]
 
 /-! ## Art. 15-H — distribution and following steps -/
 
@@ -544,7 +694,8 @@ def prazoConvite : Convite → Nat
 
 /-- Source: Lei 6/2006 [decreto] art. 15-H n.º 2 (vigor 2023-10-07). The requerente may ask for intervenção principal provocada
 within 10 days after being notified of the opposition. -/
-def intervencaoDoRequerenteNoPrazo (notificacaoOposicao pedido : Date) : Bool := dentroDe notificacaoOposicao pedido 10
+def intervencaoDoRequerenteNoPrazo (notificacaoOposicao pedido : Date) : Bool :=
+  decide (pedido ≤ limiteUrgente notificacaoOposicao 10)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-H n.º 4 (vigor 2023-10-07). The judge orders notification of the hearing date only if
 he does not at once uphold a dilatory exception or nullity nor decide the merits. -/
@@ -555,7 +706,8 @@ def notificaDataDaAudiencia (julgaLogoExcecaoOuNulidade decideLogoMerito : Bool)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-I n.º 1 (vigor 2023-10-07). The hearing takes place within 20 days from the
 distribution or conclusion of the file. -/
-def audienciaNoPrazo (distribuicaoOuConclusao audiencia : Date) : Bool := dentroDe distribuicaoOuConclusao audiencia 20
+def audienciaNoPrazo (distribuicaoOuConclusao audiencia : Date) : Bool :=
+  decide (audiencia ≤ limiteUrgente distribuicaoOuConclusao 20)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-I n.º 2 (vigor 2023-10-07). The absence of a party or lawyer is no reason to adjourn,
 except for justo impedimento. -/
@@ -569,7 +721,8 @@ def peritosAdmissiveis (n : Nat) : Bool := decide (n = 1)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-I n.º 8 (vigor 2023-10-07). If a measure of proof is indispensable, the hearing may be
 suspended with a date for continuation, and the trial must end within 10 days. -/
-def julgamentoConcluidoNoPrazo (suspensao conclusao : Date) : Bool := dentroDe suspensao conclusao 10
+def julgamentoConcluidoNoPrazo (suspensao conclusao : Date) : Bool :=
+  decide (conclusao ≤ limiteUrgente suspensao 10)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-I n.º 11 (vigor 2023-10-07). If the opposition is dismissed, the decision orders
 delivery of the property within 30 days, and serves as authorisation to enter the domicile. -/
@@ -615,14 +768,19 @@ theorem desocupacao_horas :
 
 /-- Source: Lei 6/2006 [decreto] art. 15-K n.º 2 (vigor 2023-10-07). The tenant has 15 days after the possession is taken to
 remove all movables, under pain of their being considered abandoned. -/
-def limiteRemocaoDeBens (posse : Date) : Date := posse.addDays 15
+def limiteRemocaoDeBens (posse : Date) : Date := limiteUrgente posse 15
 
-/-- Source: Lei 6/2006 [decreto] art. 15-K n.º 2 (vigor 2023-10-07). Goods are abandoned if not removed within 15 days of
-the possession. -/
-def bemAbandonado (posse : Date) (remocao : Option Date) : Bool :=
-  match remocao with
-  | none => true
-  | some r => !dentroDe posse r 15
+/-- Source: Lei 6/2006 [decreto] art. 15-K n.º 2 e 3 (vigor 2023-10-07). Goods are abandoned if
+the tenant was notified (or a notice was fixed on the door) and they were not removed by the last
+day. -/
+def bemAbandonado (posse : Date) (notificado : Bool) (remocao : Option Date) (hoje : Date) : Bool :=
+  notificado && emFalta (limiteRemocaoDeBens posse) hoje remocao
+
+/-- Possession on 7 November 2025: nothing is abandoned until Monday, the 24th, nor without the
+notification. -/
+example : bemAbandonado ⟨2025, 11, 7⟩ true none ⟨2025, 11, 24⟩ = false ∧
+    bemAbandonado ⟨2025, 11, 7⟩ true none ⟨2025, 11, 25⟩ = true ∧
+    bemAbandonado ⟨2025, 11, 7⟩ false none ⟨2025, 11, 25⟩ = false := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 15-K n.º 3 (vigor 2023-10-07). When notification is not possible, a notice fixed on the
 door on the date of the inventory counts as notification. -/
@@ -644,7 +802,8 @@ def rendaAbrangida (vencimento fimOposicao : Date) : Bool := decide (fimOposicao
 
 /-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 2 (vigor 1900-01-01). The BAS communicates the account to the IHRU within 5 days
 of the end of the opposition period. -/
-def comunicacaoIHRUNoPrazo (fimOposicao comunicacao : Date) : Bool := dentroDe fimOposicao comunicacao 5
+def comunicacaoIHRUNoPrazo (fimOposicao comunicacao : Date) : Bool :=
+  decide (comunicacao ≤ limiteUrgente fimOposicao 5)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 6 (vigor 1900-01-01). A monthly payment `p` is within the limits if it is at
 most 1,5 RMMG, and the total paid (including it) at most 9 RMMG. -/
@@ -730,16 +889,20 @@ inductive ConsequenciaIndeferimento
   | pagamentoDe10VezesATaxa (valor : Cents)
   deriving DecidableEq, Repr
 
-/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 2 (vigor 2023-10-07). After a final refusal of dispensa or pagamento faseado,
-the requerente pays the taxa within 5 days from notification, failing which the procedure is extinguished or, if the
-decision to vacate was already given, he pays 10 times the taxa. -/
-def consequenciaDoIndeferimento (notificacao : Date) (pagamento : Option Date) (taxa : Cents) (jaHaDecisaoDeDesocupacao : Bool) :
-    ConsequenciaIndeferimento :=
-  match pagamento with
-  | some p =>
-    if dentroDe notificacao p 5 then .nenhuma
-    else if jaHaDecisaoDeDesocupacao then .pagamentoDe10VezesATaxa (10 * taxa) else .extincaoDoProcedimento
-  | none => if jaHaDecisaoDeDesocupacao then .pagamentoDe10VezesATaxa (10 * taxa) else .extincaoDoProcedimento
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 2 (vigor 2023-10-07). After a final refusal of
+dispensa or pagamento faseado, the requerente pays the taxa within 5 days from notification, failing
+which the procedure is extinguished or, if the decision to vacate was already given, he pays 10
+times the taxa. -/
+def consequenciaDoIndeferimento (notificacao : Date) (pagamento : Option Date) (taxa : Cents)
+    (jaHaDecisaoDeDesocupacao : Bool) (hoje : Date) : ConsequenciaIndeferimento :=
+  if !emFalta (limiteUrgente notificacao 5) hoje pagamento then .nenhuma
+  else if jaHaDecisaoDeDesocupacao then .pagamentoDe10VezesATaxa (10 * taxa)
+  else .extincaoDoProcedimento
+
+/-- Notified on 3 November 2025: the procedure stands until Monday, the 10th. -/
+example : consequenciaDoIndeferimento ⟨2025, 11, 3⟩ none 100 false ⟨2025, 11, 10⟩ = .nenhuma ∧
+    consequenciaDoIndeferimento ⟨2025, 11, 3⟩ none 100 false ⟨2025, 11, 11⟩ =
+      .extincaoDoProcedimento := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 15-S n.º 3 (vigor 2023-10-07). A lawyer is compulsory to oppose the requerimento. -/
 def oposicaoComAdvogado (constituiuAdvogado : Bool) : Bool := constituiuAdvogado
@@ -755,11 +918,10 @@ def dilacao : Nat := 0
 /-- Source: Lei 6/2006 [decreto] art. 15-S n.º 10 (vigor 2023-10-07). The procedure is urgent. -/
 def procedimentoUrgente : Bool := true
 
-/-- Failing to pay in time never leaves the requerente without a consequence. -/
-theorem sem_pagamento_ha_consequencia (n : Date) (t : Cents) (j : Bool) :
-    consequenciaDoIndeferimento n none t j ≠ .nenhuma := by
-  unfold consequenciaDoIndeferimento
-  cases j <;> simp
+/-- Failing to pay by the last day never leaves the requerente without a consequence. -/
+theorem sem_pagamento_ha_consequencia (n hoje : Date) (t : Cents) (j : Bool)
+    (h : limiteUrgente n 5 < hoje) : consequenciaDoIndeferimento n none t j hoje ≠ .nenhuma := by
+  cases j <;> simp [consequenciaDoIndeferimento, emFalta, h]
 
 /-! ## Art. 15-T — injunção em matéria de arrendamento (IMA) -/
 
@@ -793,18 +955,22 @@ process is suspended until it arrives. -/
 def processoSuspensoAteAuto (vistoriaRequeridaNoPrazo autoRecebido : Bool) : Bool := vistoriaRequeridaNoPrazo && !autoRecebido
 
 /-- Source: Lei 6/2006 [decreto] art. 15-T n.º 2 (vigor 2019-02-13). The câmara sends the report within 20 days of being notified. -/
-def autoEnviadoNoPrazo (notificacao envio : Date) : Bool := dentroDe notificacao envio 20
+def autoEnviadoNoPrazo (notificacao envio : Date) : Bool :=
+  decide (envio ≤ limiteUrgente notificacao 20)
 
 /-- Source: Lei 6/2006 [decreto] art. 15-T n.º 3 (vigor 2019-02-13). After an injunction under c) to e) is decreed, the
 penalty is 50 euros per day from that date (and may be deducted from the rents falling due). With n.º 4, the 50 %
 increase of art. 13-B n.º 6 applies. -/
 def sancaoDiariaAposInjuncao (elevada : Bool) : Cents := if elevada then 5000 + 5000 * 50 / 100 else 5000
 
-/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 3 (vigor 2019-02-13). The total penalty of a tenant in a case of c) to e): the
-20 euro rate (art. 13-B) for the days before the decree and the 50 euro rate from the decree. -/
-def sancaoTotalComInjuncao (finalidade : FinalidadeIMA) (diasAntes diasDepois : Nat) (elevada : Bool) : Cents :=
-  sancaoTotalIntimacao diasAntes elevada +
-    diasDepois * (if agravaSancao finalidade then sancaoDiariaAposInjuncao elevada else sancaoDiariaIntimacao elevada)
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 3 (vigor 2019-02-13). The total penalty in a case of
+c) to e): the 20 euro rate (art. 13-B) for the days before the decree and the 50 euro rate from the
+decree. An injunction under a) or b) has no penalty. -/
+def sancaoTotalComInjuncao (finalidade : FinalidadeIMA) (diasAntes diasDepois : Nat)
+    (elevada : Bool) : Cents :=
+  if agravaSancao finalidade then
+    sancaoTotalIntimacao diasAntes elevada + diasDepois * sancaoDiariaAposInjuncao elevada
+  else 0
 
 /-- Source: Lei 6/2006 [decreto] art. 15-T n.º 5 (vigor 2019-02-13). The procedure of the IMA is the object of its own diploma. -/
 def processoRegidoPorDiplomaProprio : Bool := true
@@ -829,7 +995,13 @@ theorem decreto_encarece (f : FinalidadeIMA) (hf : agravaSancao f = true) (n : N
 
 /-- Source: Lei 6/2006 [decreto] art. 21 n.º 1 (vigor 2015-01-18). The deposit must be challenged within 20 days from the
 communication. -/
-def impugnacaoDoDepositoNoPrazo (comunicacao impugnacao : Date) : Bool := dentroDe comunicacao impugnacao 20
+def impugnacaoDoDepositoNoPrazo (comunicacao impugnacao : Date) : Bool :=
+  decide (impugnacao.toDays ≤ ccEndJuizo calendario comunicacao.toDays 20)
+
+/-- Communicated on 1 July 2025: the 20th day is in the judicial holidays, and passes to 1
+September. -/
+example : impugnacaoDoDepositoNoPrazo ⟨2025, 7, 1⟩ ⟨2025, 9, 1⟩ = true ∧
+    impugnacaoDoDepositoNoPrazo ⟨2025, 7, 1⟩ ⟨2025, 9, 2⟩ = false := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 21 n.º 3 (vigor 2015-01-18). The court rules on the subsistence of the deposit in the
 despacho saneador unless the decision depends on evidence not yet produced. -/
@@ -904,7 +1076,12 @@ def respostaComRABCRegular (juntaDocumento : Bool) (juntaComprovativoDePedido : 
 
 /-- Source: Lei 6/2006 [decreto] art. 32 n.º 2 (vigor 1900-01-01). A tenant without the document at the time of the response
 attaches proof that it was requested and joins it within 15 days after getting it. -/
-def juntadaDoDocumentoNoPrazo (obtencao juntada : Date) : Bool := dentroDe obtencao juntada 15
+def juntadaDoDocumentoNoPrazo (obtencao juntada : Date) : Bool :=
+  decide (juntada ≤ limiteCivil obtencao 15)
+
+/-- Obtained on Friday, 7 February 2025: the two weeks end on Friday, the 21st. -/
+example : juntadaDoDocumentoNoPrazo ⟨2025, 2, 7⟩ ⟨2025, 2, 21⟩ = true ∧
+    juntadaDoDocumentoNoPrazo ⟨2025, 2, 7⟩ ⟨2025, 2, 22⟩ = false := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 32 n.º 3 (vigor 1900-01-01). The RABC refers to the calendar year before that of the
 communication. -/
@@ -922,7 +1099,12 @@ def efeitoDaDenuncia (rececaoPeloSenhorio : Date) : Date := addMonths rececaoPel
 
 /-- Source: Lei 6/2006 [decreto] art. 34 n.º 1 (vigor 1900-01-01). The tenant then vacates and delivers within 30 days (counted
 from the date the denúncia takes effect). -/
-def limiteDeEntregaDoLocado (rececaoPeloSenhorio : Date) : Date := (efeitoDaDenuncia rececaoPeloSenhorio).addDays 30
+def limiteDeEntregaDoLocado (rececaoPeloSenhorio : Date) : Date :=
+  limiteCivil (efeitoDaDenuncia rececaoPeloSenhorio) 30
+
+/-- Received on 28 January 2025, the denúncia takes effect on 28 March. The 30th day after it is
+Sunday, 27 April. -/
+example : limiteDeEntregaDoLocado ⟨2025, 1, 28⟩ = ⟨2025, 4, 28⟩ := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 34 n.º 2 (vigor 1900-01-01). There is no update of the rent in this case. -/
 def rendaAposDenuncia (rendaAtual : Cents) : Cents := rendaAtual
@@ -971,27 +1153,46 @@ inductive RespostaDoSenhorio
 /-- What happens to the rent after the tenant proposes a new value. -/
 inductive DestinoDaRenda
   | rendaDoArrendatarioDevidaDesde (data : Date)
+  /-- The landlord has not replied, and the 30 days have not ended. -/
+  | aguardaResposta
   | atualizacaoNosTermosDoArt24
   deriving DecidableEq, Repr
 
-/-- Source: Lei 6/2006 [decreto] art. 36 n.º 3 (vigor 2023-10-07). The landlord has 30 days from receipt of the tenant's response
-to say whether he accepts the rent proposed by the tenant. -/
-def respostaDoSenhorioNoPrazo (rececaoDaResposta : Date) (resposta : Option (RespostaDoSenhorio × Date)) :
-    Option RespostaDoSenhorio :=
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 3 (vigor 2023-10-07). The last day for the landlord to
+say whether he accepts the rent proposed by the tenant: 30 days from receipt of the tenant's
+response. -/
+def limiteRespostaDoSenhorio (rececaoDaResposta : Date) : Date := limiteCivil rececaoDaResposta 30
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 3 (vigor 2023-10-07). The reply of the landlord, if it
+was given by the last day and is already known on the day `hoje`. -/
+def respostaDoSenhorioNoPrazo (rececaoDaResposta hoje : Date)
+    (resposta : Option (RespostaDoSenhorio × Date)) : Option RespostaDoSenhorio :=
   match resposta with
-  | some (r, d) => if dentroDe rececaoDaResposta d 30 then some r else none
+  | some (r, d) =>
+    if d ≤ limiteRespostaDoSenhorio rececaoDaResposta ∧ d ≤ hoje then some r else none
   | none => none
 
-/-- Source: Lei 6/2006 [decreto] art. 36 n.º 4 a 6 (vigor 2023-10-07). No reply of the landlord counts as acceptance (n.º 4);
-if he accepts, or by silence, the new rent is due on the 1st day of the 2nd month after the receipt of the response or
-after the end of the 30 days, respectively (n.º 5); if he refuses, the update follows art. 24 (n.º 6). A reply after the 30
-days is treated as no reply. -/
-def destinoDaRendaAposContraproposta (rececaoDaResposta : Date) (resposta : Option (RespostaDoSenhorio × Date)) :
-    DestinoDaRenda :=
-  match respostaDoSenhorioNoPrazo rececaoDaResposta resposta with
-  | some .aceita => .rendaDoArrendatarioDevidaDesde (primeiroDiaDoSegundoMesSeguinte rececaoDaResposta)
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 4 a 6 (vigor 2023-10-07). With acceptance, or silence
+until the end of the 30 days, the new rent is due on the 1st day of the 2nd month after the receipt
+of the response or after that end, respectively. With a refusal, the update follows art. 24. A reply
+after the 30 days is treated as no reply. -/
+def destinoDaRendaAposContraproposta (rececaoDaResposta hoje : Date)
+    (resposta : Option (RespostaDoSenhorio × Date)) : DestinoDaRenda :=
+  match respostaDoSenhorioNoPrazo rececaoDaResposta hoje resposta with
+  | some .aceita =>
+    .rendaDoArrendatarioDevidaDesde (primeiroDiaDoSegundoMesSeguinte rececaoDaResposta)
   | some .naoAceita => .atualizacaoNosTermosDoArt24
-  | none => .rendaDoArrendatarioDevidaDesde (primeiroDiaDoSegundoMesSeguinte (rececaoDaResposta.addDays 30))
+  | none =>
+    if limiteRespostaDoSenhorio rececaoDaResposta < hoje then
+      .rendaDoArrendatarioDevidaDesde
+        (primeiroDiaDoSegundoMesSeguinte (limiteRespostaDoSenhorio rececaoDaResposta))
+    else .aguardaResposta
+
+/-- Counter-proposal received on 1 August 2025: the 30th day is Sunday, 31 August, and the silence
+of the landlord only counts after 1 September. The new rent is due from 1 November. -/
+example : destinoDaRendaAposContraproposta ⟨2025, 8, 1⟩ ⟨2025, 9, 1⟩ none = .aguardaResposta ∧
+    destinoDaRendaAposContraproposta ⟨2025, 8, 1⟩ ⟨2025, 9, 2⟩ none =
+      .rendaDoArrendatarioDevidaDesde ⟨2025, 11, 1⟩ := by decide +kernel
 
 /-- Source: Lei 6/2006 [decreto] art. 36 n.º 10 (vigor 2023-10-07). Tenant whose contract passed to the NRAU without exercising
 the n.º 1 right: if he has lived in the premises for more than 15 years (`mesesDeResidencia > 180`), shown by a certificate
@@ -1012,14 +1213,17 @@ theorem segundo_mes_seguinte (d : Date) :
   · omega
 
 /-- A refusal communicated after the 30 days has the effect of silence: the tenant's rent is due. -/
-theorem recusa_tardia_vale_silencio (r d : Date) (h : dentroDe r d 30 = false) :
-    destinoDaRendaAposContraproposta r (some (.naoAceita, d)) = destinoDaRendaAposContraproposta r none := by
+theorem recusa_tardia_vale_silencio (r d hoje : Date) (h : ¬ d ≤ limiteRespostaDoSenhorio r) :
+    destinoDaRendaAposContraproposta r hoje (some (.naoAceita, d)) =
+      destinoDaRendaAposContraproposta r hoje none := by
   simp [destinoDaRendaAposContraproposta, respostaDoSenhorioNoPrazo, h]
 
 /-- A refusal within the 30 days sends the rent to the update of art. 24. -/
-theorem recusa_no_prazo_vai_para_art24 (r d : Date) (h : dentroDe r d 30 = true) :
-    destinoDaRendaAposContraproposta r (some (.naoAceita, d)) = .atualizacaoNosTermosDoArt24 := by
-  simp [destinoDaRendaAposContraproposta, respostaDoSenhorioNoPrazo, h]
+theorem recusa_no_prazo_vai_para_art24 (r d hoje : Date) (h : d ≤ limiteRespostaDoSenhorio r)
+    (hh : d ≤ hoje) :
+    destinoDaRendaAposContraproposta r hoje (some (.naoAceita, d)) =
+      .atualizacaoNosTermosDoArt24 := by
+  simp [destinoDaRendaAposContraproposta, respostaDoSenhorioNoPrazo, h, hh]
 
 /-! ## Art. 57 — death of the tenant (housing) -/
 
@@ -1028,7 +1232,8 @@ inductive Parentesco
   | conjuge | unidoDeFacto | ascendente1 | filhoOuEnteado
   deriving DecidableEq, Repr
 
-/-- A person who survives the primitive tenant. Durations are in months, ages in months. -/
+/-- A person who survives the primitive tenant. Durations are in months, a month begun counting as
+one; ages are in completed months. -/
 structure Sobrevivente where
   parentesco : Parentesco
   idadeMeses : Nat
