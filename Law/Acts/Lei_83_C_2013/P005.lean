@@ -44,9 +44,11 @@ Context `decreto`, arts. 207, 225, 228, 230, 234, 236, 238, 239, 241, 244, 251, 
 * Art. 207: "após a aprovação" is read as from the date of approval on.
 * Art. 236 n.º 2: for buildings bought before 2014-01-01 the three years start on 2014-01-01; otherwise on the
   acquisition date (art. 8 n.º 14 of the FIIAH regime is not in this batch, so only the start is modelled).
-* Art. 253: "média aritmética simples das receitas arrecadadas ... nos últimos 36 meses" can mean the mean of the 36
-  monthly receipts (`limiteMensal`) or that mean times 12 (`limiteAnualizado`); both are defined and they differ by a
-  factor of 12 (`leituras_253_divergem`). The first is the literal reading and the one `orcamentacaoPermitida` uses.
+* Art. 253: "média aritmética simples das receitas arrecadadas ... nos últimos 36 meses" is read
+  as the mean of the three years, the sum of the 36 months divided by three (`limiteAnual`),
+  because it is compared with the budget of a year. The other reading, the mean of the 36 monthly
+  receipts (`limiteMensal`), is also defined (`leituras_253_divergem`). `Lei_82_B_2014/P004` (art.
+  253) and `Lei_7_A_2016/P026` (art. 64) follow the same reading.
 
 ## Findings
 None.
@@ -569,20 +571,18 @@ def relatorioGasGarrafaEmPrazo (entrega : Date) : Bool := decide (entrega ≤ (�
 
 /-! ## Art. 253 -/
 
-/-- Source: Lei 83-C/2013 [decreto] art. 253 (vigor 1900-01-01). Simple arithmetic mean of the receipts from property sales
-in the 36 months before the month of preparation (literal reading: the mean of the 36 monthly figures). -/
-def limiteMensal (receitasUltimos36Meses : List Cents) : Cents :=
-  receitasUltimos36Meses.sum / receitasUltimos36Meses.length
+/-- Source: Lei 83-C/2013 [decreto] art. 253 (vigor 1900-01-01). Mean of the receipts from property
+sales in the 36 months before the month of preparation, per year: their sum over three. -/
+def limiteAnual (receitasUltimos36Meses : List Cents) : Cents := receitasUltimos36Meses.sum / 3
 
-/-- Source: Lei 83-C/2013 [decreto] art. 253 (vigor 1900-01-01). Alternative reading: the monthly mean taken to a year
-(times 12), to be compared with an annual budget. -/
-def limiteAnualizado (receitasUltimos36Meses : List Cents) : Cents :=
-  limiteMensal receitasUltimos36Meses * 12
+/-- Source: Lei 83-C/2013 [decreto] art. 253 (vigor 1900-01-01). The other reading: the mean of the
+36 monthly receipts. -/
+def limiteMensal (receitasUltimos36Meses : List Cents) : Cents := receitasUltimos36Meses.sum / 36
 
-/-- Source: Lei 83-C/2013 [decreto] art. 253 (vigor 1900-01-01). The municipality may not budget (for 2015) receipts from
-property sales above the mean of the last 36 months; literal reading. -/
+/-- Source: Lei 83-C/2013 [decreto] art. 253 (vigor 1900-01-01). The municipality may not budget
+(for 2015) receipts from property sales above the mean of the last 36 months, per year. -/
 def orcamentacaoPermitida (orcamentado : Cents) (receitasUltimos36Meses : List Cents) : Bool :=
-  decide (orcamentado ≤ limiteMensal receitasUltimos36Meses)
+  receitasUltimos36Meses.length == 36 && decide (orcamentado ≤ limiteAnual receitasUltimos36Meses)
 
 /-! ## Art. 256 and 257 -/
 
@@ -728,10 +728,10 @@ theorem n2_nao_altera_isencao (x : Atividade) (p q : Nat) : x.isenta p = x.isent
       simp [h']
   rw [key p, key q]
 
-/-- The two readings of art. 253 differ: with 36 equal monthly receipts of EUR 100, a budget of EUR 1 200 is within the
-annualised ceiling but not within the literal one. -/
+/-- The two readings of art. 253 are not equivalent: with sales of 1 200 € a year (100 € a month), a
+budget of 1 200 € is allowed by the yearly mean and not by the monthly one. -/
 theorem leituras_253_divergem :
-    let r : List Cents := List.replicate 36 10000
-    orcamentacaoPermitida 120000 r = false ∧ decide (120000 ≤ limiteAnualizado r) = true := by decide
+    orcamentacaoPermitida 120000 (List.replicate 36 10000) = true ∧
+    ¬ 120000 ≤ limiteMensal (List.replicate 36 10000) := by decide
 
 end Law.Acts.Lei_83_C_2013.P005
