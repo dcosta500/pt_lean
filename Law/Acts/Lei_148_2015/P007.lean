@@ -38,12 +38,12 @@ Triaged: none.
 
 ## Findings
 * `exemption_gap_on_cutoff_day` (anexo art. 16 n.º 7): alínea a) is for debt securities admitted
-  «antes de 31 de dezembro de 2010» and b) for those admitted «depois de 31 de dezembro de 2010», so
-  the ones admitted on that very day are in neither, and no alínea of n.º 7 exempts them from the
-  registration, whatever their nominal value. In the law as a whole the gap is only left below
-  100 000 €: from there up, for the same registration with the CMVM, Lei 140/2015 [anexo] art. 174
-  n.º 1 b) exempts the securities with a unit nominal value «igual ou superior a (euro) 100 000»,
-  with no limit of date.
+  «antes de 31 de dezembro de 2010» and b) for those admitted «depois de 31 de dezembro de 2010»,
+  so the ones admitted on that very day are in neither, and no alínea of n.º 7 exempts them from
+  the registration, whatever their nominal value. In the law as a whole the gap is only left from
+  50 000 € to below 100 000 €: from 100 000 € up, for the same registration with the CMVM, Lei
+  140/2015 [anexo] art. 174 n.º 1 b) exempts the securities with a unit nominal value «igual ou
+  superior a (euro) 100 000», with no limit of date.
 
 ## Notes (not findings)
 * `periodic_omission_two_frames` (anexo art. 45): a pure omission of a periodic report is literally both

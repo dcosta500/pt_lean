@@ -45,10 +45,11 @@ import Law.Prazos.Counting
 * Art. 332 n.º 2: "nesse último caso" is read as the case where termination gravely harms the public interest.
 * Art. 354 n.º 2: the text gives two triggers (event, knowledge) joined by "ou"; `leituras354` gives
   the exact cases where they differ. In both a claim made before the event does not count.
-* Art. 378 n.º 4: the 60 days to claim are «contados da data da consignação». A claim made before
-  the handover does not count (`quotaPorDetecao`), so the contractor who made only that one bears
-  half. Other reading: errors already pointed out to the owner need no second claim, and he bears
-  nothing.
+* Art. 378 n.º 4: the 60 days to claim are «contados da data da consignação», which fixes the last
+  day. A claim made before the handover also counts (`quotaPorDetecao`): the text does not exclude
+  it, and who points out the errors earlier is not worse off, as in n.º 5. Other reading: «só
+  detetáveis nesse momento» asks for a claim made after the handover, and who made only an earlier
+  one bears half.
 * Art. 361 n.º 4: "para além do que seja estritamente necessário" qualifies only the partial deadlines; price and total
   period cannot change at all.
 * Art. 373 n.º 3: in design-and-build contracts the contractor always makes a proposal, whatever the kind of works.
@@ -1311,17 +1312,25 @@ def dentroDoPrazo (x : Option Nat) (fim : Nat) : Bool :=
   | none => false
 
 /-- Source: DL 18/2008 [anexo] art. 378 n.ºs 3, 4, 5 (vigor 2021-06-20), with art. 471 n.º 1 d).
-Percentage borne by the contractor for errors detected late: half if required in the award procedure
-(unless pointed out and not accepted), if not claimed in the 60 days from the handover, or if not
-identified within 30 days of the day it could be required (earlier is no worse). -/
+Percentage borne by the contractor for errors detected late: half if required in the award
+procedure (unless pointed out and not accepted), if not claimed by the end of the 60 days from the
+handover, or if not identified within 30 days of the day it could be required (in both, earlier is
+no worse). -/
 def quotaPorDetecao (C : Cal) : Detecao → Nat
   | .naFormacao identificadoNaoAceite => if identificadoNaoAceite then 0 else 50
   | .naConsignacao consignacao reclamacao =>
-    if reclamacao.any (consignacao ≤ ·) &&
-        dentroDoPrazo reclamacao (fimPrazo471 C consignacao 60) then 0
-    else 50
+    if dentroDoPrazo reclamacao (fimPrazo471 C consignacao 60) then 0 else 50
   | .naExecucao exigivelDesde identificacao =>
     if dentroDoPrazo identificacao (fimPrazo471 C exigivelDesde 30) then 0 else 50
+
+/-- A claim made ten days before the handover: the contractor bears nothing. Without a claim,
+half. -/
+example (C : Cal) :
+    quotaPorDetecao C (.naConsignacao 110 (some 100)) = 0 ∧
+    quotaPorDetecao C (.naConsignacao 110 none) = 50 := by
+  have h : 100 ≤ fimPrazo471 C 110 60 :=
+    Nat.le_trans (by decide) (fimPrazo471_ge C 110 60)
+  simp [quotaPorDetecao, dentroDoPrazo, h]
 
 /-- Source: DL 18/2008 [anexo] art. 378 n.ºs 2, 3, 4, 5 (vigor 2021-06-20). Percentage borne by the
 contractor: all for errors of his own execution design, unless induced by the owner's elements;

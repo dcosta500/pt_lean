@@ -19,10 +19,11 @@ suspension, publication within 10 working days, trainees: only advertência, exc
 ## Modelling choices and readings
 * Periods in years/months are counted with a local `addMonths` (same day, clamped to the month
   end); a period is "decorrido" on the days after the end date, because it lasts until 24:00 of
-  the corresponding day (Código Civil, art. 279 c)). Periods in days end on `periodEnd` (see
-  art. 29 below), except the 15 days of art. 27, on which an effect starts.
-  Working-day periods (art. 8 n.º 2, art. 28 n.º 1) take the number of working days elapsed as an
-  input.
+  the corresponding day (Código Civil, art. 279 c)). The periods in days of arts. 23 n.º 4
+  and 26 end on `periodEnd` (see art. 29 below). On the 15 days of art. 27 an effect starts, so they
+  do not move. Arts. 8 n.º 2 and 28 n.ºs 1 and 4 take the number of days elapsed as an input, in
+  working days for art. 8 n.º 2 and for the 15 days of art. 28 n.º 1; the 60 days of the council's
+  decision are only a number.
 * Art. 15 n.º 2–3 list conduct "nomeadamente": which frame applies is a judgment input (`SuspensionGravity`).
 * Art. 17 / 19 n.º 1 lists are open ("nomeadamente") in art. 17: an `other` Bool input is kept; art. 19 n.º 1 is
   closed. Judgment items (zeal, "serviços relevantes", "vontade determinada") are Bool inputs.

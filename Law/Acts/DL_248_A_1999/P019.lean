@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Counting
 
 /-!
 # DL 248-A/1999 (batch 019): motorway concession bases — goods, term, shareholders, works
@@ -13,14 +14,16 @@ and 4), XXVII, XXX, XXXI, XXXII, XXXIII, XXXIV. Triaged (1): base I (definitions
 * The periods of the bases «contam-se em dias ou meses seguidos de calendário, salvo quando
   contenham a indicação de dias úteis, caso em que apenas se contam os dias em que os serviços da
   Administração Pública se encontrem abertos ao público em Lisboa» (base LXXXVI-A). The base does
-  not say what happens to an end on a closed day, and the ends are not moved here. Other reading:
-  CC arts. 279 e) and 296, under which an end on a Sunday or a holiday passes to the first working
-  day.
+  not say what happens to an end on a closed day, so CC arts. 279 e) and 296 apply: the end of a
+  period for an act, and a fixed last day, move off a Sunday or a holiday (`fimPrazo`; bases VII,
+  XIV, XV, XXIII, XXV and XXVII n.º 1). Other reading: base LXXXVI-A is the whole rule, and no end
+  moves. Durations, notices in advance and the term of the concession do not move.
 * Calendar periods in days are counted on `Law.Date` via `addDays`; months and years use
   `Law.Civil.GeralObrigacoes.addMonths` / `addYears` (art. 279 c) CC). Periods in "dias úteis" and the day-by-day
   approval periods of bases XXVII and XXX are counted on a day index (`Nat`, day 0 = the triggering
   event). For "dias úteis" the index is that of the days on which the services are open in Lisboa,
   so neither the municipal holiday nor a "tolerância de ponto" counts.
+  An index has no dates, so a moved end is not seen in the silences counted on it.
 * Tacit authorisations ("consideram-se tacitamente concedidas se não forem recusadas, por escrito,
   no prazo de N dias") use one helper `tacita`: granted after day N with no written refusal on or
   before it. On day N the grantor can still refuse.
@@ -72,6 +75,7 @@ XXXIII n.os 3 to 9 (procurement procedure). Base XXXIV n.os 1 to 4, 6 and 7 (qua
 
 namespace Law.Acts.DL_248_A_1999.P019
 open Law Law.Date Law.Civil.GeralObrigacoes
+open Law.Prazos (pt ccEnd ccOpen roll)
 
 /-! ## Helpers -/
 
@@ -82,6 +86,10 @@ theorem minDate_le_right (a b : Date) : minDate a b ≤ b := by
   unfold minDate; split
   · assumption
   · show b.key ≤ b.key; exact Nat.le_refl _
+
+/-- Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). The last day of a period for an
+act: a Sunday or a holiday passes to the next open day. -/
+def fimPrazo (d : Date) : Date := ofDays (roll (ccOpen pt) d.toDays)
 
 /-- Tacit authorisation: granted after day `prazo` (of whatever kind) from the request, if no
 written refusal was given on or before that day. `recusa` is the day of the written refusal, if
@@ -122,15 +130,25 @@ Communication of a deal under n.º 6 is timely: within 30 days after the deal, e
 must precede the deal by at least 30 days. -/
 def comunicacaoTempestiva (inicioUltimos5 negocio comunicacao : Date) : Bool :=
   if inicioUltimos5 ≤ negocio then decide (comunicacao.toDays + 30 ≤ negocio.toDays)
-  else decide (comunicacao.toDays ≤ negocio.toDays + 30)
+  else decide (comunicacao.toDays ≤ ccEnd pt negocio.toDays 30)
+
+/-- A deal of 1 May 2026: day 30 is Sunday 31 May. -/
+example : comunicacaoTempestiva ⟨2040, 1, 1⟩ ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ = true ∧
+    comunicacaoTempestiva ⟨2040, 1, 1⟩ ⟨2026, 5, 1⟩ ⟨2026, 6, 2⟩ = false := by decide +kernel
 
 /-- Source: DL 248-A/1999 [anexo] art. Base VII n.º 8 (vigor 2015-06-19). The concedente's reasoned opposition
 is timely if made within 10 days after receipt of the communication. -/
 def oposicaoTempestiva (rececao oposicao : Date) : Bool :=
-  decide (rececao.toDays ≤ oposicao.toDays) && decide (oposicao.toDays ≤ rececao.toDays + 10)
+  decide (rececao.toDays ≤ oposicao.toDays) && decide (oposicao.toDays ≤ ccEnd pt rececao.toDays 10)
+
+/-- A communication received on 26 March 2026: day 10 is Easter Sunday, and the opposition may still
+come on 6 April. -/
+example : oposicaoTempestiva ⟨2026, 3, 26⟩ ⟨2026, 4, 6⟩ = true ∧
+    oposicaoTempestiva ⟨2026, 3, 26⟩ ⟨2026, 4, 7⟩ = false := by decide +kernel
 
 /-- In the last five years, a communication made after the deal is never timely; before, it is. -/
-theorem vii_regimes_opostos (i n c : Date) (hc : n.toDays < c.toDays) (hc' : c.toDays ≤ n.toDays + 30) :
+theorem vii_regimes_opostos (i n c : Date) (hc : n.toDays < c.toDays)
+    (hc' : c.toDays ≤ ccEnd pt n.toDays 30) :
     comunicacaoTempestiva i n c = !decide (i ≤ n) := by
   unfold comunicacaoTempestiva; split <;> simp_all <;> omega
 
@@ -276,17 +294,21 @@ def oneracaoValida (lockup aFavorBancos expressa : Bool) (recusa : Option Nat) (
 /-- Source: DL 248-A/1999 [anexo] art. Base XIV n.º 2 (vigor 2015-06-19). Encumbrances for the banks must be
 communicated within 30 days. -/
 def comunicacaoOneracaoTempestiva (oneracao comunicacao : Date) : Bool :=
-  decide (comunicacao.toDays ≤ oneracao.toDays + 30)
+  decide (comunicacao.toDays ≤ ccEnd pt oneracao.toDays 30)
+
+/-- Encumbered on 1 May 2026: day 30 is Sunday 31 May. -/
+example : comunicacaoOneracaoTempestiva ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ = true ∧
+    comunicacaoOneracaoTempestiva ⟨2026, 5, 1⟩ ⟨2026, 6, 2⟩ = false := by decide +kernel
 
 /-! ## Base XV — information duties -/
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XV n.º 1 b) (vigor 2015-06-19). Audited half-year report due by
 30 September. -/
-def prazoRelatorioSemestral (ano : Nat) : Date := ⟨ano, 9, 30⟩
+def prazoRelatorioSemestral (ano : Nat) : Date := fimPrazo ⟨ano, 9, 30⟩
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XV n.º 1 c) (vigor 2015-06-19). Accounts for the previous year due by
 31 May. -/
-def prazoContas (ano : Nat) : Date := ⟨ano, 5, 31⟩
+def prazoContas (ano : Nat) : Date := fimPrazo ⟨ano, 5, 31⟩
 
 /-- Last day of quarter `q` (1–4) of year `ano`. -/
 def fimTrimestre (ano q : Nat) : Date :=
@@ -298,28 +320,37 @@ def fimTrimestre (ano q : Nat) : Date :=
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XV n.º 1 f) (vigor 2015-06-19). Traffic report due within 30 days of
 the end of each quarter. -/
-def prazoTrafego (ano q : Nat) : Date := addDays (fimTrimestre ano q) 30
+def prazoTrafego (ano q : Nat) : Date := fimPrazo (addDays (fimTrimestre ano q) 30)
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XV n.º 1 h) (vigor 2015-06-19). Financial-condition information due
 within three months after each calendar half-year (`s` = 1 or 2). -/
 def prazoInfoFinanceira (ano s : Nat) : Date :=
-  addMonths (if s = 1 then ⟨ano, 6, 30⟩ else ⟨ano, 12, 31⟩) 3
+  fimPrazo (addMonths (if s = 1 then ⟨ano, 6, 30⟩ else ⟨ano, 12, 31⟩) 3)
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XV n.º 1 i) (vigor 2015-06-19). Annual activity report due in the first
 quarter. -/
-def prazoRelatorioAnual (ano : Nat) : Date := ⟨ano, 3, 31⟩
+def prazoRelatorioAnual (ano : Nat) : Date := fimPrazo ⟨ano, 3, 31⟩
+
+/-- 31 May 2026, 30 July 2028, 30 September 2029 and 31 March 2030 are Sundays. -/
+example : prazoContas 2026 = ⟨2026, 6, 1⟩ ∧ prazoTrafego 2028 2 = ⟨2028, 7, 31⟩ ∧
+    prazoInfoFinanceira 2029 1 = ⟨2029, 10, 1⟩ ∧ prazoRelatorioSemestral 2029 = ⟨2029, 10, 1⟩ ∧
+    prazoRelatorioAnual 2030 = ⟨2030, 4, 1⟩ := by
+  decide +kernel
 
 /-- The b) report and the h) information for the first half-year share the 30 September deadline; for the second
 half, h) is due 31 March, the same day as the i) report. -/
 theorem xv_prazos_coincidem :
     prazoInfoFinanceira 2025 1 = prazoRelatorioSemestral 2025 ∧
-    prazoInfoFinanceira 2025 2 = prazoRelatorioAnual 2026 := by decide
+    prazoInfoFinanceira 2025 2 = prazoRelatorioAnual 2026 := by decide +kernel
 
 /-! ## Base XXIII — expropriations -/
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXIII n.º 3 (vigor 2015-06-19). Expropriated property is to be
 delivered within 180 days of the parcel plans' presentation. -/
-def prazoEntrega (plantas : Date) : Date := addDays plantas 180
+def prazoEntrega (plantas : Date) : Date := fimPrazo (addDays plantas 180)
+
+/-- Plans presented on 30 June 2026: day 180 is Sunday 27 December. -/
+example : prazoEntrega ⟨2026, 6, 30⟩ = ⟨2026, 12, 28⟩ := by decide +kernel
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXIII n.º 4 (vigor 2015-06-19); Base XXIII n.º 5 (vigor 2015-06-19).
 Right to financial rebalancing for a delivery delay not imputable to the concessionária that prevents works:
@@ -337,7 +368,10 @@ theorem xxiii_cliff_primeiro_dia_apos_inicio :
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 a) (vigor 2015-06-19). Works on the first lanço start within
 22 months of the signature. -/
-def limiteInicioObras (assinatura : Date) : Date := addMonths assinatura 22
+def limiteInicioObras (assinatura : Date) : Date := fimPrazo (addMonths assinatura 22)
+
+/-- 22 months after this signature is a Sunday. -/
+example : limiteInicioObras ⟨2026, 1, 7⟩ = ⟨2027, 11, 8⟩ := by decide +kernel
 
 /-- The two readings of "a contar da data referida na alínea anterior" in n.º 3 b). -/
 inductive LeituraXXV | assinatura | limiteInicioObras
@@ -355,10 +389,15 @@ def mesesTotalidade : Nat := 80
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 b) (vigor 2015-06-19). Deadline for the first lanço. -/
 def limitePrimeiroLanco (l : LeituraXXV) (assinatura : Date) : Date :=
-  addMonths assinatura (mesesPrimeiroLanco l)
+  fimPrazo (addMonths assinatura (mesesPrimeiroLanco l))
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 c) (vigor 2015-06-19). Deadline for all motorways. -/
-def limiteTotalidade (assinatura : Date) : Date := addMonths assinatura mesesTotalidade
+def limiteTotalidade (assinatura : Date) : Date := fimPrazo (addMonths assinatura mesesTotalidade)
+
+/-- Signatures for which the end of the months is a Sunday. -/
+example : limitePrimeiroLanco .assinatura ⟨2026, 1, 5⟩ = ⟨2029, 8, 6⟩ ∧
+    limitePrimeiroLanco .limiteInicioObras ⟨2026, 1, 8⟩ = ⟨2031, 6, 9⟩ ∧
+    limiteTotalidade ⟨2026, 1, 5⟩ = ⟨2032, 9, 6⟩ := by decide +kernel
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXV n.º 3 (vigor 2015-06-19); Base XXV n.º 4 (vigor 2015-06-19). The
 concessionária is in breach of a deadline only if the date is passed and the delay is not imputable to the concedente
@@ -376,7 +415,10 @@ theorem xxv_leituras_diferem :
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXVII n.º 1 (vigor 2010-05-06). The programme of studies is submitted
 within 30 days of the signature. -/
-def prazoProgramaEstudos (assinatura : Date) : Date := addDays assinatura 30
+def prazoProgramaEstudos (assinatura : Date) : Date := fimPrazo (addDays assinatura 30)
+
+/-- Signed on 1 May 2026: day 30 is Sunday 31 May. -/
+example : prazoProgramaEstudos ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXVII n.º 3 (vigor 2010-05-06). Last business day
 (from delivery) of the period: 30 business days, plus the business days suspended by clarification

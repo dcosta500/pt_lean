@@ -27,11 +27,11 @@ import Law.Financeiro.CVM
     which d) lifts only for periods "fixados em mais de seis meses". It would reach the 3 and 6
     months of art. 118.º n.ºs 5 a) and 6 and the month of art. 224.º n.º 3, when the CMVM is the
     subject.
+  `limite118` does not suspend the period, unlike `fimDecisao118` (art. 364.º-A n.º 2).
   The two years of art. 153 are an outer limit ("cessa, em qualquer caso"), like a prescription, and
   do not move off a Sunday or holiday; the six months do. The arts. 79 n.º 3 and 238 n.º 3 b) are
   read alike (batches 002 and 004). The other reading moves both. If the right is exercised in
   court, the end of the six months also moves out of the judicial holidays, which is not computed.
-  `limite118` does not suspend the period, unlike `fimDecisao118` (art. 364.º-A n.º 2).
 * Art. 109 n.º 4: the 12 months are the rolling window ending on the day of the offer
   (`agregado12m`).
 * Periods counted backwards ("até dois dias antes do fim") are plain subtraction, without transfer;
