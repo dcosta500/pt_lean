@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Majorias.Votes
 
 /-!
@@ -17,6 +18,10 @@ Out-of-batch facts defined locally with their own `Source:` line: art. 11 (minim
 ## Modelling choices and readings
 * Periods in "dias" are calendar days counted with `Law.Date.toDays` (`daysBetween`); "no prazo máximo de N dias"
   is: elapsed ≤ N. Periods in months/years use `addMonths` (same day, clamped to the month's last day).
+* Art. 78 n.º 1: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The other periods of the module are nominal. The
+  other reading: the application may be filed during the judicial holidays, so they are not equated
+  to Sundays.
 * Facts left to judgment (requirements met, gravity and culpability of a violation, "diligências essenciais") are
   `Bool` inputs. Statutory choices the Code allows are `Option` parameters (`none` = statutes silent).
 * Art. 20 n.º 1: "30 % das entradas realizadas na cooperativa" is read with the base including the investors'
@@ -70,6 +75,7 @@ consent gate; art. 86 n.º 3/4 formalities are checked as Bool facts.
 namespace Law.Acts.Lei_119_2015.P013
 
 open Law
+open Law.Prazos (ateFimEmJuizo)
 
 /-! ## Helpers -/
 
@@ -599,7 +605,11 @@ def executiveMayAct (requiresConsent consentGiven : Bool) (gaInFavour gaAgainst 
 /-- Source: Lei 119/2015 [corpo] art. 78 n.º 1 (vigor 1900-01-01). The cooperative's action needs a deliberation of
 the cooperators and must be filed within six months of it. -/
 def liabilityActionTimely (deliberation filing : Date) : Bool :=
-  decide (deliberation ≤ filing) && decide (filing ≤ addMonths deliberation 6)
+  decide (deliberation ≤ filing) && ateFimEmJuizo (addMonths deliberation 6) filing
+
+/-- The six months end on 10 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (liabilityActionTimely ⟨2025, 2, 10⟩) =
+    [true, false] := by decide +kernel
 
 /-- Source: Lei 119/2015 [corpo] art. 78 n.ºs 3, 4 (vigor 1900-01-01). The decision may be taken at the accounts GA
 even off the agenda; those whose liability is at stake may not vote. -/

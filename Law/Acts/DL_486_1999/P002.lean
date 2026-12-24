@@ -57,9 +57,10 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
 * 29-I n.º 1: "decorridos seis meses a contar do termo de cada exercício" is read as a deadline of
   six months. To the letter it would be a first day with no last one, but the duty is "anualmente",
   so this is loose drafting and not a conflict.
-* 79 n.º 3: the 90 days are a period for an act in court, so judicial holidays move its end. The
+* 79 n.º 3: the 90 days and the three years are both limits to bring an action, so Sundays, holidays
+  and judicial holidays move their ends (Código Civil 279.º e) and 296.º). Two other readings: the
   three years are an outer limit that ends the right, like a prescription, and do not move; the
-  arts. 153 and 238 n.º 3 b) are read alike (batches 003 and 004). The other reading moves them too.
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 
 ## Findings
 None. The three candidates of the author (29-I n.º 1, 44 n.º 3, 64-A n.º 1) are withdrawn: see the
@@ -1137,14 +1138,19 @@ learned of the fact, and while three years have not passed since the date of the
 def challengeTimely (C : Cal) (knowledge : Date) (registered : Option Date) (filed : Date) : Bool :=
   decide (filed.toDays ≤ Law.Prazos.ccEndJuizo C knowledge.toDays 90) &&
     match registered with
-    | some r => decide (filed ≤ addYears r 3)
+    | some r => decide (filed.toDays ≤ Law.Prazos.ccEndJuizo C (addYears r 3).toDays 0)
     | none => true
 
-/-- The three years cut the 90 days short for those who learn late: someone who learns of the registration after three
-years can never challenge it. -/
-theorem late_knowledge_no_challenge (C : Cal) (k r filed : Date) (h1 : addYears r 3 < k) (h2 : k ≤ filed) :
-    challengeTimely C k (some r) filed = false := by
-  have : ¬ filed ≤ addYears r 3 := Nat.not_le.mpr (Nat.lt_of_lt_of_le h1 h2)
+/-- The three years end on 1 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+    (challengeTimely pt ⟨2025, 7, 1⟩ (some ⟨2022, 8, 1⟩)) = [true, false] := by decide +kernel
+
+/-- The three years cut the 90 days short for those who learn late: someone who learns of the
+registration after the end of the three years can never challenge it. -/
+theorem late_knowledge_no_challenge (C : Cal) (k r filed : Date)
+    (h1 : Law.Prazos.ccEndJuizo C (addYears r 3).toDays 0 < k.toDays)
+    (h2 : k.toDays ≤ filed.toDays) : challengeTimely C k (some r) filed = false := by
+  have := Nat.not_le.mpr (Nat.lt_of_lt_of_le h1 h2)
   simp [challengeTimely, this]
 
 /-! ## 89 — operational rules of the centralised system -/

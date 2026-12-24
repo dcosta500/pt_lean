@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1991: DLR 38/2023/M (técnico auxiliar de saúde, Madeira: automatic transition),
@@ -36,6 +37,10 @@ import Law.Common
 * Money in DL 368-A/83 is in escudos (`Int`), as in the text. Business-day periods take an index in a business-day
   calendar supplied by the caller; calendar-day periods use `Date.addDays`, trigger day not counted; months and years
   use `addMonths` (day clamped to the end of the month).
+* DL 383/1989 art. 12: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The end of the three years of
+  art. 11 (prescription) is the nominal one in this module. The other reading: the application may
+  be filed during the judicial holidays, so they are not equated to Sundays.
 * Publication dates (1988-04-28, 1990-10-02) are those shown in the DB header of each act.
 * DLR 38/2023/M art. 17 n.ºs 3–4: annex I is not in the DB text, so the table is a parameter (ascending list of
   amounts). Reading A (`repositionA`): n.º 4 applies also to the position "automaticamente criada" of n.º 3, whose
@@ -82,6 +87,7 @@ import Law.Common
 
 namespace Law.Acts.Varios.P1991
 open Law
+open Law.Prazos (ateFimEmJuizo)
 
 /-- Add `k` months, clamping the day to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -281,15 +287,21 @@ def prescribed (knowledge today : Date) : Bool := decide (addMonths knowledge 36
 
 /-- Source: DL 383/1989 [corpo] art. 12 (vigor 1900-01-01). Caducidade 10 years after circulation, unless an action of the injured party is pending. -/
 def lapsed (circulation today : Date) (actionPending : Bool) : Bool :=
-  !actionPending && decide (addMonths circulation 120 < today)
+  !actionPending && !ateFimEmJuizo (addMonths circulation 120) today
+
+/-- The ten years end on Sunday, 3 August 2025, in the judicial holidays: the last day to sue is
+1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (lapsed ⟨2015, 8, 3⟩ · false) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 383/1989 [corpo] arts. 11–12 (vigor 1900-01-01). The right can still be exercised. -/
 def claimAlive (circulation knowledge today : Date) (actionPending : Bool) : Bool :=
   !prescribed knowledge today && !lapsed circulation today actionPending
 
-/-- Late knowledge does not help: 10 years after circulation the claim is dead even if knowledge is recent. -/
+/-- Late knowledge does not help: once the 10 years after circulation have ended (here on 4 January
+2010, after the judicial holidays) the claim is dead even if knowledge is recent. -/
 theorem late_knowledge_lapsed :
-    claimAlive ⟨2000, 1, 1⟩ ⟨2009, 12, 1⟩ ⟨2010, 1, 2⟩ false = false := by decide
+    claimAlive ⟨2000, 1, 1⟩ ⟨2009, 12, 1⟩ ⟨2010, 1, 5⟩ false = false := by decide +kernel
 
 /-! ## DL 312/90 -/
 

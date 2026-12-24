@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 2/2005 — Regime jurídico da sociedade anónima europeia (anexo), batch 007
 
-Articles formalized (all in the annex):
+## Articles formalized (all in the annex)
 * art. 7  — exit (exoneração) of a member who voted against a merger forming an SE: who may exit, the
   30-day declaration period, the valuation (agreement or independent ROC), the two successive 30-day
   periods, the consequences of non-acquisition by fault of the member / of the company, and the SE's
@@ -27,12 +28,15 @@ Articles formalized (all in the annex):
   capital) and the direct convening after 15 days of inaction by the chair.
 * art. 22 — holders of ≥ 5 % of the capital may ask for items on the agenda.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Day periods are counted on absolute day numbers (`Nat`); "nos 30 dias seguintes" = at most 30 days
   after the trigger day. Working days (art. 8 n.º 2) are an input: the number of working days elapsed,
   computed outside. Months/years (arts. 9 and 16) use `Law.Date`; "one month after" keeps the day number,
   clamped to the end of a shorter month, and "one year after" 29 February rolls to 1 March. These
   counting conventions are not in the batch text; they are modelling choices only.
+* Art. 9 n.º 4: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may be filed
+  during the judicial holidays, so they are not equated to Sundays.
 * Art. 7 n.º 5: the second 30-day period runs from the actual determination of the value ("após a qual"),
   which itself must come within 30 days of the designation. Art. 7 n.º 6 only covers non-acquisition
   imputable to the member or to the company; non-acquisition imputable to neither is left unresolved
@@ -54,15 +58,18 @@ Modelling choices and readings:
 * Facts left to judgment or to other law (public-interest ground, "nos termos previstos na lei", fault
   attribution, whether a joint action is admissible under jurisdiction rules) are `Bool` inputs.
 
-Left out: art. 9 n.º 2 (judicial review "nos termos previstos na legislação respectiva"), art. 14 n.º 2's
+## Left out
+Art. 9 n.º 2 (judicial review "nos termos previstos na legislação respectiva"), art. 14 n.º 2's
 cross-reference to Lei 35/2004 art. 296 n.os 4–7 (content not read; only the guarantee duty is modelled),
 art. 16 n.º 3 (CSC art. 141 n.º 2, not read) and n.º 6 (general liability).
 
-Findings: none.
+## Findings
+None.
 -/
 
 namespace Law.Acts.DL_2_2005.P007
 open Law
+open Law.Prazos (ateFimEmJuizo)
 
 /-! ## Art. 7 — exit of a dissenting member -/
 
@@ -222,18 +229,23 @@ for a single action against several oppositions (admissible under the jurisdicti
 month runs from the last notification received. -/
 def actionTimely9 (notifications : List Date) (jointAdmissible : Bool) (filed : Date) : Bool :=
   match notifications with
-  | [n] => filed.key ≤ (oneMonthAfter n).key
+  | [n] => ateFimEmJuizo (oneMonthAfter n) filed
   | _ =>
     jointAdmissible &&
     match lastDate notifications with
-    | some l => filed.key ≤ (oneMonthAfter l).key
+    | some l => ateFimEmJuizo (oneMonthAfter l) filed
     | none => false
+
+/-- The month ends on 7 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (actionTimely9 [⟨2025, 7, 7⟩] false) = [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (actionTimely9 [⟨2025, 6, 2⟩, ⟨2025, 7, 7⟩] true) =
+      [true, false] := by decide +kernel
 
 /-- The joint action keeps alive the challenge to an earlier opposition whose own month has passed. -/
 theorem joint_action_extends_earlier_period :
     actionTimely9 [⟨2025, 1, 10⟩] true ⟨2025, 3, 20⟩ = false ∧
     actionTimely9 [⟨2025, 1, 10⟩, ⟨2025, 3, 1⟩] true ⟨2025, 3, 20⟩ = true := by
-  decide
+  decide +kernel
 
 /-! ## Art. 10 — proof of non-opposition -/
 

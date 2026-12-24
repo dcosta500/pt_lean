@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1956 — GEDALM (Res. ALRAM 41/2020/M), DLR 5/2000/M, DLR 5/2016/M, DLR 32/2017/M,
@@ -42,8 +43,12 @@ All text read from `data/dre.sqlite3` with `tools/batches.py show` / `tools/show
 * DL 187/70 and DL 441-A/82 amounts are kept in escudo centavos (1000$00 = 100000); no conversion.
 * DL 187/70 art. 4 "após o 5.º ano da sua constituição" is read as: the list is due from the
   calendar year constitution year + 5 onwards (the year of constitution being the 1st year).
-* DL 187/70 art. 5 n.º 4: the rights can be exercised on a date strictly before 1 March of the
-  third year after the "1 de Março seguinte à apresentação".
+* DL 187/70 art. 5 n.º 4: the rights can be exercised until 1 March of the third year after the "1
+  de Março seguinte à apresentação", that day included (Código Civil, art. 279 c)). An end on a
+  Sunday or holiday passes, for the request to the minister (n.º 2) and for the action (n.º 3),
+  which also passes from the judicial holidays (Código Civil, arts. 279 e) and 296). The other
+  reading: the application may be filed during the judicial holidays, so they are not equated to
+  Sundays.
 * DLR 5/2016/M art. 4 "maiores de 18 anos" read as having completed 18 years.
 
 ## Theorems
@@ -100,6 +105,7 @@ organisational paragraphs (presidency, logistics).
 namespace Law.Acts.Varios.P1956
 
 open Law
+open Law.Prazos (ateFimEmJuizo passaFim)
 
 /-! ## Res. ALRAM 41/2020/M art. 9 — calendar -/
 
@@ -454,12 +460,27 @@ def listDeadline (year : Nat) : Date := ⟨year, 2, Date.daysInMonth year 2⟩
 /-- Source: DL 187/1970 [corpo] art. 5 n.º 4 (vigor 1980-01-05). The 1 March following the presentation of the list. -/
 def marchFirstAfter (p : Date) : Date := if p.m < 3 then ⟨p.y, 3, 1⟩ else ⟨p.y + 1, 3, 1⟩
 
-/-- Source: DL 187/1970 [corpo] art. 5 n.º 4 (vigor 1980-01-05). Restitution request (n.º 2) and action (n.º 3) extinguish three years after that 1 March. -/
+/-- Restitution request (n.º 2) and action (n.º 3) extinguish three years after that 1 March. This
+is the nominal end, before it passes.
+Source: DL 187/1970 [corpo] art. 5 n.º 4 (vigor 1980-01-05). -/
 def extinction (p : Date) : Date := ⟨(marchFirstAfter p).y + 3, 3, 1⟩
 
-/-- Source: DL 187/1970 [corpo] art. 5 n.º 2 (vigor 1980-01-05). Restitution may be requested before extinction; ordered if the minister finds it founded (input); alienated assets give an indemnity instead. -/
+/-- Restitution may be requested until the extinction; ordered if the minister finds it founded
+(input); alienated assets give an indemnity instead.
+Source: DL 187/1970 [corpo] art. 5 n.ºs 2 and 4 (vigor 1980-01-05). -/
 def restitutionOutcome (presented request : Date) (founded alienated : Bool) : Option Bool :=
-  if request < extinction presented && founded then some alienated else none
+  if request ≤ passaFim (extinction presented) && founded then some alienated else none
+
+/-- The action for the assets is brought in time, when the notification did not restart the period.
+Source: DL 187/1970 [corpo] art. 5 n.ºs 3 and 4 (vigor 1980-01-05). -/
+def restitutionActionInTime (presented filed : Date) : Bool :=
+  ateFimEmJuizo (extinction presented) filed
+
+/-- 1 March 2026 is a Sunday: the last day is Monday. -/
+example : [⟨2026, 3, 2⟩, ⟨2026, 3, 3⟩].map (restitutionOutcome ⟨2023, 2, 10⟩ · true false) =
+      [some false, none] ∧
+    [⟨2026, 3, 2⟩, ⟨2026, 3, 3⟩].map (restitutionActionInTime ⟨2023, 2, 10⟩) = [true, false] := by
+  decide +kernel
 
 theorem extinction_timely (y : Nat) (p : Date) (hy : p.y = y) (hm : p.m ≤ 2) :
     extinction p = ⟨y + 3, 3, 1⟩ := by

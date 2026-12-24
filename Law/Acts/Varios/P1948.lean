@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1948: condominium (DL 268/1994), Madeira trusts (DL 149/1994), miners' pensions (DL 195/1995),
@@ -37,6 +38,13 @@ formalizes the text before the revocation.
 ## Modelling choices and readings
 * Month and year periods: `addMonths` moves to the same day k months later, clamped to the last day of the target
   month (a modelling choice; no rule of computation of periods was read in this batch). Day periods are calendar days.
+* DL 268/1994 art. 6 n.º 5 and DL 203/1998 art. 13: the end of the period to sue passes from a
+  Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other
+  reading: the application may be filed during the judicial holidays, so they are not equated to
+  Sundays.
+* DL 203/1998 art. 13 n.ºs 2 and 3: the year of the master is «subsequente ao termo do prazo» of the
+  salvor. The transfer moves the term itself, so the year starts at the end already passed, and so
+  do the six months of the crew. The other reading counts them from the nominal ends.
 * Money is `Cents`; percentages are exact via `scaled` (units of 10⁻⁵ cent); the statutes state no rounding.
 * "classificação ... não inferior a Bom" / "classificados de Bom" are both read as rating ≥ Bom.
 * "por cada dois anos de serviço" counts completed two-year periods (`serviceMonths / 24`).
@@ -93,6 +101,7 @@ the content of the art. 3 n.º 3 training course, the criteria of DL 203/1998 ar
 namespace Law.Acts.Varios.P1948
 
 open Law
+open Law.Prazos (passaFimEmJuizo)
 
 /-- Same day `k` months later, clamped to the last day of the target month (modelling choice). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -128,8 +137,12 @@ def ataIsExecutiveTitle (mentionsAnnualAmount mentionsDueDate ownerDefaulted : B
 def coveredByTitle (debt legalInterest sanctions : Cents) (sanctionsApproved inRegulation : Bool) : Cents :=
   debt + legalInterest + (if sanctionsApproved || inRegulation then sanctions else 0)
 
-/-- Source: DL 268/1994 [corpo] art. 6 n.º 5 (vigor 2022-04-10). The action must be brought within 90 days from the first default. -/
-def actionDeadline (firstDefault : Date) : Date := firstDefault.addDays 90
+/-- The action must be brought within 90 days from the first default.
+Source: DL 268/1994 [corpo] art. 6 n.º 5 (vigor 2022-04-10). -/
+def actionDeadline (firstDefault : Date) : Date := passaFimEmJuizo (firstDefault.addDays 90)
+
+/-- The ninety days end on 10 August 2025, in the judicial holidays. -/
+example : actionDeadline ⟨2025, 5, 12⟩ = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-- Source: DL 268/1994 [corpo] art. 6 n.º 5 (vigor 2022-04-10). Reading A: the 90-day duty exists when the debt is ≥ IAS, unless the assembly decided otherwise. -/
 def dutyToSueA (debt ias : Cents) (assemblyWaived : Bool) : Bool :=
@@ -468,11 +481,21 @@ def stateRecourseInTime (subrogation today : Date) : Bool := decide (today ≤ a
 inductive SalvageClaimant | salvor | masterForCrew | crewJointly
   deriving DecidableEq, Repr
 
-/-- Source: DL 203/1998 [corpo] art. 13 n.º 1 (vigor 1900-01-01). Last day for each claimant: salvor 2 years from end or interruption of operations; master (for himself and the crew) the following year (n.º 2-3); crew jointly the next six months (n.º 3). -/
-def claimLastDay (operationsEnded : Date) : SalvageClaimant → Date
-  | .salvor => addYears operationsEnded 2
-  | .masterForCrew => addYears operationsEnded 3
-  | .crewJointly => addMonths (addYears operationsEnded 3) 6
+/-- Last day for each claimant: salvor 2 years from end or interruption of operations; master (for
+himself and the crew) the following year (n.º 2-3); crew jointly the next six months (n.º 3).
+Source: DL 203/1998 [corpo] art. 13 n.ºs 1 to 3 (vigor 1900-01-01). -/
+def claimLastDay (operationsEnded : Date) (c : SalvageClaimant) : Date :=
+  let salvor := passaFimEmJuizo (addYears operationsEnded 2)
+  let master := passaFimEmJuizo (addYears salvor 1)
+  match c with
+  | .salvor => salvor
+  | .masterForCrew => master
+  | .crewJointly => passaFimEmJuizo (addMonths master 6)
+
+/-- The two years end on 1 August 2025, in the judicial holidays. The year of the master starts on
+1 September, when the court opens. -/
+example : [.salvor, .masterForCrew, .crewJointly].map (claimLastDay ⟨2023, 8, 1⟩) =
+    [⟨2025, 9, 1⟩, ⟨2026, 9, 1⟩, ⟨2027, 3, 1⟩] := by decide +kernel
 
 /-- Source: DL 203/1998 [corpo] art. 13 n.º 2 (vigor 1900-01-01). The master or crew may sue only after the earlier claimant's period ran out without a claim, and within their own period. -/
 def claimInTime (operationsEnded today : Date) (salvorClaimed masterClaimed : Bool) : SalvageClaimant → Bool

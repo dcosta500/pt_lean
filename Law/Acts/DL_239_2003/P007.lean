@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 239/2003 — national road carriage of goods contract, batch 007
@@ -25,7 +26,12 @@ Nothing triaged.
 
 ## Modelling choices and readings
 * Days are `Nat` day numbers (any epoch, e.g. `Date.toDays`). "Dentro de k dias a contar de t" is the
-  closed window ending on day t + k (start day excluded from the count).
+  closed window ending on day t + k (start day excluded from the count). In `retentionValid` they
+  are those of `Date.toDays`, because the ends pass.
+* Art. 14 n.º 3: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The three days of n.º 2, for a notice out of court,
+  pass only from a Sunday or holiday. The other reading: the application may be filed during the
+  judicial holidays, so they are not equated to Sundays.
 * Fuel prices are integers in any fixed unit (e.g. 1/1000 € per litre). "Alteração de amplitude superior a
   5 %" is read as |mean − p₀| > 5 % of p₀, where p₀ is the first term named in art. 4-A n.º 5 (the price of the
   day before the contract / operation); the mean is compared exactly (no division).
@@ -72,6 +78,7 @@ not in the batch and are not encoded. N.º 4 (arts. 23-D and 23-E) is outside th
 namespace Law.Acts.DL_239_2003.P007
 
 open Law
+open Law.Prazos (calendario ccEnd ccEndJuizo roll_mono)
 
 /-! ## Art. 4-A — transport price -/
 
@@ -237,7 +244,7 @@ due transport credits when the consignee and the shipper (if different persons) 
 def retentionValid (creditDue : Bool) (scheduledDelivery : Nat) (notifiedConsignee : Option Nat)
     (sameParty : Bool) (notifiedShipper : Option Nat) (actionDay : Option Nat) : Bool :=
   let inWin (d : Option Nat) := match d with
-    | some n => n ≤ scheduledDelivery + 3
+    | some n => decide (n ≤ ccEnd calendario scheduledDelivery 3)
     | none => false
   let lastNotice := match notifiedConsignee, notifiedShipper with
     | some a, some b => if sameParty then a else max a b
@@ -246,13 +253,26 @@ def retentionValid (creditDue : Bool) (scheduledDelivery : Nat) (notifiedConsign
     | none, none => 0
   creditDue && inWin notifiedConsignee && (sameParty || inWin notifiedShipper) &&
     (match actionDay with
-     | some x => x ≤ lastNotice + 20
+     | some x => decide (x ≤ ccEndJuizo calendario lastNotice 20)
      | none => false)
 
-/-- The latest possible day for the action is the scheduled delivery date + 23 days. -/
+/-- Notice of 7 July 2025: the twenty days end on the 27th, in the judicial holidays, and the last
+day is 1 September. Delivery due on Thursday, 3 July 2025: the last day for the notice is Monday the
+7th. -/
+example : [(⟨2025, 9, 1⟩ : Date), ⟨2025, 9, 2⟩].map (fun d => retentionValid true
+      (Date.toDays ⟨2025, 7, 4⟩) (some (Date.toDays ⟨2025, 7, 7⟩)) true none (some d.toDays)) =
+      [true, false] ∧
+    [(⟨2025, 7, 7⟩ : Date), ⟨2025, 7, 8⟩].map (fun d => retentionValid true
+      (Date.toDays ⟨2025, 7, 3⟩) (some d.toDays) true none (some d.toDays)) = [true, false] := by
+  decide +kernel
+
+/-- The latest possible day for the action: twenty days after the last day for the notice, passed.
+-/
 theorem retention_action_latest (s c x : Nat)
-    (h : retentionValid true s (some c) true none (some x) = true) : x ≤ s + 23 := by
-  simp [retentionValid] at h; omega
+    (h : retentionValid true s (some c) true none (some x) = true) :
+    x ≤ ccEndJuizo calendario (ccEnd calendario s 3) 20 := by
+  simp [retentionValid] at h
+  exact Nat.le_trans h.2 (roll_mono _ (Nat.add_le_add_right h.1 _))
 
 /-! ## Art. 19 — delay and total loss -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.IRC.Rates
 
@@ -39,9 +40,14 @@ Triaged: DL 263-A/2007 art. 28 (`superseded`, transitional rules expired on 2007
   (`Law.Prazos.addMonths`); n.º 4: the start is the start of activity of that site, preparatory work included,
   and interruptions are not deducted (so the duration is just end − start).
 * Day periods "no prazo de N dias" are given as day numbers (`Nat`), the period ending on trigger + N; holiday
-  and working-day transfers are not modelled. Where the trigger is a fixed date in the DB the date is computed
+  and working-day transfers are modelled only for DL 272/2001 art. 3 n.º 6. Where the trigger is a
+  fixed date in the DB the date is computed
   with `Date.addDays`: DL 119/2012 art. 19 (day after publication on 2012-06-15), DL 96/2024 art. 30 (day after
   publication on 2024-11-28), DL 107/2012 art. 11 (120 days after publication on 2012-05-18).
+* DL 272/2001 art. 3 n.º 6: the end of the period to sue passes from a Sunday, a holiday or the
+  judicial holidays (Código Civil, arts. 279 e) and 296). The day numbers are those of
+  `Date.toDays`. The other reading: the application may be filed during the judicial holidays, so
+  they are not equated to Sundays.
 * School years in DL 9-A/2025 art. 8 are identified by their first calendar year (2025 = 2025-2026).
 * Judgment facts ("mais idóneo", "acautela devidamente os interesses dos menores", the art. 4 n.º 2 DL 107/2012
   assessment, "em função da gravidade") are `Bool` inputs.
@@ -89,6 +95,7 @@ DL 107/2012 art. 3 n.ºs 2, 6, art. 6 n.ºs 6–7 (communication channels), Port
 namespace Law.Acts.Varios.P1839
 
 open Law Law.Date
+open Law.Prazos (calendario ccEndJuizo)
 
 /-! ## DLR 2/2001/M art. 2 — Madeira IRC rates -/
 
@@ -271,7 +278,12 @@ def mpMayDecide (evidenceDone diligencesDone councilMandatory councilHeard : Boo
 /-- Source: DL 272/2001 [corpo] art. 3 n.º 6 (vigor 2019-02-10). Reappraisal by action in court, within 10 days
 of notification of the decision, by the applicant or an interested party who opposed. -/
 def mayRequestReappraisal (isApplicant opposed : Bool) (notification filing : Nat) : Bool :=
-  (isApplicant || opposed) && filing ≤ notification + 10
+  (isApplicant || opposed) && filing ≤ ccEndJuizo calendario notification 10
+
+/-- The ten days end on 24 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [(⟨2025, 9, 1⟩ : Date), ⟨2025, 9, 2⟩].map (fun d =>
+    mayRequestReappraisal true false (Date.toDays ⟨2025, 7, 14⟩) d.toDays) = [true, false] := by
+  decide +kernel
 
 /-! ## DL 272/2001 arts. 7, 8 — procedure in the conservatória -/
 

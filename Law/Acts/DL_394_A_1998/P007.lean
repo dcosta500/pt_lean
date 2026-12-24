@@ -34,6 +34,9 @@ import Law.Prazos.Counting
   `Law.Prazos.addC` over a caller-supplied calendar `Cal` (weekends and holidays excluded); a
   notice in working days ([anexo2] 9 n.º 2) counts back from the act, and the day of the notice
   counts. Plain "dias" are read as calendar days.
+* Base XXIV n.º 4 sends the challenge to «o tribunal ou instância competente»: `challengeDeadline`
+  is the end of the 15 working days. If the instance is a court of the State, an end in the judicial
+  holidays also passes them (Código Civil, arts. 279 e) and 296).
 * Money in cents (`Cents`); percentages as `Rate` (milli-percent) or as exact cross-multiplication.
 * Judgments ("segundo a sua gravidade", "fundado receio", "urgência", "anormalmente depreciados") are `Bool` inputs.
 * Base XXVII n.º 2 is read as replacing n.º 1 once the concession is prorogued (`resgateAllowed`); the cumulative

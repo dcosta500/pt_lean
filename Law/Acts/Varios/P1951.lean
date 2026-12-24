@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1951: DL 113/2021, DL 122/2021, DL 119/2026, DR 6/2019, Lei 14/1987, Lei 114/1997, Lei 79/1998
@@ -26,6 +27,10 @@ import Law.Common
 ## Modelling choices and readings
 * Dates use `Law.Date`; day periods are calendar days (`Date.addDays`); "N anos/meses" use `addMonths` (same day
   number, clamped to month end). Working days skip Saturday/Sunday and an input holiday predicate `hol`.
+* Lei 114/1997 art. 4 n.ºs 1 and 2: the end of the period to sue passes from a Sunday, a holiday or
+  the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may
+  be filed during the judicial holidays, so they are not equated to Sundays. The judicial holidays
+  are those of today's calendar (Lei 62/2013, art. 28), in every year.
 * Money: DL 119/2026 amounts in cents × milli-percent × 48 (exact: the pro-rata block is `rem/48` of a block, and the
   statute does not say how to round). Lei 114/1997 amounts are kept in escudos (`Nat`), as in the text.
 * DL 119/2026 art. 4 n.º 3: blocks are counted only over the hours above the n.º 2 threshold ("quando excedidos os
@@ -70,6 +75,7 @@ the authorised decree); Lei 79/1998 art. 9 n.º 2-3, art. 14 n.º 3, art. 15 n.�
 namespace Law.Acts.Varios.P1951
 
 open Law
+open Law.Prazos (ateFimEmJuizo)
 
 /-! ## Calendar helpers -/
 
@@ -490,9 +496,16 @@ def regularisationRate (legalRate : Rate) : Rate := legalRate + 10000
 State is the offended party needs authorisation of the Procurador-Geral da República. -/
 def withdrawalEffective (stateOffended pgrAuthorises : Bool) : Bool := !stateOffended || pgrAuthorises
 
-/-- Source: Lei 114/1997 [corpo] art. 4 n.º 1-2 (vigor 1997-11-25). Civil action may be brought within one year of
-the notification of the archiving / extinction; time since the complaint does not count against it. -/
-def civilActionInTime (notification filed : Date) : Bool := decide (filed ≤ addMonths notification 12)
+/-- Civil action may be brought within one year of the notification of the archiving / extinction;
+time since the complaint does not count against it.
+Source: Lei 114/1997 [corpo] art. 4 n.º 1-2 (vigor 1997-11-25). -/
+def civilActionInTime (notification filed : Date) : Bool :=
+  ateFimEmJuizo (addMonths notification 12) filed
+
+/-- The year ends on 3 August 1999, in the judicial holidays: with today's calendar of them, the
+last day is 1 September. -/
+example : [⟨1999, 9, 1⟩, ⟨1999, 9, 2⟩].map (civilActionInTime ⟨1998, 8, 3⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 114/1997 [corpo] art. 4 n.º 4 (vigor 1997-11-25). In a pending trial with a civil claim, the injured
 party must request continuation within 15 days of notification, or the proceedings are extinguished. -/

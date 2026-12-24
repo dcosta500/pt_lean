@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 54/2010 (Lei da Rádio), batch 002: right of reply (arts. 60 to 63), criminal and contra-ordenação regime
@@ -20,6 +21,9 @@ import Law.Common
 * Instants are whole hours since an arbitrary origin (`Nat`); a day is 24 h. Calendar dates use `Law.Date`.
   Day counts (20, 10 days) are read as consecutive calendar days, the statute not saying otherwise; the 20 days of
   art. 61 n.º 1 start on the day after the broadcast and end with the end of the 20th day.
+* Art. 62 n.º 3: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may be filed
+  during the judicial holidays, so they are not equated to Sundays.
 * "Dia útil" is a caller-supplied predicate `Date → Bool` (`addWorkingDays`) or a `Bool` input.
 * Art. 60 n.º 2: the suspended time runs from the request until 24 h after the record was provided; the remaining
   time is preserved (`listeningSuspensionHours`). The hours added are added to the end of the 20-day period.
@@ -72,6 +76,7 @@ import Law.Common
 namespace Law.Acts.Lei_54_2010.P002
 
 open Law
+open Law.Prazos (passaFimEmJuizo)
 
 /-! ## Calendar helpers -/
 
@@ -190,8 +195,14 @@ def invitationValid (receivedAt invitedAt : Nat) : Bool := invitedAt ≤ receive
 /-- Source: Lei 54/2010 [corpo] art. 62 n.º 2 (vigor 1900-01-01). Last instant for the interested party to eliminate the passages after an invitation. -/
 def eliminationDeadline (invitedAt : Nat) : Nat := invitedAt + 48
 
-/-- Source: Lei 54/2010 [corpo] art. 62 n.º 3 (vigor 1900-01-01). Last day to go to the court of the domicile: 10 days after the refusal, or after the end of the legal period if the right was not satisfied. -/
-def courtRecourseDeadline (refusalOrTerm : Date) : Date := refusalOrTerm.addDays 10
+/-- Last day to go to the court of the domicile: 10 days after the refusal, or after the end of the
+legal period if the right was not satisfied.
+Source: Lei 54/2010 [corpo] art. 62 n.º 3 (vigor 1900-01-01). -/
+def courtRecourseDeadline (refusalOrTerm : Date) : Date :=
+  passaFimEmJuizo (refusalOrTerm.addDays 10)
+
+/-- The ten days end on 24 July 2025, in the judicial holidays. -/
+example : courtRecourseDeadline ⟨2025, 7, 14⟩ = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-- Source: Lei 54/2010 [corpo] art. 62 n.º 3 (vigor 1900-01-01). Recourse to the court is timely when filed from that date up to the last day. -/
 def courtRecourseTimely (refusalOrTerm filed : Date) : Bool :=

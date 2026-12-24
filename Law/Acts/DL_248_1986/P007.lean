@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 248/86 (EIRL — estabelecimento individual de responsabilidade limitada), batch 007:
@@ -40,6 +41,10 @@ Art. 3 (n.ºs 1 to 8), 14, 15, 18, 19, 23, 25, 33, 36.
   N.º 5 says "credores sociais" in an act on individual establishments: a drafting slip, harmless.
 * Art. 19 n.º 1 and art. 25 n.º 1 b): a reduction satisfying art. 19 n.º 1 never leaves the net assets below two
   thirds of the new capital (`art19_excludes_art25b`): consistent.
+* Art. 19 n.ºs 3 and 5: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). Until that end the holder may not withdraw. The
+  other reading: the application may be filed during the judicial holidays, so they are not equated
+  to Sundays.
 * Art. 23 n.º 3 "Decorridos 90 dias" = request date ≥ event + 90 days.
 * Art. 25 n.º 1 b) "reduzido a menos de dois terços" = `3 * net < 2 * capital`. N.º 2 (conservador may fix a period,
   "prazo razoável") is a judgment input.
@@ -61,6 +66,7 @@ encoded only as obligations of the new holder (`Bool`). Art. 33 n.ºs 1, 2 (proc
 namespace Law.Acts.DL_248_1986.P007
 
 open Law
+open Law.Prazos (ateFimEmJuizo)
 
 /-- `d` plus `n` months: same day-of-month, or the last day of the target month if it does not exist. -/
 def addMonths (d : Date) (n : Nat) : Date :=
@@ -237,7 +243,7 @@ def reductionEffective (newCapital : Cents) (laterCapital : Option Cents) : Bool
 timely iff filed within one month of the publication of the registration of the reduction, and (n.º 4) the creditor
 asked the holder for payment or guarantee at least 15 days before without success. -/
 def creditorPetitionOk (publication petition : Date) (requestToHolder : Option Date) (requestMet : Bool) : Bool :=
-  publication ≤ petition && petition ≤ addMonths publication 1 && !requestMet &&
+  publication ≤ petition && ateFimEmJuizo (addMonths publication 1) petition && !requestMet &&
     (match requestToHolder with
      | some r => r.addDays 15 ≤ petition
      | none => false)
@@ -246,7 +252,14 @@ def creditorPetitionOk (publication petition : Date) (requestToHolder : Option D
 available reserves or profits before the creditors' period ends, nor once he knows a creditor applied (while the
 court's measure or the application is pending, `applicationPending`). -/
 def withdrawalBarred (publication today : Date) (knowsApplication applicationPending : Bool) : Bool :=
-  today ≤ addMonths publication 1 || (knowsApplication && applicationPending)
+  ateFimEmJuizo (addMonths publication 1) today || (knowsApplication && applicationPending)
+
+/-- The month ends on 7 August 2025, in the judicial holidays: the creditors may ask, and the holder
+may not withdraw, until 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+      (creditorPetitionOk ⟨2025, 7, 7⟩ · (some ⟨2025, 7, 1⟩) false) = [true, false] ∧
+    [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (withdrawalBarred ⟨2025, 7, 7⟩ · false false) =
+      [true, false] := by decide +kernel
 
 /-- Source: DL 248/1986 [corpo] art. 25 n.º 1 b) (vigor 2006-06-30). Net assets below two thirds of the capital. -/
 def netBelowTwoThirds (net capital : Cents) : Bool := 3 * net < 2 * capital
@@ -258,8 +271,10 @@ theorem art19_excludes_art25b (net c : Cents) (hc : 0 ≤ c) (h : reductionNetOk
   simp only [decide_eq_true_eq, decide_eq_false_iff_not] at *; unfold Cents at *; omega
 
 /-- A creditor who asked the holder only 14 days before petitioning is out of time even inside the month. -/
-example : creditorPetitionOk ⟨2024,5,1⟩ ⟨2024,5,20⟩ (some ⟨2024,5,6⟩) false = false := by decide
-example : creditorPetitionOk ⟨2024,5,1⟩ ⟨2024,5,21⟩ (some ⟨2024,5,6⟩) false = true := by decide
+example : creditorPetitionOk ⟨2024,5,1⟩ ⟨2024,5,20⟩ (some ⟨2024,5,6⟩) false = false := by
+  decide +kernel
+example : creditorPetitionOk ⟨2024,5,1⟩ ⟨2024,5,21⟩ (some ⟨2024,5,6⟩) false = true := by
+  decide +kernel
 
 /-! ## Art. 23 — death of the holder, end of the community of property -/
 

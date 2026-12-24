@@ -27,11 +27,11 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
   and two weeks, which end one day earlier.
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in a
-  duration (91), in the lapse of a resolution (89 n.º 3), nor in the periods to bring an action
-  (101-B, 117 n.º 2).
-* 96, 101-A and 117-F n.º 7 and 11: the request or opposition is an act in court, so the judicial
-  holidays count as Sundays and the end passes them (Código Civil, art. 279 e), second part;
-  `ateFimEmJuizo`). A Saturday does not move it.
+  duration (91) nor in the lapse of a resolution (89 n.º 3).
+* 96, 101-A, 101-B n.º 1 a), 117 n.º 2 and 117-F n.º 7 and 11: the action, request or opposition is
+  an act in court, so the judicial holidays count as Sundays and the end passes them (Código Civil,
+  art. 279 e), second part; `ateFimEmJuizo`). A Saturday does not move it. The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * 117-G n.º 5, 9 and 13: the periods of the commercial registry, and those to ask it for an act,
   are continuous, and an end on a Saturday passes too (Código do Registo Predial, art. 155 n.º 2 and
   3, through the Código do Registo Comercial, art. 115; `fimNoRegisto`).
@@ -614,7 +614,16 @@ def levantada101B (hoje : Date) : Oposicao101B → Bool
   | .pendente | .procedentePorCumprir => false
   | .improcedenteTransitada | .desistencia | .satisfeitoOuCaucaoPrestada | .consentimentoNaInscricao
   | .consignacaoEmDeposito => true
-  | .absolvicaoDaInstancia d nova => decide (d.toDays + 30 < hoje.toDays) && !(nova.any (ateDias d 30))
+  | .absolvicaoDaInstancia d nova =>
+    let noPrazo := ateFimEmJuizo (d.addDays 30)
+    !noPrazo hoje && !(nova.any fun a => decide (d ≤ a) && noPrazo a)
+
+/-- The 30 days end on 16 July 2025, in the judicial holidays: the last day is 1 September. Until
+then the opposition still blocks, and a new action brought on that day keeps it. -/
+example : [(⟨2025, 9, 1⟩, none), (⟨2025, 9, 2⟩, none), (⟨2025, 9, 2⟩, some ⟨2025, 9, 1⟩)].map
+    (fun (hoje, nova) => levantada101B hoje (.absolvicaoDaInstancia ⟨2025, 6, 16⟩ nova)) =
+      [false, true, false] := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 101-B n.º 1 (vigor 1900-01-01). The opposition of any creditor is enough to prevent the
 definitive registration of the merger. -/
@@ -832,7 +841,11 @@ def inicio117 (publicacaoDaFusao : Date) : Fundamento117 → Date
 /-- Source: DL 262/1986 [anexo] art. 117 n.º 2 (vigor 1900-01-01). The action may be brought only while the defects are not cured, and
 never after six months from the publication of the registered merger or of the final judgment on the resolution. -/
 def acaoAdmissivel117 (publicacaoDaFusao : Date) (f : Fundamento117) (viciosSanados : Bool) (acao : Date) : Bool :=
-  !viciosSanados && decide (acao ≤ addMonths (inicio117 publicacaoDaFusao f) 6)
+  !viciosSanados && ateFimEmJuizo (addMonths (inicio117 publicacaoDaFusao f) 6) acao
+
+/-- The six months end on 10 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map
+    (acaoAdmissivel117 ⟨2025, 2, 10⟩ .faltaDeForma false) = [true, false] := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 117 n.º 1 and 3 (vigor 1900-01-01). The court does not declare the nullity if the defect is cured
 within the period it fixes. -/
