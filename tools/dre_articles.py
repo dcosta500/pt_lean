@@ -7,11 +7,17 @@ frags(act_id, ord, kind, label, path, ctx, epigraph, text, subs, state, revoked,
   revoked: DRE state 4 / 'Revogado pelo…' description, text says revogado/caducado, or all children revoked
   vigor: entry into force of this version; later than today = scheduled, not yet in force
 key format matches tools/cites.act_key: "DL 215/1989".
+
+The database is built in a temporary file and takes the place of the old one only when it is complete. The act ids are
+new, so the table refs is not kept: run tools/dre_refs.py again if you need it.
 """
-import glob, html, json, re, sqlite3, sys
+import argparse, glob, html, json, os, re, sqlite3, sys
 sys.path.insert(0, "tools")
 from textutil import subdivisions
 
+DB = "data/dre.sqlite3"
+SOURCES = "data/dre_api/diplomas/*.json"
+LFS_POINTER = b"version https://git-lfs.github.com/spec/"
 TIPO = {"lei": "Lei", "decreto-lei": "DL", "portaria": "Portaria", "decreto": "Decreto", "resolucao-conselho-ministros": "RCM",
         "resolucao-assembleia-republica": "RAR", "despacho-normativo": "DN", "decreto-regulamentar": "DR",
         "decreto-regulamentar-regional": "DRR", "decreto-legislativo-regional": "DLR", "lei-organica": "LO",
@@ -52,43 +58,47 @@ def act_key(tipo, title, ano):
     return f"{k} {m.group(1)}/{yr}" + (f"/{m.group(3)}" if m.group(3) else "")
 
 
-def main():
-    db = sqlite3.connect("data/dre.sqlite3")
-    db.executescript("""drop table if exists acts; drop table if exists frags;
-      create table acts(id integer primary key, url text unique, tipo text, ano int, frag_id text, key text, title text, eli text, latest_vigor text, n_articles int,
+def frag_rows(r):
+    """The rows of frags of one diploma, without act_id."""
+    rows, anexos = [], []
+    for o, it in enumerate(r.get("fragments") or []):
+        fv, cf = it.get("FragmentoVersao") or {}, it.get("ConsolidacaoFragmento") or {}
+        title = fv.get("Tituo") or cf.get("Name") or ""
+        kind = title.split(" ")[0] if title else ""
+        path = cf.get("FullName") or ""
+        parts = [p.strip() for p in path.split(">")]
+        an = [p for p in parts if p.lower().startswith("anexo")]
+        if an:
+            if an[0] not in anexos:
+                anexos.append(an[0])
+            i = anexos.index(an[0])
+            ctx = "anexo" if i == 0 else f"anexo{i + 1}"
+        else:
+            ctx = "decreto"
+        text = text_of(fv.get("Texto"))
+        desc = text_of(cf.get("AssociacaoDescription") or "")
+        # DRE: VersaoEstadoId 4 = revoked (text kept is the last version before revocation)
+        rev = (fv.get("VersaoEstadoId") == 4 or bool(re.match(r"(Revogad|Caducad|Eliminad)", desc))
+               or bool(REV.match(text)) or bool(it.get("TodosFilhosRevogados") and it.get("HasFilhos")))
+        amended = desc or (cf.get("AssociacaoOrigemTitle") or "")
+        notes = " | ".join(text_of(n) for n in ((it.get("Nota") or {}).get("List") or []))
+        rows.append([o, kind, label_of(fv.get("Identificacao"), title) if kind == "Artigo" else title, path, ctx,
+                     fv.get("Epigrafe") or cf.get("Epigrafe") or "", text, json.dumps(subdivisions(text)) if kind == "Artigo" else "[]",
+                     fv.get("VersaoEstadoId"), int(rev), (fv.get("DataEntradaVigor") or "")[:10], amended, notes[:2000]])
+    if not anexos:
+        for x in rows:
+            x[4] = "corpo"
+    return rows
+
+
+def build(db, files):
+    db.executescript("""create table acts(id integer primary key, url text unique, tipo text, ano int, frag_id text, key text, title text, eli text, latest_vigor text, n_articles int,
                        source text default 'dre', revoked_by text);  -- tools/coverage.py reads both
       create table frags(act_id int, ord int, kind text, label text, path text, ctx text, epigraph text, text text, subs text,
                          state int, revoked int, vigor text, amended_by text, notes text);""")
-    for f in sorted(glob.glob("data/dre_api/diplomas/*.json")):
+    for f in files:
         r = json.load(open(f, encoding="utf-8"))
-        rows, anexos = [], []
-        for o, it in enumerate(r.get("fragments") or []):
-            fv, cf = it.get("FragmentoVersao") or {}, it.get("ConsolidacaoFragmento") or {}
-            title = fv.get("Tituo") or cf.get("Name") or ""
-            kind = title.split(" ")[0] if title else ""
-            path = cf.get("FullName") or ""
-            parts = [p.strip() for p in path.split(">")]
-            an = [p for p in parts if p.lower().startswith("anexo")]
-            if an:
-                if an[0] not in anexos:
-                    anexos.append(an[0])
-                i = anexos.index(an[0])
-                ctx = "anexo" if i == 0 else f"anexo{i + 1}"
-            else:
-                ctx = "decreto"
-            text = text_of(fv.get("Texto"))
-            desc = text_of(cf.get("AssociacaoDescription") or "")
-            # DRE: VersaoEstadoId 4 = revoked (text kept is the last version before revocation)
-            rev = (fv.get("VersaoEstadoId") == 4 or bool(re.match(r"(Revogad|Caducad|Eliminad)", desc))
-                   or bool(REV.match(text)) or bool(it.get("TodosFilhosRevogados") and it.get("HasFilhos")))
-            amended = desc or (cf.get("AssociacaoOrigemTitle") or "")
-            notes = " | ".join(text_of(n) for n in ((it.get("Nota") or {}).get("List") or []))
-            rows.append([o, kind, label_of(fv.get("Identificacao"), title) if kind == "Artigo" else title, path, ctx,
-                         fv.get("Epigrafe") or cf.get("Epigrafe") or "", text, json.dumps(subdivisions(text)) if kind == "Artigo" else "[]",
-                         fv.get("VersaoEstadoId"), int(rev), (fv.get("DataEntradaVigor") or "")[:10], amended, notes[:2000]])
-        if not anexos:
-            for x in rows:
-                x[4] = "corpo"
+        rows = frag_rows(r)
         key = act_key(r.get("tipo"), r.get("title"), r.get("ano"))
         n = sum(1 for x in rows if x[1] == "Artigo")
         cur = db.execute("insert into acts(url,tipo,ano,frag_id,key,title,eli,latest_vigor,n_articles) values (?,?,?,?,?,?,?,?,?)",
@@ -98,6 +108,38 @@ def main():
     db.commit()
     print(db.execute("select count(*), sum(n_articles), sum(key is null) from acts").fetchone())
     print(db.execute("select kind, count(*), sum(revoked) from frags group by kind order by 2 desc limit 12").fetchall())
+
+
+def source_files():
+    """The diplomas to read. Stops if there are none, or if git-lfs has not fetched them."""
+    files = sorted(glob.glob(SOURCES))
+    if not files:
+        sys.exit(f"no source files in {SOURCES}: run from the root of the repository. {DB} was not changed.")
+    pointers = 0
+    for f in files:
+        with open(f, "rb") as s:
+            pointers += s.read(len(LFS_POINTER)) == LFS_POINTER
+    if pointers:
+        sys.exit(f"{pointers} of {len(files)} source files are git-lfs pointers: run `git lfs pull` in the main checkout. "
+                 f"{DB} was not changed.")
+    return files
+
+
+def main():
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
+    files = source_files()
+    tmp = f"{DB}.{os.getpid()}.tmp"
+    try:
+        db = sqlite3.connect(tmp)
+        try:
+            build(db, files)
+        finally:
+            db.close()
+        os.replace(tmp, DB)  # in a worktree this replaces the link, not the shared database
+    finally:
+        for f in (tmp, tmp + "-journal"):
+            if os.path.exists(f):
+                os.remove(f)
 
 
 if __name__ == "__main__":
