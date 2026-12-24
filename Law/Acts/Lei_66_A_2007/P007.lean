@@ -43,8 +43,10 @@ import Law.Majorias.Votes
   eleição" for a day `d` and election `e` is `d + x ≤ e`. Working days use `Law.Prazos.addC` with a
   business-day calendar given as input. Hours (art. 17) are hour indices.
 * art. 4 n.º 3 "depois de decorridos 90 dias após a data em que perfaçam quatro anos": the fourth
-  anniversary is the same day and month four years later; scheduling is allowed from anniversary + 90
-  days (inclusive). Whether the Government "failed" n.º 2 is a `Bool` input. Read literally, n.º 3 does
+  anniversary is the same day and month four years later, or 28 February when there is no 29
+  (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`). The times elapse and do not pass from
+  a Sunday or holiday; scheduling is allowed from anniversary + 90 days (inclusive). Whether the
+  Government "failed" n.º 2 is a `Bool` input. Read literally, n.º 3 does
   not repeat the 60-day antecedence of n.º 2 (whose subject is the Government member); left as is.
 * art. 7 n.º 1 "por um mínimo de 2 % dos eleitores inscritos ... até ao limite máximo de 75": main
   reading (`proponentesOk`): the requirement is 2 % capped at 75 proposers. The alternative reading
@@ -141,12 +143,17 @@ theorem plenario_literal_needs_90 (l : List Nat) (h : l.sum < 90) : ¬ plenarioL
 60 days' antecedence (`marca`, `eleicao` day indices). -/
 def marcacaoGovernoOk (marca eleicao : Nat) : Prop := marca + 60 ≤ eleicao
 
-/-- Fourth anniversary of a date (same day and month). -/
-def quatroAnos (t : Date) : Date := ⟨t.y + 4, t.m, t.d⟩
+/-- Fourth anniversary of a date: the same day and month, or the last day of that month. -/
+def quatroAnos (t : Date) : Date := Law.Prazos.addMonths t 48
 
 /-- Source: Lei 66-A/2007 [decreto] art. 4 n.º 3 (vigor 2015-04-17). First day on which the Council may
 schedule: 90 days after the fourth anniversary of the publication of the previous official results. -/
 def inicioMarcacaoConselho (publicacao : Date) : Nat := (quatroAnos publicacao).toDays + 90
+
+/-- Results published on 29 February 2096: 2100 has no 29 February, so the 90 days run from the
+28th. -/
+example : inicioMarcacaoConselho ⟨2096, 2, 29⟩ = Date.toDays ⟨2100, 2, 28⟩ + 90 := by
+  decide +kernel
 
 /-- Source: Lei 66-A/2007 [decreto] art. 4 n.º 3 (vigor 2015-04-17). Fallback scheduling by two thirds
 of the Council members, only if n.º 2 was not observed, from anniversary + 90 days. -/

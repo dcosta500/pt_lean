@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 14/2014 (escolas de condução), arts. 57, 59, 63 to 65, 67, 75, 77
@@ -22,7 +23,11 @@ import Law.Common
 ## Modelling choices and readings
 * Money is `Law.Cents`; the coima frames are in cents (2 500 EUR = `250000`).
 * Day periods are counted with `Date.addDays` (the period ends on the n-th day after the starting event and the last
-  day is still in time). "Um ano" and "três anos" are the same calendar date `n` years away (`addYears`).
+  day is still in time). The longest year of arts. 59 n.º 2 b) and 65 n.º 1 ends on the
+  corresponding day, or on the last day of the month when there is none (DL 47344/1966 [anexo]
+  art. 279 c), `Law.Prazos.addMonths`). It is a duration, so it does not pass from a Sunday or
+  holiday. The other years are only compared as dates: the same calendar date (`addYears` in arts.
+  59 n.º 1 f) and 75 n.º 11).
 * "Com a antecedência de 10 e de 3 dias" (art. 59 n.º 1 c)) is read as at least that many days between the
   communication and the start.
 * Art. 57 n.º 1 c): the "ou" gives two alternative routes (12.º ano plus instructor competences, or an adequate
@@ -46,6 +51,9 @@ import Law.Common
 
 ## Findings
 None.
+
+## Left out
+Art. 59 n.º 1 a), b), d), e) (duties with no computable condition) and art. 69 (see Triage).
 -/
 
 namespace Law.Acts.Lei_14_2014.P012
@@ -55,8 +63,9 @@ open Law
 /-- Helper: the same calendar date `n` years later. -/
 def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
 
-/-- Helper: number of days from `start` to the same date one year later. -/
-def daysInYearFrom (start : Date) : Nat := (addYears start 1).toDays - start.toDays
+/-- Helper: number of days of the year that starts on `start`. -/
+def daysInYearFrom (start : Date) : Nat :=
+  (Law.Prazos.addMonths start 12).toDays - start.toDays
 
 /-! ## Art. 57 -/
 
@@ -174,6 +183,11 @@ theorem suspension_over_a_year_not_applicable (start : Date) (days : Nat) (b : B
   have : ¬ days ≤ daysInYearFrom start := by omega
   simp [sanctionApplicable, this]
 
+/-- The year from 29 February 2024 ends on 28 February 2025 and has 365 days. -/
+example : daysInYearFrom ⟨2024, 2, 29⟩ = 365 ∧
+    sanctionApplicable true true (.suspension ⟨2024, 2, 29⟩ 366) = false := by
+  decide +kernel
+
 /-! ## Art. 63 -/
 
 /-- Source: Lei 14/2014 [corpo] art. 63 n.º 1 (vigor 1900-01-01). Temporary closure may be ordered in an inspection
@@ -268,6 +282,11 @@ def suspensibleTitle : Offence → Option Title
 /-- Source: Lei 14/2014 [corpo] art. 65 n.º 1 (vigor 1900-01-01). The suspension lasts from 30 days to one year. -/
 def suspensionPeriodOk (start : Date) (days : Nat) : Bool :=
   30 ≤ days && days ≤ daysInYearFrom start
+
+/-- From 29 February 2024 an accessory suspension of 366 days is over one year. -/
+example : suspensionPeriodOk ⟨2024, 2, 29⟩ 365 = true ∧
+    suspensionPeriodOk ⟨2024, 2, 29⟩ 366 = false := by
+  decide +kernel
 
 /-- Source: Lei 14/2014 [corpo] art. 65 n.º 2 (vigor 1900-01-01). The execution may be suspended if the coima is paid and
 the offender has not been convicted of an offence under this law in the last three years before `decision`. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Portaria 1071/2000 (aid regime for the modernisation of fishing vessels), part 7
@@ -24,9 +25,12 @@ Triaged: none.
 * Scores of art. 9 are natural numbers (the scale is in annex III, not in the DB text); AF is computed in tenths of a
   point (`10·AF = 3 AE + 3 AT + 4 AS`).
 * Lengths in centimetres (12 m = 1200 cm). Vessel age in whole years.
-* Day periods are counted as consecutive calendar days with `Date.addDays` (the portaria gives no counting rule);
-  year periods move the year field (`addYears`; a 29 February start lands on an invalid date whose key still orders
-  correctly). "Seis meses antes" in art. 5 c) moves the month field the same way.
+* Day periods are counted as consecutive calendar days with `Date.addDays` (the portaria gives no
+  counting rule). The five years of art. 14 and the loan term of art. 10 n.º 7 end on the
+  corresponding day, or on the last day of the month when there is none (DL 47344/1966 [anexo]
+  art. 279 c), `Law.Prazos.addMonths`). The five years are durations and do not pass from a Sunday
+  or holiday; the last repayment is an act, and passes (art. 279 e), `passaFim`). `addYears` and
+  `subMonths` («seis meses antes», art. 5 c)) keep the day and only serve to compare dates.
 * 7 n.º 2 a): "6 % das despesas elegíveis" is read as 6 % of the art. 7 n.º 1 expenses (the base), since including
   the general expenses themselves would be circular; guarantee costs share the same 6 % cap.
 * 12 n.º 4: "interrompido" is read as interruption in the technical sense (the 120 days restart from the reply);
@@ -57,6 +61,7 @@ AS scores are inputs. The PME definition of annex IV is an input. Art. 15 b)-f),
 namespace Law.Acts.Portaria_1071_2000.P007
 
 open Law
+open Law.Prazos (addMonths passaFim)
 
 /-- Years added on the year field. -/
 def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
@@ -245,7 +250,13 @@ def schedule (investment : Cents) (justifiedRequest : Bool) : Schedule :=
 /-- Source: Portaria 1071/2000 [decreto] art. 10 n.º 7 (vigor 2013-08-03). The term runs from the date the subsidy is
 paid; latest final repayment date. -/
 def finalRepaymentBy (paymentDate : Date) (investment : Cents) (justifiedRequest : Bool) : Date :=
-  addYears paymentDate (schedule investment justifiedRequest).maxTerm
+  passaFim (addMonths paymentDate (12 * (schedule investment justifiedRequest).maxTerm))
+
+/-- Paid on 29 February 2024, a term of six years ends on Thursday, 28 February 2030. Paid on 31
+March 2024, it ends on Sunday, 31 March 2030, and passes to 1 April. -/
+example : [⟨2024, 2, 29⟩, ⟨2024, 3, 31⟩].map (finalRepaymentBy · 5000000 true) =
+    [⟨2030, 2, 28⟩, ⟨2030, 4, 1⟩] := by
+  decide +kernel
 
 /-- In the ordinary schedule grace plus repayment exhausts the maximum term; the exception adds two years. -/
 theorem schedule_props (inv : Cents) :
@@ -341,8 +352,12 @@ theorem antes_ultima_max_80 (p : PaymentInput) (h : installmentOk p = true) (hl 
 
 /-- Fraction of the five years not elapsed between `start` and `event`, as (remaining days, total days). -/
 def remainingFraction (start event : Date) : Nat × Nat :=
-  let endD := (addYears start 5).toDays
+  let endD := (addMonths start 60).toDays
   (endD - event.toDays, endD - start.toDays)
+
+/-- Works ended on 29 February 2024: the five years end on 28 February 2029, after 1826 days. -/
+example : remainingFraction ⟨2024, 2, 29⟩ ⟨2029, 2, 28⟩ = (0, 1826) := by
+  decide +kernel
 
 /-- Source: Portaria 1071/2000 [decreto] art. 14 n.º 1 (vigor 1900-01-01). Annex II ceiling reduced pro rata temporis
 when modernisation aid was granted less than five years before (from end of works to new application). -/
@@ -357,10 +372,10 @@ def repayment (aid : Cents) (endOfWorks removal : Date) : Cents :=
   if tot = 0 then 0 else aid * rem / tot
 
 /-- Removal after five years owes nothing. -/
-theorem repayment_after_5y (aid : Cents) (e r : Date) (h : (addYears e 5).toDays ≤ r.toDays) :
+theorem repayment_after_5y (aid : Cents) (e r : Date) (h : (addMonths e 60).toDays ≤ r.toDays) :
     repayment aid e r = 0 := by
   simp only [repayment, remainingFraction]
-  have : (addYears e 5).toDays - r.toDays = 0 := by omega
+  have : (addMonths e 60).toDays - r.toDays = 0 := by omega
   rw [this]; split <;> simp
 
 /-! ## Art. 15 — promoter obligations -/
