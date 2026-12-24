@@ -55,7 +55,10 @@ import Law.Prazos.Suspensos
   pagamento da remuneração mensal fixa ou mínima devida pelos lojistas além de uma redução
   proporcional à redução da faturação mensal, até ao limite de 50/prct. do valor daquela», when the
   shop has a fall in monthly sales.
-* Art. 168-B n.º 2: the 60 days are consecutive (Portaria 91/2020, art. 8 n.º 2) and the end passes.
+* Art. 168-B n.º 2: the 60 days are read as consecutive, and the end passes (Código Civil, art.
+  279.º b) and e)). The Portaria 91/2020 counts that way the same 60 days of its art. 7 n.º 2; its
+  art. 8 n.º 2 is only about the periods of the Portaria. The other reading: working days, by art.
+  87 of the Código do Procedimento Administrativo.
 * Art. 183: the two-year/three-year validity is read as applying to titles issued or renewed in 2020. When the issue day
   does not exist in the expiry year (29 February) the last day of that month is used.
 * Art. 197-A: the three parts are shares of the emergency fund; part a) is proportional to the salary cost estimated at
@@ -589,8 +592,8 @@ theorem frdp_exclusion_lowers_cap (l6 l4 a o f : Int) (h : 0 ≤ f) :
     issuanceCap l6 l4 a f o ≤ issuanceCap l6 l4 a 0 o := by
   show (l6 + l4) + (a - f) + o ≤ (l6 + l4) + (a - 0) + o; omega
 
-/-- With the statutory limits the cap is never below the net increase authorised, EUR 21 000 000
-000. -/
+/-- With the statutory limits the cap is never below the net increase authorised,
+EUR 21 000 000 000. -/
 theorem cap_at_least_net_increase (a f o : Int) (ha : f ≤ a) (ho : 0 ≤ o) :
     eur 21000000000 ≤ issuanceCap Art166.limit (eur 1000000000) a f o := by
   show (21000000000 * 100 : Int) ≤ (20000000000 * 100 + 1000000000 * 100) + (a - f) + o; omega

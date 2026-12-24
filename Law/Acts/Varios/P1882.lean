@@ -30,9 +30,10 @@ import Law.Prazos.Auxiliares
 * Day counts in working days are inputs counted by the caller; calendar periods from a date exclude the start day.
 * The periods of Portaria 91/2020 are «contados em dias seguidos nos termos do artigo 279.º do
   Código Civil» (art. 8 n.º 2), so an end on a Sunday or holiday passes to the next working day
-  (`fimDoPrazo`). It is the same for the fifteen days of DLR 12/2009/M art. 10 n.º 1 and the year of
-  DLR 18/2004/A art. 15 n.º 1, periods for an act. The six months of art. 15 n.º 2, to be «nas
-  condições previstas», do not pass.
+  (`fimDoPrazo`). It is the same for the year of DLR 18/2004/A art. 15 n.º 1, a period for an act.
+  The six months of art. 15 n.º 2, to be «nas condições previstas», do not pass.
+* DLR 12/2009/M art. 10 n.º 1: the «quinze dias» are counted as fifteen days, and the end passes.
+  The other reading: two weeks, by art. 279.º d) of the Código Civil, one day less.
 * "um ano", "seis meses" after a date: same day of the month `n` years / months later (`addMonths`); the caller
   supplies valid dates (an end-of-month overflow is not normalised).
 * Portaria 91/2020 art. 4: the household chooses one basis (February 2020 or previous month); a member with
@@ -347,9 +348,17 @@ def agroturismoOk (existingBuildingWorks integrated organicFarmForGuests : Bool)
   existingBuildingWorks && integrated && organicFarmForGuests &&
   decide (100 * farmM2 ≥ 80 * (totalM2 - mainFootprintM2))
 
-/-- Source: DLR 12/2009/M [corpo] art. 10 n.º 1 (vigor 2017-06-28). The municipality informs the Direção Regional do Turismo within fifteen days of issuing the permit. -/
+/-- The municipality informs the Direção Regional do Turismo within fifteen days of issuing the
+permit. Source: DLR 12/2009/M [corpo] art. 10 n.º 1 (vigor 2017-06-28). -/
 def permitCommunicatedInTime (issued communicated : Date) : Bool :=
-  decide (communicated ≤ fimDoPrazo issued 15)
+  decide (communicated ≤ passaFim (issued.addDays 15))
+
+/-- Issued on 1 March 2021, the fifteenth day is Tuesday the 16th. Issued on 6 March 2021, it is
+Sunday the 21st, and the end passes to the 22nd. -/
+example : [⟨2021, 3, 16⟩, ⟨2021, 3, 17⟩].map (permitCommunicatedInTime ⟨2021, 3, 1⟩) =
+      [true, false] ∧
+    [⟨2021, 3, 22⟩, ⟨2021, 3, 23⟩].map (permitCommunicatedInTime ⟨2021, 3, 6⟩) =
+      [true, false] := by decide +kernel
 
 /-- Kinds relevant to arts. 10-11. -/
 inductive DevKind | campsite | turismoHabitacao | turismoRural | other
