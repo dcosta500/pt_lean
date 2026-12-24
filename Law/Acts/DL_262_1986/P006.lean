@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Societario.CSC
 
 /-!
@@ -12,28 +13,44 @@ import Law.Societario.CSC
 366, 367 (convertible bonds).
 
 ## Modelling choices and readings
-* Money in cents, percentages in milli-percent (`Law.Common`). Periods in months or years end on the corresponding day
-  (`Law.Prazos.addMonths`); a period of `n` days after day `d` has `d + n` as last day. Código Civil 279 d) ("oito" and
-  "quinze dias" as one and two weeks) and e) (end on a closed day) are in `Law.Prazos.Counting`, not applied here.
+* Money in cents, percentages in milli-percent (`Law.Common`). Periods in months or years end on
+  the corresponding day (`Law.Prazos.addMonths`); a period of `n` days after day `d` has `d + n`
+  as last day. "Oito" and "quinze" days (289, 291) are counted as such; the Código Civil, art. 279
+  d), treats them as one and two weeks, which end one day earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in the
+  three years of 323 n.º 1, the eighteen months of 319 and 320, the minimum of 90 days of 344 n.º 2,
+  nor the five years of 350 n.º 3.
+* An act dated after `hoje` does not exist yet: it is left out before the period is checked.
 * "Valor" of a share is the nominal value or, for shares without one, the issue value: CSC 341 and 345 say so, and for
   every other reference to "valor nominal" DL 49/2010 art. 5 does. So 346 and 347 n.º 7 b) have no gap here.
 * 286 n.º 2: the second notice goes out after one month and up to two months from the first.
 * 288 n.º 4: a company with a site discharges the duty by publishing on it; one without a site, by e-mail on request.
+* 288 n.º 1 b): the three years are counted forward from the meeting. Counting them back from today
+  differs only around 29 February.
+* 288 n.º 2 and 4: "os elementos referidos nas alíneas" are only those of the period of n.º 1.
 * 289 n.º 3: the eight days run from the request (the text does not say).
 * 291: when the request falls in n.º 2 (and its stated aim is not patently false), the grounds of n.º 4 are not available,
   because n.º 4 opens with "Fora do caso mencionado no n.º 2". If the aim is patently false, the request is outside n.º 2
   and is treated like any other: it may be refused only on a ground of n.º 4.
-* 297: the second half of the financial year starts six months after its first day (a twelve-month year). The 30 days of
-  the interim balance sheet are measured to the resolution, which it must precede.
+* 297: a financial year of twelve months splits into six and six; the half of any other is counted
+  in days. The other reading always counts days: in a calendar year the second half would start on
+  3 July (2 July in a leap year), not on 1 July. The 30 days of the interim balance sheet are
+  measured to the resolution, which it must precede.
 * 323 n.º 1: the three years run from the day the excess began (an input). n.º 3: quantities are numbers of shares; all
   shares represent the same fraction of the capital (CSC 276 n.º 4).
 * 341 n.º 3: the dividends are per share, for a year in which the priority dividend is fully paid.
 * 341 n.º 6 and 367 n.º 2: the shares that do not count leave both the present capital and the capital of reference.
+* 344 n.º 2: the period for requests is taken to start with the publication, because its minimum is
+  counted from there. The other reading lets the resolution set a later or earlier start.
 * 347 n.º 6: a contractual period above one year is not valid; the text does not say what replaces it (`none`). The
   one-year and six-month periods both run from the fact.
 * 350 n.º 3: the five years run from the resolution of the shareholders (the text does not say).
 * 355 n.º 9: the unanimity exception is attached to the increase of charges only, as the sentence is built.
-* 366 n.º 5: "e ou" is kept as two readings. 366 n.º 3 is not extended to other securities by n.º 5, so a capital increase
+* 366 n.º 5: "e ou" is kept as two readings. Where the simple majority is not enough and there is no
+  capital increase, the bonds need that majority and what the articles ask, because n.º 5 refers to
+  n.os 2 and 4 only. The other reading falls back on n.º 1, and so on the majority for a capital
+  increase. 366 n.º 3 is not extended to other securities by n.º 5, so a capital increase
   that the bonds may lead to still needs its own resolution.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
   starts on the corresponding day, or at the end of a shorter month.
@@ -148,8 +165,8 @@ def podeConsultar288 (accoes capital : Cents) (motivoJustificado : Bool) (e : El
 
 /-- Source: DL 262/1986 [anexo] art. 288 n.º 2 (vigor 2006-06-30). The auditor must certify the figures of c) and d) if the
 shareholder asks. -/
-def certificacaoDevida288 (e : Elemento288) (requerida : Bool) : Bool :=
-  match e with
+def certificacaoDevida288 (e : Elemento288) (requerida : Bool) (hoje : Date) : Bool :=
+  noPeriodo288 e hoje && match e with
   | .remuneracoesDosOrgaos _ | .remuneracoesDosMaisBemPagos _ => requerida
   | _ => false
 
@@ -170,14 +187,19 @@ inductive Envio288 | nada | correioElectronico | divulgarNoSitio
 
 /-- Source: DL 262/1986 [anexo] art. 288 n.º 4 (vigor 2006-06-30). Duty for an item, unless the articles forbid it: publication
 on the site if there is one, otherwise e-mail to a shareholder who meets n.º 1 and asks. Never for the share register. -/
-def envio288 (proibidoPelosEstatutos temSitio : Bool) (e : Elemento288) (cumpreN1 requereu : Bool) : Envio288 :=
+def envio288 (proibidoPelosEstatutos temSitio : Bool) (e : Elemento288) (cumpreN1 requereu : Bool)
+    (hoje : Date) : Envio288 :=
   match e with
   | .registoDeAccoes => .nada
   | _ =>
-    if proibidoPelosEstatutos then .nada
+    if proibidoPelosEstatutos || !noPeriodo288 e hoje then .nada
     else if temSitio then .divulgarNoSitio
     else if cumpreN1 && requereu then .correioElectronico
     else .nada
+
+/-- The accounts of ten financial years ago need not be on the site; those of last year do. -/
+example : [10, 1].map (fun k => envio288 false true (.relatoriosEContas k) false false
+    ⟨2026, 10, 1⟩) = [.nada, .divulgarNoSitio] := by decide
 
 /-! ## CSC 289 — information before the general meeting -/
 
@@ -221,13 +243,18 @@ def envioDevido289 (accoes capital : Cents) (requereu divulgadosNoSitio : Bool) 
   | .correioElectronico => requereu && decide (0 < accoes) && !divulgadosNoSitio
 
 /-- Source: DL 262/1986 [anexo] art. 289 n.º 3 (vigor 2006-06-30). Last day to send: eight days from the request. -/
-def ultimoDiaEnvio289 (requerimento : Date) : Date := requerimento.addDays 8
+def ultimoDiaEnvio289 (requerimento : Date) : Date := passaFim (requerimento.addDays 8)
+
+/-- Asked on 3 October 2026: Sunday, the 11th, passes to Monday. -/
+example : ultimoDiaEnvio289 ⟨2026, 10, 3⟩ = ⟨2026, 10, 12⟩ := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 289 n.º 4 (vigor 2006-06-30). Whether the document must be on the site on day `x`: if there
 is a site and the articles do not forbid it, from the 15th day before the meeting, for one year in the cases of c), d), e)
-and n.º 2, permanently for a) and b). `inicio` is that 15th day. -/
-def noSitio289 (temSitio proibidoPelosEstatutos : Bool) (d : Documento289) (inicio x : Date) : Bool :=
-  temSitio && !proibidoPelosEstatutos && decide (inicio ≤ x) &&
+and n.º 2, permanently for a) and b). `inicio` is that 15th day; `devido`: the documents due for the
+meeting (`devido289`). -/
+def noSitio289 (temSitio proibidoPelosEstatutos : Bool) (devido : Documento289 → Bool)
+    (d : Documento289) (inicio x : Date) : Bool :=
+  temSitio && !proibidoPelosEstatutos && devido d && decide (inicio ≤ x) &&
   match d with
   | .membrosDosOrgaos | .outrosCargos => true
   | _ => decide (x ≤ addMonths inicio 12)
@@ -272,7 +299,8 @@ def recusaLicita291 (p : Pedido291) : Bool :=
 /-- Source: DL 262/1986 [anexo] art. 291 n.º 5 (vigor 2006-06-30). On day `hoje` the information counts as refused if it was not
 given in the 15 days after the request was received. -/
 def consideraSeRecusada291 (recepcao : Date) (prestacao : Option Date) (hoje : Date) : Bool :=
-  decide (recepcao.addDays 15 < hoje) && !(prestacao.any fun d => decide (d ≤ recepcao.addDays 15))
+  let fim := passaFim (recepcao.addDays 15)
+  decide (fim < hoje) && !(prestacao.any fun d => decide (d ≤ fim))
 
 /-- Source: DL 262/1986 [anexo] art. 291 n.º 6 (vigor 2006-06-30). The shareholder who uses the information is liable if he
 causes unjust damage to the company or to other shareholders. -/
@@ -311,6 +339,16 @@ structure Adiantamento297 where
   /-- Advances already made in the same year. -/
   anterioresNoExercicio : Nat
 
+/-- First day of the second half of a financial year: after six months, if it has twelve; otherwise
+after half of its days. Source: DL 262/1986 [anexo] art. 297 n.º 1 c) (vigor 2006-06-30). -/
+def inicioSegundaMetade297 (inicio fim : Date) : Date :=
+  if addMonths inicio 12 = fim.addDays 1 then addMonths inicio 6
+  else inicio.addDays ((fim.toDays + 1 - inicio.toDays + 1) / 2)
+
+/-- A calendar year, and a first financial year of eighteen months. -/
+example : inicioSegundaMetade297 ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ = ⟨2026, 7, 1⟩ ∧
+    inicioSegundaMetade297 ⟨2026, 1, 1⟩ ⟨2027, 6, 30⟩ = ⟨2026, 10, 1⟩ := by decide +kernel
+
 /-- Source: DL 262/1986 [anexo] art. 297 n.ºs 1, 2 (vigor 2006-06-30). The advance is lawful: authorized by the articles (if by
 an amendment, made before the year began), resolved with consent, after a certified interim balance sheet at most 30 days
 old, the only one of the year, in its second half, and at most half of the distributable amount. -/
@@ -319,7 +357,8 @@ def adiantamentoLicito297 (a : Adiantamento297) : Bool :=
   a.consentimentoFiscalizacao && a.balancoCertificado &&
   dentroDeDias a.balancoIntercalar 30 a.resolucao && decide (a.resolucao ≤ a.pagamento) &&
   decide (a.anterioresNoExercicio = 0) &&
-  decide (addMonths a.inicioExercicio 6 ≤ a.pagamento) && decide (a.pagamento ≤ a.fimExercicio) &&
+  decide (inicioSegundaMetade297 a.inicioExercicio a.fimExercicio ≤ a.pagamento) &&
+  decide (a.pagamento ≤ a.fimExercicio) &&
   decide (0 ≤ a.montante) && decide (2 * a.montante ≤ a.distribuivel)
 
 /-- With `CP`, `C`, `R` from the interim balance sheet (CSC 32), a lawful advance leaves at least its own amount still
@@ -346,7 +385,11 @@ def valeComoTitulo304 (t : Titulo304) (definitivosEmitidos indicacoesExigidas : 
 
 /-- Source: DL 262/1986 [anexo] art. 304 n.º 3 (vigor 2006-06-30). Last day to deliver the definitive certificates: six months
 from the definitive registration of the articles or of the capital increase. -/
-def ultimoDiaEntrega304 (registoDefinitivo : Date) : Date := addMonths registoDefinitivo 6
+def ultimoDiaEntrega304 (registoDefinitivo : Date) : Date :=
+  passaFim (addMonths registoDefinitivo 6)
+
+/-- Registered on 4 April 2026: 4 October is a Sunday and the 5th a holiday. -/
+example : ultimoDiaEntrega304 ⟨2026, 4, 4⟩ = ⟨2026, 10, 6⟩ := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 304 n.º 7 (vigor 2006-06-30). Dissolution does not end negotiability; the closing of the
 liquidation does. -/
@@ -498,7 +541,7 @@ structure Lote where
 /-- Source: DL 262/1986 [anexo] art. 323 n.º 2 (vigor 2006-06-30). Last day to dispose of an unlawfully acquired lot: one year from
 the acquisition. `none`: the rule does not apply (lawful, or void acquisition). -/
 def prazoAlienar323 (l : Lote) : Option Date :=
-  if l.licita || l.nula then none else some (addMonths l.aquisicao 12)
+  if l.licita || l.nula then none else some (passaFim (addMonths l.aquisicao 12))
 
 /-- Source: DL 262/1986 [anexo] art. 323 n.º 3 (vigor 2006-06-30). The unlawful lot must be annulled on day `hoje`. -/
 def anulaIlicito323 (l : Lote) (hoje : Date) : Bool := (prazoAlienar323 l).any fun f => decide (f < hoje)
@@ -562,12 +605,23 @@ clause leaves the transfer free. `resposta`: day of the answer and whether conse
 lawful; then the company must have the shares acquired by someone else). -/
 def resultado329 (c : Clausula329) (pedido : Date) (resposta : Option (Date × Bool)) (hoje : Date) : Resultado329 :=
   if clausulaValida329 c then
-    let fim := pedido.addDays (c.prazo.getD 0)
-    match resposta with
+    let fim := passaFim (pedido.addDays (c.prazo.getD 0))
+    match resposta.filter (fun x => decide (x.1 ≤ hoje)) with
     | some (d, consente) =>
       if d ≤ fim then (if consente then .consentida else .adquiridaPorOutrem) else .livre
     | none => if fim < hoje then .livre else .aguarda
   else .livre
+
+/-- Asked on 12 August 2026: the 60 days end on Sunday, 11 October, and the refusal of Monday is in
+time. -/
+example : resultado329 ⟨some 60, true, true⟩ ⟨2026, 8, 12⟩ (some (⟨2026, 10, 12⟩, false))
+    ⟨2026, 10, 13⟩ = .adquiridaPorOutrem := by decide +kernel
+
+/-- Asked on 1 September 2026: on 1 October, answers dated 20 October and 10 November do not
+count. -/
+example : [(⟨2026, 10, 20⟩, true), (⟨2026, 11, 10⟩, false)].map (fun r =>
+    resultado329 ⟨some 60, true, true⟩ ⟨2026, 9, 1⟩ (some r) ⟨2026, 10, 1⟩) =
+    [.aguarda, .aguarda] := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 329 n.º 3 c) (vigor 1900-01-01). Price at which the other person acquires: that of the proposed
 deal; the real value (CSC 105 n.º 2) if the transfer is gratuitous or the company proves a simulated price. -/
@@ -595,9 +649,11 @@ def prioritarioPago341 (accoesSemVoto : Nat) (d distribuivel : Cents) : Cents :=
   min (accoesSemVoto * d) (max 0 distribuivel)
 
 /-- Source: DL 262/1986 [anexo] art. 341 n.º 2 (vigor 2015-03-02). In the liquidation, the nominal or issue value of these shares
-is reimbursed first: what they receive, and what is left for the others, out of the balance `saldo`. -/
+is reimbursed first: what they receive, and what is left for the others, out of the balance `saldo`.
+A negative balance pays nothing. -/
 def reembolsoPrioritario341 (valorTotalSemVoto saldo : Cents) : Cents × Cents :=
-  (min valorTotalSemVoto saldo, saldo - min valorTotalSemVoto saldo)
+  let disponivel := max 0 saldo
+  (min valorTotalSemVoto disponivel, disponivel - min valorTotalSemVoto disponivel)
 
 /-- How the priority dividend relates to the rest of the dividends. -/
 inductive Modo341
@@ -673,7 +729,8 @@ def conversaoRegular344 (c : Conversao344) : Bool :=
 /-- Source: DL 262/1986 [anexo] art. 344 n.º 2 (vigor 2015-03-02). The shares of one shareholder are converted only if he asks for
 it in the period. -/
 def convertidas344 (c : Conversao344) (requerimento : Option Date) : Bool :=
-  conversaoRegular344 c && requerimento.any fun r => c.publicacao.any fun p => decide (p ≤ r) && decide (r ≤ c.fimDoPeriodo)
+  conversaoRegular344 c && requerimento.any fun r =>
+    c.publicacao.any fun p => decide (p ≤ r) && decide (r ≤ passaFim c.fimDoPeriodo)
 
 /-! ## CSC 345 — redeemable shares -/
 
@@ -845,8 +902,8 @@ def meses347 : Option Nat → Option Nat
 the fact; allowed, the period of n.º 6 from the fact itself. -/
 def ultimoDia347 (a : Amortizacao347) (facto conhecimento : Date) (mesesDoContrato : Option Nat) : Option Date :=
   match a with
-  | .imposta => some (conhecimento.addDays 90)
-  | .permitida => (meses347 mesesDoContrato).map (addMonths facto)
+  | .imposta => some (passaFim (conhecimento.addDays 90))
+  | .permitida => (meses347 mesesDoContrato).map fun n => passaFim (addMonths facto n)
 
 /-- How the amortized shares were obtained or paid for. -/
 structure Operacao347 where
@@ -1109,7 +1166,8 @@ def apuramentoRegular362 (parecerSobreLucro parecerSobreImportancias : Bool) : B
 
 /-- Source: DL 262/1986 [anexo] art. 362 n.º 3 (vigor 2015-03-02). Last day for the bondholders to appoint the auditor: 60 days from the end of the first
 subscription, or from the vacancy. -/
-def ultimoDiaDesignacao362 (fimDaPrimeiraSubscricaoOuVacatura : Date) : Date := fimDaPrimeiraSubscricaoOuVacatura.addDays 60
+def ultimoDiaDesignacao362 (fimDaPrimeiraSubscricaoOuVacatura : Date) : Date :=
+  passaFim (fimDaPrimeiraSubscricaoOuVacatura.addDays 60)
 
 /-- Source: DL 262/1986 [anexo] art. 362 n.º 4 (vigor 2015-03-02). Items of CSC 414-A n.º 1 that exclude this auditor: all except h). -/
 def impede362 : Alinea414A → Bool
@@ -1166,9 +1224,18 @@ def maioriaSimplesBasta366E (conduzAAumento contratoMaisExigente : Bool) : Bool 
 def maioriaSimplesBasta366Ou (conduzAAumento contratoMaisExigente : Bool) : Bool := !conduzAAumento || !contratoMaisExigente
 
 /-- Source: DL 262/1986 [anexo] art. 366 n.º 5 (vigor 2015-03-02). Approval of bonds convertible into other securities, given which reading says that the
-simple majority is enough (`basta`); otherwise the rule of n.º 1. -/
+simple majority is enough (`basta`). Otherwise: the rule of n.º 1 if there is a capital increase; if
+there is none, the simple majority and what the articles ask. -/
 def aprovadaOutros366 (basta : Bool → Bool → Bool) (conduzAAumento contratoMaisExigente : Bool) (v : Votacao366) : Prop :=
-  if basta conduzAAumento contratoMaisExigente = true then simpleMaj v.favor v.contra else aprovada366 v
+  if basta conduzAAumento contratoMaisExigente = true then simpleMaj v.favor v.contra
+  else if conduzAAumento = true then aprovada366 v
+  else simpleMaj v.favor v.contra ∧ v.atingeExigenciaDoContrato = true
+
+/-- No capital increase, and articles that ask for 55 %: 60 votes against 40 are enough, although
+they are not two thirds. -/
+example : aprovadaOutros366 maioriaSimplesBasta366E false true ⟨false, 100, 100, 60, 40, true⟩ ∧
+    ¬ aprovada366 ⟨false, 100, 100, 60, 40, true⟩ := by
+  simp [aprovadaOutros366, maioriaSimplesBasta366E, aprovada366, saQualified, twoThirds, simpleMaj]
 
 /-- Source: DL 262/1986 [anexo] art. 366 n.º 6 (vigor 2015-03-02). The management body may resolve the issue: the articles authorize it to issue bonds and to
 increase the capital up to `limite`, which covers the largest increase the conversion may bring; the draft goes to the

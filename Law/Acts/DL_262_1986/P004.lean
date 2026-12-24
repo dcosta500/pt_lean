@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Societario.CSC
 
 /-!
@@ -14,9 +15,17 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
 225 and 226 (transmission on death), 229 (clauses on transfer).
 
 ## Modelling choices and readings
-* Money is in cents, percentages in milli-percent (`Law.Common`). Periods in months or years end on the corresponding
-  day (`Law.Prazos.addMonths`); a period of `n` days after day `d` has `d + n` as last day. The transfer of an end
-  that falls on a closed day (Código Civil 279 e)) is in `Law.Prazos.Counting` and is not applied here.
+* Money is in cents, percentages in milli-percent (`Law.Common`). Periods in months or years end
+  on the corresponding day (`Law.Prazos.addMonths`); a period of `n` days after day `d` has
+  `d + n` as last day. "Quinze dias" (183 n.º 2) is counted as such; the Código Civil, art. 279
+  d), treats it as two weeks, which end one day earlier.
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in
+  168 n.º 3, in the limitation of 174, in the durations of 185 and 229, in the minimum of
+  211 n.º 1, nor in the day a credit falls due (217).
+* 183 n.º 2 and 196 n.º 1: the request is an act in court, so the judicial holidays count as Sundays
+  and the end passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`).
+* An act dated after `hoje` does not exist yet: it is left out before the period is checked.
 * An exact share "na proporção de" is the relation `Proporcional` (cross-multiplication), so no rounding is invented.
 * 165: the extension by the court has no maximum in the text; its new end is an input. An extension voted by the
   partners, possible in a normal liquidation (CSC 150 n.º 2), has no effect here.
@@ -26,8 +35,9 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
   first damage. n.º 5 replaces the length of the period, not its start; whether the act is a crime is an input.
 * 180 n.º 5 creates a presumption, so there is an input for its rebuttal.
 * 183: n.º 3 is applied whether or not the creditor asked for the liquidation of the part; n.º 4 only after a request.
-* 184 n.º 1: the option for dissolution belongs to the case where the contract stipulates nothing to the contrary.
-  n.º 5: the second 90 days follow the first; a choice voted before the first period ends is accepted.
+* 184 n.º 1: the option for dissolution belongs to the case where the contract stipulates nothing
+  to the contrary. n.º 5: the second 90 days follow the first, counted from their end already
+  passed; a choice voted before the first period ends is accepted.
 * 185 n.º 2 is read as the definition of "justa causa". n.º 4: effective on the later of the end of the financial year and
   three months after the communication; `efectiva185_leituras` gives the cases where "the end of the following year"
   would differ. The ten years of membership are counted to the date of the communication.
@@ -38,6 +48,8 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
 * 194 n.º 1: a clause allowing a majority below three quarters is treated as no authorization (unanimity applies).
 * 203 n.º 1: "o prazo equivalente a metade da duração da sociedade" is a period of that length counted from the same event as the
   five years (the contract, or the resolution to increase the capital).
+* 203 n.º 1 and 217 n.º 2 give the last day of the period: "a partir do momento em que se cumpra" is
+  the end of that day. 229 n.º 1, "uma vez decorridos", is true only from the next day on.
 * 205 n.º 4: any opposition filed in time blocks the sale until the final judgment; whether the price reached the real
   value (n.º 3) is the merit of the opposition.
 * 217 n.º 2: an extension voted for more than 60 days counts as 60.
@@ -62,6 +74,16 @@ open Law Law.Prazos
 
 /-- `x` happened no later than `n` days after `d`. -/
 def ateDias (d : Date) (n : Nat) (x : Date) : Bool := decide (x ≤ d.addDays n)
+
+/-- `x` is not later than `n` days after `d`, for an act: the end passes from a Sunday or holiday to
+the next working day. -/
+def atoEmDias (d : Date) (n : Nat) (x : Date) : Bool := decide (x ≤ passaFim (d.addDays n))
+
+/-- `x` is not later than the end `fim` of a period for a request to the court. The end passes
+from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def ateFimEmJuizo (fim x : Date) : Bool :=
+  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
 
 /-- `some x` with `x` on or before `t`. -/
 def ocorridoAte (x : Option Date) (t : Date) : Bool := x.any fun d => decide (d ≤ t)
@@ -333,7 +355,11 @@ def executavel183 : Bem183 → Bool
 /-- Source: DL 262/1986 [anexo] art. 183 n.º 2 (vigor 1987-07-13). The creditor asks, in the 15 days after being notified of the
 seizure, that the company be notified to liquidate the part. -/
 def pedidoTempestivo183 (notificacaoDaPenhora : Date) (pedido : Option Date) : Bool :=
-  pedido.any (ateDias notificacaoDaPenhora 15)
+  pedido.any (ateFimEmJuizo (notificacaoDaPenhora.addDays 15))
+
+/-- Notified on 8 July 2026: the end falls in the judicial holidays and passes to 1 September. -/
+example : [1, 2].map (fun d => pedidoTempestivo183 ⟨2026, 7, 8⟩ (some ⟨2026, 9, d⟩)) =
+    [true, false] := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 183 n.º 2 (vigor 1987-07-13). The period given to the company must be reasonable and not
 longer than 180 days. -/
@@ -409,7 +435,7 @@ def destino184 (m : Morte184) : Destino184 :=
   match m.escolha with
   | .nenhuma => supletivo184 m
   | .dissolver c =>
-    if m.clausula.isNone && c.any (ateDias m.conhecimento 90) then .dissolucao else supletivo184 m
+    if m.clausula.isNone && c.any (atoEmDias m.conhecimento 90) then .dissolucao else supletivo184 m
   | .continuar => if m.consentimentoDoSucessor then .continuacaoComSucessor else supletivo184 m
 
 /-- Source: DL 262/1986 [anexo] art. 184 n.º 3 (vigor 2006-06-30). Several successors may split the part freely or give it to one or
@@ -431,16 +457,28 @@ the company so that he has limited liability; then 90 days to choose dissolution
 representative must ask for judicial withdrawal or, if not legally possible, administrative dissolution. -/
 def incapaz184 (conhecimento : Date) (transformacao : Option Date) (opcao : Option (Date × Opcao184))
     (exoneracaoPossivel : Bool) (hoje : Date) : Estado184 :=
-  let fim1 := conhecimento.addDays 90
-  let fim2 := fim1.addDays 90
-  if transformacao.any (fun d => decide (d ≤ fim1)) then .transformada
-  else match opcao.filter (fun x => decide (x.1 ≤ fim2)) with
+  let fim1 := passaFim (conhecimento.addDays 90)
+  let fim2 := passaFim (fim1.addDays 90)
+  if transformacao.any (fun d => decide (d ≤ hoje) && decide (d ≤ fim1)) then .transformada
+  else match opcao.filter (fun x => decide (x.1 ≤ hoje) && decide (x.1 ≤ fim2)) with
     | some x => .optou x.2
     | none =>
       if hoje ≤ fim1 then .podeTransformar
       else if hoje ≤ fim2 then .deveOptar
       else if exoneracaoPossivel then .representanteRequerExoneracao
       else .representanteRequerDissolucao
+
+/-- Known on 31 August 2026: the first period ends on Sunday, 29 November, and passes to the 30th.
+The second, counted from there, ends on Sunday, 28 February, and passes to 1 March. -/
+example :
+    incapaz184 ⟨2026, 8, 31⟩ none none true ⟨2026, 11, 30⟩ = .podeTransformar ∧
+    incapaz184 ⟨2026, 8, 31⟩ none none true ⟨2027, 3, 1⟩ = .deveOptar ∧
+    incapaz184 ⟨2026, 8, 31⟩ none none true ⟨2027, 3, 2⟩ = .representanteRequerExoneracao := by
+  decide +kernel
+
+/-- A transformation dated 1 November does not count on 1 October. -/
+example : incapaz184 ⟨2026, 9, 1⟩ (some ⟨2026, 11, 1⟩) none true ⟨2026, 10, 1⟩ =
+    .podeTransformar := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 184 n.º 7 (vigor 2006-06-30). When the company is dissolved or the part is liquidated, the rights
 and duties of the part end on the day of death, and the successor has only the right to the proceeds, valued at that
@@ -493,7 +531,7 @@ the law or contract; long duration and at least ten years as a partner; just cau
 def podeExonerar185 (com : Date) : Fundamento185 → Bool
   | .leiOuContrato p => p
   | .duracao d entrada => duracaoLonga185 d && decide (addMonths entrada 120 ≤ com)
-  | .justaCausa v f k => justaCausa185 v f && ateDias k 90 com
+  | .justaCausa v f k => justaCausa185 v f && atoEmDias k 90 com
 
 /-- Source: DL 262/1986 [anexo] art. 185 n.ºs 4, 5 (vigor 1900-01-01). Day on which withdrawal takes effect, also the reference day for
 the value of the part: the end of the financial year of the communication, never before three months have passed. -/
@@ -585,7 +623,8 @@ of the day on which one of the managers learned of the fact. -/
 def exclusaoPorDeliberacao186 (numeroDeSocios : Nat) (f : Fundamento186) (contrato : Option Rate)
     (favor votosDosRestantes : Nat) (conhecimentoDeGerente deliberacao : Date) : Bool :=
   fundamentoVerificado186 f && decide (via186 numeroDeSocios f = .deliberacao) &&
-    tresQuartosOuMais contrato favor votosDosRestantes && ateDias conhecimentoDeGerente 90 deliberacao
+    tresQuartosOuMais contrato favor votosDosRestantes &&
+    atoEmDias conhecimentoDeGerente 90 deliberacao
 
 /-- Source: DL 262/1986 [anexo] art. 186 n.ºs 4, 5 (vigor 2019-02-10). Right of the excluded partner: the value of the part at the
 moment of the resolution (valued under CSC 105 n.º 2). If CSC 188 forbids liquidation, he has again the right to profits and
@@ -712,15 +751,24 @@ inductive Estado196
 /-- Source: DL 262/1986 [anexo] art. 196 n.ºs 1, 2 (vigor 1900-01-01). Opposition in time: by judicial notification (notificação judicial
 avulsa) requested in the 30 days after publication of the resolution to return to activity. -/
 def oposicaoTempestiva196 (publicacao requerimento : Date) (notificacaoJudicialAvulsa : Bool) : Bool :=
-  notificacaoJudicialAvulsa && ateDias publicacao 30 requerimento
+  notificacaoJudicialAvulsa && ateFimEmJuizo (publicacao.addDays 30) requerimento
 
 /-- Source: DL 262/1986 [anexo] art. 196 n.ºs 2, 3 (vigor 1900-01-01). After receiving the notification the company has 60 days to exclude
 the partner or to continue the liquidation; otherwise the creditor may demand in court the liquidation of his debtor's part. -/
 def estado196 (tempestiva : Bool) (recepcao : Date) (resposta : Option (Date × Resposta196)) (hoje : Date) : Estado196 :=
   if !tempestiva then .semOposicao
-  else match resposta.filter (fun x => ateDias recepcao 60 x.1) with
+  else match resposta.filter (fun x => decide (x.1 ≤ hoje) && atoEmDias recepcao 60 x.1) with
     | some x => .sociedadeDecidiu x.2
-    | none => if hoje ≤ recepcao.addDays 60 then .aguardaSociedade else .credorPodeExigirLiquidacaoDaParte
+    | none =>
+      if hoje ≤ passaFim (recepcao.addDays 60) then .aguardaSociedade
+      else .credorPodeExigirLiquidacaoDaParte
+
+/-- Received on 1 September 2026: an answer dated 20 October does not count on 1 October. -/
+example :
+    let resposta := some (⟨2026, 10, 20⟩, Resposta196.excluirSocio)
+    estado196 true ⟨2026, 9, 1⟩ resposta ⟨2026, 10, 1⟩ = .aguardaSociedade ∧
+    estado196 true ⟨2026, 9, 1⟩ resposta ⟨2026, 10, 20⟩ = .sociedadeDecidiu .excluirSocio := by
+  decide +kernel
 
 /-! ## CSC 203 — time of the contributions -/
 
@@ -762,7 +810,7 @@ def prestacoesConformes203 (acordoEmContrario : Bool) (q1 p1 q2 p2 : Cents) (d1 
 and 60 days to pay, whatever the dates in the contract. `interpelacao` is the day of the demand and the days given. -/
 def inicioDaMora203 (interpelacao : Option (Date × Nat)) : Option Date :=
   match interpelacao with
-  | some (d, n) => if 30 ≤ n ∧ n ≤ 60 then some (d.addDays (n + 1)) else none
+  | some (d, n) => if 30 ≤ n ∧ n ≤ 60 then some ((passaFim (d.addDays n)).addDays 1) else none
   | none => none
 
 /-- Without a demand by the company (or with a period outside 30 to 60 days) the limitation period of CSC 174 n.º 1 a) for the
@@ -782,7 +830,7 @@ def limiar205 (emDivida jaPrestado : Cents) : Cents := emDivida + jaPrestado
 inductive Venda205
   | hastaPublica
   /-- To third parties in another way, by resolution of the members, at this price. -/
-  | terceirosPorOutroModo (deliberada : Bool) (preco : Cents)
+  | terceirosPorOutroModo (preco : Cents)
 
 /-- Source: DL 262/1986 [anexo] art. 205 n.º 1 (vigor 2011-04-06). Public auction is the default (`haOutraDeliberacao`: the members
 resolved to sell to third parties in another way). A sale in another way below the unpaid amount plus what was paid needs the consent of
@@ -790,8 +838,9 @@ the excluded member. -/
 def vendaAdmitida205 (haOutraDeliberacao : Bool) (emDivida jaPrestado : Cents) (consentimentoDoExcluido : Bool) :
     Venda205 → Bool
   | .hastaPublica => !haOutraDeliberacao
-  | .terceirosPorOutroModo del preco =>
-    del && (decide (limiar205 emDivida jaPrestado ≤ preco) || consentimentoDoExcluido)
+  | .terceirosPorOutroModo preco =>
+    haOutraDeliberacao &&
+      (decide (limiar205 emDivida jaPrestado ≤ preco) || consentimentoDoExcluido)
 
 /-- Source: DL 262/1986 [anexo] art. 205 n.º 2 a) (vigor 2011-04-06). Division of the quota among the remaining members in proportion to their
 quotas, each new quota being at least 1 € (CSC 219 n.º 3). -/
@@ -829,7 +878,7 @@ def precoInferior205 (v : VendaASocios205) : Bool := decide (v.precoTotal < limi
 /-- Source: DL 262/1986 [anexo] art. 205 n.º 3 (vigor 2011-04-06). Opposition declared within 30 days of the communication of the price. -/
 def oposicaoTempestiva205 (v : VendaASocios205) : Bool :=
   match v.comunicacao, v.oposicao with
-  | some c, some o => ateDias c 30 o
+  | some c, some o => atoEmDias c 30 o
   | _, _ => false
 
 /-- Source: DL 262/1986 [anexo] art. 205 n.º 3 (vigor 2011-04-06). Merit of the opposition: in time, price below the sum, and price below the
@@ -845,7 +894,15 @@ def executavel205 (v : VendaASocios205) (hoje : Date) : Bool :=
   | none => false
   | some c => decide (c ≤ hoje) &&
     (!precoInferior205 v ||
-      (decide (c.addDays 30 < hoje) && (!oposicaoTempestiva205 v || ocorridoAte v.oposicaoIneficazTransitada hoje)))
+      (decide (passaFim (c.addDays 30) < hoje) &&
+        (!oposicaoTempestiva205 v || ocorridoAte v.oposicaoIneficazTransitada hoje)))
+
+/-- Price below the sum, told on 11 September 2026: the 30 days end on Sunday, 11 October, and the
+opposition of Monday still blocks the sale. -/
+example : executavel205 ⟨50, 60, 40, 80, some ⟨2026, 9, 11⟩, some ⟨2026, 10, 12⟩, none⟩
+      ⟨2026, 10, 13⟩ = false ∧
+    executavel205 ⟨50, 60, 40, 80, some ⟨2026, 9, 11⟩, some ⟨2026, 10, 13⟩, none⟩
+      ⟨2026, 10, 13⟩ = true := by decide +kernel
 
 /-- The quota cannot be divided among the remaining members (n.º 2 a)) if it is worth fewer euros than there are remaining members. -/
 theorem divisao205_impossivel (quota : Cents) (restantes novas : List Cents) (h : quota < 100 * (restantes.length : Int)) :
@@ -864,7 +921,8 @@ theorem divisao205_impossivel (quota : Cents) (restantes novas : List Cents) (h 
 founded opposition to the same price paid by the members. -/
 theorem terceiros_e_socios (v : VendaASocios205) (h1 : v.precoTotal < v.emDivida + v.jaPrestado)
     (h2 : v.valorReal ≤ v.precoTotal) :
-    vendaAdmitida205 true v.emDivida v.jaPrestado false (.terceirosPorOutroModo true v.precoTotal) = false ∧
+    vendaAdmitida205 true v.emDivida v.jaPrestado false
+      (.terceirosPorOutroModo v.precoTotal) = false ∧
     oposicaoFundada205 v = false := by
   constructor
   · simpa [vendaAdmitida205, limiar205] using h1
@@ -905,7 +963,8 @@ structure Socio207 where
 /-- Source: DL 262/1986 [anexo] art. 207 n.º 2 (vigor 1986-11-29). An old member whose quota is paid up frees himself from the debts of the new
 quotas by putting his quota at the company's disposal within 30 days of being called to pay. No clause can exclude or limit this. -/
 def desobrigado207 (q : Quota207) (s : Socio207) : Bool :=
-  decide (q = .novaDoAumento) && s.antigo && s.quotaLiberada && s.quotaADisposicao.any (ateDias s.interpelacao 30)
+  decide (q = .novaDoAumento) && s.antigo && s.quotaLiberada &&
+    s.quotaADisposicao.any (atoEmDias s.interpelacao 30)
 
 /-- Source: DL 262/1986 [anexo] art. 207 n.ºs 1, 2, 4, 5 (vigor 1986-11-29). Whether the member answers to the company. Old members answer for new
 quotas and new members for old ones. -/
@@ -949,7 +1008,8 @@ has ended, and a company not dissolved, whatever the cause. -/
 def exigivel211 (d : Option Deliberacao211) (dissolucao : Option Date) (hoje : Date) : Bool :=
   match d with
   | none => false
-  | some d => deliberacaoValida211 d && d.prazo.any (fun n => decide (d.comunicacaoAosSocios.addDays n < hoje)) &&
+  | some d => deliberacaoValida211 d &&
+      d.prazo.any (fun n => decide (passaFim (d.comunicacaoAosSocios.addDays n) < hoje)) &&
       !ocorridoAte dissolucao hoje
 
 /-! ## CSC 217 — right to the profits of the year -/
@@ -966,7 +1026,8 @@ the members so resolve because of an exceptional situation of the company. -/
 def diasVencimento217 (extensao : Option Nat) (situacaoExcepcional : Bool) : Nat :=
   30 + (if situacaoExcepcional then min (extensao.getD 0) 60 else 0)
 
-/-- Source: DL 262/1986 [anexo] art. 217 n.º 2 (vigor 1987-07-13). Due day of the member's credit; a deferral he consented to prevails. -/
+/-- Source: DL 262/1986 [anexo] art. 217 n.º 2 (vigor 1987-07-13). Due day of the member's credit,
+the last of the period; a deferral he consented to prevails. -/
 def vencimento217 (deliberacao : Date) (extensao : Option Nat) (situacaoExcepcional : Bool)
     (diferimentoConsentido : Option Date) : Date :=
   diferimentoConsentido.getD (deliberacao.addDays (diasVencimento217 extensao situacaoExcepcional))
@@ -1235,13 +1296,19 @@ on which one of the managers learned of the death; otherwise the quota is transm
 def situacao225 (clausulaImpede : Bool) (conhecimentoDeGerente : Option Date) (medida : Option (Date × Medida225))
     (pagamento : Pagamento225) (hoje : Date) : Situacao225 :=
   if !clausulaImpede then .transmitidaAosSucessores
-  else match medida, conhecimentoDeGerente with
+  else match medida.filter (fun x => decide (x.1 ≤ hoje)), conhecimentoDeGerente with
     | some (d, m), some k =>
-      if ateDias k 90 d then efeitoDaMedida225 m pagamento
+      if atoEmDias k 90 d then efeitoDaMedida225 m pagamento
       else .transmitidaAosSucessores
     | some (_, m), none => efeitoDaMedida225 m pagamento
-    | none, some k => if hoje ≤ k.addDays 90 then .pendente else .transmitidaAosSucessores
+    | none, some k =>
+      if hoje ≤ passaFim (k.addDays 90) then .pendente else .transmitidaAosSucessores
     | none, none => .pendente
+
+/-- Known on 1 September 2026: on 1 October, a measure dated 1 November or 15 December does not
+count, and the 90 days are still running. -/
+example : [⟨2026, 11, 1⟩, ⟨2026, 12, 15⟩].map (fun d => situacao225 true (some ⟨2026, 9, 1⟩)
+    (some (d, .amortizacao)) .pago ⟨2026, 10, 1⟩) = [.pendente, .pendente] := by decide +kernel
 
 /-- Position of the successors who may refuse the transmission. -/
 inductive Estado226
@@ -1257,15 +1324,22 @@ inductive Estado226
 /-- Source: DL 262/1986 [anexo] art. 226 n.º 1 (vigor 2006-06-30). Refusal in time: declared in writing to the company within 90 days of knowledge of the death,
 when the contract gives the successors a right to amortization or makes the transmission depend on their will. -/
 def recusaValida226 (clausula : Bool) (conhecimentoDoObito : Date) (declaracao : Option Date) (porEscrito : Bool) : Bool :=
-  clausula && porEscrito && declaracao.any (ateDias conhecimentoDoObito 90)
+  clausula && porEscrito && declaracao.any (atoEmDias conhecimentoDoObito 90)
 
-/-- Source: DL 262/1986 [anexo] art. 226 n.º 2 (vigor 2006-06-30). After receiving the declaration the company has 30 days to amortize the quota, buy it or have it
-bought; otherwise the successor may ask for administrative dissolution. -/
+/-- Source: DL 262/1986 [anexo] art. 226 n.º 2 (vigor 2006-06-30). After receiving the declaration
+the company has 30 days to amortize the quota, buy it or have it bought; otherwise the successor
+may ask for administrative dissolution. To be used once the refusal was made or its 90 days are
+over: before that, "no refusal" does not yet mean `transmitida`. -/
 def estado226 (recusaValida : Bool) (recepcao : Date) (medida : Option (Date × Medida225)) (hoje : Date) : Estado226 :=
   if !recusaValida then .transmitida
-  else match medida.filter (fun x => ateDias recepcao 30 x.1) with
+  else match medida.filter (fun x => decide (x.1 ≤ hoje) && atoEmDias recepcao 30 x.1) with
     | some x => .medidaTomada x.2
-    | none => if hoje ≤ recepcao.addDays 30 then .aguardaSociedade else .podeRequererDissolucao
+    | none =>
+      if hoje ≤ passaFim (recepcao.addDays 30) then .aguardaSociedade else .podeRequererDissolucao
+
+/-- Received on 1 September 2026: a measure dated the 20th does not count on the 10th. -/
+example : estado226 true ⟨2026, 9, 1⟩ (some (⟨2026, 9, 20⟩, .amortizacao)) ⟨2026, 9, 10⟩ =
+    .aguardaSociedade := by decide +kernel
 
 /-- Obstacles to payment of the price after a measure under CSC 226. -/
 inductive Obstaculo226
@@ -1286,7 +1360,8 @@ def efeitoDaMedida226 (m : Medida225) (pago : Bool) : Situacao225 :=
 
 /-- The same inaction of the company has opposite results: under CSC 225 the successor gets the quota; under CSC 226 he can have the company
 dissolved. -/
-theorem inercia_da_sociedade (k r hoje : Date) (p : Pagamento225) (h1 : ¬ hoje ≤ k.addDays 90) (h2 : ¬ hoje ≤ r.addDays 30) :
+theorem inercia_da_sociedade (k r hoje : Date) (p : Pagamento225)
+    (h1 : ¬ hoje ≤ passaFim (k.addDays 90)) (h2 : ¬ hoje ≤ passaFim (r.addDays 30)) :
     situacao225 true (some k) none p hoje = .transmitidaAosSucessores ∧
     estado226 true r none hoje = .podeRequererDissolucao := by
   simp [situacao225, estado226, h1, h2]
@@ -1296,7 +1371,11 @@ theorem inercia_da_sociedade (k r hoje : Date) (p : Pagamento225) (h1 : ¬ hoje 
 /-- Source: DL 262/1986 [anexo] art. 229 n.º 1 (vigor 1900-01-01). A clause that forbids transfers is valid, but gives the member a right to withdraw once ten years
 have passed since he joined. -/
 def exoneracao229 (cessaoProibida : Bool) (ingresso hoje : Date) : Bool :=
-  cessaoProibida && decide (addMonths ingresso 120 ≤ hoje)
+  cessaoProibida && decide (addMonths ingresso 120 < hoje)
+
+/-- Joined on 1 March 2016: 1 March 2026 is still the last day of the ten years. -/
+example : exoneracao229 true ⟨2016, 3, 1⟩ ⟨2026, 3, 1⟩ = false ∧
+    exoneracao229 true ⟨2016, 3, 1⟩ ⟨2026, 3, 2⟩ = true := by decide
 
 /-- What the contract says about the consent of the company for the transfer at hand. -/
 inductive Clausula229 | silencio | dispensa | exige
