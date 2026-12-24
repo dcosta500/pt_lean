@@ -2,7 +2,8 @@
 
     python3 tools/findings_acts.py            # writes results/FINDINGS_ACTS.md, prints the counts
 
-A reviewed claim (results/acts_reviews.jsonl) has the reviewer's verdict and wording. The others come from the
+A reviewed claim (results/acts_reviews.jsonl) has the reviewer's verdict and wording. A confirmed one whose reason starts
+with `Confirmed in part` has that mark in its line. The others come from the
 `## Findings` section of the header of each module, also in a batch where only some were reviewed. Each item of the list,
 with a bullet or a number, is one claim with the text of its sub-items; a section with no list is one claim. An item, or
 a whole section, that starts by saying that there is none is skipped: what follows are observations, not claims. So is
@@ -46,6 +47,11 @@ def names(text):
     return {n.split(".")[-1] for n in re.findall(r"[^\s,;`()]+", nfc(text))}
 
 
+def in_part(finding):
+    """Whether the review confirmed only a part of what the finding said."""
+    return finding["verdict"] == "confirmed" and (finding["reason"] or "").startswith("Confirmed in part")
+
+
 def without_verdict(items, reviewed):
     """The findings of the header that no reviewed finding covers. One covers the item with its very text; if there is
     none, the items that cite one of its theorems between backticks."""
@@ -71,6 +77,7 @@ def acts_of(b, path):
 
 
 confirmed, reading, rejected, unreviewed = [], [], [], []
+part = 0                                 # how many of the confirmed are so only in part
 modules = sorted(nfc(p) for p in glob.glob("Law/Acts/**/*.lean", recursive=True))
 stray = [line for path in modules for line in stray_titles(path)]
 if stray:
@@ -81,7 +88,10 @@ for path in modules:
     bid = b["id"] if b else None
     reviewed = reviews[bid]["review"]["findings"] if bid in reviews else []
     for f in reviewed:
-        line = f"- **{f['article']}** ({acts_of(b, path)}, batch `{bid}`, `{f['theorem']}`): {' '.join(f['claim'].split())}"
+        mark = "*Confirmed in part.* " if in_part(f) else ""
+        part += in_part(f)
+        line = (f"- **{f['article']}** ({acts_of(b, path)}, batch `{bid}`, `{f['theorem']}`): "
+                f"{mark}{' '.join(f['claim'].split())}")
         {"confirmed": confirmed, "depends-on-reading": reading, "rejected": rejected}[f["verdict"]].append(line)
         mods_with.add(path)
     items = without_verdict(header_findings(open(path, encoding="utf-8").read()) or [], reviewed)
@@ -102,10 +112,13 @@ reviews in [`acts_reviews.jsonl`](acts_reviews.jsonl). Companion to [`REPORT_ACT
 and {len(unreviewed)} not reviewed. The review also rejected {len(rejected)}, which are not listed.
 
 **The claims under "Not reviewed" have no verdict in [`acts_reviews.jsonl`](acts_reviews.jsonl).** Expect some to be wrong:
-of the {len(confirmed) + len(reading) + len(rejected)} claims with a verdict, {len(confirmed)} were confirmed outright. Do not quote one without reading the
-article.
+of the {len(confirmed) + len(reading) + len(rejected)} claims with a verdict, {len(confirmed) - part} were confirmed in full and
+{part} only in part. Do not quote one without reading the article.
 
 ## Confirmed by review ({len(confirmed)})
+
+The review confirmed {len(confirmed) - part} in full. The other {part} have the mark *Confirmed in part*: some of what the finding said did
+not hold, and the text below keeps only the rest.
 
 """)
     f.write("\n".join(confirmed) + "\n\n")
@@ -113,5 +126,5 @@ article.
     f.write(f"## Not reviewed ({len(unreviewed)})\n\n" + "\n".join(unreviewed) + "\n")
 
 print(json.dumps({"modules": len(modules), "modules_with_findings": len(mods_with),
-                  "confirmed": len(confirmed), "reading": len(reading), "rejected": len(rejected),
-                  "unreviewed": len(unreviewed), "total_listed": total, "reviewed_batches": len(reviews)}))
+                  "confirmed": len(confirmed), "confirmed_in_part": part, "reading": len(reading),
+                  "rejected": len(rejected), "unreviewed": len(unreviewed), "total_listed": total, "reviewed_batches": len(reviews)}))
