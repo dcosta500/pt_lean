@@ -81,7 +81,8 @@ import Law.Prazos.Counting
 * 357-A n.º 6, 363 n.º 6 and 368-B n.º 11 (power to regulate), 368-B n.º 2 and 7 (internal organisation), 369 n.º 1–2
   (principles), 363 n.º 2 (principles), 366 n.º 1 (competence), 368-B n.º 1 and 10 (organisation, register),
   380-A n.º 4 (reference to the CPP), 409 n.ºs 3–5 (recording and videoconference), 385 n.ºs 2 and 5
-  (cooperation, CPP regime), 412-A n.º 5 second part (allegations).
+  (cooperation, CPP regime), 412-A n.º 5 second part (allegations), 414-B n.º 3 (what the costs
+  cover).
 * The content of the EU rules to which 307-B and 312-H refer.
 -/
 
@@ -108,7 +109,8 @@ inductive Documento where
   | operacao (realizacao : Date)
   /-- Service contract or document with the conditions of the service; `none` while the client relationship lasts. -/
   | contrato (fimRelacao : Option Date)
-  /-- Remuneration, commission or non-monetary benefit, paid or received. -/
+  /-- Remuneration, commission or non-monetary benefit, paid or received, "concebidos para reforçar
+  a qualidade do serviço em causa prestado ao cliente"; the article names no others. -/
   | beneficio (pagamentoOuRecebimento : Date)
   deriving DecidableEq, Repr
 
@@ -816,11 +818,15 @@ def entradaEmVigor (dataReferida : Option Nat) (divulgacao : Nat) : Nat := dataR
 
 /-! ## Art. 380-A — seizure and loss of the proceeds of crime -/
 
-/-- Source: DL 486/1999 [anexo] art. 380-A n.º 1 and 2 (vigor 2022-01-01). Proceeds of the offence, for the accused or for a
-third party on whose behalf he dealt: capital gains obtained plus expenses and losses avoided. What was done with them,
-or their later loss (`perdidasDepois`), does not matter. -/
-def vantagens (maisValias despesasEvitadas prejuizosEvitados : Nat) (_perdidasDepois : Nat) : Nat :=
-  maisValias + despesasEvitadas + prejuizosEvitados
+/-- Proceeds of the offence, for the accused or for a third party on whose behalf he dealt: capital
+gains obtained, expenses and losses avoided, and "juros, lucros ou outros benefícios de natureza
+patrimonial" not counted among the gains (`outrosBeneficios`). What was done with them, or their
+later loss (`perdidasDepois`), does not matter.
+
+Source: DL 486/1999 [anexo] art. 380-A n.º 1 and 2 (vigor 2022-01-01). -/
+def vantagens (maisValias outrosBeneficios despesasEvitadas prejuizosEvitados : Nat)
+    (_perdidasDepois : Nat) : Nat :=
+  maisValias + outrosBeneficios + despesasEvitadas + prejuizosEvitados
 
 /-- Allocation of the amount seized, in hundredths of a cent. -/
 structure Afetacao where
