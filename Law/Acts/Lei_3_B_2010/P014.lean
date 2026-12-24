@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 3-B/2010 (Orçamento do Estado para 2010), batch 014: arts. 73 to 167
@@ -29,7 +31,7 @@ Triaged: art. 136 (superseded: one report due by the end of June 2010).
   10⁻² cent (0,005 € = 50, 0,0025 € = 25).
 * Judgments ("condições dos mercados", "devidamente fundamentada", eligibility under the FGD/SII rules, GAFI listing) are
   `Bool` inputs. Values from other acts (the EBF art. 21 n.º 2 ceiling, the previous maximum licence of DL 26/2004, the
-  forecast inflation, holidays) are parameters.
+  forecast inflation) are parameters.
 * The two limits of art. 71 n.º 1 (17 414 000 000 €, read from the DB) and art. 79 are defined locally.
 * Art. 77 n.º 5: an increase `x ≤ 1 500 000 000 €` for the FRDP operations reduces the art. 79 limit by `x`; the
   combined art. 71 + 79 ceiling is then unchanged (`n5_teto_global_invariante`).
@@ -42,12 +44,22 @@ Triaged: art. 136 (superseded: one report due by the end of June 2010).
 * Art. 131 (RERT II art. 2 n.º 2 c)): the clause "quando se trate de elementos ... fora da União Europeia ou fora do
   espaço económico europeu" is read as limiting the duty to repatriate (`repatriacaoExigida`); `repatriacaoExigidaAlt`
   reads it as qualifying only the branch alternative, so repatriation is always required. `rert_c_leituras_diferem`
-  gives the case. Working days are Monday to Friday minus a holiday parameter.
+  gives the case. Working days are those of `calendario`.
+* Art. 131 (RERT II art. 4): the effects need the repatriation only where art. 2 n.º 2 c) requires
+  it (`efeitosRERT`). The other reading, by the letter of art. 4 n.º 1, «A declaração e o pagamento
+  referidos no n.º 2 do artigo 2.º produzem», never needs it (`efeitosRERTLiteral`).
+  `efeitos_rert_leituras_diferem` gives the case.
+* Art. 158 n.º 2: the 30 days are consecutive, by the Código Civil, art. 279, and pass a Sunday or
+  holiday, because the transfer is the duty of a depositary, not a step of an administrative
+  procedure. The other reading: working days, by the Código do Procedimento Administrativo, art. 87.
 * Art. 159: the five years end on the same calendar day five years later (for 29 February the day may not exist; we keep
   the plain `y + 5` date).
-* Art. 161: "no ano em curso e nos dois anos subsequentes" = licences exercised in 2010, 2011, 2012. The retroactivity to
-  2010-02-15 is read either as not restricting that set (`duracaoMaxima161`) or as excluding licences exercised from
-  1 January to 14 February 2010 (`duracaoMaxima161Retro`); `n161_leituras_diferem`.
+* Art. 161: "no ano em curso e nos dois anos subsequentes" = licences exercised in 2010, 2011, 2012.
+  The retroactivity to 2010-02-15 is read either as not restricting that set (`duracaoMaxima161`) or
+  as excluding licences exercised from 1 January to 14 February 2010 (`duracaoMaxima161Retro`);
+  `n161_leituras_diferem`. Later Budgets allowed one more extension of two years, which the module
+  does not apply: Lei 66-B/2012, art. 55, Lei 83-C/2013, art. 53, Lei 82-B/2014, art. 52, and Lei
+  7-A/2016, art. 24.
 
 ## Notes (not findings)
 * Art. 73 n.º 1 a) cites "artigos 71.º e 79.º": their sum is 26 560 200 000 € (`limite_global_71_79`).
@@ -78,6 +90,7 @@ art. 152 n.º 2.
 namespace Law.Acts.Lei_3_B_2010.P014
 
 open Law
+open Law.Prazos (calendario ccEnd cpaEnd)
 
 /-- 100 % in milli-percent. -/
 def cem : Rate := 100000
@@ -85,24 +98,9 @@ def cem : Rate := 100000
 /-- Units of 10⁻⁵ cent from cents (for comparing with `Law.scaled`). -/
 def x5 (c : Cents) : Int := c * 100000
 
-/-- Working day: Monday to Friday and not a holiday (holidays are a parameter). -/
-def diaUtil (feriado : Date → Bool) (d : Date) : Bool := d.weekday < 5 && !feriado d
-
-/-- The `n`-th working day after `d` (search bounded by `fuel` calendar days). -/
-def addDiasUteisAux (feriado : Date → Bool) (d : Date) : Nat → Nat → Nat → Date
-  | 0, _, k => d.addDays k
-  | _, 0, k => d.addDays k
-  | fuel + 1, rem + 1, k =>
-    let c := d.addDays (k + 1)
-    if diaUtil feriado c then
-      (if rem = 0 then c else addDiasUteisAux feriado d fuel rem (k + 1))
-    else addDiasUteisAux feriado d fuel (rem + 1) (k + 1)
-
-def addDiasUteis (feriado : Date → Bool) (d : Date) (n : Nat) : Date :=
-  addDiasUteisAux feriado d (3 * n + 30) n 0
-
-/-- No holidays (for examples). -/
-def semFeriados : Date → Bool := fun _ => false
+/-- The `n`-th working day after `d`. -/
+def addDiasUteis (d : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false d.toDays n)
 
 /-! ## Arts. 71, 79, 73, 77: borrowing ceilings -/
 
@@ -262,15 +260,18 @@ def tributacaoAutonoma90 (instFinanceira administradorGerente : Bool) (ano : Nat
       decide (bonus * 100 > remuneracaoAnual * 25) && decide (bonus > 27500 * 100)
   then scaled bonus 50000 else 0
 
-theorem n90_degrau (rem : Cents) (h : rem ≤ 0) :
-    tributacaoAutonoma90 true true 2010 2750000 rem = 0 ∧
-    tributacaoAutonoma90 true true 2010 2750001 rem = scaled 2750001 50000 := by
+/-- With a yearly remuneration below 110 000,04 €, one cent above 27 500 € of bonus taxes the whole
+bonus. -/
+theorem n90_degrau (remuneracaoAnual : Cents) (h : remuneracaoAnual < 11000004) :
+    tributacaoAutonoma90 true true 2010 2750000 remuneracaoAnual = 0 ∧
+    tributacaoAutonoma90 true true 2010 2750001 remuneracaoAnual = scaled 2750001 50000 := by
   unfold tributacaoAutonoma90
   unfold Cents at *
   constructor
   · simp
-  · have : (2750001 : Int) * 100 > rem * 25 := by omega
-    simp only [this]; simp
+  · have : (2750001 : Int) * 100 > remuneracaoAnual * 25 := by omega
+    simp only [this]
+    simp
 
 /-! ## Art. 102: ISP additional -/
 
@@ -410,28 +411,52 @@ theorem rert_c_leituras_diferem :
 
 /-- Source: Lei 3-B/2010 [decreto] art. 131 (vigor 1900-01-01). RERT II art. 5 n.os 2, 3: declaration by 2010-12-16;
 payment at delivery or within 10 working days of receipt. -/
-def declaracaoPagamentoTempestivos (feriado : Date → Bool) (entrega pagamento : Date) : Bool :=
+def declaracaoPagamentoTempestivos (entrega pagamento : Date) : Bool :=
   decide (entrega ≤ ⟨2010, 12, 16⟩) && decide (entrega ≤ pagamento) &&
-    decide (pagamento ≤ addDiasUteis feriado entrega 10)
+    decide (pagamento ≤ addDiasUteis entrega 10)
 
 /-- Source: Lei 3-B/2010 [decreto] art. 131 (vigor 1900-01-01). RERT II art. 5 n.os 6, 7: a bank other than the Banco de
 Portugal forwards the declaration within 10 working days of delivery and the money within 10 working days of payment. -/
-def remessaBancoTempestiva (feriado : Date → Bool) (entrega pagamento remessaDecl remessaFundos : Date) : Bool :=
-  decide (remessaDecl ≤ addDiasUteis feriado entrega 10) && decide (remessaFundos ≤ addDiasUteis feriado pagamento 10)
+def remessaBancoTempestiva (entrega pagamento remessaDecl remessaFundos : Date) : Bool :=
+  decide (remessaDecl ≤ addDiasUteis entrega 10) &&
+    decide (remessaFundos ≤ addDiasUteis pagamento 10)
 
-/-- Source: Lei 3-B/2010 [decreto] art. 131 (vigor 1900-01-01). RERT II arts. 2 n.º 2, 4: declaration and payment
-extinguish tax obligations for periods ended by 2009-12-31, unless an inspection or other procedure, or a criminal or
-administrative-offence procedure covering such assets, had started and was known to the taxpayer at the declaration
+/-- Source: Lei 3-B/2010 [decreto] art. 131 (vigor 1900-01-01). RERT II arts. 1 and 4, by the
+letter: declaration and payment extinguish the tax obligations of periods ended by 2009-12-31,
+unless a procedure covering such assets had started and was known to the taxpayer at the declaration
 date (n.º 2). -/
-def efeitosRERT (declarouEPagou repatriou procedimentoConhecidoPrevio : Bool) (fimPeriodo : Date) : Bool :=
-  declarouEPagou && repatriou && !procedimentoConhecidoPrevio && decide (fimPeriodo ≤ ⟨2009, 12, 31⟩)
+def efeitosRERTLiteral (e : ElementoRERT) (declarouEPagou procedimentoConhecidoPrevio : Bool)
+    (fimPeriodo : Date) : Bool :=
+  abrangidoRERT e && declarouEPagou && !procedimentoConhecidoPrevio &&
+    decide (fimPeriodo ≤ ⟨2009, 12, 31⟩)
+
+/-- Source: Lei 3-B/2010 [decreto] art. 131 (vigor 1900-01-01). RERT II arts. 2 n.º 2 c) and 4: the
+same effects, with the repatriation where it is required. -/
+def efeitosRERT (e : ElementoRERT) (declarouEPagou repatriou procedimentoConhecidoPrevio : Bool)
+    (fimPeriodo : Date) : Bool :=
+  (!repatriacaoExigida e || repatriou) &&
+    efeitosRERTLiteral e declarouEPagou procedimentoConhecidoPrevio fimPeriodo
+
+/-- A deposit in France, declared and paid, that stayed there: the obligations are extinguished. -/
+example :
+    let deposito : ElementoRERT := ⟨.deposito, 100, 0, 0, false, true⟩
+    efeitosRERT deposito true false false ⟨2009, 12, 31⟩ = true := by decide
+
+/-- The readings differ for a deposit outside the EU and the EEA, declared and paid, but not
+repatriated. -/
+theorem efeitos_rert_leituras_diferem :
+    let deposito : ElementoRERT := ⟨.deposito, 100, 0, 0, false, false⟩
+    efeitosRERT deposito true false false ⟨2009, 12, 31⟩ = false ∧
+      efeitosRERTLiteral deposito true false ⟨2009, 12, 31⟩ = true := by decide
 
 /-- Source: Lei 3-B/2010 [decreto] art. 131 (vigor 1900-01-01). RERT II art. 6: for undeclared, omitted or inaccurate
 assets, the tax due on their income is increased by 50 %. -/
 def impostoMajorado (impostoDevido : Cents) : Int := x5 impostoDevido + scaled impostoDevido 50000
 
+/-- A declaration delivered on the last day, 16 December 2010, can be paid until the 30th. -/
 theorem rert_pagamento_apos_prazo :
-    declaracaoPagamentoTempestivos semFeriados ⟨2010, 12, 16⟩ ⟨2010, 12, 29⟩ = true := by decide
+    declaracaoPagamentoTempestivos ⟨2010, 12, 16⟩ ⟨2010, 12, 30⟩ = true ∧
+      declaracaoPagamentoTempestivos ⟨2010, 12, 16⟩ ⟨2010, 12, 31⟩ = false := by decide +kernel
 
 /-! ## Art. 135: IVA / ISV (authorization) -/
 
@@ -496,7 +521,11 @@ theorem n152_hospitalar_mais_largo (a b : Cents) (i : Rate) (ha : 0 ≤ a)
 
 /-- Source: Lei 3-B/2010 [decreto] art. 158 n.º 2 (vigor 1900-01-01). Last day for the CGD to transfer later-found
 deposits after IGFIJ's notice: 30 days. -/
-def prazoTransferencia158 (notificacao : Date) : Date := notificacao.addDays 30
+def prazoTransferencia158 (notificacao : Date) : Date :=
+  Date.ofDays (ccEnd calendario notificacao.toDays 30)
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : prazoTransferencia158 ⟨2010, 6, 4⟩ = ⟨2010, 7, 5⟩ := by decide +kernel
 
 /-- Source: Lei 3-B/2010 [decreto] art. 159 n.º 1 (vigor 1900-01-01). The right to the refund of judicial deposits is
 prescribed after five years from the holder's notice of the right, unless a special law provides otherwise; prescribed

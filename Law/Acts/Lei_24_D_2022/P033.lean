@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 24-D/2022 (Orçamento do Estado para 2023), batch 033: arts. 103 to 164
@@ -32,9 +34,12 @@ Triaged: arts. 139 and 148 (see `results/triage/Lei_24_D_2022_033.jsonl`).
 * Art. 104 n.º 1 "consoante o que ocorra primeiro" is read as: regularise at the earlier of end-2024 and the EU
   reimbursement / recovery of n.º 5 (`prazoRegularizacao104`).
 * Art. 104 n.º 3: with the authorization, a) to c) are checked against their total; d) never compensates.
-* Art. 118 n.º 4: efficacy depends on the remittance having been made; the 10 days of n.º 3 are a separate duty,
-  so a late remittance still makes the contract effective (`remessa_tardia_ainda_eficaz`). Days are calendar days
-  (counting rule not stated); the same for art. 131 n.º 2.
+* Art. 118 n.º 4: efficacy depends on the remittance having been made; the 10 days of n.º 3 are a
+  separate duty, so a late remittance still makes the contract effective
+  (`remessa_tardia_ainda_eficaz`). The 10 days, and the 30 of art. 131 n.º 2, are consecutive days,
+  by the Código Civil, art. 279, and an end on a Sunday or holiday passes to the next working day
+  (`fimDoPrazo`). The counting rule is not stated. The other reading: working days, by the Código do
+  Procedimento Administrativo, art. 87.
 * Art. 164 n.º 3: each retention is the amount due plus arrears, capped by the limit; the rest is carried.
 * Art. 140: only for scholarship holders "deslocados" without a residence place; dates before 2023-01-01 give no
   amount under this article.
@@ -72,6 +77,13 @@ reporting; n.º 9 counts under a limit set elsewhere); 111 n.º 2; 117 n.os 1 to
 namespace Law.Acts.Lei_24_D_2022.P033
 
 open Law
+open Law.Prazos (calendario ccEnd)
+
+/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
+next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -333,7 +345,10 @@ def ajusteDiretoJMJ (destinadoJMJ : Bool) (valor limiarCCP : Cents) : Bool :=
   destinadoJMJ && decide (valor < limiarCCP)
 
 /-- Source: Lei 24-D/2022 [decreto] art. 118 n.º 3 (vigor 1900-01-01). Remittance to the Court of Auditors within 10 days of signature. -/
-def prazoRemessa (celebracao : Date) : Date := celebracao.addDays 10
+def prazoRemessa (celebracao : Date) : Date := fimDoPrazo celebracao 10
+
+/-- Signed on Thursday, 2 March 2023: the 10th day is a Sunday, and the period ends on Monday. -/
+example : prazoRemessa ⟨2023, 3, 2⟩ = ⟨2023, 3, 13⟩ := by decide +kernel
 
 /-- Source: Lei 24-D/2022 [decreto] art. 118 n.º 3 (vigor 1900-01-01). The duty to remit was met on time. -/
 def remessaTempestiva (celebracao remessa : Date) : Bool := decide (remessa ≤ prazoRemessa celebracao)
@@ -375,7 +390,10 @@ transferred to IGFEJ is transferred at once, without court order. -/
 def transferenciaImediata (existiaEm2004_01_01 jaTransferido : Bool) : Bool := existiaEm2004_01_01 && !jaTransferido
 
 /-- Source: Lei 24-D/2022 [decreto] art. 131 n.º 2 (vigor 1900-01-01). After notification, CGD transfers within 30 days. -/
-def prazoTransferencia (notificacao : Date) : Date := notificacao.addDays 30
+def prazoTransferencia (notificacao : Date) : Date := fimDoPrazo notificacao 30
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : prazoTransferencia ⟨2023, 6, 2⟩ = ⟨2023, 7, 3⟩ := by decide +kernel
 
 /-- Source: Lei 24-D/2022 [decreto] art. 131 n.º 3 (vigor 1900-01-01). Deposits of eliminated case files are forfeited
 to IGFEJ when eliminated after the conservation period. -/

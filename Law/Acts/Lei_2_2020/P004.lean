@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 205 to 257-A: forestry, justice, public administration, higher education, health
@@ -18,7 +20,10 @@ import Law.Common
 ## Modelling choices and readings
 * Money is `Cents`. Percentages of money are `Nat` percent and divide with floor (the text never says how to round).
 * Where a government deadline "no prazo de N dias" has no stated start (arts. 208, 218, 219), the start is a parameter
-  (the entry into force of the law); the last valid day is the day N days after the start (inclusive).
+  (the entry into force of the law).
+* The periods in days (arts. 208, 209, 213, 218, 219) are consecutive days, by the Código Civil,
+  art. 279, and an end on a Sunday or holiday passes to the next working day (`fimDoPrazo`). The
+  other reading: working days, by the Código do Procedimento Administrativo, art. 87.
 * "Até 31 de dezembro de 2020" and similar are inclusive.
 * Art. 205 n.º 2: "aprovada no primeiro semestre de 2020" is read as a decision dated between 1 January and 30 June 2020.
 * Art. 208: the law fixes no rate; the rate (milli-percent) and the deductions are inputs. The text does not say whether
@@ -42,9 +47,16 @@ Art. 225-A is triaged (open-textured).
 
 namespace Law.Acts.Lei_2_2020.P004
 open Law
+open Law.Prazos (calendario ccEnd)
 
-/-- A government deadline of `days` days after `start` is met by `d` when `d` is not after `start + days`. -/
-def onTime (start : Date) (days : Nat) (d : Date) : Bool := decide (d ≤ start.addDays days)
+/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
+next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
+
+/-- A deadline of `days` days after `start` is met by `d` when `d` is not after its last day. -/
+def onTime (start : Date) (days : Nat) (d : Date) : Bool := decide (d ≤ fimDoPrazo start days)
 
 /-- Percentage of an amount, rounded down to the cent. -/
 def pct (x : Cents) (p : Nat) : Cents := x * p / 100
@@ -122,10 +134,13 @@ def mustTransferNow (depositDate : Date) (alreadyTransferred : Bool) : Bool :=
   decide (depositDate ≤ ⟨2004, 1, 1⟩) && !alreadyTransferred
 
 /-- Source: Lei 2/2020 [decreto] art. 209 n.º 2 (vigor 1900-01-01). Deposits found later are transferred within 30 days of the notification by IGFEJ or a court. -/
-def transferDeadline (notified : Date) : Date := notified.addDays 30
+def transferDeadline (notified : Date) : Date := fimDoPrazo notified 30
 
 /-- Source: Lei 2/2020 [decreto] art. 209 n.º 2 (vigor 1900-01-01). The CGD complies when it transfers no later than 30 days after notification. -/
 def transferOnTime (notified transferred : Date) : Bool := onTime notified 30 transferred
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : transferDeadline ⟨2020, 6, 5⟩ = ⟨2020, 7, 6⟩ := by decide +kernel
 
 /-- Source: Lei 2/2020 [decreto] art. 209 n.º 3 (vigor 1900-01-01). Amounts held for eliminated judicial proceedings, after the administrative retention periods, are forfeited to IGFEJ. -/
 def forfeitedToIGFEJ (processEliminated retentionPeriodElapsed : Bool) : Bool := processEliminated && retentionPeriodElapsed

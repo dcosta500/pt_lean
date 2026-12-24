@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 114/2017 (Orçamento do Estado para 2018), batch 031: arts. 165 to 283
@@ -21,10 +23,13 @@ Triaged: arts. 167, 175, 195, 202, 205 (programmatic mandates to the Government,
 * Money is `Cents`; rates are milli-percent (`Rate`). Values the text takes from elsewhere (the SNS per-capita cost,
   the art. 39 Lei 73/2013 retention ceiling, the IRC rates, the ISP and CO2 rates, the automatic UC value, pass prices,
   Ação Social discounts) are inputs. Judgment facts ("carência socioeconómica", "comprovadamente") are `Bool` inputs.
-* The entry into force of the law (1 January 2018, art. 333) is taken as the start of the unanchored periods of
-  art. 171 n.º 1 ("no prazo de seis meses") and art. 265 n.º 1 ("a contar da entrada em vigor"). Months are added
-  calendar-wise (same day number, clamped to the month's end); days are calendar days. These are readings: the text
-  does not say how the periods are counted.
+* The entry into force of the law (1 January 2018, art. 333) is taken as the start of the unanchored
+  periods of art. 171 n.º 1 ("no prazo de seis meses") and art. 265 n.º 1 ("a contar da entrada em
+  vigor"). Months are added calendar-wise (same day number, clamped to the month's end); the periods
+  in days (arts. 176 and 265) are consecutive days, by the Código Civil, art. 279, and an end on a
+  Sunday or holiday passes to the next working day (`fimDoPrazo`). These are readings: the text does
+  not say how the periods are counted. The other reading: working days, by the Código do
+  Procedimento Administrativo, art. 87.
 * Divisions the statute does not round (one quarter in art. 234, the twelfth-free capitation amounts of arts. 198/199,
   the proportional split of art. 218, the halves of arts. 232 and 251) use floor division; the remainder stays with
   the complementary share where there is one.
@@ -69,12 +74,19 @@ art. 283 n.º 2 (the surcharge is part of the art. 92 unit rates).
 namespace Law.Acts.Lei_114_2017.P031
 
 open Law
+open Law.Prazos (calendario ccEnd)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
 
 /-- Source: Lei 114/2017 [corpo] art. 333 (vigor 1900-01-01). Entry into force of the law: 1 January 2018. -/
 def entradaEmVigor : Date := ⟨2018, 1, 1⟩
+
+/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
+next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- Calendar month addition: same day number, clamped to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -157,8 +169,11 @@ def transferenciaImediata176 (existiaNaCGDem2004 jaTransferido : Bool) : Bool :=
   existiaNaCGDem2004 && !jaTransferido
 
 /-- Source: Lei 114/2017 [corpo] art. 176 n.º 2 (vigor 1900-01-01). Deadline for CGD to transfer later-identified
-deposits: 30 (calendar) days from the notification by IGFEJ or a court. -/
-def prazo176 (notificacao : Date) : Date := Date.addDays notificacao 30
+deposits: 30 consecutive days from the notification by IGFEJ or a court. -/
+def prazo176 (notificacao : Date) : Date := fimDoPrazo notificacao 30
+
+/-- Notified on Friday: the 30th day is a Sunday, and the period ends on Monday. -/
+example : prazo176 ⟨2018, 6, 1⟩ = ⟨2018, 7, 2⟩ := by decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 176 n.º 2 (vigor 1900-01-01). Whether CGD complied. -/
 def cumprido176 (notificacao transferencia : Date) : Bool := decide (transferencia ≤ prazo176 notificacao)
@@ -459,7 +474,10 @@ theorem repercussao251_so_proibida_2018 (a : Nat) (h : 2019 ≤ a) :
 
 /-- Source: Lei 114/2017 [corpo] art. 265 n.º 1 (vigor 1900-01-01). Deadline for the Government's bill: 90 days from
 the entry into force. -/
-def prazo265 : Date := Date.addDays entradaEmVigor 90
+def prazo265 : Date := fimDoPrazo entradaEmVigor 90
+
+/-- The 90th day is Easter Sunday, 1 April 2018. -/
+example : prazo265 = ⟨2018, 4, 2⟩ := by decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 265 n.º 3 (vigor 1900-01-01). Date at which the diploma must be in force. -/
 def dataLimite265 : Date := ⟨2018, 7, 1⟩
