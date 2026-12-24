@@ -17,15 +17,20 @@ Nothing is triaged.
   are not suspended in férias, CPTA 36 n.º 2). `fimOrdinario s k f` adds the `f` days of férias
   judiciais that fall inside the period. Public holidays are not modelled.
 * Periods in hours (48 h, 24 h) are kept in hours.
-* Periods to *bring* an action (98 n.º 2, 99 n.º 2, 101) have a parameter saying whether an end that
-  falls in férias judiciais is transferred (58 n.º 2) or not; the text of 98, 99 and 101 does not say so
+* Periods to *bring* an action (98 n.º 2, 99 n.º 2) have a parameter saying whether an end that
+  falls in férias judiciais is transferred (58 n.º 2) or not; the text of 98 and 99 does not say so
   itself (97 n.º 1 refers residually to the chapter that contains 58).
+* 101: the end of the month is transferred from the judicial holidays and from a day on which the
+  courts are closed, public holidays included, in both readings of its reference to 58 n.º 3
+  (`fimMes101`): by 58 n.º 2, directly or through 97 n.º 1, and also by Código Civil, art. 279 e).
+  The other reading: the application may be filed during the judicial holidays, so only a day on
+  which the courts are closed moves the end.
 * Judgment-laden facts ("manifesta", "complexidade", "desculpável", "especial urgência", balancing of
   interests) are `Bool` inputs, or amounts already weighed by the court in 103-A n.º 4.
 * 58 n.º 3 b) and c): these periods end as those of 58 n.º 1, so an end in the judicial holidays or
   on a day on which the courts are closed is transferred (58 n.º 2; `fimAtraso58`). Public holidays
-  count here. In 101 only the reading `n2Contagem` transfers the end. The other reading: n.º 2
-  speaks only of the periods «estabelecidos no número anterior», and the application may be filed
+  count here. The other reading: n.º 2 speaks only of the periods «estabelecidos no número
+  anterior», and the application may be filed
   during the judicial holidays.
 * 93 n.º 2 does not say how "dois terços" is rounded: `interv` takes the rounding as a parameter.
 * 102 n.º 4: two readings of "requerida ou produzida prova com a contestação" (`Leitura102`).
@@ -36,7 +41,8 @@ Nothing is triaged.
 * `despacho_g_fora_do_n3`: 87-B n.º 4 lets the parties complain about orders made for purpose g), but
   87-B n.º 3 itself never produces such an order (CPC 593 n.º 2 d), the parallel rule, expressly does;
   the CPC may fill it supletivamente, so the gap is textual rather than certain in effect).
-* `remissao101_diverge`: 101 applies 58 n.º 3 "à contagem do prazo", but 58 n.º 3 is not a counting rule
+* `remissao101_diverge_no_atraso`: 101 applies 58 n.º 3 "à contagem do prazo", but 58 n.º 3 is not a
+  counting rule
   (58 n.º 2 is): it opens extra periods that run beyond the month. The reference was written in 2015
   together with the present numbering of 58, so it may be a deliberate import of the late-filing cases;
   the two readings give different results (depends on the reading).
@@ -603,25 +609,21 @@ for anyone with standing under the general rules. `inicio` is the start given by
 notification). -/
 def fimBase101 (inicio : Date) : Date := addMonths inicio 1
 
-/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 59 n.º 4 applied to the month: `suspensos` = days during
-which an administrative challenge suspended the period. -/
-def fimComSuspensao101 (inicio : Date) (suspensos : Nat) : Nat := rollUtil (toDays (fimBase101 inicio) + suspensos)
-
 /-- Late-filing cases of artigo 58 n.º 3: a) justo impedimento, b) error induced by the Administration (with the date it
 ceased), c) excusable delay (with the date of the act or publication; the year is over after its last day, as in CC 279 c)). -/
 inductive Atraso58 | justoImpedimento | erroInduzido (cessacao : Date) | desculpavel (ato : Date)
 
 /-- Source: Lei 15/2002 [anexo] art. 58 n.º 2 (vigor 2019-11-16). The end `fim`, transferred from
 the judicial holidays and from a day on which the courts are closed to the next working day. -/
-def fimAtraso58 (fim : Date) : Nat :=
-  Prazos.roll (fun n => Prazos.calendario.opn n && !Prazos.calendario.fer n) (toDays fim)
+def fimAtraso58 (fim : Nat) : Nat :=
+  Prazos.roll (fun n => Prazos.calendario.opn n && !Prazos.calendario.fer n) fim
 
 /-- Source: Lei 15/2002 [anexo] art. 58 n.º 3 (vigor 2019-11-16). Whether an action filed on day `d`
 is admitted after the period. -/
 def Atraso58.admite : Atraso58 → Nat → Bool
   | .justoImpedimento, _ => true
-  | .erroInduzido c, d => decide (d ≤ fimAtraso58 (addMonths c 3))
-  | .desculpavel a, d => decide (d ≤ fimAtraso58 (addMonths a 12))
+  | .erroInduzido c, d => decide (d ≤ fimAtraso58 (toDays (addMonths c 3)))
+  | .desculpavel a, d => decide (d ≤ fimAtraso58 (toDays (addMonths a 12)))
 
 /-- The three months end on 12 August 2025 and the year on the 5th, in the judicial holidays: the
 last day is 1 September. -/
@@ -629,6 +631,18 @@ example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (fun d =>
       ((Atraso58.erroInduzido ⟨2025, 5, 12⟩).admite (toDays d),
         (Atraso58.desculpavel ⟨2024, 8, 5⟩).admite (toDays d))) =
     [(true, true), (false, false)] := by
+  decide +kernel
+
+/-- Source: Lei 15/2002 [anexo] art. 101 e art. 59 n.º 4 (vigor 2015-12-01), art. 58 n.º 2 (vigor
+2019-11-16). Last day of the month to sue, once the `suspensos` days of an administrative challenge
+are added, transferred from the judicial holidays and from a day on which the courts are closed. -/
+def fimMes101 (inicio : Date) (suspensos : Nat) : Nat :=
+  fimAtraso58 (toDays (fimBase101 inicio) + suspensos)
+
+/-- The month ends on Friday, 25 April 2025, a holiday, and on 28 July 2027, in the judicial
+holidays: the last days are 28 April and 1 September. -/
+example : fimMes101 ⟨2025, 3, 25⟩ 0 = toDays ⟨2025, 4, 28⟩ ∧
+    fimMes101 ⟨2027, 6, 28⟩ 0 = toDays ⟨2027, 9, 1⟩ := by
   decide +kernel
 
 /-- What "à contagem do prazo o disposto no n.º 3 do artigo 58.º" brings in. -/
@@ -639,68 +653,57 @@ inductive Leitura101
   | n2Contagem
   deriving DecidableEq, Repr
 
-/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Whether an action filed on day `d` is in time. Literal
-reading: one month, or one of the late-filing cases of artigo 58 n.º 3. Counting reading: one month, the end
-being transferred out of férias judiciais (`palm` = Palm Sunday), and no late filing. -/
-def tempestiva101 (l : Leitura101) (palm : Nat) (inicio : Date) (atraso : Option Atraso58) (d : Nat) : Bool :=
+/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Whether an action filed on day `d` is
+in time. Literal reading: one month, or one of the late-filing cases of artigo 58 n.º 3. Counting
+reading: one month, and no late filing. -/
+def tempestiva101 (l : Leitura101) (inicio : Date) (atraso : Option Atraso58) (d : Nat) : Bool :=
   match l with
-  | .n3Literal => decide (d ≤ rollUtil (toDays (fimBase101 inicio))) || (atraso.any (·.admite d))
-  | .n2Contagem => decide (d ≤ transfer58 palm (fimBase101 inicio))
-
-/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01); art. 59 n.º 4 (vigor 2015-12-01);
-art. 58 n.º 2 (vigor 2019-11-16), in the reading `n2Contagem`. Last day of the month once the
-`suspensos` days of artigo 59 n.º 4 are added, the end being moved as each reading of 58 says. -/
-def fimMes101 (l : Leitura101) (palm : Nat) (inicio : Date) (suspensos : Nat) : Nat :=
-  match l with
-  | .n3Literal => fimComSuspensao101 inicio suspensos
-  | .n2Contagem => transfer58 palm ((fimBase101 inicio).addDays suspensos)
+  | .n3Literal => decide (d ≤ fimMes101 inicio 0) || (atraso.any (·.admite d))
+  | .n2Contagem => decide (d ≤ fimMes101 inicio 0)
 
 /-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 60 n.º 3 applied to the month: a
 request for the missing items, within 30 continuous days and while the month still runs, interrupts
 the period, which runs again from the day they are supplied. `suspensos` = days of suspension
 (59 n.º 4) up to the request; `pedido60` = (day of the request, date of supply). -/
-def inicio101 (l : Leitura101) (palm : Nat) (notif : Date) (suspensos : Nat)
-    (pedido60 : Option (Nat × Date)) : Date :=
+def inicio101 (notif : Date) (suspensos : Nat) (pedido60 : Option (Nat × Date)) : Date :=
   match pedido60 with
   | some (p, satisfeito) =>
-    if toDays notif ≤ p ∧ p ≤ toDays notif + 30 ∧ p ≤ fimMes101 l palm notif suspensos then
-      satisfeito
+    if toDays notif ≤ p ∧ p ≤ toDays notif + 30 ∧ p ≤ fimMes101 notif suspensos then satisfeito
     else notif
   | none => notif
 
 /-- Notified on 31 January 2027, the month ends on Monday 1 March: a request on that day interrupts
 it; one on 2 March, still within the 30 days, has nothing left to interrupt. -/
 example :
-    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 0
-      (some (toDays ⟨2027, 3, 1⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ ∧
-    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 0
-      (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 1, 31⟩ := by
-  decide
+    inicio101 ⟨2027, 1, 31⟩ 0 (some (toDays ⟨2027, 3, 1⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ ∧
+    inicio101 ⟨2027, 1, 31⟩ 0 (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 1, 31⟩ := by
+  decide +kernel
 
-/-- With 10 days of suspension the month still runs on 2 March, so in both readings the same request
-interrupts it and the period runs again from 10 March. -/
+/-- With 10 days of suspension the month still runs on 2 March, so the same request interrupts it
+and the period runs again from 10 March. -/
 example :
-    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 10
-      (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ ∧
-    inicio101 .n2Contagem (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 10
-      (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ := by
-  decide
+    inicio101 ⟨2027, 1, 31⟩ 10 (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ := by
+  decide +kernel
 
-/-- **Finding (ambiguous cross-reference).** 101 says "sendo aplicável à contagem do prazo o disposto no n.º 3 do artigo
-58.º". Artigo 58 n.º 3 does not count anything: it admits actions "para além do prazo". The counting rule is 58 n.º 2. (In
-the Lei 4-A/2003 text the counting rule was n.º 3, but 101 then had no reference to 58; the reference was added by DL 214-G/2015
-when 58 already had its present numbering, so it may be meant literally.) The two readings really diverge:
-a) notified on 1 March 2027 with the excusable-delay ground, an action filed on 1 October 2027 is in time under the literal
-reading and late under the counting one; b) notified on 28 June 2027, with no ground, one filed on 1 September is late under
-the literal reading and in time under the counting one, because the month ends in the férias. Dependence: 97 n.º 1 applies the chapter
-containing the whole of artigo 58 in what does not conflict, which softens both gaps but does not fix the reference; CC 279 e), which treats férias as holidays for
-acts done in court, may also give the result of b) without 58 n.º 2. -/
-theorem remissao101_diverge (palm : Nat) (h1 : palm = toDays ⟨2027, 3, 21⟩) :
-    (tempestiva101 .n3Literal palm ⟨2027, 3, 1⟩ (some (.desculpavel ⟨2027, 3, 1⟩)) (toDays ⟨2027, 10, 1⟩) = true ∧
-     tempestiva101 .n2Contagem palm ⟨2027, 3, 1⟩ (some (.desculpavel ⟨2027, 3, 1⟩)) (toDays ⟨2027, 10, 1⟩) = false) ∧
-    (tempestiva101 .n3Literal palm ⟨2027, 6, 28⟩ none (toDays ⟨2027, 9, 1⟩) = false ∧
-     tempestiva101 .n2Contagem palm ⟨2027, 6, 28⟩ none (toDays ⟨2027, 9, 1⟩) = true) := by
-  subst h1; decide
+/-- **Finding (ambiguous cross-reference).** 101 says «sendo aplicável à contagem do prazo o
+disposto no n.º 3 do artigo 58.º», which counts nothing: it admits actions «para além do prazo». The
+counting rule is 58 n.º 2. (It was n.º 3 in the text of Lei 4-A/2003, but 101 then had no reference
+to 58; DL 214-G/2015 added it with the present numbering, so it may be meant literally.) The
+readings part when there is a ground for late filing: notified on 1 March 2027 with an excusable
+delay, an action of 1 October is in time only under the literal one. 97 n.º 1 applies the chapter
+that contains the whole of 58 in what does not conflict, which softens the gap but does not fix the
+reference. -/
+theorem remissao101_diverge_no_atraso :
+    tempestiva101 .n3Literal ⟨2027, 3, 1⟩ (some (.desculpavel ⟨2027, 3, 1⟩))
+        (toDays ⟨2027, 10, 1⟩) = true ∧
+      tempestiva101 .n2Contagem ⟨2027, 3, 1⟩ (some (.desculpavel ⟨2027, 3, 1⟩))
+        (toDays ⟨2027, 10, 1⟩) = false := by
+  decide +kernel
+
+/-- With no ground for late filing the two readings agree. -/
+theorem leituras101_iguais_sem_atraso (inicio : Date) (d : Nat) :
+    tempestiva101 .n3Literal inicio none d = tempestiva101 .n2Contagem inicio none d := by
+  simp [tempestiva101]
 
 /-- The 30-day request of artigo 60 n.º 3 was designed for a three-month period. Applied to the one month of 101: counted
 in dias úteis it always outlasts the month; counted continuously it does so when the month has fewer than 30 days.
@@ -803,16 +806,19 @@ def levantaSuspensao (prejuizoDaManutencao prejuizoDoLevantamento : Int) : Bool 
 last day that gives the automatic stay: filed then, it is admissible but suspends nothing. Weekends only; every public holiday
 inside the 10 dias úteis would shorten the 14 days. -/
 theorem janela_sem_suspensao (t : Date) (h : VDate t) (d : Nat) (contrato : Bool)
-    (h1 : addUtil (toDays t) 10 < d) (h2 : d ≤ toDays (fimBase101 t)) (palm : Nat) (a : Option Atraso58) :
+    (h1 : addUtil (toDays t) 10 < d) (h2 : d ≤ toDays (fimBase101 t)) (a : Option Atraso58) :
     addUtil (toDays t) 10 + 14 ≤ toDays (fimBase101 t) ∧
-    efeitoSuspensivo true true [toDays t] d contrato = none ∧ tempestiva101 .n3Literal palm t a d = true := by
+    efeitoSuspensivo true true [toDays t] d contrato = none ∧
+    tempestiva101 .n3Literal t a d = true := by
   have b1 := addMonths1_bounds t h
   have b2 := addUtil_bounds (toDays t) 10 (by omega)
-  have b3 := rollUtil_bounds (toDays (fimBase101 t))
+  have b3 : toDays (fimBase101 t) ≤ fimMes101 t 0 := by
+    unfold fimMes101 fimAtraso58
+    exact Prazos.roll_ge _ _
   refine ⟨by unfold fimBase101; omega, ?_, ?_⟩
   · have : ¬ d ≤ addUtil (toDays t) 10 := by omega
     simp [efeitoSuspensivo, this]
-  · have : d ≤ rollUtil (toDays (fimBase101 t)) := by omega
+  · have : d ≤ fimMes101 t 0 := by omega
     simp [tempestiva101, this]
 
 /-! ## 10. Intimação for information, consultation or certificates: 105, 107, 108 -/

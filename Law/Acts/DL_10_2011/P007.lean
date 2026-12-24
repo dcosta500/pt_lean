@@ -15,8 +15,13 @@ signatures, costs), 27 (challenge before the Tribunal Central Administrativo), 3
 ## Modelling choices and readings
 * Days are `Date.toDays` numbers, as in `Law.Prazos.Counting`. Art. 3-A (same act, outside this batch, read from the
   DB) sends periods of the *procedimento* to the CPA and periods of the *processo* to the CPC; we use `cpaEnd` for the
-  periods of art. 10 n.º 3, 11 and 13 (`procEnd`) and `cpcEnd` for art. 17 n.º 1 (`actEnd`). The filing period of
-  art. 10 n.º 1 is kept nominal (start + n), since art. 3-A does not obviously cover it.
+  periods of art. 10 n.º 3, 11 and 13 (`procEnd`) and `cpcEnd` for art. 17 n.º 1 (`actEnd`).
+* Art. 10 n.º 1: the 90 or 30 days come before the request that opens the *procedimento*, so art.
+  3-A n.º 1 does not reach them. They are continuous and their end passes from a weekend or holiday
+  (CPPT, art. 20 n.º 1, by art. 29 n.º 1 a)); the request goes to the CAAD, and not to a court, so
+  the judicial holidays do not count. Two other readings: working days (art. 3-A n.º 1, as the
+  article is in the chapter on the *procedimento*); or an act in court, whose end also passes from
+  the judicial holidays, since the request has the effects of an impugnação (art. 13 n.º 5).
 * Art. 27 n.º 1: the challenge is an act in court, so the end of the 15 days passes from a Sunday, a
   holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). Two other readings: the
   application may be filed during the judicial holidays, so they are not equated to Sundays; or it
@@ -196,8 +201,15 @@ def filingDays : FilingCase → Nat
   | .autonomo | .recursoHierarquico => 90
   | .restantes => 30
 
-/-- Last day for filing (nominal count from the trigger day). -/
-def filingLast (k : FilingCase) (trigger : Nat) : Nat := trigger + filingDays k
+/-- Last day for filing: continuous count, passed from a weekend or holiday to the next working day.
+Source: DL 10/2011 [corpo] art. 10 n.º 1 (vigor 2021-02-27); DL 433/1999 [anexo] art. 20 n.º 1
+(vigor 2021-02-27), through art. 29 n.º 1 a). -/
+def filingLast (k : FilingCase) (trigger : Nat) : Nat :=
+  roll calendario.opn (trigger + filingDays k)
+
+/-- 90 days from 31 January 2025 end on Thursday, 1 May, a holiday: the last day is Friday. -/
+example : filingLast .autonomo (Date.toDays ⟨2025, 1, 31⟩) = Date.toDays ⟨2025, 5, 2⟩ := by
+  decide +kernel
 
 def filedInTime (k : FilingCase) (trigger filed : Nat) : Bool := decide (filed ≤ filingLast k trigger)
 

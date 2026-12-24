@@ -16,11 +16,11 @@ CPC (`Lei 41/2013 [anexo]`) art. 138; LOSJ (`Lei 62/2013 [decreto]`) arts. 28 an
 * **Calendar** (§0): CC 279 b)/c) month arithmetic `addMonths`, proved exact bounds
   `months1`/`months3`/`months4`/`months12` on how many days 1, 3, 4 and 12 months last from any
   valid date (28–31, 89–92, 120–123, 365–366 days).
-* **Counting rules** (§1): art. 20 n.º 1 (continuous, CC 279, shift past days on which services or
-  courts are closed — modelled as weekends, `shiftW`); CC 279 e) (judicial holidays equated to
-  Sundays for acts "em juízo", `shiftCourt`, which also passes the public holidays); art. 20 n.º 2 +
-  CPC 138 n.º 1 (suspension during
-  judicial holidays, `cpcEnd`), with the LOSJ art. 28 holiday calendar including Easter
+* **Counting rules** (§1): art. 20 n.º 1 (continuous, CC 279, shift past the weekends and public
+  holidays, on which services and courts are closed, `shiftService`); CC 279 e) (judicial holidays
+  equated to Sundays for acts "em juízo", `shiftCourt`, which also passes the public holidays); art.
+  20 n.º 2 + CPC 138 n.º 1 (suspension during judicial holidays, `cpcEnd`), with the LOSJ art. 28
+  holiday calendar including Easter
   (`easter`, Gregorian computus).
 * **Deadlines** (§2): arts. 21, 22 n.º 2, 23, 24 n.ºs 1, 2, 8, 61 n.ºs 3, 6, 7, 66 n.ºs 2, 3, 5,
   70 n.º 1, 76 n.º 1, 85 n.º 2, 95-B n.º 2, 102 n.ºs 1, 3, 106, 131 n.º 1, 132 n.º 3,
@@ -47,18 +47,24 @@ are `4 · S ·` the euro-cent amount, so that the 25 % add-on is exact.
 ## (2) FINDINGS (proved; universally quantified unless marked "concrete")
 Deadlines and their composition:
 * `months3`, `months4`, `months12`, `months1`: tight day-bounds of CC 279 c) month counts from any valid date.
-* `rg_window_exceeds_impugnacao`, `rg_window_exceeds_impugnacao_sem_ferias`: although both run "a
+* `rg_window_exceeds_impugnacao`, `rg_not_before_impugnacao_sem_ferias`: although both run "a
   partir dos factos previstos no n.º 1 do artigo 102.º", the 120-day reclamação graciosa (art. 70
   n.º 1) outlasts the 3-month impugnação (art. 102 n.º 1) by 28 to 31 days before any shift, and
-  still outlasts it when only the weekend moves both ends.
+  never ends before it when only weekends and public holidays move both ends.
 * The impugnação (`impugnacaoEnd`) is an act in court, so its end also passes the judicial holidays
   (CC 279 e), to which art. 20 n.º 1 refers). The other reading: the petition may be filed during
   them, so only a day on which the services are closed moves the end (`shiftService`).
-* `court_reading_inverts` (concrete) + `shiftCourt_ge_shiftW`: under the main reading (judicial
-  holidays count as Sundays for an act "em juízo") the impugnação deadline can be pushed past the
-  reclamação deadline: facts on 16 Apr 2026 ⇒ impugnação until 1 Sep 2026 (47 days later than
-  under art. 20 n.º 1 alone) while the reclamação ends 14 Aug 2026. `shiftCourt_ge_shiftW`: the
-  court reading is never earlier than the weekend-only reading (universal).
+* `court_reading_inverts` (concrete) + `shiftService_le_shiftCourt`: under the main reading
+  (judicial holidays count as Sundays for an act "em juízo") the impugnação deadline can be pushed
+  past the reclamação deadline: facts on 16 Apr 2026 ⇒ impugnação until 1 Sep 2026 (47 days later
+  than under art. 20 n.º 1 alone) while the reclamação ends 14 Aug 2026.
+  `shiftService_le_shiftCourt`: the court reading is never earlier than the art. 20 n.º 1 one
+  (universal).
+* The oposição (`oposicaoEndCC`, `oposicaoEndCPC`) is presented at the tax enforcement body (art.
+  207 n.º 1), so the judicial holidays do not move its end. The other reading: it is an act in
+  court, and they do (`shiftCourt`).
+* `appealEnd`: an end on a weekend or public holiday passes to the next working day (CPC 138 n.º 2),
+  which can fall in the judicial holidays, as in `Law.Prazos.cpcEnd`.
 * `via_rg_bounds`: composing art. 70 n.º 1, LGT 57 n.ºs 1 and 5 (4-month decision, then presumed
   denial) and art. 102 n.º 1 d) (3 months from the presumption), a taxpayer who files the
   reclamação on any day r of its window can still impugn until a day in [r + 209, r + 215], so the
@@ -80,8 +86,8 @@ Deadlines and their composition:
 * `oposicaoUnica_le`: the single oposição of art. 203 n.º 5 never ends after any of the individual
   deadlines it replaces. `fixed_default_vs_lgt57`: the LGT 57 n.º 2 default of 8 days lies outside
   the art. 23 n.º 1 frame (10–30 days) for deadlines fixed by the AT or the judge.
-* `shiftW_mono`, `shiftW_le`, `shiftW_open`, `shiftW_idem`: the art. 20 n.º 1 transfer is monotone,
-  adds at most two days, lands on an open day and is idempotent.
+* `shiftService_ge`, `shiftService_mono`: the art. 20 n.º 1 transfer never goes back and keeps the
+  order of the ends.
 Suspension and guarantees:
 * `threshold_mismatch_169_198A`: art. 169 n.º 3 (automatic 120-day suspension: "inferior a
   5000 €/10 000 €") and arts. 198 n.º 5 / 198-A n.º 1 ("inferior ou igual") disagree exactly at a
@@ -155,12 +161,11 @@ Juros indemnizatórios:
 Appeals:
 * `perSaltum_imp_admissible`: every art. 280 n.º 3 per-saltum appeal also meets the art. 280 n.º 2
   value thresholds; `tca_only_band`: law-only appeals of value in (5 000 €, 30 000 €] go to the TCA.
-* `urgent_before_ordinary`: the 15-day urgent appeal (art. 283) always ends before the 30-day
-  ordinary one (art. 282 n.º 1) counted under CPC 138.
+* `urgent_not_after_ordinary`: the 15 days of the urgent appeal (art. 283) are over before the 30 of
+  the ordinary one (art. 282 n.º 1, counted under CPC 138), and never end later once both pass.
 
 ## (3) Deliberately left out
-Public holidays, except in `shiftService` and `shiftCourt` (elsewhere closure days are weekends
-only); the
+Municipal holidays and tolerância de ponto; the
 content of the grounds of impugnação/oposição (arts. 99, 204); competence rules; the procedural
 steps without numerical content (arts. 1–19, 25–60, 62–65, 67–69, 71–84, 86–101, 103–105, 107–130,
 134–136, 138–168, 172–176, 178–188, 190–195, 197, 199-A, 202, 204–247, 249, 251, 254, 258–261, 263,
@@ -289,33 +294,6 @@ example : toDays (addMonths ⟨2027, 7, 1⟩ 12) = toDays ⟨2027, 7, 1⟩ + 366
 
 /-! ## §1 Counting rules: CPPT art. 20, CC art. 279 e), CPC art. 138, LOSJ art. 28 -/
 
-/-- Weekend (Saturday = 5, Sunday = 6 under `Date.weekday`): the days on which "os serviços ou os
-tribunais estiverem encerrados" in our model. -/
-def weekend (n : Nat) : Bool := decide ((n + 2) % 7 ≥ 5)
-
-/-- Art. 20 n.º 1: "transferindo-se o seu termo, quando os prazos terminarem em dia em que os
-serviços ou os tribunais estiverem encerrados, para o primeiro dia útil seguinte".
-Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
-def shiftW (n : Nat) : Nat :=
-  if (n + 2) % 7 = 5 then n + 2 else if (n + 2) % 7 = 6 then n + 1 else n
-
-theorem shiftW_ge (n : Nat) : n ≤ shiftW n := by unfold shiftW; split <;> (try split) <;> omega
-
-theorem shiftW_le (n : Nat) : shiftW n ≤ n + 2 := by unfold shiftW; split <;> (try split) <;> omega
-
-theorem shiftW_open (n : Nat) : weekend (shiftW n) = false := by
-  unfold shiftW weekend; split <;> (try split) <;> simp <;> omega
-
-theorem shiftW_idem (n : Nat) : shiftW (shiftW n) = shiftW n := by
-  have h := shiftW_open n
-  unfold weekend at h
-  generalize shiftW n = m at *
-  simp only [decide_eq_false_iff_not] at h
-  unfold shiftW; split <;> (try split) <;> omega
-
-theorem shiftW_mono (a b : Nat) (h : a ≤ b) : shiftW a ≤ shiftW b := by
-  unfold shiftW; split <;> split <;> (try split) <;> (try split) <;> omega
-
 /-- Generic "skip while `p`" with fuel. -/
 def skip (p : Nat → Bool) : Nat → Nat → Nat
   | 0, n => n
@@ -359,9 +337,15 @@ def ferias (n : Nat) : Bool :=
   (t.m == 12 && t.d ≥ 22) || (t.m == 1 && t.d ≤ 3) || (t.m == 7 && t.d ≥ 16) || t.m == 8 ||
     (e - 7 ≤ n && n ≤ e + 1)
 
-/-- The end of a period for an act at a service: `shiftW`, and past the public holidays too.
+/-- The end of a period, past the weekends and public holidays: «quando os prazos terminarem em dia
+em que os serviços ou os tribunais estiverem encerrados, para o primeiro dia útil seguinte».
 Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
 def shiftService (n : Nat) : Nat := Law.Prazos.roll Law.Prazos.calendario.opn n
+
+theorem shiftService_ge (n : Nat) : n ≤ shiftService n := Law.Prazos.roll_ge _ _
+
+theorem shiftService_mono {a b : Nat} (h : a ≤ b) : shiftService a ≤ shiftService b :=
+  Law.Prazos.roll_mono _ h
 
 /-- A day on which an act in court can fall due: a working day outside the judicial holidays. -/
 def courtDay (n : Nat) : Bool := Law.Prazos.calendario.opn n && !Law.Prazos.calendario.fer n
@@ -398,7 +382,7 @@ theorem cpcEnd_no_ferias (s k : Nat) (h : ∀ j, s < j → j ≤ s + k → feria
     rw [show s + (k + 1) = s + k + 1 by omega]
     exact skip_of_not _ 59 _ (h _ (by omega) (by omega))
 
-/-- Under the court reading the end is never earlier than under the plain art. 20 n.º 1 shift. -/
+/-- The end never goes back. -/
 theorem shiftCourt_ge (n : Nat) : n ≤ shiftCourt n := Law.Prazos.roll_ge _ _
 
 /-- The shift is never longer than the 64 days searched. -/
@@ -407,30 +391,13 @@ theorem shiftCourt_le (n : Nat) : shiftCourt n ≤ n + 64 := Law.Prazos.roll_le 
 theorem shiftCourt_mono {a b : Nat} (h : a ≤ b) : shiftCourt a ≤ shiftCourt b :=
   Law.Prazos.roll_mono _ h
 
+/-- Under the court reading the end is never earlier than under the plain art. 20 n.º 1 shift. -/
 theorem shiftService_le_shiftCourt (n : Nat) : shiftService n ≤ shiftCourt n :=
   Law.Prazos.roll_sub _ _ (fun _ h => (Bool.and_eq_true_iff.mp h).1) n
 
-/-- Under the court reading the end is never earlier than under the art. 20 n.º 1 weekend shift. -/
-theorem shiftCourt_ge_shiftW (n : Nat) : shiftW n ≤ shiftCourt n := by
-  have hge := shiftCourt_ge n
-  rcases Law.Prazos.firstFrom_hit courtDay Law.Prazos.W n with h | h
-  · have hw : (shiftCourt n + 2) % 7 < 5 := by
-      have h' : courtDay (shiftCourt n) = true := h
-      simp only [courtDay, Law.Prazos.Cal.opn, Law.Prazos.Cal.biz, Bool.and_eq_true,
-        decide_eq_true_eq] at h'
-      exact h'.1.1.1
-    unfold shiftW
-    split
-    · omega
-    · split <;> omega
-  · have h' : shiftCourt n = n + 64 := h
-    have := shiftW_le n
-    omega
-
-/-- Three months from 25 January 2025 end on a holiday, Friday, 25 April. The weekend shift leaves
-the end there; a service and the court move it to Monday the 28th. -/
-example : shiftW (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 25⟩ ∧
-    shiftService (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 28⟩ ∧
+/-- Three months from 25 January 2025 end on a holiday, Friday, 25 April: a service and the court
+move the end to Monday the 28th. -/
+example : shiftService (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 28⟩ ∧
     shiftCourt (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 28⟩ := by
   decide +kernel
 
@@ -438,8 +405,8 @@ example : shiftW (toDays ⟨2025, 4, 25⟩) = toDays ⟨2025, 4, 25⟩ ∧
 10 July 2026: under art. 20 n.º 1 it ends on Monday 10 August 2026 (9 August is a Sunday); counted
 under art. 20 n.º 2 + CPC 138 it ends on Friday 25 September 2026 — 46 days later. -/
 theorem oposicao_cpc_vs_cc :
-    ofDays (shiftW (toDays ⟨2026, 7, 10⟩ + 30)) = ⟨2026, 8, 10⟩ ∧
-    ofDays (shiftW (cpcEnd (toDays ⟨2026, 7, 10⟩) 30)) = ⟨2026, 9, 25⟩ := by decide +kernel
+    ofDays (shiftService (toDays ⟨2026, 7, 10⟩ + 30)) = ⟨2026, 8, 10⟩ ∧
+    ofDays (shiftService (cpcEnd (toDays ⟨2026, 7, 10⟩) 30)) = ⟨2026, 9, 25⟩ := by decide +kernel
 
 /-! ## §2 Deadlines -/
 
@@ -457,7 +424,11 @@ example : impugnacaoEnd ⟨2025, 1, 25⟩ false = some (toDays ⟨2025, 4, 28⟩
 /-- Art. 70 n.º 1: "será apresentada no prazo de 120 dias contados a partir dos factos previstos no
 n.º 1 do artigo 102.º".
 Source: DL 433/1999 [anexo] art. 70 n.º 1 (vigor 2007-01-01). -/
-def rgEnd (facts : Date) : Nat := shiftW (toDays facts + 120)
+def rgEnd (facts : Date) : Nat := shiftService (toDays facts + 120)
+
+/-- 120 days from 26 December 2024 end on Friday, 25 April 2025, a holiday: the last day is the
+28th. -/
+example : rgEnd ⟨2024, 12, 26⟩ = toDays ⟨2025, 4, 28⟩ := by decide +kernel
 
 /-- **Finding.** For every valid date of the facts, the reclamação window (120 days) strictly
 exceeds the impugnação window (3 months), by 28 to 31 days (before the art. 20 shift). -/
@@ -465,26 +436,24 @@ theorem rg_window_exceeds_impugnacao (E : Date) (h : ValidDate E) :
     toDays (addMonths E 3) + 28 ≤ toDays E + 120 ∧ toDays E + 120 ≤ toDays (addMonths E 3) + 31 := by
   have := months3 E h; omega
 
-/-- **Finding.** …and still strictly after the weekend shift (which adds ≤ 2 days) of both ends.
+/-- **Finding.** …and it never ends before it once weekends and public holidays move both ends.
 With the judicial holidays, which move only the impugnação, it can be the other way round
 (`court_reading_inverts`). -/
-theorem rg_window_exceeds_impugnacao_sem_ferias (E : Date) (h : ValidDate E) :
-    shiftW (toDays (addMonths E 3)) < rgEnd E := by
+theorem rg_not_before_impugnacao_sem_ferias (E : Date) (h : ValidDate E) :
+    shiftService (toDays (addMonths E 3)) ≤ rgEnd E := by
   have := months3 E h
-  have := shiftW_le (toDays (addMonths E 3))
-  have := shiftW_ge (toDays E + 120)
-  unfold rgEnd; omega
+  exact shiftService_mono (by omega)
 
 /-- **Finding (concrete).** Under the main reading (impugnação is an act "em juízo"), facts on
 16 April 2026 give an impugnação deadline of 1 September 2026 — after the reclamação deadline of
 14 August 2026, and 47 days after the art. 20 n.º 1 reading (Thursday 16 July 2026). -/
 theorem court_reading_inverts :
-    ofDays (shiftW (toDays (addMonths ⟨2026, 4, 16⟩ 3))) = ⟨2026, 7, 16⟩ ∧
+    ofDays (shiftService (toDays (addMonths ⟨2026, 4, 16⟩ 3))) = ⟨2026, 7, 16⟩ ∧
     impugnacaoEnd ⟨2026, 4, 16⟩ false = some (toDays ⟨2026, 9, 1⟩) ∧
     ofDays (rgEnd ⟨2026, 4, 16⟩) = ⟨2026, 8, 14⟩ ∧
     rgEnd ⟨2026, 4, 16⟩ < shiftCourt (toDays (addMonths ⟨2026, 4, 16⟩ 3)) ∧
     shiftCourt (toDays (addMonths ⟨2026, 4, 16⟩ 3)) =
-      shiftW (toDays (addMonths ⟨2026, 4, 16⟩ 3)) + 47 := by decide +kernel
+      shiftService (toDays (addMonths ⟨2026, 4, 16⟩ 3)) + 47 := by decide +kernel
 
 /-- LGT 57 n.º 1: "O procedimento tributário deve ser concluído no prazo de quatro meses"; n.º 5:
 "o incumprimento do prazo referido no n.º 1, contado a partir da entrada da petição do contribuinte
@@ -561,15 +530,18 @@ theorem guarantee_lapse_after_lgt57 (r : Date) (h : ValidDate r) :
 pessoal …"; n.º 5: a single oposição for several citações "até ao termo do prazo que começou a
 correr em primeiro lugar".
 Source: DL 433/1999 [anexo] art. 203 n.ºs 1, 5 (vigor 2019-11-16). -/
-def oposicaoEndCC (citacao : Nat) : Nat := shiftW (citacao + 30)
-def oposicaoEndCPC (citacao : Nat) : Nat := shiftW (cpcEnd citacao 30)
+def oposicaoEndCC (citacao : Nat) : Nat := shiftService (citacao + 30)
+def oposicaoEndCPC (citacao : Nat) : Nat := shiftService (cpcEnd citacao 30)
+
+/-- 30 days from 26 March 2025 end on Friday, 25 April, a holiday. -/
+example : oposicaoEndCC (toDays ⟨2025, 3, 26⟩) = toDays ⟨2025, 4, 28⟩ := by decide +kernel
 
 /-- Single oposição for several citações: the earliest-running term. -/
 def oposicaoUnica (cits : List Nat) (c0 : Nat) : Nat := oposicaoEndCC (cits.foldl min c0)
 
 /-- **Finding.** The CPC reading of the oposição deadline is never earlier than the CC reading. -/
 theorem oposicao_cpc_ge_cc (c : Nat) : oposicaoEndCC c ≤ oposicaoEndCPC c :=
-  shiftW_mono _ _ (cpcEnd_ge c 30)
+  shiftService_mono (cpcEnd_ge c 30)
 
 theorem foldl_min_le (l : List Nat) (c0 : Nat) : l.foldl min c0 ≤ c0 ∧ ∀ x ∈ l, l.foldl min c0 ≤ x := by
   induction l generalizing c0 with
@@ -588,7 +560,7 @@ theorem oposicaoUnica_le (cits : List Nat) (c0 : Nat) :
   intro c hc
   have := foldl_min_le cits c0
   unfold oposicaoUnica oposicaoEndCC
-  apply shiftW_mono
+  apply shiftService_mono
   simp only [List.mem_cons] at hc
   rcases hc with rfl | hc
   · omega
@@ -599,19 +571,22 @@ appeal concerns recorded evidence; art. 283: "Nos processos urgentes, os recurso
 prazo de 15 dias". Urgent processes are not suspended in judicial holidays (CPC 138 n.º 1).
 Source: DL 433/1999 [anexo] art. 282 n.ºs 1, 4 (vigor 2019-11-16); art. 283 (vigor 2019-11-16). -/
 def appealEnd (notif : Nat) (urgent provaGravada : Bool) : Nat :=
-  if urgent then shiftW (notif + 15)
-  else shiftW (cpcEnd notif (30 + if provaGravada then 10 else 0))
+  if urgent then shiftService (notif + 15)
+  else shiftService (cpcEnd notif (30 + if provaGravada then 10 else 0))
 
-/-- **Finding.** The urgent appeal always ends before the ordinary one. -/
-theorem urgent_before_ordinary (n : Nat) (pg : Bool) : appealEnd n true pg < appealEnd n false pg := by
-  unfold appealEnd
-  simp only [if_true, Bool.false_eq_true, if_false]
-  generalize hk : (30 + if pg = true then 10 else 0) = k
-  have hk30 : 30 ≤ k := by rw [← hk]; split <;> omega
-  have := shiftW_le (n + 15)
-  have := cpcEnd_ge n k
-  have := shiftW_ge (cpcEnd n k)
-  omega
+/-- 15 days from 10 April 2025 end on Friday, 25 April, a holiday. -/
+example : appealEnd (toDays ⟨2025, 4, 10⟩) true false = toDays ⟨2025, 4, 28⟩ := by decide +kernel
+
+/-- **Finding.** The 15 days of the urgent appeal are over before those of the ordinary one, and
+once both ends pass, the urgent one is never the later. -/
+theorem urgent_not_after_ordinary (n : Nat) (pg : Bool) :
+    n + 15 < cpcEnd n (30 + if pg then 10 else 0) ∧ appealEnd n true pg ≤ appealEnd n false pg := by
+  have hRaw : n + 15 < cpcEnd n (30 + if pg then 10 else 0) := by
+    have := cpcEnd_ge n (30 + if pg then 10 else 0)
+    omega
+  refine ⟨hRaw, ?_⟩
+  simp only [appealEnd, if_true, Bool.false_eq_true, if_false]
+  exact shiftService_mono (Nat.le_of_lt hRaw)
 
 /-- Remaining numerical deadlines, transcribed as data (days unless stated).
 Sources (all DL 433/1999 [anexo]): art. 21 a)–b) (vigor 1900-01-01): 10 / 5 / 20; art. 22 n.º 2

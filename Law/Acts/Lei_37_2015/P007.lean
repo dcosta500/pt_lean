@@ -33,8 +33,11 @@ import Law.Prazos.Auxiliares
   result `none` = "governed by Lei 113/2009 / not by this alínea").
 * Judgment facts ("perigo de prática de novos crimes", "crime da mesma natureza", "factos previstos como crime na lei
   portuguesa", "permitam a identificação", reciprocity) are `Bool` inputs.
-* Working days (art. 32) are counted abstractly as working-day indices; calendar days (arts. 42, 45) use
+* Working days (art. 32) are counted abstractly as working-day indices; calendar days (art. 45) use
   `Date.addDays`.
+* Art. 42 n.os 1 and 2: the reclamation goes to the administrative service that keeps the record, so
+  the 60 days to file it and the 30 to decide are working days (Código do Procedimento
+  Administrativo, art. 87). The other reading: they are continuous (Código Civil, art. 279).
 * Art. 42 n.º 3: the appeal is an act in court, so the end of the 30 days passes from a Sunday, a
   holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
   application may be filed during the judicial holidays, so they are not equated to Sundays. The
@@ -51,9 +54,9 @@ import Law.Prazos.Auxiliares
   it then fixes the start date itself.
 * Art. 23 keeps fingerprint data up to 5 years after the record ceases, while art. 11 n.º 6 keeps the record itself
   only up to 3 years (`fingerprints_outlive_record_backup`): a deliberate difference (investigative access).
-* Art. 42: a reclamation (60 days from the act) can still be open after the 30-day appeal of n.º 3
-  on the certificate's content has lapsed (`reclamacao_depois_do_fim_do_recurso`), except when the
-  judicial holidays carry the end of the appeal beyond the 60 days; they are distinct remedies.
+* Art. 42: a reclamation (60 working days from the act) can still be open after the 30-day appeal of
+  n.º 3 on the certificate's content has lapsed (`reclamacao_depois_do_fim_do_recurso`); they are
+  distinct remedies.
 * Art. 45's deadline is spent (it ended on 2015-08-03), but it is a dated rule and is encoded.
 
 ## Findings
@@ -414,12 +417,21 @@ theorem art36_agrees_art7 (d : Decision) (ho : d.origin = .otherForeign) (hs : d
 
 /-! ## Art. 42: reclamations and appeals -/
 
-/-- Source: Lei 37/2015 [corpo] art. 42 n.º 1 (vigor 2022-10-31). A reclamation is timely within 60 days of the act. -/
-def reclamationTimely (act filed : Date) : Bool := decide (filed.toDays ≤ act.toDays + 60)
+/-- Source: Lei 37/2015 [corpo] art. 42 n.º 1 (vigor 2022-10-31). A reclamation is timely within 60
+days of the act. Source: DL 4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01). Working days. -/
+def reclamationTimely (act filed : Date) : Bool :=
+  decide (filed.toDays ≤ Prazos.cpaEnd Prazos.calendario false act.toDays 60)
 
-/-- Source: Lei 37/2015 [corpo] art. 42 n.º 2 (vigor 2022-10-31). The director-general decides within 30 days at
-most; the decision is appealable. -/
-def reclamationDecisionDue (filed : Date) : Date := filed.addDays 30
+/-- Source: Lei 37/2015 [corpo] art. 42 n.º 2 (vigor 2022-10-31). The director-general decides
+within 30 days at most; the decision is appealable.
+Source: DL 4/2015 [anexo] art. 87 c), f) (vigor 1900-01-01). Working days. -/
+def reclamationDecisionDue (filed : Date) : Date :=
+  Date.ofDays (Prazos.cpaEnd Prazos.calendario false filed.toDays 30)
+
+/-- From 1 September 2025, the 60 working days end on 24 November and the 30 on 13 October. -/
+example : [24, 25].map (fun d => reclamationTimely ⟨2025, 9, 1⟩ ⟨2025, 11, d⟩) = [true, false] ∧
+    reclamationDecisionDue ⟨2025, 9, 1⟩ = ⟨2025, 10, 13⟩ := by
+  decide +kernel
 
 /-- Source: Lei 37/2015 [corpo] art. 42 n.º 3 (vigor 2022-10-31). The appeal on the legality of a certificate's
 content is lodged by the interested party within 30 days of issue, before the tribunal de execução das penas. -/
@@ -430,11 +442,12 @@ def appealTimely (issued filed : Date) : Bool :=
 example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (appealTimely ⟨2025, 7, 7⟩) = [true, false] := by
   decide +kernel
 
-/-- A reclamation filed within the 60 days, but after the passed end of the 30, is timely, while the
+/-- A reclamation filed within the 60 working days, but after the passed end of the 30, is timely,
+while the
 appeal of n.º 3 against that certificate's content has lapsed. -/
 theorem reclamacao_depois_do_fim_do_recurso (t f : Date)
     (h1 : Prazos.ccEndJuizo Prazos.calendario t.toDays 30 < f.toDays)
-    (h2 : f.toDays ≤ t.toDays + 60) :
+    (h2 : f.toDays ≤ Prazos.cpaEnd Prazos.calendario false t.toDays 60) :
     reclamationTimely t f = true ∧ appealTimely t f = false := by
   simp only [reclamationTimely, appealTimely, decide_eq_true_eq, decide_eq_false_iff_not]
   omega
@@ -443,11 +456,6 @@ theorem reclamacao_depois_do_fim_do_recurso (t f : Date)
 appeal has lapsed. -/
 example : reclamationTimely ⟨2025, 9, 1⟩ ⟨2025, 10, 2⟩ = true ∧
     appealTimely ⟨2025, 9, 1⟩ ⟨2025, 10, 2⟩ = false := by decide +kernel
-
-/-- For a certificate issued on 1 July 2025 it is the appeal that ends last: 1 September, against
-30 August. -/
-example : reclamationTimely ⟨2025, 7, 1⟩ ⟨2025, 9, 1⟩ = false ∧
-    appealTimely ⟨2025, 7, 1⟩ ⟨2025, 9, 1⟩ = true := by decide +kernel
 
 /-! ## Art. 45: regulation -/
 

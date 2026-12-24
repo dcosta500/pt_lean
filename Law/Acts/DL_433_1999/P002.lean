@@ -13,7 +13,8 @@ Nothing is triaged.
 ## Modelling choices and readings
 * Days are day numbers (`Date.toDays`); money is in cents (`Nat`). `uc` (unidade de conta) is a parameter.
 * Ends of periods are nominal (last day = trigger + n; months by `Law.Fiscal.CPPT.addMonths`, years by
-  `Law.LGT.Deadlines.addYears`). The transfer of an end falling on a closed day (art. 20 n.º 1) is `CPPT.shiftW`, and
+  `Law.LGT.Deadlines.addYears`). The transfer of an end falling on a closed
+  day (art. 20 n.º 1) is `CPPT.shiftService`, and
   the suspension in judicial holidays (art. 20 n.º 2) is `CPPT.cpcEnd`; neither is applied here,
   except to the impugnação (arts. 102 and 134 n.ºs 1 and 3).
 * The impugnação is an act in court: its end passes from a Saturday, a Sunday, a holiday or the

@@ -12,14 +12,19 @@ import Law.Fiscal.CPPT
 ## Modelling choices
 * Days are day numbers (`Law.Date.toDays`); hours are used only for art. 188. A day count `k` that
   runs from day `t` ends on day `t + k` (the trigger day is not counted). Every deadline here is the
-  *raw* last day: the transfer to the next working day (art. 20 n.º 1) is `Law.Fiscal.CPPT.shiftW`
+  *raw* last day: the transfer to the next working day (art. 20 n.º 1) is
+  `Law.Fiscal.CPPT.shiftService`
   and the procedural counting of art. 20 n.º 2 is `Law.Fiscal.CPPT.cpcEnd`; neither is applied here,
-  except in arts. 143 to 145.
+  except in arts. 143 to 145 and 146-B.
 * Arts. 143, 144 and 145 n.º 2: the challenge and the action are acts in court, so the end passes
   from a Saturday, a Sunday, a holiday or the judicial holidays (art. 20 n.º 1, which refers to
   Código Civil, art. 279; `Law.Fiscal.CPPT.shiftCourt`), although the challenges are urgent. The
   other reading: the petition may be filed during the judicial holidays, so they are not equated to
   Sundays (`Law.Fiscal.CPPT.shiftService`).
+* Art. 146-B n.º 2: the petition opens a case in court, so its 10 days end like those of arts. 143
+  and 144, with the same other reading. N.º 4: the opposition comes in an urgent case already
+  running (art. 146-D n.º 1), so its 10 days follow the Código de Processo Civil (arts. 20 n.º 2 and
+  138): they run through the judicial holidays and pass from a weekend or public holiday.
 * Arts. 143 n.º 1 and 144 n.º 1: the "15 dias" are kept as 15 days, because the text gives a number.
   The other reading: they are the two weeks of Código Civil, art. 279 d).
 * Months and years are counted with `Law.Fiscal.CPPT.addMonths` (Código Civil art. 279 c)).
@@ -58,8 +63,8 @@ compute. Art. 188 n.º 1: form of the order. Art. 208 n.º 1: the contents of th
 namespace Law.Acts.DL_433_1999.P003
 
 open Law Law.Date
-open Law.Fiscal.CPPT (addMonths ValidDate months3 months12 oposicaoEndCC shiftW_ge shiftCourt
-  shiftCourt_ge)
+open Law.Fiscal.CPPT (addMonths ValidDate months3 months12 oposicaoEndCC shiftService
+  shiftService_ge shiftCourt shiftCourt_ge)
 
 /-! ## Arts. 143-144: seizures and precautionary measures -/
 
@@ -223,8 +228,15 @@ if filed within 10 days of the notification, with summary reasons and purely doc
 attached. A lawyer's signature is not needed and the effect of the appeal does not change the term, so
 `signedByLawyer` and `suspensive` are not used. The same rules serve the appeal of LGT art. 89-A. -/
 def bankAccessAppealInOrder (a : BankAccessAppeal) : Bool :=
-  a.decision != .other && decide (a.filed ≤ a.notified + 10) && a.reasonsSummarised &&
+  a.decision != .other && decide (a.filed ≤ shiftCourt (a.notified + 10)) && a.reasonsSummarised &&
     a.evidenceAttached && a.evidenceOnlyDocumentary
+
+/-- Notified on 10 July 2026, the 10 days end in the judicial holidays: the last day is 1
+September. -/
+example : [1, 2].map (fun d => bankAccessAppealInOrder
+      ⟨.bankAccess, toDays ⟨2026, 7, 10⟩, toDays ⟨2026, 9, d⟩, true, true, true, false, false⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 433/1999 [anexo] art. 146-B n.º 1 (vigor 2001-01-01). The petition goes to the
 first-instance tax court of the area of the taxpayer's tax domicile. -/
@@ -233,7 +245,12 @@ def bankAccessCourtArea {Area : Type} (taxDomicile : Area) : Area := taxDomicile
 /-- Source: DL 433/1999 [anexo] art. 146-B n.º 4 (vigor 2001-01-01). The director-general, once
 notified, may oppose within 10 days, with the evidence attached. -/
 def bankAccessOppositionInOrder (notified filed : Nat) (evidenceAttached : Bool) : Bool :=
-  decide (filed ≤ notified + 10) && evidenceAttached
+  decide (filed ≤ shiftService (notified + 10)) && evidenceAttached
+
+/-- Notified on 15 April 2025, the 10 days end on Friday, 25 April, a holiday. -/
+example : [28, 29].map (fun d => bankAccessOppositionInOrder (toDays ⟨2025, 4, 15⟩)
+      (toDays ⟨2025, 4, d⟩) true) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 433/1999 [anexo] art. 146-D n.ºs 1 e 2 (vigor 2019-11-16). The art. 146-B proceedings are
 urgent; the court decision is due within three months of the filing of the initial petition. -/
@@ -578,7 +595,7 @@ def saleAllowed (personallyCited addressKnown citedByEdital : Bool) (oppositionE
 can take place in the 60 days after the citation. -/
 theorem no_sale_within_60_days (p a e : Bool) (cited sale : Nat)
     (h : saleAllowed p a e (oposicaoEndCC cited) sale = true) : cited + 60 < sale := by
-  have h1 : cited + 30 ≤ oposicaoEndCC cited := shiftW_ge _
+  have h1 : cited + 30 ≤ oposicaoEndCC cited := shiftService_ge _
   simp [saleAllowed] at h
   omega
 

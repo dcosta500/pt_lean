@@ -31,6 +31,10 @@ import Law.Prazos.Auxiliares
   the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may
   be filed during the judicial holidays, so they are not equated to Sundays. The judicial holidays
   are those of today's calendar (Lei 62/2013, art. 28), in every year.
+* Lei 114/1997 art. 4 n.º 4: the 15 days run in a criminal case at trial, so they are a procedural
+  period (Código de Processo Penal, art. 104 n.º 1, and Lei 41/2013, art. 138), suspended during the
+  judicial holidays. The other reading applies Código Civil, art. 279, by which they run through
+  them and only the end passes.
 * Money: DL 119/2026 amounts in cents × milli-percent × 48 (exact: the pro-rata block is `rem/48` of a block, and the
   statute does not say how to round). Lei 114/1997 amounts are kept in escudos (`Nat`), as in the text.
 * DL 119/2026 art. 4 n.º 3: blocks are counted only over the hours above the n.º 2 threshold ("quando excedidos os
@@ -75,7 +79,7 @@ the authorised decree); Lei 79/1998 art. 9 n.º 2-3, art. 14 n.º 3, art. 15 n.�
 namespace Law.Acts.Varios.P1951
 
 open Law
-open Law.Prazos (ateFimEmJuizo)
+open Law.Prazos (ateFimEmJuizo calendario cpcEnd)
 
 /-! ## Calendar helpers -/
 
@@ -508,11 +512,18 @@ example : [⟨1999, 9, 1⟩, ⟨1999, 9, 2⟩].map (civilActionInTime ⟨1998, 8
   decide +kernel
 
 /-- Source: Lei 114/1997 [corpo] art. 4 n.º 4 (vigor 1997-11-25). In a pending trial with a civil claim, the injured
-party must request continuation within 15 days of notification, or the proceedings are extinguished. -/
+party must request continuation within 15 days of notification, or the proceedings are extinguished.
+Counted as a period of the processo civil (Lei 41/2013 [anexo] art. 138). -/
 def civilClaimContinues (notification : Date) (request : Option Date) : Bool :=
   match request with
   | none => false
-  | some r => decide (r ≤ Date.addDays notification 15)
+  | some r => decide (r.toDays ≤ cpcEnd calendario false notification.toDays 15)
+
+/-- Notified on 10 July 1998, the 15 days stop from 16 July to 31 August: the last day is 10
+September. -/
+example : [10, 11].map (fun d => civilClaimContinues ⟨1998, 7, 10⟩ (some ⟨1998, 9, d⟩)) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 114/1997 [corpo] art. 6 (vigor 1900-01-01). The authorisation lasts 90 days from `start` (start not
 stated in the article: parameter). -/
