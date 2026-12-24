@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1796: DLR 8/2002/A (Azores regional supplements), DL 198/2012 (invoice and inventory reporting;
@@ -39,8 +41,28 @@ import Law.Common
 * Art. 11 n.º 2: "25 % do quantitativo referido no mesmo número" is read as 25 % of the reference monthly amount of
   n.º 1 (art. 13 amount); the alternative (25 % of the effective amount) is encoded and compared
   (`irs_addition_readings_differ`).
-* Days are calendar days with `Date.addDays` (the period ends on trigger + n); working-day periods take the number
-  of working days elapsed as an input. "Até <data>" is inclusive.
+* DLR 8/2002/A art. 8: days are calendar days with `Date.addDays` (the period ends on trigger + n).
+  Working-day periods take the number of working days elapsed as an input. "Até <data>" is
+  inclusive.
+* DL 198/2012 arts. 3, 3-A and 5: a date for an act that falls on a Sunday or holiday passes to the
+  next working day (Código Civil, art. 279 e)), `passaFim`. A Saturday does not pass.
+* DL 198/2012 art. 3 n.os 2 and 9: a limit in August runs to the 31st, «independentemente de ser
+  útil» (LGT, art. 57-A n.º 1), because giving information is one of the «obrigações acessórias» of
+  LGT art. 31 n.º 2. The other reading: art. 57-A n.º 1 is only for the payment and the
+  declarations of the tax, and the limit is 5 August. For art. 3-A the rule changes nothing: a limit
+  in August is already the 31st, and it passes if it is a Sunday.
+* DL 198/2012 anexo art. 17 n.os 1, 7 and 9: consecutive days, and an end on a day when the services
+  are closed, a Saturday included, passes to the next working day (CPPT, art. 20 n.º 1). The other
+  reading: «15 dias» are two weeks (Código Civil, art. 279 d)), which can end
+  earlier.
+* DL 198/2012 anexo art. 17 n.º 1: the payment has the coima reduced to half, so an end in August
+  passes to the first working day of September (LGT, art. 57-A n.º 2, «direito à redução de
+  coimas»).
+  The other reading: that rule is only for the reductions of the RGIT.
+* LGT art. 57-A is applied from 2022: the DB has only the text in force since 2022-06-28.
+* DL 198/2012 anexo arts. 15 n.º 3 and 17 n.º 5: the proof made within the five working days ends
+  the provisional seizure, and the auto is archived. The other reading: art. 17 n.º 5 has no
+  period, and a later proof still archives the auto.
 * DLR 17/2007/M art. 36: entry into force is the 1st day of the month after publication (art. 38, read from the DB;
   publication 2007-11-12 from the DB header), so 2007-12-01.
 
@@ -53,7 +75,8 @@ None.
   only discontinuities are the bracket steps, which n.º 6 (art. 6) mitigates on request (`guarantee_at_half_ias`).
 * DLR 8/2002/A art. 12 (not in this batch) still refers to "índices referidos no n.º 2 do artigo anterior", but art.
   11 n.º 2 now speaks of the IRS rate, not índices (harmless leftover; mentioned only because art. 11 cites levels).
-* DL 198/2012 anexo art. 16 n.º 2 cites art. 886.º-C of the Código de Processo Civil (pre-2013 numbering); harmless.
+* DL 198/2012 anexo art. 16 n.º 2 cites art. 886.º-C of the Código de Processo Civil, in the
+  numbering before 2013. It is now art. 814 of Lei 41/2013 («Venda antecipada de bens»); harmless.
 * DL 198/2012 art. 3 n.º 3 cites Portaria 321-A/2007 "alterada pela Portaria n.º 1192/2009", while n.º 1 b) says
   "na sua redação atual"; no effect on the rule.
 * DLR 17/2007/M art. 36 n.º 2 and DL 43-B/2024 anexo art. 5-A n.º 5 ("está isento" in the singular) are drafting
@@ -69,6 +92,7 @@ art. 12 (triaged).
 
 namespace Law.Acts.Varios.P1796
 open Law
+open Law.Prazos (calendario passaFim roll)
 
 /-! ## Date helpers -/
 
@@ -278,11 +302,22 @@ def channelAllowed (saftObliged : Bool) : Channel → Bool
   | .tempoReal | .saft => true
   | .portal => !saftObliged
 
-/-- Source: DL 198/2012 [decreto] art. 3 n.º 2 (vigor 2022-12-22). Invoice data are reported by day 5 of the month after issue; n.º 9 applies the same deadline to the nil return of a month without documents. -/
-def reportDeadline (issueOrMonth : Date) : Date := dayOfNextMonth issueOrMonth 5
+/-- Source: DL 198/2012 [decreto] art. 3 n.ºs 2, 9 (vigor 2022-12-22). Invoice data, or the nil
+return of a month without documents, are due by day 5 of the next month. In August the limit is the
+31st. Source: DL 398/1998 [anexo] art. 57-A n.º 1 (vigor 2022-06-28). -/
+def reportDeadline (issueOrMonth : Date) : Date :=
+  let limit := dayOfNextMonth issueOrMonth 5
+  if limit.m = 8 ∧ 2022 ≤ limit.y then ⟨limit.y, 8, 31⟩ else passaFim limit
 
-/-- Source: DL 198/2012 [decreto] art. 3 n.º 5 (vigor 2022-12-22). The AT makes the data of the listed sectors' invoices available to individuals by the end of the month after issue. -/
-def atAvailability (issue : Date) : Date := endOfNextMonth issue
+/-- The invoices of September are due on 6 October, because the 5th is a holiday; those of July, on
+31 August; those of August 2027, on Monday, 6 September. -/
+example : reportDeadline ⟨2026, 9, 10⟩ = ⟨2026, 10, 6⟩ ∧
+    reportDeadline ⟨2026, 7, 10⟩ = ⟨2026, 8, 31⟩ ∧
+    reportDeadline ⟨2027, 8, 10⟩ = ⟨2027, 9, 6⟩ := by decide +kernel
+
+/-- Source: DL 198/2012 [decreto] art. 3 n.º 5 (vigor 2022-12-22). The AT makes the data of the
+listed sectors' invoices available to individuals by the end of the month after issue. -/
+def atAvailability (issue : Date) : Date := passaFim (endOfNextMonth issue)
 
 /-- Sectors of n.º 5 (CAE Rev. 3). -/
 inductive Sector | g4520 | g45402 | secI | s9602 | other
@@ -301,26 +336,28 @@ def incentiveEligible (sec : Sector) (issuerInOtherSectors flaggedByBuyer : Bool
     (buyerVatTaxpayer flaggedNonBusiness : Bool) : Bool :=
   listedSector sec && (!issuerInOtherSectors || flaggedByBuyer) && (!buyerVatTaxpayer || flaggedNonBusiness)
 
-/-- Source: DL 198/2012 [decreto] art. 3 n.º 11 (vigor 2022-12-22). Self-billed invoices (CIVA art. 29 n.º 15) are reported by the buyer; the supplier may flag invoices that are not his until 25 February of the year after issue. -/
-def selfBillingFlagDeadline (issue : Date) : Date := ⟨issue.y + 1, 2, 25⟩
+/-- Source: DL 198/2012 [decreto] art. 3 n.º 11 (vigor 2022-12-22). Self-billed invoices (CIVA
+art. 29 n.º 15) are reported by the buyer; the supplier may flag those that are not theirs until
+25 February of the year after issue. -/
+def selfBillingFlagDeadline (issue : Date) : Date := passaFim ⟨issue.y + 1, 2, 25⟩
 
-theorem daysInMonth_ge (y m : Nat) : 28 ≤ Date.daysInMonth y m := by
-  unfold Date.daysInMonth
-  split <;> (try split) <;> omega
-
-/-- The individual sees the data only after the issuer's reporting deadline has passed. -/
-theorem report_before_availability (t : Date) : reportDeadline t ≤ atAvailability t := by
-  have := daysInMonth_ge (nextYM t).1 (nextYM t).2
-  show Date.key _ ≤ Date.key _
-  unfold Date.key reportDeadline atAvailability dayOfNextMonth endOfNextMonth
-  simp only
-  omega
+/-- In every month of 2022 to 2051, the individual sees the data only when the issuer's period to
+report has ended, or on its last day (31 August). -/
+theorem report_before_availability_2022_2051 :
+    ∀ y : Fin 30, ∀ m : Fin 12,
+      reportDeadline ⟨2022 + y, m + 1, 1⟩ ≤ atAvailability ⟨2022 + y, m + 1, 1⟩ := by
+  decide +kernel
 
 /-! ## DL 198/2012 art. 3-A — inventory -/
 
-/-- Source: DL 198/2012 [decreto] art. 3-A n.º 1 (vigor 2019-02-16). Valued inventory at the last day of the previous year due by 31 January; for a tax period other than the calendar year, by the end of the month after its end (n.º 2). -/
+/-- Source: DL 198/2012 [decreto] art. 3-A n.ºs 1, 2 (vigor 2019-02-16). Valued inventory at the
+last day of the previous year due by 31 January; for a tax period other than the calendar year, by
+the end of the month after its end. -/
 def inventoryDeadline (periodEnd : Date) (calendarYear : Bool) : Date :=
-  if calendarYear then ⟨periodEnd.y + 1, 1, 31⟩ else endOfNextMonth periodEnd
+  passaFim (if calendarYear then ⟨periodEnd.y + 1, 1, 31⟩ else endOfNextMonth periodEnd)
+
+/-- 31 January 2027 is a Sunday. -/
+example : inventoryDeadline ⟨2026, 12, 31⟩ true = ⟨2027, 2, 1⟩ := by decide +kernel
 
 /-- Source: DL 198/2012 [decreto] art. 3-A n.º 3 (vigor 2019-02-16). Duty applies to entities with organised accounts obliged to draw up an inventory, unless taxed under the simplified regime of IRS or IRC. -/
 def inventoryDuty (residentOrPE organisedAccounts inventoryObliged simplified : Bool) : Bool :=
@@ -336,8 +373,12 @@ theorem inventory_rules_agree (y : Nat) :
 /-- Source: DL 198/2012 [decreto] art. 5 (vigor 2019-10-01). Invoice data of year `y` are kept until the end of the fifteenth year after it. -/
 def retainUntil (y : Nat) : Date := ⟨y + 15, 12, 31⟩
 
-/-- Source: DL 198/2012 [decreto] art. 5 (vigor 2019-10-01). They must then be destroyed within six months (by 30 June of the sixteenth year after). -/
-def destroyBy (y : Nat) : Date := ⟨y + 16, 6, 30⟩
+/-- Source: DL 198/2012 [decreto] art. 5 (vigor 2019-10-01). They must then be destroyed within six
+months, by 30 June of the sixteenth year after. -/
+def destroyBy (y : Nat) : Date := passaFim ⟨y + 16, 6, 30⟩
+
+/-- 30 June 2030 is a Sunday. -/
+example : destroyBy 2014 = ⟨2030, 7, 1⟩ := by decide +kernel
 
 /-! ## DL 198/2012 anexo art. 15-17 — seizure of goods in circulation -/
 
@@ -345,15 +386,18 @@ def destroyBy (y : Nat) : Date := ⟨y + 16, 6, 30⟩
 def proofMayBeDemanded (declaredNotFromTaxpayer noExclusionByNature foundedSuspicion : Bool) : Bool :=
   declaredNotFromTaxpayer || noExclusionByNature || foundedSuspicion
 
-inductive SeizureState | none | provisional | definitive
+inductive SeizureState | none | provisional | definitive | archived
   deriving DecidableEq, Repr
 
-/-- Source: DL 198/2012 [anexo] art. 15 n.º 3 (vigor 1900-01-01). No seizure if proof is made at once; otherwise provisional seizure of goods and vehicle, which becomes definitive unless proof is made within five working days (`proofAfterWorkingDays`). -/
-def seizureState (immediateProof : Bool) (proofAfterWorkingDays : Option Nat) : SeizureState :=
+/-- Source: DL 198/2012 [anexo] arts. 15 n.º 3, 17 n.º 5 (vigor 1900-01-01). State of the seizure
+`elapsed` working days after it. No seizure if proof is made at once. Otherwise it is provisional
+for five working days; proof within them (on working day `proofDay`) archives it, and without that
+proof it becomes definitive. -/
+def seizureState (immediateProof : Bool) (proofDay : Option Nat) (elapsed : Nat) : SeizureState :=
   if immediateProof then .none
-  else match proofAfterWorkingDays with
-    | some n => if n ≤ 5 then .provisional else .definitive
-    | none => .definitive
+  else if proofDay.any (fun n => decide (n ≤ 5 ∧ n ≤ elapsed)) then .archived
+  else if elapsed ≤ 5 then .provisional
+  else .definitive
 
 /-- Source: DL 198/2012 [anexo] art. 16 n.º 1 (vigor 1900-01-01). Offences of art. 14 n.º 1-2 entail seizure of the goods and of the vehicle, unless the vehicle serves regular public transport or a concessionaire. -/
 def vehicleSeized (offence publicRegularTransport : Bool) : Bool := offence && !publicRegularTransport
@@ -366,17 +410,48 @@ def autoCopies (depositaryIsDriverOrTransporter : Bool) : Nat :=
 def senderNotifiedInTime (senderIsTransporter : Bool) (workingDaysToNotice : Nat) : Bool :=
   senderIsTransporter || decide (workingDaysToNotice ≤ 3)
 
-/-- Source: DL 198/2012 [anexo] art. 17 n.º 1 (vigor 1900-01-01). Regularisation is possible within 15 days of the seizure, of the notification of art. 16 n.º 7, or of the notification of the director's order (n.º 9). -/
-def regularisationDeadline (start : Date) : Date := Date.addDays start 15
+/-- Source: DL 198/2012 [anexo] art. 17 n.ºs 5, 6 (vigor 1900-01-01). The auto de apreensão is
+archived when the seizure did not meet the requirements or the proof of art. 15 was made in time.
+When the proof is manifestly impossible, the head of the finance office may also archive it. -/
+def autoArchived (requirementsMissing proofMade proofImpossible headArchives : Bool) : Bool :=
+  requirementsMissing || proofMade || (proofImpossible && headArchives)
+
+/-- The last of `n` consecutive days after `start`, passed to the next day when the services are
+open. Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
+def taxProcedureEnd (start : Date) (n : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (start.toDays + n))
+
+/-- Source: DL 198/2012 [anexo] art. 17 n.ºs 1, 9 (vigor 1900-01-01). Regularisation is possible
+within 15 days of the seizure, of the notification of art. 16 n.º 7, or of the notification of the
+director's order. An end in August passes to the first working day of September.
+Source: DL 398/1998 [anexo] art. 57-A n.º 2 (vigor 2022-06-28). -/
+def regularisationDeadline (start : Date) : Date :=
+  let last := taxProcedureEnd start 15
+  if last.m = 8 ∧ 2022 ≤ last.y then taxProcedureEnd ⟨last.y, 9, 1⟩ 0 else last
+
+/-- Seizure of 1 May 2027: the 15th day is a Sunday. Seizure of 20 July 2027: the 15th day is 4
+August, and the period runs to 1 September. -/
+example : regularisationDeadline ⟨2027, 5, 1⟩ = ⟨2027, 5, 17⟩ ∧
+    regularisationDeadline ⟨2027, 7, 20⟩ = ⟨2027, 9, 1⟩ := by decide +kernel
 
 /-- Source: DL 198/2012 [anexo] art. 17 n.º 1 (vigor 1900-01-01). Coima payable on timely regularisation: half the applicable coima; seizure costs are charged with it (n.º 2). -/
 def regularisedPayment (coima costs : Cents) : Cents := coima / 2 + costs
 
-/-- Source: DL 198/2012 [anexo] art. 17 n.º 7 (vigor 1900-01-01). The district director may alter archiving decisions (n.º 5-6) within 30 days. -/
-def directorReviewDeadline (decision : Date) : Date := Date.addDays decision 30
+/-- Source: DL 198/2012 [anexo] art. 17 n.º 7 (vigor 1900-01-01). The district director may alter
+archiving decisions (n.ºs 5, 6) within 30 days. -/
+def directorReviewDeadline (decision : Date) : Date := taxProcedureEnd decision 30
 
-theorem seizure_cliff : seizureState false (some 5) = .provisional ∧ seizureState false (some 6) = .definitive := by
-  decide
+/-- After the five working days, the day of the proof decides: until the 5th the seizure is
+archived, and from the 6th it stays definitive. -/
+theorem seizure_cliff (n elapsed : Nat) (h : n ≤ elapsed) (h5 : 5 < elapsed) :
+    seizureState false (some n) elapsed = if n ≤ 5 then .archived else .definitive := by
+  have h' : ¬ elapsed ≤ 5 := by omega
+  by_cases hn : n ≤ 5 <;> simp [seizureState, hn, h, h']
+
+/-- Without proof, the seizure is provisional for the whole of the five working days. -/
+theorem seizure_without_proof (elapsed : Nat) :
+    seizureState false none elapsed = if elapsed ≤ 5 then .provisional else .definitive := by
+  simp [seizureState]
 
 /-! ## DL 43-B/2024 anexo I — Secretaria-Geral do Governo -/
 
