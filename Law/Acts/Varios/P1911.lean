@@ -35,6 +35,10 @@ Triaged: DL 73/99 art. 10 (euro/escudo transition, spent on 2001-12-31).
   (`withinDays`). DLR 12/2021/M art. 21 does not itself say how its 20 days are counted, so there the elapsed days are
   an input counted by whatever rule applies. DL 173/97 art. 4 n.º 2 uses business days: the calendar is an input `isBD`.
 * Years and months are added on the calendar, the day clamped to the target month (`addMonths`).
+* DL 352/86 art. 21 n.º 6: the end of the period to sue passes from a Sunday, a holiday or the
+  judicial holidays (Código Civil, arts. 279 e) and 296). The other periods in days are nominal,
+  with that of the notice of n.º 2. The other reading: the application may be filed during the
+  judicial holidays, so they are not equated to Sundays.
 * DL 352/86 art. 19 n.º 1: «fixando-lhe mais vinte dias» counted from the notification date (an input).
 * DL 352/86 art. 19 n.º 3: proceeds pay freight (if owed) and expenses; what happens if they do not suffice is not
   stated; the remainder is floored at 0.
@@ -80,7 +84,7 @@ recorded only as inputs where they matter.
 namespace Law.Acts.Varios.P1911
 
 open Law
-open Law.Prazos (dentroDeDiasUteis porData)
+open Law.Prazos (calendario ccEndJuizo dentroDeDiasUteis porData roll_mono)
 
 /-! ## Date helpers -/
 
@@ -198,8 +202,14 @@ def art19Deposit (price freight expenses : Cents) (freightOwed : Bool) : Cents :
 /-- Source: DL 352/1986 [corpo] art. 21 n.º 2 (vigor 1900-01-01). Retention notice within 15 days of arrival. -/
 def art21NoticeOnTime (arrival notice : Date) : Bool := withinDays arrival notice 15
 
-/-- Source: DL 352/1986 [corpo] art. 21 n.º 6 (vigor 1900-01-01). Action within 30 days after the notice. -/
-def art21ActionOnTime (notice action : Date) : Bool := withinDays notice action 30
+/-- Action within 30 days after the notice.
+Source: DL 352/1986 [corpo] art. 21 n.º 6 (vigor 1900-01-01). -/
+def art21ActionOnTime (notice action : Date) : Bool :=
+  decide (action.toDays ≤ ccEndJuizo calendario notice.toDays 30)
+
+/-- The thirty days end on 6 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (art21ActionOnTime ⟨2025, 7, 7⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 352/1986 [corpo] art. 21 n.º 3 (vigor 1900-01-01). Immobilisation damages are claimable only if the goods
 were not kept on board while exercising retention. -/
@@ -428,12 +438,13 @@ theorem art9_late_guarantee (g : Date) (c r : Cents) (h : ¬ g ≤ (⟨1999, 3, 
 example : dl97EntryIntoForce = ⟨1985, 3, 28⟩ := by decide
 example : dl352EntryIntoForce = ⟨1986, 11, 20⟩ := by decide
 
-/-- The two DL 352/86 art. 21 periods put the action at most 45 days after arrival. -/
-theorem art21_action_within_45 (arr n a : Date)
+/-- The two DL 352/86 art. 21 periods put the action at most 45 days after arrival, with the end
+passed to a day on which the court is open. -/
+theorem art21_action_latest (arr n a : Date)
     (h1 : art21NoticeOnTime arr n = true) (h2 : art21ActionOnTime n a = true) :
-    a.toDays ≤ arr.toDays + 45 := by
-  simp [art21NoticeOnTime, art21ActionOnTime, withinDays] at h1 h2
-  omega
+    a.toDays ≤ ccEndJuizo calendario arr.toDays 45 := by
+  simp only [art21NoticeOnTime, art21ActionOnTime, withinDays, decide_eq_true_eq] at h1 h2
+  exact Nat.le_trans h2 (roll_mono _ (Nat.add_le_add_right h1 30))
 
 /-- The DL 302/90 art. 6 n.º 4 split always distributes the whole coima. -/
 theorem art6_split_total (x : Nat) : art6StateShare x + art6EntityShare x = x := by

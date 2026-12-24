@@ -1,9 +1,11 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 178/86 (contrato de agência) — batch 007
 
-Articles formalized (context `corpo`): 9 (non-compete), 22 n.º 2 (ratification by silence), 28 (denúncia notice
+## Articles formalized
+Context `corpo`: 9 (non-compete), 22 n.º 2 (ratification by silence), 28 (denúncia notice
 periods), 29 (compensation for missing notice), 31 (resolution declaration), 33 (indemnização de clientela:
 requirements and time limits), 34 (cap of the indemnização de clientela), 37 (application in time), 39 (entry into
 force). Triaged: none (empty triage file `results/triage/DL_178_1986_007.jsonl`).
@@ -12,6 +14,11 @@ force). Triaged: none (empty triage file `results/triage/DL_178_1986_007.jsonl`)
 * Periods "no prazo de N dias/meses/anos a contar de X" end on `addDays X N` / `addMonths X N` / `addYears X N`
   (same day N months/years later, clamped to the last day of a shorter month); the last day counts. The act does not
   say how periods are counted: this is a reading.
+* Art. 33 n.º 4: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The year to tell the principal is not a period to
+  go to court, and passes only from a Sunday or holiday. The other periods of the module are
+  nominal. The other reading: the application may be filed during the judicial holidays, so they are
+  not equated to Sundays.
 * Art. 28 n.º 1: the contract's age is measured on the day the notice is communicated, in completed years since the
   start; under n.º 4 (contract converted by art. 27 n.º 2) the start is the original start of the fixed-term contract.
   Al. b) «se o contrato já tiver iniciado o 2.º ano de vigência», read literally, holds for every contract aged one year
@@ -47,6 +54,7 @@ favourable" comparison is a Bool input.
 namespace Law.Acts.DL_178_1986.P007
 
 open Law
+open Law.Prazos (ateFimEmJuizo passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -203,11 +211,19 @@ died. -/
 def mayClaim (claimantIsAgent claimantIsHeir agentDead : Bool) : Bool :=
   (claimantIsAgent && !agentDead) || (claimantIsHeir && agentDead)
 
-/-- Source: DL 178/1986 [corpo] art. 33 n.º 4 (vigor 1993-04-18). The right subsists only if the intention to claim is
-communicated to the principal within one year of cessation and the action is brought within the following year
-(counted from the communication). -/
+/-- The right subsists only if the intention to claim is communicated to the principal within one
+year of cessation and the action is brought within the following year (counted from the
+communication). Source: DL 178/1986 [corpo] art. 33 n.º 4 (vigor 1993-04-18). -/
 def clientelaTimely (cessation communication action : Date) : Bool :=
-  decide (communication ≤ addYears cessation 1) && decide (action ≤ addYears communication 1)
+  decide (communication ≤ passaFim (addYears cessation 1)) &&
+    ateFimEmJuizo (addYears communication 1) action
+
+/-- The year to sue ends on 5 August 2025, in the judicial holidays: the last day is 1 September.
+The year to tell the principal ends on Sunday, 3 August 2025: the last day is Monday. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (clientelaTimely ⟨2024, 7, 1⟩ ⟨2024, 8, 5⟩) =
+      [true, false] ∧
+    [⟨2025, 8, 4⟩, ⟨2025, 8, 5⟩].map (clientelaTimely ⟨2024, 8, 3⟩ · ⟨2025, 10, 1⟩) =
+      [true, false] := by decide +kernel
 
 /-! ## Art. 34 — cap of the indemnização de clientela -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 91/1995 (AUGI): reconversion process, joint administration, assembly, licensing, court division
@@ -21,9 +22,13 @@ import Law.Common
   preventivas), 56-A (informação sobre os processos).
 
 ## Modelling choices and readings
-* "No prazo de N dias a contar de X" is `X + N days` inclusive (`inDays`). Business-day, weekend and holiday rules of
-  the Código Civil are not modelled. "Seis meses" / "um ano" / "cinco anos" use `addMonths`, which clamps the day to the
+* "No prazo de N dias a contar de X" is `X + N days` inclusive (`inDays`). The end passes only in
+  the periods to sue; the other ends are nominal. "Seis meses" / "um ano" / "cinco anos" use
+  `addMonths`, which clamps the day to the
   last day of the target month (reading: the period ends on the corresponding day, or on the month's last day).
+* Arts. 12 n.º 8 and 45 n.ºs 3 and 4: the end of the period to sue passes from a Sunday, a holiday
+  or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the application
+  may be filed during the judicial holidays, so they are not equated to Sundays.
 * Judgment facts ("construção em conformidade", "necessidade de demolição urgente", "elementos indispensáveis") are Bool
   inputs. Votes are counted in whole numbers of votes; art. 13 (how votes are computed) is outside the batch.
 * Art. 12 n.º 1 refers to the Código Civil rule for condominium assemblies; its numbers are not in the DB text of this act,
@@ -49,6 +54,7 @@ import Law.Common
 namespace Law.Acts.Lei_91_1995.P001
 
 open Law
+open Law.Prazos (passaFimEmJuizo)
 
 /-- Last day of a period of `n` days counted from `start`. -/
 def deadlineDays (start : Date) (n : Nat) : Date := start.addDays n
@@ -217,9 +223,14 @@ def publicationRequired (allPresentOrRepresented : Bool) : Bool := !allPresentOr
 /-- Source: Lei 91/1995 [corpo] art. 12 n.º 6 (vigor 2008-02-21). The publication is in time if made within 15 days of the assembly. -/
 def publicationInTime (assembly publication : Date) : Bool := inDays assembly 15 publication
 
-/-- Source: Lei 91/1995 [corpo] art. 12 n.º 8 (vigor 2008-02-21). Last day to challenge a deliberation: 60 days from the assembly if the challenger was present, otherwise 60 days from the publication. -/
+/-- Last day to challenge a deliberation in court: 60 days from the assembly if the challenger was
+present, otherwise 60 days from the publication.
+Source: Lei 91/1995 [corpo] art. 12 n.º 8 (vigor 2008-02-21). -/
 def challengeDeadline (assembly publication : Date) (wasPresent : Bool) : Date :=
-  if wasPresent then deadlineDays assembly 60 else deadlineDays publication 60
+  passaFimEmJuizo (deadlineDays (if wasPresent then assembly else publication) 60)
+
+/-- The sixty days end on 1 August 2025, in the judicial holidays. -/
+example : challengeDeadline ⟨2025, 6, 2⟩ ⟨2025, 6, 12⟩ true = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-- Source: Lei 91/1995 [corpo] art. 12 n.º 8 (vigor 2008-02-21). May challenge: any interested person who did not approve the deliberation, within the deadline. -/
 def mayChallenge (interested approved : Bool) (assembly publication today : Date) (wasPresent : Bool) : Bool :=
@@ -480,7 +491,10 @@ def rebuttalDefendant (municipalModality : Bool) : Defendant :=
 
 /-- Source: Lei 91/1995 [corpo] art. 45 n.º 3 and 4 (vigor 1999-09-19). Last day of the six-month period: from the assembly of art. 8 n.º 3, or in the n.º 4 case from the deliberation of art. 1 n.º 4. -/
 def rebuttalDeadline (municipalModality : Bool) (assembly deliberation : Date) : Date :=
-  addMonths (if municipalModality then deliberation else assembly) 6
+  passaFimEmJuizo (addMonths (if municipalModality then deliberation else assembly) 6)
+
+/-- The six months end on 10 August 2025, in the judicial holidays. -/
+example : rebuttalDeadline false ⟨2025, 2, 10⟩ ⟨2025, 1, 10⟩ = ⟨2025, 9, 1⟩ := by decide +kernel
 
 /-! ## Art. 48 -/
 

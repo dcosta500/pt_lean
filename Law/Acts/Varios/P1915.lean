@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios — batch 1915
 
-Articles formalized:
+## Articles formalized
 * DL 59/2021 [corpo] art. 8 (classification of the economic administrative offences, competent authority).
 * DL 50-A/2022 [corpo] arts. 3, 5, 7 (overtime pay of doctors in emergency services, cap on medical
   service contracts, end of the regime on 2024-01-10).
@@ -16,15 +17,17 @@ Articles formalized:
   50 % of the reference price, transitional deadlines).
 * Lei 56/2019 [corpo] art. 2 (list of decree-laws declared not in force, PCM area).
 
-Triaged: DRR 1/2021/M art. 11 (`organisational`: creation of a regional fund and a 90-day deadline for the
-Government to approve its regulation).
-
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). Where the statute gives a percentage of a
   money value and a single value is needed (DL 50-A/2022 art. 3), the result is rounded down to the cent
   (the statute says nothing about rounding); caps are compared exactly by cross-multiplication.
 * Periods "de N dias" are calendar days via `Date.toDays`; "pelo menos N dias antes" means the act is done
   on or before `deadline − N`.
+* Lei 62/2011 arts. 3 n.º 1 and 9 n.º 3: the end of the period to sue passes from a Sunday, a
+  holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). In arbitration the end
+  passes only from a Sunday or holiday, because the judicial holidays are those of the courts of the
+  State. The other reading: the application may be filed during the judicial holidays, so they are
+  not equated to Sundays.
 * DL 50-A/2022 art. 3:
   - `hour` is the ordinal of the overtime hour, counted from 2023-02-01 (n.º 10). Up to the 50th hour the
     article sets no special value, so the DL 62/79 value (`base`) is paid.
@@ -56,7 +59,7 @@ Government to approve its regulation).
 * `escopo_art7_mais_largo` (DL 80-A/2022 art. 2 n.º 2), `agravamento_com_esforco_abaixo_36`
   (art. 3 n.º 1 b) with subal. ii)), `aviso_quinto_ano_apos_vigencia` (art. 6 n.º 4 vs art. 11 n.º 1).
 * `renovacao_art6_igual_art7` (DRR 1/2021/M arts. 6 n.º 3 and 7 n.º 2 state the same 60-day rule).
-* `lei62_invocacao_transitoria_max60` (Lei 62/2011 art. 9 n.ºs 2–3).
+* `lei62_invocacao_transitoria_max` (Lei 62/2011 art. 9 n.ºs 2–3).
 
 ## Findings
 None.
@@ -76,10 +79,15 @@ None.
   effort rate fell below 36 % (`agravamento_com_esforco_abaixo_36`); it only triggers the protective
   measures of art. 5, so it is noted, not reported.
 * Lei 62/2011 art. 9 n.º 1 declares some amendments interpretative: no computable content.
+
+## Left out
+Triaged: DRR 1/2021/M art. 11 (`organisational`: creation of a regional fund and a 90-day deadline
+for the Government to approve its regulation).
 -/
 
 namespace Law.Acts.Varios.P1915
 open Law
+open Law.Prazos (calendario ccEnd ccEndJuizo ccJuizoOpen ccOpen roll_mono roll_sub)
 
 /-! ## DL 59/2021 art. 8 -/
 
@@ -425,8 +433,24 @@ def allocateFreed {α : Type} : List (α × Bool × Nat) → Option α
 
 /-! ## Lei 62/2011 -/
 
-/-- Source: Lei 62/2011 [corpo] art. 3 n.º 1 (vigor 2019-01-09). Industrial-property right invoked (court or arbitration) within 30 days of INFARMED's publication. -/
-def invokedOnTime (publication filing : Date) : Bool := decide (filing.toDays ≤ publication.toDays + 30)
+/-- Where the industrial-property right is invoked: the Tribunal da Propriedade Intelectual or, if
+the parties agree, arbitration.
+Source: Lei 62/2011 [corpo] art. 3 n.º 1 (vigor 2019-01-09). -/
+inductive Foro | tribunal | arbitragem
+
+/-- Industrial-property right invoked within 30 days of INFARMED's publication.
+Source: Lei 62/2011 [corpo] art. 3 n.º 1 (vigor 2019-01-09). -/
+def invokedOnTime (foro : Foro) (publication filing : Date) : Bool :=
+  match foro with
+  | .tribunal => decide (filing.toDays ≤ ccEndJuizo calendario publication.toDays 30)
+  | .arbitragem => decide (filing.toDays ≤ ccEnd calendario publication.toDays 30)
+
+/-- The thirty days end on Wednesday, 6 August 2025: the last day in arbitration, and 1 September in
+court. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (invokedOnTime .tribunal ⟨2025, 7, 7⟩) =
+      [true, false] ∧
+    [⟨2025, 8, 6⟩, ⟨2025, 8, 7⟩].map (invokedOnTime .arbitragem ⟨2025, 7, 7⟩) =
+      [true, false] := by decide +kernel
 
 /-- Source: Lei 62/2011 [corpo] art. 3 n.º 2 (vigor 2019-01-09). Without a defence within 30 days of citation/notification, the generic applicant may not exploit while the invoked rights are in force. -/
 def exploitationBarred (contested : Bool) (daysToDefence : Nat) (rightsInForce : Bool) : Bool :=
@@ -448,14 +472,26 @@ def genericPriceOk (pvpGeneric pvpReference : Cents) : Bool := decide (2 * pvpGe
 def transitionalPublicationOnTime (entry publication : Date) : Bool :=
   decide (publication.toDays ≤ entry.toDays + 30)
 
-/-- Source: Lei 62/2011 [corpo] art. 9 n.º 3 (vigor 1900-01-01). The holder has 30 days from that publication to invoke the right. -/
-def transitionalInvocationOnTime (publication filing : Date) : Bool :=
-  decide (filing.toDays ≤ publication.toDays + 30)
+/-- The holder has 30 days from that publication to invoke the right, under arts. 2 and 3.
+Source: Lei 62/2011 [corpo] art. 9 n.º 3 (vigor 1900-01-01). -/
+def transitionalInvocationOnTime (foro : Foro) (publication filing : Date) : Bool :=
+  invokedOnTime foro publication filing
 
-theorem lei62_invocacao_transitoria_max60 (e p f : Date)
-    (h1 : transitionalPublicationOnTime e p = true) (h2 : transitionalInvocationOnTime p f = true) :
-    f.toDays ≤ e.toDays + 60 := by
-  simp [transitionalPublicationOnTime, transitionalInvocationOnTime] at h1 h2; omega
+/-- The invocation comes at most 60 days after the entry into force, with the end passed to a day on
+which the court is open. -/
+theorem lei62_invocacao_transitoria_max (foro : Foro) (e p f : Date)
+    (h1 : transitionalPublicationOnTime e p = true)
+    (h2 : transitionalInvocationOnTime foro p f = true) :
+    f.toDays ≤ ccEndJuizo calendario e.toDays 60 := by
+  have h3 : ccEndJuizo calendario p.toDays 30 ≤ ccEndJuizo calendario e.toDays 60 :=
+    roll_mono _ (Nat.add_le_add_right (of_decide_eq_true h1) 30)
+  cases foro with
+  | tribunal => exact Nat.le_trans (of_decide_eq_true h2) h3
+  | arbitragem =>
+    refine Nat.le_trans (of_decide_eq_true h2) (Nat.le_trans (roll_sub _ _ ?_ _) h3)
+    intro z hz
+    simp only [ccJuizoOpen, ccOpen, Bool.not_eq_true', Bool.or_eq_false_iff] at hz ⊢
+    exact hz.1
 
 /-! ## Lei 56/2019 art. 2 -/
 

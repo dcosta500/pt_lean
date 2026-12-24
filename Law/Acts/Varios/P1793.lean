@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -39,6 +40,10 @@ import Law.Prazos.Suspensos
   periods use `Date.addDays` (trigger day not counted); month/year periods use `addMonths` (same day number, clamped
   to the month's length). How CPA/CPC rules count the 45/15-day periods is
   left to the caller (day counts).
+* DL 406/74 art. 14 n.º 1: the end of the period to sue passes from a Sunday, a holiday or the
+  judicial holidays (Código Civil, arts. 279 e) and 296). The «quinze dias» are counted as fifteen
+  days; read as two weeks (Código Civil, art. 279 d)), they end one day earlier. The other reading:
+  the application may be filed during the judicial holidays, so they are not equated to Sundays.
 * DL 232/2007 art. 3 n.º 3: the 20 days are working days. The act has no rule of its own for
   counting, and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c), and
   before it art. 72 of the code of 1991.
@@ -91,7 +96,7 @@ Portaria 268/2025 amended texts without a decidable rule; DL 36/2014 art. 7 n.º
 namespace Law.Acts.Varios.P1793
 
 open Law
-open Law.Prazos (addMonths calendario cpaEnd mesesAntes)
+open Law.Prazos (addMonths ateFimEmJuizo calendario cpaEnd mesesAntes)
 
 /-! ## DL 107/2017 — cross-border account opening, ADR -/
 
@@ -325,9 +330,14 @@ theorem weekday_parade_under_5h (s e : Nat) (h1 : paradeStartAllowed .outro s = 
 
 theorem saturday_noon_too_early : paradeStartAllowed .sabado 720 = false := by decide
 
-/-- Source: DL 406/1974 [corpo] art. 14 (vigor 1900-01-01). Appeal to the ordinary courts within 15 days of the decision, by the promoters only. -/
+/-- Appeal to the ordinary courts within 15 days of the decision, by the promoters only.
+Source: DL 406/1974 [corpo] art. 14 (vigor 1900-01-01). -/
 def appealAdmissible (byPromoters : Bool) (decision filed : Date) : Bool :=
-  byPromoters && decide (filed ≤ decision.addDays 15)
+  byPromoters && ateFimEmJuizo (decision.addDays 15) filed
+
+/-- The fifteen days end on 22 July 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (appealAdmissible true ⟨2025, 7, 7⟩) =
+    [true, false] := by decide +kernel
 
 /-! ## Lei 4/2015 -/
 

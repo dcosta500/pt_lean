@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -11,8 +12,12 @@ art. 6-A, 8, 12, 17-C, 17-E, 17-G, 27, 28, 29, 36, 45, 66-D, 66-F, 66-G. Nothing
 
 ## Modelling choices and readings
 * Dates are `Law.Date`; "dias" are calendar days (`Date.addDays`), "meses" and "anos" use `Law.Prazos.addMonths`.
-  The rules on counting periods (`Law.Prazos.Counting`) are not applied; a period "no prazo de n dias" is read as
+  The rules on how a period ends (`Law.Prazos.Counting`) are applied only to art. 8 n.º 3; a period
+  "no prazo de n dias" is read as
   `act ≤ start + n days`.
+* Art. 8 n.º 3: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may be filed
+  during the judicial holidays, so they are not equated to Sundays.
 * Facts left to judgment ("se tal se mostrar suficiente e adequado", "motivo fundado", "na medida adequada") are `Bool` inputs.
   Values fixed by CMVM regulation (extension of the two-year period of art. 12 n.º 7, the list of ineligible assets of
   art. 12 n.º 3) are inputs.
@@ -52,7 +57,7 @@ is encoded as a duty. Contents of the `regulamento de gestão` are inputs (Boole
 namespace Law.Acts.DL_453_1999.P001
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths ateFimEmJuizo)
 
 /-! ## Art. 6-A: notification of assigned debtors -/
 
@@ -157,9 +162,15 @@ which only fall due after it are not part of the assignor's insolvent estate. -/
 def foraDaMassaInsolvente (pagamento declaracaoInsolvencia vencimento : Date) : Bool :=
   pagamento < declaracaoInsolvencia && declaracaoInsolvencia < vencimento
 
-/-- Source: DL 453/1999 [corpo] art. 8 n.º 3 (vigor 1900-01-01). The right of impugnação pauliana (n.º 1 a)) lapses at the end of three
-years counted from the date of the challengeable act. -/
-def impugnacaoCaducada (dataAto hoje : Date) : Bool := addMonths dataAto 36 < hoje
+/-- The right of impugnação pauliana (n.º 1 a)) lapses at the end of three years counted from the
+date of the challengeable act.
+Source: DL 453/1999 [corpo] art. 8 n.º 3 (vigor 1900-01-01). -/
+def impugnacaoCaducada (dataAto hoje : Date) : Bool :=
+  !ateFimEmJuizo (addMonths dataAto 36) hoje
+
+/-- The three years end on 1 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (impugnacaoCaducada ⟨2022, 8, 1⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 453/1999 [corpo] art. 8 n.º 4 a) (vigor 1900-01-01). The reference assets of a synthetic securitisation are segregated and do not
 answer for debts of the assignor until the holders and the issue expenses are fully paid; afterwards the segregation ends. -/
@@ -178,9 +189,11 @@ def separadoDaMassaNaLiquidacao (dissolucaoELiquidacaoDoCedente : Bool) : Bool :
 theorem pauliana_exige_ambas (a b : Bool) (h : paulianaProcede a b = true) : a = true ∧ b = true := by
   simpa [paulianaProcede] using h
 
-/-- The lapsing date is the three-year anniversary: still in time on it, lapsed the day after (for a non-29-February act). -/
+/-- When the court is open on the three-year anniversary: still in time on it, lapsed the day after.
+-/
 theorem caducidade_exemplo :
-    impugnacaoCaducada ⟨2020, 5, 10⟩ ⟨2023, 5, 10⟩ = false ∧ impugnacaoCaducada ⟨2020, 5, 10⟩ ⟨2023, 5, 11⟩ = true := by decide
+    impugnacaoCaducada ⟨2020, 5, 10⟩ ⟨2023, 5, 10⟩ = false ∧
+    impugnacaoCaducada ⟨2020, 5, 10⟩ ⟨2023, 5, 11⟩ = true := by decide +kernel
 
 /-- Once the holders and expenses are paid the segregation of n.º 4 a) no longer applies. -/
 theorem segregacao_termina_com_pagamento : patrimonioReferenciaSegregado true = false := rfl

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 91/2015 (merger of EP, S. A. into REFER, E. P. E., creating IP, S. A.): creditor opposition, transitional
@@ -19,9 +20,14 @@ import Law.Common
 
 ## Modelling choices and readings
 * Publication date 2015-05-29 is taken from the DB header of the act ("Série I de 2015-05-29"). Day periods are
-  nominal (last day = trigger + n), counted with `Date.toDays`; no transfer of an end falling on a closed day.
+  counted with `Date.toDays`, and the last day is trigger + n.
+* Art. 3 n.º 2: the end of the period to sue passes from a Sunday, a holiday or the judicial
+  holidays (Código Civil, arts. 279 e) and 296). The 30th day, 28 June 2015, was a Sunday, so the
+  last day was the 29th. The other reading: the application may be filed during the judicial
+  holidays, so they are not equated to Sundays.
 * Art. 3 n.º 1 "há pelo menos 15 dias": the request must precede the filing by at least 15 days. Together with the
-  30-day window of n.º 2, any admissible request was made by publication + 15 days (`pedido_ate_dia_15`).
+  end of the 30 days of n.º 2, any admissible request was made by publication + 16 days
+  (`pedido_ate_dia_16`).
 * "Prejuízo" (n.º 2), "garantia adequada" (n.º 1), the conditions of the Estatuto de Aposentação (21 n.º 2) are
   `Bool` inputs. The merger date (art. 3 n.º 4) is a parameter.
 * Arts. 16 and 22 state only the quorum; the voting rule is read as a simple majority of votes cast, which the casting
@@ -46,6 +52,7 @@ remaining competence lists of anexo 9 and 13 (organisational), and 9 n.º 2 (ref
 
 namespace Law.Acts.DL_91_2015.P007
 open Law
+open Law.Prazos (ateFimEmJuizo ccEndJuizo calendario passaFimEmJuizo)
 
 /-! ## Art. 3: creditors' opposition -/
 
@@ -69,7 +76,7 @@ def legitimidade (o : Oposicao) : Bool :=
 /-- Source: DL 91/2015 [decreto] art. 3 n.º 2 (vigor 1900-01-01). Admissible opposition: standing, prejudice as the only ground, filed within 30 days of publication. -/
 def oposicaoAdmissivel (o : Oposicao) : Bool :=
   legitimidade o && o.fundamentoPrejuizo &&
-  decide (o.dataPropositura.toDays ≤ publicacao.toDays + 30)
+  ateFimEmJuizo (publicacao.addDays 30) o.dataPropositura
 
 /-- Source: DL 91/2015 [decreto] art. 3 n.º 3 (vigor 1900-01-01). The opposition never suspends the merger; if the creditor wins, IP, S. A. answers as the final judgment states. -/
 structure EfeitosOposicao where
@@ -90,21 +97,29 @@ structure Credito where
 def preferido (julgado : Credito) (outro : Credito) (dataFusao : Date) : Bool :=
   julgado.natureza == outro.natureza && decide (dataFusao < outro.constituicao)
 
-/-- The last day for filing, nominal count. -/
-example : publicacao.addDays 30 = ⟨2015, 6, 28⟩ := by decide +kernel
+/-- The 30th day is a Sunday, and the last day for filing is Monday. -/
+example : publicacao.addDays 30 = ⟨2015, 6, 28⟩ ∧
+    passaFimEmJuizo (publicacao.addDays 30) = ⟨2015, 6, 29⟩ := by decide +kernel
 
-/-- Any admissible opposition rests on a request made at most 15 days after publication. -/
-theorem pedido_ate_dia_15 (o : Oposicao) (h : oposicaoAdmissivel o = true) :
-    o.dataPedido.toDays ≤ publicacao.toDays + 15 := by
-  simp [oposicaoAdmissivel, legitimidade] at h
+example : [⟨2015, 6, 29⟩, ⟨2015, 6, 30⟩].map (fun d =>
+    oposicaoAdmissivel ⟨⟨2015, 1, 5⟩, ⟨2015, 6, 1⟩, false, d, true⟩) = [true, false] := by
+  decide +kernel
+
+/-- Any admissible opposition rests on a request made at most 16 days after publication. -/
+theorem pedido_ate_dia_16 (o : Oposicao) (h : oposicaoAdmissivel o = true) :
+    o.dataPedido.toDays ≤ publicacao.toDays + 16 := by
+  have hf : ccEndJuizo calendario (publicacao.addDays 30).toDays 0 = publicacao.toDays + 31 := by
+    decide +kernel
+  simp [oposicaoAdmissivel, legitimidade, ateFimEmJuizo, hf] at h
   omega
 
-/-- A request made on day 16 after publication can never ground an admissible opposition. -/
-theorem pedido_tardio_inutil (o : Oposicao) (h : publicacao.toDays + 15 < o.dataPedido.toDays) :
+/-- A request made on day 17 after publication can never ground an admissible opposition. -/
+theorem pedido_tardio_inutil (o : Oposicao) (h : publicacao.toDays + 16 < o.dataPedido.toDays) :
     oposicaoAdmissivel o = false := by
   cases hh : oposicaoAdmissivel o
   · rfl
-  · have := pedido_ate_dia_15 o hh; omega
+  · have := pedido_ate_dia_16 o hh
+    omega
 
 /-- Even a winning opposition does not suspend the merger. -/
 theorem nunca_suspende (p : Bool) : (efeitos p).suspendeFusao = false := rfl

@@ -18,11 +18,11 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`, Código Civil 279 c)); the day of the event is
   not counted.
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
-  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in the
-  period to bring an action (140-J n.º 4).
-* 129-G n.º 1 and 6, 129-H n.º 1, 140-I n.º 5 and 140-J n.º 1: the request is an act in court, so
-  the judicial holidays count as Sundays and the end passes them (Código Civil, art. 279 e), second
-  part; `ateFimEmJuizo`). A Saturday does not move it.
+  Civil, art. 279 e), `passaFim`), because the Code has no rule of its own.
+* 129-G n.º 1 and 6, 129-H n.º 1, 140-I n.º 5 and 140-J n.º 1 and 4: the request or action is an act
+  in court, so the judicial holidays count as Sundays and the end passes them (Código Civil, art.
+  279 e), second part; `ateFimEmJuizo`). A Saturday does not move it. The other reading: the
+  application may be filed during the judicial holidays, so they are not equated to Sundays.
 * "Oito" and "quinze" days, where the Code has them, are one and two weeks for the Código Civil,
   art. 279 d). No period of this module has that length.
 * 129-I and 140-K: the periods of the commercial registry, and those to ask it for an act, are
@@ -782,17 +782,23 @@ def garantiasDevidas140J (previstasNoProjecto ordenadasPeloTribunal transformaca
 
 /-- Source: DL 262/1986 [anexo] art. 140-J n.º 4 (vigor 1900-01-01). Creditors with claims older than the publication may sue the company in the
 Portuguese courts in the two years after the transformation takes effect, besides any other rule of jurisdiction. -/
-def accaoEmPortugal140J (c : Credito140J) (publicacao producaoDeEfeitos accao : Date) (outraRegraDeCompetencia : Bool) : Bool :=
-  (decide (c.constituicao < publicacao) && noPrazoMeses producaoDeEfeitos 24 accao) || outraRegraDeCompetencia
+def accaoEmPortugal140J (c : Credito140J) (publicacao producaoDeEfeitos accao : Date)
+    (outraRegraDeCompetencia : Bool) : Bool :=
+  (decide (c.constituicao < publicacao) && decide (producaoDeEfeitos ≤ accao) &&
+    ateFimEmJuizo (addMonths producaoDeEfeitos 24) accao) || outraRegraDeCompetencia
+
+/-- The two years end on 1 August 2025, in the judicial holidays: the last day is 1 September. -/
+example : [⟨2025, 9, 1⟩, ⟨2025, 9, 2⟩].map (accaoEmPortugal140J ⟨⟨2022, 1, 3⟩, none⟩
+    ⟨2023, 5, 2⟩ ⟨2023, 8, 1⟩ · false) = [true, false] := by decide +kernel
 
 /-- A claim already due when the draft is published never gives guarantees under n.º 1; if older than the publication, it keeps the two years
 of n.º 4. -/
 theorem credito_vencido140J (c : Credito140J) (i p : Bool) (pub pedido ef v accao : Date)
     (h1 : c.constituicao < pub) (hv : c.vencimento = some v) (h2 : ¬ pub < v)
-    (h3 : noPrazoMeses ef 24 accao = true) :
+    (h3 : ef ≤ accao) (h4 : ateFimEmJuizo (addMonths ef 24) accao = true) :
     pedidoDeGarantias140J c i p pub pedido = false ∧
     accaoEmPortugal140J c pub ef accao false = true := by
-  simp [pedidoDeGarantias140J, accaoEmPortugal140J, h1, hv, h2, h3]
+  simp [pedidoDeGarantias140J, accaoEmPortugal140J, h1, hv, h2, h3, h4]
 
 /-! ## CSC 140-K — certificate and registration of the transformation -/
 
