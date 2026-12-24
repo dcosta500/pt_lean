@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1977: Portaria 295/2026 arts. 2, 3, 9, 12, 13, 14; Portaria 330/2026 arts. 3 to 6;
@@ -26,6 +28,10 @@ import Law.Common
 
 ## Modelling choices and readings
 * Days are `Nat`; "N dias a contar de / após" a date does not count that date (last day = date + N).
+* Portaria 295/2026 has no counting rule of its own. The 15 days of art. 3 n.º 6 and the 10 days of
+  art. 13 n.º 1 h) are periods of an administrative procedure and count in working days (DL 4/2015
+  art. 87). The other reading takes the "dias" of the text as consecutive days. The fixed dates of
+  art. 13 pass to the first working day when the service is closed (DL 4/2015 art. 87 f)).
 * Portaria 295/2026 art. 3 n.º 2: "seis meses" is a parameter in days (`sixMonthsDays`); the strict "superior".
   Art. 3 n.º 6 gives no consequence for a late or missing option: we only decide whether the option is valid.
   Art. 9 n.º 2 «dos quais apenas um membro deste Conselho» is read as exactly one Council member among the five
@@ -65,7 +71,8 @@ import Law.Common
 ## Notes (not findings)
 * Portaria 295/2026 art. 13: contracting (b) and the evaluation proposal (d) both fall on 31 January (of different
   years under our reading). The commission's review window h) (request within 10 days of a notification made by
-  15 April) ends by 25 April, before the 31 May homologation (`p295_review_window_before_homologation`). Window e)
+  15 April) ends before the 31 May homologation (`p295_review_window_before_homologation`).
+  Window e)
   "entre 11 e 28 de fevereiro" leaves 29 February out in leap years (harmless).
 * Portaria 295/2026 art. 9: n.ºs 2 and 4 are consistent only with five evaluee categories (`p295_categories_five`).
 * Portaria 330/2026 art. 6 n.º 1 c): with at most four apanhadores, 4 × 50 kg = 200 kg, so the 200 kg per vessel cap
@@ -104,8 +111,18 @@ Triaged: DLR 1/2011/M art. 1 (reference-only), art. 5 (organisational).
 namespace Law.Acts.Varios.P1977
 
 open Law
+open Law.Prazos (calendario cpaEnd roll)
 
 /-! ## Helpers -/
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+
+/-- A fixed date of the procedure, passed to the first working day when the service is closed.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def diaAberto (d : Date) : Date := Date.ofDays (roll calendario.opn d.toDays)
 
 /-- The same calendar day `k` years later (no normalisation; used only for `≤` comparisons). -/
 def plusYears (t : Date) (k : Nat) : Date := { t with y := t.y + k }
@@ -141,9 +158,12 @@ def outsideOptionApplies (daysOutside sixMonthsDays : Nat) : Bool := daysOutside
 inductive OutsideOption | lastEvaluation | firstAfterReturn
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 295/2026 [decreto] art. 3 n.º 6 (vigor 1900-01-01). The option must be in writing within 15 days
-of the end of the functions. -/
-def optionDeadline (cessation : Date) : Date := cessation.addDays 15
+/-- Source: Portaria 295/2026 [decreto] art. 3 n.º 6 (vigor 1900-01-01). The option must be in
+writing within 15 working days of the end of the functions. -/
+def optionDeadline (cessation : Date) : Date := fimDiasUteis cessation 15
+
+/-- Functions ended on Monday, 1 March 2027: until the 22nd, and not the 16th. -/
+example : optionDeadline ⟨2027, 3, 1⟩ = ⟨2027, 3, 22⟩ := by decide +kernel
 
 /-- Source: Portaria 295/2026 [decreto] art. 3 n.ºs 2, 5, 6 (vigor 1900-01-01). An option counts when the case
 qualifies (n.º 2, or n.º 5 at the end of an ambassador's/head of mission's functions), it is in writing and it is made
@@ -226,33 +246,40 @@ inductive Phase | planning | contracting | revision | proposal | commission | ha
 evaluation of year `y`; `none` for the revision (no deadline) and for the paritária phase (computed from the
 notification, see `paritariaDeadline`). -/
 def phaseDeadline (y : Nat) : Phase → Option Date
-  | .planning => some ⟨y - 1, 12, 31⟩
-  | .contracting => some ⟨y, 1, 31⟩
+  | .planning => some (diaAberto ⟨y - 1, 12, 31⟩)
+  | .contracting => some (diaAberto ⟨y, 1, 31⟩)
   | .revision => none
-  | .proposal => some ⟨y + 1, 1, 31⟩
-  | .commission => some ⟨y + 1, 2, 28⟩
-  | .harmonisation => some ⟨y + 1, 3, 31⟩
-  | .communication => some ⟨y + 1, 4, 15⟩
+  | .proposal => some (diaAberto ⟨y + 1, 1, 31⟩)
+  | .commission => some (diaAberto ⟨y + 1, 2, 28⟩)
+  | .harmonisation => some (diaAberto ⟨y + 1, 3, 31⟩)
+  | .communication => some (diaAberto ⟨y + 1, 4, 15⟩)
   | .paritaria => none
-  | .homologation => some ⟨y + 1, 5, 31⟩
+  | .homologation => some (diaAberto ⟨y + 1, 5, 31⟩)
+
+/-- Sunday, 31 January 2027: the contracting for 2027 may be done until Monday, 1 February. -/
+example : phaseDeadline 2027 .contracting = some ⟨2027, 2, 1⟩ := by decide +kernel
 
 /-- Source: Portaria 295/2026 [decreto] art. 13 n.º 1 e) (vigor 1900-01-01). The commission evaluates between
 11 and 28 February. -/
 def commissionWindowOk (y : Nat) (d : Date) : Bool :=
-  decide ((⟨y + 1, 2, 11⟩ : Date) ≤ d) && decide (d ≤ (⟨y + 1, 2, 28⟩ : Date))
+  decide ((⟨y + 1, 2, 11⟩ : Date) ≤ d) && decide (d ≤ diaAberto ⟨y + 1, 2, 28⟩)
 
 /-- Source: Portaria 295/2026 [decreto] art. 13 n.º 1 h) (vigor 1900-01-01). Paritária review, when requested,
-within 10 days after notification. -/
-def paritariaDeadline (notification : Date) : Date := notification.addDays 10
+within 10 working days after notification. -/
+def paritariaDeadline (notification : Date) : Date := fimDiasUteis notification 10
+
+/-- Notified on Thursday, 15 April 2027: until the 29th, and not the 25th. -/
+example : paritariaDeadline ⟨2027, 4, 15⟩ = ⟨2027, 4, 29⟩ := by decide +kernel
 
 /-- Source: Portaria 295/2026 [decreto] art. 13 n.º 2 (vigor 1900-01-01). Phases c) and h) are optional. -/
 def phaseOptional : Phase → Bool
   | .revision | .paritaria => true
   | _ => false
 
+/-- Even a notification on the last day of phase g) leaves the 10 days before 31 May. -/
 theorem p295_review_window_before_homologation :
-    ∀ y ∈ List.range' 2026 75, ∀ dd ∈ List.range' 1 15,
-      decide (paritariaDeadline ⟨y + 1, 4, dd⟩ < ⟨y + 1, 5, 31⟩) = true := by
+    ∀ y ∈ List.range' 2026 75,
+      paritariaDeadline (diaAberto ⟨y + 1, 4, 15⟩) < ⟨y + 1, 5, 31⟩ := by
   decide +kernel
 
 /-- Council choices under art. 14 n.º 1. -/

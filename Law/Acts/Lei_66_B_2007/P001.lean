@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 66-B/2007 (SIADAP): quotas, scores, bands, prizes, deadlines
@@ -23,9 +25,23 @@ curricular evaluation), 58 and 59 (composition rules of the conselho coordenador
 * Quotas: art. 75 n.º 2 says "com aproximação por excesso" (ceiling). It is applied to art. 26-A's percentages too, because
   art. 26-A b) fixes percentages "em sede de SIADAP 3" in place of those of art. 75 n.º 1; and "percentagem" is read as a maximum
   (art. 37 n.º 7 says "máxima" for the dirigentes). Art. 37 n.º 7 and 8 (dirigentes intermédios) carry no rounding rule: the
-  caps are cut (floor), and the "pelo menos um" of n.º 8 is read as applying to the excellence recognition only ("tal reconhecimento").
-  Under that reading `excellent_cap_exceeds_very_good_cap` shows that for 1 to 6 dirigentes the one excellent dirigente could not be
-  "de entre" the muito bom ones, whose cap is then 0; the statute does not resolve it and we do not call it a finding.
+  caps are cut (floor).
+* Art. 37 n.º 8, "podendo haver, pelo menos, um dirigente com tal reconhecimento": the excellent
+  ones are "de entre" the muito bom ones, whose 15 % is 0 for 1 to 6 dirigentes. The main reading
+  (`dirRespectsQuotas`) gives effect to the minimum: the one recognised as excellent may have the
+  muito bom it needs. In the other reading (`dirRespectsQuotasStrict`) the minimum is only of the
+  recognition, the 15 % still binds, and n.º 8 has no effect up to 6 dirigentes
+  (`strict_reading_voids_minimum`).
+* Periods: the Lei has no counting rule of its own. The 30 days of art. 24 n.º 3 and the 10 days of
+  art. 42-A n.º 1 are periods of an administrative procedure and count in working days (DL 4/2015
+  art. 87). The other reading, consecutive days, has an argument: arts. 65-A, 70, 71 and 72 write
+  "dias úteis" and these two do not.
+* The fixed dates of arts. 43, 71 and 81 n.os 1, 3 pass to the first working day when the service is
+  closed (DL 4/2015 art. 87 f)); those of art. 30, reporting duties, pass a Sunday or holiday
+  (Código Civil art. 279 e)). So the request of art. 43 n.º 2 may end in January. The other reading
+  stops it on 31 December, because the text ties the date to the "ano civil que antecede a
+  avaliação".
+* Art. 42-A n.º 2 "mais de seis meses": the effective service is an input in months and days.
 * Art. 18-A and art. 19 both cap the services recognised as excellent at 20 %, art. 18-A with a ceiling, art. 19 without any rounding
   (read as a floor); art. 18-A per "área governativa", art. 19 per "ministério". We encode each on its own group size.
 * Art. 29 n.º 3 "seis meses": counted in whole months, an input. Business days ("dias úteis") and elapsed days are inputs;
@@ -33,28 +49,45 @@ curricular evaluation), 58 and 59 (composition rules of the conselho coordenador
 * Art. 58 n.º 2 "até ao limite de 10, sem prejuízo do disposto no número seguinte, quando superior": read as a cap of 10 unit
   directors; the "quando superior" clause is not encoded.
 * Art. 81 n.º 4: the entry-into-force date of the Lei is not in the articles of this batch and is an input.
+  The 21 and 30 days of 2008 are spent transitional law: they are added as consecutive days and
+  their end is not passed.
 
 ## Findings
 None. (Art. 18-A and 19 overlap; see `art19_cap_le_art18A_cap` for the difference in rounding.)
 
 ## Left out
 Art. 4 alíneas a), e), f), g), i), j), l), m) (open-textured or organisational definitions); art. 18-A n.os 2 to 5 (matrix,
-opinions, homologation: judgment and competence); art. 19 n.os 2, 3; art. 24 n.os 1, 2, 4; art. 29 n.os 2 (done only as a flag), 5;
+opinions, homologation: judgment and competence); art. 19 n.os 2, 3; art. 24 n.os 1, 2, 4;
+art. 29 n.º 2 (done only as a flag);
 art. 30 n.os 1, 3, 7 (parameters, outcome levels, gestor público); art. 34 n.º 1; art. 36 n.os 2, 6, 7; art. 37 n.os 6; art. 42
 n.º 3 art. 42-B interplay (input); art. 43 n.os 1, 3 to 6; art. 58 n.os 1, 5, 6; art. 59 n.º 6 contents of the electoral despacho
-(only the 5-member table cap and the December month); art. 70 n.os 2, 4, 6; art. 72 n.º 2; art. 75 n.os 3 to 7 (proportional
+(only the 5-member table cap and the December month);
+art. 59 n.º 9 the five days to repeat the procedure (the text does not say from when they run);
+art. 70 n.os 2, 4, 6; art. 72 n.º 2; art. 75 n.os 3 to 7 (proportional
 distribution is "em regra"); art. 81 n.os 2.
 -/
 
 namespace Law.Acts.Lei_66_B_2007.P001
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim roll)
 
 /-- `omega` after unfolding the `Cents`/`Rate` abbreviations. -/
 local macro "omega'" : tactic => `(tactic| (first | omega | (simp only [Cents, Rate] at *; omega)))
 
 /-- Ceiling of `a / b`. -/
 def ceilDiv (a b : Nat) : Nat := (a + b - 1) / b
+
+/-! ### Counting of the periods -/
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+
+/-- A fixed date of the procedure, passed to the first working day when the service is closed.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def diaAberto (d : Date) : Date := Date.ofDays (roll calendario.opn d.toDays)
 
 /-! ### Art. 4: ranks and "trabalhadores" -/
 
@@ -137,9 +170,13 @@ theorem art18A_strictly_wider (n : Nat) (h : n % 5 ≠ 0) :
 
 /-! ### Art. 24: opinion of the conselho -/
 
-/-- Source: Lei 66-B/2007 [corpo] art. 24 n.º 3 (vigor 2025-01-01). Last day for the opinion: 30 days after the evaluated service
-pronounced itself on the draft report. -/
-def opinionDeadline (pronouncement : Date) : Date := pronouncement.addDays 30
+/-- Source: Lei 66-B/2007 [corpo] art. 24 n.º 3 (vigor 2025-01-01). Last day for the opinion: 30
+working days after the evaluated service pronounced itself on the draft report. -/
+def opinionDeadline (pronouncement : Date) : Date := fimDiasUteis pronouncement 30
+
+/-- Pronouncement on Monday, 1 March 2027: Good Friday does not count, and the 30 days end on 13
+April. In consecutive days they would end on 31 March. -/
+example : opinionDeadline ⟨2027, 3, 1⟩ = ⟨2027, 4, 13⟩ := by decide +kernel
 
 /-- Source: Lei 66-B/2007 [corpo] art. 24 n.º 3 (vigor 2025-01-01). The opinion is issued in time. -/
 def opinionInTime (pronouncement opinion : Date) : Prop := opinion ≤ opinionDeadline pronouncement
@@ -233,13 +270,13 @@ def careerRegime (underCommission : Bool) : CareerRegime :=
 /-! ### Art. 30: reporting dates for the evaluation of dirigentes superiores -/
 
 /-- Source: Lei 66-B/2007 [corpo] art. 30 n.º 4 (vigor 2025-01-01). The dirigente máximo sends the monitoring elements to the member of the Government by 31 May. -/
-def monitoringDeadline (year : Nat) : Date := ⟨year, 5, 31⟩
+def monitoringDeadline (year : Nat) : Date := passaFim ⟨year, 5, 31⟩
 
 /-- Source: Lei 66-B/2007 [corpo] art. 30 n.º 4 (vigor 2025-01-01). Elements sent in time. -/
 def monitoringInTime (year : Nat) (sent : Date) : Prop := sent ≤ monitoringDeadline year
 
 /-- Source: Lei 66-B/2007 [corpo] art. 30 n.º 5 (vigor 2025-01-01). Dirigentes superiores of 2.º grau hand their brief report to the dirigente máximo by 15 May. -/
-def secondDegreeReportDeadline (year : Nat) : Date := ⟨year, 5, 15⟩
+def secondDegreeReportDeadline (year : Nat) : Date := passaFim ⟨year, 5, 15⟩
 
 /-- Source: Lei 66-B/2007 [corpo] art. 30 n.º 5 (vigor 2025-01-01). Report handed in time. -/
 def secondDegreeReportInTime (year : Nat) (handed : Date) : Prop := handed ≤ secondDegreeReportDeadline year
@@ -247,10 +284,14 @@ def secondDegreeReportInTime (year : Nat) (handed : Date) : Prop := handed ≤ s
 instance (y : Nat) (d : Date) : Decidable (monitoringInTime y d) := by unfold monitoringInTime; infer_instance
 instance (y : Nat) (d : Date) : Decidable (secondDegreeReportInTime y d) := by unfold secondDegreeReportInTime; infer_instance
 
-/-- The 2.º grau reports, which must travel with the n.º 4 elements, are due 16 days before the 31 May deadline. -/
-theorem second_degree_report_due_16_days_earlier (y : Nat) :
-    (monitoringDeadline y).toDays = (secondDegreeReportDeadline y).toDays + 16 := by
-  simp [monitoringDeadline, secondDegreeReportDeadline, Date.toDays]
+/-- Sunday, 31 May 2026: the elements may be sent on Monday, 1 June. -/
+example : monitoringDeadline 2026 = ⟨2026, 6, 1⟩ := by decide +kernel
+
+/-- The 2.º grau reports, which travel with the n.º 4 elements, are due before them, also when a
+date passes to the next working day. -/
+theorem second_degree_report_due_before_elements :
+    ∀ y ∈ List.range' 2025 50, secondDegreeReportDeadline y < monitoringDeadline y := by
+  decide +kernel
 
 /-! ### Art. 34 and 39: prizes -/
 
@@ -474,15 +515,40 @@ def dirVeryGoodCap (n : Nat) : Nat := n * 15 / 100
 but at least one when the percentage gives less than one unit (and there is at least one dirigente). -/
 def dirExcellentCap (n : Nat) : Nat := if 1 ≤ n ∧ n * 5 < 100 then 1 else n * 5 / 100
 
-/-- Source: Lei 66-B/2007 [corpo] art. 37 n.os 7, 8 (vigor 2025-01-01). Mentions awarded among `n` dirigentes intermédios respect the quotas (excellent counted among the muito bom). -/
+/-- Source: Lei 66-B/2007 [corpo] art. 37 n.os 7, 8 (vigor 2025-01-01). Mentions awarded among `n`
+dirigentes intermédios respect the quotas (excellent counted among the muito bom). The muito bom
+recognised as excellent under the minimum of n.º 8 fits even when the 15 % is 0. -/
 def dirRespectsQuotas (n vg ex g : Nat) : Prop :=
+  ex ≤ vg ∧ vg ≤ max (dirVeryGoodCap n) ex ∧ ex ≤ dirExcellentCap n ∧ g ≤ dirGoodCap n
+
+/-- The other reading of n.º 8: the minimum of one is only of the recognition, and the 15 % of the
+muito bom always binds. Source: Lei 66-B/2007 [corpo] art. 37 n.os 7, 8 (vigor 2025-01-01). -/
+def dirRespectsQuotasStrict (n vg ex g : Nat) : Prop :=
   ex ≤ vg ∧ vg ≤ dirVeryGoodCap n ∧ ex ≤ dirExcellentCap n ∧ g ≤ dirGoodCap n
 
-/-- For 1 to 6 dirigentes the muito bom cap is 0 but one excellent recognition is allowed, so the "de entre estas" nesting cannot hold
-(under the floor reading of the 15 %). -/
-theorem excellent_cap_exceeds_very_good_cap (n : Nat) (h1 : 1 ≤ n) (h2 : n ≤ 6) :
-    dirVeryGoodCap n = 0 ∧ dirExcellentCap n = 1 ∧ ¬ ∃ vg ex g, dirRespectsQuotas n vg ex g ∧ 1 ≤ ex := by
-  unfold dirVeryGoodCap dirExcellentCap dirRespectsQuotas
+instance (n vg ex g : Nat) : Decidable (dirRespectsQuotas n vg ex g) := by
+  unfold dirRespectsQuotas; infer_instance
+
+instance (n vg ex g : Nat) : Decidable (dirRespectsQuotasStrict n vg ex g) := by
+  unfold dirRespectsQuotasStrict; infer_instance
+
+/-- Four dirigentes: one muito bom recognised as excellent respects the quotas. A muito bom without
+the recognition does not. -/
+example : dirRespectsQuotas 4 1 1 0 ∧ ¬ dirRespectsQuotas 4 1 0 0 ∧
+    ¬ dirRespectsQuotasStrict 4 1 1 0 := by decide
+
+/-- In the main reading, every service with a dirigente intermédio may have one excellent. -/
+theorem one_excellent_always_possible (n : Nat) (h : 1 ≤ n) : dirRespectsQuotas n 1 1 0 := by
+  unfold dirRespectsQuotas dirExcellentCap
+  refine ⟨by omega, by omega, ?_, by omega⟩
+  split <;> omega
+
+/-- In the strict reading, for 1 to 6 dirigentes the muito bom cap is 0 and nobody can be
+recognised as excellent, although n.º 8 allows one. -/
+theorem strict_reading_voids_minimum (n : Nat) (h1 : 1 ≤ n) (h2 : n ≤ 6) :
+    dirVeryGoodCap n = 0 ∧ dirExcellentCap n = 1 ∧
+      ¬ ∃ vg ex g, dirRespectsQuotasStrict n vg ex g ∧ 1 ≤ ex := by
+  unfold dirVeryGoodCap dirExcellentCap dirRespectsQuotasStrict
   refine ⟨by omega, by simp; omega, ?_⟩
   rintro ⟨vg, ex, g, ⟨a, b, c, d⟩, e⟩
   simp only [dirVeryGoodCap, dirExcellentCap] at *
@@ -492,6 +558,13 @@ theorem excellent_cap_exceeds_very_good_cap (n : Nat) (h1 : 1 ≤ n) (h2 : n ≤
 theorem dir_excellent_cap_le_very_good_cap (n : Nat) (h : 7 ≤ n) : dirExcellentCap n ≤ dirVeryGoodCap n := by
   unfold dirExcellentCap dirVeryGoodCap
   split <;> omega
+
+/-- So from 7 dirigentes on the two readings of n.º 8 agree. -/
+theorem quota_readings_agree_from_seven (n vg ex g : Nat) (h : 7 ≤ n) :
+    dirRespectsQuotas n vg ex g ↔ dirRespectsQuotasStrict n vg ex g := by
+  have hc := dir_excellent_cap_le_very_good_cap n h
+  unfold dirRespectsQuotas dirRespectsQuotasStrict
+  omega
 
 /-! ### Art. 42, 42-A, 43: who is evaluated, and curricular evaluation -/
 
@@ -524,21 +597,30 @@ def mayRequestCurricular (o : EvalOutcome) (hasRelevantPriorEvaluation wantsChan
 instance (o : EvalOutcome) (a : Bool) : Decidable (keepsLastEvaluation o a) := by unfold keepsLastEvaluation; infer_instance
 instance (o : EvalOutcome) (a b : Bool) : Decidable (mayRequestCurricular o a b) := by unfold mayRequestCurricular; infer_instance
 
-/-- Source: Lei 66-B/2007 [corpo] art. 42-A n.º 1 (vigor 2025-01-01). Last day to contract the parameters: 10 days after the end of the trial period. -/
-def contractingDeadline (trialPeriodEnd : Date) : Date := trialPeriodEnd.addDays 10
+/-- Source: Lei 66-B/2007 [corpo] art. 42-A n.º 1 (vigor 2025-01-01). Last day to contract the
+parameters: 10 working days after the end of the trial period. -/
+def contractingDeadline (trialPeriodEnd : Date) : Date := fimDiasUteis trialPeriodEnd 10
+
+/-- Trial period ended on Friday, 5 March 2027: until the 19th, and not the 15th. -/
+example : contractingDeadline ⟨2027, 3, 5⟩ = ⟨2027, 3, 19⟩ := by decide +kernel
 
 /-- Source: Lei 66-B/2007 [corpo] art. 42-A n.º 2 (vigor 2025-01-01). A worker who entered or changed career gets "regular" when less than six months separate the end of the trial
-period from the end of the cycle and the worker has more than six months of effective service. -/
-def regularAttributed (monthsTrialEndToCycleEnd effectiveServiceMonths : Nat) : Prop :=
-  monthsTrialEndToCycleEnd < 6 ∧ 6 < effectiveServiceMonths
+period from the end of the cycle and the worker has more than six months of effective service,
+given in whole months and the days left over. -/
+def regularAttributed (monthsTrialEndToCycleEnd serviceMonths serviceDays : Nat) : Prop :=
+  monthsTrialEndToCycleEnd < 6 ∧ (6 < serviceMonths ∨ serviceMonths = 6 ∧ 0 < serviceDays)
 
-instance (a b : Nat) : Decidable (regularAttributed a b) := by unfold regularAttributed; infer_instance
+instance (a b c : Nat) : Decidable (regularAttributed a b c) := by
+  unfold regularAttributed; infer_instance
+
+/-- Six months and twenty days are more than six months; exactly six months are not. -/
+example : regularAttributed 3 6 20 ∧ ¬ regularAttributed 3 6 0 := by decide
 
 /-- Source: Lei 66-B/2007 [corpo] art. 43 n.º 2 (vigor 2025-01-01). Last day to request curricular evaluation for an evaluation in year `evalYear`: 31 December of the preceding year. -/
-def curricularRequestDeadline (evalYear : Nat) : Date := ⟨evalYear - 1, 12, 31⟩
+def curricularRequestDeadline (evalYear : Nat) : Date := diaAberto ⟨evalYear - 1, 12, 31⟩
 
 /-- Source: Lei 66-B/2007 [corpo] art. 43 n.º 7 (vigor 2025-01-01). Last day of the "primeira quinzena de dezembro" by which services inform the workers concerned. -/
-def curricularNoticeDeadline (evalYear : Nat) : Date := ⟨evalYear - 1, 12, 15⟩
+def curricularNoticeDeadline (evalYear : Nat) : Date := diaAberto ⟨evalYear - 1, 12, 15⟩
 
 /-- Source: Lei 66-B/2007 [corpo] art. 43 n.os 2, 7 (vigor 2025-01-01). Request in time. -/
 def curricularRequestInTime (evalYear : Nat) (requested : Date) : Prop := requested ≤ curricularRequestDeadline evalYear
@@ -553,10 +635,15 @@ inductive Evaluator where | immediateSuperior | designatedByHead
 def curricularEvaluator (superiorAvailable : Bool) : Evaluator :=
   if superiorAvailable then .immediateSuperior else .designatedByHead
 
-/-- Services must give notice 16 days before the request deadline. -/
-theorem notice_precedes_request_by_16_days (y : Nat) :
-    (curricularRequestDeadline y).toDays = (curricularNoticeDeadline y).toDays + 16 := by
-  simp [curricularRequestDeadline, curricularNoticeDeadline, Date.toDays]
+/-- Sunday, 31 December 2028, and the day after is a holiday: the worker may ask until Tuesday, 2
+January 2029. -/
+example : curricularRequestDeadline 2029 = ⟨2029, 1, 2⟩ := by decide +kernel
+
+/-- The last day to give notice always leaves at least 14 days to make the request. -/
+theorem notice_precedes_request_by_14_days :
+    ∀ y ∈ List.range' 2025 50,
+      (curricularNoticeDeadline y).toDays + 14 ≤ (curricularRequestDeadline y).toDays := by
+  decide +kernel
 
 /-! ### Art. 58 and 59: composition rules -/
 
@@ -618,8 +705,9 @@ instance (m : Nat) : Decidable (pollingStationSizeOk m) := by unfold pollingStat
 /-- Source: Lei 66-B/2007 [corpo] art. 59 n.º 8 (vigor 2013-01-01). An effective member is replaced by an alternate when his mandate is interrupted or when the case involves him as evaluated or evaluator. -/
 def mustBeReplaced (mandateInterrupted involvedInCase : Bool) : Bool := mandateInterrupted || involvedInCase
 
-/-- Source: Lei 66-B/2007 [corpo] art. 59 n.os 9, 10 (vigor 2013-01-01). The designation or election of a side may be repeated, once and in five days, when at least half of its effective and alternate
-members have interrupted the mandate. -/
+/-- Source: Lei 66-B/2007 [corpo] art. 59 n.os 9, 10 (vigor 2013-01-01). The designation or
+election of a side may be repeated once when at least half of its effective and alternate members
+have interrupted the mandate. -/
 def mayRepeatProcedure (s : Side) (interrupted repetitionsDone : Nat) : Prop :=
   totalSeats s ≤ 2 * interrupted ∧ repetitionsDone = 0
 
@@ -670,9 +758,17 @@ instance (n : Nat) : Decidable (paritariaMustHear n) := by unfold paritariaMustH
 instance (n : Nat) : Decidable (paritariaAppreciationInTime n) := by unfold paritariaAppreciationInTime; infer_instance
 instance (a b : Nat) : Decidable (hearingOk a b) := by unfold hearingOk; infer_instance
 
-/-- Source: Lei 66-B/2007 [corpo] art. 71 (vigor 1900-01-01). Homologation "em regra" by 30 April; `exceptional` records a justified departure from the rule. -/
+/-- Source: Lei 66-B/2007 [corpo] art. 71 (vigor 1900-01-01). Homologation "em regra" by 30
+April. -/
+def homologationDeadline (year : Nat) : Date := diaAberto ⟨year, 4, 30⟩
+
+/-- Source: Lei 66-B/2007 [corpo] art. 71 (vigor 1900-01-01). `exceptional` records a justified
+departure from the rule. -/
 def homologationInTime (year : Nat) (homologated : Date) (exceptional : Bool) : Prop :=
-  homologated ≤ ⟨year, 4, 30⟩ ∨ exceptional = true
+  homologated ≤ homologationDeadline year ∨ exceptional = true
+
+/-- Sunday, 30 April 2028, and the day after is a holiday: until Tuesday, 2 May. -/
+example : homologationDeadline 2028 = ⟨2028, 5, 2⟩ := by decide +kernel
 
 /-- Source: Lei 66-B/2007 [corpo] art. 71 (vigor 1900-01-01). The evaluated is told of the homologation within five business days. -/
 def homologationNoticeInTime (businessDays : Nat) : Prop := businessDays ≤ 5
@@ -692,10 +788,10 @@ instance (n : Nat) : Decidable (complaintDecisionInTime n) := by unfold complain
 /-! ### Art. 81: QUAR cycle -/
 
 /-- Source: Lei 66-B/2007 [corpo] art. 81 n.º 1 (vigor 1900-01-01). Services build the QUAR and propose next year's objectives by 30 November. -/
-def quarProposalDeadline (year : Nat) : Date := ⟨year, 11, 30⟩
+def quarProposalDeadline (year : Nat) : Date := diaAberto ⟨year, 11, 30⟩
 
 /-- Source: Lei 66-B/2007 [corpo] art. 81 n.º 3 (vigor 1900-01-01). Members of the Government approve the annual objectives by 15 December. -/
-def objectivesApprovalDeadline (year : Nat) : Date := ⟨year, 12, 15⟩
+def objectivesApprovalDeadline (year : Nat) : Date := diaAberto ⟨year, 12, 15⟩
 
 /-- Source: Lei 66-B/2007 [corpo] art. 81 n.os 1, 3 (vigor 1900-01-01). Both steps of a year done in time. -/
 def quarCycleInTime (year : Nat) (proposed approved : Date) : Prop :=
@@ -710,10 +806,12 @@ def transitionalApprovalDeadline (entryIntoForce : Date) : Date := entryIntoForc
 /-- Source: Lei 66-B/2007 [corpo] art. 81 n.º 4 b) (vigor 1900-01-01). Missing cartas de missão of dirigentes superiores are signed within 30 days of the entry into force. -/
 def transitionalMissionLetterDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 30
 
-/-- Normally the approval comes 15 days after the proposal; in the 2008 transition 9 days. -/
-theorem approval_gap_normal (y : Nat) :
-    (objectivesApprovalDeadline y).toDays = (quarProposalDeadline y).toDays + 15 := by
-  simp [objectivesApprovalDeadline, quarProposalDeadline, Date.toDays]
+/-- The last day to approve comes at least 13 days after the last day to propose; in the 2008
+transition, 9 days after. -/
+theorem approval_gap_at_least_13_days :
+    ∀ y ∈ List.range' 2025 50,
+      (quarProposalDeadline y).toDays + 13 ≤ (objectivesApprovalDeadline y).toDays := by
+  decide +kernel
 
 /-- Illustration (the real entry-into-force date is an input): from 2008-01-01 the two transitional deadlines are 2008-01-22 and 2008-01-31. -/
 example : transitionalProposalDeadline ⟨2008, 1, 1⟩ = ⟨2008, 1, 22⟩ ∧
