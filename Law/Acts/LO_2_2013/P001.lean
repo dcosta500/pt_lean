@@ -34,8 +34,9 @@ From outside the batch: arts. 48 (n.ºs 3, 4) and 74 of this law, and Código Ci
   10 %" is read relative to the programmed amount.
 * Fixed dates (arts. 20 n.º 2, 22 n.º 1, 24 n.º 3, 51 n.os 5 and 8, 53 n.º 3) and the periods of
   art. 71: an end on a Sunday or holiday passes to the first working day (Código Civil art. 279 e),
-  with art. 296), and Saturday counts as a working day. The calendar is the national one, without
-  regional or municipal holidays.
+  with art. 296). For that end, Saturday counts as a working day (`ccEnd`). For the start of
+  art. 71 n.º 5, «1.º dia útil», it does not: only Monday to Friday do (`pt.biz`). The calendar is
+  the national one, without regional or municipal holidays.
 * Art. 51 n.º 8: «até ao 15.º dia de cada mês» is only a limit, so an earlier payment is allowed.
 * Art. 53 n.º 1: the article says «diferença entre as receitas e as despesas», but the result is
   «Os meios financeiros para fazer face aos encargos». In the order of the letter, a service that
