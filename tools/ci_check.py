@@ -4,6 +4,7 @@
     python3 tools/ci_check.py --pr <n>               # in CI (policy workflow): everything comes from the GitHub API
     python3 tools/ci_check.py --self-test            # the rules against fixed cases, no network
     python3 tools/ci_check.py --build --base <ref>   # compile the changed Lean modules: fails with their new compiler warnings
+                                                     # and the modules that import them: fails only with an error
         --upstream <ref> --pr-head <author> <branch> <repo>   # in CI: the original's main and whose PR it is, for a sync PR
     python3 tools/ci_check.py --build-all            # lake build Law and every module under Law/Acts
     python3 tools/ci_check.py --decls <files>        # hash and first line of each notation/macro declaration (MIXFIX_OK)
@@ -33,6 +34,9 @@ project are exempt from everything but decisão-humana. Any other file of it fol
 DCO. Its files are read from the trees of the commits, because the API lists only 3000. --build compiles the exempt
 modules once, in lake build, and their compiler warnings do not fail; a compilation error, a sorry or a module that lean
 does not compile to the end does.
+
+--build also compiles the modules that import a changed, renamed or deleted one, directly or through others. It does so
+after the changed ones pass, and there only a compilation error fails.
 """
 import argparse, hashlib, importlib.util, os, sys
 
