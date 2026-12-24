@@ -12,8 +12,10 @@ financing), 23 (forms of application), 25 (decision on applications), 27 (lapse 
 * Dates are `Law.Date`. Periods in days run in working days, without the day of the event (art. 9
   n.ºs 1 and 2: «contam-se por dias úteis»). In arts. 25 and 27 a day is a `Nat`, the index of a
   working day, so a period of n days from day t ends on day t + n. A trigger on a closed day takes
-  the index of the working day before it, and an act on a closed day the index of the next one, so
-  the transfer of n.º 3 is already in the indices. In art. 12 days are calendar day numbers and
+  the index of the working day before it, and an act on a closed day the index of the next one.
+  Weekends and holidays have no index, so the transfer of n.º 3 needs nothing more for them. If the
+  service is closed on a working day that is the last one, the period ends on the next index; the
+  module does not represent this. In art. 12 days are calendar day numbers and
   `isBiz` says which are working days.
 * Periods of years use `addYears` (29 February becomes 28 February in a non-leap year); the last day
   is the same calendar day n years later, inclusive.
@@ -274,7 +276,7 @@ theorem omittable_needs_light_call (x : AvisoElement) (hx : x ∈ omittableEleme
   unfold mayOmit
   simp [hx]
 
-theorem concurso_operacoes_complete_needs_all (x : AvisoElement) :
+theorem concurso_operacoes_may_omit_nothing (x : AvisoElement) :
     mayOmit .concurso .operacoes x = false := by
   unfold mayOmit
   simp
