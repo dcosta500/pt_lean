@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # RJIGT (DL 80/2015): content of the PDM, alteration, revision, suspension of plans, embargo, preventive measures,
@@ -17,32 +19,62 @@ which rules apply), 154 (land reserve: deadline, lapse, exception), 155 n.º 1-2
 Art. 185 (composition of the CNT) is triaged as organisational.
 
 ## Modelling choices and readings
-* Dates: a period of `n` days from a trigger ends on `trigger + n` days (`Date.addDays`); a period of `k` months or years
-  ends on the corresponding day (`addMonths`, clamped to the end of the month). A period "has elapsed" ("decorrido") when
-  today is strictly after that last day.
+* Dates: the periods in days of the procedures (arts. 120 n.º 4, 121 n.º 3, 123 n.º 11, 126 n.º 4,
+  132 n.º 2, 141 n.º 7 and 167 n.º 2) are working days, `lastDay`. The act has no rule of its own,
+  and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c).
+* The periods in months and years for an act (arts. 159 n.º 3, 189, 198 n.º 7 and 202 n.º 1) and the
+  days that art. 203 gives the legislator are consecutive, and an end on a Sunday or holiday passes
+  to the next working day (Código Civil, art. 279 e)), `passaFim`. For the 18 months of art. 159,
+  art. 87 d) of DL 4/2015 [anexo] also counts every day, because they are more than six months.
+* Waiting periods, the lapse of rights and of land reserves and the length of the measures are not
+  periods for an act: they end on the corresponding day. A period "has elapsed" ("decorrido") when
+  today is strictly after its last day.
+* Art. 145 n.º 3: the 180 days are consecutive, and their end does not pass, because they are the
+  length of an effect and not a period for an act. The other reading: they run inside a procedure,
+  they are not more than six months, and so they are working days (DL 4/2015 [anexo] art. 87 c)).
+* Arts. 123 n.º 3 and 189 n.º 5: the minimum lengths of the public consultation and discussion are
+  given as numbers of working days, because they run inside the procedure. The other reading:
+  consecutive days, as the length of an effect.
 * "Sob pena de não serem considerados" (arts. 120 n.º 4, 141 n.º 7): an opinion counts only if issued on or before the last day.
-* Silence (arts. 123 n.º 11, 126 n.º 5): if no opinion is issued by the last day, the proposal proceeds (art. 123 "deferimento
-  tácito", art. 126 "parecer favorável"). An opinion issued after that day does not change the outcome (the text is silent).
+* Silence (arts. 123 n.º 11, 126 n.º 5): if no opinion is issued by the last day, the proposal
+  proceeds (art. 123 "deferimento tácito", art. 126 "parecer favorável"). An opinion issued after
+  that day does not change the outcome (the text is silent), and one dated after `today` does not
+  count yet.
 * Art. 123 n.º 1: read as (does not reclassify to urban land, or the law says so) AND (at least one ground a)-g)).
   Ground a) additionally requires the harmonious-continuity condition of n.º 2.
+* Art. 126 n.º 1 c): the suspension of an intermunicipal plan only needs the proposal of the
+  executive organ. Only al. b), on municipal plans, says «quando se verifiquem circunstâncias
+  excecionais». The other reading: the suspension is exceptional by nature, and c) asks for the same
+  circumstances.
 * Art. 124 n.º 3: the 3-year wait applies only to revision for adaptation to conditions (n.º 2 a)); revision following
   suspension (n.º 2 b)) is not subject to it.
 * Art. 145 n.º 4: "desde que tais obras não originem ou agravem desconformidade ... ou tenham como resultado a melhoria"
   is read as a disjunction (no new/aggravated non-conformity, or improved safety/salubrity). Suspension runs from the first
   day of the public discussion up to the day before the plan enters into force, and no later than day 180 after it started.
-* Art. 154 n.º 6: both excuses (plan not executed; owner's failure in urbanistic duties) are Bool inputs, either excuses.
+* Art. 154 n.º 6: both excuses (plan not executed; owner's failure in urbanistic duties) are Bool
+  inputs, either excuses. The first is read as a failure by anyone, the municipality included. The
+  other reading: «por parte do proprietário» applies to both, and only the owner's failure excuses.
+* Art. 154 n.º 7: «salvo se» is read as an exception to both duties, the declaration of the lapse
+  and the new definition of the use. The other reading: it only waives the second, because a
+  supplementary regime makes that one unnecessary.
 * Art. 171: a claim exists only when compensation (perequação) is not possible (n.º 1); n.os 2, 3, 4 are alternative bases;
   judgment facts ("anormal", "devidamente fundamentadas") are Bool inputs. The 3-year lapse of n.º 9 runs from the entry into
   force of the plan that causes the damage.
 * Art. 186 n.º 3: "maioria dos votos dos membros presentes" is read as more than half of those present (abstentions count
   as present); the alternative reading (majority of votes cast) is also defined and the difference proved.
 * Art. 199 n.º 3/7: the suspension takes effect through the CCDR decree of n.º 7 (otherwise n.º 8 would be pointless).
-* Arts. 202 n.º 1, 203: the statute does not say when the periods start; the caller supplies the trigger (for art. 203 the
-  entry into force of the decree-law is the natural reading).
+* Arts. 202 n.º 1, 203: the statute does not say when the periods start; the caller supplies the
+  trigger (for art. 203 the entry into force of the decree-law is the natural reading).
 * Art. 206: "60 dias após a data da sua publicação" is publication date + 60 days.
 
 ## Findings
-None.
+* `previous_article_has_no_period`: art. 202 n.º 2 applies «Durante o período definido no artigo
+  anterior», but art. 201 defines none. It only says «É extinta a Comissão Nacional da Reserva
+  Ecológica Nacional» and who succeeds it.
+  - The reference can only make sense as one to n.º 1 of the same article («são obrigatoriamente
+    revistos no prazo de quatro anos»). DLR 18/2017/M art. 159 n.º 6 says the same with the right
+    reference: «Durante os períodos definidos nos n.os 1 e 2 do presente artigo».
+  - To the letter, the period is missing, and n.º 2 never applies.
 
 ## Left out
 Art. 96 n.os 1, 3 (contents of the PDM, enumerations without a decidable condition); art. 120 n.os 2-3 (competence and content of
@@ -55,28 +87,25 @@ art. 198 n.os 1-3, 5, 6; art. 199 n.os 1, 9; art. 202 n.os 2 (second half), 4 (o
 namespace Law.Acts.DL_80_2015.P002
 
 open Law
+open Law.Prazos (addMonths calendario cpaEnd passaFim)
 
 /-! ## Helpers -/
 
 /-- Date `k` years later; the day is clamped to the length of the target month. -/
-def addYears (t : Date) (k : Nat) : Date :=
-  ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
+def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
 
-/-- Date `k` months later; the day is clamped to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-/-- Last day of a period of `n` days counted from `trigger`. -/
-def lastDay (trigger : Date) (n : Nat) : Date := trigger.addDays n
+/-- The last of `n` working days after `trigger`, in the administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def lastDay (trigger : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false trigger.toDays n)
 
 /-- A period ending on `last` has elapsed once today is strictly after `last`. -/
 def elapsed (last today : Date) : Bool := decide (last < today)
 
-/-- "At least 700/1000": `part / total ≥ 700/1000`, exactly in integers. -/
-def atLeast700Permille (part total : Nat) : Bool := decide (700 * total ≤ 1000 * part)
+/-- "At least 700/1000": `part / total ≥ 700/1000`, exactly in integers. Without any area it is
+false. -/
+def atLeast700Permille (part total : Nat) : Bool :=
+  decide (0 < total) && decide (700 * total ≤ 1000 * part)
 
 /-- "Sob pena de não serem considerados": an opinion counts only if issued on or before the last day of the period. -/
 def opinionCounted (request issued : Date) (n : Nat) : Bool := decide (issued ≤ lastDay request n)
@@ -88,25 +117,34 @@ inductive Silence where
   | pending
   deriving DecidableEq, Repr
 
-/-- Opinion requested on `request` with a deadline of `n` days: issued in time, or, the deadline having elapsed without
-one, silence takes effect; otherwise still pending. A late opinion does not change the outcome. -/
+/-- Opinion requested on `request` with a deadline of `n` days: issued in time, or, the deadline
+having elapsed without one, silence takes effect; otherwise still pending. A late opinion does not
+change the outcome, and one dated after `today` does not count yet. -/
 def silenceOutcome (n : Nat) (request : Date) (issued : Option Date) (today : Date) : Silence :=
   match issued with
-  | some d => if opinionCounted request d n then .issuedInTime
+  | some d => if opinionCounted request d n && decide (d ≤ today) then .issuedInTime
               else if elapsed (lastDay request n) today then .silenceDeemed else .pending
   | none => if elapsed (lastDay request n) today then .silenceDeemed else .pending
+
+/-- Request of 1 September 2025, opinion of the 10th: still pending on the 5th. Without an opinion,
+silence takes effect after the 29th. -/
+example :
+    silenceOutcome 20 ⟨2025, 9, 1⟩ (some ⟨2025, 9, 10⟩) ⟨2025, 9, 5⟩ = .pending ∧
+    silenceOutcome 20 ⟨2025, 9, 1⟩ (some ⟨2025, 9, 10⟩) ⟨2025, 9, 10⟩ = .issuedInTime ∧
+    silenceOutcome 20 ⟨2025, 9, 1⟩ none ⟨2025, 9, 29⟩ = .pending ∧
+    silenceOutcome 20 ⟨2025, 9, 1⟩ none ⟨2025, 9, 30⟩ = .silenceDeemed := by decide +kernel
 
 /-- Once the deadline has elapsed an opinion is never pending. -/
 theorem silenceOutcome_not_pending_after (n : Nat) (request : Date) (issued : Option Date) (today : Date)
     (h : elapsed (lastDay request n) today = true) : silenceOutcome n request issued today ≠ .pending := by
   unfold silenceOutcome
-  cases issued <;> simp [h] <;> split <;> simp [h]
+  cases issued <;> simp [h] <;> split <;> simp
 
 /-- Before the deadline has elapsed silence cannot yet be deemed. -/
 theorem silenceOutcome_not_deemed_before (n : Nat) (request : Date) (issued : Option Date) (today : Date)
     (h : elapsed (lastDay request n) today = false) : silenceOutcome n request issued today ≠ .silenceDeemed := by
   unfold silenceOutcome
-  cases issued <;> simp [h] <;> split <;> simp [h]
+  cases issued <;> simp [h] <;> split <;> simp
 
 /-! ## Art. 96 -/
 
@@ -291,18 +329,25 @@ inductive PlanKind where
   | intermunicipal
   deriving DecidableEq, Repr
 
-/-- Source: DL 80/2015 [corpo] art. 126 n.º 1 (vigor 1900-01-01). Valid decision-maker and conditions: a) Council of Ministers
-resolution, in exceptional cases of recognised national/regional interest, after hearing the municipalities and
-intermunicipal entities; b) for municipal plans, the municipal assembly on the câmara's proposal when exceptional
-circumstances exist; c) for intermunicipal plans, the competent intermunicipal organs on the proposal of the respective
-executive organs. -/
+/-- Source: DL 80/2015 [corpo] art. 126 n.º 1 (vigor 1900-01-01). Valid decision-maker and
+conditions: a) Council of Ministers, in exceptional cases of national/regional interest, after
+hearing the municipalities; b) municipal plans: the municipal assembly on the câmara's proposal, in
+exceptional circumstances; c) intermunicipal plans: the competent organs on the proposal of the
+executive ones. -/
 def suspensionOrganValid (kind : PlanKind) (organ : SuspensionOrgan) (exceptionalNationalOrRegionalInterest heardAffected
     exceptionalLocalCircumstances proposedByExecutive : Bool) : Bool :=
   match organ with
   | .councilOfMinisters => exceptionalNationalOrRegionalInterest && heardAffected
   | .assembleiaMunicipal => decide (kind = .municipal) && proposedByExecutive && exceptionalLocalCircumstances
   | .metropolitanCouncilOrIntermunicipalOrMunicipalAssemblies =>
-      decide (kind = .intermunicipal) && proposedByExecutive && exceptionalLocalCircumstances
+      decide (kind = .intermunicipal) && proposedByExecutive
+
+/-- Only the suspension of a municipal plan asks for exceptional local circumstances. -/
+theorem intermunicipal_suspension_without_exceptional_circumstances (interest heard : Bool) :
+    suspensionOrganValid .intermunicipal .metropolitanCouncilOrIntermunicipalOrMunicipalAssemblies
+      interest heard false true = true ∧
+    suspensionOrganValid .municipal .assembleiaMunicipal interest heard false true = false := by
+  simp [suspensionOrganValid]
 
 /-- Source: DL 80/2015 [corpo] art. 126 n.º 2 (vigor 1900-01-01). The resolution or deliberation must state the grounds, the
 period, the territorial scope and expressly indicate the suspended provisions. -/
@@ -343,18 +388,25 @@ def mayOrderEmbargoOrDemolition (who : EmbargoAuthority) (violatesIntermunicipal
   | .inspetorGeralIGAMAOT => nationalInterest
   | .presidenteCCDR => regionalInterest
 
-/-- Source: DL 80/2015 [corpo] art. 132 n.º 2 (vigor 1900-01-01). Demolition costs are borne by the owner of the works; unpaid
-within 20 days of notification they are collected coercively (certificate as executive title). -/
+/-- Source: DL 80/2015 [corpo] art. 132 n.º 2 (vigor 1900-01-01). Demolition costs are borne by the
+owner of the works; while unpaid after the 20 days from the notification, they are collected
+coercively (certificate as executive title). -/
 def demolitionCostsCollectedCoercively (notified : Date) (paidOn : Option Date) (today : Date) : Bool :=
   elapsed (lastDay notified 20) today
     && match paidOn with
        | none => true
-       | some p => decide (lastDay notified 20 < p)
+       | some p => decide (today < p)
 
-/-- Payment on the 20th day is still voluntary; coercive collection starts only after it. -/
+/-- Notified on 1 March 2024: the 20th working day is 1 April, because 29 March was Good Friday. -/
 theorem demolition_payment_cliff :
-    demolitionCostsCollectedCoercively ⟨2024, 3, 1⟩ none ⟨2024, 3, 21⟩ = false
-    ∧ demolitionCostsCollectedCoercively ⟨2024, 3, 1⟩ none ⟨2024, 3, 22⟩ = true := by decide
+    demolitionCostsCollectedCoercively ⟨2024, 3, 1⟩ none ⟨2024, 4, 1⟩ = false
+    ∧ demolitionCostsCollectedCoercively ⟨2024, 3, 1⟩ none ⟨2024, 4, 2⟩ = true := by decide +kernel
+
+/-- A debt already paid is not collected, even if it was paid late. -/
+theorem demolition_paid_not_collected (notified paid today : Date) (h : paid ≤ today) :
+    demolitionCostsCollectedCoercively notified (some paid) today = false := by
+  have : ¬ today < paid := Nat.not_lt.mpr h
+  simp [demolitionCostsCollectedCoercively, this]
 
 /-! ## Art. 141 -/
 
@@ -436,11 +488,16 @@ non-conformity with the rules in force, or which improve safety and salubrity. -
 def procedureExempt (underProvisionalNorms reconstructionOrAlteration createsOrAggravatesNonConformity improvesSafetyOrSalubrity : Bool) : Bool :=
   underProvisionalNorms || (reconstructionOrAlteration && (!createsOrAggravatesNonConformity || improvesSafetyOrSalubrity))
 
+/-- Source: DL 80/2015 [corpo] art. 145 n.º 3 (vigor 1900-01-01). Last day of the suspension: 180
+consecutive days after the start of the public discussion. -/
+def suspensionLimit (discussionStart : Date) : Date := discussionStart.addDays 180
+
 /-- Source: DL 80/2015 [corpo] art. 145 n.os 1, 3, 4 (vigor 1900-01-01). On day `d`, a prior-information, prior-communication
 or licensing procedure in an area to be covered by new rules is suspended from the start of the public discussion until the plan
 enters into force, but no longer than 180 days after the discussion began, unless exempt. -/
 def procedureSuspended (inAreaOfNewRules exempt : Bool) (discussionStart : Date) (planEntry : Option Date) (d : Date) : Bool :=
-  inAreaOfNewRules && !exempt && decide (discussionStart ≤ d) && decide (d ≤ lastDay discussionStart 180)
+  inAreaOfNewRules && !exempt && decide (discussionStart ≤ d)
+    && decide (d ≤ suspensionLimit discussionStart)
     && match planEntry with
        | none => true
        | some e => decide (d < e)
@@ -450,12 +507,12 @@ start of the discussion the procedure is decided under them; otherwise the suspe
 force at the time of the decision. -/
 def decisionRegime (discussionStart : Date) (planEntry : Option Date) : Regime :=
   match planEntry with
-  | some e => if e ≤ lastDay discussionStart 180 then .newRules else .rulesInForceAtDecision
+  | some e => if e ≤ suspensionLimit discussionStart then .newRules else .rulesInForceAtDecision
   | none => .rulesInForceAtDecision
 
 /-- No procedure is suspended after day 180 of the discussion. -/
 theorem suspended_within_180 (a b : Bool) (s : Date) (e : Option Date) (d : Date)
-    (h : procedureSuspended a b s e d = true) : d ≤ lastDay s 180 := by
+    (h : procedureSuspended a b s e d = true) : d ≤ suspensionLimit s := by
   simp [procedureSuspended] at h
   exact h.1.2
 
@@ -471,8 +528,8 @@ theorem not_suspended_from_entry (a b : Bool) (s : Date) (e d : Date) (h : e ≤
 
 /-- Cliff: a plan entering on day 180 governs the procedure, a plan entering on day 181 does not. -/
 theorem decisionRegime_cliff :
-    decisionRegime ⟨2024, 1, 1⟩ (some (lastDay ⟨2024, 1, 1⟩ 180)) = .newRules
-    ∧ decisionRegime ⟨2024, 1, 1⟩ (some (lastDay ⟨2024, 1, 1⟩ 181)) = .rulesInForceAtDecision := by decide
+    decisionRegime ⟨2024, 1, 1⟩ (some ⟨2024, 6, 29⟩) = .newRules
+    ∧ decisionRegime ⟨2024, 1, 1⟩ (some ⟨2024, 6, 30⟩) = .rulesInForceAtDecision := by decide
 
 /-! ## Art. 154 -/
 
@@ -542,24 +599,32 @@ public works may be expropriated only when an administrative easement or other l
 def expropriationAllowed (necessaryForPlanOrPublicWorks lessHarmfulMeansSufficient : Bool) : Bool :=
   necessaryForPlanOrPublicWorks && !lessHarmfulMeansSufficient
 
-/-- Source: DL 80/2015 [corpo] art. 159 n.º 3 b), c) and n.º 4 (vigor 1900-01-01). The owner defaulted on the notification to
-build or rebuild: 18 months from the notification have elapsed without starting the works (the deadline refers to the start of
-works) and without legitimate reason. -/
-def ownerDefaultedOnNotification (notified : Date) (worksStartedOn : Option Date) (today : Date) (legitimateReason : Bool) : Bool :=
-  !legitimateReason && elapsed (addMonths notified 18) today
+/-- Source: DL 80/2015 [corpo] art. 159 n.º 3 b), c) and n.º 4 (vigor 1900-01-01). Last day to start
+the works: 18 months after the notification, or the next working day. -/
+def worksStartDeadline (notified : Date) : Date := passaFim (addMonths notified 18)
+
+/-- Source: DL 80/2015 [corpo] art. 159 n.º 3 b), c) and n.º 4 (vigor 1900-01-01). The owner
+defaulted on the notification to build or rebuild: the 18 months have elapsed without starting the
+works, and without legitimate reason. -/
+def ownerDefaultedOnNotification (notified : Date) (worksStartedOn : Option Date) (today : Date)
+    (legitimateReason : Bool) : Bool :=
+  !legitimateReason && elapsed (worksStartDeadline notified) today
     && match worksStartedOn with
        | none => true
-       | some s => decide (addMonths notified 18 < s)
+       | some s => decide (worksStartDeadline notified < s)
 
 /-- Source: DL 80/2015 [corpo] art. 159 n.º 3 b), c) (vigor 1900-01-01). Expropriation on the grounds of b) (building land adjacent
 to public roads in urban areas) or c) (urban buildings to be rebuilt) requires the owner's default after notification. -/
 def expropriationForDefaultAllowed (isBuildingLandAdjacentToRoad isBuildingToRebuild defaulted : Bool) : Bool :=
   (isBuildingLandAdjacentToRoad || isBuildingToRebuild) && defaulted
 
-/-- Starting works on the last day of the 18 months avoids default. -/
+/-- Notified on 10 February 2024: the 18 months end on Sunday, 10 August 2025, and pass to Monday.
+Starting the works on that day avoids default. -/
 theorem default_cliff :
-    ownerDefaultedOnNotification ⟨2023, 1, 15⟩ (some ⟨2024, 7, 15⟩) ⟨2024, 8, 1⟩ false = false
-    ∧ ownerDefaultedOnNotification ⟨2023, 1, 15⟩ (some ⟨2024, 7, 16⟩) ⟨2024, 8, 1⟩ false = true := by decide
+    ownerDefaultedOnNotification ⟨2024, 2, 10⟩ (some ⟨2025, 8, 11⟩) ⟨2025, 9, 1⟩ false = false
+    ∧ ownerDefaultedOnNotification ⟨2024, 2, 10⟩ (some ⟨2025, 8, 12⟩) ⟨2025, 9, 1⟩ false
+      = true := by
+  decide +kernel
 
 /-! ## Art. 167 -/
 
@@ -669,7 +734,8 @@ def reportPeriodYears : ReportLevel → Nat
   | .municipalOrIntermunicipal => 4
 
 /-- Source: DL 80/2015 [corpo] art. 189 n.os 1-3 (vigor 1900-01-01). Due date of the next report, counted from the previous one. -/
-def reportDueDate (level : ReportLevel) (previous : Date) : Date := addYears previous (reportPeriodYears level)
+def reportDueDate (level : ReportLevel) (previous : Date) : Date :=
+  passaFim (addYears previous (reportPeriodYears level))
 
 /-- Source: DL 80/2015 [corpo] art. 189 n.º 5 (vigor 1900-01-01). The public discussion of the report lasts at least 30 days. -/
 def reportDiscussionLongEnough (days : Nat) : Bool := decide (30 ≤ days)
@@ -695,7 +761,8 @@ def specialPlanNormsMayBeChanged (transpositionAlreadyDone noAddedDifficulty att
 
 /-- Source: DL 80/2015 [corpo] art. 198 n.º 7 (vigor 2021-04-01). Special programmes revoking the special plans still in force
 must be approved within one year of the end of the period of art. 78 n.º 1 of the Lei de Bases (supplied by the caller). -/
-def specialProgrammesDeadline (endOfLeiBasesPeriod : Date) : Date := addYears endOfLeiBasesPeriod 1
+def specialProgrammesDeadline (endOfLeiBasesPeriod : Date) : Date :=
+  passaFim (addYears endOfLeiBasesPeriod 1)
 
 /-! ## Art. 199 -/
 
@@ -773,12 +840,39 @@ theorem not_subject_if_included_in_time (d : Date) (h : d ≤ classificationDead
 
 /-- Source: DL 80/2015 [corpo] art. 202 n.º 1 (vigor 1900-01-01). Reports on the state of territorial planning must be revised
 within four years (counted from a trigger supplied by the caller). -/
-def reportRevisionDeadline (trigger : Date) : Date := addYears trigger 4
+def reportRevisionDeadline (trigger : Date) : Date := passaFim (addYears trigger 4)
 
-/-- Source: DL 80/2015 [corpo] art. 202 n.º 2 (vigor 1900-01-01). During the period, when the need to revise a programme or
-plan is not grounded in a report on the state of planning, it must be weighed in an evaluation report prepared for that purpose. -/
-def evaluationReportRequired (duringPeriod revisionGroundedInStateReport : Bool) : Bool :=
-  duringPeriod && !revisionGroundedInStateReport
+/-- What «o período definido no artigo anterior» of art. 202 n.º 2 refers to. -/
+inductive PeriodReading202 where
+  /-- the four years of n.º 1 of the same article -/
+  | fourYearsOfN1
+  /-- art. 201, to the letter -/
+  | previousArticle
+  deriving DecidableEq, Repr
+
+/-- Source: DL 80/2015 [corpo] arts. 201 e 202 n.os 1, 2 (vigor 1900-01-01). Last day of the period
+of art. 202 n.º 2, `none` when the provision referred to defines no period. -/
+def periodEnd202 (reading : PeriodReading202) (trigger : Date) : Option Date :=
+  match reading with
+  | .fourYearsOfN1 => some (reportRevisionDeadline trigger)
+  | .previousArticle => none
+
+/-- Source: DL 80/2015 [corpo] art. 202 n.º 2 (vigor 1900-01-01). During the period, when the need
+to revise a programme or plan is not grounded in a report on the state of planning, it must be
+weighed in an evaluation report prepared for that purpose. The period is the four years of n.º 1,
+unless the reference is read to the letter. -/
+def evaluationReportRequired (reading : PeriodReading202) (trigger today : Date)
+    (revisionGroundedInStateReport : Bool) : Bool :=
+  match periodEnd202 reading trigger with
+  | some last => decide (today ≤ last) && !revisionGroundedInStateReport
+  | none => false
+
+/-- **Finding.** Art. 202 n.º 2 refers to the period of art. 201, which has none. To the letter the
+evaluation report is never required; read as the four years of n.º 1, it is. -/
+theorem previous_article_has_no_period (trigger today : Date) (grounded : Bool) :
+    evaluationReportRequired .previousArticle trigger today grounded = false ∧
+      evaluationReportRequired .fourYearsOfN1 trigger today grounded =
+        (decide (today ≤ reportRevisionDeadline trigger) && !grounded) := ⟨rfl, rfl⟩
 
 /-- Source: DL 80/2015 [corpo] art. 202 n.º 3 (vigor 1900-01-01). Where municipal plans do not determine the dimensioning
 parameters for green and collective spaces, roads and equipment, Portaria 216-B/2008 applies. -/
@@ -798,14 +892,16 @@ theorem dimensioning_exclusive (b : Bool) : (dimensioningRegime b).1 ≠ (dimens
 /-- Source: DL 80/2015 [corpo] art. 203 n.º 1 (vigor 1900-01-01). The regulations on the advisory committee, uniform soil criteria,
 interdisciplinary teams and technical concepts are reviewed or approved within 90 days (of the trigger, read as the entry into
 force). -/
-def regulationsDeadline90 (trigger : Date) : Date := lastDay trigger 90
+def regulationsDeadline90 (trigger : Date) : Date := passaFim (trigger.addDays 90)
 
 /-- Source: DL 80/2015 [corpo] art. 203 n.º 2 (vigor 1900-01-01). The four listed decree-laws are reviewed within 180 days. -/
-def regulationsDeadline180 (trigger : Date) : Date := lastDay trigger 180
+def regulationsDeadline180 (trigger : Date) : Date := passaFim (trigger.addDays 180)
 
-/-- Counted from the entry into force of the decree-law (2015-07-13, art. 206), the 180-day deadline falls after the 90-day one. -/
+/-- Counted from the entry into force of the decree-law (2015-07-13, art. 206), the 90 days end on
+Sunday, 11 October 2015, and pass to Monday; the 180 days end on Saturday, 9 January 2016. -/
 theorem deadline180_after_deadline90 :
-    regulationsDeadline90 ⟨2015, 7, 13⟩ < regulationsDeadline180 ⟨2015, 7, 13⟩ := by decide
+    regulationsDeadline90 ⟨2015, 7, 13⟩ = ⟨2015, 10, 12⟩ ∧
+      regulationsDeadline180 ⟨2015, 7, 13⟩ = ⟨2016, 1, 9⟩ := by decide +kernel
 
 /-! ## Art. 206 -/
 
