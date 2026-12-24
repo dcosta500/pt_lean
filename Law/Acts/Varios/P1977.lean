@@ -80,7 +80,7 @@ import Law.Prazos.Suspensos
 * Portaria 295/2026 art. 13: contracting (b) and the evaluation proposal (d) both fall on 31 January (of different
   years under our reading). The commission's review window h) (request within 10 days of a notification made by
   15 April) ends before the 31 May homologation (`p295_review_window_before_homologation`): proved
-  for the evaluations of 2026 to 2035, and up to 2100 for a notification on the last day of phase g).
+  for the evaluations of 2026 to 2035, and to 2100 for a notification on the last day of phase g).
   Window e)
   "entre 11 e 28 de fevereiro" leaves 29 February out in leap years (harmless).
 * Portaria 295/2026 art. 9: n.ºs 2 and 4 are consistent only with five evaluee categories (`p295_categories_five`).

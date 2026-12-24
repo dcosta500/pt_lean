@@ -23,8 +23,8 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in
   the exercise time of 372-B n.º 3, in the notice periods of 377 n.º 4 and 378 n.º 3, in the
-  durations of 387 n.º 2, 391 n.º 4, 394 n.º 1 and 398, nor in the time the security of 396 n.º 4
-  is kept.
+  durations of 387 n.º 2, 391 n.º 4, 394 n.º 1 and 398 n.º 2, in the time the security of 396
+  n.º 4 is kept, nor in the limitation of 398 n.º 5 (254 n.º 6; `prescrito398`).
 * 370 n.º 4: the periods of the commercial registry are continuous, and an end on a Saturday passes
   too (Código do Registo Predial, art. 155 n.º 2 and 3, through the Código do Registo Comercial,
   art. 115; `passaFimNoRegisto`).
@@ -1053,6 +1053,11 @@ theorem abertura394 (y : Nat) (hoje : Date) :
   refine ⟨?_, ?_, ?_⟩ <;>
     simp [nomeacaoJudicial394, ateDias, addMonths, Date.toDays, Date.daysInMonth] <;> omega
 
+/-- For the years 2001 to 2100, 31 May passes at most to 1 June, so the annual meeting is still over
+before that request opens. -/
+example : ∀ y ∈ List.range' 2000 100, ultimoDia376 ⟨y, 12, 31⟩ true false ≤ ⟨y + 1, 6, 1⟩ := by
+  decide +kernel
+
 /-- When the board cannot meet from the day of the absence, on every day on which the supervisory
 body may designate (393 n.º 3 c)) the shareholders may already go to court (394 n.º 1). -/
 theorem designacao_com_via_judicial (f : Falta393) (fim : Date)
@@ -1073,6 +1078,20 @@ theorem designacao_com_via_judicial (f : Falta393) (fim : Date)
     rw [actoEmPrazo_of_le _ _ _ hle] at h1
     cases h1
   simp [nomeacaoJudicial394, ateDias, h2]
+
+/-- When day 60 is neither a Sunday nor a holiday, the two open together: on every day on which the
+shareholders may go to court, the supervisory body may designate, if there is no substitute, no
+election under the special rules and no failure of that body. -/
+theorem via_judicial_com_designacao (f : Falta393) (fim : Date)
+    (h0 : f.haSuplente = false) (h1 : f.eleitoPelasRegrasDo392 = false)
+    (h2 : f.orgaoDeFiscalizacaoNaoDesignou = false)
+    (hd : ccOpen calendario (f.falta.toDays + 60) = true) :
+    substituicao393 f = .designacaoPeloOrgaoDeFiscalizacao ↔
+      nomeacaoJudicial394 (some f.falta) true false fim true f.hoje = true := by
+  refine ⟨designacao_com_via_judicial f fim, fun h => ?_⟩
+  have h3 : ¬ f.hoje.toDays ≤ f.falta.toDays + 60 := by
+    simpa [nomeacaoJudicial394, ateDias] using h
+  simp [substituicao393, h0, h1, h2, actoEmPrazo, roll_self _ _ hd, h3]
 
 /-- The two may open on different days: after an absence of 2 September 2026 day 60 is Sunday 1
 November, so on the Monday the board may still co-opt, and the shareholders may already go to

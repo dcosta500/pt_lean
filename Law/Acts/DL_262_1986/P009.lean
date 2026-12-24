@@ -575,21 +575,22 @@ def exigenciaValida490 (limite : Option Date) (ofertaFeitaEm : Option Date) (exi
 
 /-- Why the free member goes to court. -/
 inductive FundamentoAccao490
-  /-- No offer by the end of the period given under n.º 5 (its last day, already passed). -/
+  /-- No offer by the end of the period given under n.º 5 (its last day, as given). -/
   | faltaDeOferta (fimDoPrazoConcedido : Date)
   /-- An offer received and considered insufficient. -/
   | ofertaInsatisfatoria (recepcao : Date)
 
-/-- Source: DL 262/1986 [anexo] art. 490 n.º 6 (vigor 2022-01-30). Last day for the action: 30 days from the end of the
-period given or from the receipt of the offer, passed as an act in court. -/
+/-- Source: DL 262/1986 [anexo] art. 490 n.º 6 (vigor 2022-01-30). Last day for the action, passed
+as an act in court: 30 days from the receipt of the offer, or from the end of the period given,
+which itself passes from a Sunday or holiday. -/
 def limiteAccao490 : FundamentoAccao490 → Date
-  | .faltaDeOferta fim => passaFimEmJuizo (fim.addDays 30)
+  | .faltaDeOferta fim => passaFimEmJuizo ((passaFim fim).addDays 30)
   | .ofertaInsatisfatoria recepcao => passaFimEmJuizo (recepcao.addDays 30)
 
-/-- First day on which the action can be brought: the day after the end of the period given, or that
-of the receipt of the offer. -/
+/-- First day on which the action can be brought: the day after the end of the period given, passed
+from a Sunday or holiday, or that of the receipt of the offer. -/
 def inicioAccao490 : FundamentoAccao490 → Date
-  | .faltaDeOferta fim => fim.addDays 1
+  | .faltaDeOferta fim => (passaFim fim).addDays 1
   | .ofertaInsatisfatoria recepcao => recepcao
 
 /-- What the court decides for a successful free member. -/
@@ -607,6 +608,12 @@ def accao490 (f : FundamentoAccao490) (proposta : Date) (valorFixado : Cents) : 
 /-- Period given until 30 September 2026: no action on that day, and an action on the next one. -/
 example : accao490 (.faltaDeOferta ⟨2026, 9, 30⟩) ⟨2026, 9, 30⟩ 100 = none ∧
     accao490 (.faltaDeOferta ⟨2026, 9, 30⟩) ⟨2026, 10, 1⟩ 100 = some ⟨⟨2026, 10, 1⟩, 100⟩ := by
+  decide +kernel
+
+/-- Period given until Sunday, 4 October 2026: Monday is a holiday, so the offer can still be made
+on Tuesday the 6th, and the action opens on the 7th. -/
+example : [6, 7].map (fun d => (accao490 (.faltaDeOferta ⟨2026, 10, 4⟩) ⟨2026, 10, d⟩ 100).isSome) =
+    [false, true] := by
   decide +kernel
 
 /-! ## CSC 506 — end of the contrato de subordinação -/
