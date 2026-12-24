@@ -54,6 +54,11 @@ arts. 3 (cativações), 9 (information on real-estate revenue to the DGTF), 10 (
 * Art. 47 n.º 4 counts six months from the authorisation of n.º 2 (see Findings). It is a period
   of an administrative procedure, so an end on a closed day passes to the next working day (DL
   4/2015 [anexo] art. 87 f)).
+  The six months are counted without a stop on weekends and holidays. To the letter, CPA art. 87 c)
+  and d) only leave out that stop above six months, but the CPA does not say how to suspend a period
+  in months, and the reading followed gives the earliest end.
+* Corpo de Deus, 5 October, 1 November and 1 December were not holidays from 2013 to 2015 (Lei
+  23/2012 art. 10 n.º 1), so the periods are counted with `calendario`.
 
 ## Findings
 1. Art. 47 n.º 4 speaks of "a autorização prevista no número anterior", but n.º 3 contains no authorisation:
@@ -74,6 +79,19 @@ the definition of "transferência" (art. 22 n.os 6-7) beyond the PAC exclusion c
 namespace Law.Acts.Lei_82_B_2014.P001
 open Law
 open Law.Prazos (addMonths ccEnd pt roll)
+
+/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
+December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
+[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
+def feriadoSuspenso (n : Nat) : Bool :=
+  let d := Date.ofDays n
+  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
+    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
+      (d.m == 12 && d.d == 1))
+
+/-- The national calendar, without those holidays in 2013 to 2015. -/
+def calendario : Law.Prazos.Cal :=
+  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
 
 /-- 60 days before a date (art. 11). -/
 def subDays (t : Date) (k : Nat) : Date := Date.ofDays (t.toDays - k)
@@ -542,13 +560,20 @@ def comunicacaoIGFExigida (t : Transferencia) : Bool :=
 days of the transfer; an end on a Sunday or holiday passes to the next working day. Source: DL
 47344/1966 [anexo] art. 279 b) and e) (vigor 1900-01-01). -/
 def comunicacaoIGFAtempo (dataTransferencia dataComunicacao : Date) : Bool :=
-  decide (dataComunicacao.toDays ≤ ccEnd pt dataTransferencia.toDays 30)
+  decide (dataComunicacao.toDays ≤ ccEnd calendario dataTransferencia.toDays 30)
 
 /-- A transfer of 1 May 2015: the 30th day is a Sunday, and the report of 1 June is in time. -/
 example :
     comunicacaoIGFAtempo ⟨2015, 5, 1⟩ ⟨2015, 6, 1⟩ = true ∧
     comunicacaoIGFAtempo ⟨2015, 5, 1⟩ ⟨2015, 6, 2⟩ = false := by
-  decide
+  decide +kernel
+
+/-- 5 October 2015 was a working Monday, so a transfer of 5 September is reported by then. -/
+example :
+    comunicacaoIGFAtempo ⟨2015, 9, 5⟩ ⟨2015, 10, 5⟩ = true ∧
+    comunicacaoIGFAtempo ⟨2015, 9, 5⟩ ⟨2015, 10, 6⟩ = false ∧
+    comunicacaoIGFAtempo ⟨2015, 5, 5⟩ ⟨2015, 6, 5⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 22 n.º 10 (vigor 1900-01-01). The parecer may be issued only after checking
 a) compliance with RCM 13-A/2013 and art. 20 of Lei 83-C/2013, b) the transferor's compliance with Lei 1/2012 and
@@ -1006,7 +1031,14 @@ def recrutamentoDentroDoMaximo (recrutados maximoFixado : Nat) : Bool := decide 
 /-- Last day of the six months of art. 47 n.º 4, passed from a closed day to the next working day.
 Source: Lei 82-B/2014 [corpo] art. 47 n.º 4 (vigor 1900-01-01);
 DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
-def fimSeisMesesHomologacao (inicio : Date) : Nat := roll pt.opn (addMonths inicio 6).toDays
+def fimSeisMesesHomologacao (inicio : Date) : Nat :=
+  roll calendario.opn (addMonths inicio 6).toDays
+
+/-- 1 December was a working day in 2015 and is a holiday again in 2016. -/
+example :
+    fimSeisMesesHomologacao ⟨2015, 6, 1⟩ = Date.toDays ⟨2015, 12, 1⟩ ∧
+    fimSeisMesesHomologacao ⟨2016, 6, 1⟩ = Date.toDays ⟨2016, 12, 2⟩ := by
+  decide +kernel
 
 /-- Source: Lei 82-B/2014 [corpo] art. 47 n.os 4 and 8 (vigor 1900-01-01). Six months after the
 authorisation without homologation of the final list, the recruiting service must, once the
