@@ -1,15 +1,18 @@
 # New issues found in the law
 
-A selection from the article-by-article round of the formalization (`Law/Acts/`), as of 2026-12-13. Each entry links to
-the article in the Diário da República and names the Lean theorem behind it. Quotes are from the official consolidated
-text, snapshot 2026-12-09. Earlier findings are in the [README](README.md#selected-findings-each-a-proved-theorem) and in
-[`results/REPORT.md`](results/REPORT.md).
+A selection from the article-by-article round of the formalization (`Law/Acts/`), checked on 2026-12-24 against the
+verdicts of the reviews. Each entry links to the article in the Diário da República and names the Lean theorem behind it.
+Quotes are from the official consolidated text, snapshot 2026-12-09. Earlier findings are in the
+[README](README.md#selected-findings-each-a-proved-theorem) and in [`results/REPORT.md`](results/REPORT.md).
 
-**How sure are these?** Lean proves that the problem follows from the rule *as transcribed*. A second, independent review
-then checked each claim against the official text. It has covered only the first 75 of the 2 224 batches: **19 distinct
-issues confirmed**, 129 that depend on how the text is read, and 8 rejected. All 19 confirmed issues are listed here, plus
-7 of the reading-dependent ones. The other 1 058 claims, from batches not yet reviewed, are in
-[`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md). Many of the issues listed here are drafting slips whose intended meaning is clear. None of this is legal advice.
+**How were these chosen?** They come from the independent review of the first 75 of the 2 224 batches: every finding it
+confirmed, except one that was later rejected, and 7 of those that depend on how the text is read. Findings confirmed
+later, in the other batches, are not here. The whole list, with the verdicts, is in
+[`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md).
+
+**How sure are these?** Lean proves that the problem follows from the rule *as transcribed*. The review then checked each
+claim against the official text. Many of the issues listed here are drafting slips whose intended meaning is clear. None
+of this is legal advice.
 
 ## Confirmed
 
@@ -83,51 +86,45 @@ Lean: [`Law/Acts/Lei_82_E_2014/P002.lean`](Law/Acts/Lei_82_E_2014/P002.lean): `c
 Alínea c) of n.º 3 is «[Revogada.]», so n.º 6 can never apply. N.º 5 likewise still refers to the revoked subalínea i).  
 Lean: [`Law/Acts/DL_18_2008/P004.lean`](Law/Acts/DL_18_2008/P004.lean): `n6_sem_aplicacao`
 
-**12. Definitions left over from a tax that no longer exists**  
-[Código do Imposto do Selo, art. 66](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/1999-34540175-902120253)  
-«Para efeitos do presente Código, consideram-se sociedade de capitais […]»  
-The article defines terms for the old stamp duty on capital contributions (verba 26, revoked). Nothing else in the Code uses them.  
-Lean: [`Law/Acts/Lei_150_1999/P001.lean`](Law/Acts/Lei_150_1999/P001.lean): `sem_verba_de_entradas_de_capital`
-
 ### References that point to the wrong place
 
-**13. The benefit for cooperatives' education reserve cites the auditor**  
+**12. The benefit for cooperatives' education reserve cites the auditor**  
 [EBF, art. 66-A n.º 7](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-34554075-185435100) · [Código Cooperativo, art. 70](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2015-70147380-70148955) · [art. 97](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2015-70147380-70149084)  
 «reserva para educação e formação cooperativas, prevista no artigo 70.º»  
 Art. 70 of the current Código Cooperativo is about the statutory auditor. The reserve is in art. 97.  
 Lean: [`Law/Acts/DL_215_1989/P003.lean`](Law/Acts/DL_215_1989/P003.lean): `remissao_codigo_cooperativo`
 
-**14. Donation receipts cite company reorganisations**  
+**13. Donation receipts cite company reorganisations**  
 [EBF, art. 66 n.º 1 a)](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-34554075-106492378) · [art. 60](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-34554075-131546737) · [art. 61](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-34554075-1159764975)  
 «o donativo é concedido sem contrapartidas, de acordo com o previsto no artigo 60.º»  
 Art. 60 covers company reorganisations. The notion of donation is in art. 61.  
 Lean: [`Law/Acts/DL_215_1989/P003.lean`](Law/Acts/DL_215_1989/P003.lean): `remissao_donativo`
 
-**15. An economic activity code in the wrong section**  
+**14. An economic activity code in the wrong section**  
 [EBF, art. 36-A n.º 7 g)](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-34554075-1000777574)  
 «NACE Rev. 2, secção J, divisão 94»  
 In the article's own list, section J covers divisions 58 to 63. Division 94 can only fit section R or S.  
 Lean: [`Law/Acts/DL_215_1989/P002.lean`](Law/Acts/DL_215_1989/P002.lean): `divisao94_fora_de_J`
 
-**16. The minimum capital reference leads to the one-cent share**  
+**15. The minimum capital reference leads to the one-cent share**  
 [CSC, art. 279 n.º 2](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1986-34443975-67618078) · [art. 276 n.ºs 3 and 5](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1986-34443975-67618076)  
 «o capital mínimo prescrito no n.º 3 do artigo 276.º»  
 N.º 3 is now the minimum value of a share, 1 cent. The 50 000 € minimum capital is in n.º 5.  
 Lean: [`Law/Acts/DL_262_1986/P005.lean`](Law/Acts/DL_262_1986/P005.lean): `remissao279`
 
-**17. Registered consignees: wrong article of the new Code**  
+**16. Registered consignees: wrong article of the new Code**  
 [DL 73/2010, art. 2 n.º 2](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2010-34478675-49725175) · [CIEC, art. 28](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2010-34478675-205641635)  
 «estatuto de destinatário registado, previsto no artigo 26.º do CIEC»  
 Art. 26 is about production tax warehouses. The status is in art. 28.  
 Lean: [`Law/Acts/DL_73_2010/P001.lean`](Law/Acts/DL_73_2010/P001.lean): `remissao_artigo26`
 
-**18. Corporate tax annulments cite the limits on deductions**  
+**17. Corporate tax annulments cite the limits on deductions**  
 [CIRC, art. 103 n.º 1 a)](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2014-64205634-64210760) · [art. 90 n.ºs 9 to 12](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2014-64205634-185585834)  
 «correção da liquidação nos termos dos n.os 9 e 10 do artigo 90.º»  
 N.ºs 9 and 10 now limit deductions and correct nothing. The corrections are in n.ºs 11 and 12.  
 Lean: [`Law/Acts/Lei_2_2014/P004.lean`](Law/Acts/Lei_2_2014/P004.lean): `annulment_crossref_stale`
 
-**19. Inventory proceedings: references off by one paragraph**  
+**18. Inventory proceedings: references off by one paragraph**  
 [CPC, art. 1102 n.º 1 b) and c)](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2013-34580575-124780430) · [art. 1097](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2013-34580575-124780425)  
 «relação de bens nos termos da alínea c) do n.º 2 artigo 1097.º»  
 N.º 2 c) identifies the interested persons. The list of assets is in n.º 3 c), and the sworn undertaking in n.º 3 e).  
@@ -135,41 +132,48 @@ Lean: [`Law/Acts/Lei_41_2013/P005.lean`](Law/Acts/Lei_41_2013/P005.lean): `remis
 
 ## Depends on the reading
 
-These follow from the literal wording. A court could reasonably read the text another way.
+These follow from the literal wording. A court could reasonably read the text another way, and each entry says how.
 
-**20. False testimony: taking an oath lowers the minimum penalty**  
+**19. False testimony: taking an oath lowers the minimum penalty**  
 [Código Penal, art. 360 n.ºs 1 and 3](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-49721475)  
 Without an oath, the penalty is 6 months to 3 years. After an oath and a warning it is «até 5 anos», with no stated minimum, so the general one-month minimum applies. The maximum rises and the minimum falls.  
+Other reading: the minimum of n.º 1 also applies after the oath, and only the maximum changes.  
 Lean: [`Law/Acts/DL_48_1995/P008.lean`](Law/Acts/DL_48_1995/P008.lean): `juramento_baixa_minimos`
 
-**21. Cash payments of exactly 3 000 €**  
+**20. Cash payments of exactly 3 000 €**  
 [LGT, art. 63-E n.º 1](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1998-34438775-108042206) · [RGIT, art. 129 n.º 3](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2001-34474475-172792240)  
 The LGT forbids cash for amounts «iguais ou superiores» to 3 000 €; the RGIT fines only transactions that «excedam» the limit. Exactly 3 000 € is forbidden but not fined by that paragraph.  
+Other reading: the «limit» of the RGIT is the highest amount that the law allows in cash, so 3 000 € already exceeds it.  
 Lean: [`Law/Acts/Lei_15_2001/P003.lean`](Law/Acts/Lei_15_2001/P003.lean): `numerario_no_limite_exato`
 
-**22. Night teleworkers have no valid time for a safety visit**  
+**21. Night teleworkers have no valid time for a safety visit**  
 [Código do Trabalho, art. 170-A n.º 4](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475-175393757)  
 The visit must be «entre as 9 e as 19 horas, dentro do horário de trabalho». For someone who works only outside 9:00 to 19:00, no moment satisfies both.  
+Other reading: the two conditions are not cumulative for someone who never works in those hours, and the time is the one «previamente acordado».  
 Lean: [`Law/Acts/Lei_7_2009/P002.lean`](Law/Acts/Lei_7_2009/P002.lean): `semJanelaSST`
 
-**23. Contested divorce: a reference not updated after new paragraphs were inserted**  
+**22. Contested divorce: a reference not updated after new paragraphs were inserted**  
 [CPC, art. 931 n.º 7](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2013-34580575-206194881)  
 N.º 7 still cites «os n.os 3 e 4» for the agreement to divorce by mutual consent, which is now in n.ºs 5 and 6.  
+Other reading: the reference is to the present n.ºs 5 and 6, and the rule works as before.  
 Lean: [`Law/Acts/Lei_41_2013/P004.lean`](Law/Acts/Lei_41_2013/P004.lean): `art931_remissao_inverte`
 
-**24. Killing a companion animal: the owner's complaint lowers the minimum**  
+**23. Killing a companion animal: the owner's complaint lowers the minimum**  
 [Código Penal, art. 387 n.º 1](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-140550688) · [art. 212](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-106555901)  
 Art. 387 yields to a more severe penalty. With a complaint, criminal damage (up to 3 years) applies instead: the maximum rises, but the minimum falls from 6 months to 1 month.  
+Other reading: the minimum of art. 387 is kept, or «more severe» does not mean the higher maximum.  
 Lean: [`Law/Acts/DL_48_1995/P009.lean`](Law/Acts/DL_48_1995/P009.lean): `queixa_baixa_minimo_morte`
 
-**25. Possession taken by violence: the claim can expire before possession is lost**  
+**24. Possession taken by violence: the claim can expire before possession is lost**  
 [Código Civil, art. 1267 n.º 2](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1966-34509075-49905375) · [art. 1282](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1966-34509075-49907075)  
 The dispossessed person keeps possession until one year after the violence ends, but the action to recover it lapses one year after the taking.  
+Other reading: the taking lasts while the violence lasts, so the year to sue also starts when the violence ends.  
 Lean: [`Law/Acts/DL_47344_1966/P003.lean`](Law/Acts/DL_47344_1966/P003.lean): `posse_sem_acao`
 
-**26. Refund of contributions at a rate of zero or less**  
+**25. Refund of contributions at a rate of zero or less**  
 [Código Contributivo, art. 266](https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34514575-43572275)  
 The 8,5 % refund rate is reduced by the whole gap to the general rate (34,75 %), with no floor. At a global rate of 26,25 % or less, nothing is refunded.  
+Other reading: the deduction does not go below zero, or the refund is not available in the regimes with those rates.  
 Lean: [`Law/Acts/Lei_110_2009/P003.lean`](Law/Acts/Lei_110_2009/P003.lean): `reembolso_positivo_iff`
 
 ## All reviewed findings
