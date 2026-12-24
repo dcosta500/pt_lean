@@ -610,10 +610,10 @@ def tetoGlobalRespeitado (fundacaoNaRCM13A : Bool) (transferencias2015 : List Ce
     (recebido2014 : Cents) : Bool :=
   !fundacaoNaRCM13A || decide (total transferencias2015 ≤ recebido2014)
 
-/-- Source: Lei 82-B/2014 [corpo] art. 22 n.os 1, 2 and 16 (vigor 1900-01-01). Whether one
-transferor may give `valor` in 2015 to a foundation listed in RCM 13-A/2013: at most the amount
-granted under art. 20 n.º 1 of Lei 83-C/2013, unless a despacho of the two ministers (n.º 16) allows
-more, and at most the ceiling of n.º 2 (`tetoN2`), which the despacho does not lift. -/
+/-- Source: Lei 82-B/2014 [corpo] art. 22 n.os 1, 2 and 16 (vigor 1900-01-01). What one transferor
+may give in 2015 to a foundation listed in RCM 13-A/2013: at most the amount of art. 20 n.º 1 of Lei
+83-C/2013, unless a despacho (n.º 16) allows more in exceptional and specially justified cases, and
+at most the ceiling of n.º 2 (`tetoN2`), which the despacho does not lift. -/
 def valorAdmissivel (fundacaoNaRCM13A despachoDoN16 : Bool) (valor concedidoArt20 : Cents)
     (limiteN2 : Option Cents) : Bool :=
   !fundacaoNaRCM13A || ((despachoDoN16 || decide (valor ≤ concedidoArt20)) &&
