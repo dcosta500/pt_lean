@@ -1,5 +1,4 @@
 import Law.Common
-import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
 /-!
@@ -26,8 +25,8 @@ Triaged: arts. 167, 175, 195, 202, 205 (programmatic mandates to the Government,
 * The entry into force of the law (1 January 2018, art. 333) is taken as the start of the unanchored
   periods of art. 171 n.º 1 ("no prazo de seis meses") and art. 265 n.º 1 ("a contar da entrada em
   vigor"). Months are added calendar-wise (same day number, clamped to the month's end); the periods
-  in days (arts. 176 and 265) are consecutive days, by the Código Civil, art. 279, and an end on a
-  Sunday or holiday passes to the next working day (`fimDoPrazo`). These are readings: the text does
+  in days (arts. 176 and 265) are consecutive days, by the Código Civil, art. 279. An end on a
+  Sunday or holiday passes to the next working day, in the three. These are readings: the text does
   not say how the periods are counted. The other reading: working days, by the Código do
   Procedimento Administrativo, art. 87.
 * Divisions the statute does not round (one quarter in art. 234, the twelfth-free capitation amounts of arts. 198/199,
@@ -46,8 +45,15 @@ Triaged: arts. 167, 175, 195, 202, 205 (programmatic mandates to the Government,
 * Art. 234 n.º 2: the payment month in the art. 8 n.os 2-3 case is the 7th month of the period, i.e. start month + 6.
   N.º 1 says "em ou após 1 de janeiro de 2018" and n.º 2 "após 1 de janeiro de 2018": a drafting difference with no
   effect on the module (a period starting exactly on 1 January with a special period is not modelled separately).
-  Under cessation (n.º 3) the whole amount is included; whether the autonomous payment of n.º 2 is then computed on
-  the quarter or on the whole is not said; the module computes it on the quarter (`pagamentoAutonomo234`).
+  Under cessation (n.º 3) the whole amount goes to the last period of the group regime, an input of
+  `periodoInclusao234`: a waiver told in March 2018 takes effect at the end of the 2017 period (CIRC
+  art. 69 n.º 9, in the DB only as worded in 2023). The payment of n.º 2 is for a group that keeps
+  the regime (`pagamentoAutonomo234`): with no group profit in 2018 there is no quarter to pay on.
+  Whether it is due on the whole, if the last period is that of 2018, is not said.
+* Arts. 178 and 251: the values after 2018 are those of this law alone. The budget for 2019 has its
+  own articles: Lei 71/2018 art. 182 (the UC stays suspended in 2019) and art. 283 (the same
+  percentages, but another split of the revenue).
+* Art. 218: with no European funds there is no proportion, so `reparticao218` gives no split.
 * Art. 251 n.º 2: after 2022 the percentage stays at 100 %. The pass-through ban of n.º 6 covers 2018 only, while the
   percentage rises from 2019 (`repercussao251_so_proibida_2018`).
 * Art. 265: n.º 3 is read as prevailing over n.º 2: if the diploma is not in force on 1 July 2018 the benefits end on
@@ -56,7 +62,8 @@ Triaged: arts. 167, 175, 195, 202, 205 (programmatic mandates to the Government,
   Noted, not claimed: the more natural reading ends the extension with the diploma.
 * Art. 283: whether the 3 % AT retention (n.º 3) is taken before the 30 000 000 € cap of n.º 1 (`fundo283`) or the cap
   applies to the gross product (`fundo283Alt`) is not said; the readings differ only when the net product is below
-  the cap (`fundo283_leituras_coincidem`, `fundo283_leituras_diferem`).
+  the cap (`fundo283_leituras_coincidem`, `fundo283_leituras_diferem`). There the second reading
+  allocates more than the product (`fundo283Alt_excede_iff`), which speaks for the first.
 * Arts. 198 and 199 use the same capitation formula, including the SNS per-capita cost for the regions
   (`montante198_199_iguais`); they differ only in the creditor.
 
@@ -66,15 +73,16 @@ None.
 ## Left out
 Art. 165 n.º 2 (AMA instructs requests); art. 171 n.os 1-2 apart from the period (inspection and information duties);
 art. 176 n.º 1 legal basis; art. 185 regulation by the minister; art. 192 n.º 1; art. 210 c) to g) (price fixed by the
-minister, voluntary municipal accession, tender, one-year pilot); art. 232 n.º 1 opening clause; art. 234 n.º 4
-(documentation); art. 250 n.os 2 to 4 (capitation regime for the regions, regional adaptation); art. 251 n.os 4-5;
+minister, voluntary municipal accession, tender, one-year pilot); art. 218, the preference for
+family farming and small-scale fishing («preferencialmente»); art. 232 n.º 1 opening clause; art.
+234 n.º 4 (documentation); art. 250 n.os 2 to 4 (capitation regime for the regions, regional adaptation); art. 251 n.os 4-5;
 art. 283 n.º 2 (the surcharge is part of the art. 92 unit rates).
 -/
 
 namespace Law.Acts.Lei_114_2017.P031
 
 open Law
-open Law.Prazos (calendario ccEnd)
+open Law.Prazos (addMonths calendario ccEnd passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -87,13 +95,6 @@ next working day.
 Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
 def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (ccEnd calendario inicio.toDays dias)
-
-/-- Calendar month addition: same day number, clamped to the last day of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let mm := t.m - 1 + k
-  let y := t.y + mm / 12
-  let m := mm % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-! ## Art. 165 -/
 
@@ -154,8 +155,11 @@ theorem precoPasse168_le (p : Cents) (d : Rate) (hp : 0 ≤ p) :
 /-! ## Art. 171 -/
 
 /-- Source: Lei 114/2017 [corpo] art. 171 n.º 1 (vigor 1900-01-01). End of the six-month period for inspecting the
-school canteens, counted from the entry into force (reading). -/
-def prazo171 : Date := addMonths entradaEmVigor 6
+school canteens and publishing the results, counted from the entry into force (reading). -/
+def prazo171 : Date := passaFim (addMonths entradaEmVigor 6)
+
+/-- 1 July 2018 is a Sunday. -/
+example : prazo171 = ⟨2018, 7, 2⟩ := by decide +kernel
 
 /-- Source: Lei 114/2017 [corpo] art. 171 n.º 3 (vigor 1900-01-01). The measures of n.os 1-2 may not raise the meal
 price charged to students. -/
@@ -320,11 +324,13 @@ def teto218 : Cents := 10000000 * euro
 /-- Source: Lei 114/2017 [corpo] art. 218 (vigor 1900-01-01). Consigned amount: the 2018 revenue, up to the cap. -/
 def consignado218 (receita : Cents) : Cents := max 0 (min receita teto218)
 
-/-- Source: Lei 114/2017 [corpo] art. 218 (vigor 1900-01-01). Split between PDR 2020 and MAR 2020 in proportion to the
-European funds; returns (PDR, MAR). -/
-def reparticao218 (consignado fundosPDR fundosMAR : Cents) : Cents × Cents :=
-  let pdr := if fundosPDR + fundosMAR ≤ 0 then 0 else consignado * fundosPDR / (fundosPDR + fundosMAR)
-  (pdr, consignado - pdr)
+/-- Source: Lei 114/2017 [corpo] art. 218 (vigor 1900-01-01). Split between PDR 2020 and MAR 2020 in
+proportion to the European funds; returns (PDR, MAR), or `none` when there are no funds. -/
+def reparticao218 (consignado fundosPDR fundosMAR : Cents) : Option (Cents × Cents) :=
+  if fundosPDR + fundosMAR ≤ 0 then none
+  else
+    let pdr := consignado * fundosPDR / (fundosPDR + fundosMAR)
+    some (pdr, consignado - pdr)
 
 theorem consignado218_teto (r : Cents) : 0 ≤ consignado218 r ∧ consignado218 r ≤ teto218 := by
   unfold consignado218 teto218 euro
@@ -395,17 +401,31 @@ theorem acerto232_pode_ser_negativo : acerto232 2018 100000 300000 21000 < 0 := 
 
 /-! ## Art. 234 -/
 
-/-- Source: Lei 114/2017 [corpo] art. 234 n.º 1 (vigor 1900-01-01). Also n.º 3: internal results included in the first
-period starting on or after 1 January 2018: one quarter of the pending results, or all of them if the group regime
-ceases or is renounced during that period. -/
+/-- Source: Lei 114/2017 [corpo] art. 234 n.º 1 (vigor 1900-01-01). Also n.º 3: internal results
+included in the group's taxable profit: one quarter of the pending results, or all of them if the
+group regime ceases or is renounced. `periodoInclusao234` gives the period. -/
 def incluido234 (pendente : Cents) (cessacao : Bool) : Cents :=
   if cessacao then pendente else pendente / 4
+
+/-- Source: Lei 114/2017 [corpo] art. 234 n.º 1 (vigor 1900-01-01). Also n.º 3: start of the period
+in which the results are included: the first on or after 1 January 2018, or, on cessation or waiver
+during it, the last period in which the group regime applies («no último período de tributação em
+que aquele regime se aplique»). -/
+def periodoInclusao234 (primeiroPeriodo : Date) (ultimoDoRegime : Option Date) : Date :=
+  ultimoDoRegime.getD primeiroPeriodo
+
+/-- 400 000 € pending and a waiver told in March 2018, with effect at the end of the 2017 period:
+the whole amount goes to 2017. -/
+example : periodoInclusao234 ⟨2018, 1, 1⟩ (some ⟨2017, 1, 1⟩) = ⟨2017, 1, 1⟩ ∧
+    incluido234 40000000 true = 40000000 := by
+  decide
 
 /-- Source: Lei 114/2017 [corpo] art. 234 n.º 1 (vigor 1900-01-01). Remainder that stays under the transitional regime. -/
 def remanescente234 (pendente : Cents) (cessacao : Bool) : Cents := pendente - incluido234 pendente cessacao
 
 /-- Source: Lei 114/2017 [corpo] art. 234 n.º 2 (vigor 1900-01-01). Autonomous payment on account (10⁻⁵ cent): the
-art. 87 n.º 1 rate (input) on the results included under n.º 1. -/
+art. 87 n.º 1 rate (input) on the results included under n.º 1, for a group that keeps the regime.
+-/
 def pagamentoAutonomo234 (pendente : Cents) (taxaArt87 : Rate) : Int := scaled (incluido234 pendente false) taxaArt87
 
 /-- Source: Lei 114/2017 [corpo] art. 234 n.º 2 (vigor 1900-01-01). (year, month) of the payment: July 2018, or the
@@ -547,5 +567,13 @@ theorem fundo283_leituras_coincidem (p : Int) (h : teto283 ≤ p - retencao283 p
 theorem fundo283_leituras_diferem :
     fundo283 (produto283 10000000 0) = 67900000000 ∧ fundo283Alt (produto283 10000000 0) = 70000000000 := by
   decide
+
+/-- Under the second reading, the fund and the 3 % of the AT add up to more than the product exactly
+when 97 % of it is below the cap. The product is a multiple of 100 micro-euros. -/
+theorem fundo283Alt_excede_iff (centena : Int) (h : 0 < centena) :
+    100 * centena < fundo283Alt (100 * centena) + retencao283 (100 * centena) ↔
+      97 * centena < teto283 := by
+  unfold fundo283Alt retencao283 teto283
+  omega
 
 end Law.Acts.Lei_114_2017.P031
