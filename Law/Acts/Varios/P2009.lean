@@ -34,10 +34,19 @@ import Law.Prazos.Suspensos
 None.
 
 ## Modelling choices and readings
-* Day periods are counted on `Date.toDays`; "no prazo de N dias" after `e` means `t ≤ e + N`. Months and years are
-  added with `addMonths`: without a corresponding day, the period ends on the last day of the
-  month. Business days are counted in the national calendar, and the period ends on the last of
-  them.
+* "No prazo de N dias" after `e` ends on day `e + N`. Months and years are added with `addMonths`:
+  without a corresponding day, the period ends on the last day of the month. Business days are
+  counted in the national calendar, and the period ends on the last of them.
+* The end of a period for an act, or a fixed date for one, passes from a Sunday or holiday to the
+  next working day (Código Civil, arts. 279 e) and 296; `passaFim`): DL 51/2019 art. 15, DL 33/2019
+  art. 20, DL 63/2021 art. 14 n.os 3 and 4, and DL 87-A/2022 arts. 4, 5 n.º 2 and 6 n.º 3. These
+  acts are not steps of an administrative procedure: they designate members, amend statutes, approve
+  accounts, or settle the support between the State and the concessionaires. In the other reading
+  the Código do Procedimento Administrativo counts them (DL 4/2015 art. 87): the periods in days are
+  in working days, and a Saturday passes too.
+* DL 16/2021 art. 8 n.º 1: 31 December 2024 was a Tuesday and no holiday, so the date does not pass.
+* DL 33/2019 art. 20: the status lapses only when the 90 days have ended without the amendment. A
+  later amendment does not undo it, because the text lets nothing cure the breach.
 * Entry-into-force dates of DL 51/2019, DL 33/2019 and DL 87-A/2022 are not in the batch articles: inputs.
   Publication dates of DL 25-B/2021 (2021-03-30) and DL 20/2022 (2022-01-28) come from the DR header shown by the DB.
 * DL 51/2019 art. 5 n.º 5 b): a special-law deadline only counts if shorter than 20 business days.
@@ -89,7 +98,7 @@ conformity duty).
 namespace Law.Acts.Varios.P2009
 
 open Law
-open Law.Prazos (addMonths calendario dentroDeDiasUteis roll)
+open Law.Prazos (addMonths calendario dentroDeDiasUteis emFalta passaFim roll)
 
 /-! ## Helpers -/
 
@@ -226,7 +235,13 @@ def planContentOk (annexElements hasHighValueStretch highValueMention : Bool) : 
 /-- Source: DL 51/2019 [decreto] art. 15 n.º 1 e 2 (vigor 1900-01-01). Members of both bodies designated within 60
 days after entry into force (`entry` is an input). -/
 def designationTimely (entry designation : Date) : Bool :=
-  designation.toDays ≤ entry.toDays + 60
+  decide (designation ≤ passaFim (entry.addDays 60))
+
+/-- From Thursday, 2 May 2019, the 60 days end on Monday, 1 July. From Wednesday the 1st they end on
+Sunday, 30 June, and the end passes to the same Monday. -/
+example : [1, 2].map (fun d => [1, 2].map fun j =>
+    designationTimely ⟨2019, 5, d⟩ ⟨2019, 7, j⟩) = [[true, false], [true, false]] := by
+  decide +kernel
 
 /-! ## DL 33/2019 — SPAPPE -/
 
@@ -245,12 +260,18 @@ direction's proposal. -/
 def strategicCouncilValid (members economyReps : Nat) (othersElectedOnProposal : Bool) : Bool :=
   members ≤ 20 && economyReps == 1 && othersElectedOnProposal
 
-/-- Source: DL 33/2019 [corpo] art. 20 n.º 1 e 2 (vigor 1900-01-01). Status lapses unless the statutes were amended
-within 90 days of entry into force (`amended = none`: never amended). -/
-def statusLapsedForStatutes (entry : Date) (amended : Option Date) : Bool :=
-  match amended with
-  | some a => entry.toDays + 90 < a.toDays
-  | none => true
+/-- Source: DL 33/2019 [corpo] art. 20 n.º 1 e 2 (vigor 1900-01-01). On the day `today`, the status
+has lapsed: the 90 days from the entry into force ended without the amendment of the statutes. -/
+def statusLapsedForStatutes (entry today : Date) (amended : Option Date) : Bool :=
+  emFalta (passaFim (entry.addDays 90)) today amended
+
+/-- From 11 March 2019 the 90 days end on Sunday, 9 June, and Monday the 10th is a holiday: the last
+day is Tuesday the 11th. The status lapses on the 12th, and an amendment of that day is late. -/
+example : [10, 11, 12].map (fun d => statusLapsedForStatutes ⟨2019, 3, 11⟩ ⟨2019, 6, d⟩ none) =
+      [false, false, true] ∧
+    [11, 12].map (fun d => statusLapsedForStatutes ⟨2019, 3, 11⟩ ⟨2019, 7, 1⟩ (some ⟨2019, 6, d⟩)) =
+      [false, true] := by
+  decide +kernel
 
 /-! ## DL 39-B/2020 art. 2 — TAP SGPS -/
 
@@ -314,6 +335,9 @@ def concessionAmendDeadline : Date := ⟨2024, 12, 31⟩
 /-- Source: DL 16/2021 [decreto] art. 8 n.º 1 (vigor 2024-10-28). Amendment made on time. -/
 def concessionAmendTimely (amended : Date) : Bool := decide (amended ≤ concessionAmendDeadline)
 
+/-- The date is a working day, so it does not pass. -/
+example : passaFim concessionAmendDeadline = concessionAmendDeadline := by decide +kernel
+
 /-! ## DL 63/2021 [anexo] — the Fund -/
 
 /-- Source: DL 63/2021 [anexo] art. 6 n.º 1 (vigor 1900-01-01). Fund life in years after `k` five-year extensions. -/
@@ -358,17 +382,23 @@ theorem threshold_gap (v : Cents) (h1 : 200000000 < v) (h2 : v ≤ 1000000000) :
 
 /-- Source: DL 63/2021 [anexo] art. 14 n.º 1 e 3 (vigor 1900-01-01). Accounts of calendar year `y` approved by 31
 March of the following year. -/
-def accountsDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+def accountsDeadline (y : Nat) : Date := passaFim ⟨y + 1, 3, 31⟩
 
 /-- Source: DL 63/2021 [anexo] art. 14 n.º 3 e 4 (vigor 1900-01-01). Approval on time and sending to IGF and BPF
 shareholders within 30 days of approval. -/
 def accountsCompliant (y : Nat) (approval sent : Date) : Bool :=
-  decide (approval ≤ accountsDeadline y) && decide (sent.toDays ≤ approval.toDays + 30)
+  decide (approval ≤ accountsDeadline y) && decide (sent ≤ passaFim (approval.addDays 30))
 
 /-- With approval on the last day, the latest sending day is 30 April. -/
 theorem latest_sending_2024 :
     accountsCompliant 2024 ⟨2025, 3, 31⟩ ⟨2025, 4, 30⟩ = true ∧
-    accountsCompliant 2024 ⟨2025, 3, 31⟩ ⟨2025, 5, 1⟩ = false := by decide
+    accountsCompliant 2024 ⟨2025, 3, 31⟩ ⟨2025, 5, 1⟩ = false := by decide +kernel
+
+/-- 31 March 2024 was Easter Sunday: the accounts of 2023 may be approved on Monday. Approved on
+Friday, 27 March 2026, they may be sent until Monday, 27 April, because the 26th is a Sunday. -/
+example : accountsDeadline 2023 = ⟨2024, 4, 1⟩ ∧
+    [27, 28].map (fun d => accountsCompliant 2025 ⟨2026, 3, 27⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## DL 54-A/2021 — EU Digital COVID certificates -/
 
@@ -500,23 +530,39 @@ def extraUpdate (n : Nat) : Rate := if 1 ≤ n ∧ n ≤ 4 then 100 else 0
 /-- Source: DL 87-A/2022 [corpo] art. 4 n.º 1 (vigor 1900-01-01). Deadline to compute and send the quarter's support
 (quarter `q` ∈ 1..4 of year `y`): day 20 of the month after the quarter. -/
 def quarterReportDeadline (y q : Nat) : Date :=
-  if q ≥ 4 then ⟨y + 1, 1, 20⟩ else ⟨y, 3 * q + 1, 20⟩
+  passaFim (if q ≥ 4 then ⟨y + 1, 1, 20⟩ else ⟨y, 3 * q + 1, 20⟩)
 
 /-- Source: DL 87-A/2022 [corpo] art. 4 n.º 1 a 3 (vigor 1900-01-01). Processing compliant: report by the deadline,
 IP pays the invoice within 45 days of receipt. -/
 def processingCompliant (y q : Nat) (report invoiceReceived paid : Date) : Bool :=
-  decide (report ≤ quarterReportDeadline y q) && decide (paid.toDays ≤ invoiceReceived.toDays + 45)
+  decide (report ≤ quarterReportDeadline y q) &&
+    decide (paid ≤ passaFim (invoiceReceived.addDays 45))
 
 /-- Source: DL 87-A/2022 [corpo] art. 5 n.º 2 (vigor 2026-05-29). Audit excesses/deficits regularised within 30 days
 of the invoice or credit note. -/
-def regularisationTimely (document settled : Date) : Bool := settled.toDays ≤ document.toDays + 30
+def regularisationTimely (document settled : Date) : Bool :=
+  decide (settled ≤ passaFim (document.addDays 30))
 
 /-- Source: DL 87-A/2022 [corpo] art. 6 n.º 3 (vigor 1900-01-01). IGF evaluation: after inflation normalises
 (input), and never later than three years after entry into force; at the three-year mark it is due regardless. -/
 def evaluationDue (entry t : Date) (normalised : Bool) : Bool :=
-  (normalised && decide (t < addYears entry 3)) || decide (addYears entry 3 ≤ t)
+  normalised || decide (passaFim (addYears entry 3) ≤ t)
 
+/-- 20 January 2024 was a Saturday, which does not pass. -/
 theorem quarter_deadlines :
-    quarterReportDeadline 2023 1 = ⟨2023, 4, 20⟩ ∧ quarterReportDeadline 2023 4 = ⟨2024, 1, 20⟩ := by decide
+    quarterReportDeadline 2023 1 = ⟨2023, 4, 20⟩ ∧
+      quarterReportDeadline 2023 4 = ⟨2024, 1, 20⟩ := by
+  decide +kernel
+
+/-- 20 October 2024 was a Sunday: the report of the third quarter is in time on Monday the 21st, and
+an invoice received on 5 September may be paid that day too (45 days). -/
+example : quarterReportDeadline 2024 3 = ⟨2024, 10, 21⟩ ∧
+    [21, 22].map (fun d => processingCompliant 2024 3 ⟨2024, 10, 21⟩ ⟨2024, 9, 5⟩ ⟨2024, 10, d⟩) =
+      [true, false] := by
+  decide +kernel
+
+/-- Thirty days from Friday, 5 June 2026, end on Sunday, 5 July: Monday the 6th is still in time. -/
+example : [6, 7].map (fun d => regularisationTimely ⟨2026, 6, 5⟩ ⟨2026, 7, d⟩) = [true, false] := by
+  decide +kernel
 
 end Law.Acts.Varios.P2009

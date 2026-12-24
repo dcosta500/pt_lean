@@ -858,13 +858,13 @@ def entregouEmTempo160n3 (ehUtil : Date → Bool) (notificacao entrega : Date) :
   decide (notificacao ≤ entrega) &&
     dentroDeDiasUteis (porData ehUtil) notificacao 15 entrega
 
-/-- Source: Lei 72/2013 [anexo] art. 160 n.ºs 3, 4 (vigor 1900-01-01). Not handing in the title within the deadline is a crime of
-disobedience and, besides punishment, lets the authority order seizure through the enforcement authority and its agents. `entrega` is the
-date of handing in, if it happened, and `hoje` the date considered. -/
-def prazoDeEntregaIncumprido160 (ehUtil : Date → Bool) (notificacao hoje : Date) (entrega : Option Date) : Bool :=
-  match entrega with
-  | some e => !entregouEmTempo160n3 ehUtil notificacao e
-  | none => !dentroDeDiasUteis (porData ehUtil) notificacao 15 hoje
+/-- Source: Lei 72/2013 [anexo] art. 160 n.ºs 3, 4 (vigor 1900-01-01). On the day `hoje`, the 15
+working days have ended and the title was not handed in by their last day. A later `entrega` does
+not undo the breach. -/
+def prazoDeEntregaIncumprido160 (ehUtil : Date → Bool) (notificacao hoje : Date)
+    (entrega : Option Date) : Bool :=
+  let emPrazo := dentroDeDiasUteis (porData ehUtil) notificacao 15
+  !emPrazo hoje && !entrega.any emPrazo
 
 /-- Weekdays only (Monday to Friday), no holidays: the example calendar used for the deadline theorem. -/
 def segASex (d : Date) : Bool := decide (d.weekday < 5)
@@ -875,6 +875,12 @@ example : [30, 31].map (fun d => entregouEmTempo160n3 segASex ⟨2026, 1, 9⟩ �
       [true, false] ∧
     [30, 31].map (fun d => prazoDeEntregaIncumprido160 segASex ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ none) =
       [false, true] := by decide +kernel
+
+/-- The title is handed in only on 2 February, after the end. On 15 January the period is still
+running and there is no breach; on 31 January there is one, and handing it in does not undo it. -/
+example : [⟨2026, 1, 15⟩, ⟨2026, 1, 31⟩, ⟨2026, 2, 3⟩].map (fun hoje =>
+    prazoDeEntregaIncumprido160 segASex ⟨2026, 1, 9⟩ hoje (some ⟨2026, 2, 2⟩)) =
+      [false, true, true] := by decide +kernel
 
 /-- 2024-03-01 is a Friday: 15 working days after it end on Friday 2024-03-22; handing in on 03-22 is on time and on 03-25 late. -/
 theorem prazo15diasUteis_exemplo :
