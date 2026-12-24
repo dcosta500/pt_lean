@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1790: DL 55/2018 art. 33, DL 82/2021 arts. 68, 69, 74, 78, 79, Lei 113/2019 art. 5,
@@ -24,6 +25,10 @@ import Law.Common
 ## Modelling choices and readings
 * Days are `Nat`; "N dias após / a contar de" a date does not count that date (last day = date + N).
   "Um ano a contar de" a date ends on the same calendar day of the following year.
+* The last day of a period for an act passes from a Sunday or holiday to the next working day
+  (Código Civil, art. 279 e), `fimDoPrazo` and `passaFim`). Entry into force, the term of the plans
+  (art. 79 n.ºs 1 and 2 of DL 82/2021), that of Lei 78/2017 and the 10 days of retention of Lei
+  37/2014 do not.
 * DL 82/2021: fire danger level (art. 43, read in this session) is reduced to the levels the text distinguishes.
   Art. 68 n.º 3 applies art. 43 n.ºs 5 to 7 "com as devidas adaptações": a CCON determination is read as
   replacing the danger-level condition, the APPS condition being kept. Art. 68 n.º 2 a) and b) are read as
@@ -32,13 +37,26 @@ import Law.Common
 * Art. 69 n.º 4 ("do pôr do sol até às 11 horas") is minutes since midnight: at or after sunset, or up to 11:00
   inclusive. Whether a tool is one of the n.º 2 listed equipments, or an "agricultural/forest machine" for n.º 4,
   is an input. Safety conditions "designadamente as previstas no n.º 1" are read as including n.º 1 compliance.
+  The n.º 2 ban covers «territórios rurais» and the «envolvente de áreas edificadas», which may be
+  urban soil (art. 3 e)); the n.º 4 window covers only «territórios rurais». In n.º 3 c) the
+  condition on fumigation is read as that of the honey harvest, and «por métodos manuais» as that of
+  the cork.
+* Art. 43 n.º 5 also lets the CCON apply the restrictions of art. 69 at any danger level.
+  `banTriggered` has that input for art. 68; `equipmentDutyApplies` and `works69Forbidden` do not,
+  and give only the rule by level.
 * Art. 74: shares are `Rate` (milli-percent). Art. 74 n.º 1 refers to art. 72 n.º 2 a) (light offences: art. 72
-  n.º 1 f), s), u), read in this session). n.º 3 is encoded as: the State's 60 % becomes municipal revenue.
+  n.º 1 f), s), u), read in this session). n.º 3 is encoded as: the State's 60 % becomes municipal
+  revenue, only when the câmara both reported and instructed. The shares of n.º 1 b) to d) go to
+  whoever did each act.
 * Art. 79 n.º 11: "primeiro dia do segundo mês anterior à referida data" (2026-12-31) is read as 2026-10-01
   (November is the first month before, October the second). "Aprovado há menos de 60 dias" is strict.
 * Lei 31/2012 arts. 10 and 12 give no trigger for the 120/90-day terms: the trigger is a parameter.
-  Lei 37/2014 has no entry-into-force article in the DB: the art. 5 trigger is a parameter.
-* Lei 78/2017 art. 33: one-year validity is read as ending (exclusive) on the same day one year after effects start.
+  Lei 37/2014 has no entry-into-force article in the DB: the art. 5 trigger is a parameter. By its
+  art. 6, arts. 2 and 3 only «produzem efeitos com a entrada em vigor da portaria prevista no artigo
+  anterior».
+* Lei 78/2017 art. 33: the year ends at the end of the day with the same date (Código Civil, art.
+  279 c)), so 2018-11-01 is still in force. The other reading: the year is full on 2018-10-31, and
+  that day is out.
 * DLR 17/2009/A art. 11 n.º 1 (the general regime of DLR 49/2006/A, not read) is an input
   (`agreementRequiredUnderGeneralRegime`); n.ºs 3 to 6 are the cases where the agreement can never be dispensed.
 
@@ -50,8 +68,9 @@ import Law.Common
   paragraph of the article settles the number.
 
 ## Notes (not findings)
-* DL 82/2021 art. 78 n.º 3: the regulation of art. 47 n.º 3 was due 60 days after publication (2021-12-12), before
-  the decree's general entry into force on 2022-01-01 (art. 81 n.º 1) (`regulation_due_before_entry_into_force`).
+* DL 82/2021 art. 78 n.º 3: the regulation of art. 47 n.º 3 was due 60 days after publication
+  (2021-12-12, a Sunday, which passes to 2021-12-13), before the decree's general entry into force
+  on 2022-01-01 (art. 81 n.º 1) (`regulation_due_before_entry_into_force`).
   Art. 79 n.º 7 keeps the DL 124/2006 annex criteria until that regulation, so nothing is left unregulated.
 * DL 82/2021 art. 79 n.º 11 applies "a partir da data estabelecida no n.º 1" (2026-12-31), the last day on which the
   PMDFCI still produce effects: a one-day overlap (`subsidy_condition_overlaps_last_plan_day`), harmless.
@@ -61,26 +80,31 @@ import Law.Common
 * Lei 37/2014 art. 3-A n.º 4 lists the routes a), b), d), e), f) of art. 2 n.º 6 for upgrading to a CMD with
   qualified certificate: the postal-letter route c) is excluded (`upgrade_excludes_postal_route`). The age of 16 in
   art. 3-A n.º 1 repeats art. 2 n.º 13.
-* Lei 78/2017 has expired on its own terms (one year from 2017-11-01). Lei 31/2012 art. 11 n.º 4 (RABC for 2012) is
+* Lei 78/2017 has expired on its own terms (one year from 2017-11-01), but Lei 65/2019 art. 1 n.º 1
+  «mantém em vigor e generaliza a aplicação do sistema de informação cadastral simplificada» that it
+  created. Lei 31/2012 art. 11 n.º 4 (RABC for 2012) is
   a spent one-year rule and is left out.
 
 ## Left out
 DL 55/2018 art. 33 n.ºs 1, 2, 4 (organisation); DL 82/2021 art. 78 (who drafts), art. 79 n.ºs 3, 5 to 9
 (commissions, transfer of references, publicity); Lei 37/2014 art. 2 n.ºs 1, 3, 5, 7 to 12, 14 to 18 (purpose, data
 protection, AMA competence, portaria), art. 3-A n.ºs 2, 3; Lei 31/2012 art. 11 n.ºs 3, 4; DLR 17/2009/A art. 10
-n.ºs 1 to 5 beyond the classification. DL 46369/1965 arts. 1 and 9 are triaged (superseded).
+n.ºs 1 to 5 beyond the classification and n.º 7 (consolidation of the mobility by despacho). DL
+46369/1965 arts. 1 and 9 are triaged (superseded).
 -/
 
 namespace Law.Acts.Varios.P1790
 
 open Law
+open Law.Prazos (addMonths calendario ccEnd passaFim)
 
 /-! ## Helpers -/
 
-/-- The same calendar day `k` years later (29 February maps to 28 February in a common year). -/
-def addYears (t : Date) (k : Nat) : Date :=
-  let y := t.y + k
-  ⟨y, t.m, min t.d (Date.daysInMonth y t.m)⟩
+/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
+passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- First day of the `k`-th month after the month of `t`. -/
 def firstDayOfMonthAfter (t : Date) (k : Nat) : Date :=
@@ -219,7 +243,8 @@ structure ForestOps where
 inductive Exception69 where
   | emergency                                              -- a)
   | essentialFarmWork (essentialAndUrgent inAgriOrForestLand : Bool)  -- b)
-  | corkOrHoney (noIncandescentFumigation : Bool)          -- c)
+  | corkExtraction (manualMethods : Bool)                  -- c), cork
+  | honeyHarvest (noIncandescentFumigation : Bool)         -- c), honey
   | nonMetallicBrushcutter                                 -- d)
   | urgentCriticalService                                  -- e)
   | forestOperations (f : ForestOps)                       -- f)
@@ -229,7 +254,8 @@ compliance with the n.º 1 equipment (required in b) and f)). -/
 def Exception69.holds (n1ok : Bool) : Exception69 → Bool
   | .emergency => true
   | .essentialFarmWork e l => e && l && n1ok
-  | .corkOrHoney nf => nf
+  | .corkExtraction manual => manual
+  | .honeyHarvest nf => nf
   | .nonMetallicBrushcutter => true
   | .urgentCriticalService => true
   | .forestOperations f =>
@@ -243,12 +269,29 @@ def nightWindowAllows (agriOrForestMachine n1ok : Bool) (minute sunsetMinute : N
 
 /-- Source: DL 82/2021 [decreto] art. 69 n.ºs 2, 3, 4 (vigor 2023-07-15). Works with listed spark-generating equipment
 in rural territory or near built-up areas at «muito elevado»/«máximo» danger are forbidden unless an exception of
-n.º 3 or the n.º 4 window applies. -/
-def works69Forbidden (ruralOrNearBuiltUp listedEquipment : Bool) (level : DangerLevel)
+n.º 3 applies or, in rural territory only, the n.º 4 window. -/
+def works69Forbidden (ruralTerritory nearBuiltUp listedEquipment : Bool) (level : DangerLevel)
     (exc : Option Exception69) (n1ok agriOrForestMachine : Bool) (minute sunsetMinute : Nat) : Bool :=
-  ruralOrNearBuiltUp && level.restricted && listedEquipment &&
+  (ruralTerritory || nearBuiltUp) && level.restricted && listedEquipment &&
   !((match exc with | some e => e.holds n1ok | none => false) ||
-    nightWindowAllows agriOrForestMachine n1ok minute sunsetMinute)
+    (ruralTerritory && nightWindowAllows agriOrForestMachine n1ok minute sunsetMinute))
+
+/-- Near a built-up area but outside rural territory, the night window never lifts the ban. -/
+theorem no_night_window_outside_rural_territory (level : DangerLevel) (n1ok machine : Bool)
+    (minute sunset : Nat) (h : level.restricted = true) :
+    works69Forbidden false true true level none n1ok machine minute sunset = true := by
+  simp [works69Forbidden, h]
+
+/-- An equipped machine at 22:00, with sunset at 21:00: allowed in rural territory, forbidden on the
+urban soil around a built-up area. -/
+example : works69Forbidden true false true .maximum none true true (22 * 60) (21 * 60) = false ∧
+    works69Forbidden false true true .maximum none true true (22 * 60) (21 * 60) = true := by
+  decide
+
+/-- At noon, cork cut with a chainsaw is forbidden; extracted by hand it is not. -/
+example : [false, true].map (fun manual => works69Forbidden true false true .maximum
+    (some (.corkExtraction manual)) true false (12 * 60) (21 * 60)) = [true, false] := by
+  decide
 
 /-- Manual forest operations need a support-vehicle extinguisher of at least 2 kg. -/
 theorem forest_ops_without_machinery_need_2kg (f : ForestOps) (n1ok : Bool) (h : f.usesMachinery = false)
@@ -283,16 +326,23 @@ theorem share74_total (b : Bool) :
       + share74 b .icnf = 100000 := by
   cases b <;> decide
 
-/-- Source: DL 82/2021 [decreto] art. 74 n.º 3 (vigor 1900-01-01). Municipal share of a light-offence coima: when the
-câmara both reported and instructed, the State's 60 % is municipal revenue, on top of the câmara's own shares
-(and of the deciding share if its president decided). -/
-def municipalShare74 (camaraReportedAndInstructed camaraDecided : Bool) : Rate :=
-  (if camaraReportedAndInstructed then share74 true .state + share74 true .instructingEntity
-     + share74 true .reportingEntity else 0) +
+/-- Source: DL 82/2021 [decreto] art. 74 n.ºs 1, 3 (vigor 1900-01-01). Municipal share of a
+light-offence coima: the share of each act that the câmara (or its president) did and, when it both
+reported and instructed, the State's 60 %. -/
+def municipalShare74 (camaraReported camaraInstructed camaraDecided : Bool) : Rate :=
+  (if camaraReported && camaraInstructed then share74 true .state else 0) +
+  (if camaraInstructed then share74 true .instructingEntity else 0) +
+  (if camaraReported then share74 true .reportingEntity else 0) +
   (if camaraDecided then share74 true .decidingEntity else 0)
 
-/-- With the câmara reporting, instructing and deciding, the municipality keeps the whole coima. -/
-theorem municipality_keeps_all : municipalShare74 true true = 100000 := by decide
+/-- The municipality keeps the whole coima exactly when the câmara reported, instructed and decided.
+-/
+theorem municipality_keeps_all_iff (r i d : Bool) :
+    municipalShare74 r i d = 100000 ↔ r = true ∧ i = true ∧ d = true := by
+  cases r <;> cases i <;> cases d <;> decide
+
+/-- The GNR reports, the câmara instructs and its president decides: 20 % and 10 %. -/
+example : municipalShare74 false true true = 30000 := by decide
 
 /-! ## DL 82/2021 arts. 78, 79 -/
 
@@ -304,19 +354,21 @@ def dl82Publication : Date := ⟨2021, 10, 13⟩
 
 /-- Source: DL 82/2021 [decreto] art. 78 n.º 1 (vigor 1900-01-01). Articulation processes and process manual: one year
 from entry into force. -/
-def manualDeadline : Date := addYears dl82EntryIntoForce 1
+def manualDeadline : Date := passaFim (addMonths dl82EntryIntoForce 12)
 
 /-- Source: DL 82/2021 [decreto] art. 78 n.º 2 (vigor 1900-01-01). Fire-danger methodology manual: published within
 60 days of entry into force. -/
-def dangerMethodologyDeadline : Date := dl82EntryIntoForce.addDays 60
+def dangerMethodologyDeadline : Date := fimDoPrazo dl82EntryIntoForce 60
 
 /-- Source: DL 82/2021 [decreto] art. 78 n.º 3 (vigor 1900-01-01). Regulation of art. 47 n.º 3: published by the ICNF
 within 60 days of the decree's publication. -/
-def fuelRegulationDeadline : Date := dl82Publication.addDays 60
+def fuelRegulationDeadline : Date := fimDoPrazo dl82Publication 60
 
+/-- The first and the last pass: 1 January 2023 is a Sunday and a holiday, 12 December 2021 a
+Sunday. -/
 theorem dl82_deadlines :
-    manualDeadline = ⟨2023, 1, 1⟩ ∧ dangerMethodologyDeadline = ⟨2022, 3, 2⟩ ∧
-    fuelRegulationDeadline = ⟨2021, 12, 12⟩ := by decide +kernel
+    manualDeadline = ⟨2023, 1, 2⟩ ∧ dangerMethodologyDeadline = ⟨2022, 3, 2⟩ ∧
+    fuelRegulationDeadline = ⟨2021, 12, 13⟩ := by decide +kernel
 
 /-- Note: the regulation was due before the decree's general entry into force. -/
 theorem regulation_due_before_entry_into_force : fuelRegulationDeadline < dl82EntryIntoForce := by decide +kernel
@@ -376,11 +428,11 @@ def appliesToSeason (seasonStartYear : Nat) : Bool := decide (lei113Publication.
 
 /-- Source: Lei 113/2019 [decreto] art. 5 n.º 2 (vigor 2019-09-12). Specific training of art. 10-A n.º 2: within one
 year of entry into force. -/
-def trainingDeadline : Date := addYears lei113EntryIntoForce 1
+def trainingDeadline : Date := passaFim (addMonths lei113EntryIntoForce 12)
 
 /-- Source: Lei 113/2019 [decreto] art. 5 n.º 3 (vigor 2019-09-12). Protocol of art. 51-A: within 90 days of entry
 into force. -/
-def protocolDeadline : Date := lei113EntryIntoForce.addDays 90
+def protocolDeadline : Date := fimDoPrazo lei113EntryIntoForce 90
 
 theorem lei113_dates : lei113EntryIntoForce = ⟨2019, 9, 12⟩ ∧ trainingDeadline = ⟨2020, 9, 12⟩ ∧
     protocolDeadline = ⟨2019, 12, 11⟩ ∧ appliesToSeason 2019 = false ∧ appliesToSeason 2020 = true := by decide +kernel
@@ -434,7 +486,7 @@ theorem signing_needs_password (a : Nat) (c i o b : Bool) : cmdSigns a c i false
 
 /-- Source: Lei 37/2014 [corpo] art. 5 (vigor 1900-01-01). The regulating portaria is due 60 days after the law's
 entry into force (a parameter: the DB has no entry-into-force article). -/
-def portariaDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 60
+def portariaDeadline (entryIntoForce : Date) : Date := fimDoPrazo entryIntoForce 60
 
 /-! ## DL 99/2024 art. 8, Lei 78/2017 art. 33, Lei 31/2012 art. 15 -/
 
@@ -447,12 +499,14 @@ theorem dl99_date : dl99EntryIntoForce = ⟨2024, 12, 18⟩ := by decide +kernel
 publication (2017-08-17). -/
 def lei78EffectsStart : Date := firstDayOfMonthAfter ⟨2017, 8, 17⟩ 3
 
-/-- Source: Lei 78/2017 [corpo] art. 33 (vigor 1900-01-01). The law is in force for one year from the start of effects
-(end exclusive). -/
-def lei78InForce (d : Date) : Bool := decide (lei78EffectsStart ≤ d) && decide (d < addYears lei78EffectsStart 1)
+/-- Source: Lei 78/2017 [corpo] art. 33 (vigor 1900-01-01). The law is in force for one year from
+the start of effects, up to and including the day with the same date (the other reading is in the
+header). -/
+def lei78InForce (d : Date) : Bool :=
+  decide (lei78EffectsStart ≤ d) && decide (d ≤ addMonths lei78EffectsStart 12)
 
-theorem lei78_window : lei78EffectsStart = ⟨2017, 11, 1⟩ ∧ lei78InForce ⟨2018, 10, 31⟩ = true ∧
-    lei78InForce ⟨2018, 11, 1⟩ = false ∧ lei78InForce snapshot = false := by decide +kernel
+theorem lei78_window : lei78EffectsStart = ⟨2017, 11, 1⟩ ∧ lei78InForce ⟨2018, 11, 1⟩ = true ∧
+    lei78InForce ⟨2018, 11, 2⟩ = false ∧ lei78InForce snapshot = false := by decide +kernel
 
 /-- Source: Lei 31/2012 [decreto] art. 15 (vigor 1900-01-01). Entry into force 90 days after publication (2012-08-14). -/
 def lei31EntryIntoForce : Date := Date.addDays ⟨2012, 8, 14⟩ 90
@@ -463,7 +517,7 @@ theorem lei31_date : lei31EntryIntoForce = ⟨2012, 11, 12⟩ := by decide +kern
 
 /-- Source: Lei 31/2012 [decreto] art. 10 n.º 1 (vigor 1900-01-01). The rent-insurance regime is due within 120 days
 of `trigger` (not stated by the text). -/
-def rentInsuranceDeadline (trigger : Date) : Date := trigger.addDays 120
+def rentInsuranceDeadline (trigger : Date) : Date := fimDoPrazo trigger 120
 
 /-- Source: Lei 31/2012 [decreto] art. 10 n.º 2 (vigor 1900-01-01). A rent-insurance contract conforming to the
 mandated solutions: main cover is tenant default on rent; it is offered by an authorised insurer; individual or group. -/
@@ -471,7 +525,7 @@ def rentInsuranceConforms (coversRentDefault authorisedInsurer : Bool) : Bool :=
 
 /-- Source: Lei 31/2012 [decreto] art. 12 (vigor 1900-01-01). The four complementary decree-laws are to be adapted
 within 90 days of `trigger` (not stated by the text). -/
-def adaptationDeadline (trigger : Date) : Date := trigger.addDays 90
+def adaptationDeadline (trigger : Date) : Date := fimDoPrazo trigger 90
 
 /-- Source: Lei 31/2012 [decreto] art. 11 n.º 1 (vigor 1900-01-01). A landlord who started the rent update under arts.
 30 to 56 of Lei 6/2006 (original text) may keep that regime if, at entry into force, the phased update (2, 5 or 10
@@ -481,7 +535,7 @@ def mayKeepOldUpdateRegime (startedUpdate phasedUpdateRunning oldConditionsMet :
 
 /-- Source: Lei 31/2012 [decreto] art. 11 n.º 2 (vigor 1900-01-01). The option is communicated to the IHRU within 30
 days of entry into force. -/
-def optionCommunicationDeadline : Date := lei31EntryIntoForce.addDays 30
+def optionCommunicationDeadline : Date := fimDoPrazo lei31EntryIntoForce 30
 
 /-- Source: Lei 31/2012 [decreto] art. 11 n.ºs 1, 2 (vigor 1900-01-01). The option takes effect if eligible and
 communicated in time. -/
@@ -519,13 +573,14 @@ def afectacaoLawful (t : Target) (adequateQualification substantialChange : Bool
   | _ => adequateQualification && !substantialChange
 
 /-- Source: DLR 17/2009/A [decreto] art. 10 n.º 8 (vigor 1900-01-01). Internal mobility of local-administration workers
-in regional services lasts up to one year, unless extended. -/
+in regional services lasts up to one year, unless extended. A month begun counts as a whole one:
+twelve months and ten days are 13. -/
 def localMobilityWithinTerm (monthsElapsed : Nat) (extended : Bool) : Bool := extended || decide (monthsElapsed ≤ 12)
 
-/-- Source: DLR 17/2009/A [decreto] art. 11 n.ºs 2 to 6 (vigor 1900-01-01). The worker's agreement is required:
-always for moves between islands, definitive moves in category to a different activity, moves to a lower category or
-lower-complexity career, and moves to a body unable to hire indefinitely expected to exceed one year; otherwise as
-the general regime of DLR 49/2006/A (input). -/
+/-- Source: DLR 17/2009/A [decreto] art. 11 n.ºs 2 to 6 (vigor 1900-01-01). The worker's agreement
+is required for moves between islands, definitive moves to a different activity, moves down and
+moves over one year to a body unable to hire indefinitely; otherwise as in DLR 49/2006/A (input). In
+`expectedMonths` a month begun counts as a whole one. -/
 def agreementRequired (external differentIslands definitive : Bool) (t : Target)
     (bodyCannotHireIndefinitely : Bool) (expectedMonths : Nat) (agreementRequiredUnderGeneralRegime : Bool) : Bool :=
   (external && differentIslands) ||
