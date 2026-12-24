@@ -19,7 +19,7 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
   one and two weeks, which end one day earlier.
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `actEnd`), because the Code has no rule of its own. It does not pass in the
-  three years of 445 n.º 2 c), the durations of 415, 450 n.º 4 and 456 n.º 2 b), the notices of
+  durations of 415, 450 n.º 4 and 456 n.º 2 b), the notices of
   451 n.º 1 and 453 n.º 1, or the minimum of 459 n.º 3.
 * 418 n.º 1 and 450 n.º 3 are requests to the court, so the judicial holidays count as Sundays and
   the end passes them (Código Civil, art. 279 e), second part; `inTimeInCourt`). In the other
@@ -750,10 +750,11 @@ theorem committee_status_readings (m : Member) :
   rcases m with ⟨k, _, _ | _, _ | _, _, _, _⟩
   all_goals cases k <;> simp [committeeStatusOk, remainingMemberOk]
 
-/-- Source: DL 262/1986 [anexo] art. 423-B (vigor 1900-01-01). Composition of the audit committee: part of the board, the number of
-members fixed in the statutes and never fewer than three; no executive functions or incompatibilities (n.º 3); an
-independent expert for issuers of securities and large companies (n.º 4); a majority of independents for issuers of
-shares (n.º 5); the conditions for shareholders and firms of CSC 414 n.º 3 (n.º 6). -/
+/-- 414 n.º 3 is read so that a natural person who holds no shares is admitted
+(`committeeStatusOk`). Source: DL 262/1986 [anexo] art. 423-B (vigor 1900-01-01). Composition of
+the audit committee: part of the board, with the number of members fixed in the statutes, at least
+three; no executive functions or incompatibilities (n.º 3); an independent expert (n.º 4) and a
+majority of independents (n.º 5) where required; the conditions of CSC 414 n.º 3 (n.º 6). -/
 def committeeOk (familyToo securitiesOrLarge listedShares : Bool) (boardSize fixedInStatutes : Nat)
     (ms : List CommitteeMember) : Bool :=
   decide (ms.length < boardSize ∧ 3 ≤ ms.length ∧ ms.length = fixedInStatutes) &&
@@ -1048,14 +1049,22 @@ example : [3, 17, 18].map (fun d =>
     boardMayConvene445 (some (Date.toDays ⟨2026, 3, 2⟩)) none (Date.toDays ⟨2026, 3, d⟩)) =
     [false, false, true] := by decide +kernel
 
-/-- Source: DL 262/1986 [anexo] art. 445 n.º 2 c) (vigor 2006-06-30). A request to declare a
+/-- Both ends pass from a Sunday or holiday, but not the judicial holidays: the request is not made
+to a court. Source: DL 262/1986 [anexo] art. 445 n.º 2 c) (vigor 2006-06-30). A request to declare a
 resolution of the council null may be made by any administrator or member of the council, within
 one year of knowledge of the irregularity and not more than three years after the resolution
-(periods of CSC 412 n.º 1). The end of the year passes; the limit of three years does not. -/
+(periods of CSC 412 n.º 1). -/
 def nullityRequestOk445 (administrator councilMember : Bool)
     (resolution knowledge request : Date) : Bool :=
   (administrator || councilMember) && decide (request ≤ passaFim (addMonths knowledge 12)) &&
-  decide (request ≤ addMonths resolution 36)
+  decide (request ≤ passaFim (addMonths resolution 36))
+
+/-- Resolution of 8 March 2023: the three years end on a Sunday, so a request of the Monday is in
+time and one of the Tuesday is not. -/
+example :
+    nullityRequestOk445 true false ⟨2023, 3, 8⟩ ⟨2026, 2, 2⟩ ⟨2026, 3, 9⟩ = true ∧
+    nullityRequestOk445 true false ⟨2023, 3, 8⟩ ⟨2026, 2, 2⟩ ⟨2026, 3, 10⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 445 n.º 3 (vigor 2006-06-30). Minimum security, by deposit or insurance, for the liability of each
 member (amounts of CSC 396 n.º 1): 250 000 euros for issuers of securities and large companies, 50 000 for the others. -/

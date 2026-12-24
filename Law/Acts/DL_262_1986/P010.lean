@@ -44,7 +44,8 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `passaFim`), because the Code has no rule of its own: 376 n.º 1 and 66-B n.º 9
   b) (through 528 n.º 1), 533 n.º 1 and the day fixed under 533 n.º 3. It does not pass in the
-  maximum of five years of 533 n.º 3, in the five years of 538 or in 540 n.º 1.
+  maximum of five years of 533 n.º 3, in the five years of 538 or in 540 n.º 1. In the other
+  reading of 533 n.º 3 the maximum is itself a period for the act of paying up, so its end passes.
 * 531 n.º 4: the claim is an act in court, so the judicial holidays count as Sundays and the end
   passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`). In the other reading an
   action can be filed during the judicial holidays, so they are not like Sundays and the end passes
