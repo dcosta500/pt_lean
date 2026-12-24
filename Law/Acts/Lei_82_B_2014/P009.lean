@@ -102,13 +102,9 @@ n.º 7 and 8, art. 79 n.º 2, 3, 9, 11, art. 80 n.º 1 (means-test regime of DL 
 namespace Law.Acts.Lei_82_B_2014.P009
 
 open Law
-open Law.Prazos (addMonths calendario ccOpen cpaEnd roll)
+open Law.Prazos (addMonths calendario cpaEnd passaFim roll)
 
 /-! ## Date helpers -/
-
-/-- A fixed date for an act: a Sunday or holiday passes to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def dataParaAto (d : Date) : Date := Date.ofDays (roll (ccOpen calendario) d.toDays)
 
 /-- Day `d` (clamped) of the month following the end of quarter `q` (1 to 4) of year `y`. -/
 def dayOfMonthAfterQuarter (y q d : Nat) : Date :=
@@ -314,7 +310,7 @@ def art64CorteTransferencias (despesasContratacoesEmViolacao : List Cents) : Cen
 
 /-- Source: Lei 82-B/2014 [corpo] art. 64 n.º 7 (vigor 1900-01-01). Last day to inform the DGAL of the workers recruited
 in quarter `q` of year `y`: the end of the following month, or the next working day. -/
-def art64PrazoInformacaoDGAL (y q : Nat) : Date := dataParaAto (endOfMonthAfterQuarter y q)
+def art64PrazoInformacaoDGAL (y q : Nat) : Date := passaFim (endOfMonthAfterQuarter y q)
 
 /-- 31 January 2016 is a Sunday. -/
 example : art64PrazoInformacaoDGAL 2015 4 = ⟨2016, 2, 1⟩ := by decide +kernel
@@ -334,7 +330,7 @@ def art66IncumprimentoObjetivos (cumpriuObjetivos violouDeverInformarAteT3 : Boo
 
 /-- Source: Lei 82-B/2014 [corpo] art. 70 n.º 2 (vigor 1900-01-01). Deadline for the quarterly information of the armed
 forces branches: day 15 of the month following the quarter, or the next working day. -/
-def art70PrazoInformacao (y q : Nat) : Date := dataParaAto (dayOfMonthAfterQuarter y q 15)
+def art70PrazoInformacao (y q : Nat) : Date := passaFim (dayOfMonthAfterQuarter y q 15)
 
 example : art70PrazoInformacao 2015 4 = ⟨2016, 1, 15⟩ := by decide +kernel
 
@@ -502,11 +498,11 @@ def cesRevertePara (pensaoSegurancaSocialOuCPAS : Bool) : Bool := pensaoSeguranc
 /-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 7 (vigor 1900-01-01). The paying entities must
 deduct and deliver the CES by day 15 of the month following the one in which the benefits fall due
 (`devido` = a date in that month), or on the next working day. -/
-def cesPrazoEntrega (devido : Date) : Date := dataParaAto (dayOfNextMonth devido 15)
+def cesPrazoEntrega (devido : Date) : Date := passaFim (dayOfNextMonth devido 15)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 79 n.º 8 (vigor 1900-01-01). The entities must report to the CGA by day 20 of each
 month the amounts paid in that month, or on the next working day. -/
-def cesPrazoComunicacao (mes : Date) : Date := dataParaAto ⟨mes.y, mes.m, 20⟩
+def cesPrazoComunicacao (mes : Date) : Date := passaFim ⟨mes.y, mes.m, 20⟩
 
 /-- 15 February and 20 December 2015 are Sundays. -/
 example :
@@ -585,7 +581,7 @@ def art80Subvencao (excecaoLei26_84 : Bool) (s r : Cents) : Cents :=
 /-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 3 (vigor 1900-01-01). Last day to hand in the IRS
 declaration (or certificate) for the previous year: 31 May, or the next working day. Art. 80 was
 declared unconstitutional (see the section). -/
-def art80PrazoDeclaracao (ano : Nat) : Date := dataParaAto ⟨ano, 5, 31⟩
+def art80PrazoDeclaracao (ano : Nat) : Date := passaFim ⟨ano, 5, 31⟩
 
 /-- Source: Lei 82-B/2014 [corpo] art. 80 n.º 4 (vigor 1900-01-01). The payment is suspended at once if the declaration was
 not delivered by the deadline of the year `ano`, and is again due from the first day of the month after delivery; `entrega =

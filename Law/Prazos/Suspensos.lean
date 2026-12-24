@@ -10,10 +10,13 @@ import Law.Prazos.Counting
 * Lei 7/2009 [anexo] art. 234 n.º 1 (vigor 2016-04-02): the four are holidays again.
 * `calendario` is `pt` without them. A period that runs in 2013, 2014 or 2015 is counted with it.
   In the other years the two calendars are the same.
+* DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01), for a fixed date in that calendar
+  (`passaFim`). For a period in days there is `ccEnd calendario`.
 
 ## Interpretations
 * The four came back on 2 April 2016. None of them falls between 1 January and that day, so the
   suspension covers exactly the years 2013 to 2015.
+* `passaFim` follows `ccEnd`: a Saturday is a working day, so it does not move.
 
 ## Findings
 None.
@@ -37,6 +40,10 @@ def feriadoSuspenso (n : Nat) : Bool :=
 def calendario : Cal :=
   { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
 
+/-- The end of a period or a fixed date, passed from a Sunday or holiday to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaFim (d : Date) : Date := Date.ofDays (roll (ccOpen calendario) d.toDays)
+
 /-- Corpo de Deus was 19 June in 2014 and 26 May in 2016: only the second is a holiday. -/
 example : calendario.hol (Date.toDays ⟨2014, 6, 19⟩) = false ∧
     calendario.hol (Date.toDays ⟨2016, 5, 26⟩) = true := by
@@ -46,6 +53,11 @@ example : calendario.hol (Date.toDays ⟨2014, 6, 19⟩) = false ∧
 example : [2012, 2013, 2014, 2015, 2016].map (fun y => calendario.hol (Date.toDays ⟨y, 12, 1⟩)) =
       [true, false, false, false, true] ∧
     calendario.hol (Date.toDays ⟨2014, 12, 8⟩) = true := by
+  decide +kernel
+
+/-- Friday, 1 May 2015, passes to Saturday; Sunday, 31 May, to Monday; 5 October does not move. -/
+example : passaFim ⟨2015, 5, 1⟩ = ⟨2015, 5, 2⟩ ∧ passaFim ⟨2015, 5, 31⟩ = ⟨2015, 6, 1⟩ ∧
+    passaFim ⟨2015, 10, 5⟩ = ⟨2015, 10, 5⟩ := by
   decide +kernel
 
 end Law.Prazos

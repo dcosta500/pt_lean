@@ -91,13 +91,9 @@ art. 158 n.º 1 content of the new land-use rules.
 namespace Law.Acts.Lei_82_B_2014.P003
 
 open Law
-open Law.Prazos (calendario ccOpen ccEnd cpaEnd roll)
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
 
 /-! ## Helpers -/
-
-/-- The end of a period or a fixed date, passed from a Sunday or holiday to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def passaFim (d : Date) : Date := Date.ofDays (roll (ccOpen calendario) d.toDays)
 
 /-- Source: Lei 82-B/2014 [corpo] art. 261 n.º 1 (vigor 1900-01-01). Entry into force. -/
 def entradaEmVigor : Date := ⟨2015, 1, 1⟩
