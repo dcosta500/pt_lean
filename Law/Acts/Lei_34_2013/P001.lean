@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 34/2013 (private security) — batch 001
@@ -18,12 +19,24 @@ record and contracts), 41 (company requirements, minimum share capital), 43 (app
   constructors `Servico.a` ... `Servico.f`. Which of them a company provides is an input.
 * Facts the statute leaves to the competent authority (risk assessment, adequacy of premises, "motivo", hearing of the CSP)
   are `Bool` inputs.
-* Periods in "dias úteis" are given as the number of working days already elapsed (the calendar is not in this batch);
-  periods in "dias seguidos" and months use `Date.addDays` / `Law.Prazos.addMonths`.
+* Periods the statute writes in "dias úteis" are given as the number of working days already
+  elapsed. The other periods run on `calendario`, and months use `Law.Prazos.addMonths`.
 * Documents and acts that the statute leaves to a portaria or despacho (technical requirements, models, forms) are not
   modelled; where a ceiling is fixed ("montante não superior a") it is a predicate on the amount fixed.
 
 ## Readings
+* Arts. 24 n.º 5 and 43 n.º 4: the 30 days belong to an administrative procedure and the text does
+  not say «seguidos», as arts. 47 to 50 do: working days, by the Código do Procedimento
+  Administrativo, art. 87 c) (`fimDiasUteis`). The other reading: consecutive days.
+* Arts. 47 to 50: «dias seguidos» only takes away the suspension on Saturdays, Sundays and holidays
+  of art. 87 c). An end on a day on which the service is closed still passes to the next working
+  day, by art. 87 f) (`fimDiasSeguidos`). The other reading: nothing of art. 87 applies, and the
+  period ends on the day itself.
+* Arts. 47 n.º 5, 48 n.º 3, 49 n.º 3 and 50 n.º 3: the 90 days and their extension are read as one
+  period of 180 days.
+* Art. 37 n.º 2 f): the eight days are a duty to report, outside any procedure. By the Código Civil,
+  art. 279 d) and e), they are one week, and an end on a Sunday or holiday passes. The other
+  reading: eight working days, by the Código do Procedimento Administrativo.
 * Art. 8 n.º 1 d): the proviso "desde que assegurado o contacto com as forças de segurança" is read as applying to both
   the own and the outsourced control centre.
 * Art. 8 n.º 2: the exclusion of commercial surfaces with a useful sales area under 2 000 m² is read as removing them
@@ -41,7 +54,9 @@ record and contracts), 41 (company requirements, minimum share capital), 43 (app
   30 days is read as non-compliant too.
 * Art. 32 n.º 3: "anual" is read as twelve months.
 * Art. 41 n.º 2: a company providing several services needs the highest of the minimum capitals.
-* Art. 52 n.º 1: the request may be made on any day from 90 days before expiry up to and including the day of expiry.
+* Art. 52 n.º 1: the request may be made on any day from 90 days before expiry up to and including
+  the day of expiry, even if that is a Sunday, because the text ties it to the «termo da sua
+  validade» and not to a period. The other reading: the last day passes to the next working day.
 
 ## Findings
 * `art47_n5_ref`: art. 47 n.º 5 has the wrong reference. It lets «O prazo para entrega dos elementos
@@ -53,12 +68,13 @@ record and contracts), 41 (company requirements, minimum share capital), 43 (app
   not claimed as an effect.
 
 ## Left out
-Art. 7 n.ºs 2 (as a rule: only the 180-day limit is encoded), art. 8 n.ºs 7 (portaria), art. 11 n.ºs 2 and 5 (content of
-the communication; portaria), art. 22 n.ºs 5, 6 (idoneidade checked by PSP, open-textured), art. 24 n.ºs 1 to 3
-(portaria and despacho), art. 27 n.º 8, art. 31 n.ºs 3, 6, 8, 10, art. 32 n.ºs 1 and 5, art. 33 n.ºs 2 and 5, art. 34
-n.ºs 2 and 3, art. 37 n.º 1 a) b) c) g) and n.º 2 a) c) g), n.º 5, art. 43 n.º 2, art. 47 n.ºs 1, 4, 7, 8, art. 51 n.ºs 4,
-5, 8, art. 53 n.º 4.
--/
+Art. 7 n.ºs 2 (as a rule: only the 180-day limit is encoded), art. 8 n.ºs 7 (portaria), art. 11
+n.ºs 2 and 5 (content of the communication; portaria), art. 22 n.ºs 5, 6 (idoneidade checked by
+PSP, open-textured), art. 24 n.ºs 1 to 3 (portaria and despacho), art. 27 n.º 8, art. 31 n.ºs 3,
+6, 8, 10, art. 32 n.ºs 1 and 5, art. 33 n.ºs 2 and 5, art. 34 n.ºs 2 and 3, art. 37 n.º 1 a) b)
+c) g) j) and n.º 2 a) c) g), n.º 5, art. 43 n.ºs 2 and 3, art. 47 n.ºs 1, 4, 7, 8, the release of
+the caução (arts. 47 n.º 3 b), 48 n.º 2 b), 49 n.º 2 b) and 50 n.º 2 b)), art. 51 n.ºs 4, 5, 8,
+art. 53 n.º 4. -/
 
 namespace Law.Acts.Lei_34_2013.P001
 
@@ -66,6 +82,18 @@ open Law Law.Date Law.Prazos
 
 /-- Euros to cents. -/
 def eur (x : Int) : Cents := 100 * x
+
+/-- The last of `dias` working days after `inicio`.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+
+/-- The last of `dias` «dias seguidos» after `inicio`, or the next working day. `cpaEnd` has the
+option `true` for the periods of more than six months of art. 87 d); here it is the statute itself
+that makes the days consecutive.
+Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
+def fimDiasSeguidos (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true inicio.toDays dias)
 
 /-- The kinds of private-security service, by the letters a) to f) of n.º 1 of art. 3 (not in this batch). -/
 inductive Servico | a | b | c | d | e | f
@@ -111,6 +139,10 @@ theorem medidas_max_180 (r d : Bool) (n : Nat) (h : medidasTemporariasAdmissivei
 
 /-! ## Art. 8 -/
 
+/-- Source: Lei 34/2013 [decreto] art. 8 n.º 6 (vigor 2019-09-06). Video surveillance is compulsory
+under n.ºs 1 to 4 unless the Minister dispensed it by despacho. -/
+def videovigilanciaExigida (despachoDispensa : Bool) : Bool := !despachoDispensa
+
 /-- What an institution does to meet the security duties of art. 8 n.º 1 (credit institutions and financial companies). -/
 structure Sistema8_1 where
   departamentoCentral : Bool          -- a) central security department, directly under the executive body
@@ -127,8 +159,10 @@ structure Sistema8_1 where
 a central security department with a trained director, video surveillance, protection devices, a control centre (own or
 through a licensed company, with contact to the security forces assured) and, when the value at stake exceeds 25 000
 euros, use the authority or an authorised entity. -/
-def cumpreInstituicaoCredito (s : Sistema8_1) (valorEmCausa : Cents) : Bool :=
-  s.departamentoCentral && s.diretorComFormacaoEspecifica && s.videovigilancia && s.dispositivos &&
+def cumpreInstituicaoCredito (s : Sistema8_1) (valorEmCausa : Cents) (despachoDispensa : Bool) :
+    Bool :=
+  s.departamentoCentral && s.diretorComFormacaoEspecifica &&
+  (!videovigilanciaExigida despachoDispensa || s.videovigilancia) && s.dispositivos &&
   (s.centralPropria || s.centralAlvaraC) && s.contactoForcas &&
   (decide (valorEmCausa ≤ eur 25000) || s.recursoEntidadeAutorizada)
 
@@ -157,8 +191,10 @@ structure Sistema8_2 where
 
 /-- Source: Lei 34/2013 [decreto] art. 8 n.º 2 (vigor 2019-09-06). Covered commercial entities need a trained security
 manager, video surveillance, protection devices and a control centre (own or by a licensed company). -/
-def cumpreEntidadeComercial (s : Sistema8_2) : Bool :=
-  s.responsavelComFormacaoDiretor && s.videovigilancia && s.dispositivos && (s.centralPropria || s.centralAlvaraC)
+def cumpreEntidadeComercial (s : Sistema8_2) (despachoDispensa : Bool) : Bool :=
+  s.responsavelComFormacaoDiretor &&
+  (!videovigilanciaExigida despachoDispensa || s.videovigilancia) && s.dispositivos &&
+  (s.centralPropria || s.centralAlvaraC)
 
 /-- The kinds of establishment of art. 8 n.ºs 3 and 4. -/
 inductive Estabelecimento | metaisPreciososOuObrasArte | farmacia | postoCombustivel
@@ -167,16 +203,17 @@ inductive Estabelecimento | metaisPreciososOuObrasArte | farmacia | postoCombust
 /-- Source: Lei 34/2013 [decreto] art. 8 n.ºs 3 and 4 (vigor 2019-09-06). Establishments showing, buying or selling
 precious metals and works of art, and pharmacies and fuel stations, must have at least video surveillance and
 protection devices. -/
-def cumpreMinimoEstabelecimento (_e : Estabelecimento) (videovigilancia dispositivos : Bool) : Bool :=
-  videovigilancia && dispositivos
+def cumpreMinimoEstabelecimento (_e : Estabelecimento)
+    (videovigilancia dispositivos despachoDispensa : Bool) : Bool :=
+  (!videovigilanciaExigida despachoDispensa || videovigilancia) && dispositivos
+
+/-- A pharmacy without video surveillance complies only if the despacho dispensed it. -/
+example : cumpreMinimoEstabelecimento .farmacia false true true = true ∧
+    cumpreMinimoEstabelecimento .farmacia false true false = false := by decide
 
 /-- Source: Lei 34/2013 [decreto] art. 8 n.º 5 (vigor 2019-09-06). The control centre may double as the fire-safety post
 if the technical requirements of the fire regime are met. -/
 def centralPodeSerPostoSegurancaIncendio (cumpreRequisitosTecnicosIncendio : Bool) : Bool := cumpreRequisitosTecnicosIncendio
-
-/-- Source: Lei 34/2013 [decreto] art. 8 n.º 6 (vigor 2019-09-06). Video surveillance is compulsory under n.ºs 1 to 4
-unless the Minister dispensed it by despacho. -/
-def videovigilanciaExigida (despachoDispensa : Bool) : Bool := !despachoDispensa
 
 /-- Source: Lei 34/2013 [decreto] art. 8 n.º 8 (vigor 2019-09-06). The owner of the premises cannot oppose adaptation works
 unless they may cause structural or stability risks. -/
@@ -238,7 +275,7 @@ structure Pessoa where
   reabilitado : Bool                      -- judicial rehabilitation
   gerenteOuAdminDeEntidadeCondenada : Bool
   contraordMuitoGravesEntidade : Nat      -- very serious contraordenações of that entity in the 3 preceding years
-  contraordFiscaisGravesEntidade : Nat    -- serious fiscal contraordenações of that entity
+  contraordFiscaisGravesEntidade : Nat    -- the same, serious fiscal ones, also in those 3 years
   anosDesdeFiscalizacao : Option Nat      -- none = never; some k = ended k years ago (0 = still)
   sancionadoComSeparacaoDeServico : Bool
   concluiu12Ano : Bool
@@ -349,7 +386,12 @@ theorem condenado_nao_cumpre (p : Pessoa) (h1 : p.condenadoCrimeDoPrimeiroGrupo 
 
 /-- Source: Lei 34/2013 [decreto] art. 24 n.º 5 (vigor 1900-01-01). Surveillance staff declared unfit may appeal within 30
 days after the medical certificate or the psychological certificate is issued. -/
-def recursoInaptidaoAtempado (diasDesdeEmissao : Nat) : Bool := decide (diasDesdeEmissao ≤ 30)
+def recursoInaptidaoAtempado (emissao recurso : Date) : Bool :=
+  decide (recurso ≤ fimDiasUteis emissao 30)
+
+/-- Certificate issued on Monday, 6 January 2025: the appeal may be filed until 17 February. -/
+example : recursoInaptidaoAtempado ⟨2025, 1, 6⟩ ⟨2025, 2, 17⟩ = true ∧
+    recursoInaptidaoAtempado ⟨2025, 1, 6⟩ ⟨2025, 2, 18⟩ = false := by decide +kernel
 
 /-- Source: Lei 34/2013 [decreto] art. 24 n.º 6 (vigor 1900-01-01). Staff declared unfit by the medical board or by the
 Direção Nacional da PSP may ask for a new evaluation after six months, or after the period fixed for them. -/
@@ -512,8 +554,14 @@ within 15 working days. -/
 def instalacoesComunicadasAtempada (diasUteisAposEvento : Nat) : Bool := decide (diasUteisAposEvento ≤ 15)
 
 /-- Source: Lei 34/2013 [decreto] art. 37 n.º 2 f) (vigor 2019-09-06). Cessation of activity is communicated within eight
-days (the statute says "dias", not "dias úteis"; read as calendar days). -/
-def cessacaoAtividadeComunicadaAtempada (diasAposCessacao : Nat) : Bool := decide (diasAposCessacao ≤ 8)
+days, which are one week (Código Civil, art. 279 d)). -/
+def cessacaoAtividadeComunicadaAtempada (cessacao comunicacao : Date) : Bool :=
+  decide (comunicacao ≤ Date.ofDays (ccEnd calendario cessacao.toDays 7))
+
+/-- Cessation on Saturday, 25 October 2025: the week ends on 1 November, a holiday, before a Sunday,
+and the period passes to Monday, the 3rd. -/
+example : cessacaoAtividadeComunicadaAtempada ⟨2025, 10, 25⟩ ⟨2025, 11, 3⟩ = true ∧
+    cessacaoAtividadeComunicadaAtempada ⟨2025, 10, 25⟩ ⟨2025, 11, 4⟩ = false := by decide +kernel
 
 /-- Source: Lei 34/2013 [decreto] art. 37 n.º 3 (vigor 2019-09-06). Alvará and autorização holders must show the number on
 invoices, correspondence and advertising, and have the complaints book at every branch with public service. -/
@@ -523,15 +571,13 @@ def cumpreDeveresN3 (numeroNaFaturacaoCorrespondenciaPublicidade livroReclamacoe
 /-- Source: Lei 34/2013 [decreto] art. 37 n.º 4 (vigor 2019-09-06). An alvará holder may not carry on any activity outside
 its corporate object or that does not follow from private security. -/
 def atividadeAdmissivelAlvara (dentroDoObjetoSocial decorreDaSegurancaPrivada : Bool) : Bool :=
-  dentroDoObjetoSocial || decorreDaSegurancaPrivada
+  dentroDoObjetoSocial && decorreDaSegurancaPrivada
+
+/-- A restaurant does not follow from private security, even if the corporate object includes it. -/
+example : atividadeAdmissivelAlvara true false = false := by decide
 
 /-- A licença holder is not bound by the n.º 3 and n.º 4 duties. -/
 theorem licenca_sem_n3_n4 : vinculadoAoNumero 3 .licenca = false ∧ vinculadoAoNumero 4 .licenca = false := by decide
-
-/-- The two 15-working-day duties and the eight-day duty: the shortest is for ceasing activity. -/
-theorem cessacao_prazo_mais_curto (n : Nat) :
-    cessacaoAtividadeComunicadaAtempada n = true → alteracaoPactoComunicadaAtempada n = true := by
-  simp [cessacaoAtividadeComunicadaAtempada, alteracaoPactoComunicadaAtempada]; omega
 
 /-! ## Art. 38 -/
 
@@ -616,7 +662,12 @@ def pedidoInstruido (p : Pedido43) (servicos : List Servico) : Bool :=
 
 /-- Source: Lei 34/2013 [decreto] art. 43 n.º 4 (vigor 2019-09-06). The PSP may ask for complementary information within 30
 days from the entry of the application. -/
-def pedidoComplementosAtempado (diasDesdeEntrada : Nat) : Bool := decide (diasDesdeEntrada ≤ 30)
+def pedidoComplementosAtempado (entrada pedido : Date) : Bool :=
+  decide (pedido ≤ fimDiasUteis entrada 30)
+
+/-- Application entered on Monday, 6 January 2025: the PSP may ask until 17 February. -/
+example : pedidoComplementosAtempado ⟨2025, 1, 6⟩ ⟨2025, 2, 17⟩ = true ∧
+    pedidoComplementosAtempado ⟨2025, 1, 6⟩ ⟨2025, 2, 18⟩ = false := by decide +kernel
 
 /-- Source: Lei 34/2013 [decreto] art. 43 n.º 5 (vigor 2019-09-06). The list of holders must follow the chain of entities to
 which a holding of at least 5 % is to be imputed (percentage in milli-percent). -/
@@ -630,9 +681,14 @@ def prazoComprovacaoDias : Nat := 90
 /-- The proof of conditions after a decision: the deadline, doubled once if a reasoned request is made. -/
 def prazoFinalComprovacao (prorrogado : Bool) : Nat := if prorrogado then 2 * prazoComprovacaoDias else prazoComprovacaoDias
 
+/-- On `hoje`, the «dias seguidos» to prove the conditions are over. -/
+def prazoComprovacaoPassou (notificacao hoje : Date) (prorrogado : Bool) : Bool :=
+  decide (fimDiasSeguidos notificacao (prazoFinalComprovacao prorrogado) < hoje)
+
 /-- Source: Lei 34/2013 [decreto] art. 47 n.º 2 (vigor 2019-09-06). The decision on the alvará is taken within 30
 consecutive days after the instruction closes. -/
-def decisaoAlvaraAtempada (diasAposInstrucao : Nat) : Bool := decide (diasAposInstrucao ≤ 30)
+def decisaoAlvaraAtempada (fimInstrucao decisao : Date) : Bool :=
+  decide (decisao ≤ fimDiasSeguidos fimInstrucao 30)
 
 /-- Conditions of art. 47 n.º 3 that the applicant proves. -/
 structure Condicoes47 where
@@ -668,12 +724,19 @@ def prazoMaximoAlvaraLiteral : Nat := prazoFinalComprovacao false
 
 /-- Source: Lei 34/2013 [decreto] art. 47 n.º 6 (vigor 2019-09-06). If the alvará is not issued within the period for a cause
 attributable to the applicant, the authorisation lapses. -/
-def autorizacaoAlvaraCaduca (diasDesdeNotificacao : Nat) (prorrogado causaImputavelRequerente : Bool) : Bool :=
-  decide (prazoFinalComprovacao prorrogado < diasDesdeNotificacao) && causaImputavelRequerente
+def autorizacaoAlvaraCaduca (notificacao hoje : Date)
+    (prorrogado causaImputavelRequerente : Bool) : Bool :=
+  prazoComprovacaoPassou notificacao hoje prorrogado && causaImputavelRequerente
+
+/-- Notified on Monday, 6 January 2025: the 90th day is Sunday, 6 April, and the authorisation only
+lapses after Monday, the 7th. -/
+example : autorizacaoAlvaraCaduca ⟨2025, 1, 6⟩ ⟨2025, 4, 7⟩ false true = false ∧
+    autorizacaoAlvaraCaduca ⟨2025, 1, 6⟩ ⟨2025, 4, 8⟩ false true = true := by decide +kernel
 
 /-- Source: Lei 34/2013 [decreto] art. 48 n.º 1 (vigor 2019-09-06). The decision on the licence is taken within 30
 consecutive days after the instruction closes. -/
-def decisaoLicencaAtempada (diasAposInstrucao : Nat) : Bool := decide (diasAposInstrucao ≤ 30)
+def decisaoLicencaAtempada (fimInstrucao decisao : Date) : Bool :=
+  decide (decisao ≤ fimDiasSeguidos fimInstrucao 30)
 
 /-- Source: Lei 34/2013 [decreto] art. 48 n.º 2 (vigor 2019-09-06). The caução fixed for a licence may not exceed 40 000
 euros, or 20 000 euros for micro or small companies. -/
@@ -693,12 +756,14 @@ def prazoMaximoLicenca : Nat := prazoFinalComprovacao true
 
 /-- Source: Lei 34/2013 [decreto] art. 48 n.º 4 (vigor 2019-09-06). If the licence is not issued within that period for a
 cause attributable to the applicant, the authorisation lapses. -/
-def autorizacaoLicencaCaduca (diasDesdeNotificacao : Nat) (prorrogado causaImputavelRequerente : Bool) : Bool :=
-  decide (prazoFinalComprovacao prorrogado < diasDesdeNotificacao) && causaImputavelRequerente
+def autorizacaoLicencaCaduca (notificacao hoje : Date)
+    (prorrogado causaImputavelRequerente : Bool) : Bool :=
+  prazoComprovacaoPassou notificacao hoje prorrogado && causaImputavelRequerente
 
 /-- Source: Lei 34/2013 [decreto] art. 49 n.º 1 (vigor 2019-09-06). The decision on a consultancy authorisation is taken
 within 30 consecutive days after the instruction closes. -/
-def decisaoConsultoraAtempada (diasAposInstrucao : Nat) : Bool := decide (diasAposInstrucao ≤ 30)
+def decisaoConsultoraAtempada (fimInstrucao decisao : Date) : Bool :=
+  decide (decisao ≤ fimDiasSeguidos fimInstrucao 30)
 
 /-- Source: Lei 34/2013 [decreto] art. 49 n.º 2 (vigor 2019-09-06). To start, a consultancy entity must prove suitable
 premises and means, the caução (at most 20 000 euros), civil-liability insurance of at least 150 000 euros for legal
@@ -713,12 +778,14 @@ def caucaoConsultoraAdmissivel (montanteFixado : Cents) : Bool := decide (montan
 
 /-- Source: Lei 34/2013 [decreto] art. 49 n.ºs 3 and 4 (vigor 2019-09-06). The 90 days may be extended by an equal period;
 the decision lapses if the authorisation is not issued within the period for a cause attributable to the applicant. -/
-def decisaoConsultoraCaduca (diasDesdeNotificacao : Nat) (prorrogado causaImputavelRequerente : Bool) : Bool :=
-  decide (prazoFinalComprovacao prorrogado < diasDesdeNotificacao) && causaImputavelRequerente
+def decisaoConsultoraCaduca (notificacao hoje : Date)
+    (prorrogado causaImputavelRequerente : Bool) : Bool :=
+  prazoComprovacaoPassou notificacao hoje prorrogado && causaImputavelRequerente
 
 /-- Source: Lei 34/2013 [decreto] art. 50 n.º 1 (vigor 2019-09-06). The decision on a training-entity authorisation is
 taken within 30 consecutive days after the instruction closes. -/
-def decisaoFormadoraAtempada (diasAposInstrucao : Nat) : Bool := decide (diasAposInstrucao ≤ 30)
+def decisaoFormadoraAtempada (fimInstrucao decisao : Date) : Bool :=
+  decide (decisao ≤ fimDiasSeguidos fimInstrucao 30)
 
 /-- Source: Lei 34/2013 [decreto] art. 50 n.º 2 (vigor 2019-09-06). To start, a training entity must prove suitable premises
 and means, the caução (at most 20 000 euros), civil-liability insurance of at least 150 000 euros for legal persons and
@@ -732,8 +799,9 @@ def caucaoFormadoraAdmissivel (montanteFixado : Cents) : Bool := decide (montant
 
 /-- Source: Lei 34/2013 [decreto] art. 50 n.ºs 3 and 4 (vigor 2019-09-06). The 90 days may be extended by an equal period;
 the decision lapses if the authorisation is not issued within the period for a cause attributable to the applicant. -/
-def decisaoFormadoraCaduca (diasDesdeNotificacao : Nat) (prorrogado causaImputavelRequerente : Bool) : Bool :=
-  decide (prazoFinalComprovacao prorrogado < diasDesdeNotificacao) && causaImputavelRequerente
+def decisaoFormadoraCaduca (notificacao hoje : Date)
+    (prorrogado causaImputavelRequerente : Bool) : Bool :=
+  prazoComprovacaoPassou notificacao hoje prorrogado && causaImputavelRequerente
 
 /-- Source: Lei 34/2013 [decreto] art. 50 n.º 7 (vigor 2019-09-06). Training actions may be held only after the
 requirements of the trainers have been communicated and verified. -/
@@ -746,7 +814,8 @@ notification, who asked for the extension, keeps the authorisation; `prazoMaximo
 with the printed number, is 90 days. It is not claimed that the deadline cannot be extended. -/
 theorem art47_n5_ref :
     prazoMaximoAlvaraSentido = 180 ∧ prazoMaximoAlvaraLiteral = 90 ∧
-    autorizacaoAlvaraCaduca 100 true true = false ∧ autorizacaoAlvaraCaduca 100 false true = true := by decide
+    autorizacaoAlvaraCaduca ⟨2025, 1, 6⟩ ⟨2025, 4, 16⟩ true true = false ∧
+    autorizacaoAlvaraCaduca ⟨2025, 1, 6⟩ ⟨2025, 4, 16⟩ false true = true := by decide +kernel
 
 /-- Caução ceilings: alvará, licença (ordinary) 40 000 euros, licença of micro or small, consultancy and training 20 000. -/
 theorem tetos_caucao :
@@ -762,11 +831,15 @@ inductive ElementoTitulo
   | salasFormacao | tipoFormacao | gestorFormacao | emissaoEValidade
   deriving DecidableEq, Repr
 
-/-- Source: Lei 34/2013 [decreto] art. 51 n.ºs 1 to 3 (vigor 2019-09-06). The content of the alvará and licença (six
-elements), of the training authorisation (five) and of the consultancy authorisation (four, c) being repealed). -/
-def elementosTitulo : Titular → Bool → List ElementoTitulo
+/-- Source: Lei 34/2013 [decreto] art. 51 n.ºs 1 to 3 (vigor 2019-09-06). The content of each title.
+For an authorisation, `formadora` tells a training entity from a consultancy one, whose alínea c) is
+repealed. The despacho of the uniform is there only «se aplicável». -/
+def elementosTitulo (t : Titular) (formadora uniformeAplicavel : Bool) : List ElementoTitulo :=
+  match t, formadora with
   | .alvara, _ | .licenca, _ =>
-      [.denominacao, .filiaisEInstalacoes, .despachoUniforme, .servicosAutorizados, .administradoresOuResponsavel, .emissaoEValidade]
+      [.denominacao, .sede, .filiaisEInstalacoes] ++
+      (if uniformeAplicavel then [.despachoUniforme] else []) ++
+      [.servicosAutorizados, .administradoresOuResponsavel, .emissaoEValidade]
   | .autorizacao, true =>
       [.denominacao, .sede, .salasFormacao, .tipoFormacao, .gestorFormacao, .emissaoEValidade]
   | .autorizacao, false => [.denominacao, .sede, .administradoresOuResponsavel, .emissaoEValidade]
