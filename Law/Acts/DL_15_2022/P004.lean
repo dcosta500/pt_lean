@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Energia.SEN
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 15/2022 (Sistema Elétrico Nacional), part 4: aggregators, licences, consumer information, social tariff,
@@ -16,9 +16,18 @@ installation), 226 (RNT unbundling) and 227 n.º 6, 8 (certification deadlines).
 Triaged: 206 (competences of ERSE), 211 (only refers to the Regulamento Tarifário and art. 208).
 
 ## Modelling choices and readings
-* Periods "de N dias" are nominal calendar days (`Date.addDays`, first day = the trigger day plus one); the CPA business-day
-  rule for administrative procedure (see `Law.Energia.SEN` §4) is NOT applied here. Periods in months use `addMonths`
-  of `Law.Energia.SEN` (CC art. 279.º c)). Theorems on chains of deadlines are stated on day offsets.
+* No article of DL 15/2022 says how to count its periods. The deadlines of a procedure (arts. 145
+  n.os 2-3, 174 n.º 4, 193 n.os 2-4, 201 n.º 4, 227 n.os 6 and 8) are counted under the CPA
+  (art. 87): days are working days, and a period in months ends on the corresponding day (CC
+  art. 279 c)), passed to the next working day. Art. 4 n.º 2 of the decree-law sends its procedures
+  to the general principles of the CPA. The other reading, calendar days, is not encoded.
+* The other periods and fixed dates for an act (arts. 148 n.º 3, 163-E, 193 n.º 1, 195 n.º 1 b), 198
+  n.º 3, 199-C n.º 1, 208 n.º 6, 212 n.º 4) run in calendar days or months and, ending on a Sunday
+  or holiday, pass to the next working day (CC art. 279 e)). Licence terms do not move. Art. 193
+  n.º 1 read as the first act of a procedure would also move from a Saturday; a fixed date is kept.
+* "Até ... de cada ano" (arts. 193 n.º 1, 198 n.º 3, 208 n.º 6, 212 n.º 4) is a yearly cycle: the
+  act of a year comes after the last day of the cycle before. The other reading, only acts dated
+  in the year itself, is stricter.
 * Facts the statute leaves to judgment or to other acts are `Bool` / parameter inputs (e.g. whether a sector is
   "em risco", whether the CIEG amounts are known).
 * Art. 145 n.º 3: the 30 days run "do pedido ou da remessa dos elementos adicionais", read as: from the later of the two
@@ -34,52 +43,112 @@ Triaged: 206 (competences of ERSE), 211 (only refers to the Regulamento Tarifár
   self-consumption is met without the 50 % renewable share (`n4_195_readings_differ_iff`). "Pode ser aumentada" is read as an
   entitlement when the conditions hold. Art. 195 n.º 2 a): the floor of 0,5 EUR/MWh is read so that the payment is never
   below the floor, nor above the unreduced charge (a charge already under 0,5 EUR/MWh is paid in full).
-* Dispatches "até ao dia 15 de setembro" / "20 de setembro" (arts. 198, 208, 212): a dispatch issued after the date is
-  treated as absent for the fallback rules of arts. 208 n.º 7 and 212 n.º 5.
-* Art. 221 n.º 3: the extension is "por metade do prazo inicial", i.e. half of the period actually granted (which may be
-  below six years, n.º 4), in months. Art. 221 n.º 5 is read together with n.º 8: automatic rejection applies only to the
-  oceanic ZLT, and only when there is no available injection capacity at all (otherwise n.º 4 allows a reduced grant).
+* Dispatches "até ao dia 15 de setembro" / "20 de setembro" (arts. 198, 208, 212): a dispatch issued
+  after the date is treated as absent for the fallback rules of arts. 208 n.º 7 and 212 n.º 5.
+* Art. 221 n.º 3: the extension is "por metade do prazo inicial", i.e. half of the period actually
+  granted (which may be below six years, n.º 4), in months. Art. 221 n.º 5: automatic rejection only
+  when there is no available injection capacity at all (otherwise n.º 4 allows a reduced grant).
+  Where it applies depends on the references of n.os 8 and 11 (see the findings).
+* Art. 208 n.º 10 is not encoded (see the findings).
+* Art. 163-E was added by DL 99/2024, and its "presente decreto-lei" may be DL 15/2022 or that
+  act. The date of entry into force is a parameter; the example takes that of DL 15/2022.
 * Art. 226 n.º 2 i): "mais de 25 %" is forbidden, so exactly 25 % is allowed; n.º 4 removes the cap for the State and
   State-controlled companies.
 
 ## Findings
-None. (`n4_readings_differ_iff` and `n4_195_readings_differ_iff` record ambiguities, not defects: the article's other
-paragraphs do not settle them.)
+The republication of DL 99/2024 has the same words at the points of both items.
+
+* `zlt_fora_do_mar_depende_da_leitura`: the references of art. 221 n.os 8 and 11 do not match the
+  numbers they are about. N.º 8 confines «o disposto nos n.os 5 e 6» to the oceanic ZLT, but the
+  tasks of the DGRM, at sea, are in n.os 6 and 7; n.º 11 confines «o disposto nos n.os 8 e 9» to the
+  Mira ZLT, but the tasks of the DGADR are in n.os 9 and 10. So the automatic rejection of n.º 5
+  depends on the reading. The main one is n.º 8 as written, taken alone: only in the oceanic ZLT
+  (`rejeitadoAutomaticamente`). N.º 8 says so in words that make sense, while n.º 11, applied to
+  it, would keep a rule on the ZLT at sea for projects of an irrigation perimeter on land, where
+  that ZLT never is; so n.º 11 is set aside as to n.º 8. The other two change the result outside
+  the sea. N.º 11 as written also confines n.º 8 to projects of the Mira ZLT, so that nothing
+  confines n.º 5 outside it (`rejeitadoPelaLetraDoN11`). References read as n.os 6-7 (in n.º 8) and
+  9-10 (in n.º 11): in every ZLT (`rejeitadoRemissoesCorrigidas`); this one corrects the text.
+* Wrong number in art. 208 n.º 10: it speaks of the "repercussão em anos seguintes dos CIEG
+  referidos no número anterior". N.º 9 is the exemption of art. 195; the spreading over later years
+  is in n.º 8.
+
+Noted, not claimed: `n4_readings_differ_iff` and `n4_195_readings_differ_iff` record ambiguities,
+not defects, which the other paragraphs of the articles do not settle.
 
 ## Left out
 Art. 145 n.º 1, 6 (where requests are filed / list published), art. 148 n.º 1 (the activity as such is only encoded through
 who is acquired from), art. 149/153/175 n.º 2 (competence of the member of Government is only a `Bool`), art. 163-E (the
 content of the portaria), art. 174 n.º 1-2, art. 184 n.º 7-8 (regulation and supervision by ERSE), art. 186 n.º 1, 4-5
 (regulation by ERSE), art. 195 n.º 6, art. 198 n.º 2 (the amount of the discount), art. 201 n.º 1, art. 208 n.º 1-5,
-10-12, art. 212 n.º 3, 7-8, art. 221 n.º 6-7, 9-11 (DGRM / DGADR tasks), art. 227 n.º 1-5, 7, 9-12.
+10-12, art. 212 n.º 3, 7-8, art. 221 n.º 6-7, 9-10 (DGRM / DGADR tasks),
+art. 227 n.º 1-5, 7, 9-12.
+Art. 226 n.º 3 (what the rights of n.º 2 a) to d) include, judged inside those `Bool`s) and the end
+of n.º 4: the cap and n.º 3 do not affect the domain relations, within the group of the RNT
+operator, that existed when DL 112/2012 entered into force.
 -/
 
 namespace Law.Acts.DL_15_2022.P004
 
 open Law
-open Law.Energia.SEN (addMonths)
+open Law.Prazos (addMonths calendario passaFim emFalta cpaEnd Adequate addC addC_add addC_mono_s
+  addC_mono_k roll_mono cpa_transfer_idle)
 
 /-! ## Shared helpers (no statute content) -/
 
-/-- Same calendar day `n` years later (29 February becomes 28 February in a non-leap year). -/
-def addYears (t : Date) (n : Nat) : Date :=
-  ⟨t.y + n, t.m, if t.m == 2 && t.d == 29 && !Date.isLeap (t.y + n) then 28 else t.d⟩
+/-- Day number of the last of `n` working days after day `s`, for the deadlines of a procedure
+(CPA art. 87 b), c) and f)). -/
+def fimUteis (s n : Nat) : Nat := cpaEnd calendario false s n
 
-/-- `d` is on or before the given day of the given year. -/
-def ateDia (d : Date) (ano m dia : Nat) : Bool := decide (d ≤ (⟨ano, m, dia⟩ : Date))
+/-- The last of `n` working days after `d`. -/
+def limiteUteis (d : Date) (n : Nat) : Date := Date.ofDays (fimUteis d.toDays n)
+
+/-- The end of `n` months of a procedure: the corresponding day, passed to the next working day
+(CPA art. 87 f)). -/
+def limiteMesesUteis (d : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true (addMonths d n).toDays 0)
+
+/-- `d` is on or before the given day of the given year, passed from a Sunday or holiday to the next
+working day (CC art. 279 e)). -/
+def ateDia (d : Date) (ano m dia : Nat) : Bool := decide (d ≤ passaFim ⟨ano, m, dia⟩)
+
+/-- `d` belongs to the yearly cycle of `ano`: after the last day of the cycle before and by that of
+this one. -/
+def noCiclo (d : Date) (ano m dia : Nat) : Bool := !ateDia d (ano - 1) m dia && ateDia d ano m dia
+
+theorem fim_uteis_mono (s : Nat) {n m : Nat} (h : n ≤ m) : fimUteis s n ≤ fimUteis s m := by
+  unfold fimUteis cpaEnd
+  exact roll_mono _ (addC_mono_k _ _ h)
+
+/-- Two periods in working days in a row end no later than their sum. The hypothesis says that there
+is a working day in every stretch of 64 days. -/
+theorem fim_uteis_encadeado (hA : Adequate calendario.biz) {s r a : Nat}
+    (h : r ≤ fimUteis s (a + 1)) (b : Nat) :
+    fimUteis r (b + 1) ≤ fimUteis s (a + 1 + (b + 1)) := by
+  have hC : ∀ z, calendario.tol z = false := fun _ => rfl
+  unfold fimUteis at *
+  rw [cpa_transfer_idle calendario hC hA] at h
+  rw [cpa_transfer_idle calendario hC hA, show a + 1 + (b + 1) = (a + b + 1) + 1 by omega,
+    cpa_transfer_idle calendario hC hA, show a + b + 1 + 1 = (a + 1) + (b + 1) by omega,
+    addC_add calendario.biz s (a + 1) (b + 1)]
+  exact addC_mono_s calendario.biz h (b + 1)
 
 /-! ## Art. 145: registration of electricity aggregators -/
 
-/-- Source: DL 15/2022 [decreto] art. 145 n.º 2 (vigor 1900-01-01). DGEG may ask for additional elements only once and
-within 10 days of receiving the request (`pedido` = date of receipt). -/
+/-- Source: DL 15/2022 [decreto] art. 145 n.º 2 (vigor 1900-01-01). DGEG may ask for additional
+elements only once and within 10 working days of receiving the request (`pedido` = date of
+receipt). -/
 def pedidoElementosAdmissivel (pedido pedidoElementos : Date) (jaPediu : Bool) : Bool :=
-  !jaPediu && decide (pedido ≤ pedidoElementos) && decide (pedidoElementos ≤ Date.addDays pedido 10)
+  !jaPediu && decide (pedido ≤ pedidoElementos) &&
+    decide (pedidoElementos ≤ limiteUteis pedido 10)
 
 /-- Source: DL 15/2022 [decreto] art. 145 n.º 2 (vigor 1900-01-01). The applicant is given a period of at most 20 days. -/
 def prazoElementosAdmissivel (dias : Nat) : Bool := decide (dias ≤ 20)
 
-/-- Source: DL 15/2022 [decreto] art. 145 n.º 2 (vigor 1900-01-01). Last day to send the elements. -/
-def limiteElementos (pedidoElementos : Date) (dias : Nat) : Date := Date.addDays pedidoElementos dias
+/-- Source: DL 15/2022 [decreto] art. 145 n.º 2 (vigor 1900-01-01). Last day to send the elements,
+`dias` counted as working days. -/
+def limiteElementos (pedidoElementos : Date) (dias : Nat) : Date :=
+  limiteUteis pedidoElementos dias
 
 /-- Source: DL 15/2022 [decreto] art. 145 n.º 2 (vigor 1900-01-01). The procedure is archived when the period ended
 (`hoje` after `limite`) and the elements were not sent in time (`remessa = none` or after `limite`). -/
@@ -90,9 +159,10 @@ def arquivado (limite : Date) (remessa : Option Date) (hoje : Date) : Bool :=
 elements were sent, from their remessa (read as the later date). -/
 def inicioPrazoDecisao (pedido : Date) (remessa : Option Date) : Date := remessa.getD pedido
 
-/-- Source: DL 15/2022 [decreto] art. 145 n.º 3 (vigor 1900-01-01). Last day for the DGEG to decide. -/
+/-- Source: DL 15/2022 [decreto] art. 145 n.º 3 (vigor 1900-01-01). Last day for the DGEG to decide:
+30 working days. -/
 def limiteDecisao (pedido : Date) (remessa : Option Date) : Date :=
-  Date.addDays (inicioPrazoDecisao pedido remessa) 30
+  limiteUteis (inicioPrazoDecisao pedido remessa) 30
 
 /-- Source: DL 15/2022 [decreto] art. 145 n.º 4 (vigor 1900-01-01). Tacit approval: the DGEG did not decide by `limite`,
 the procedure was not archived, and the period is over. -/
@@ -108,14 +178,22 @@ enabled to aggregate once it notified the DGEG (no separate aggregator registrat
 def habilitadoSemRegisto (registoComercializador notificouDGEG : Bool) : Bool :=
   registoComercializador && notificouDGEG
 
-/-- Day offset (from the application) of the last day of the DGEG decision period. -/
-def limiteDecisaoOffset (remessaOffset : Option Nat) : Nat := remessaOffset.getD 0 + 30
+/-- Art. 145 n.os 2-3 chain, on day numbers: with a request for elements within 10 working days
+(`pe`) and a reply within the period given (`dias`, at most 20), the decision period ends at most 60
+working days after the application. -/
+theorem limite_decisao_max_60_uteis (hA : Adequate calendario.biz) (p pe r dias : Nat)
+    (h1 : pe ≤ fimUteis p 10) (h2 : dias ≤ 20) (h3 : r ≤ fimUteis pe dias) :
+    fimUteis r 30 ≤ fimUteis p 60 := by
+  have h20 := Nat.le_trans h3 (fim_uteis_mono pe h2)
+  have h30 := Nat.le_trans h20 (fim_uteis_encadeado hA (a := 9) h1 19)
+  exact fim_uteis_encadeado hA (a := 29) h30 29
 
-/-- Art. 145 n.º 2-3 chain: whatever the DGEG and the applicant do within the allowed periods, the decision period (and so
-the tacit approval) ends at most 60 days after the application, and exactly 30 if nothing was requested. -/
-theorem limite_decisao_max_60 (pedidoOff respOff : Nat) (h1 : pedidoOff ≤ 10) (h2 : respOff ≤ pedidoOff + 20) :
-    limiteDecisaoOffset (some respOff) ≤ 60 ∧ limiteDecisaoOffset none = 30 := by
-  unfold limiteDecisaoOffset; simp; omega
+/-- From 2 March 2026: ten working days end on the 16th and thirty on 14 April. -/
+example : pedidoElementosAdmissivel ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ false = true ∧
+    pedidoElementosAdmissivel ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ false = false ∧
+    limiteElementos ⟨2026, 3, 16⟩ 10 = ⟨2026, 3, 30⟩ ∧
+    limiteDecisao ⟨2026, 3, 2⟩ none = ⟨2026, 4, 14⟩ := by
+  decide +kernel
 
 /-! ## Art. 148: aggregator of last resort -/
 
@@ -154,9 +232,13 @@ n.º 2 must contract with a registered aggregator. -/
 def obrigadoContratualizar (f : Fornecedor) : Bool :=
   (alineaA f || alineaC f) && !f.contratadoAgregadorRegistado
 
-/-- Source: DL 15/2022 [decreto] art. 148 n.º 3 (vigor 2026-08-28). Last day of the 6-month period; the statute does not
-say what starts it, so `inicio` (start of the last-resort supply) is a parameter. -/
-def prazoContratualizar (inicio : Date) : Date := addMonths inicio 6
+/-- Source: DL 15/2022 [decreto] art. 148 n.º 3 (vigor 2026-08-28). Last day of the 6-month period,
+passed from a Sunday or holiday; the statute does not say what starts it, so `inicio` (start of the
+last-resort supply) is a parameter. -/
+def prazoContratualizar (inicio : Date) : Date := passaFim (addMonths inicio 6)
+
+/-- Six months from 1 November 2025 end on the holiday of 1 May. -/
+example : prazoContratualizar ⟨2025, 11, 1⟩ = ⟨2026, 5, 2⟩ := by decide +kernel
 
 /-- A supplier that is under the n.º 3 duty and is not in category b) is bought from only transitorily. -/
 theorem contratado_sai_do_ultimo_recurso (f : Fornecedor) (h : f.contratadoAgregadorRegistado = true)
@@ -183,7 +265,7 @@ def licencaEEGORegular (concorrencial despachoGoverno : Bool) (duracaoAnos : Nat
   licencaRegular concorrencial despachoGoverno 10 duracaoAnos
 
 /-- Source: DL 15/2022 [decreto] art. 149 n.º 3 (vigor 1900-01-01). The duration counts from the issue of the licence. -/
-def fimLicenca (emissao : Date) (duracaoAnos : Nat) : Date := addYears emissao duracaoAnos
+def fimLicenca (emissao : Date) (duracaoAnos : Nat) : Date := addMonths emissao (12 * duracaoAnos)
 
 /-- A duration allowed for an OLMCA or EEGO licence is allowed for an ALR licence, not conversely (20 vs 10 years). -/
 theorem duracao_olmca_implica_alr (c d : Bool) (n : Nat) :
@@ -195,9 +277,14 @@ theorem alr_longer_than_olmca : licencaALRRegular true true 15 = true ∧ licenc
 
 /-! ## Art. 163-E: portaria of bilateral contracting -/
 
-/-- Source: DL 15/2022 [decreto] art. 163-E (vigor 1900-01-01). Last day to approve the portaria on the terms of the
-activity of registration and bilateral contracting: 120 days after the entry into force of the decree-law. -/
-def prazoPortariaContratacaoBilateral (entradaEmVigor : Date) : Date := Date.addDays entradaEmVigor 120
+/-- Source: DL 15/2022 [decreto] art. 163-E (vigor 1900-01-01). Last day to approve the portaria on
+registration and bilateral contracting: 120 days after the entry into force of the decree-law,
+passed from a Sunday or holiday. -/
+def prazoPortariaContratacaoBilateral (entradaEmVigor : Date) : Date :=
+  passaFim (Date.addDays entradaEmVigor 120)
+
+/-- With the entry into force of DL 15/2022, 15 January 2022, the 120th day is Sunday, 15 May. -/
+example : prazoPortariaContratacaoBilateral ⟨2022, 1, 15⟩ = ⟨2022, 5, 16⟩ := by decide +kernel
 
 /-! ## Art. 174: guarantees of origin -/
 
@@ -209,14 +296,19 @@ def territorioAbrangido : Territorio → Bool
   | .continental => true
   | _ => false
 
-/-- Source: DL 15/2022 [decreto] art. 174 n.º 4 (vigor 2026-08-28). Last day for ERSE to approve the manual of procedures
-of the EEGO: 90 days after the licence is attributed. -/
-def prazoAprovacaoManual (atribuicaoLicenca : Date) : Date := Date.addDays atribuicaoLicenca 90
+/-- Source: DL 15/2022 [decreto] art. 174 n.º 4 (vigor 2026-08-28). Last day for ERSE to approve the
+manual of procedures of the EEGO: 90 working days after the licence is attributed. -/
+def prazoAprovacaoManual (atribuicaoLicenca : Date) : Date := limiteUteis atribuicaoLicenca 90
 
 /-- Source: DL 15/2022 [decreto] art. 174 n.º 4 (vigor 2026-08-28). The manual must comply with CEN-EN 16325 and be approved by
 ERSE within the period. -/
 def manualRegular (cumpreCENEN16325 : Bool) (aprovacao atribuicaoLicenca : Date) : Bool :=
   cumpreCENEN16325 && decide (aprovacao ≤ prazoAprovacaoManual atribuicaoLicenca)
+
+/-- A licence of 2 March 2026: the 90th working day is 10 July. -/
+example : [10, 13].map (fun d => manualRegular true ⟨2026, 7, d⟩ ⟨2026, 3, 2⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 184: tariff comparison tools -/
 
@@ -320,33 +412,53 @@ def entidadePublicaCumpre (asseguraAcesso envidouEsforcos : Bool) : Bool := asse
 
 /-! ## Art. 193: obtaining the electro-intensive status -/
 
-/-- Source: DL 15/2022 [decreto] art. 193 n.º 1 (vigor 1900-01-01). The elements are due by 15 June of each year (`ciclo`). -/
-def pedidoEstatutoEmPrazo (ciclo : Nat) (entrega : Date) : Bool := ateDia entrega ciclo 6 15
+/-- Source: DL 15/2022 [decreto] art. 193 n.º 1 (vigor 1900-01-01). The elements are due by 15 June
+of each year (`ciclo`), passed from a Sunday or holiday; a delivery of the cycle before does not
+count. -/
+def pedidoEstatutoEmPrazo (ciclo : Nat) (entrega : Date) : Bool := noCiclo entrega ciclo 6 15
 
-/-- Source: DL 15/2022 [decreto] art. 193 n.º 2 (vigor 1900-01-01). DGEG may ask once, within 10 days, for additional
-elements; they must be presented within 10 days, otherwise the request is rejected immediately. -/
+/-- 15 June 2025 is a Sunday. A delivery of 2020 does not serve for 2025. -/
+example : [16, 17].map (fun d => pedidoEstatutoEmPrazo 2025 ⟨2025, 6, d⟩) = [true, false] ∧
+    pedidoEstatutoEmPrazo 2025 ⟨2020, 6, 1⟩ = false := by
+  decide +kernel
+
+/-- Source: DL 15/2022 [decreto] art. 193 n.º 2 (vigor 1900-01-01). DGEG may ask once, within 10
+working days, for additional elements; they are presented within 10 working days, otherwise the
+request is rejected immediately. -/
 def pedidoElementosEstatutoAdmissivel (recebido pedidoElementos : Date) (jaPediu : Bool) : Bool :=
-  !jaPediu && decide (recebido ≤ pedidoElementos) && decide (pedidoElementos ≤ Date.addDays recebido 10)
+  !jaPediu && decide (recebido ≤ pedidoElementos) &&
+    decide (pedidoElementos ≤ limiteUteis recebido 10)
 
-/-- Source: DL 15/2022 [decreto] art. 193 n.º 2 (vigor 1900-01-01). Immediate rejection when the elements asked for were not
-presented within 10 days. -/
-def rejeitadoPorFaltaDeElementos (pedidoElementos : Date) (remessa : Option Date) (hoje : Date) : Bool :=
-  let limite := Date.addDays pedidoElementos 10
-  !(remessa.any fun r => decide (r ≤ limite)) && decide (limite < hoje)
+/-- Source: DL 15/2022 [decreto] art. 193 n.º 2 (vigor 1900-01-01). Immediate rejection when the
+elements asked for were not presented within 10 working days. -/
+def rejeitadoPorFaltaDeElementos (pedidoElementos : Date) (remessa : Option Date)
+    (hoje : Date) : Bool :=
+  emFalta (limiteUteis pedidoElementos 10) hoje remessa
 
-/-- Source: DL 15/2022 [decreto] art. 193 n.º 3 (vigor 1900-01-01). Last day for DGEG to notify the outcome: 30 days after the
-last submission of elements. -/
-def limiteNotificacaoEstatuto (ultimaSubmissao : Date) : Date := Date.addDays ultimaSubmissao 30
+/-- Source: DL 15/2022 [decreto] art. 193 n.º 3 (vigor 1900-01-01). Last day for DGEG to notify the
+outcome: 30 working days after the last submission of elements. -/
+def limiteNotificacaoEstatuto (ultimaSubmissao : Date) : Date := limiteUteis ultimaSubmissao 30
 
-/-- Source: DL 15/2022 [decreto] art. 193 n.º 4 (vigor 1900-01-01). After a favourable assessment the DGEG sends the draft
-adhesion contract within 5 days of the notification. -/
-def limiteMinuta (notificacao : Date) : Date := Date.addDays notificacao 5
+/-- Source: DL 15/2022 [decreto] art. 193 n.º 4 (vigor 1900-01-01). After a favourable assessment
+the DGEG sends the draft adhesion contract within 5 working days of the notification. -/
+def limiteMinuta (notificacao : Date) : Date := limiteUteis notificacao 5
 
-/-- Day offsets: from submission by 15 June, an additional request (≤ 10), the applicant's reply (≤ 10), notification (≤ 30)
-and draft contract (≤ 5) fit in at most 55 days. -/
-theorem cadeia_estatuto_max_55 (pedidoOff respOff notifOff minutaOff : Nat)
-    (h1 : pedidoOff ≤ 10) (h2 : respOff ≤ pedidoOff + 10) (h3 : notifOff ≤ respOff + 30) (h4 : minutaOff ≤ notifOff + 5) :
-    minutaOff ≤ 55 := by omega
+/-- On day numbers: from the submission (`e`), an additional request within 10 working days, the
+reply within 10, the notification within 30 and the draft contract within 5 fit in at most 55. -/
+theorem cadeia_estatuto_max_55_uteis (hA : Adequate calendario.biz) (e pe r n m : Nat)
+    (h1 : pe ≤ fimUteis e 10) (h2 : r ≤ fimUteis pe 10) (h3 : n ≤ fimUteis r 30)
+    (h4 : m ≤ fimUteis n 5) : m ≤ fimUteis e 55 := by
+  have h20 := Nat.le_trans h2 (fim_uteis_encadeado hA (a := 9) h1 9)
+  have h50 := Nat.le_trans h3 (fim_uteis_encadeado hA (a := 19) h20 29)
+  exact Nat.le_trans h4 (fim_uteis_encadeado hA (a := 49) h50 4)
+
+/-- From 2 March 2026: five working days end on the 9th and thirty on 14 April. -/
+example : limiteMinuta ⟨2026, 3, 2⟩ = ⟨2026, 3, 9⟩ ∧
+    limiteNotificacaoEstatuto ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ ∧
+    [16, 17].map (fun d => rejeitadoPorFaltaDeElementos ⟨2026, 3, 2⟩ none ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    pedidoElementosEstatutoAdmissivel ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ false = true := by
+  decide +kernel
 
 /-! ## Art. 195: obligations and support measures -/
 
@@ -354,9 +466,13 @@ theorem cadeia_estatuto_max_55 (pedidoOff respOff notifOff minutaOff : Nat)
 control equipment. -/
 def incumprimentoEquipamento (instalou : Bool) : Bool := !instalou
 
-/-- Source: DL 15/2022 [decreto] art. 195 n.º 1 b) (vigor 2026-08-28). Last day (3 years after adhesion) to implement an energy
-management system certified under EN ISO 50001:2018 by an IPAC-accredited body. -/
-def prazoSistemaGestao (adesao : Date) : Date := addMonths adesao 36
+/-- Source: DL 15/2022 [decreto] art. 195 n.º 1 b) (vigor 2026-08-28). Last day (3 years after
+adhesion, passed from a Sunday or holiday) to implement an energy management system certified under
+EN ISO 50001:2018 by an IPAC-accredited body. -/
+def prazoSistemaGestao (adesao : Date) : Date := passaFim (addMonths adesao 36)
+
+/-- Three years from 5 October 2023 end on the holiday of 5 October 2026. -/
+example : prazoSistemaGestao ⟨2023, 10, 5⟩ = ⟨2026, 10, 6⟩ := by decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 195 n.º 1 b) (vigor 2026-08-28). Breach: the 3 years passed without the certified system. -/
 def incumprimentoSistemaGestao (adesao hoje : Date) (certificadoEm : Option Date) : Bool :=
@@ -430,24 +546,43 @@ discount (amount fixed by dispatch, n.º 2); no discount from this article outsi
 def tarifaSocialAcesso (btn : Bool) (tarifaAcessoBTN desconto : Cents) : Cents :=
   if btn then tarifaAcessoBTN - desconto else tarifaAcessoBTN
 
-/-- Source: DL 15/2022 [decreto] art. 198 n.º 3 (vigor 1900-01-01). The dispatch fixing the discount is published by 20
-September of the year before the tariffs apply (`ano` = year of publication). -/
-def despachoDescontoEmPrazo (ano : Nat) (publicacao : Date) : Bool := ateDia publicacao ano 9 20
+/-- Source: DL 15/2022 [decreto] art. 198 n.º 3 (vigor 1900-01-01). The dispatch fixing the discount
+is published by 20 September, passed from a Sunday or holiday, of the year before the tariffs apply
+(`ano` = year of publication); the one of the cycle before does not count. -/
+def despachoDescontoEmPrazo (ano : Nat) (publicacao : Date) : Bool := noCiclo publicacao ano 9 20
+
+/-- 20 September 2026 is a Sunday. -/
+example : [21, 22].map (fun d => despachoDescontoEmPrazo 2026 ⟨2026, 9, d⟩) = [true, false] ∧
+    despachoDescontoEmPrazo 2026 ⟨2020, 9, 1⟩ = false := by
+  decide +kernel
 
 /-! ## Arts. 199-C, 199-D: reporting and financing of the social tariff -/
 
-/-- Source: DL 15/2022 [decreto] art. 199-C n.º 1 (vigor 2023-11-18). Consolidated annual data, when ERSE asks for them,
-are due by 30 April of the year after the one they refer to. -/
+/-- Source: DL 15/2022 [decreto] art. 199-C n.º 1 (vigor 2023-11-18). Consolidated annual data, when
+ERSE asks for them, are due by 30 April of the year after the one they refer to, passed from a
+Sunday or holiday. -/
 def reporteAnualEmPrazo (anoRef : Nat) (solicitado : Bool) (envio : Option Date) : Bool :=
   !solicitado || (envio.any fun d => ateDia d (anoRef + 1) 4 30)
+
+/-- 30 April 2028 is a Sunday and 1 May a holiday. -/
+example : [2, 3].map (fun d => reporteAnualEmPrazo 2027 true (some ⟨2028, 5, d⟩)) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 199-C n.º 2 (vigor 2023-11-18). ERSE estimates the energy invoiced if the report is
 missing, the data are inconsistent, or for forecasting. -/
 def eRSEEstima (incumprimento inconsistencia previsional : Bool) : Bool := incumprimento || inconsistencia || previsional
 
-/-- Source: DL 15/2022 [decreto] art. 199-C n.º 3 (vigor 2023-11-18). Failure to report to the global manager or to ERSE is a
-contraordenação (Lei 9/2013 art. 28 n.º 3 j)). -/
-def reporteConstituiContraordenacao (reportouGestor reportouERSE : Bool) : Bool := !reportouGestor || !reportouERSE
+/-- Source: DL 15/2022 [decreto] art. 199-C n.os 1 e 3 (vigor 2023-11-18). Failure to report to the
+global manager or to ERSE is a contraordenação (Lei 9/2013 art. 28 n.º 3 j)); the data for ERSE are
+due only when asked for (`solicitado`). -/
+def reporteConstituiContraordenacao (reportouGestor solicitado reportouERSE : Bool) : Bool :=
+  !reportouGestor || (solicitado && !reportouERSE)
+
+/-- Without a request of ERSE, not sending it the data is no offence. -/
+example : reporteConstituiContraordenacao true false false = false ∧
+    reporteConstituiContraordenacao true true false = true := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 199-D n.º 2 (vigor 2023-11-18). The definitive amounts are fixed in the year after the
 estimate (`anoEstimativa + 1`). -/
@@ -494,10 +629,17 @@ theorem limite_6900 : (elegivelTarifaSocial ⟨true, true, true, true, true, 690
 the CNPD. -/
 def tratamentoDadosAdmissivel (parecerPrevioCNPD : Bool) : Bool := parecerPrevioCNPD
 
-/-- Source: DL 15/2022 [decreto] art. 201 n.º 4 (vigor 1900-01-01). Individual notification; the potential beneficiary may object
-within 30 days, failing which the tariff is granted automatically. -/
+/-- Source: DL 15/2022 [decreto] art. 201 n.º 4 (vigor 1900-01-01). Individual notification; the
+potential beneficiary may object within 30 working days, failing which the tariff is granted
+automatically. -/
 def atribuicaoAutomatica (notificacao : Date) (oposicao : Option Date) (hoje : Date) : Bool :=
-  decide (Date.addDays notificacao 30 < hoje) && !(oposicao.any fun d => decide (d ≤ Date.addDays notificacao 30))
+  emFalta (limiteUteis notificacao 30) hoje oposicao
+
+/-- Notified on 2 March 2026: an objection of 14 April is still in time. -/
+example : atribuicaoAutomatica ⟨2026, 3, 2⟩ (some ⟨2026, 4, 14⟩) ⟨2026, 4, 15⟩ = false ∧
+    [14, 15].map (fun d => atribuicaoAutomatica ⟨2026, 3, 2⟩ none ⟨2026, 4, d⟩) =
+      [false, true] := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 201 n.º 5 (vigor 1900-01-01). The tariff is kept only if the DGEG confirms, in September
 of each year, that the customer is still economically vulnerable. -/
@@ -509,10 +651,17 @@ def tarifaMantida (confirmacao : Option Date) (ano : Nat) (continuaVulneravel : 
 inductive RepercussaoCIEG | diferenciada | porNivelTensao
   deriving DecidableEq
 
-/-- Source: DL 15/2022 [decreto] art. 208 n.º 6-7 (vigor 2024-12-18). Differentiated allocation criteria apply only if the
-dispatch was issued by 15 September of the year; without it, the ERSE criteria of n.º 5 apply. -/
+/-- Source: DL 15/2022 [decreto] art. 208 n.º 6-7 (vigor 2024-12-18). Differentiated allocation
+criteria apply only if the dispatch of the year was issued by 15 September, passed from a Sunday or
+holiday; without it, the ERSE criteria of n.º 5 apply. -/
 def repercussaoCIEG (despacho : Option Date) (ano : Nat) : RepercussaoCIEG :=
-  if despacho.any fun d => ateDia d ano 9 15 then .diferenciada else .porNivelTensao
+  if despacho.any fun d => noCiclo d ano 9 15 then .diferenciada else .porNivelTensao
+
+/-- 15 September 2024 is a Sunday. A dispatch of 2020 is not the one of 2024. -/
+example : repercussaoCIEG (some ⟨2024, 9, 16⟩) 2024 = .diferenciada ∧
+    repercussaoCIEG (some ⟨2024, 9, 17⟩) 2024 = .porNivelTensao ∧
+    repercussaoCIEG (some ⟨2020, 9, 1⟩) 2024 = .porNivelTensao := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 208 n.º 8 (vigor 2024-12-18). ERSE may spread the CIEG over at most five years. -/
 def periodoRepercussaoAdmissivel (anos : Nat) : Bool := decide (anos ≤ 5)
@@ -549,10 +698,17 @@ def deducaoCIEGAdmissivel (deducao ciegAutoconsumido : Cents) : Bool :=
 inductive Define | governo | erse
   deriving DecidableEq
 
-/-- Source: DL 15/2022 [decreto] art. 212 n.º 4-5 (vigor 1900-01-01). The share of CIEG to deduct is set by dispatch of the
-energy minister issued by 15 September; without it, ERSE sets it. -/
+/-- Source: DL 15/2022 [decreto] art. 212 n.º 4-5 (vigor 1900-01-01). The share of CIEG to deduct is
+set by dispatch of the energy minister issued by 15 September of the year, passed from a Sunday or
+holiday; without it, ERSE sets it. -/
 def quemDefineDeducaoCIEG (despacho : Option Date) (ano : Nat) : Define :=
-  if despacho.any fun d => ateDia d ano 9 15 then .governo else .erse
+  if despacho.any fun d => noCiclo d ano 9 15 then .governo else .erse
+
+/-- The same for the deduction: in 2024 the last day is Monday, 16 September. -/
+example : quemDefineDeducaoCIEG (some ⟨2024, 9, 16⟩) 2024 = .governo ∧
+    quemDefineDeducaoCIEG (some ⟨2024, 9, 17⟩) 2024 = .erse ∧
+    quemDefineDeducaoCIEG (some ⟨2020, 9, 1⟩) 2024 = .erse := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 212 n.º 2 (vigor 1900-01-01). Without use of the RESP no tariff is due. -/
 theorem sem_resp_sem_tarifa (a b c : Cents) (i f : Bool) : tarifaUPAC false a b c i f = 0 := by
@@ -586,10 +742,29 @@ requested in excess (`excessivo` is a judgment); otherwise it grants what was re
 def atribuicaoAdmissivel (excessivo : Bool) (pedida atribuida : Nat) : Bool :=
   decide (atribuida = pedida) || (excessivo && decide (atribuida < pedida))
 
-/-- Source: DL 15/2022 [decreto] art. 221 n.º 5 (vigor 1900-01-01). Automatic rejection when there is no injection capacity
-available; by n.º 8 only for the ZLT of renewable sources of oceanic origin or location. -/
+/-- Source: DL 15/2022 [decreto] art. 221 n.º 5 (vigor 1900-01-01). Automatic rejection when there
+is no injection capacity available; by n.º 8 as written, taken alone, only for the ZLT of renewable
+sources of oceanic origin or location. This is the main reading (see the findings). -/
 def rejeitadoAutomaticamente (zltOceanica : Bool) (capacidadeDisponivel : Nat) : Bool :=
   zltOceanica && decide (capacidadeDisponivel = 0)
+
+/-- Source: DL 15/2022 [decreto] art. 221 n.os 5, 8, 11 (vigor 1900-01-01). N.º 11 as written too:
+n.º 8 applies only to projects of the Mira ZLT (`noMira`), so n.º 5 is confined to the oceanic ZLT
+for those alone. -/
+def rejeitadoPelaLetraDoN11 (noMira zltOceanica : Bool) (capacidadeDisponivel : Nat) : Bool :=
+  decide (capacidadeDisponivel = 0) && (!noMira || zltOceanica)
+
+/-- Source: DL 15/2022 [decreto] art. 221 n.os 5, 8, 11 (vigor 1900-01-01). The references read as
+n.os 6 e 7 (n.º 8) and 9 e 10 (n.º 11): n.º 5 applies in every ZLT. -/
+def rejeitadoRemissoesCorrigidas (capacidadeDisponivel : Nat) : Bool :=
+  decide (capacidadeDisponivel = 0)
+
+/-- **Finding.** A request with no capacity, outside the sea: rejected or not as the references of
+n.os 8 and 11 are read; in the Mira ZLT the two literal readings give the same. -/
+theorem zlt_fora_do_mar_depende_da_leitura :
+    rejeitadoAutomaticamente false 0 = false ∧ rejeitadoPelaLetraDoN11 false false 0 = true ∧
+    rejeitadoPelaLetraDoN11 true false 0 = false ∧ rejeitadoRemissoesCorrigidas 0 = true := by
+  decide
 
 /-- Even with the authorised extension, a capacity title never exceeds 9 years (108 months). -/
 theorem capacidade_max_108 (i p : Nat) (a : Bool) (h : capacidadeValida i p a = true) : i + p ≤ 108 := by
@@ -610,7 +785,9 @@ structure Separacao where
   poderDecisorioEfetivo : Bool
   codigoEticoPublicado : Bool
 
-/-- Source: DL 15/2022 [decreto] art. 226 n.º 2 a)-h) (vigor 1900-01-01). All eight minimum criteria hold. -/
+/-- Source: DL 15/2022 [decreto] art. 226 n.º 2 a)-h) (vigor 1900-01-01). All eight minimum criteria
+hold. a) to d) are judged with n.º 3, which n.º 4 does not apply to the State or to the companies it
+controls. -/
 def criteriosAaH (s : Separacao) : Bool :=
   s.semControloSobreProducaoComercializacao && s.semControloPorProdutores && s.semDesignacaoDeAdministradoresNaProducao &&
   s.semDesignacaoPorProdutores && s.gestoresSemFuncoesNaProducao && s.interessesProfissionaisSalvaguardados &&
@@ -632,16 +809,28 @@ theorem capital_cliff : capitalAdmissivel false 25000 = true ∧ capitalAdmissiv
 
 /-! ## Art. 227 n.º 6, 8: certification of the RNT operator -/
 
-/-- Source: DL 15/2022 [decreto] art. 227 n.º 6 (vigor 1900-01-01). ERSE drafts its decision within four months of the request. -/
-def prazoProjetoDecisao (apresentacao : Date) : Date := addMonths apresentacao 4
+/-- Source: DL 15/2022 [decreto] art. 227 n.º 6 (vigor 1900-01-01). ERSE drafts its decision within
+four months of the request, the end passing to a working day. -/
+def prazoProjetoDecisao (apresentacao : Date) : Date := limiteMesesUteis apresentacao 4
 
 /-- Source: DL 15/2022 [decreto] art. 227 n.º 6 (vigor 1900-01-01). After four months without a draft, a draft decision granting
 certification is deemed tacitly issued. -/
 def projetoTacitoConcede (apresentacao : Date) (projeto : Option Date) (hoje : Date) : Bool :=
   !(projeto.any fun d => decide (d ≤ prazoProjetoDecisao apresentacao)) && decide (prazoProjetoDecisao apresentacao < hoje)
 
-/-- Source: DL 15/2022 [decreto] art. 227 n.º 8 (vigor 1900-01-01). ERSE adopts the final decision within two months of
-receiving the Commission's opinion. -/
-def prazoDecisaoDefinitiva (parecerRecebido : Date) : Date := addMonths parecerRecebido 2
+/-- Source: DL 15/2022 [decreto] art. 227 n.º 8 (vigor 1900-01-01). ERSE adopts the final decision
+within two months of receiving the Commission's opinion, the end passing to a working day. -/
+def prazoDecisaoDefinitiva (parecerRecebido : Date) : Date := limiteMesesUteis parecerRecebido 2
+
+/-- A request of 25 December 2025: the four months end on Saturday and holiday 25 April, so a draft
+of Monday the 27th is in time. -/
+example : prazoProjetoDecisao ⟨2025, 12, 25⟩ = ⟨2026, 4, 27⟩ ∧
+    projetoTacitoConcede ⟨2025, 12, 25⟩ (some ⟨2026, 4, 27⟩) ⟨2026, 4, 28⟩ = false ∧
+    projetoTacitoConcede ⟨2025, 12, 25⟩ none ⟨2026, 4, 28⟩ = true := by
+  decide +kernel
+
+/-- An opinion received on 1 March 2026: two months end on the holiday of 1 May, a Friday, and the
+period of a procedure also passes over the Saturday, to the 4th. -/
+example : prazoDecisaoDefinitiva ⟨2026, 3, 1⟩ = ⟨2026, 5, 4⟩ := by decide +kernel
 
 end Law.Acts.DL_15_2022.P004

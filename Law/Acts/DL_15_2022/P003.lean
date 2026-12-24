@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 15/2022 (regime of the Sistema Elétrico Nacional): self-consumption metering, insurance, accident reports,
@@ -18,16 +18,25 @@ registration procedure and tacit approval), 136 (supplier rights and duties with
 renunciation, five-year bar), 138 (scope of the supplier of last resort), 139 (CUR licence), 140 (CUR duties).
 
 ## Modelling choices and readings
-* Periods in days: "n dias a contar de" a trigger ends on `trigger + n` (compared through `Date.toDays`); a period that
-  starts on a given day and "dura" n days ends on `start + n - 1`.  Periods in months or years end on the same day-of-month
-  (`addMonths`, clamped to the end of the month).  "No prazo" means the act must be done on or before the last day.
+* No article of DL 15/2022 says how to count its periods. The deadlines of the procedures (arts. 129
+  and 135) are counted in working days (CPA art. 87 b), c) and f); art. 4 n.º 2 of the decree-law
+  sends its procedures to the general principles of the CPA). The other reading, calendar days, is
+  not encoded.
+* The other periods and fixed dates for an act (arts. 95 n.º 7, 98 n.os 2 and 8, 99 n.º 1, 113 n.º 2
+  c) and d), 136 n.º 3 b) and j)) run in calendar days or months and, ending on a Sunday or holiday,
+  pass to the next working day (CC art. 279 e)). Durations and notice periods do not move: a period
+  that "dura" n days, the interruption, the records, the claims window, the bar and the transitional
+  management. Months and years end on the same day-of-month (`addMonths`, clamped to the end of the
+  month). "No prazo" means the act must be done on or before the last day.
 * Power is in watts (4 kW = 4000 W; 41,4 kVA = 41 400 VA; 1 MW = 1 000 000 W; 10 MW = 10 000 000 W).
 * Art. 95 n.º 6 (cost of production and storage meters, "aquisição, instalação e exploração") and n.º 11 (cost of the
   meters in each IU, "instalação") are read as covering different meters; acquisition and operation of the per-IU meters are
   therefore left unassigned by the text (`costBearer` returns `none`).
 * Art. 95 n.º 12: "para qualquer nível de potência" is read as lifting the 4 kW threshold of n.º 1 for the ACC commissioning
   test only; it does not by itself create a production-meter obligation in n.º 1 (`accCommissioningAllowed`).
-* Art. 98 n.º 2: "até 31 de janeiro de cada ano" is read as: the proof for year Y is on time if delivered on or before 31 Jan Y.
+* Art. 98 n.º 2: "até 31 de janeiro de cada ano" is read as a yearly cycle: the proof for year Y is
+  delivered after the last day of the cycle before (31 Jan Y-1) and by 31 Jan Y. The other reading,
+  only proofs dated in year Y, would refuse one delivered in December of Y-1.
 * Art. 98 n.º 4: the capital is raised by the previous year's consumer-price index (milli-percent) from 31 March; the
   statute does not say how to round, so integer division (floor) is used.
 * Art. 98 n.º 8: the notice is on time only if given within 30 days of the termination taking effect; otherwise the
@@ -36,21 +45,38 @@ renunciation, five-year bar), 138 (scope of the supplier of last resort), 139 (C
 * Art. 111 n.º 3 and art. 107 n.º 2: see the finding below.
 * Art. 124 n.º 3: literal reading kept (ERSE acts when the failure is due to "razões imperiosas e alheias à sua vontade");
   the contrary reading is defined too and the difference is proved.
-* Art. 129 n.º 4: "dispõe de 22 dias para promover, através de aviso ... com a antecedência de cinco dias, a consulta" is read as:
-  the notice is published within 22 days of receipt and the consultation starts at least five days after the notice.
-  n.º 7: the 30 days start the day after the report was sent and end 30 days after it.  n.º 11: the 60 days run from the
-  receipt of the last of the three opinions.  The title of art. 129 mentions the RNT but its text concerns the PDIRD.
-* Art. 135 n.º 3: the 30 days run from the request or, if additional elements were requested, from their delivery.  Elements
-  delivered after the extra period count as not delivered.
+* Art. 113 n.º 2 d): the quarterly updates run until the decision (or today, while there is none);
+  each quarter is a period for an act. The first information is the one of c).
+* Art. 122 n.º 2: an acquisition after the two years does not undo the integration.
+* Art. 129 n.º 4: "dispõe de 22 dias para promover, através de aviso ... com a antecedência de cinco
+  dias, a consulta" is read as: the notice is published within 22 days of receipt and the
+  consultation starts at least five days after the notice. The five and the 30 days are working days
+  too, and the start is the first of the 30. The other reading, calendar days for both, is not
+  encoded. n.º 7: the 30 days start the day after the report was sent. n.º 11: the 60 days run from
+  the receipt of the last of the three opinions. The title of art. 129 mentions the RNT but its text
+  concerns the PDIRD.
+* Art. 135 n.º 3: the 30 days run from the request or, if additional elements were requested, from
+  their delivery.  Elements delivered after the extra period count as not delivered. n.º 4: only a
+  decision dated by the last day prevents the tacit approval, and an archived procedure has none.
+* Art. 137 n.º 2: the suspension follows art. 135, so DGEG's authorisation may be the tacit one of
+  art. 135 n.º 4.
 * Art. 136 n.º 3 b): the one-year start period runs from the registration; c) a single interruption may not exceed one year.
-* Art. 138 n.º 1: "enquanto forem aplicadas as tarifas transitórias" and afterwards the vulnerable-client rule are the two
-  alternative regimes; n.º 2 cases apply in both.
+* Art. 138 n.º 1: "enquanto forem aplicadas as tarifas transitórias" and afterwards the
+  vulnerable-client rule are the two alternative regimes; n.º 2 cases apply in both. The limit of
+  41,4 kVA and normal low voltage is read as kept after the transitional tariffs end; the other
+  reading drops it then, for any vulnerable client who wants the service.
 * Art. 140 n.º 5: for the supplier-ceased case the six months run from the notification; for the no-offer case the CUR supplies
-  until the absence ends.
+  until the absence ends. In both, a new contract ends the CUR's responsibility from the day the new
+  supplier supplies (n.os 6 c) and 7 speak of the contract being concluded, not of the supply).
+* Art. 140 n.º 9: "salvo casos fortuitos ou de força maior" takes those cases out of the limit, so
+  interruption is allowed in them. The other reading, that the text gives no rule for them, has
+  nothing to encode.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
+The republication of DL 99/2024 has the same words at the points of the second and third items.
+
 * `concession_term_conflict_RND`: art. 107 n.º 2 caps the term of the concession for the technical
   management of the distribution networks (RND in AT and MT included) at 30 years, while art. 111
   n.º 3 caps the RND concession at 35 years. Art. 108 n.º 1 entrusts the technical management of
@@ -59,6 +85,15 @@ renunciation, five-year bar), 138 (scope of the supplier of last resort), 139 (C
   111 n.º 3 is never usable for the RND, and a term of 31-35 years is accepted by one and rejected
   by the other. (B) Distinct concessions (art. 107 n.º 1 allows «separada ou conjuntamente»): 30
   years for the technical management, 35 for the RND concession, and there is no conflict.
+* `literal_reading_no_power_when_oti_at_fault`: art. 124 n.º 3 gives ERSE its measures when the OTI
+  fails to invest «por razões imperiosas e alheias à sua vontade». As written, a failure with any
+  other cause gives ERSE none of a) to c). Directive (EU) 2019/944, art. 51 n.º 7, in its English
+  version, gives the power when the failure is «other than for overriding reasons beyond its
+  control». Nothing is claimed about what the legislator meant.
+* Wrong numbers in arts. 124 and 128. Art. 128 n.º 5 says the PDIRD contains the elements «definidos
+  no n.º 7 do artigo 124.º»; that n.º 7 lists what the operator considers in drawing up the PDIRT,
+  and the contents of the plan are in n.º 5. Art. 124 n.º 7 a) places the characterisation of the
+  RNT «nos termos do n.º 2», which defines the PDIRT; it is in n.º 1 d).
 
 ## Left out
 Art. 95 n.º 2 detail of Portaria 231/2013 (Bool input); art. 98 n.º 9, n.º 5 (revision by portaria); art. 99 n.os 5;
@@ -70,17 +105,42 @@ art. 140 n.os 1, 3, 7, 10; art. 137 n.os 3, 9; art. 138 n.º 1 cross-reference t
 namespace Law.Acts.DL_15_2022.P003
 
 open Law
-open Law.Prazos (mesesAntes)
-
-/-- Same day-of-month `k` months later, clamped to the end of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let tot := t.y * 12 + (t.m - 1) + k
-  let y := tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (mesesAntes addMonths calendario passaFim atoEmMeses emFalta ccEnd cpaEnd Adequate
+  addC addC_add addC_mono_s addC_mono_k roll_mono cpa_transfer_idle)
 
 /-- `d` is on or before `start + n` days. -/
 def withinDays (start : Date) (n : Nat) (d : Date) : Bool := decide (d.toDays ≤ start.toDays + n)
+
+/-- `d` is within `n` days after `start`, for an act: the end passes from a Sunday or holiday to the
+next working day (CC art. 279 e)). -/
+def actWithinDays (start : Date) (n : Nat) (d : Date) : Bool :=
+  decide (d.toDays ≤ ccEnd calendario start.toDays n)
+
+/-- Day number of the last of `n` working days after day `s`, for the deadlines of a procedure
+(CPA art. 87 b), c) and f)). -/
+def workingDaysEnd (s n : Nat) : Nat := cpaEnd calendario false s n
+
+/-- `d` is within `n` working days after `start`. -/
+def withinWorkingDays (start : Date) (n : Nat) (d : Date) : Bool :=
+  decide (d.toDays ≤ workingDaysEnd start.toDays n)
+
+theorem working_days_mono (s : Nat) {n m : Nat} (h : n ≤ m) :
+    workingDaysEnd s n ≤ workingDaysEnd s m := by
+  unfold workingDaysEnd cpaEnd
+  exact roll_mono _ (addC_mono_k _ _ h)
+
+/-- Two periods in working days in a row end no later than their sum. The hypothesis says that there
+is a working day in every stretch of 64 days. -/
+theorem working_days_chain (hA : Adequate calendario.biz) {s r a : Nat}
+    (h : r ≤ workingDaysEnd s (a + 1)) (b : Nat) :
+    workingDaysEnd r (b + 1) ≤ workingDaysEnd s (a + 1 + (b + 1)) := by
+  have hC : ∀ z, calendario.tol z = false := fun _ => rfl
+  unfold workingDaysEnd at *
+  rw [cpa_transfer_idle calendario hC hA] at h
+  rw [cpa_transfer_idle calendario hC hA, show a + 1 + (b + 1) = (a + b + 1) + 1 by omega,
+    cpa_transfer_idle calendario hC hA, show a + b + 1 + 1 = (a + 1) + (b + 1) by omega,
+    addC_add calendario.biz s (a + 1) (b + 1)]
+  exact addC_mono_s calendario.biz h (b + 1)
 
 /-- `d` is on or before `start + k` months. -/
 def withinMonths (start : Date) (k : Nat) (d : Date) : Bool := decide (d ≤ addMonths start k)
@@ -150,9 +210,11 @@ def costBearer : MeterKind → CostKind → Option Party
 /-- Source: DL 15/2022 [decreto] art. 95 n.º 11 (vigor 1900-01-01). The operator's installation costs of the per-IU meters are recovered through the network-use tariffs (as defined by ERSE). -/
 def perIUInstallationRecoveredThroughTariffs : Bool := true
 
-/-- Source: DL 15/2022 [decreto] art. 95 n.º 7 (vigor 1900-01-01). Last day for the operator to install a missing per-IU meter: 4 months from the request, or at most 45 days if urgency is requested and the service price is paid. -/
+/-- Source: DL 15/2022 [decreto] art. 95 n.º 7 (vigor 1900-01-01). Last day for the operator to
+install a missing per-IU meter: 4 months from the request, or at most 45 days if urgency is
+requested and the service price is paid; passed from a Sunday or holiday. -/
 def installationDeadline (request : Date) (urgentAndPaid : Bool) : Date :=
-  if urgentAndPaid then Date.addDays request 45 else addMonths request 4
+  passaFim (if urgentAndPaid then Date.addDays request 45 else addMonths request 4)
 
 /-- Source: DL 15/2022 [decreto] art. 95 n.º 7 (vigor 1900-01-01). The operator installs on time if the meter is installed by the deadline. -/
 def installationOnTime (request : Date) (urgentAndPaid : Bool) (installed : Date) : Bool :=
@@ -194,14 +256,27 @@ theorem non_adherent_not_counted (cs : List (Nat × Bool)) (n : Nat) :
 theorem perIU_acquisition_unassigned : costBearer .perIU .acquisition = none ∧ costBearer .perIU .operation = none := by
   decide
 
+/-- Four months from 1 January 2026 end on the holiday of 1 May, and 45 days on a Sunday. -/
+example : installationDeadline ⟨2026, 1, 1⟩ false = ⟨2026, 5, 2⟩ ∧
+    installationDeadline ⟨2026, 1, 1⟩ true = ⟨2026, 2, 16⟩ := by
+  decide +kernel
+
 /-! ## Art. 98 — insurance -/
 
 /-- Source: DL 15/2022 [decreto] art. 98 n.º 1 (vigor 1900-01-01). Holders of titles for the activities of art. 11 n.os 2 to 4 must have civil-liability insurance. -/
 def insuranceRequired (activityInArt11n2to4 : Bool) : Bool := activityInArt11n2to4
 
-/-- Source: DL 15/2022 [decreto] art. 98 n.º 2 (vigor 1900-01-01). Proof of the contract: authenticated copy on the platform or insurer's declaration, repeated each year until 31 January; a submission is on time if made on or before 31 January of the year. -/
+/-- Source: DL 15/2022 [decreto] art. 98 n.º 2 (vigor 1900-01-01). The proof of the contract is
+repeated each year until 31 January: the one of `year` comes after the last day of the cycle before
+and by that of `year`, each passed from a Sunday or holiday. -/
 def annualProofOnTime (year : Nat) (submitted : Date) : Bool :=
-  decide (submitted ≤ ⟨year, 1, 31⟩)
+  decide (passaFim ⟨year - 1, 1, 31⟩ < submitted) && decide (submitted ≤ passaFim ⟨year, 1, 31⟩)
+
+/-- 31 January 2027 is a Sunday. A proof of 2020 does not serve for 2027. -/
+example : [1, 2].map (fun d => annualProofOnTime 2027 ⟨2027, 2, d⟩) = [true, false] ∧
+    annualProofOnTime 2027 ⟨2026, 12, 15⟩ = true ∧
+    annualProofOnTime 2027 ⟨2020, 1, 15⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 98 n.º 2 (vigor 1900-01-01). The accepted forms of proof. -/
 def proofFormValid (authenticatedCopyOnPlatform insurerDeclaration : Bool) : Bool :=
@@ -229,11 +304,18 @@ def claimCovered (start finish eventDate claimDate : Date) : Bool :=
 /-- Source: DL 15/2022 [decreto] art. 98 n.º 7 (vigor 1900-01-01). A franchise may exist but cannot be set against injured third parties: they are paid the loss up to the capital. -/
 def payableToInjured (loss capital : Cents) (_franchise : Cents) : Cents := min loss capital
 
-/-- Source: DL 15/2022 [decreto] art. 98 n.º 8 (vigor 1900-01-01). On termination the insurer must inform the licensing entity within 30 days of the date it took effect, otherwise the termination is not opposable to third parties. -/
+/-- Source: DL 15/2022 [decreto] art. 98 n.º 8 (vigor 1900-01-01). The insurer informs the licensing
+entity of a termination within 30 days of its effect, the end passing from a Sunday or holiday,
+otherwise it is not opposable to third parties. -/
 def terminationOpposableToThirdParties (effect : Date) (informed : Option Date) : Bool :=
   match informed with
-  | some d => withinDays effect 30 d
+  | some d => actWithinDays effect 30 d
   | none => false
+
+/-- 30 days from 3 April 2026 end on Sunday, 3 May. -/
+example : [4, 5].map (fun d =>
+    terminationOpposableToThirdParties ⟨2026, 4, 3⟩ (some ⟨2026, 5, d⟩)) = [true, false] := by
+  decide +kernel
 
 theorem capital_update_cliff (base cpi : Int) (h : base * cpi ≥ 100000) :
     capitalSufficient base base cpi ⟨2027, 3, 30⟩ = true ∧ capitalSufficient base base cpi ⟨2027, 3, 31⟩ = false := by
@@ -275,9 +357,16 @@ theorem silent_insurer_loses_opposability (e : Date) : terminationOpposableToThi
 
 /-! ## Art. 99 — accidents -/
 
-/-- Source: DL 15/2022 [decreto] art. 99 n.º 1 (vigor 1900-01-01). The holder (self-consumer included) must report every accident to the licensing entity and to the labour-inspection body within three days of its occurrence. -/
+/-- Source: DL 15/2022 [decreto] art. 99 n.º 1 (vigor 1900-01-01). The holder (self-consumer
+included) reports every accident to the licensing entity and to the labour-inspection body within
+three days of it; the end passes from a Sunday or holiday. -/
 def accidentReportOnTime (occurred : Date) (toLicensingEntity toLabourInspection : Date) : Bool :=
-  withinDays occurred 3 toLicensingEntity && withinDays occurred 3 toLabourInspection
+  actWithinDays occurred 3 toLicensingEntity && actWithinDays occurred 3 toLabourInspection
+
+/-- Three days from 29 January 2026 end on Sunday, 1 February. -/
+example : [2, 3].map (fun d =>
+    accidentReportOnTime ⟨2026, 1, 29⟩ ⟨2026, 2, d⟩ ⟨2026, 2, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Who asks for the technical report. -/
 inductive ReportRequester where
@@ -287,7 +376,10 @@ inductive ReportRequester where
   | anyoneElse
   deriving DecidableEq, Repr
 
-/-- Source: DL 15/2022 [decreto] art. 99 n.º 4 (vigor 1900-01-01). The technical report may be made available only to administrative authorities running the inquiry, judicial authorities (when they ask) and injured parties. -/
+/-- Source: DL 15/2022 [decreto] art. 99 n.º 4 (vigor 1900-01-01). The technical report may be made
+available only to the administrative authorities running the inquiry and to the judicial ones, on
+their request («quando solicitado pelas mesmas»: the argument is who asks), and to injured
+parties. -/
 def technicalReportAccessible : ReportRequester → Bool
   | .anyoneElse => false
   | _ => true
@@ -300,10 +392,10 @@ def inquiryProperlyInstructed (technicalReportAttached : Bool) : Bool := technic
 
 theorem report_deadline_cliff :
     accidentReportOnTime ⟨2024, 2, 27⟩ ⟨2024, 3, 1⟩ ⟨2024, 3, 1⟩ = true ∧
-    accidentReportOnTime ⟨2024, 2, 27⟩ ⟨2024, 3, 1⟩ ⟨2024, 3, 2⟩ = false := by decide
+    accidentReportOnTime ⟨2024, 2, 27⟩ ⟨2024, 3, 1⟩ ⟨2024, 3, 2⟩ = false := by decide +kernel
 
 theorem report_needs_both (o a b : Date) (h : accidentReportOnTime o a b = true) :
-    withinDays o 3 a = true ∧ withinDays o 3 b = true := by
+    actWithinDays o 3 a = true ∧ actWithinDays o 3 b = true := by
   simpa [accidentReportOnTime] using h
 
 /-! ## Art. 101 — emergency -/
@@ -312,9 +404,19 @@ theorem report_needs_both (o a b : Date) (h : accidentReportOnTime o a b = true)
 def safeguardMeasuresAllowed (suddenCrisisOrThreat energyCrisisJustified proportionate temporary : Bool) : Bool :=
   suddenCrisisOrThreat && !energyCrisisJustified && proportionate && temporary
 
-/-- Source: DL 15/2022 [decreto] art. 101 n.º 4 (vigor 1900-01-01). Reservoir water may be used only for reservoirs of public service whose main aim is generating electricity, after hearing the water authority and the reservoir commission, with authorisation of the environment and energy ministers. -/
-def reservoirWaterUseAllowed (mainPurposeElectricity heardWaterAuthority heardReservoirCommission authorisedByBothMinisters : Bool) : Bool :=
-  mainPurposeElectricity && heardWaterAuthority && heardReservoirCommission && authorisedByBothMinisters
+/-- Source: DL 15/2022 [decreto] art. 101 n.os 3-4 (vigor 1900-01-01). In a disruption of supply,
+water of public-service reservoirs mainly for electricity may be used, after hearing the water
+authority and the reservoir commission, with authorisation of the environment and energy
+ministers. -/
+def reservoirWaterUseAllowed (supplyDisruption mainPurposeElectricity heardWaterAuthority
+    heardReservoirCommission authorisedByBothMinisters : Bool) : Bool :=
+  supplyDisruption && mainPurposeElectricity && heardWaterAuthority && heardReservoirCommission &&
+    authorisedByBothMinisters
+
+/-- Without a disruption of supply the reservoirs are not used. -/
+example : reservoirWaterUseAllowed false true true true true = false ∧
+    reservoirWaterUseAllowed true true true true true = true := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 101 n.º 5 (vigor 1900-01-01). The SEN must have at least two generating centres connected to the RNT able to start autonomously. -/
 def blackStartCapacityAdequate (centresWithAutonomousStart : Nat) : Bool := decide (2 ≤ centresWithAutonomousStart)
@@ -411,14 +513,35 @@ theorem bt_shortest : btConcessionTermValid 21 = false ∧ concessionTermValid .
 /-- Source: DL 15/2022 [decreto] art. 113 n.º 2 b) (vigor 2026-08-28). The published information on available connection capacity must be updated at least quarterly (interval in months). -/
 def capacityInfoUpdateIntervalOk (monthsBetweenUpdates : Nat) : Bool := decide (monthsBetweenUpdates ≤ 3)
 
-/-- Source: DL 15/2022 [decreto] art. 113 n.º 2 c) (vigor 2026-08-28). Users must be told the status of their connection request within three months of submission. -/
-def connectionStatusInformedOnTime (request informed : Date) : Bool := withinMonths request 3 informed
+/-- Source: DL 15/2022 [decreto] art. 113 n.º 2 c) (vigor 2026-08-28). Users are told the status of
+their connection request within three months of submission, the end passing from a Sunday or
+holiday. -/
+def connectionStatusInformedOnTime (request informed : Date) : Bool := atoEmMeses request 3 informed
 
-/-- Source: DL 15/2022 [decreto] art. 113 n.º 2 d) (vigor 2026-08-28). The status given must be updated at least quarterly until the request is decided (dates of consecutive updates, starting with the first information). -/
-def statusUpdatesQuarterly (dates : List Date) : Bool :=
-  match dates with
-  | a :: b :: rest => withinMonths a 3 b && statusUpdatesQuarterly (b :: rest)
+/-- Each date is at most three months after the one before it, as for an act. -/
+def quarterlyChain : List Date → Bool
+  | a :: b :: rest => atoEmMeses a 3 b && quarterlyChain (b :: rest)
   | _ => true
+
+/-- Source: DL 15/2022 [decreto] art. 113 n.º 2 d) (vigor 2026-08-28). The status is updated at
+least quarterly until the request is decided. `dates`: the information of c) and the updates, in
+order. While there is no decision, the last quarter is measured up to today. -/
+def statusUpdatesQuarterly (dates : List Date) (decided : Option Date) (today : Date) : Bool :=
+  let upTo := (decided.filter fun d => decide (d ≤ today)).getD today
+  quarterlyChain (dates.filter (fun a => decide (a ≤ upTo)) ++ [upTo])
+
+/-- One information on 4 January 2027 and no update: in time up to Monday, 5 April (the quarter ends
+on a Sunday), and after that only if the request was decided by then. -/
+example : [5, 6].map (fun d =>
+      statusUpdatesQuarterly [⟨2027, 1, 4⟩] none ⟨2027, 4, d⟩) = [true, false] ∧
+    statusUpdatesQuarterly [⟨2027, 1, 4⟩] (some ⟨2027, 3, 1⟩) ⟨2027, 12, 1⟩ = true ∧
+    statusUpdatesQuarterly [⟨2027, 1, 4⟩] (some ⟨2027, 6, 1⟩) ⟨2027, 12, 1⟩ = false := by
+  decide +kernel
+
+/-- Three months from 1 February 2026 end on the holiday of 1 May. -/
+example : [2, 3].map (fun d =>
+    connectionStatusInformedOnTime ⟨2026, 2, 1⟩ ⟨2026, 5, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 113 n.º 4 (vigor 2026-08-28). Distribution operators must let users request a connection and file documents exclusively in digital form. -/
 def digitalConnectionRequestOffered (offersDigital : Bool) : Bool := offersDigital
@@ -466,16 +589,25 @@ theorem exemption_cliff : appliesToBTOperator .n2 99999 = false ∧ appliesToBTO
 /-- Source: DL 15/2022 [decreto] art. 122 n.º 1 (vigor 1900-01-01). After revocation of the RDF title, the interconnected operator runs it for at most two years. -/
 def transitionalManagementEnd (revocation : Date) : Date := addMonths revocation 24
 
-/-- Source: DL 15/2022 [decreto] art. 122 n.º 2 (vigor 1900-01-01). If the transitional period ends without a new RDF operator acquiring it, the RDF becomes part of the distribution concession it is interconnected with. -/
-def rdfIntegratedInConcession (revocation today : Date) (acquiredByNewOperator : Bool) : Bool :=
-  !acquiredByNewOperator && decide (transitionalManagementEnd revocation < today)
+/-- Source: DL 15/2022 [decreto] art. 122 n.º 2 (vigor 1900-01-01). If the transitional period ends
+without a new RDF operator acquiring it (`acquired`: the date of an acquisition), the RDF becomes
+part of the distribution concession it is interconnected with. -/
+def rdfIntegratedInConcession (revocation today : Date) (acquired : Option Date) : Bool :=
+  emFalta (transitionalManagementEnd revocation) today acquired
 
 /-- Source: DL 15/2022 [decreto] art. 122 n.º 3 (vigor 1900-01-01). RDF operators must keep the network cadastre and use meters and materials compatible with the interconnected distribution operator. -/
 def rdfTransitionDutiesMet (cadastre compatibleMeters compatibleMaterials : Bool) : Bool :=
   cadastre && compatibleMeters && compatibleMaterials
 
-theorem acquisition_blocks_integration (r t : Date) : rdfIntegratedInConcession r t true = false := by
-  simp [rdfIntegratedInConcession]
+theorem timely_acquisition_blocks_integration (r t d : Date)
+    (h : d ≤ transitionalManagementEnd r) : rdfIntegratedInConcession r t (some d) = false := by
+  simp [rdfIntegratedInConcession, emFalta, h]
+
+/-- Revocation on 2 January 2024: an acquisition in May 2026 comes after the integration. -/
+example : rdfIntegratedInConcession ⟨2024, 1, 2⟩ ⟨2026, 6, 1⟩ (some ⟨2026, 5, 4⟩) = true ∧
+    rdfIntegratedInConcession ⟨2024, 1, 2⟩ ⟨2026, 6, 1⟩ (some ⟨2026, 1, 2⟩) = false ∧
+    rdfIntegratedInConcession ⟨2024, 1, 2⟩ ⟨2026, 1, 2⟩ none = false := by
+  decide
 
 /-! ## Art. 124 — RNT planning -/
 
@@ -524,7 +656,9 @@ theorem polygon_threshold : pdirtPolygonRequired 9999999 true = false ∧ pdirtP
 def investmentCountsForTariffs (approvedInPDIRD provenUrgencyAndMaintenance : Bool) : Bool :=
   approvedInPDIRD || provenUrgencyAndMaintenance
 
-/-- Source: DL 15/2022 [decreto] art. 128 n.º 3 (vigor 1900-01-01). The PDIRD is a five-year plan; n.º 5: it contains the elements of art. 124 n.º 7 with a five-year reference. -/
+/-- Source: DL 15/2022 [decreto] art. 128 n.º 3 (vigor 1900-01-01). The PDIRD is a five-year plan;
+n.º 5 refers to the elements of art. 124 n.º 7 with a five-year reference (a wrong number: see the
+findings). -/
 def pdirdHorizonYears : Nat := 5
 
 /-- Source: DL 15/2022 [decreto] art. 128 n.º 7 (vigor 1900-01-01). The PDIRD must be compatible with the PDIRT. -/
@@ -536,36 +670,69 @@ theorem unapproved_non_urgent_not_counted : investmentCountsForTariffs false fal
 
 /-! ## Art. 129 — PDIRD procedure -/
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 2 (vigor 1900-01-01). DGEG starts the consultations within two days of receiving the PDIRD proposal. -/
-def dgegConsultationOnTime (received consulted : Date) : Bool := withinDays received 2 consulted
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 2 (vigor 1900-01-01). DGEG starts the consultations
+within two days of receiving the PDIRD proposal (working days). -/
+def dgegConsultationOnTime (received consulted : Date) : Bool :=
+  withinWorkingDays received 2 consulted
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 3 (vigor 1900-01-01). Within two days after the end of the pronouncement period DGEG sends the opinions received to the RND operator. -/
-def dgegForwardsOpinionsOnTime (pronouncementEnd forwarded : Date) : Bool := withinDays pronouncementEnd 2 forwarded
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 3 (vigor 1900-01-01). Within two days after the end of
+the pronouncement period DGEG sends the opinions received to the RND operator (working days). -/
+def dgegForwardsOpinionsOnTime (pronouncementEnd forwarded : Date) : Bool :=
+  withinWorkingDays pronouncementEnd 2 forwarded
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 4 (vigor 1900-01-01). ERSE has 22 days from receipt to publish the notice of the 30-day public consultation, which starts at least five days after the notice. -/
-def erseNoticeOnTime (received notice : Date) : Bool := withinDays received 22 notice
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 4 (vigor 1900-01-01). ERSE has 22 days from receipt to
+publish the notice of the 30-day public consultation (working days). -/
+def erseNoticeOnTime (received notice : Date) : Bool := withinWorkingDays received 22 notice
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 4 (vigor 1900-01-01). The consultation starts at least five days after the notice. -/
-def consultationStartOk (notice start : Date) : Bool := decide (notice.toDays + 5 ≤ start.toDays)
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 4 (vigor 1900-01-01). The consultation starts at least
+five days after the notice (working days). -/
+def consultationStartOk (notice start : Date) : Bool :=
+  decide (workingDaysEnd notice.toDays 5 ≤ start.toDays)
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 4 (vigor 1900-01-01). The public consultation lasts 30 days: last day is start + 29. -/
-def consultationLastDay (start : Date) : Date := Date.addDays start 29
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 4 (vigor 1900-01-01). The public consultation lasts 30
+days (working days): its last day, the start being the first of them. -/
+def consultationLastDay (start : Date) : Date :=
+  Date.ofDays (workingDaysEnd (start.toDays - 1) 30)
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 5 (vigor 1900-01-01). ERSE has 22 days after the end of the consultation to produce the report and pass it on with the contributions. -/
-def erseReportOnTime (consultationLast report : Date) : Bool := withinDays consultationLast 22 report
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 5 (vigor 1900-01-01). ERSE has 22 days after the end
+of the consultation to produce the report and pass it on with the contributions (working days). -/
+def erseReportOnTime (consultationLast report : Date) : Bool :=
+  withinWorkingDays consultationLast 22 report
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 7 (vigor 1900-01-01). The 30 days for DGEG, ERSE and the RNT operator to give and exchange opinions start the day after the report is sent. -/
-def opinionOnTime (reportSent opinion : Date) : Bool := withinDays reportSent 30 opinion
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 7 (vigor 1900-01-01). The 30 days for DGEG, ERSE and
+the RNT operator to give and exchange opinions start the day after the report is sent (working
+days). -/
+def opinionOnTime (reportSent opinion : Date) : Bool := withinWorkingDays reportSent 30 opinion
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 11 (vigor 1900-01-01). The RND operator has 60 days from the receipt of the opinions (the latest of the three) to send the final proposal to DGEG. -/
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 11 (vigor 1900-01-01). The RND operator has 60 days
+from the receipt of the opinions (the latest of the three) to send the final proposal to DGEG
+(working days). -/
 def finalProposalOnTime (dgegOpinion erseOpinion rntOpinion submitted : Date) : Bool :=
-  withinDays (latestDate dgegOpinion (latestDate erseOpinion rntOpinion)) 60 submitted
+  withinWorkingDays (latestDate dgegOpinion (latestDate erseOpinion rntOpinion)) 60 submitted
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 12 (vigor 1900-01-01). Within 15 days of receiving the final proposal DGEG sends it to the energy minister. -/
-def dgegSendsFinalOnTime (received sent : Date) : Bool := withinDays received 15 sent
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 12 (vigor 1900-01-01). Within 15 days of receiving the
+final proposal DGEG sends it to the energy minister (working days). -/
+def dgegSendsFinalOnTime (received sent : Date) : Bool := withinWorkingDays received 15 sent
 
-/-- Source: DL 15/2022 [decreto] art. 129 n.º 13 (vigor 1900-01-01). The minister submits the proposal to the Assembleia da República within 15 days of receiving it. -/
-def ministerSubmitsToParliamentOnTime (received submitted : Date) : Bool := withinDays received 15 submitted
+/-- Source: DL 15/2022 [decreto] art. 129 n.º 13 (vigor 1900-01-01). The minister submits the
+proposal to the Assembleia da República within 15 days of receiving it (working days). -/
+def ministerSubmitsToParliamentOnTime (received submitted : Date) : Bool :=
+  withinWorkingDays received 15 submitted
+
+/-- From 2 March 2026: 15, 22 and 30 working days end on 23 March, 1 April and 14 April; a
+consultation that starts that day ends on 13 April, and a notice of that day allows 9 March. -/
+example : [23, 24].map (fun d => dgegSendsFinalOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [1, 2].map (fun d => erseNoticeOnTime ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [true, false] ∧
+    [14, 15].map (fun d => opinionOnTime ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [true, false] ∧
+    consultationLastDay ⟨2026, 3, 2⟩ = ⟨2026, 4, 13⟩ ∧
+    [8, 9].map (fun d => consultationStartOk ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [false, true] := by
+  decide +kernel
+
+/-- 60 working days from 2 March 2026 end on 27 May; two from Friday, 6 March, on the 10th. -/
+example : [27, 28].map (fun d =>
+      finalProposalOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ ⟨2026, 5, d⟩) = [true, false] ∧
+    [10, 11].map (fun d => dgegConsultationOnTime ⟨2026, 3, 6⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Authors of opinions. -/
 inductive OpinionAuthor where
@@ -612,17 +779,28 @@ def bindingOpinionMayCover : BindingTopic → Bool
 /-- Source: DL 15/2022 [decreto] art. 129 n.º 14 (vigor 1900-01-01). The PDIRD is approved by resolution of the Council of Ministers. -/
 def pdirdApprovalFormValid (byCouncilOfMinistersResolution : Bool) : Bool := byCouncilOfMinistersResolution
 
-/-- From the last day of the public consultation to the submission to Parliament, if every deadline of art. 129 n.os 5, 7, 11, 12, 13 is
-met, no more than 22 + 30 + 60 + 15 + 15 = 142 days pass. -/
-theorem pdird_schedule_bound (consLast report dg er rn fin fwd par : Date)
+/-- From the last day of the public consultation to the submission to Parliament, if every deadline
+of art. 129 n.os 5, 7, 11, 12, 13 is met, no more than 22 + 30 + 60 + 15 + 15 = 142 working days
+pass. -/
+theorem pdird_schedule_bound_working_days (hA : Adequate calendario.biz)
+    (consLast report dg er rn fin fwd par : Date)
     (h5 : erseReportOnTime consLast report = true) (h7a : opinionOnTime report dg = true)
     (h7b : opinionOnTime report er = true) (h7c : opinionOnTime report rn = true)
     (h11 : finalProposalOnTime dg er rn fin = true) (h12 : dgegSendsFinalOnTime fin fwd = true)
     (h13 : ministerSubmitsToParliamentOnTime fwd par = true) :
-    par.toDays ≤ consLast.toDays + 142 := by
+    par.toDays ≤ workingDaysEnd consLast.toDays 142 := by
   simp only [erseReportOnTime, opinionOnTime, finalProposalOnTime, dgegSendsFinalOnTime,
-    ministerSubmitsToParliamentOnTime, withinDays, latestDate, decide_eq_true_eq] at *
-  split at h11 <;> (try split at h11) <;> omega
+    ministerSubmitsToParliamentOnTime, withinWorkingDays, decide_eq_true_eq] at *
+  have h52 : ∀ o : Date, o.toDays ≤ workingDaysEnd report.toDays 30 →
+      o.toDays ≤ workingDaysEnd consLast.toDays 52 :=
+    fun _ ho => Nat.le_trans ho (working_days_chain hA (a := 21) h5 29)
+  have hl : (latestDate dg (latestDate er rn)).toDays ≤ workingDaysEnd consLast.toDays 52 := by
+    unfold latestDate
+    repeat' split
+    all_goals first | exact h52 _ h7a | exact h52 _ h7b | exact h52 _ h7c
+  have h112 := Nat.le_trans h11 (working_days_chain hA (a := 51) hl 59)
+  have h127 := Nat.le_trans h12 (working_days_chain hA (a := 111) h112 14)
+  exact Nat.le_trans h13 (working_days_chain hA (a := 126) h127 14)
 
 theorem opinions_are_disjoint_topics (t : OpinionTopic) :
     ¬ (opinionTopicAllowed .dgeg t = true ∧ opinionTopicAllowed .erse t = true) := by
@@ -635,22 +813,28 @@ theorem binding_opinion_not_strategic :
 
 /-- Source: DL 15/2022 [decreto] art. 135 n.º 2 (vigor 1900-01-01). DGEG may, once and within 10 days of receipt, ask for additional elements, giving at most 20 days. -/
 def additionalElementsRequestValid (received asked : Date) (daysGiven : Nat) (alreadyAsked : Bool) : Bool :=
-  !alreadyAsked && withinDays received 10 asked && decide (daysGiven ≤ 20)
+  !alreadyAsked && withinWorkingDays received 10 asked && decide (daysGiven ≤ 20)
 
 /-- Source: DL 15/2022 [decreto] art. 135 n.º 2 (vigor 1900-01-01). The procedure is archived when the requested elements are not provided within the period given. -/
 def procedureArchived (asked : Date) (daysGiven : Nat) (provided : Option Date) (today : Date) : Bool :=
-  decide (asked.toDays + daysGiven < today.toDays) &&
+  decide (workingDaysEnd asked.toDays daysGiven < today.toDays) &&
   (match provided with
-   | some d => !withinDays asked daysGiven d
+   | some d => !withinWorkingDays asked daysGiven d
    | none => true)
 
-/-- Source: DL 15/2022 [decreto] art. 135 n.º 3 (vigor 1900-01-01). Last day for DGEG's decision: 30 days from the request or from delivery of the additional elements. -/
+/-- Source: DL 15/2022 [decreto] art. 135 n.º 3 (vigor 1900-01-01). Last day (day number) for DGEG's
+decision: 30 working days from the request or from delivery of the additional elements. -/
 def decisionDeadline (request : Date) (additionalDelivered : Option Date) : Nat :=
-  (additionalDelivered.getD request).toDays + 30
+  workingDaysEnd (additionalDelivered.getD request).toDays 30
 
-/-- Source: DL 15/2022 [decreto] art. 135 n.º 4 (vigor 1900-01-01). Tacit approval: DGEG has not pronounced by the end of that period. -/
-def tacitlyApproved (request : Date) (additionalDelivered : Option Date) (decided : Bool) (today : Date) : Bool :=
-  !decided && decide (decisionDeadline request additionalDelivered < today.toDays)
+/-- Source: DL 15/2022 [decreto] art. 135 n.º 4 (vigor 1900-01-01). Tacit approval: the procedure
+was not archived, DGEG did not decide by the last day of the period (`decision`: the date of a
+decision) and that day has passed. -/
+def tacitlyApproved (request : Date) (additionalDelivered decision : Option Date) (archived : Bool)
+    (today : Date) : Bool :=
+  !archived &&
+  !(decision.any fun d => decide (d.toDays ≤ decisionDeadline request additionalDelivered)) &&
+  decide (decisionDeadline request additionalDelivered < today.toDays)
 
 /-- Source: DL 15/2022 [decreto] art. 135 n.º 5 (vigor 1900-01-01). A refusal must be preceded by a prior hearing of the applicant. -/
 def refusalLawful (hearingHeld : Bool) : Bool := hearingHeld
@@ -661,31 +845,65 @@ def applicationAdmissible (toDGEG throughSingleDesk annexVComplete : Bool) : Boo
 /-- Source: DL 15/2022 [decreto] art. 135 n.º 6 (vigor 1900-01-01). DGEG publishes the updated list of registered suppliers with identification and registration date. -/
 def supplierListCompliant (identification registrationDate : Bool) : Bool := identification && registrationDate
 
-/-- With a request for additional elements made on time and answered within the period, the decision falls due at most 10 + 20 + 30 = 60 days after the request. -/
-theorem decision_latest_after_extra (req asked delivered : Date) (n : Nat)
-    (hAsk : additionalElementsRequestValid req asked n false = true) (hDel : withinDays asked n delivered = true) :
-    decisionDeadline req (some delivered) ≤ req.toDays + 60 := by
-  simp only [additionalElementsRequestValid, withinDays, decisionDeadline, Option.getD, Bool.not_false, Bool.true_and,
-    Bool.and_eq_true, decide_eq_true_eq] at *
-  omega
+/-- With a request for additional elements made on time and answered within the period, the decision
+falls due at most 10 + 20 + 30 = 60 working days after the request. -/
+theorem decision_latest_after_extra_working_days (hA : Adequate calendario.biz)
+    (req asked delivered : Date) (n : Nat)
+    (hAsk : additionalElementsRequestValid req asked n false = true)
+    (hDel : withinWorkingDays asked n delivered = true) :
+    decisionDeadline req (some delivered) ≤ workingDaysEnd req.toDays 60 := by
+  simp only [additionalElementsRequestValid, withinWorkingDays, decisionDeadline, Option.getD,
+    Bool.not_false, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq] at *
+  have h20 := Nat.le_trans hDel (working_days_mono asked.toDays hAsk.2)
+  have h30 := Nat.le_trans h20 (working_days_chain hA (a := 9) hAsk.1 19)
+  exact working_days_chain hA (a := 29) h30 29
 
-theorem silent_after_deadline_is_approval (r : Date) (t : Date) (h : r.toDays + 30 < t.toDays) :
-    tacitlyApproved r none false t = true := by
-  simp [tacitlyApproved, decisionDeadline, h]
+theorem silent_after_deadline_is_approval (r t : Date) (h : decisionDeadline r none < t.toDays) :
+    tacitlyApproved r none none false t = true := by
+  simp [tacitlyApproved, h]
+
+/-- A decision dated after the last day does not undo the tacit approval. -/
+theorem late_decision_keeps_tacit_approval (r d t : Date) (hd : decisionDeadline r none < d.toDays)
+    (ht : decisionDeadline r none < t.toDays) :
+    tacitlyApproved r none (some d) false t = true := by
+  have hn : ¬ d.toDays ≤ decisionDeadline r none := by omega
+  simp [tacitlyApproved, hn, ht]
 
 /-- A late submission of the additional elements does not save the procedure from archiving. -/
 theorem late_elements_do_not_prevent_archiving (asked : Date) (n : Nat) (d today : Date)
-    (hl : asked.toDays + n < d.toDays) (ht : d.toDays ≤ today.toDays) :
+    (hl : workingDaysEnd asked.toDays n < d.toDays) (ht : d.toDays ≤ today.toDays) :
     procedureArchived asked n (some d) today = true := by
-  simp [procedureArchived, withinDays]
+  simp [procedureArchived, withinWorkingDays]
   omega
+
+/-- Request of 2 March 2026, elements asked on the 9th with 20 days and never delivered: archived
+after 7 April, and so not approved on the 15th, the day after the 30 days. -/
+example : [7, 8].map (fun d => procedureArchived ⟨2026, 3, 9⟩ 20 none ⟨2026, 4, d⟩) =
+      [false, true] ∧
+    tacitlyApproved ⟨2026, 3, 2⟩ none none (procedureArchived ⟨2026, 3, 9⟩ 20 none ⟨2026, 4, 15⟩)
+      ⟨2026, 4, 15⟩ = false := by
+  decide +kernel
+
+/-- Without that request, a decision of 14 April is in time and one of 1 June is not. -/
+example : [(⟨2026, 4, 14⟩ : Date), ⟨2026, 6, 1⟩].map (fun d =>
+      tacitlyApproved ⟨2026, 3, 2⟩ none (some d) false ⟨2026, 6, 2⟩) = [false, true] ∧
+    [14, 15].map (fun d => tacitlyApproved ⟨2026, 3, 2⟩ none none false ⟨2026, 4, d⟩) =
+      [false, true] := by
+  decide +kernel
+
 /-! ## Art. 136 — rights and duties of suppliers -/
 
 /-- Source: DL 15/2022 [decreto] art. 136 n.º 2 b) (vigor 2026-08-28). A supplier may aggregate and represent in the markets producers not covered by guaranteed-remuneration or other subsidised regimes, as well as demand or storage. -/
 def mayAggregateProducer (underGuaranteedOrSubsidisedRegime : Bool) : Bool := !underGuaranteedOrSubsidisedRegime
 
-/-- Source: DL 15/2022 [decreto] art. 136 n.º 3 b) (vigor 2026-08-28). The activity must start within one year of registration. -/
-def activityStartedOnTime (registration start : Date) : Bool := withinMonths registration 12 start
+/-- Source: DL 15/2022 [decreto] art. 136 n.º 3 b) (vigor 2026-08-28). The activity starts within
+one year of registration, the end passing from a Sunday or holiday. -/
+def activityStartedOnTime (registration start : Date) : Bool := atoEmMeses registration 12 start
+
+/-- One year from 5 October 2025 ends on the holiday of 5 October 2026. -/
+example : [6, 7].map (fun d =>
+    activityStartedOnTime ⟨2025, 10, 5⟩ ⟨2026, 10, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 136 n.º 3 c) (vigor 2026-08-28). An interruption of the activity may not exceed one year, must be notified to DGEG and backed by proof from the global manager of the SEN. -/
 def interruptionValid (interruptionStart interruptionEnd : Date) (informedDGEG proofFromGlobalManager : Bool) : Bool :=
@@ -695,8 +913,16 @@ def interruptionValid (interruptionStart interruptionEnd : Date) (informedDGEG p
 def invoicingOptionMustBeOffered (installedW : Nat) (buysEnergyFromHolder : Bool) : Bool :=
   buysEnergyFromHolder && decide (installedW ≤ 1000000)
 
-/-- Source: DL 15/2022 [decreto] art. 136 n.º 3 j) (vigor 2026-08-28). Updated information on technical and economic capacity and suitability must be sent every two years through the single desk. -/
-def capacityInfoOnTime (previousSubmission nextSubmission : Date) : Bool := withinMonths previousSubmission 24 nextSubmission
+/-- Source: DL 15/2022 [decreto] art. 136 n.º 3 j) (vigor 2026-08-28). Updated information on
+technical and economic capacity and suitability is sent every two years through the single desk, the
+end passing from a Sunday or holiday. -/
+def capacityInfoOnTime (previousSubmission nextSubmission : Date) : Bool :=
+  atoEmMeses previousSubmission 24 nextSubmission
+
+/-- Two years from 25 April 2024 end on a holiday that is a Saturday, followed by a Sunday. -/
+example : [27, 28].map (fun d =>
+    capacityInfoOnTime ⟨2024, 4, 25⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 136 n.º 3 m) (vigor 2026-08-28). A supplier with more than 200 000 clients must offer dynamic-price contracts for installations with a smart meter, informing of advantages, risks and costs and obtaining prior consent. -/
 def dynamicPriceContractMustBeOffered (clients : Nat) (installationHasSmartMeter : Bool) : Bool :=
@@ -728,7 +954,9 @@ theorem invoicing_threshold : invoicingOptionMustBeOffered 1000000 true = true �
 
 /-! ## Art. 137 — suspension, extinction, renunciation -/
 
-/-- Source: DL 15/2022 [decreto] art. 137 n.º 2 (vigor 1900-01-01). Suspension needs the holder's request and DGEG's authorisation, following art. 135. -/
+/-- Source: DL 15/2022 [decreto] art. 137 n.º 2 (vigor 1900-01-01). Suspension needs the holder's
+request and DGEG's authorisation, following art. 135, so `authorisedByDGEG` includes its tacit
+approval (art. 135 n.º 4, applied with the necessary adaptations). -/
 def suspensionValid (requestedByHolder authorisedByDGEG : Bool) : Bool := requestedByHolder && authorisedByDGEG
 
 /-- Source: DL 15/2022 [decreto] art. 137 n.º 4 (vigor 1900-01-01). Lapse (caducidade): death, dissolution, cessation of activity or approval of liquidation in insolvency/recovery. -/
@@ -790,7 +1018,8 @@ def curScopeN1 (c : CurClient) (transitionalTariffsApplied : Bool) : Bool :=
   c.btNormal && decide (c.contractedVA ≤ 41400) &&
   (if transitionalTariffsApplied then true else c.economicallyVulnerable && c.wantsCur)
 
-/-- Source: DL 15/2022 [decreto] art. 138 n.º 2 (vigor 1900-01-01). The service also covers clients whose market supplier ceased or was barred, and places with no market supplier offer. -/
+/-- Source: DL 15/2022 [decreto] art. 138 n.º 2 (vigor 2026-08-28). The service also covers clients
+whose market supplier ceased or was barred, and places with no market supplier offer. -/
 def curScopeN2 (c : CurClient) : Bool := c.marketSupplierCeasedOrBarred || c.noMarketOfferWhereLocated
 
 /-- Source: DL 15/2022 [decreto] art. 138 n.º 3 (vigor 2026-08-28). The last-resort service covers mainland Portugal. -/
@@ -824,11 +1053,21 @@ inductive CurSituation where
   | supplierCeased
   deriving DecidableEq, Repr
 
-/-- Source: DL 15/2022 [decreto] art. 140 n.º 5 (vigor 1900-01-01). The CUR remains responsible for six months after notification, or in the no-offer case until the absence ceases; after that (n.º 7) ERSE rules apply if no new contract exists. -/
-def curResponsibilityOngoing (s : CurSituation) (notified today : Date) (absenceOfOfferCeased : Bool) : Bool :=
+/-- Source: DL 15/2022 [decreto] art. 140 n.os 5, 6 c) e 7 (vigor 1900-01-01). The CUR answers for
+six months after notification, or in the no-offer case while the absence lasts, and no longer once a
+new contract supplies the client (`newSupplyFrom`); after that, ERSE rules apply. -/
+def curResponsibilityOngoing (s : CurSituation) (notified today : Date)
+    (absenceOfOfferCeased : Bool) (newSupplyFrom : Option Date) : Bool :=
+  !(newSupplyFrom.any fun d => decide (d ≤ today)) &&
   match s with
   | .supplierCeased => decide (notified ≤ today) && decide (today ≤ addMonths notified 6)
   | .noMarketOffer => !absenceOfOfferCeased
+
+/-- A client with a new supplier from 1 April leaves the CUR that day, four months early. -/
+example : [(⟨2025, 3, 31⟩ : Date), ⟨2025, 4, 1⟩].map (fun d =>
+    curResponsibilityOngoing .supplierCeased ⟨2025, 1, 31⟩ d false (some ⟨2025, 4, 1⟩)) =
+      [true, false] := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 140 n.º 6 (vigor 1900-01-01). The notification must clearly contain the supply terms, the statement of rights, and the duty to contract with a supplier by the end of the period. -/
 def notificationComplete (terms rights dutyToContract : Bool) : Bool := terms && rights && dutyToContract
@@ -837,9 +1076,18 @@ def notificationComplete (terms rights dutyToContract : Bool) : Bool := terms &&
 def curIndependent (managersInOtherSenActivities : Bool) (publishedCodeOfConduct : Bool) : Bool :=
   !managersInOtherSenActivities && publishedCodeOfConduct
 
-/-- Source: DL 15/2022 [decreto] art. 140 n.º 9 (vigor 1900-01-01). Supply may be interrupted, outside fortuitous cases or force majeure, only for public interest, service or safety, or for a fact attributable to the client or third parties. -/
-def interruptionAllowed (fortuitousOrForceMajeure publicInterestServiceOrSafety clientOrThirdPartyFault : Bool) : Bool :=
-  !fortuitousOrForceMajeure && (publicInterestServiceOrSafety || clientOrThirdPartyFault)
+/-- Source: DL 15/2022 [decreto] art. 140 n.º 9 (vigor 1900-01-01). Supply may be interrupted only
+for public interest, service or safety, or for a fact attributable to the client or third parties,
+save in fortuitous cases or force majeure, which that limit does not reach. -/
+def interruptionAllowed (fortuitousOrForceMajeure publicInterestServiceOrSafety
+    clientOrThirdPartyFault : Bool) : Bool :=
+  fortuitousOrForceMajeure || publicInterestServiceOrSafety || clientOrThirdPartyFault
+
+/-- Force majeure alone is enough; without it and without another ground there is no interruption.
+-/
+example : interruptionAllowed true false false = true ∧
+    interruptionAllowed false false false = false := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 140 n.º 2 (vigor 1900-01-01). The CUR remuneration under the Tariff Regulation must be such as to ensure the activity's economic and financial balance under efficient management. -/
 def curRemunerationAdequate (revenue efficientCost : Cents) : Bool := decide (efficientCost ≤ revenue)
@@ -865,7 +1113,9 @@ theorem cur_never_outside_mainland (c : CurClient) (h : c.inMainlandPortugal = f
 
 theorem cur_licence_cap : curLicenceTermValid 20 = true ∧ curLicenceTermValid 21 = false := by decide
 
-theorem cur_after_six_months_ends : curResponsibilityOngoing .supplierCeased ⟨2025, 1, 31⟩ ⟨2025, 7, 31⟩ true = true ∧
-    curResponsibilityOngoing .supplierCeased ⟨2025, 1, 31⟩ ⟨2025, 8, 1⟩ true = false := by decide
+theorem cur_after_six_months_ends :
+    curResponsibilityOngoing .supplierCeased ⟨2025, 1, 31⟩ ⟨2025, 7, 31⟩ true none = true ∧
+    curResponsibilityOngoing .supplierCeased ⟨2025, 1, 31⟩ ⟨2025, 8, 1⟩ true none = false := by
+  decide
 
 end Law.Acts.DL_15_2022.P003
