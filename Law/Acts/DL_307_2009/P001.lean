@@ -1,4 +1,7 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei 307/2009 (regime jurídico da reabilitação urbana), batch 001
@@ -12,7 +15,7 @@ import Law.Common
 * art. 20-A (annual monitoring report, five-yearly evaluation, publication).
 * art. 49 n.ºs 1, 2 (exemption from prior control; notice 20 days before starting).
 * art. 53-C n.ºs 1, 2 (comunicação prévia: forwarding and 5 working days to notify the interested party).
-* art. 59 n.º 1 (forced lease after 20 days without repayment).
+* art. 59 n.º 1 (forced lease after 20 working days without repayment).
 * art. 62 n.ºs 1 to 13 (venda forçada).
 * art. 64 n.ºs 1 to 3 (restructuring of property: 12-month periods, suspension, prior proposals).
 * art. 77-A, 77-B (scope of the simplified regime of Part III; heritage opinion in 10 working days).
@@ -21,20 +24,48 @@ import Law.Common
   (entry into force, which feeds the deadlines of arts. 78 and 79).
 
 ## Modelling choices and readings
-* Periods in years and months are counted with the civil-law rule: a period of `n` years/months from a date ends at the
-  end of the corresponding day (`Date.addMonths`, `Date.addYears`, clamped to the month's last day). A deadline "no
-  prazo de" X is met by an act on or before that day, so a period is exhausted when `today` is strictly after it.
-  Periods in "dias" are calendar days (`Law.Date.addDays`); "dias úteis" are counted by the caller as plain naturals.
+* The act has no rule on how its periods are counted. Art. 45 n.º 1 sends to the RJUE (DL
+  555/1999), whose art. 122 sends to the Código do Procedimento Administrativo (CPA, DL 4/2015
+  [anexo]); art. 98 n.º 1 of the Código das Expropriações (Lei 168/1999 [anexo]) sends to it for
+  the period of art. 62 n.º 5. So the periods in days for a step of a procedure (arts. 17 n.º 3,
+  59 n.º 1 and 62 n.ºs 5 and 6 b)) are in working days (CPA art. 87 c), `fimDiasUteis`), like
+  those that say "dias úteis" (arts. 53-C n.º 2 and 77-B n.º 2). The other reading counts
+  consecutive days.
+* A period in months or years ends on the corresponding day (`Law.Prazos.addMonths`), and an end
+  on a Saturday, Sunday or holiday passes to the next working day (CPA art. 87 f),
+  `passaFimDiaUtil`). An act on the last day is in time. The dates of arts. 78 n.º 4 (22-12-2011)
+  and 79 n.º 6 (22-12-2014) fall on working days. The maximum duration of art. 20 does not pass.
+* Art. 15 n.º 1: the three years are read as a period to approve the operation, so their end
+  passes. On the other reading they are the validity of the delimitation, and it lapses after the
+  nominal day.
+* What the end of a period produced is not undone by a late act: a late opinion (art. 77-B n.º 3), a
+  late rehabilitation (art. 62 n.º 13), a late use of the land (art. 64 n.º 1) or a late payment
+  (art. 59 n.º 1). A fact dated after `today` does not exist yet.
+* Art. 49 n.º 2, "até 20 dias antes", is an advance notice: consecutive days, and it does not pass.
+  The other reading counts the 20 days back in working days (CPA art. 87 c)).
+* Art. 62 n.ºs 1 and 13: the "prazo inicialmente estabelecido" is the one the managing entity fixed
+  for the works (art. 55 n.º 1). It is taken here as a number of consecutive days, the end of which
+  passes; a period fixed in months or by a date has to be converted by the caller.
 * Art. 84: "60 dias após a data da sua publicação" is read as publication date plus 60 calendar days (the publication
   date, 2009-10-23, is the one shown by the DB header: Diário da República n.º 206/2009, Série I).
-* Art. 62 has two paragraphs numbered 7 in the DB text; both are encoded (`art62_n7_a_b_mayStart` and
-  `art62_n7_second_baseValue`). The base value of art. 63 n.ºs 2 to 5 and the period of art. 11 n.º 5 of the Código das
-  Expropriações are not in this batch and are parameters.
+* Art. 62 has two paragraphs numbered 7 in the DB text. The first, "A entidade gestora pode
+  decidir iniciar o procedimento […] quando: a) […]; ou b) Aceite, total ou parcialmente, a
+  contraproposta", is not in the republication annexed to Lei 32/2012, whose only n.º 7 is the
+  second, "Caso o proprietário tenha apresentado contraproposta […] com um valor superior". It
+  looks like a leftover of the earlier wording. Both are encoded, as the DB has them
+  (`mayStartAuction` and `art62_n7_second_baseValue`). The base value of art. 63 n.ºs 2 to 5 and
+  the period of art. 11 n.º 5 of the Código das Expropriações are not in this batch and are
+  parameters.
+* Art. 62 n.º 7 a) sends to art. 11 n.º 6 of the Código das Expropriações: "A recusa ou a falta de
+  resposta […] ou de interesse na contraproposta". So a rejected counterproposal does not stop the
+  sale. If it was above the appraisal, art. 63 n.º 6 lets the sale start only once the value is
+  fixed; on the other reading alínea a) opens it at once.
 * Art. 62 n.º 12: the six months run from the arrematação (or, for the owner's alienation under n.º 5, from the
   acquisition); the completion deadline is the one stipulated, an input.
-* Art. 64 n.º 2: suspension runs from the start of the licensing or comunicação prévia procedure; if the operation is
-  refused or not admitted, the suspension ends and the days it lasted are added to the 12 months; if it is admitted
-  (or the procedure is pending) the text gives no end to the suspension, so the period never expires by itself.
+* Art. 64 n.º 2: suspension runs from the start of the licensing or comunicação prévia procedure;
+  if the operation is refused or not admitted, the suspension ends and the days it lasted are
+  added to the 12 months, and only then does the end pass; if it is admitted (or the procedure is
+  pending) the text gives no end to the suspension, so the period never expires by itself.
 * Art. 77-A: "insuficiência, degradação ou obsolescência" (n.º 1 b)) and the four cumulative requirements of n.º 2 are
   facts of judgment, named `Bool` inputs. "Individualmente classificados ou em vias de classificação" is a single flag.
 * Art. 77-C: the alínea c) of n.º 1 is revoked but n.º 4 still states a frame for it; the frame is encoded
@@ -65,15 +96,10 @@ art. 77-D n.º 1 gravity/culpa (a boolean); art. 79 n.ºs 1, 4, 9 (organisationa
 namespace Law.Acts.DL_307_2009.P001
 
 open Law
+open Law.Prazos (addMonths emFalta fimDiasSeguidos fimDiasUteis nada_em_falta_no_prazo
+  passaFimDiaUtil)
 
 /-! ## Date helpers (calendar months and years, clamped to the end of month) -/
-
-/-- Add `n` calendar months, clamping the day to the last day of the target month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Add `n` calendar years. -/
 def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
@@ -92,8 +118,9 @@ def entryIntoForce (publication : Date) : Date := publication.addDays 60
 /-! ## Art. 15: lapse of the delimitation of an ARU -/
 
 /-- Source: DL 307/2009 [corpo] art. 15 n.º 1 (vigor 2023-10-07). The three-year period within which the operation
-must be approved when the delimitation was not approved simultaneously with it. -/
-def delimitationLapseDeadline (delimitation : Date) : Date := addYears delimitation 3
+must be approved when the delimitation was not approved simultaneously with it; the end passes. -/
+def delimitationLapseDeadline (delimitation : Date) : Date :=
+  passaFimDiaUtil (addYears delimitation 3)
 
 /-- Source: DL 307/2009 [corpo] art. 15 n.º 1 (vigor 2023-10-07). The delimitation lapses if it was not approved
 together with the operation and no operation was approved within three years of the delimitation (judged at `today`). -/
@@ -116,12 +143,19 @@ theorem art15_simultaneous_never_lapses (d : Date) (op : Option Date) (t : Date)
 /-- Approving the operation on the anniversary day itself still saves the delimitation; the day after it is too late. -/
 theorem art15_cliff :
     delimitationLapsed false ⟨2020, 5, 10⟩ (some ⟨2023, 5, 10⟩) ⟨2030, 1, 1⟩ = false ∧
-    delimitationLapsed false ⟨2020, 5, 10⟩ (some ⟨2023, 5, 11⟩) ⟨2030, 1, 1⟩ = true := by decide
+    delimitationLapsed false ⟨2020, 5, 10⟩ (some ⟨2023, 5, 11⟩) ⟨2030, 1, 1⟩ = true := by
+  decide +kernel
 
 /-- A delimitation without any operation does not lapse during the three years, and lapses right after. -/
 theorem art15_no_operation_cliff :
     delimitationLapsed false ⟨2020, 5, 10⟩ none ⟨2023, 5, 10⟩ = false ∧
-    delimitationLapsed false ⟨2020, 5, 10⟩ none ⟨2023, 5, 11⟩ = true := by decide
+    delimitationLapsed false ⟨2020, 5, 10⟩ none ⟨2023, 5, 11⟩ = true := by
+  decide +kernel
+
+/-- Three years from 8 March 2023 end on a Sunday: an operation approved on Monday still counts. -/
+example : [9, 10].map (fun d =>
+    delimitationLapsed false ⟨2023, 3, 8⟩ (some ⟨2026, 3, d⟩) ⟨2026, 4, 1⟩) = [false, true] := by
+  decide +kernel
 
 /-- A holder with art. 14 benefits is never affected by the lapse, whatever the dates. -/
 theorem art15_benefit_holders_protected : lapseAffectsHolder true = false := rfl
@@ -140,8 +174,8 @@ def approvalCompetent (approver proposer : Organ) : Bool :=
   decide (approver = Organ.assembleiaMunicipal) && decide (proposer = Organ.camaraMunicipal)
 
 /-- Source: DL 307/2009 [corpo] art. 17 n.º 3 (vigor 1900-01-01). The draft is sent electronically to the IHRU, whose
-non-binding opinion is due within 15 days; this is the last day of that period. -/
-def ihruOpinionDeadline (sent : Date) : Date := sent.addDays 15
+non-binding opinion is due within 15 days, read as working days; this is the last one. -/
+def ihruOpinionDeadline (sent : Date) : Date := fimDiasUteis sent 15
 
 /-- Source: DL 307/2009 [corpo] art. 17 n.º 3 (vigor 1900-01-01). The IHRU opinion is not binding. -/
 def ihruOpinionBinding : Bool := false
@@ -158,8 +192,12 @@ theorem art17_only_assembly_on_proposal (a p : Organ) :
     approvalCompetent a p = true ↔ a = Organ.assembleiaMunicipal ∧ p = Organ.camaraMunicipal := by
   cases a <;> cases p <;> simp [approvalCompetent]
 
-/-- The IHRU's 15 days can cross a month boundary: a draft sent on 2024-12-20 is due by 2025-01-04. -/
-theorem art17_opinion_deadline_example : ihruOpinionDeadline ⟨2024, 12, 20⟩ = ⟨2025, 1, 4⟩ := by decide
+/-- For a draft sent on Monday, 2 March 2026, the opinion is due by Monday the 23rd, and not by the
+17th. The working days also skip Christmas and New Year's Day. -/
+theorem art17_opinion_deadline_example :
+    ihruOpinionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 23⟩ ∧
+    ihruOpinionDeadline ⟨2024, 12, 20⟩ = ⟨2025, 1, 14⟩ := by
+  decide +kernel
 
 /-! ## Art. 20: duration of an operation -/
 
@@ -224,11 +262,19 @@ operation is in progress. -/
 def monitoringReportDue (completedYears : Nat) : Bool := decide (0 < completedYears)
 
 /-- Source: DL 307/2009 [corpo] art. 20-A n.ºs 1, 2 e 3 (vigor 1900-01-01). The yearly obligations are met if the
-monitoring report (and, in a fifth year, the evaluation report) were submitted to the assembleia municipal and the
-reports and the assembly's assessment are published on the municipality's website. -/
-def reportingObligationsMet (completedYears : Nat) (monitoringSubmitted evaluationSubmitted publishedOnSite : Bool) : Bool :=
-  (!monitoringReportDue completedYears || monitoringSubmitted) &&
-  (!evaluationReportDue completedYears || evaluationSubmitted) && publishedOnSite
+monitoring report (and, in a fifth year, the evaluation report) were submitted to the assembleia
+municipal and, when there is a report due, it and the assembly's assessment are published on the
+municipality's website. -/
+def reportingObligationsMet (completedYears : Nat)
+    (monitoringSubmitted evaluationSubmitted publishedOnSite : Bool) : Bool :=
+  (!monitoringReportDue completedYears || (monitoringSubmitted && publishedOnSite)) &&
+  (!evaluationReportDue completedYears || evaluationSubmitted)
+
+/-- Before the first full year no report is due, and there is nothing to publish. -/
+example : reportingObligationsMet 0 false false false = true ∧
+    reportingObligationsMet 1 true false false = false ∧
+    reportingObligationsMet 5 true true true = true := by
+  decide
 
 /-- Within the 15-year maximum of art. 20 there are exactly three evaluations, at years 5, 10 and 15, and each of
 them falls in a year that also has a monitoring report. -/
@@ -268,31 +314,51 @@ theorem art49_notice_cliff :
 
 /-! ## Art. 53-C: comunicação prévia -/
 
-/-- Source: DL 307/2009 [corpo] art. 53-C n.ºs 1 e 2 (vigor 2024-03-04). The comunicação is submitted to the
-municipality with the elements of art. 35 n.º 4 RJUE; when the municipality is not the managing entity it forwards it
-immediately by electronic means to that entity and notifies the interested party within five working days. -/
-def comunicacaoHandledCorrectly (municipalityIsManagingEntity : Bool) (hasRequiredElements forwardedImmediately : Bool)
-    (workingDaysToNotifyInterested : Nat) : Bool :=
+/-- Source: DL 307/2009 [corpo] art. 53-C n.ºs 1 e 2 (vigor 2024-03-04). The comunicação carries
+the elements of art. 35 n.º 4 RJUE; a municipality that is not the managing entity forwards it at
+once to that entity and notifies the interested party within five working days of `received`. -/
+def comunicacaoHandledCorrectly (municipalityIsManagingEntity : Bool)
+    (hasRequiredElements forwardedImmediately : Bool) (received notified : Date) : Bool :=
   hasRequiredElements &&
-  (municipalityIsManagingEntity || (forwardedImmediately && decide (workingDaysToNotifyInterested ≤ 5)))
+  (municipalityIsManagingEntity ||
+    (forwardedImmediately && decide (notified ≤ fimDiasUteis received 5)))
+
+/-- Five working days from Monday, 2 March 2026, end on Monday the 9th. -/
+example : [9, 10].map (fun d => comunicacaoHandledCorrectly false true true ⟨2026, 3, 2⟩
+    ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 59: forced lease -/
 
-/-- Source: DL 307/2009 [corpo] art. 59 n.º 1 (vigor 2019-06-20). After the works of art. 55 n.º 4 by the câmara, if
-within 20 days the owner neither repays in full nor proposes an alternative way to extinguish the debt (dação, consignação
-de rendimentos...), the managing entity may choose forced lease instead of judicial collection (execução fiscal).
-`daysSinceTrigger` is counted from the start of the period (the text does not name the starting act). -/
-def forcedLeaseOptionOpen (worksDone : Bool) (daysSinceTrigger : Nat) (repaidInTime alternativeProposedInTime : Bool) : Bool :=
-  worksDone && decide (20 < daysSinceTrigger) && !repaidInTime && !alternativeProposedInTime
+/-- Source: DL 307/2009 [corpo] art. 59 n.º 1 (vigor 2019-06-20); DL 555/1999 [corpo] art. 108 n.º
+2 (vigor 2019-06-20). Last of the 20 days, read as working days, to repay the works of art. 55 n.º
+4 or to propose another way to extinguish the debt. The article does not name their start; art.
+108 n.º 2 of the RJUE, which art. 55 n.º 4 applies, counts them from the notification to pay. -/
+def limiteRessarcimento (notification : Date) : Date := fimDiasUteis notification 20
 
-/-- The option is never open within the 20 days nor after repayment or an alternative proposal. -/
-theorem art59_option_closed (w : Bool) (d : Nat) (r a : Bool) :
-    (d ≤ 20 ∨ r = true ∨ a = true) → forcedLeaseOptionOpen w d r a = false := by
-  intro h
-  rcases h with h | h | h
-  · simp [forcedLeaseOptionOpen]; omega
-  · simp [forcedLeaseOptionOpen, h]
-  · simp [forcedLeaseOptionOpen, h]
+/-- Source: DL 307/2009 [corpo] art. 59 n.º 1 (vigor 2019-06-20). After the works, if the owner
+neither repaid in full nor proposed an alternative (dação, consignação de rendimentos) by the last
+day, the managing entity may choose forced lease instead of judicial collection. -/
+def forcedLeaseOptionOpen (worksDone : Bool) (notification : Date)
+    (repaid alternativeProposed : Option Date) (today : Date) : Bool :=
+  worksDone && emFalta (limiteRessarcimento notification) today repaid &&
+    emFalta (limiteRessarcimento notification) today alternativeProposed
+
+/-- The option is never open within the 20 days, nor after a repayment or an alternative proposal
+made by the last of them. -/
+theorem art59_option_closed (w : Bool) (n today : Date) (r a : Option Date)
+    (h : ¬ limiteRessarcimento n < today ∨
+      (r.any fun d => decide (d ≤ limiteRessarcimento n)) = true ∨
+      (a.any fun d => decide (d ≤ limiteRessarcimento n)) = true) :
+    forcedLeaseOptionOpen w n r a today = false := by
+  rcases h with h | h | h <;> simp [forcedLeaseOptionOpen, emFalta, h]
+
+/-- Notified on Monday, 2 March 2026, the owner has until Monday the 30th. On the 23rd nothing is
+open yet, and a payment on the 30th closes the option. -/
+example : [23, 30, 31].map (fun d => forcedLeaseOptionOpen true ⟨2026, 3, 2⟩ none none
+      ⟨2026, 3, d⟩) = [false, false, true] ∧
+    forcedLeaseOptionOpen true ⟨2026, 3, 2⟩ (some ⟨2026, 3, 30⟩) none ⟨2026, 4, 10⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 62: venda forçada -/
 
@@ -303,8 +369,10 @@ def forcedSaleAvailable (ownersDidNotComply ownersSaidCannotOrWillNot : Bool) : 
   ownersDidNotComply || ownersSaidCannotOrWillNot
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 1 (vigor 2012-09-13). The buyer must undertake to rehabilitate within the
-period originally set, counted from the arrematação; this is the last day. -/
-def rehabilitationDeadline (arrematacao : Date) (originalPeriodDays : Nat) : Date := arrematacao.addDays originalPeriodDays
+period originally set, counted from the arrematação; this is the last day, passed from a day that is
+not a working one. -/
+def rehabilitationDeadline (arrematacao : Date) (originalPeriodDays : Nat) : Date :=
+  fimDiasSeguidos arrematacao originalPeriodDays
 
 /-- A unit of a building under horizontal property, for art. 62 n.º 2. -/
 structure Unit where
@@ -331,12 +399,25 @@ def saleResolutionValid (reasoned notifiedAsExpropriationResolution : Bool) (bas
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 5 (vigor 2012-09-13). The owner may sell to a third party, and comment on or
 counter-propose on the base value (with an expert's report), only within the period of art. 11 n.º 5 of the Código das
-Expropriações (`periodDays`, an input). -/
-def ownerMayActOnProposal (daysSinceNotification periodDays : Nat) : Bool := decide (daysSinceNotification ≤ periodDays)
+Expropriações (`periodDays`, an input: 20 days, or 30 after an edital), in working days. -/
+def ownerMayActOnProposal (proposalReceived act : Date) (periodDays : Nat) : Bool :=
+  decide (act ≤ fimDiasUteis proposalReceived periodDays)
+
+/-- A proposal received on 2 March 2026 may be answered until the 30th. -/
+example : [30, 31].map (fun d => ownerMayActOnProposal ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ 20) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 6 b) (vigor 2012-09-13). The managing entity has five days from receiving the
-identity of the intended buyer to notify him of the duty to rehabilitate and of the applicable regime. -/
-def buyerNotificationInTime (daysSinceOwnerInformed : Nat) : Bool := decide (daysSinceOwnerInformed ≤ 5)
+identity of the intended buyer to notify him of the duty to rehabilitate and of the applicable
+regime, read as working days. -/
+def buyerNotificationInTime (ownerInformed notified : Date) : Bool :=
+  decide (notified ≤ fimDiasUteis ownerInformed 5)
+
+/-- Informed on Thursday, 5 March 2026, the entity has until Thursday the 12th. -/
+example : [12, 13].map (fun d => buyerNotificationInTime ⟨2026, 3, 5⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 6 a) e c) (vigor 2012-09-13). The owner's own sale may happen only after he
 informed the managing entity of the intention and of the buyer, and the buyer was notified under b). -/
@@ -352,20 +433,19 @@ inductive Acceptance where
 /-- The owner's answer to the proposed base value (n.ºs 5, 7, 8). -/
 inductive OwnerResponse where
   | agrees
+  /-- None by the end of the period of n.º 5; a refusal without a counterproposal too. -/
   | noCounterproposal
   /-- A reasoned counterproposal with its value and the entity's reaction. -/
   | counterproposal (value : Cents) (acceptance : Acceptance)
 
-/-- Source: DL 307/2009 [corpo] art. 62 n.º 7 a) e b), n.º 8 (vigor 2012-09-13). The managing entity may decide to start
-the auction procedure when the circumstances of art. 11 n.º 6 of the Código das Expropriações occur (`ceCircumstances`),
-or the owner agrees or presents no counterproposal, or the counterproposal was accepted, wholly or partly. -/
-def art62_n7_a_b_mayStart (ceCircumstances : Bool) (r : OwnerResponse) : Bool :=
-  ceCircumstances ||
+/-- Source: DL 307/2009 [corpo] art. 62 n.º 7 a) e b), n.º 8 (vigor 2012-09-13), art. 63 n.º 6
+(vigor 2012-09-13); Lei 168/1999 [anexo] art. 11 n.º 6 (vigor 1900-01-01). The managing entity may
+start the auction whatever the owner answered, except while the value is not yet fixed
+(`valueFixed`) after it rejected a counterproposal above the appraisal. -/
+def mayStartAuction (appraised : Cents) (valueFixed : Bool) (r : OwnerResponse) : Bool :=
   match r with
-  | .agrees => true
-  | .noCounterproposal => true
-  | .counterproposal _ .rejected => false
-  | .counterproposal _ _ => true
+  | .counterproposal v .rejected => valueFixed || !decide (appraised < v)
+  | _ => true
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 7 (segundo) (vigor 2012-09-13). If the counterproposal exceeds the appraised
 base value, the base value of the auction becomes the value fixed under art. 63 n.ºs 2 to 5 (`art63Value`, an input);
@@ -385,17 +465,28 @@ def startDecisionCommunicated (notifiedToInterested publicised : Bool) : Bool :=
 non-encumbrance can be cancelled only on a certificate from the managing entity attesting completion of the works. -/
 def encumbranceCancellable (hasCertificateOfCompletion : Bool) : Bool := hasCertificateOfCompletion
 
-/-- Source: DL 307/2009 [corpo] art. 62 n.º 12 (vigor 2012-09-13). The buyer defaults if rehabilitation did not begin
-within six months of the arrematação (or acquisition), or, having begun, was not completed by the stipulated deadline. -/
-def rehabilitationDefault (acquisition : Date) (started completed : Option Date) (completionDeadline today : Date) : Bool :=
-  let startDeadline := addMonths acquisition 6
-  let startLate := match started with
-    | some s => decide (startDeadline < s)
-    | none => decide (startDeadline < today)
-  let unfinished := match completed with
-    | some c => decide (completionDeadline < c)
-    | none => decide (completionDeadline < today)
-  startLate || (started.isSome && unfinished)
+/-- Source: DL 307/2009 [corpo] art. 62 n.º 12 (vigor 2012-09-13). On the day `today`, the buyer
+is in default if rehabilitation did not begin within six months of the arrematação (or
+acquisition), or, having begun, was not completed by the stipulated deadline
+(`rehabilitationDeadline`). -/
+def rehabilitationDefault (acquisition : Date) (started completed : Option Date)
+    (completionDeadline today : Date) : Bool :=
+  emFalta (passaFimDiaUtil (addMonths acquisition 6)) today started ||
+    ((started.any fun s => decide (s ≤ today)) && emFalta completionDeadline today completed)
+
+/-- Six months from 8 September 2025 end on Sunday, 8 March 2026: works begun on the 9th are in
+time, and on the 10th they are not. -/
+example : [9, 10].map (fun d => rehabilitationDefault ⟨2025, 9, 8⟩ (some ⟨2026, 3, d⟩) none
+    ⟨2027, 3, 8⟩ ⟨2026, 4, 1⟩) = [false, true] := by
+  decide +kernel
+
+/-- Acquired on 10 January 2026, with the works planned for 1 August: on 1 May nobody is in default,
+and on 13 July the buyer is, with or without a planned date. -/
+example : [some ⟨2026, 8, 1⟩, none].map (fun s =>
+      [(⟨2026, 5, 1⟩ : Date), ⟨2026, 7, 13⟩].map fun t =>
+        rehabilitationDefault ⟨2026, 1, 10⟩ s none ⟨2027, 1, 11⟩ t) =
+    [[false, true], [false, true]] := by
+  decide +kernel
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 12 b) (vigor 2012-09-13). A defaulting buyer cannot receive more than he
 spent on the acquisition; this is what he receives out of `amount`. -/
@@ -406,10 +497,19 @@ former owner. -/
 def excessToFormerOwner (spent amount : Int) : Int := max 0 (amount - spent)
 
 /-- Source: DL 307/2009 [corpo] art. 62 n.º 13 (vigor 2012-09-13). If nobody bids, the managing entity pays the appraised
-price and must rehabilitate within the original period counted from the auction date, on pain of reversion to the former
-owner. -/
-def reversionToFormerOwner (auctionDate : Date) (originalPeriodDays : Nat) (rehabilitationDone : Bool) (today : Date) : Bool :=
-  !rehabilitationDone && decide (rehabilitationDeadline auctionDate originalPeriodDays < today)
+price and must rehabilitate within the original period counted from the auction date, on pain of
+reversion to the former owner. -/
+def reversionToFormerOwner (auctionDate : Date) (originalPeriodDays : Nat)
+    (rehabilitated : Option Date) (today : Date) : Bool :=
+  emFalta (rehabilitationDeadline auctionDate originalPeriodDays) today rehabilitated
+
+/-- Thirty days from 6 February 2026 end on Sunday, 8 March, and pass to the 9th. Works finished
+later do not stop the reversion. -/
+example : [9, 10].map (fun d => reversionToFormerOwner ⟨2026, 2, 6⟩ 30 none ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    [(⟨2026, 3, 9⟩ : Date), ⟨2026, 3, 10⟩].map (fun c =>
+      reversionToFormerOwner ⟨2026, 2, 6⟩ 30 (some c) ⟨2026, 12, 1⟩) = [false, true] := by
+  decide +kernel
 
 theorem art62_n2_partition (units : List Unit) :
     (forcedSaleUnits units).length + (ownerKeptUnits units).length = units.length := by
@@ -433,14 +533,15 @@ theorem art62_n12_split (spent amount : Int) :
 theorem art62_n12_defaulter_cap (spent amount : Cents) : defaulterReceives spent amount ≤ spent := by
   exact Int.min_le_left _ _
 
-/-- Gap-free coverage: whatever the owner answers, a start is possible unless the counterproposal is rejected and
-the Código das Expropriações circumstances are absent. -/
-theorem art62_mayStart_iff (ce : Bool) (r : OwnerResponse) :
-    art62_n7_a_b_mayStart ce r = false ↔ ce = false ∧ ∃ v, r = OwnerResponse.counterproposal v Acceptance.rejected := by
-  cases ce <;> cases r with
-  | agrees => simp [art62_n7_a_b_mayStart]
-  | noCounterproposal => simp [art62_n7_a_b_mayStart]
-  | counterproposal v a => cases a <;> simp [art62_n7_a_b_mayStart]
+/-- The start waits in one case only: a rejected counterproposal above the appraisal, until the
+value is fixed. -/
+theorem art62_mayStart_iff (appraised : Cents) (fixed : Bool) (r : OwnerResponse) :
+    mayStartAuction appraised fixed r = false ↔
+      fixed = false ∧ ∃ v, r = .counterproposal v .rejected ∧ appraised < v := by
+  cases r with
+  | agrees => simp [mayStartAuction]
+  | noCounterproposal => simp [mayStartAuction]
+  | counterproposal v a => cases a <;> simp [mayStartAuction]
 
 /-- The two paragraphs 7 overlap: a counterproposal above the appraisal, accepted in part, satisfies n.º 7 b) (revised
 minimum) and the second n.º 7 (value of art. 63); the encoding gives the second the priority, as the more specific. -/
@@ -454,8 +555,9 @@ theorem art62_n7_rejected_keeps_appraisal :
 /-! ## Art. 64: restructuring of property -/
 
 /-- Source: DL 307/2009 [corpo] art. 64 n.º 1 b), c), d) (vigor 1900-01-01). The 12-month period after notification to the
-owner, before suspension (n.º 2). -/
-def restructuringBasePeriodEnd (notification : Date) : Date := addMonths notification 12
+owner, before suspension (n.º 2); the end passes. -/
+def restructuringBasePeriodEnd (notification : Date) : Date :=
+  passaFimDiaUtil (addMonths notification 12)
 
 /-- How a licensing or comunicação prévia procedure turned out. -/
 inductive ProcedureOutcome where
@@ -466,35 +568,74 @@ inductive ProcedureOutcome where
 
 /-- Source: DL 307/2009 [corpo] art. 64 n.º 2 (vigor 1900-01-01). Last day of the period of 12 months of n.º 1 b) to d):
 suspended from the start of the licensing/comunicação prévia procedure; the suspension ends if the operation is refused or
-not admitted (the days lost are added back); if pending or admitted, `none`: no end is fixed. -/
-def restructuringPeriodEnd (notification : Date) (procedure : Option (Date × ProcedureOutcome)) : Option Date :=
+not admitted (the days lost are added back to the nominal end, which then passes); if pending or
+admitted, `none`: no end is fixed. -/
+def restructuringPeriodEnd (notification : Date) (procedure : Option (Date × ProcedureOutcome)) :
+    Option Date :=
+  let nominal := addMonths notification 12
   let base := restructuringBasePeriodEnd notification
   match procedure with
   | none => some base
   | some (start, outcome) =>
     if base < start then some base
     else match outcome with
-      | .refusedOn e => some (base.addDays (e.toDays - start.toDays))
+      | .refusedOn e =>
+        let retoma := if nominal < start then start else nominal
+        some (passaFimDiaUtil (retoma.addDays (e.toDays - start.toDays)))
       | _ => none
 
 /-- Source: DL 307/2009 [corpo] art. 64 n.º 1 b), c), d) (vigor 1900-01-01). Grounds b) to d) are available when the
-owner, notified, did not act within the period without legitimate reason. -/
-def restructuringGroundBCD (periodEnd : Option Date) (today : Date) (legitimateReason : Bool) : Bool :=
+owner, notified, did not act within the period without legitimate reason. `complied` is the day on
+which he used the land or did the works of the notification. -/
+def restructuringGroundBCD (periodEnd : Option Date) (complied : Option Date) (today : Date)
+    (legitimateReason : Bool) : Bool :=
   !legitimateReason && match periodEnd with
-    | some e => decide (e < today)
+    | some e => emFalta e today complied
     | none => false
 
+/-- Twelve months from 8 March 2025 end on a Sunday: the ground opens only after Monday the 9th. -/
+example : [9, 10].map (fun d => restructuringGroundBCD (restructuringPeriodEnd ⟨2025, 3, 8⟩ none)
+    none ⟨2026, 3, d⟩ false) = [false, true] := by
+  decide +kernel
+
+/-- Notified on 10 January 2024, the owner who built that year is not caught in 2026; the one who
+built after the period is. -/
+example : [some ⟨2024, 9, 1⟩, some ⟨2025, 6, 1⟩, none].map (fun c => restructuringGroundBCD
+    (restructuringPeriodEnd ⟨2024, 1, 10⟩ none) c ⟨2026, 2, 2⟩ false) = [false, true, true] := by
+  decide +kernel
+
+/-- A procedure from 1 to 21 June 2024, refused, adds its 20 days: 10 January 2025 becomes the 30th.
+One started on the day to which the end had passed leaves that day free again after the refusal. -/
+example : restructuringPeriodEnd ⟨2024, 1, 10⟩ (some (⟨2024, 6, 1⟩, .refusedOn ⟨2024, 6, 21⟩)) =
+      some ⟨2025, 1, 30⟩ ∧
+    restructuringPeriodEnd ⟨2025, 3, 8⟩ (some (⟨2026, 3, 9⟩, .refusedOn ⟨2026, 3, 20⟩)) =
+      some ⟨2026, 3, 20⟩ := by
+  decide +kernel
+
 /-- Source: DL 307/2009 [corpo] art. 64 n.º 3 (vigor 1900-01-01). When the restructuring covers more than one building or
-plot, expropriation must be preceded by a proposal of agreement on co-ownership of the new buildings and, for assets that
-revert to the public domain, a proposal to acquire under private law. -/
-def expropriationMayProceed (buildingsOrPlots : Nat) (coOwnershipProposalMade privateLawProposalMade : Bool) : Bool :=
-  decide (buildingsOrPlots ≤ 1) || (coOwnershipProposalMade && privateLawProposalMade)
+plot, expropriation must be preceded by a proposal of agreement on co-ownership of the new buildings
+and, only if some assets revert to the public domain, by a proposal to acquire them under private
+law. -/
+def expropriationMayProceed (buildingsOrPlots : Nat) (assetsToPublicDomain : Bool)
+    (coOwnershipProposalMade privateLawProposalMade : Bool) : Bool :=
+  decide (buildingsOrPlots ≤ 1) ||
+    (coOwnershipProposalMade && (!assetsToPublicDomain || privateLawProposalMade))
+
+/-- Two buildings and the co-ownership proposal made: the second proposal is only missing if some
+assets go to the public domain. -/
+example : [false, true].map (fun p => expropriationMayProceed 2 p true false) = [true, false] := by
+  decide
 
 /-- An admitted operation suspends the period without end (the text gives none), so the owner can never be caught by
 grounds b) to d) after the procedure started within the period. -/
-theorem art64_admitted_never_expires (n s : Date) (t : Date) (l : Bool) (h : ¬ (restructuringBasePeriodEnd n < s)) :
-    restructuringGroundBCD (restructuringPeriodEnd n (some (s, .admitted))) t l = false := by
-  simp [restructuringPeriodEnd, restructuringGroundBCD, h]
+theorem art64_admitted_never_expires (n s : Date) (c : Option Date) (t : Date) (l : Bool)
+    (h : ¬ (restructuringBasePeriodEnd n < s)) :
+    restructuringGroundBCD (restructuringPeriodEnd n (some (s, .admitted))) c t l = false := by
+  have semFim : restructuringPeriodEnd n (some (s, .admitted)) = none := by
+    unfold restructuringPeriodEnd
+    exact if_neg h
+  rw [semFim]
+  simp [restructuringGroundBCD]
 
 /-! ## Art. 77-A: scope of the simplified regime (Part III) -/
 
@@ -587,13 +728,25 @@ municipality must forward the comunicação at once to the heritage administrati
 non-binding opinion; this says whether forwarding is owed. -/
 def mustForwardToHeritage (protectionZoneCase : Bool) : Bool := protectionZoneCase
 
-/-- Source: DL 307/2009 [corpo] art. 77-B n.º 3 (vigor 1900-01-01). If the 10 working days pass without the heritage
-administration pronouncing itself, it is deemed not to oppose the comunicação. -/
-def heritageDeemedNotToOppose (protectionZoneCase pronounced : Bool) (workingDaysElapsed : Nat) : Bool :=
-  protectionZoneCase && !pronounced && decide (10 < workingDaysElapsed)
+/-- Source: DL 307/2009 [corpo] art. 77-B n.ºs 2 e 3 (vigor 1900-01-01). If the 10 working days
+after the comunicação was sent (`sent`) pass without the heritage administration pronouncing
+itself, it is deemed not to oppose. An opinion given later does not undo it. -/
+def heritageDeemedNotToOppose (protectionZoneCase : Bool) (sent : Date) (opinion : Option Date)
+    (today : Date) : Bool :=
+  protectionZoneCase && emFalta (fimDiasUteis sent 10) today opinion
 
-theorem art77B_no_deemed_within_period (p : Bool) (d : Nat) (h : d ≤ 10) : heritageDeemedNotToOppose p false d = false := by
-  simp [heritageDeemedNotToOppose]; omega
+theorem art77B_no_deemed_within_period (p : Bool) (sent today : Date) (opinion : Option Date)
+    (h : ¬ fimDiasUteis sent 10 < today) :
+    heritageDeemedNotToOppose p sent opinion today = false := by
+  simp [heritageDeemedNotToOppose, nada_em_falta_no_prazo _ _ _ h]
+
+/-- Sent on Monday, 2 March 2026: the ten working days end on the 16th. An opinion of that day stops
+the presumption, and one of the 23rd, the 15th working day, does not. -/
+example : [16, 17].map (fun d => heritageDeemedNotToOppose true ⟨2026, 3, 2⟩ none ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    [16, 23].map (fun d => heritageDeemedNotToOppose true ⟨2026, 3, 2⟩ (some ⟨2026, 3, d⟩)
+      ⟨2026, 4, 1⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 77-C: contraordenações -/
 
@@ -642,9 +795,10 @@ def frame (o : Offence) (p : Person) (negligent : Bool) : Frame :=
   if negligent then ⟨f.lo / 2, f.hi / 2⟩ else f
 
 /-- Source: DL 307/2009 [corpo] art. 77-C n.º 7 (vigor 2024-03-04). An attempt is punished with the frame of the
-consummated offence, specially attenuated (`attenuate`, defined by the general contraordenações regime, an input). -/
-def attemptFrame (attenuate : Frame → Frame) (o : Offence) (p : Person) (negligent : Bool) : Frame :=
-  attenuate (frame o p negligent)
+consummated offence, specially attenuated (`attenuate`, defined by the general contraordenações
+regime, an input). An attempt is intentional, so the frame is never the one of negligence. -/
+def attemptFrame (attenuate : Frame → Frame) (o : Offence) (p : Person) : Frame :=
+  attenuate (frame o p false)
 
 theorem art77C_frames_well_formed (o : Offence) (p : Person) (n : Bool) :
     0 < (frame o p n).lo ∧ (frame o p n).lo ≤ (frame o p n).hi := by
@@ -803,9 +957,9 @@ def sruHasArt44Powers : Bool := true
 or PERU of the zones. -/
 def sruZoneDeadline : Date := addYears (entryIntoForce publicationDate) 5
 
-/-- Which paragraph of art. 79 fixes a deadline, in months from entry into force: only n.º 6 (60 months). -/
-def art79DeadlineOfParagraph (n : Nat) : Option Nat :=
-  if n = 6 then some 60 else none
+/-- Which paragraph of art. 79 fixes a deadline, and its last day: only n.º 6. -/
+def art79DeadlineOfParagraph (n : Nat) : Option Date :=
+  if n = 6 then some sruZoneDeadline else none
 
 /-- How the cross-references of n.º 6 and n.º 8 are read. -/
 inductive Reading where
@@ -817,12 +971,12 @@ inductive Reading where
 
 /-- Source: DL 307/2009 [corpo] art. 79 n.º 8 (vigor 2017-07-28). A zone not the object of the decision within the deadline
 ceases to follow the regime. The deadline is taken from the paragraph n.º 8 cites (5 literally, 6 as intended). -/
-def zoneLosesRegime (r : Reading) (monthsSinceEntryIntoForce : Nat) (decided : Bool) : Bool :=
+def zoneLosesRegime (r : Reading) (decided : Option Date) (today : Date) : Bool :=
   let cited := match r with
     | .literal => 5
     | .intended => 6
   match art79DeadlineOfParagraph cited with
-  | some m => !decided && decide (m < monthsSinceEntryIntoForce)
+  | some limit => emFalta limit today decided
   | none => false
 
 /-- Source: DL 307/2009 [corpo] art. 79 n.º 6 (vigor 2017-07-28). The duty to approve the strategy for the zones: owed for
@@ -834,14 +988,18 @@ def zoneUnderApprovalDuty (r : Reading) (zoneOfAnySru keepsObjectAndJoinedLocalS
 
 /-- Read literally, the deadline of n.º 5 does not exist, so n.º 8 makes no zone lose the regime in
 this model, however late. This is the effect of the citation as printed, not a reading proposed. -/
-theorem art79_n8_literal_never_triggers (m : Nat) (decided : Bool) :
-    zoneLosesRegime .literal m decided = false := by
+theorem art79_n8_literal_never_triggers (decided : Option Date) (today : Date) :
+    zoneLosesRegime .literal decided today = false := by
   simp [zoneLosesRegime, art79DeadlineOfParagraph]
 
-/-- Read as intended, the zone loses the regime exactly when undecided after 60 months. -/
+/-- Read as intended, the zone loses the regime when it was not decided by 22 December 2014. A later
+decision does not save it. -/
 theorem art79_n8_intended :
-    zoneLosesRegime .intended 61 false = true ∧ zoneLosesRegime .intended 60 false = false ∧
-    zoneLosesRegime .intended 61 true = false := by decide
+    zoneLosesRegime .intended none ⟨2014, 12, 22⟩ = false ∧
+    zoneLosesRegime .intended none ⟨2015, 1, 10⟩ = true ∧
+    zoneLosesRegime .intended (some ⟨2014, 12, 22⟩) ⟨2017, 7, 1⟩ = false ∧
+    zoneLosesRegime .intended (some ⟨2017, 6, 1⟩) ⟨2017, 7, 1⟩ = true := by
+  decide
 
 /-- Read literally, n.º 6 leaves out the zone of an SRU that does not meet the conditions of
 n.º 3, which the intended reading covers. This is the effect of the citation as printed, not a
