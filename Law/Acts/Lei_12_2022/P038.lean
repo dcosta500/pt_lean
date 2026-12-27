@@ -63,6 +63,12 @@ Triaged: none.
   read as the limit of the investment financed. The other fixed dates fall on working days or on a
   Saturday.
 * Art. 89 n.º 4 c): school age is in completed years; a recovered school counts from its recovery.
+* Art. 67 n.º 3 sets the conditions of every consolidation debt, whether or not it increases net
+  indebtedness: the authorization and the 75 000 000 € ceiling always apply. The other reading:
+  n.º 3 is only an exception to n.º 1, and a consolidation without an increase needs no
+  authorization.
+* Art. 97 n.º 1: the budgeted revenue is annual, so the average is the sum of the 36 months
+  divided by three. The other reading: the average is monthly, the sum divided by 36.
 * Art. 97 n.º 2 sets no upper bound when a sale contract exists: any amount is then admitted.
 * Art. 101 widens Lei 73/2013 art. 39 (read in the DB): the 20 % base also includes the IVA participation
   (`teto101_alarga_art39`). Not a finding (a later budget law may do so).
@@ -295,8 +301,9 @@ inductive Divida67 where
   | instrumentosFinanceiros
   /-- n.º 2 c): housing under DL 37/2018, investment carried out by 2024-04-25 -/
   | habitacao (conclusaoInvestimento : Date)
-  /-- n.º 3: consolidation / arrears regularisation (not factoring, confirming or similar) -/
-  | consolidacao (factoringOuSimilar autorizacaoFinancas : Bool)
+  /-- n.º 3: consolidation / arrears regularisation (not factoring, confirming or similar), of the
+  amount `valor` -/
+  | consolidacao (valor : Cents) (factoringOuSimilar autorizacaoFinancas : Bool)
   /-- n.º 4: Madeira Central Hospital -/
   | hospitalMadeira
   /-- n.º 5: SATA restructuring (Açores), with reimbursements already made by SATA -/
@@ -311,17 +318,26 @@ def margemPIB (dividaTotalSemCovid pib : Cents) : Bool := decide (2 * dividaTota
 /-- Source: Lei 12/2022 [corpo] art. 67 n.º 5 (vigor 1900-01-01). SATA ceiling: 130 000 000 € less reimbursements. -/
 def tetoSATA (reembolsos : Cents) : Cents := max 0 (130000000 * euro - reembolsos)
 
-/-- Source: Lei 12/2022 [corpo] art. 67 n.º 1, n.º 2, n.º 3, n.º 4, n.º 5 (vigor 1900-01-01). Whether new borrowing of
-`montante` (increase in net debt) is admitted for region `r` in 2022. -/
+/-- Whether new borrowing with an increase of `montante` in the net debt is admitted for region
+`r` in 2022. The consolidation debt of n.º 3 follows its own conditions, with an increase or not.
+Source: Lei 12/2022 [corpo] art. 67 n.º 1, n.º 2, n.º 3, n.º 4, n.º 5 (vigor 1900-01-01). -/
 def emprestimoAdmitido (r : Regiao) (d : Divida67) (montante dividaTotalSemCovid pib : Cents) : Bool :=
-  if montante ≤ 0 then true
-  else match d with
-    | .feei | .instrumentosFinanceiros => margemPIB dividaTotalSemCovid pib
-    | .habitacao t => margemPIB dividaTotalSemCovid pib && decide (t ≤ ⟨2024, 4, 25⟩)
-    | .consolidacao f a => !f && a && decide (montante ≤ 75000000 * euro)
-    | .hospitalMadeira => decide (r = .madeira) && decide (montante ≤ 158700000 * euro)
-    | .sata re => decide (r = .acores) && decide (montante ≤ tetoSATA re)
-    | .outra => false
+  match d with
+  | .consolidacao v f a => !f && a && decide (v ≤ 75000000 * euro)
+  | .feei | .instrumentosFinanceiros => decide (montante ≤ 0) || margemPIB dividaTotalSemCovid pib
+  | .habitacao t =>
+      decide (montante ≤ 0) || (margemPIB dividaTotalSemCovid pib && decide (t ≤ ⟨2024, 4, 25⟩))
+  | .hospitalMadeira =>
+      decide (montante ≤ 0) || (decide (r = .madeira) && decide (montante ≤ 158700000 * euro))
+  | .sata re => decide (montante ≤ 0) || (decide (r = .acores) && decide (montante ≤ tetoSATA re))
+  | .outra => decide (montante ≤ 0)
+
+/-- A consolidation without any increase of the net debt still needs the authorization and the
+ceiling. -/
+example : emprestimoAdmitido .acores (.consolidacao (75000000 * euro) false true) 0 0 0 = true ∧
+    emprestimoAdmitido .acores (.consolidacao (75000000 * euro) false false) 0 0 0 = false ∧
+    emprestimoAdmitido .acores (.consolidacao (100000000 * euro) false true) 0 0 0 = false := by
+  decide
 
 /-- The SATA ceiling shrinks as SATA reimburses the Region, and vanishes at 130 000 000 €. -/
 theorem tetoSATA_antitono (a b : Cents) (h : a ≤ b) : tetoSATA b ≤ tetoSATA a := by
@@ -578,11 +594,16 @@ def alocacaoPolis (autorizacaoFinancas : Bool) (montante saldoCapital : Cents) :
 
 /-! ## Art. 97 -/
 
-/-- Source: Lei 12/2022 [corpo] art. 97 n.º 1, n.º 2 (vigor 1900-01-01). In the 2023 forecast documents, budgeted
-property-sale revenue is at most the simple average of the 36 months before the month of drafting, unless a sale
-contract is already signed. -/
+/-- Source: Lei 12/2022 [corpo] art. 97 n.º 1, n.º 2 (vigor 1900-01-01). In the 2023 forecast
+documents, budgeted property-sale revenue is at most the annual average of the 36 months before
+the month of drafting, unless a sale contract is already signed. -/
 def receitaImoveisAdmitida (orcamentada : Cents) (ultimos36 : List Cents) (contratoCelebrado : Bool) : Bool :=
-  contratoCelebrado || decide (36 * orcamentada ≤ ultimos36.foldl (· + ·) 0)
+  contratoCelebrado || decide (3 * orcamentada ≤ ultimos36.foldl (· + ·) 0)
+
+/-- With sales of 100 000 € in each of the 36 months, up to 1 200 000 € may be budgeted. -/
+example : [1200000 * euro, 1200000 * euro + 1].map
+    (receitaImoveisAdmitida · (List.replicate 36 (100000 * euro)) false) = [true, false] := by
+  decide
 
 /-- Source: Lei 12/2022 [corpo] art. 97 n.º 3 (vigor 1900-01-01). If the contract fails in the year, budgeted revenue
 (and the related expenditure) is reduced by the unrealised amount of the sale. -/

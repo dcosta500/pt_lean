@@ -25,8 +25,10 @@ Nothing triaged.
   `Bool` inputs. Entry into force: 1 January 2024 (art. 320, read from the DB).
 * Art. 68 n.º 10: the art. 67 regime (read from the DB: dispensation from Lei 73/2013 art. 52 n.º 3 a) for municipalities
   assuming Polis liabilities) stays applicable after a missed deadline only in an exceptional, reasoned and authorised case.
-* Art. 70 n.º 1: "média aritmética simples ... nos 36 meses" is the 36-month total divided by 36, compared exactly. n.º 2
-  sets no upper bound when a contract exists, so a demonstrated contract lifts the cap entirely (`contrato70_sem_teto`).
+* Art. 70 n.º 1: the budgeted revenue is annual, so the average is the sum of the 36 months
+  divided by three. The other reading: the average is monthly, the sum divided by 36. n.º 2 sets
+  no upper bound when a contract exists, so a demonstrated contract lifts the cap entirely
+  (`contrato70_sem_teto`).
 * Art. 75 n.º 13: "180 dias a contar da entrada em vigor" is counted as 180 calendar days after 1 January 2024, giving
   29 June 2024 (`prazo75_13`); the reduction is 30 % of the interest due at 31 December 2022, kept exact.
 * Art. 76: the base margin (Lei 73/2013 art. 52 n.º 3 b), read from the DB: 20 % of the available margin) becomes 40 %,
@@ -150,12 +152,18 @@ def podeTransitarRiaAveiro69 (antesAssembleia aposExtincao : Bool) : Bool := ant
 
 /-! ## Art. 70 -/
 
-/-- Source: Lei 82/2023 [decreto] art. 70 n.º 1, n.º 2 (vigor 1900-01-01). In the 2025 forecast documents, budgeted
-revenue from sale of property may not exceed the simple average of the receipts of the 36 preceding months (given as
-their total), unless a sale contract already signed is demonstrated. -/
+/-- Source: Lei 82/2023 [decreto] art. 70 n.º 1, n.º 2 (vigor 1900-01-01). In the 2025 forecast
+documents, budgeted revenue from sale of property may not exceed the annual average of the
+receipts of the 36 preceding months (given as their total), unless a sale contract already signed
+is demonstrated. -/
 def receitaOrcamentadaLicita70 (anoOrcamento : Nat) (orcamentado total36Meses : Cents) (contratoCelebrado : Bool) :
     Bool :=
-  anoOrcamento != 2025 || contratoCelebrado || decide (36 * orcamentado ≤ total36Meses)
+  anoOrcamento != 2025 || contratoCelebrado || decide (3 * orcamentado ≤ total36Meses)
+
+/-- With sales of 100 000 € in each of the 36 months, up to 1 200 000 € may be budgeted. -/
+example : [1200000 * euro, 1200000 * euro + 1].map
+    (receitaOrcamentadaLicita70 2025 · (36 * (100000 * euro)) false) = [true, false] := by
+  decide
 
 /-- Source: Lei 82/2023 [decreto] art. 70 n.º 3 (vigor 1900-01-01). If the contract is not carried out in the year, the
 budgeted revenue (and the expense it funds) is reduced by the unrealised sale amount. -/

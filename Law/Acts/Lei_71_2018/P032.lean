@@ -16,7 +16,7 @@ states it), since the text carries a computable rule.
 * Facts left to judgment or to other acts (health "devidamente atestada", "processos de reestruturação", the
   conditions of LTFP art. 159 n.º 3 b), access to DL 220/2006 art. 57, the authorizations and opinions of members of
   the Government) are `Bool` inputs. Values outside the text (IAS, the percentage of Lei 73/2013 art. 52 n.º 3 b),
-  the resource-condition referential of DL 220/2006 art. 24 n.º 2, the entry into force of Lei 7-A/2016, the base
+  the resource-condition referential of DL 220/2006 art. 24 n.º 2, the base
   maturity of Lei 73/2013 art. 51 n.º 3) are parameters.
 * art. 39 of Lei 73/2013 (read from the DB, vigor 1900-01-01) gives the 20 % ceiling used for the retention of
   art. 89 n.º 3; it is defined locally with its own source line. The ceiling excludes the FSM.
@@ -27,6 +27,21 @@ states it), since the text carries a computable rule.
   `vaAntigo - vaNovo`. Under that reading the exception can only operate when the debt service of the municipality
   falls (`excecaoN2_exige_queda_servico`): the exception covers exactly the case where b) fails, i.e. the "redução"
   is ≤ 0. Another reading of "redução" is possible; this is a note, not a finding.
+* art. 69 n.º 3 sets the conditions of every consolidation debt, whether or not it increases net
+  indebtedness: the authorization and the 75 000 000 € ceiling always apply. Consolidation swaps
+  debt for debt, so the usual case has no increase. The other reading: n.º 3 is only an exception
+  to n.º 1, and a consolidation without an increase needs no authorization.
+* art. 88 n.º 7: the exclusion starts "após a aprovação" of the accounts and "a partir da data da
+  comunicação". If both are of the same day, it starts on the next one. The other reading: it
+  starts on that day.
+* art. 90 n.º 1 also covers intermunicipal services, but n.º 2 names only the "serviços
+  municipalizados": an intermunicipal service has no agreement with transport operators.
+* art. 103 n.º 1 and art. 106 n.º 4: the amount is the total allocated under the 2019 law, and the
+  loans are those contracted while it is in force. Neither function checks the year.
+* art. 104 n.º 1: the budgeted revenue is annual, so the "média aritmética simples" of the 36
+  months is the sum of the three years divided by three. The other reading: the average is
+  monthly, the sum divided by 36.
+* art. 112 n.º 2: the request comes after the day on which Lei 7-A/2016 entered into force.
 * art. 104 n.º 2 does not say how far above the average the budgeted revenue may go. Two readings are formalized:
   literal (any amount once a sale contract exists) and contract-bounded (average + contract value). n.º 3 corrects
   ex post in both. `leituras_104_diferem` shows they differ.
@@ -48,9 +63,9 @@ states it), since the text carries a computable rule.
   `duodecimo_resto`); the statute gives no rounding rule.
 * art. 87 n.º 3 refers to "a parte final da alínea b) do n.º 1" (the residual value of a leased asset); n.º 4 refers
   to the present value "referidos no n.º 2". Both are read as referring to the PV comparison of n.º 1 b).
-* art. 90 n.º 8 speaks of "o limite previsto na alínea a que se refere o número anterior"; that alínea (Lei 73/2013
-  art. 52 n.º 3 a)) is a reduction obligation, not a limit. Drafting slip; modelled as exemption from art. 61 when the
-  agreements cause the art. 52 n.º 1 limit to be exceeded.
+* art. 90 n.º 8 speaks of "o limite previsto na alínea a que se refere o número anterior"; that
+  alínea (Lei 73/2013 art. 52 n.º 3 a)) is a reduction obligation, not a limit. Drafting slip,
+  read as the limit of art. 52 n.º 1. The exemption from art. 61 is not modelled.
 * art. 92 n.º 2 (PV and margin conditions) refers to "o contrato mencionado no número anterior" and n.º 5 extends
   "os números anteriores"; n.º 8 (purchase of a private stake in a municipal company) comes after and is, read
   literally, not subject to n.º 2 conditions (`n8_sem_condicoes_n2`). Noted, not claimed as a loophole, since n.º 8
@@ -62,10 +77,13 @@ states it), since the text carries a computable rule.
 None.
 
 ## Left out
-art. 68 n.º 5 and art. 110 n.os 1, 5, 6 (mandates to legislate / authorize, no decidable condition); art. 82 n.º 4
-and n.º 6 distribution keys (in maps xix/xx, not in the text); art. 84 n.º 3, art. 88 n.º 4, art. 90 n.os 3-5,
-art. 107 n.º 3, art. 113 n.os 4-7 and art. 114 n.os 4-6 (publicity, interconnection, exclusions from other rules,
-regulation); the amounts of the art. 114 complement (by reference to DR 6-A/2017 and DR 5/2018, not read).
+art. 68 n.º 5 and art. 110 n.os 1, 5, 6 (mandates to legislate / authorize, no decidable
+condition); art. 82 n.º 3 (settlement of the IRS of 2017 and 2018); art. 82 n.º 4 and n.º 6
+distribution keys (in maps xix/xx, not in the text); art. 84 n.º 3, art. 87 n.º 3 (the penalty for
+early repayment included in the new loan), art. 88 n.os 1, 3 and 4, art. 89 n.º 4, art. 90 n.os
+3-5 and 8, art. 92 n.os 4 and 7, art. 106 n.º 3, art. 107 n.º 3, art. 113 n.os 4-7 and art. 114
+n.os 4-6 (publicity, interconnection, exclusions from other rules, regulation); the amounts of the
+art. 114 complement (by reference to DR 6-A/2017 and DR 5/2018, not read).
 -/
 
 namespace Law.Acts.Lei_71_2018.P032
@@ -161,8 +179,9 @@ def acoresArt49 : Cents := 10120325300
 /-- Source: Lei 71/2018 [corpo] art. 68 n.º 2 b) (vigor 1900-01-01). Madeira, under LFRA art. 49: 70 695 638 €. -/
 def madeiraArt49 : Cents := 7069563800
 
-/-- Source: Lei 71/2018 [corpo] art. 68 n.º 3-4 (vigor 1900-01-01). Transfer to a region: the baseline amounts
-(which include all settlements due up to end-2019) plus any adjustment from the regional GDP update of n.º 4. -/
+/-- Source: Lei 71/2018 [corpo] art. 68 n.º 3-4 (vigor 1900-01-01). Transfer to a region: the
+baseline amounts (which include all settlements due up to end-2019) plus any adjustment from the
+regional GDP update of n.º 4, which comes only from data updated by the end of 2019. -/
 def transferenciaRegiao (art48 art49 ajustamentoPIB : Cents) : Cents := art48 + art49 + ajustamentoPIB
 
 /-- Baseline totals: Açores 285 209 167 €, Madeira 247 434 734 €; Açores receives more under both articles. -/
@@ -194,18 +213,27 @@ def dentroLimite50PIB (dividaTotal pibAnterior : Cents) : Bool :=
 /-- Source: Lei 71/2018 [corpo] art. 69 n.º 3 (vigor 1900-01-01). Ceiling for consolidation debt: 75 000 000 €. -/
 def tetoConsolidacao : Cents := 7500000000
 
-/-- Source: Lei 71/2018 [corpo] art. 69 n.º 1-3 (vigor 1900-01-01). May the region contract this new debt?
-n.º 1 forbids any debt increasing net indebtedness; n.º 2 excepts a)-c) while total debt ≤ 50 % GDP(n-1); n.º 3
-allows consolidation debt up to 75 M€ (cumulative) with Finance authorization. -/
+/-- May the region contract this new debt? n.º 1 forbids any debt increasing net indebtedness; n.º
+2 excepts a)-c) while total debt ≤ 50 % GDP(n-1); n.º 3 allows consolidation debt, with an
+increase or not, up to 75 M€ (cumulative) with Finance authorization.
+Source: Lei 71/2018 [corpo] art. 69 n.º 1-3 (vigor 1900-01-01). -/
 def podeContrair69 (d : DividaRegional) (aumentaEndividamentoLiquido : Bool)
     (dividaTotal pibAnterior : Cents) (consolidacaoAcumulada : Cents) (autorizacaoFinancas : Bool) : Bool :=
-  !aumentaEndividamentoLiquido ||
   match d with
-  | .feei => dentroLimite50PIB dividaTotal pibAnterior
-  | .instrumentoDL159 => dentroLimite50PIB dividaTotal pibAnterior
-  | .habitacaoDL37 r => decide (r ≤ limiteHabitacao) && dentroLimite50PIB dividaTotal pibAnterior
   | .consolidacao => autorizacaoFinancas && decide (consolidacaoAcumulada ≤ tetoConsolidacao)
-  | .outra => false
+  | .feei | .instrumentoDL159 =>
+      !aumentaEndividamentoLiquido || dentroLimite50PIB dividaTotal pibAnterior
+  | .habitacaoDL37 r =>
+      !aumentaEndividamentoLiquido ||
+        (decide (r ≤ limiteHabitacao) && dentroLimite50PIB dividaTotal pibAnterior)
+  | .outra => !aumentaEndividamentoLiquido
+
+/-- A consolidation of 75 000 000 € that does not increase the net debt needs the authorization,
+and one of 100 000 000 € is not allowed even with it. -/
+example : podeContrair69 .consolidacao false 0 0 7500000000 true = true ∧
+    podeContrair69 .consolidacao false 0 0 7500000000 false = false ∧
+    podeContrair69 .consolidacao false 0 0 10000000000 true = false := by
+  decide
 
 /-- Above 50 % of GDP, none of the n.º 2 exceptions operates. -/
 theorem acima50_sem_excecao (d : DividaRegional) (dt pib ca : Cents) (aut : Bool)
@@ -244,8 +272,9 @@ def tetoAumento2019 (base : Rate) (ano : Nat) (f : FinalidadeAumento) (parecerCo
   | .reabilitacaoUrbana => max base 30000
   | .outra => base
 
-/-- Source: Lei 71/2018 [corpo] art. 105 (vigor 1900-01-01). The increase in a year is allowed iff it is at most the
-ceiling percentage of the margin available at the start of the year. -/
+/-- Source: Lei 73/2013 [corpo] art. 52 n.º 3 b) (vigor 2024-01-01). The increase in a year is
+allowed iff it is at most the ceiling percentage of the margin available at the start of the year.
+-/
 def aumentoPermitido (aumento margemInicio : Cents) (teto : Rate) : Bool :=
   decide (scaled aumento 100000 ≤ scaled margemInicio teto)
 
@@ -457,7 +486,7 @@ theorem retencao_nula_se_cumpre (a pael r t : Cents) (ht : 0 ≤ t)
 
 /-- Debtor under art. 90. -/
 inductive Devedor90 where
-  | autarquia | servicoMunicipalizado | empresaMunicipal
+  | autarquia | servicoMunicipalizado | servicoIntermunicipalizado | empresaMunicipal
   deriving Repr, DecidableEq
 
 /-- Creditor under art. 90. -/
@@ -482,8 +511,8 @@ def acordoPermitido90 (ano : Nat) (dev : Devedor90) (cred : Credor90) (vencidaRe
   | .operadorTransportes => decide (dev = .servicoMunicipalizado)
   | .outro => false
 
-/-- Source: Lei 71/2018 [corpo] art. 90 n.º 6-8 (vigor 1900-01-01). Exceeding the art. 52 n.º 1 limit caused by
-newly recognized debt is allowed only with the joint dispatch; such authorities are not subject to art. 61. -/
+/-- Source: Lei 71/2018 [corpo] art. 90 n.º 6 (vigor 1900-01-01). Exceeding the art. 52 n.º 1
+limit caused by newly recognized debt is allowed only with the joint dispatch. -/
 def ultrapassagemAutorizada90 (dividaNovaReconhecida despachoConjunto : Bool) : Bool :=
   dividaNovaReconhecida && despachoConjunto
 
@@ -545,10 +574,17 @@ def alocacaoPolisPermitida (montante : Cents) (autorizacaoFinancas : Bool) : Boo
 
 /-! ## Art. 104 — budgeting of revenue from property sales (2020 budget) -/
 
-/-- Source: Lei 71/2018 [corpo] art. 104 n.º 1 (vigor 1900-01-01). Budgeted sales revenue ≤ simple average of the
-36 months preceding the month of preparation (`receitas36` = their sum; exact comparison). -/
+/-- Source: Lei 71/2018 [corpo] art. 104 n.º 1 (vigor 1900-01-01). Budgeted sales revenue ≤ annual
+average of the 36 months preceding the month of preparation (`receitas36` = their sum, divided by
+three; exact comparison). -/
 def dentroMedia104 (orcamentado receitas36 : Cents) : Bool :=
-  decide (orcamentado * 36 ≤ receitas36)
+  decide (orcamentado * 3 ≤ receitas36)
+
+/-- With sales of 100 000 € in each of the 36 months, 1 200 000 € may be budgeted, and not one
+cent more. -/
+example : dentroMedia104 120000000 (36 * 10000000) = true ∧
+    dentroMedia104 120000001 (36 * 10000000) = false := by
+  decide
 
 /-- Source: Lei 71/2018 [corpo] art. 104 n.º 1-2 (vigor 1900-01-01). Literal reading: with a concluded sale
 contract, any amount may be budgeted. -/
@@ -558,7 +594,7 @@ def orcamentoValido104Literal (orcamentado receitas36 : Cents) (contratoCelebrad
 /-- Source: Lei 71/2018 [corpo] art. 104 n.º 1-2 (vigor 1900-01-01). Bounded reading: the excess over the average is
 at most the value of the concluded contract. -/
 def orcamentoValido104Limitado (orcamentado receitas36 valorContrato : Cents) : Bool :=
-  decide (orcamentado * 36 ≤ receitas36 + valorContrato * 36)
+  decide (orcamentado * 3 ≤ receitas36 + valorContrato * 3)
 
 /-- Source: Lei 71/2018 [corpo] art. 104 n.º 3 (vigor 1900-01-01). If the contract is not carried out in the year,
 the budgeted revenue (and expenditure) is reduced by the unrealised amount. -/
@@ -622,11 +658,15 @@ theorem lacuna_60_62 (idade c : Nat) (inicio : Date) (hi : idade < 63) (h : inic
 
 /-! ## Art. 112 — retirement of Azores public slaughterhouse workers -/
 
+/-- Lei 7-A/2016 was published on 30 March 2016 and entered into force on the next day.
+Source: Lei 7-A/2016 [corpo] art. 218 (vigor 1900-01-01). -/
+def entradaVigorLei7A2016 : Date := ⟨2016, 3, 31⟩
+
 /-- Source: Lei 71/2018 [corpo] art. 112 n.º 1-2 (vigor 1900-01-01). May retire at 55 without penalty if the
 conditions of LTFP art. 159 n.º 3 b) hold; for CGA/RGSS members, the request must follow the entry into force of
-Lei 7-A/2016 (date a parameter). -/
-def aposentacaoMatadouros (idade : Nat) (condicoesLTFP : Bool) (pedido entradaVigor7A2016 : Date) : Bool :=
-  decide (55 ≤ idade) && condicoesLTFP && decide (entradaVigor7A2016 < pedido)
+Lei 7-A/2016. -/
+def aposentacaoMatadouros (idade : Nat) (condicoesLTFP : Bool) (pedido : Date) : Bool :=
+  decide (55 ≤ idade) && condicoesLTFP && decide (entradaVigorLei7A2016 < pedido)
 
 /-- Source: Lei 71/2018 [corpo] art. 112 n.º 1 (vigor 1900-01-01). Penalty applied to the pension: none when
 eligible, otherwise the general-regime penalty (parameter). -/

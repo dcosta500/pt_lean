@@ -1,20 +1,24 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 71/2018 (Orçamento do Estado para 2019), batch 035: arts. 253 to 350
 
 ## Articles formalized
-art. 253 (TdC certification and parecer on the accounts of the elective sovereign bodies: by 30 June of the next year),
-255 (2019 prior-review thresholds 350 000 € / 750 000 €; large rural fires as unforeseeable events: ≥ 4 500 ha or ≥ 10 %
-of the concelho; PIDFCI exemption; exclusions of n.º 6), 259 (IRS art. 12.º-A: first year plus four, sunset after the
-2020 cohort; withholding on half of the income), 264 (IRC group transitional rule: one quarter of pending internal
-results, autonomous payment on account, due month, whole amount on cessation), 267 (FEFSS consignment of IRC: 1 / 1,5 /
-2 p.p.; two-step transfers), 282 (soft-drinks tax: consignment by circunscrição, 3 % AT retention), 283 (coal etc. for
-electricity: 25 % in 2019, phase-in, CO2 price min(20 € − p, 5 €), 50/40/10 consignment), 285 (n.º 2: 40 % ISV for
-heavy seven-seat mixed-use light vehicles without 4WD in 2019), 287 (legislative authorization: devoluto IMI aggravation
-in pressure zones, 180-day duration), 299 (extension of the decriminalisation to voluntary payers), 303 (RERT: 30 / 90
-days, two-year windows), 307 (7 % in 2019), 309 (ISP additional 0,007 / 0,0035 €/l, 30 000 000 € cap, 3 % AT
-retention), 350 (effects of DL 137/2014 art. 13 n.º 2 postponed to 2020-01-01).
+art. 253 (TdC certification and parecer on the accounts of the elective sovereign bodies: by 30
+June of the next year), 255 (2019 prior-review thresholds 350 000 € / 750 000 €; large rural fires
+as unforeseeable events: ≥ 4 500 ha or ≥ 10 % of the concelho; PIDFCI exemption; exclusions of n.º
+6), 259 (IRS art. 12.º-A: first year plus four, sunset after the 2020 cohort; withholding on half
+of the income), 264 (IRC group transitional rule: one quarter of pending internal results,
+autonomous payment on account, due month, whole amount and its period on cessation), 267 (FEFSS
+consignment of IRC: 1 / 1,5 / 2 p.p.; two-step transfers), 282 (soft-drinks tax: consignment by
+circunscrição, 3 % AT retention), 283 (coal etc. for electricity: 25 % in 2019, phase-in, CO2
+price min(20 € − p, 5 €), 50/40/10 consignment), 285 (n.º 2: 40 % ISV for heavy seven-seat
+mixed-use light vehicles without 4WD in 2019), 287 (legislative authorization: devoluto IMI
+aggravation in pressure zones after more than two years, 180-day duration), 299 (extension of the
+decriminalisation to voluntary payers), 303 (RERT: 30 / 90 days, two-year windows), 307 (7 % in
+2019), 309 (ISP additional 0,007 / 0,0035 €/l, 30 000 000 € cap, 3 % AT retention), 350 (effects
+of DL 137/2014 art. 13 n.º 2 postponed to 2020-01-01).
 
 Triaged: none.
 
@@ -25,17 +29,27 @@ Triaged: none.
 * Judgment facts (urgency, "estritamente necessário", LEO fully in force, despachos) are `Bool` inputs. Values of other
   acts (ISP / CO2 rates, art. 87 CIRC rate, the art. 92.º-A n.º 2 price, the DL 117/2010 percentage, entry into force)
   are parameters.
+* Art. 253 n.os 1, 2: "até 30 de junho" is a fixed date for an act: from a Sunday or holiday it
+  passes to the next working day (CC art. 279 e)), so the accounts of 2018 had until 1 July 2019.
+  The other reading: the date does not move. A reading.
 * Art. 255 n.º 1/2: the comparison "de valor inferior a" is taken from LOPTC (Lei 98/1997) art. 48, read in the DB only
   in its version in force from 2020-07-25 (which fixes 750 000 € / 950 000 € itself); the 2019 values come from this
   article. Art. 255 n.º 4: one burnt area and the area of the concelho hit, both in ares; several concelhos are not
   modelled.
-* Art. 259 n.º 1: the article fixes the window (first qualifying year and four more) and the sunset (all effects for
-  the 2020 cohort, i.e. through 2024); it does not itself close entry after 2020. `abrangido` applies both limits;
-  `anos_coorte_2021` shows that a 2021 entrant would get four years under that literal reading. CIRS art. 12.º-A
-  itself (which may restrict entry) was not found in the DB and is not modelled. Not a finding.
+* Art. 259 n.º 1: the article fixes the window (first qualifying year and four more) and the sunset
+  (all effects for the 2020 cohort, i.e. through 2024); it does not itself close entry after 2020.
+  `abrangido` applies both limits and no year before 2019, when the law enters into force (art.
+  351); `anos_coorte_2021` shows that a 2021 entrant would get four years under that literal
+  reading. The first year is an input, one that CIRS art. 12.º-A admits. That article is in the DB
+  (Lei 82-E/2014, annex) only as worded from 2024, which already admits residents "até 2026"; the
+  wording of 2019 is missing, and the article is not modelled. Not a finding.
 * Art. 264 n.º 2: the payment on account is on the amount included "nos termos do número anterior" (the quarter), also
   when n.º 3 later brings in the whole amount. The due month for the art. 8 n.º 2/3 CIRC cases is the seventh month of
   the period, counting its first month as month one.
+* Art. 264 n.º 3: the whole amount goes to the last period in which the group regime applies, which
+  may be before the period of n.º 1 (a waiver with effect at the end of the 2018 period). That
+  period is an input of `periodoInclusao264`. The payment of n.º 2 is for a group that keeps the
+  regime; whether it is due on the whole, if the last period is that of 2018, is not said.
 * Art. 267 n.º 3/4: the advance (50 % of the budgeted consigned revenue) plus next year's settlement add up to the
   liquidated amount (`transferencias_somam_liquidado`). Compared with Lei 114/2017 art. 232 n.º 2 (read in the DB):
   same 1 / 1,5 / 2 p.p. for 2019–2021; 114/2017 also had 0,5 p.p. in 2018 and stopped at 2021, 71/2018 says
@@ -46,13 +60,25 @@ Triaged: none.
   +10 % of the sextuple each year (simple) or +10 % on the previous year (compound). With the 12× cap of ii) the cap is
   first reached after 10 years (simple) or 8 years (compound) (`teto_simples`, `teto_composto`). This is only the
   sense of an authorization.
-* Art. 303: day periods are counted as calendar days from the trigger (`addDays`); "dois anos" ends on the same
-  calendar date two years later (29 February not handled). The trigger of n.º 1 is not stated: parameter.
+* Art. 287 n.º 2 c): "devolutos há mais de dois anos" is counted between two dates, the start of the
+  vacancy and the day the rate is applied; on the day of the second anniversary it is not yet more
+  than two years.
+* Art. 287 n.º 5: `autorizacaoVigente` counts the day of entry into force as the first of the 180
+  days, so from 1 January 2019 the last is 29 June. The other reading leaves that day out (CC art.
+  279 b)): 30 June.
+* Art. 303: days are consecutive and the last one of an act moves to a working day. N.º 1 (30 days,
+  trigger not stated: parameter) passes from a Sunday or holiday (CC art. 279 e)). N.º 2 (90 days)
+  is a period of the tax procedure and passes from a Saturday too (CPPT art. 20 n.º 1, in the DB
+  only as worded from 2021-02-27); the other reading passes only from a Sunday or holiday. N.º 7
+  (two years, for a report) passes from a Sunday or holiday. N.º 6 is the time during which a
+  requirement is met, and does not move. Months and years are those of `Law.Prazos.addMonths`.
 * Art. 309 n.º 1 and 3: whether the 3 % AT retention comes before the 30 000 000 € cap is not said. Reading A: fund
   gets min(97 % P, cap); reading B: fund gets min(P, cap) and AT 3 % P. B allocates more than the product exactly when
   97 % P < cap (`leituraB_excede_iff`). Not a finding (reading A is coherent).
-* Art. 350: DL 137/2014 art. 86 (read in the DB) made its art. 13 n.º 2 effective from 2016-01-01; "prorrogada até ao
-  dia 1 de janeiro de 2020" is read as the new start date, inclusive.
+* Art. 350: "prorrogada até ao dia 1 de janeiro de 2020" is read as the new start date, inclusive.
+  DL 137/2014 art. 86 first made art. 13 n.º 2 effective from 2016-01-01, but that was no longer the
+  rule: Lei 7-A/2016 art. 213 n.º 3 had put the start off to 2017-01-01 and Lei 114/2017 art. 332 to
+  2019-01-01. Art. 350 adds 2019. `efeitosOriginal` is the first text, kept only for comparison.
 
 ## Notes (not findings)
 * Art. 285 n.º 1: the WLTP reduction table is "(ver documento original)" in the DB; only n.º 2 is formalized.
@@ -81,6 +107,7 @@ Art. 253 n.º 2 (which budget rules apply); 255 n.º 3 link to CCP art. 24 beyon
 namespace Law.Acts.Lei_71_2018.P035
 
 open Law
+open Law.Prazos (addMonths passaFim fimDoPrazo calendario roll)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -88,25 +115,29 @@ def euro : Cents := 100
 /-- 100 % in milli-percent. -/
 def cem : Rate := 100000
 
-/-- Calendar date two years after `t` (same month and day). -/
-def maisDoisAnos (t : Date) : Date := ⟨t.y + 2, t.m, t.d⟩
-
 /-! ## Art. 253 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 253 n.º 1 (vigor 1900-01-01). The TdC certifies the budget and financial
-statements of year `y` of the elective sovereign bodies by 30 June of `y + 1`. -/
-def prazoCertificacao (y : Nat) : Date := ⟨y + 1, 6, 30⟩
+/-- Last day for the TdC to certify the budget and financial statements of year `y` of the elective
+sovereign bodies: 30 June of `y + 1`, passed from a Sunday or holiday.
+Source: Lei 71/2018 [corpo] art. 253 n.º 1 (vigor 1900-01-01). -/
+def prazoCertificacao (y : Nat) : Date := passaFim ⟨y + 1, 6, 30⟩
 
 /-- Source: Lei 71/2018 [corpo] art. 253 n.º 1 (vigor 1900-01-01). A certification issued on `emissao` is on time. -/
 def certificacaoTempestiva (y : Nat) (emissao : Date) : Bool := decide (emissao ≤ prazoCertificacao y)
 
-/-- Source: Lei 71/2018 [corpo] art. 253 n.º 2 (vigor 1900-01-01). While the LEO is not fully in force, the TdC also
-issues a parecer on the accounts of year `y` by 30 June of `y + 1`; none is required once it is. -/
+/-- While the LEO is not fully in force, the last day for the parecer on the accounts of year `y`;
+none is required once it is.
+Source: Lei 71/2018 [corpo] art. 253 n.º 2 (vigor 1900-01-01). -/
 def prazoParecer (leoPlenamenteEmVigor : Bool) (y : Nat) : Option Date :=
-  if leoPlenamenteEmVigor then none else some ⟨y + 1, 6, 30⟩
+  if leoPlenamenteEmVigor then none else some (passaFim ⟨y + 1, 6, 30⟩)
 
 /-- While the parecer is due, it shares the certification deadline. -/
 theorem parecer_mesmo_prazo (y : Nat) : prazoParecer false y = some (prazoCertificacao y) := rfl
+
+/-- 30 June 2019 and 30 June 2024 were Sundays. -/
+example : prazoCertificacao 2018 = ⟨2019, 7, 1⟩ ∧ prazoCertificacao 2023 = ⟨2024, 7, 1⟩ ∧
+    [1, 2].map (fun d => certificacaoTempestiva 2018 ⟨2019, 7, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 255 -/
 
@@ -146,11 +177,6 @@ large fire counts as an unforeseeable event, only to the extent strictly necessa
 def acontecimentoImprevisivel (i : Incendio) (estritamenteNecessario urgenciaImperiosa : Bool) : Bool :=
   grandeDimensao i && estritamenteNecessario && urgenciaImperiosa
 
-/-- Source: Lei 98/1997 [corpo] art. 45 n.º 4, n.º 5 (vigor 2011-12-17). Acts above 950 000 € produce no effects before
-the visto, except contracts after ajuste direto for imperious urgency from unforeseeable events. -/
-def efeitosAntesDoVisto (valor : Cents) (ajusteDiretoUrgenciaImprevisivel : Bool) : Bool :=
-  !decide (950000 * euro < valor) || ajusteDiretoUrgenciaImprevisivel
-
 /-- In a concelho of at most 45 000 ha the 10 % test alone decides. -/
 theorem concelho_pequeno_so_dez_porcento (i : Incendio) (h : i.areaConcelho ≤ 4500000) :
     grandeDimensao i = (i.rural && decide (i.areaConcelho ≤ 10 * i.areaArdida)) := by
@@ -185,11 +211,16 @@ def sujeitoFiscalizacao2019 (o : Objeto) (contratoArt46 : Bool) (valorSemIVA : C
 
 /-! ## Art. 259 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 259 n.º 1 (vigor 1900-01-01). CIRS art. 12.º-A applies to income of year `ano`
-when it is the first year the requirements are met or one of the four following, and the regime has not lapsed (it
-lapses after all effects for the 2020 cohort, i.e. after 2024). -/
+/-- CIRS art. 12.º-A applies to income of year `ano`: the first year the requirements are met or one
+of the four following, from 2019, and not after the effects for the 2020 cohort (2024).
+Source: Lei 71/2018 [corpo] art. 259 n.º 1 (vigor 1900-01-01).
+Source: Lei 71/2018 [corpo] art. 351 (vigor 1900-01-01). -/
 def abrangido (anoPrimeiro ano : Nat) : Bool :=
-  decide (anoPrimeiro ≤ ano) && decide (ano ≤ anoPrimeiro + 4) && decide (ano ≤ 2020 + 4)
+  decide (2019 ≤ ano) && decide (anoPrimeiro ≤ ano) && decide (ano ≤ anoPrimeiro + 4) &&
+    decide (ano ≤ 2020 + 4)
+
+/-- A first year of 2018 gives nothing in 2018, before the article existed. -/
+example : abrangido 2018 2018 = false ∧ abrangido 2018 2019 = true := by decide
 
 /-- Number of covered years for a cohort. -/
 def anosAbrangidos (anoPrimeiro : Nat) : Nat :=
@@ -208,14 +239,27 @@ def retencaoX2 (rendimento : Cents) (taxa : Rate) : Int := scaled rendimento tax
 
 /-! ## Art. 264 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 264 n.º 1 (vigor 1900-01-01). The taxable period concerned: the first starting on
-or after 2019-01-01 (this predicate selects candidates). -/
+/-- Source: Lei 71/2018 [corpo] art. 264 n.º 1 (vigor 1900-01-01). The period of n.º 1: the first
+starting on or after 2019-01-01 (this predicate selects candidates). The total of n.º 3 may go to an
+earlier one (`periodoInclusao264`). -/
 def periodoAbrangido (inicio : Date) : Bool := decide (Date.mk 2019 1 1 ≤ inicio)
 
 /-- Source: Lei 71/2018 [corpo] art. 264 n.º 1, n.º 3 (vigor 1900-01-01). Pending internal results included in the
 group's taxable profit, in quarter-cents: one quarter, or the whole on cessation / renunciation of the RETGS. -/
 def inclusaoQuartos (pendente : Cents) (cessacao : Bool) : Int :=
   if cessacao then 4 * pendente else pendente
+
+/-- Start of the period that includes the results: the first on or after 1 January 2019 or, on
+cessation or waiver, the last one in which the group regime applies.
+Source: Lei 71/2018 [corpo] art. 264 n.º 1, n.º 3 (vigor 1900-01-01). -/
+def periodoInclusao264 (primeiroPeriodo : Date) (ultimoDoRegime : Option Date) : Date :=
+  ultimoDoRegime.getD primeiroPeriodo
+
+/-- 400 000 € pending and a waiver told in March 2019, with effect at the end of the 2018 period:
+the whole amount goes to 2018, which is not a period of n.º 1. -/
+example : periodoInclusao264 ⟨2019, 1, 1⟩ (some ⟨2018, 1, 1⟩) = ⟨2018, 1, 1⟩ ∧
+    inclusaoQuartos 40000000 true = 4 * 40000000 ∧ periodoAbrangido ⟨2018, 1, 1⟩ = false := by
+  decide
 
 /-- Source: Lei 71/2018 [corpo] art. 264 n.º 1 (vigor 1900-01-01). Remainder that stays under the transitional regime of
 Lei 30-G/2000, in quarter-cents. -/
@@ -372,9 +416,9 @@ theorem n4_coerente_iff (p : Cents) : precoCO2 p = precoCO22019 ↔ p ≤ 15 * e
 
 /-- Source: Lei 71/2018 [corpo] art. 283 n.º 6 a), b), c) (vigor 1900-01-01). Split of the revenue: 50 % FSSSE (SEN /
 tariff deficit), 40 % Fundo Ambiental, 10 % FITEC. -/
-def repartição283 : List Rate := [50000, 40000, 10000]
+def reparticao283 : List Rate := [50000, 40000, 10000]
 
-theorem repartição283_exaure : repartição283.foldl (· + ·) 0 = cem := by decide
+theorem reparticao283_exaure : reparticao283.foldl (· + ·) 0 = cem := by decide
 
 /-- Source: Lei 114/2017 [corpo] art. 251 n.º 1, n.º 2 (vigor 1900-01-01). 2018 Budget schedule: 10 % in 2018, then
 25 / 50 / 75 / 100 % in 2019–2022. -/
@@ -424,9 +468,16 @@ def isv285 (v : Veiculo) (ano : Nat) (impostoTabelaA : Cents) (isvOrdinario : In
 
 /-! ## Art. 287 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 287 n.º 2 c) (vigor 1900-01-01). The aggravation may apply only to urban buildings
-vacant for more than two years in a pressure zone. -/
-def agravamentoAplicavel (anosDevoluto : Nat) (zonaPressao : Bool) : Bool := decide (2 < anosDevoluto) && zonaPressao
+/-- On the day `aplicacao`, the aggravation may apply to an urban building vacant since
+`devolutoDesde`: more than two years, in a pressure zone.
+Source: Lei 71/2018 [corpo] art. 287 n.º 2 c) (vigor 1900-01-01). -/
+def agravamentoAplicavel (devolutoDesde aplicacao : Date) (zonaPressao : Bool) : Bool :=
+  decide (addMonths devolutoDesde 24 < aplicacao) && zonaPressao
+
+/-- Vacant since 1 March 2017: two years and ten days are more than two years. -/
+example : [1, 2, 11].map (fun d => agravamentoAplicavel ⟨2017, 3, 1⟩ ⟨2019, 3, d⟩ true) =
+    [false, true, true] := by
+  decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 287 n.º 2 c) i), ii) (vigor 1900-01-01). Simple reading: multiplier of the CIMI
 art. 112 n.º 1 c) rate in thousandths after `k` subsequent years: 6× plus 10 % of 6× per year, capped at 12×. -/
@@ -440,8 +491,8 @@ theorem teto_simples : multiplicadorSimples 9 < 12000 ∧ multiplicadorSimples 1
 
 theorem teto_composto : tetoAtingidoComposto 7 = false ∧ tetoAtingidoComposto 8 = true := by decide
 
-/-- Source: Lei 71/2018 [corpo] art. 287 n.º 5 (vigor 1900-01-01). The authorizations last 180 days from `inicio`
-(entry into force, parameter). -/
+/-- The authorizations last 180 days, `inicio` (entry into force, parameter) being the first.
+Source: Lei 71/2018 [corpo] art. 287 n.º 5 (vigor 1900-01-01). -/
 def autorizacaoVigente (inicio d : Date) : Bool :=
   decide (inicio.toDays ≤ d.toDays) && decide (d.toDays < inicio.toDays + 180)
 
@@ -455,21 +506,35 @@ def abrangidoDespenalizacao (coimaFaltaComunicacaoCaixaPostal pagouVoluntariamen
 
 /-! ## Art. 303 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 303 n.º 1 (vigor 1900-01-01). BdP and financial institutions send the RERT
-declarations to AT within 30 days of the trigger. -/
-def prazoTransmissao (inicio : Date) : Date := inicio.addDays 30
+/-- Last day for BdP and the financial institutions to send the RERT declarations to AT: 30 days
+after the trigger, passed from a Sunday or holiday.
+Source: Lei 71/2018 [corpo] art. 303 n.º 1 (vigor 1900-01-01). -/
+def prazoTransmissao (inicio : Date) : Date := fimDoPrazo inicio 30
 
-/-- Source: Lei 71/2018 [corpo] art. 303 n.º 2 (vigor 1900-01-01). When a RERT regularisation is invoked, the taxpayer
-notified identifies the covered infringements within 90 days. -/
-def prazoIdentificacao (notificacao : Date) : Date := notificacao.addDays 90
+/-- Last day for the notified taxpayer to identify the covered infringements: 90 days, in a tax
+procedure, so the end passes from a Saturday, Sunday or holiday.
+Source: Lei 71/2018 [corpo] art. 303 n.º 2 (vigor 1900-01-01).
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
+def prazoIdentificacao (notificacao : Date) : Date :=
+  Date.ofDays (roll calendario.opn (notificacao.toDays + 90))
 
-/-- Source: Lei 71/2018 [corpo] art. 303 n.º 6 (vigor 1900-01-01). Within two years of the declarations being made
-available to AT, the requirement of LGT art. 63.º-B n.º 1 b) is deemed met for RERT beneficiaries. -/
+/-- On the day `d`, within two years of the declarations being made available to AT, the requirement
+of LGT art. 63.º-B n.º 1 b) is deemed met for RERT beneficiaries.
+Source: Lei 71/2018 [corpo] art. 303 n.º 6 (vigor 1900-01-01). -/
 def requisito63BVerificado (disponibilizacao d : Date) : Bool :=
-  decide (disponibilizacao ≤ d) && decide (d ≤ maisDoisAnos disponibilizacao)
+  decide (disponibilizacao ≤ d) && decide (d ≤ addMonths disponibilizacao 24)
 
-/-- Source: Lei 71/2018 [corpo] art. 303 n.º 7 (vigor 1900-01-01). AT reports to the Assembleia within two years. -/
-def prazoRelatorio (inicio : Date) : Date := maisDoisAnos inicio
+/-- Last day for AT to report to the Assembleia: two years, passed from a Sunday or holiday.
+Source: Lei 71/2018 [corpo] art. 303 n.º 7 (vigor 1900-01-01). -/
+def prazoRelatorio (inicio : Date) : Date := passaFim (addMonths inicio 24)
+
+/-- 30 days from 3 May 2019 and 90 from 4 March 2019 end on Sunday, 2 June; 90 from 3 March end on
+Saturday, 1 June; two years from the entry into force end on a holiday, 1 January 2021. -/
+example : prazoTransmissao ⟨2019, 5, 3⟩ = ⟨2019, 6, 3⟩ ∧
+    prazoIdentificacao ⟨2019, 3, 4⟩ = ⟨2019, 6, 3⟩ ∧
+    prazoIdentificacao ⟨2019, 3, 3⟩ = ⟨2019, 6, 3⟩ ∧
+    prazoRelatorio ⟨2019, 1, 1⟩ = ⟨2021, 1, 2⟩ := by
+  decide +kernel
 
 /-! ## Art. 307 -/
 
@@ -509,13 +574,16 @@ theorem leituraB_excede_iff (p : Int) (hp : 0 < p) :
 
 /-! ## Art. 350 -/
 
-/-- Source: DL 137/2014 [corpo] art. 86 (vigor 1900-01-01). Art. 13 n.º 2 produced effects from 2016-01-01. -/
+/-- The first text of art. 86: effects of art. 13 n.º 2 from 2016-01-01. Kept only for comparison:
+when Lei 71/2018 entered into force, Lei 114/2017 art. 332 had put the start off to 2019-01-01.
+Source: DL 137/2014 [corpo] art. 86 (vigor 1900-01-01). -/
 def efeitosOriginal (d : Date) : Bool := decide (Date.mk 2016 1 1 ≤ d)
 
 /-- Source: Lei 71/2018 [corpo] art. 350 (vigor 1900-01-01). The start of those effects is postponed to 2020-01-01. -/
 def efeitosProrrogados (d : Date) : Bool := decide (Date.mk 2020 1 1 ≤ d)
 
-/-- The postponement removes exactly the dates from 2016-01-01 to 2019-12-31. -/
+/-- The first text and art. 350 differ exactly on the dates from 2016-01-01 to 2019-12-31. Art. 350
+itself only adds 2019 to the earlier postponements. -/
 theorem prorrogacao_diferenca (d : Date) :
     efeitosOriginal d ≠ efeitosProrrogados d ↔ (Date.mk 2016 1 1 ≤ d ∧ d < Date.mk 2020 1 1) := by
   unfold efeitosOriginal efeitosProrrogados
