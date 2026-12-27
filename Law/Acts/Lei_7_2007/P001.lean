@@ -36,9 +36,11 @@ which are outside this batch.
 * Art. 26: admission and time are two questions. Alínea a) of n.º 1 holds from the last six months
   of validity on, also after its end; n.º 2 ("deve") is a duty of time and does not say what follows
   from missing it. The strict reading makes n.º 2 a condition of admission: an expired card could
-  then not be renewed on that ground. The duty binds a request on expiry alone. The window ends with
-  the validity and does not pass; the other reading passes it from a Sunday or holiday, as an act's
-  end.
+  then not be renewed on that ground. A request after the end is late whenever expiry is among its
+  grounds; the start of the window binds only a request on expiry alone, as another ground allows
+  an earlier one. The other reading frees from n.º 2 every request with another ground. The window
+  ends with the validity and does not pass; the other reading passes it from a Sunday or holiday,
+  as an act's end.
 * Art. 33 n.º 3: the identity-doubt rule states only what is permitted when there is doubt; without
   doubt only the immediate grant is recorded as permitted by this rule.
 * Art. 36 n.º 3: the rule only bars operations other than alínea c); for c) it says nothing
@@ -52,8 +54,9 @@ which are outside this batch.
 * Art. 43: one frame per offence, natural and legal persons alike, checked against the RGCO default
   maxima (`Law.Coimas.rgcoMaxNat`).
 * Art. 44 n.º 2: "especialmente atenuado" is read through art. 49 and RGCO art. 18 n.º 3: the
-  minimum is halved. The maximum is intact, as the text speaks of the minimum only. It applies on
-  top of the halving of art. 45. The other reading leaves the amount of the attenuation free.
+  minimum is halved. The maximum is intact, as the text speaks of the minimum only. It applies to
+  the omissions of art. 43 n.ºs 2 to 4, and not to n.º 1, which punishes an act; it applies on top
+  of the halving of art. 45. The other reading leaves the amount of the attenuation free.
 * Art. 48: percentages are milli-percent `Rate`s; amounts stay exact (no rounding rule in the text).
 * Art. 61-A n.º 6: missing information on a non-mandatory element gets "x" or another mention
   provided by law, except filiação (alínea c), for which nothing is prescribed
@@ -275,7 +278,7 @@ structure Grounds where
 def Grounds.any (g : Grounds) : Bool :=
   g.expiry || g.badCondition || g.lostDestroyedStolen || g.newCertificates || g.outdatedData
 
-/-- The case in which the duty of time of n.º 2 is read as binding.
+/-- Expiry with no other ground: the case in which the start of the window of n.º 2 is binding.
 Source: Lei 7/2007 [corpo] art. 26 n.º 2 (vigor 2021-09-18). -/
 def Grounds.onlyExpiry (g : Grounds) : Bool :=
   g.expiry && !g.badCondition && !g.lostDestroyedStolen && !g.newCertificates && !g.outdatedData
@@ -291,20 +294,18 @@ Source: Lei 7/2007 [corpo] art. 26 n.º 1 (vigor 2021-09-18). -/
 def renewalAdmissible (g : Grounds) (request validUntil : Date) : Bool :=
   g.any && (!g.onlyExpiry || decide (mesesAntes validUntil 6 ≤ request))
 
-/-- Whether the duty of time is met; it does not decide admission.
+/-- Whether the duty of time is met; it does not decide admission. After the end of the validity a
+request that has expiry among its grounds is always late.
 Source: Lei 7/2007 [corpo] art. 26 n.º 2 (vigor 2021-09-18). -/
 def renewalOnTime (g : Grounds) (request validUntil : Date) : Bool :=
-  !g.onlyExpiry || inLastSixMonths request validUntil
+  !(g.expiry && decide (validUntil < request)) &&
+    (!g.onlyExpiry || inLastSixMonths request validUntil)
 
-/-- An expired card is still renewed on expiry alone, but the request is late. -/
-theorem expired_admitted_but_late (g : Grounds) (h : g.onlyExpiry = true) (req end_ : Date)
+/-- An expired card is still renewed, but the request is late, also with another ground. -/
+theorem expired_admitted_but_late (g : Grounds) (h : g.expiry = true) (req end_ : Date)
     (hwindow : mesesAntes end_ 6 ≤ req) (hlt : end_ < req) :
     renewalAdmissible g req end_ = true ∧ renewalOnTime g req end_ = false := by
-  have hlate : ¬ (req ≤ end_) := Nat.not_le.mpr hlt
-  have hany : g.any = true := by
-    simp [Grounds.onlyExpiry] at h
-    simp [Grounds.any, h]
-  simp [renewalAdmissible, renewalOnTime, inLastSixMonths, h, hany, hwindow, hlate]
+  simp [renewalAdmissible, renewalOnTime, Grounds.any, h, hwindow, hlt]
 
 /-- A lost card can be renewed at any time, regardless of the six-month window. -/
 theorem lost_card_any_time (req validUntil : Date) :
@@ -314,6 +315,11 @@ theorem lost_card_any_time (req validUntil : Date) :
 /-- Validity until 31 March 2027: a request on 1 April 2027 is admitted and late. -/
 example : renewalAdmissible ⟨true, false, false, false, false⟩ ⟨2027, 4, 1⟩ ⟨2027, 3, 31⟩ = true ∧
     renewalOnTime ⟨true, false, false, false, false⟩ ⟨2027, 4, 1⟩ ⟨2027, 3, 31⟩ = false := by
+  decide +kernel
+
+/-- Outdated data do not make a request of 2030 timely; before the window they allow one. -/
+example : renewalOnTime ⟨true, false, false, false, true⟩ ⟨2030, 1, 1⟩ ⟨2027, 3, 31⟩ = false ∧
+    renewalOnTime ⟨true, false, false, false, true⟩ ⟨2026, 3, 2⟩ ⟨2027, 3, 31⟩ = true := by
   decide +kernel
 
 example : inLastSixMonths ⟨2027, 2, 1⟩ ⟨2027, 3, 31⟩ = true := by decide +kernel
@@ -521,16 +527,21 @@ def frameFor (i : Infraction) (forma : Forma) : Option Frame :=
   | .negligencia => some half
   | .tentativa => if i = .retainOrCopyOthersCard then some half else none
 
-/-- After spontaneous compliance before the proceeding the minimum is halved (read through art. 49
-and RGCO art. 18 n.º 3).
+/-- Whether the offence is the omission of a duty: n.ºs 2 to 4 of art. 43 punish a failure to act,
+n.º 1 an act.
+Source: Lei 7/2007 [corpo] art. 44 n.ºs 1 e 2 (vigor 1900-01-01). -/
+def omissaoDeDever (i : Infraction) : Bool := decide (i ≠ .retainOrCopyOthersCard)
+
+/-- After spontaneous compliance with the omitted duty, before the proceeding, the minimum is halved
+(read through art. 49 and RGCO art. 18 n.º 3).
 Source: Lei 7/2007 [corpo] art. 44 n.º 2 (vigor 1900-01-01). -/
-def lowerBound (f : Frame) (spontaneousBeforeProceeding : Bool) : Cents :=
-  if spontaneousBeforeProceeding then f.lo / 2 else f.lo
+def lowerBound (i : Infraction) (f : Frame) (spontaneousBeforeProceeding : Bool) : Cents :=
+  if omissaoDeDever i && spontaneousBeforeProceeding then f.lo / 2 else f.lo
 
 /-- A coima `c` is lawful for the offence in that form; the attenuation leaves the maximum.
 Source: Lei 7/2007 [corpo] art. 44 n.º 2 (vigor 1900-01-01). -/
 def admissible (i : Infraction) (forma : Forma) (spontaneous : Bool) (c : Cents) : Bool :=
-  (frameFor i forma).any fun f => decide (lowerBound f spontaneous ≤ c) && decide (c ≤ f.hi)
+  (frameFor i forma).any fun f => decide (lowerBound i f spontaneous ≤ c) && decide (c ≤ f.hi)
 
 /-- A coima `c` fits the frame, with no attenuation.
 Source: Lei 7/2007 [corpo] art. 43 n.ºs 1 a 4 (vigor 2017-10-01). -/
@@ -568,14 +579,22 @@ example : inFrame .cancellationNotRequested .negligencia 6000 = true ∧
     inFrame .cancellationNotRequested .dolo 6000 = false := by
   decide
 
-/-- Source: Lei 7/2007 [corpo] art. 44 n.º 1 (vigor 1900-01-01). Paying the coima does not release the offender from an omitted duty if it can still be performed. -/
-def omittedDutyStillOwed (stillPossible : Bool) : Bool := stillPossible
+/-- Paying the coima does not release the offender from the omitted duty if it can still be
+performed.
+Source: Lei 7/2007 [corpo] art. 44 n.º 1 (vigor 1900-01-01). -/
+def omittedDutyStillOwed (i : Infraction) (stillPossible : Bool) : Bool :=
+  omissaoDeDever i && stillPossible
+
+/-- The attenuation reaches a late cancellation, and not a photocopy of another person's card. -/
+example : admissible .cancellationNotRequested .dolo true 5000 = true ∧
+    admissible .retainOrCopyOthersCard .dolo true 12500 = false := by
+  decide
 
 theorem attenuation_enlarges (i : Infraction) (forma : Forma) (c : Cents)
     (h : admissible i forma false c = true) : admissible i forma true c = true := by
   cases i
   all_goals cases forma
-  all_goals simp [admissible, frameFor, frame, lowerBound] at h ⊢
+  all_goals simp [admissible, frameFor, frame, lowerBound, omissaoDeDever] at h ⊢
   all_goals exact ⟨Int.le_trans (by decide) h.1, h.2⟩
 
 theorem attenuation_does_not_touch_maximum (i : Infraction) (c : Cents)
