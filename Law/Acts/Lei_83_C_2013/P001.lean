@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 83-C/2013 (Orçamento do Estado para 2014), Capítulos II and III: arts. 3, 9 to 11, 15, 16, 19 to 22, 33, 38
@@ -32,10 +33,18 @@ Art. 17 is triaged (organisational authorisations).
 * Art. 3: the percentages are applied to the whole base (n.º 7). Rubric codes are written without the leading zero
   (`020220` is `20220`). Art. 3 n.º 4 d) does not exempt anything from cativação (it only says where a revenue reverts) and is
   not encoded. n.º 4 b) is a single flag (revenue of the FRI transferred to the MNE). The exemptions apply to n.º 1 and 3 only,
-  not to the reserve of n.º 2. In n.º 6 and 13 the reinforcement of a cativated rubric is decided by the tutelary member when the
+  not to the reserve of n.º 2. N.º 4 a) exempts the own revenue in the budgets of the bodies it
+  lists; the other reading takes "inscritas nos orçamentos ..." as said of the FCT transfers only
+  and exempts all expenditure financed with own revenue, which leaves b) with nothing to do. In
+  n.º 4 e) the rubric 010201, «Encargos das instalações», stands among rubrics of agrupamento 02 and
+  looks like a slip for 020201; the text is followed.
+  In n.º 6 and 13 the reinforcement of a cativated rubric is decided by the tutelary member when the
   counterpart is in the same economic grouping, otherwise the n.º 6 regime (exceptional reasons plus the finance member) is used.
 * Art. 9: the 31 March 2014 deadline is inclusive.
-* Art. 10 n.º 1: the 90 days are counted from the day of the communication (`addDays`).
+* Arts. 10 n.º 1 and 20 n.º 8: the days are counted from the day after the communication or the
+  transfer, and an end on a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo]
+  arts. 279 e) and 296; `Law.Prazos.fimDoPrazo`). Regional and municipal holidays are not in the
+  calendar.
 * Art. 11: "entre 1990 e 2005" is read as the years 1990 to 2005 inclusive; "com 60 dias de antecedência" is read as: sent at
   least 60 days before the start of the period for opposition.
 * Art. 15: the 6 000 000 euro is read as a cap on the total allocated.
@@ -43,6 +52,9 @@ Art. 17 is triaged (organisational authorisations).
   creations.
 * Art. 19 n.º 2: the 5 % cap is read as applying to everything retained from a region in the year (the amount retained is the
   total). n.º 3: the Lei 73/2013 requirement is read as also governing the n.º 6 retention (n.º 6 says "nos termos do n.º 1").
+  The special regime of the Código das Expropriações, which n.º 3 keeps, lifts that requirement
+  only: the debt must still meet n.º 1. The other reading leaves that regime wholly apart, with its
+  own creditors and conditions.
 * Art. 20 n.º 1: "agravamento em 50 % das reduções" is read as multiplying the reduction of the RCM by 1,5; n.º 16 lets an
   exceptional despacho choose a smaller aggravation (never larger). n.º 4 and 5 and the caps of n.º 2 and 3 are read as binding
   only State direct and indirect administration (they name "serviços e organismos da administração direta e indireta do
@@ -56,6 +68,9 @@ Art. 17 is triaged (organisational authorisations).
   we round the reduction down to the cent. n.º 14 is read as: the reduction is dropped altogether when the result would be below
   the minimum wage of the country. Art. 33 n.º 2 gives the same 12 % that n.º 1 b) already gives above 2000 euro; its role is
   to bring in people outside n.º 9, which is modelled in the scope.
+* Art. 33 n.º 6: `partReduction` shares out the reduction already limited by n.º 5. The text
+  applies "a taxa de redução prevista no n.º 1" to the payments subject to the discount; the two
+  differ only when the floor of 675 euro cuts the reduction.
 * Art. 38: the percentages of art. 32 of Lei 53/2006 are not in these articles and are inputs; the subvenção is rounded down to the
   cent.
 
@@ -72,13 +87,17 @@ beyond the choice of the remuneration, and the content of art. 32 n.º 8 to 10 o
 namespace Law.Acts.Lei_83_C_2013.P001
 
 open Law
+open Law.Prazos (fimDoPrazo)
 
 /-! ## Article 3: cativações -/
 
 /-- The facts that can exempt an expenditure from the cativações of art. 3 n.º 1 and 3. -/
 structure Exemption where
-  /-- a) the expenditure is financed with own revenue (including FCT transfers to the entities listed) -/
+  /-- a) the expenditure is financed with own revenue, FCT transfers included -/
   ownRevenueFinanced : Bool
+  /-- a) it is in the budget of an autonomous service or fund of the education or science areas,
+  of a State laboratory or of another public research institution -/
+  listedBody : Bool
   /-- b) own revenue of the FRI transferred to the budgets of the Ministry of Foreign Affairs -/
   friRevenueToMNE : Bool
   /-- the rubric code (020220 is written 20220) -/
@@ -93,11 +112,13 @@ def justiceRubrics : List Nat :=
   [20104, 20108, 10201, 20202, 20203, 20204, 20205, 20209, 20210, 20214, 20215, 20216, 20219, 20220,
    70103, 70104, 70107, 70108, 70109, 70110, 70206]
 
-/-- Source: Lei 83-C/2013 [decreto] art. 3 n.º 4 (vigor 1900-01-01). Exemption from the cativações of n.º 1 and 3: own revenue (a),
-FRI revenue (b), rubric 020220 for legal aid and mediation (c), the rubrics of e) when needed for the judicial reorganisation,
-and rubrics 020222 and 020223 (f). -/
+/-- Exemption from the cativações of n.º 1 and 3: own revenue of a listed body (a), FRI revenue
+(b), rubric 020220 for legal aid and mediation (c), the rubrics of e) when needed for the judicial
+reorganisation, and rubrics 020222 and 020223 (f).
+
+Source: Lei 83-C/2013 [decreto] art. 3 n.º 4 (vigor 1900-01-01). -/
 def exceptedFromCativacao (e : Exemption) : Bool :=
-  e.ownRevenueFinanced || e.friRevenueToMNE ||
+  (e.ownRevenueFinanced && e.listedBody) || e.friRevenueToMNE ||
   (e.rubric == 20220 && e.paysJudicialAidOrMediation) ||
   (justiceRubrics.contains e.rubric && e.neededForJusticeReorganisation) ||
   e.rubric == 20222 || e.rubric == 20223
@@ -185,6 +206,11 @@ theorem health_rubrics_not_cativated (isCFP s : Bool) (e : Exemption) (x : Int)
     rcases h with h | h <;> simp [h]
   simp [cativoServices, cativoProjects, this]
 
+/-- Own revenue of a body that is not listed stays cativated. -/
+example : cativoProjects false ⟨true, false, false, 20101, false, false⟩ 1000 = 1000 * 12500 ∧
+    cativoProjects false ⟨true, true, false, 20101, false, false⟩ 1000 = 0 := by
+  decide
+
 /-- The reserve is cativated entirely, whatever the exemption flags say (the exemptions of n.º 4 are for n.º 1 and 3 only). -/
 theorem reserve_not_exemptable (reserve : Int) : cativoReserve false reserve = scaled reserve 100000 := by
   simp [cativoReserve]
@@ -245,11 +271,19 @@ theorem report_on_1_april_late (r : PropertyIncomeReport) :
 
 /-- Source: Lei 83-C/2013 [decreto] art. 10 n.º 1 (vigor 1900-01-01). The occupying entities pay the onerosidade counterpart for 2014,
 through the secretarias-gerais, within 90 days of the DGTF communication: the last day of payment. -/
-def onerosidadeDueDate (communicated : Date) : Date := Date.addDays communicated 90
+def onerosidadeDueDate (communicated : Date) : Date := fimDoPrazo communicated 90
 
-/-- Source: Lei 83-C/2013 [decreto] art. 10 n.º 1 (vigor 1900-01-01). The payment is on time when made not later than the 90th day
-after the communication. -/
-def onerosidadePaidInTime (communicated paid : Date) : Prop := paid.toDays ≤ communicated.toDays + 90
+/-- The payment is on time when made by the last day of payment.
+
+Source: Lei 83-C/2013 [decreto] art. 10 n.º 1 (vigor 1900-01-01). -/
+def onerosidadePaidInTime (communicated paid : Date) : Prop :=
+  paid ≤ onerosidadeDueDate communicated
+
+/-- Communicated on 3 March 2014, the 90th day is Sunday, 1 June: Monday the 2nd is in time. -/
+example : onerosidadePaidInTime ⟨2014, 3, 3⟩ ⟨2014, 6, 2⟩ ∧
+    ¬ onerosidadePaidInTime ⟨2014, 3, 3⟩ ⟨2014, 6, 3⟩ := by
+  unfold onerosidadePaidInTime
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 10 n.º 2 (vigor 1900-01-01). The Ministry of Foreign Affairs is exempt from the onerosidade
 principle only for the rent of the property ceded for the seat of the CPLP. -/
@@ -333,7 +367,9 @@ inductive Recipient
 
 /-- Creditors for whose debts a retention may be made. -/
 inductive Creditor
-  | cga | adse | sns | socialSecurity | dgtf | taxOrContribution | misusedEuFunds
+  | cga | adse | sns | socialSecurity | dgtf | taxOrContribution
+  /-- debts from EU funds not used or wrongly used -/
+  | misusedEuFunds
   /-- n.º 6: debts to the State from sale, charge or lease of the properties of art. 12 n.º 1 -/
   | stateRealEstate
 
@@ -349,12 +385,17 @@ def creditorReaches : Recipient → Creditor → Bool
   | _, .stateRealEstate => false
   | _, _ => true
 
-/-- Source: Lei 83-C/2013 [decreto] art. 19 n.º 1, 2, 3 e 6 (vigor 1900-01-01). A current or capital transfer of the State budget may be
-retained to satisfy an overdue and enforceable debt to the creditors listed; for regions the amount retained cannot exceed 5 % of the
-annual transfer; for local authorities only under Lei 73/2013 (`underLei73`). -/
-def retentionAllowed (r : Recipient) (d : Debt) (retained annualTransfer : Int) (underLei73 : Bool) : Prop :=
+/-- A current or capital transfer of the State budget may be retained to satisfy an overdue and
+enforceable debt to the creditors listed; for regions the amount retained cannot exceed 5 % of the
+annual transfer; for local authorities only under Lei 73/2013 (`underLei73`) or the special regime
+of the Código das Expropriações (`underExpropriationCode`).
+
+Source: Lei 83-C/2013 [decreto] art. 19 n.º 1, 2, 3 e 6 (vigor 1900-01-01). -/
+def retentionAllowed (r : Recipient) (d : Debt) (retained annualTransfer : Int)
+    (underLei73 underExpropriationCode : Bool) : Prop :=
   creditorReaches r d.creditor = true ∧ d.overdue = true ∧ d.enforceable = true ∧ 0 ≤ retained ∧
-  (r = .region → 100 * retained ≤ 5 * annualTransfer) ∧ (r = .localAuthority → underLei73 = true)
+  (r = .region → 100 * retained ≤ 5 * annualTransfer) ∧
+  (r = .localAuthority → underLei73 = true ∨ underExpropriationCode = true)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 19 n.º 4 (vigor 1900-01-01). When the information required by the Lei de Enquadramento Orçamental
 and the budget execution decree-law is not given in time, for a reason attributable to the competent organs, transfers may be retained
@@ -369,16 +410,25 @@ def reinforcementRequestAdmissible (newCommitmentsOrLowerOwnRevenue planPresente
   newCommitmentsOrLowerOwnRevenue = true → planPresented = true ∧ byTutelaMember = true ∧ sustainable = true
 
 /-- Retentions from a region never exceed 5 % of its annual transfer, whichever creditor. -/
-theorem region_retention_cap (d : Debt) (x t : Int) (u : Bool) (h : retentionAllowed .region d x t u) :
-    100 * x ≤ 5 * t := h.2.2.2.2.1 rfl
+theorem region_retention_cap (d : Debt) (x t : Int) (u c : Bool)
+    (h : retentionAllowed .region d x t u c) : 100 * x ≤ 5 * t := h.2.2.2.2.1 rfl
 
-/-- A debt for State real estate (n.º 6) can only be retained from local authorities, and then still only under Lei 73/2013 (the
-reading in the header that n.º 3 also governs n.º 6). -/
-theorem real_estate_retention_only_local (r : Recipient) (o e : Bool) (x t : Int) (u : Bool)
-    (h : retentionAllowed r ⟨.stateRealEstate, o, e⟩ x t u) : r = .localAuthority ∧ u = true := by
+/-- A debt for State real estate (n.º 6) can only be retained from local authorities, and then still
+only under Lei 73/2013 or the expropriations regime (the reading in the header that n.º 3 also
+governs n.º 6). -/
+theorem real_estate_retention_only_local (r : Recipient) (o e : Bool) (x t : Int) (u c : Bool)
+    (h : retentionAllowed r ⟨.stateRealEstate, o, e⟩ x t u c) :
+    r = .localAuthority ∧ (u = true ∨ c = true) := by
   obtain ⟨h1, -, -, -, -, h6⟩ := h
   cases r <;> simp [creditorReaches] at h1 ⊢
   exact h6 rfl
+
+/-- A local authority can be retained from under the expropriations regime, outside Lei 73/2013,
+and not outside both. -/
+example : retentionAllowed .localAuthority ⟨.dgtf, true, true⟩ 100 1000 false true ∧
+    ¬ retentionAllowed .localAuthority ⟨.dgtf, true, true⟩ 100 1000 false false := by
+  unfold retentionAllowed
+  simp [creditorReaches]
 
 /-! ## Article 20 -/
 
@@ -475,7 +525,14 @@ def liabilityFromOpinion (t : FoundationTransfer) : Bool := opinionRequired t &&
 
 /-- Source: Lei 83-C/2013 [decreto] art. 20 n.º 8 (vigor 1900-01-01). Transfers of regions and local authorities must be reported to the
 IGF within 30 days (counted from the transfer). -/
-def igfReportInTime (transfer reported : Date) : Prop := reported.toDays ≤ transfer.toDays + 30
+def igfReportInTime (transfer reported : Date) : Prop := reported ≤ fimDoPrazo transfer 30
+
+/-- A transfer of 4 April 2014: the 30th day is Sunday, 4 May, and the report of the 5th is in
+time. -/
+example : igfReportInTime ⟨2014, 4, 4⟩ ⟨2014, 5, 5⟩ ∧
+    ¬ igfReportInTime ⟨2014, 4, 4⟩ ⟨2014, 5, 6⟩ := by
+  unfold igfReportInTime
+  decide +kernel
 
 /-- The transfer breaks art. 20: prohibited, without or against the opinion, over a cap (State administration only), or, for regions and
 local authorities, not reported to the IGF. -/
@@ -656,8 +713,10 @@ amounts: the reduction of the year is the sum of the reductions of the monthly a
 def yearlyReductionOfSubsidies (reductionOf : Int → Int) (monthly holiday christmas : Int) : Int :=
   reductionOf monthly + reductionOf holiday + reductionOf christmas
 
-/-- Source: Lei 83-C/2013 [decreto] art. 33 n.º 2 e 6 (vigor 1900-01-01). The part of a payment that is reduced when the reduction `capped`
-was computed on the aggregate `total`: the same proportion. -/
+/-- The part of a payment that is reduced when the reduction `capped` was computed on the aggregate
+`total`: the same proportion. For n.º 6 this is a reading (see the header).
+
+Source: Lei 83-C/2013 [decreto] art. 33 n.º 2 e 6 (vigor 1900-01-01). -/
 def partReduction (capped total part : Int) : Int := if total = 0 then 0 else capped * part / total
 
 /-- Source: Lei 83-C/2013 [decreto] art. 33 n.º 4 e) e 6 (vigor 1900-01-01). The base for contributions to the CGA or the social security is
