@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei-quadro das fundações (Lei 24/2012): types, transitional rules, transparency, limits, recognition, sanctions
@@ -14,10 +14,19 @@ periods), 53 (organs of regional and local public foundations: fiscal único), 5
 10-year limit), 59 (sanctions for art. 58), 61 (30-day communications of public foundations of private law).
 
 ## Modelling choices and readings
-* Days are plain day numbers (`Nat`, e.g. `Date.toDays`) and periods are nominal (start + n). The act's own counting
-  rule is not in the batch and was not read, so no business-day or holiday adjustment is applied.
-* The entry into force of the act (needed by art. 6) is not in the DB text read here: it is a parameter `eiv`.
-  Month periods use a local `addMonths` (day clamped to the end of the target month).
+* Counting. The act has no counting rule of its own.
+  - The periods of administrative entities (arts 11 n.º 4, 22 n.º 9, 38 n.º 4, 40, 43 and 46 of the
+    annex, art. 6 n.º 3 of the act) are in working days (CPA art. 87): `cpaEnd calendario false`
+    over day numbers (`Date.toDays`), which is `fimDiasUteis`.
+  - The communications and publications of the foundations, their adaptation and request for
+    confirmation (art. 6), the fixed date of art. 9 n.º 5 and the request of art. 21 n.º 2 are in
+    consecutive days or months, and an end on a Sunday or holiday passes to the next working day
+    (Código Civil, arts 279 e) and 296): `fimDoPrazo`, `passaFim`.
+  - The term of a foundation, the mandates and the ten years of art. 58 n.º 5 are durations: they do
+    not pass, and they are over only after their last day.
+  - Regional and municipal holidays are not in the calendar.
+* The entry into force of the act (needed by art. 6) is not in the DB text read here: it is a
+  parameter `eiv`.
 * Judgment criteria ("influência dominante" inputs aside, "especial significado" a) and b), "atividade relevante",
   "meios adequados", "excecional impacto e relevo sociais", "fim esgotado", "ordem pública") are `Bool` inputs.
 * Art. 4 n.º 2: "afetação exclusiva ou maioritária" of the initial financial assets is read as public contributions
@@ -25,14 +34,35 @@ periods), 53 (organs of regional and local public foundations: fiscal único), 5
 * Art. 4 n.º 1 b)/c): when all founders are public, b) and c) both fit literally (c) says "em conjunto ou não com
   pessoas de direito privado"). The text gives no criterion; we take the form of creation as an input (`publicLawAct`)
   and prove the overlap (`tipos_b_c_sobrepoem`). Note, not a finding: in practice the form of creation decides.
-* Art. 9 n.º 5: "até ao dia 30 de abril" is read as 30 April of the year after the financial year reported on.
-  Art. 9 n.º 8 bans funding in the year after the breach in any case, and in any later year while the breach lasts.
+* Art. 6 n.º 8: the excluded entities (`excludedN8`) are outside n.ºs 1 to 7. In private foundations
+  the founder's will prevails over the law where contrary to it (n.º 1 and n.º 4, final part), so
+  `adaptedOn` is the adaptation required, which leaves that out.
+* Art. 9 n.º 5: "até ao dia 30 de abril" is read as 30 April of the year after the financial year
+  reported on. Art. 9 n.º 8: the economic year is the calendar year. It bans funding in the year
+  after the breach in any case, and at any other time from the day of the breach until the day it
+  ends; on that day the breach no longer lasts.
 * Art. 10 n.º 2: in a tie the "regime mais favorável" is the 75 % ceiling (`empate_servicos`). Art. 10 n.º 5
   compares the average personnel costs with the average annual income over the period of the status (equivalently,
-  totals with totals); the text does not say which income is the reference for an average.
-* Art. 13: with the regional representative of n.º 2 the council has six members; only then can a vote tie, which is
-  why the casting vote is given in that case (`conselho_cinco_sem_empate`, `conselho_seis_empate`).
+  totals with totals); the text does not say which income is the reference for an average. A breach
+  revokes "o referido estatuto", so nothing is revoked in a foundation that does not have it.
+* Art. 11 n.º 5: the approval is tacit after the last day of the period with no decision. The other
+  reading, of CPA art. 130 n.º 2, still accepts a notification sent on the first working day after
+  the period; the module has the day of the decision, not that of the notification.
+* Art. 13: votes are counted over the full membership. With the regional representative of n.º 2
+  there are six members and a vote can tie (`conselho_seis_empate`), which the president's casting
+  vote solves. Five cannot tie when all vote (`conselho_cinco_sem_empate`); with one absent they
+  can, and the text gives no casting vote for that.
+* Art. 13-A n.º 3: an attempt takes the coima of the completed offence, especially attenuated (DL
+  433/1982 art. 13 n.º 2), which halves both limits (art. 18 n.º 3).
 * Art. 13-A n.º 5: the 50/50 split is kept exact (in half-cents), since the statute does not round.
+* Art. 21 n.º 2: the 180 days are consecutive, because they run before there is a procedure. The
+  other reading counts working days (CPA art. 87): for an institution on 3 March 2026 the last day
+  is then 17 November, not 31 August.
+* Arts 40 n.º 4, 43 n.º 4 and 46 n.º 4: the opinion period runs from the day the recognition entity
+  asks for the opinion ("solicita"); art. 40 n.º 6 alone counts "da apresentação do pedido de
+  reconhecimento". The other reading counts all of them from the request for recognition.
+* Art. 58 n.º 5: "por mais de 10 anos" is passed only after the day ten years after taking office
+  (`overTerm`). Service is read as continuous: separate periods are not added up.
 
 ## Findings
 * `ensinoSuperior_parecer_apos_decisao`: depends on the reading. Art. 46 n.º 4 gives the Ministério
@@ -42,13 +72,21 @@ periods), 53 (organs of regional and local public foundations: fiscal único), 5
   excluded by art. 22 n.º 6 a)). Art. 45 n.º 2 (read from the DB, outside the batch) applies the
   previous chapter to these foundations «com as especificidades da presente secção». Art. 46 sets no
   decision period of its own.
-  - The 90 days of art. 22 n.º 9 still apply: an opinion sent on time (e.g. on day 150) cannot be
-    there at the decision deadline. Arts 40 and 43 do not have the problem
-    (`parecer_40_43_dentro_prazo`).
+  - The 90 days of art. 22 n.º 9 still apply (both periods in working days): an opinion can be on
+    time (e.g. sent on the last day of its period) and not be there at the decision deadline,
+    however early it was asked for. The periods of arts 40 and 43 fit within the 90 days when the
+    opinion is asked for by the 45th working day after the request (`parecer_40_43_dentro_prazo`).
   - The 180 days of art. 46 n.º 4 are one of the "especificidades" and displace the 90 days: the
     decision waits for the opinion. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
+* Arts 24 and 25 are printed as in force in the DB text of Lei 24/2012, but Lei 36/2021 [decreto]
+  art. 19 m) says "São revogados: [...] O n.º 3 do artigo 10.º e os artigos 24.º e 25.º da Lei n.º
+  24/2012, de 9 de julho", from 1 July 2021 (art. 20 n.º 1: "A presente lei entra em vigor em 1 de
+  julho de 2021"). The consolidation shows only the revocation of art. 10 n.º 3. `upRequirements`,
+  `mayApplyForUP`, `grantUP`, `upExpiryYear` and `upCeases` are the law up to 30 June 2021. The
+  current regime is the lei-quadro do estatuto de utilidade pública annexed to Lei 36/2021 (whose
+  [decreto] art. 17 n.º 2 keeps the procedures pending on 1 July 2021 outside it, save its art. 18).
 * Art. 58 n.º 4 a) bars companies more than 10 % owned by board members (jointly), b) companies in which one member
   with family holds "não inferior a 10 %". At exactly 10 % the answer depends on whether one member or several hold
   it (`dez_por_cento_um_vs_varios`). Both alíneas bar, so there is no conflict; the threshold wording differs.
@@ -58,20 +96,17 @@ periods), 53 (organs of regional and local public foundations: fiscal único), 5
 
 ## Left out
 Lists of documents of art. 22 n.º 2/4, 25 n.º 3, 38 n.º 2/3, 43 n.º 3 (no decidable content beyond the dispensation of
-22 n.º 7), the competence rules (Primeiro-Ministro with delegation; SGPCM), art. 9 n.º 4/6/7 (content of reports and
+22 n.º 7), the qualification by the Conselho Consultivo that prevails in case of doubt (art. 4
+n.º 3, art. 10 n.º 4) and the requalification of art. 4 n.º 4, the competence rules
+(Primeiro-Ministro with delegation; SGPCM), art. 9 n.º 4/6/7 (content of reports and
 other regimes by reference), art. 53 n.º 2 a)-e) (internal competence), art. 58 n.º 7 and art. 61 n.º 4 (references).
 -/
 
 namespace Law.Acts.Lei_24_2012.P007
 
 open Law
-
-/-- Calendar months added to a date, day clamped to the last day of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (addMonths passaFim fimDoPrazo calendario cpaEnd addC addC_add addC_ge
+  addC_mono_k addC_mono_s roll_ge roll_le roll_mono)
 
 /-! ## Art. 4 — types of foundation -/
 
@@ -146,12 +181,19 @@ theorem publica_sem_vontade_fundador (k : FType) (hk : k ≠ .privada) (c : Bool
     governs k false c = some .newRegime := by
   cases k <;> simp_all [governs]
 
-/-- Source: Lei 24/2012 [decreto] art. 6 n.º 3 (vigor 1900-01-01). Last day for the recognition services to notify
-applicants with pending requests: 60 days after entry into force. -/
-def notifyDeadline (eiv : Nat) : Nat := eiv + 60
+/-- Last day for the recognition services to notify applicants with pending requests: 60 working
+days after entry into force (day numbers).
 
-/-- Source: Lei 24/2012 [decreto] art. 6 n.º 4, 5, 6 e 7 (vigor 1900-01-01). Six-month adaptation period. -/
-def adaptDeadline (eiv : Date) : Date := addMonths eiv 6
+Source: Lei 24/2012 [decreto] art. 6 n.º 3 (vigor 1900-01-01). -/
+def notifyDeadline (eiv : Nat) : Nat := cpaEnd calendario false eiv 60
+
+/-- Last day of the six months to adapt or to ask for confirmation, passed from a Sunday or holiday.
+
+Source: Lei 24/2012 [decreto] art. 6 n.º 4, 5, 6 e 7 (vigor 1900-01-01). -/
+def adaptDeadline (eiv : Date) : Date := passaFim (addMonths eiv 6)
+
+/-- Six months from Friday, 13 July 2012, end on a Sunday. -/
+example : adaptDeadline ⟨2012, 7, 13⟩ = ⟨2013, 1, 14⟩ := by decide +kernel
 
 structure Existing where
   kind : FType
@@ -160,6 +202,8 @@ structure Existing where
   upAdministrative : Bool
   /-- Created by decree-law: adaptation by decree-law instead (n.º 5). -/
   createdByDL : Bool
+  /-- One of the entities of n.º 8, to which n.ºs 1 to 7 do not apply. -/
+  excludedN8 : Bool
   /-- Date it adapted name, statutes and organs (n.º 4), date it requested confirmation of the status (n.º 7). -/
   adaptedOn : Option Date
   confirmationRequestedOn : Option Date
@@ -169,22 +213,37 @@ def onTime (o : Option Date) (dl : Date) : Bool :=
   | some d => decide (d ≤ dl)
   | none => false
 
-/-- Source: Lei 24/2012 [decreto] art. 6 n.º 4 e 7 (vigor 1900-01-01). The public-utility status lapses after the
-six months if a private foundation did not adapt (n.º 4, DL-created ones excepted by n.º 5), or if a private or public
-private-law foundation with administratively attributed status did not request confirmation (n.º 7). -/
+/-- The public-utility status lapses after the six months if a private foundation did not adapt
+(n.º 4, DL-created ones excepted by n.º 5), or if a private or public private-law foundation with
+administratively attributed status did not ask for confirmation (n.º 7). Not for those of n.º 8.
+
+Source: Lei 24/2012 [decreto] art. 6 n.º 4, 7 e 8 (vigor 1900-01-01). -/
 def upLapses (e : Existing) (eiv today : Date) : Bool :=
   let dl := adaptDeadline eiv
-  decide (dl < today) && e.hasUP &&
+  !e.excludedN8 && decide (dl < today) && e.hasUP &&
     ((e.kind = .privada && !e.createdByDL && !onTime e.adaptedOn dl) ||
      ((e.kind = .privada || e.kind = .publicaDireitoPrivado) && e.upAdministrative &&
        !onTime e.confirmationRequestedOn dl))
 
-/-- Source: Lei 24/2012 [decreto] art. 6 n.º 5 e 6 (vigor 1900-01-01). After the period, the law prevails over the
-unrevised statutes of the foundations of n.º 4; DL-created ones keep their statutes until the adapting decree-law. -/
-def lawPrevailsOverStatutes (e : Existing) (eiv today : Date) (adaptingDLInForce : Bool) : Bool :=
-  if e.createdByDL then adaptingDLInForce
-  else decide (adaptDeadline eiv < today) && ((e.kind = .privada && e.hasUP) || e.kind != .privada) &&
-    !onTime e.adaptedOn (adaptDeadline eiv)
+/-- Whether the law prevails over a point of the statutes: after the period, over the unrevised
+statutes of the foundations of n.º 4; DL-created ones keep theirs until the adapting decree-law.
+In private ones the founder's will prevails; those of n.º 8 are outside.
+
+Source: Lei 24/2012 [decreto] art. 6 n.º 1, 4, 5, 6 e 8 (vigor 1900-01-01). -/
+def lawPrevailsOverStatutes (e : Existing) (eiv today : Date)
+    (adaptingDLInForce contraryToFounder : Bool) : Bool :=
+  !e.excludedN8 && !(e.kind = .privada && contraryToFounder) &&
+    (if e.createdByDL then adaptingDLInForce
+     else decide (adaptDeadline eiv < today) &&
+       ((e.kind = .privada && e.hasUP) || e.kind != .privada) &&
+       !onTime e.adaptedOn (adaptDeadline eiv))
+
+/-- A public private-law foundation that did not ask for confirmation, on 1 February 2013: the
+status lapses, but not that of an entity of n.º 8. -/
+example : [false, true].map (fun excluded => upLapses
+    ⟨.publicaDireitoPrivado, true, true, false, excluded, none, none⟩
+    ⟨2012, 7, 14⟩ ⟨2013, 2, 1⟩) = [true, false] := by
+  decide +kernel
 
 /-- Public foundations are bound to adapt but no lapse attaches to a public-law foundation's failure. -/
 theorem publicaDP_nunca_caduca (e : Existing) (h : e.kind = .publicaDireitoPublico) (eiv t : Date) :
@@ -197,14 +256,29 @@ def art8n1Applies (isFCT : Bool) : Bool := !isFCT
 
 /-! ## Art. 9 — transparency -/
 
-/-- Source: Lei 24/2012 [anexo] art. 9 n.º 1 a) e b) (vigor 2022-01-01). 30 days to communicate the composition of
-organs (from designation/change) and to send the annual reports (from their approval). -/
-def communicationDeadline (event : Nat) : Nat := event + 30
+/-- Last day of the 30 days to communicate the composition of the organs (from designation or
+change) and to send the annual reports (from their approval).
 
-/-- Source: Lei 24/2012 [anexo] art. 9 n.º 5 (vigor 2022-01-01). Annual report approved by 30 April (of the year after
-the financial year, reading) and public within 30 days of approval. -/
-def approvalOnTime (fy : Nat) (approval : Date) : Bool := decide (approval ≤ ⟨fy + 1, 4, 30⟩)
-def publicationDeadline (approval : Date) : Date := approval.addDays 30
+Source: Lei 24/2012 [anexo] art. 9 n.º 1 a) e b) (vigor 2022-01-01). -/
+def communicationDeadline (event : Date) : Date := fimDoPrazo event 30
+
+/-- The annual report of the financial year `fy` is approved by 30 April of the following year.
+
+Source: Lei 24/2012 [anexo] art. 9 n.º 5 (vigor 2022-01-01). -/
+def approvalOnTime (fy : Nat) (approval : Date) : Bool :=
+  decide (approval ≤ passaFim ⟨fy + 1, 4, 30⟩)
+
+/-- Last day to make the annual information public: 30 days after the approval.
+
+Source: Lei 24/2012 [anexo] art. 9 n.º 5 (vigor 2022-01-01). -/
+def publicationDeadline (approval : Date) : Date := fimDoPrazo approval 30
+
+/-- Ends that pass: an event of 27 February 2026; the accounts of 2027, whose 30 April is a Sunday
+followed by a holiday; an approval of 1 April 2026. -/
+example : communicationDeadline ⟨2026, 2, 27⟩ = ⟨2026, 3, 30⟩ ∧
+    [2, 3].map (fun d => approvalOnTime 2027 ⟨2028, 5, d⟩) = [true, false] ∧
+    publicationDeadline ⟨2026, 4, 1⟩ = ⟨2026, 5, 2⟩ := by
+  decide +kernel
 
 /-- Source: Lei 24/2012 [anexo] art. 9 n.º 2 e 3 (vigor 2022-01-01). Extra website information for private
 foundations with public-utility status and public ones (n.º 2); legal certification of accounts (n.º 1 c)) only if
@@ -212,17 +286,23 @@ the DL 36-A/2011 art. 12 n.º 1-2 criteria are met (n.º 3, criteria an input). 
 def extraInfoRequired (kind : FType) (hasUP : Bool) : Bool := kind != .privada || hasUP
 def certificationRequired (meetsCriteria : Bool) : Bool := meetsCriteria
 
-/-- Source: Lei 24/2012 [anexo] art. 9 n.º 8 (vigor 2022-01-01). Funding ban: in the economic year after the breach,
-and in any year while it lasts (`curedIn` = year the breach ended, if any). -/
-def fundingBanned (breachYear : Nat) (curedIn : Option Nat) (year : Nat) : Bool :=
-  year == breachYear + 1 ||
-    (decide (breachYear ≤ year) && match curedIn with
-      | none => true
-      | some c => decide (year < c))
+/-- Funding ban on the day `request`, for a breach that occurred on `breach` and ended on `curedOn`:
+in the economic year after the breach, and while it lasts.
 
-/-- Curing the breach in the same year does not avoid the ban in the next year. -/
-theorem cura_mesmo_ano_nao_evita (y : Nat) : fundingBanned y (some y) (y + 1) = true := by
-  simp [fundingBanned]
+Source: Lei 24/2012 [anexo] art. 9 n.º 8 (vigor 2022-01-01). -/
+def fundingBanned (breach : Date) (curedOn : Option Date) (request : Date) : Bool :=
+  request.y == breach.y + 1 ||
+    (decide (breach ≤ request) && !curedOn.any fun c => decide (c ≤ request))
+
+/-- Curing the breach, even in its own year, does not avoid the ban in the next one. -/
+theorem cura_nao_evita_ano_seguinte (breach request : Date) (curedOn : Option Date)
+    (h : request.y = breach.y + 1) : fundingBanned breach curedOn request = true := by
+  simp [fundingBanned, h]
+
+/-- A breach of May 2024 ended on 15 September 2026 still bars a request of March 2026. -/
+example : [⟨2026, 3, 2⟩, ⟨2026, 9, 15⟩].map
+    (fundingBanned ⟨2024, 5, 2⟩ (some ⟨2026, 9, 15⟩)) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 10 — ceiling on personnel costs -/
 
@@ -251,13 +331,20 @@ and public foundations are bound; costs within the ceiling. -/
 def withinCeiling (kind : FType) (hasUP : Bool) (personnel income : Nat) (a : Activity) : Bool :=
   !(kind != .privada || hasUP) || decide ((personnel : Int) * 100000 ≤ (income : Int) * ceiling a)
 
-/-- Source: Lei 24/2012 [anexo] art. 10 n.º 5 e 6 (vigor 2022-01-01). Breach over the status period (totals, i.e.
-averages) is a ground for revocation/refusal of renewal, unless the competent entity, on a reasoned request and a
-favourable Conselho Consultivo opinion, decides otherwise given exceptional social impact. -/
+/-- A breach over the status period (totals, i.e. averages) is a ground to revoke the status or to
+refuse its renewal, unless the competent entity, on a reasoned request and a favourable Conselho
+Consultivo opinion, decides otherwise given exceptional social impact.
+
+Source: Lei 24/2012 [anexo] art. 10 n.º 5 e 6 (vigor 2022-01-01). -/
 def revoked (kind : FType) (hasUP : Bool) (totPersonnel totIncome totGrants totServices : Nat)
     (requested exceptionalImpact favourableOpinion entityWaives : Bool) : Bool :=
-  !withinCeiling kind hasUP totPersonnel totIncome (activityOf totGrants totServices) &&
+  hasUP && !withinCeiling kind hasUP totPersonnel totIncome (activityOf totGrants totServices) &&
     !(requested && exceptionalImpact && favourableOpinion && entityWaives)
+
+/-- A public foundation over the ceiling has a status to lose only if it has the status. -/
+example : [true, false].map (fun hasUP =>
+    revoked .publicaDireitoPublico hasUP 80 100 1 0 false false false false) = [true, false] := by
+  decide
 
 /-- Cliff: personnel at 50 % of income is compliant if services outweigh grants by 1 cent, a breach the other way. -/
 theorem limite_salto (g : Nat) (inc : Nat) (hinc : 0 < inc) :
@@ -290,10 +377,16 @@ def saleNull (needsAuth authorized : Bool) : Bool := needsAuth && !authorized
 refusal is lawful only if the sale jeopardises the purposes in a hardly reversible way or the economic viability. -/
 def refusalLawful (kind : FType) (jeopardises : Bool) : Bool := kind != .privada || jeopardises
 
-/-- Source: Lei 24/2012 [anexo] art. 11 n.º 4 e 5 (vigor 2022-01-01). Decision within 45 days of the request
-(instruction within 30); without a final decision by then, tacit approval. -/
-def authDecisionDeadline (entry : Nat) : Nat := entry + 45
-def authInstructionDeadline (entry : Nat) : Nat := entry + 30
+/-- Last day of the 45 working days for the final decision on the sale (day numbers); without one,
+the approval is tacit.
+
+Source: Lei 24/2012 [anexo] art. 11 n.º 4 e 5 (vigor 2022-01-01). -/
+def authDecisionDeadline (entry : Nat) : Nat := cpaEnd calendario false entry 45
+
+/-- Last day of the 30 working days to prepare the case and submit it for decision.
+
+Source: Lei 24/2012 [anexo] art. 11 n.º 4 (vigor 2022-01-01). -/
+def authInstructionDeadline (entry : Nat) : Nat := cpaEnd calendario false entry 30
 
 def authStatus (entry today : Nat) (decision : Option (Nat × Bool)) : Option Bool :=
   match decision with
@@ -302,10 +395,15 @@ def authStatus (entry today : Nat) (decision : Option (Nat × Bool)) : Option Bo
   | none => if today > authDecisionDeadline entry then some true else none
 
 /-- A late refusal does not undo the tacit approval. -/
-theorem recusa_tardia_ineficaz (e t d : Nat) (hd : d > e + 45) (ht : t > e + 45) :
-    authStatus e t (some (d, false)) = some true := by
-  simp only [authStatus, authDecisionDeadline]
+theorem recusa_tardia_ineficaz (e t d : Nat) (hd : authDecisionDeadline e < d)
+    (ht : authDecisionDeadline e < t) : authStatus e t (some (d, false)) = some true := by
+  simp only [authStatus]
   rw [if_neg (by omega), if_pos (by omega)]
+
+/-- A request of 2 March 2026 is tacitly approved from 7 May, not from 17 April. -/
+example : [⟨2026, 4, 17⟩, ⟨2026, 5, 6⟩, ⟨2026, 5, 7⟩].map (fun today : Date =>
+    authStatus (Date.toDays ⟨2026, 3, 2⟩) today.toDays none) = [none, none, some true] := by
+  decide +kernel
 
 /-- Exactly 20 % is not "superior a 20 %". -/
 theorem vinte_por_cento_exato (p : Nat) : specialSignificance false false (p) (5 * p) = false := by
@@ -318,6 +416,9 @@ whom presides, plus Finance and Solidarity representatives), plus a regional rep
 an autonomous region are on the agenda; the president then has the casting vote. -/
 def members (regional : Bool) : Nat := 3 + 2 + (if regional then 1 else 0)
 
+/-- Majority of the full membership, with the president's casting vote in a tie of six.
+
+Source: Lei 24/2012 [anexo] art. 13 n.º 2 (vigor 2022-01-01). -/
 def passes (regional : Bool) (yes : Nat) (presidentYes : Bool) : Bool :=
   if 2 * yes > members regional then true
   else if regional && 2 * yes == members regional then presidentYes else false
@@ -325,11 +426,16 @@ def passes (regional : Bool) (yes : Nat) (presidentYes : Bool) : Bool :=
 theorem conselho_cinco_sem_empate (yes : Nat) : 2 * yes ≠ members false := by simp [members]; omega
 theorem conselho_seis_empate : 2 * 3 = members true := by decide
 
-/-- Source: Lei 24/2012 [anexo] art. 13 n.º 4 (vigor 2022-01-01). Five-year non-renewable mandate, which ends only when
-the new members take office (so it may run longer than five years). -/
+/-- Five-year non-renewable mandate, which ends only when the new members take office (so it may
+run longer than five years).
+
+Source: Lei 24/2012 [anexo] art. 13 n.º 4 (vigor 2022-01-01). -/
 def mandateEnd (start : Date) (newMembersTakeOffice : Date) : Date :=
-  if newMembersTakeOffice < ⟨start.y + 5, start.m, start.d⟩ then ⟨start.y + 5, start.m, start.d⟩
+  if newMembersTakeOffice < addMonths start 60 then addMonths start 60
   else newMembersTakeOffice
+
+/-- A mandate that starts on 29 February 2028 completes its five years on 28 February 2033. -/
+example : mandateEnd ⟨2028, 2, 29⟩ ⟨2028, 3, 1⟩ = ⟨2033, 2, 28⟩ := by decide +kernel
 def mayBeReappointed (servedBefore : Bool) : Bool := !servedBefore
 
 /-! ## Art. 13-A — coima -/
@@ -338,20 +444,30 @@ def mayBeReappointed (servedBefore : Bool) : Bool := !servedBefore
 persons, 500–10 000 € for legal persons. -/
 def coimaFrame (legalPerson : Bool) : Nat × Nat := if legalPerson then (50000, 1000000) else (5000, 100000)
 
-/-- Source: Lei 24/2012 [anexo] art. 13-A n.º 2 e 3 (vigor 2002-01-01). Not punishable while the 180-day period of art.
-21 n.º 2 runs, nor while a request filed within it awaits decision; attempt is punishable. -/
-def punishable (improperUse attempt : Bool) (institution today : Nat) (requested : Option Nat) (decided : Bool) :
-    Bool :=
-  (improperUse || attempt) &&
-    !(decide (today ≤ institution + 180) ||
-      (match requested with
-       | some r => decide (r ≤ institution + 180) && !decided
-       | none => false))
+/-- Frame of the attempt, in cents: the limits of the completed offence, halved (DL 433/1982 art.
+13 n.º 2 and art. 18 n.º 3).
 
-/-- A request filed one day late gives no protection even while it is pending. -/
-theorem pedido_tardio_sem_protecao (i : Nat) :
-    punishable true false i (i + 200) (some (i + 181)) false = true := by
-  simp [punishable]
+Source: Lei 24/2012 [anexo] art. 13-A n.º 1 e 3 (vigor 2002-01-01). -/
+def attemptCoimaFrame (legalPerson : Bool) : Nat × Nat :=
+  ((coimaFrame legalPerson).1 / 2, (coimaFrame legalPerson).2 / 2)
+
+/-- Not punishable while the 180-day period of art. 21 n.º 2 runs, nor while a request filed
+within it awaits decision; the attempt is punishable.
+
+Source: Lei 24/2012 [anexo] art. 13-A n.º 2 e 3 (vigor 2002-01-01). -/
+def punishable (improperUse attempt : Bool) (institution today : Date) (requested : Option Date)
+    (decided : Bool) : Bool :=
+  (improperUse || attempt) &&
+    !(decide (today ≤ fimDoPrazo institution 180) ||
+      requested.any fun r => decide (r ≤ fimDoPrazo institution 180) && !decided)
+
+/-- A request filed after the last day gives no protection, even while it is pending. -/
+theorem pedido_tardio_sem_protecao (institution today filed : Date)
+    (hf : fimDoPrazo institution 180 < filed) (ht : fimDoPrazo institution 180 < today) :
+    punishable true false institution today (some filed) false = true := by
+  have h1 : ¬ today ≤ fimDoPrazo institution 180 := Nat.not_le.mpr ht
+  have h2 : ¬ filed ≤ fimDoPrazo institution 180 := Nat.not_le.mpr hf
+  simp [punishable, h1, h2]
 
 /-- Source: Lei 24/2012 [anexo] art. 13-A n.º 5 e 6 (vigor 2002-01-01). Proceeds (in half-cents): 50 % State,
 50 % SGPCM; all to the region when applied there. Returns (State, SGPCM, region). -/
@@ -372,10 +488,20 @@ inductive Requester where
   | other
   deriving DecidableEq, Repr
 
-/-- Source: Lei 24/2012 [anexo] art. 21 n.º 1 e 2 (vigor 1900-01-01). Legitimacy to request recognition of a private
-foundation, within 180 days of its institution (or ex officio by the competent entity). -/
-def requestAdmissible (r : Requester) (institution filed : Nat) : Bool :=
-  r != .other && decide (filed ≤ institution + 180)
+/-- Legitimacy to request the recognition of a private foundation, within 180 days of its
+institution (or ex officio by the competent entity); the end passes from a Sunday or holiday.
+
+Source: Lei 24/2012 [anexo] art. 21 n.º 1 e 2 (vigor 1900-01-01). -/
+def requestAdmissible (r : Requester) (institution filed : Date) : Bool :=
+  r != .other && decide (filed ≤ fimDoPrazo institution 180)
+
+/-- Instituted on 3 March 2026: the 180th day is Sunday, 30 August, so Monday the 31st is still in
+time. In working days, the other reading, the end would be 17 November. -/
+example : [⟨2026, 8, 31⟩, ⟨2026, 9, 1⟩].map (fun day : Date =>
+      (requestAdmissible .founderOrHeir ⟨2026, 3, 3⟩ day,
+        punishable true false ⟨2026, 3, 3⟩ day none false)) = [(true, false), (false, true)] ∧
+    cpaEnd calendario false (Date.toDays ⟨2026, 3, 3⟩) 180 = Date.toDays ⟨2026, 11, 17⟩ := by
+  decide +kernel
 
 /-! ## Art. 22 — recognition request -/
 
@@ -384,9 +510,12 @@ def simplifiedAvailable (onlyPrivateFounders ipssPurpose cooperationPurpose high
     Bool) : Bool :=
   onlyPrivateFounders && !ipssPurpose && !cooperationPurpose && !higherEdPurpose && cashOnly && modelStatutes
 
-/-- Source: Lei 24/2012 [anexo] art. 22 n.º 9 (vigor 2022-01-01). Final decision within 90 days (normal) or 30 days
-(simplified) of the request. -/
-def recognitionDecisionDeadline (entry : Nat) (simplified : Bool) : Nat := entry + if simplified then 30 else 90
+/-- Last day for the final decision (day numbers): 90 working days (normal procedure) or 30
+(simplified) from the request.
+
+Source: Lei 24/2012 [anexo] art. 22 n.º 9 (vigor 2022-01-01). -/
+def recognitionDecisionDeadline (entry : Nat) (simplified : Bool) : Nat :=
+  cpaEnd calendario false entry (if simplified then 30 else 90)
 
 /-- Source: Lei 24/2012 [anexo] art. 22 n.º 3 e 7 (vigor 2022-01-01). Sufficient endowment presumed at or above the
 portaria value (parameter), except for higher-education foundations, which may be asked for more; the simplified
@@ -397,31 +526,52 @@ def elementRequired (simplified : Bool) (alinea : Char) : Bool := !(simplified &
 
 /-! ## Art. 24 and 25 — public-utility status -/
 
-/-- Source: Lei 24/2012 [anexo] art. 24 n.º 1 e 2 (vigor 1900-01-01). Cumulative requirements, and when a private
-foundation may apply: after three years of effective relevant operation, or right after recognition if the majority
-founder(s) already have the status. -/
+/-- Cumulative requirements of the status. In force up to 30 June 2021 (revoked by Lei 36/2021).
+
+Source: Lei 24/2012 [anexo] art. 24 n.º 1 (vigor 1900-01-01). -/
 def upRequirements (relevantActivity regularStatutes noMainCompetition adequateMeans : Bool) : Bool :=
   relevantActivity && regularStatutes && noMainCompetition && adequateMeans
+
+/-- A private foundation may apply after three years of effective relevant operation, or right
+after recognition if the majority founder(s) have the status. In force up to 30 June 2021.
+
+Source: Lei 24/2012 [anexo] art. 24 n.º 2 (vigor 1900-01-01). -/
 def mayApplyForUP (yearsOperating : Nat) (majorityFounderHasUP recognized : Bool) : Bool :=
   recognized && (decide (yearsOperating ≥ 3) || majorityFounderHasUP)
 
-/-- Source: Lei 24/2012 [anexo] art. 25 n.º 4 e 5 (vigor 1900-01-01). The request is refused if any requirement of
-art. 24 is missing; administrative status lasts five years, renewable for equal successive periods on request. -/
+/-- The request is refused if a requirement of art. 24 is missing. In force up to 30 June 2021.
+
+Source: Lei 24/2012 [anexo] art. 25 n.º 4 (vigor 1900-01-01). -/
 def grantUP (meetsReqs : Bool) : Bool := meetsReqs
+
+/-- The administrative status lasts five years, renewable for equal successive periods on request.
+In force up to 30 June 2021.
+
+Source: Lei 24/2012 [anexo] art. 25 n.º 5 (vigor 1900-01-01). -/
 def upExpiryYear (grantYear renewals : Nat) : Nat := grantYear + 5 * (renewals + 1)
 
-/-- Source: Lei 24/2012 [anexo] art. 25 n.º 6 (vigor 1900-01-01). Causes of cessation: extinction, lapse, decision on
-loss of a requirement, serious or repeated breach of duties. -/
+/-- Causes of cessation: extinction, lapse, decision on loss of a requirement, serious or repeated
+breach of duties. In force up to 30 June 2021.
+
+Source: Lei 24/2012 [anexo] art. 25 n.º 6 (vigor 1900-01-01). -/
 def upCeases (extinct lapsed lostRequirement seriousBreach : Bool) : Bool :=
   extinct || lapsed || lostRequirement || seriousBreach
 
 /-! ## Art. 35 — extinction -/
 
-/-- Source: Lei 24/2012 [anexo] art. 35 n.º 1 (vigor 2022-01-01). Extinction by operation of law: term expired,
-other cause in the act of institution, closure of insolvency without admissible continuation. -/
-def extinctByLaw (temporary : Bool) (termEnd today : Nat) (otherCause insolvencyClosed continuationAdmissible : Bool) :
-    Bool :=
-  (temporary && decide (termEnd ≤ today)) || otherCause || (insolvencyClosed && !continuationAdmissible)
+/-- Extinction by operation of law: term run out (only after its last day; day numbers), other
+cause in the act of institution, or closure of insolvency without admissible continuation.
+
+Source: Lei 24/2012 [anexo] art. 35 n.º 1 (vigor 2022-01-01). -/
+def extinctByLaw (temporary : Bool) (termEnd today : Nat)
+    (otherCause insolvencyClosed continuationAdmissible : Bool) : Bool :=
+  (temporary && decide (termEnd < today)) || otherCause ||
+    (insolvencyClosed && !continuationAdmissible)
+
+/-- A term that ends on 10 March 2026 extinguishes the foundation from the 11th. -/
+example : [10, 11].map (fun d => extinctByLaw true (Date.toDays ⟨2026, 3, 10⟩)
+    (Date.toDays ⟨2026, 3, d⟩) false false false) = [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 24/2012 [anexo] art. 35 n.º 2 (vigor 2022-01-01). Administrative extinction (after hearing the
 Conselho Consultivo): purpose exhausted/impossible, real purpose differs, or no relevant activity in the preceding
@@ -437,25 +587,46 @@ def mayBeExtinguishedJudicially (byMPorEntity illicitMeans contraryPublicOrder :
 
 /-! ## Art. 38 — decision period -/
 
-/-- Source: Lei 24/2012 [anexo] art. 38 n.º 4 (vigor 1900-01-01). Decisions on amendment of statutes, transformation
-and extinction of private foundations within 60 days of the request. -/
-def changeDecisionDeadline (entry : Nat) : Nat := entry + 60
+/-- Last day for the decision on amendment of statutes, transformation or extinction of a private
+foundation: 60 working days from the request (day numbers).
+
+Source: Lei 24/2012 [anexo] art. 38 n.º 4 (vigor 1900-01-01). -/
+def changeDecisionDeadline (entry : Nat) : Nat := cpaEnd calendario false entry 60
+
+/-- A request of 2 March 2026: 45 working days end on 6 May, 90 on 10 July and 60 on 27 May. -/
+example : [authDecisionDeadline, fun d => recognitionDecisionDeadline d false,
+      changeDecisionDeadline].map (fun deadline => deadline (Date.toDays ⟨2026, 3, 2⟩)) =
+    [Date.toDays ⟨2026, 5, 6⟩, Date.toDays ⟨2026, 7, 10⟩, Date.toDays ⟨2026, 5, 27⟩] := by
+  decide +kernel
 
 /-! ## Arts 40, 43, 46 — recognition of special foundations -/
 
-/-- Source: Lei 24/2012 [anexo] art. 40 n.º 4, 5 e 6 (vigor 2015-10-10). Solidarity foundations: MSESS opinion within
-45 days for an IPSS (n.º 4); the Health/Education binding opinion reaches MSESS within 15 days (n.º 5); MSESS sends
-the file with its definitive opinion within 45 days, or 60 for health or education foundations (n.º 6). -/
-def opinion40Deadline (entry : Nat) (healthOrEducation : Bool) : Nat := entry + if healthOrEducation then 60 else 45
-def sectoralOpinion40Deadline (asked : Nat) : Nat := asked + 15
+/-- Last day for the social security services to send the file with their definitive opinion: 45
+working days from the request for recognition, or 60 for health or education foundations.
 
-/-- Source: Lei 24/2012 [anexo] art. 43 n.º 4 (vigor 2015-10-10). Development-cooperation foundations: MNE opinion
-within 45 days. -/
-def opinion43Deadline (entry : Nat) : Nat := entry + 45
+Source: Lei 24/2012 [anexo] art. 40 n.º 6 (vigor 2015-10-10). -/
+def opinion40Deadline (entry : Nat) (healthOrEducation : Bool) : Nat :=
+  cpaEnd calendario false entry (if healthOrEducation then 60 else 45)
 
-/-- Source: Lei 24/2012 [anexo] art. 46 n.º 4 (vigor 2015-10-10). Higher-education foundations: MEC opinion within
-180 days. -/
-def opinion46Deadline (entry : Nat) : Nat := entry + 180
+/-- Opinion on a foundation that is to be an IPSS: 45 working days from the day it is asked for.
+
+Source: Lei 24/2012 [anexo] art. 40 n.º 4 (vigor 2015-10-10). -/
+def ipssOpinion40Deadline (asked : Nat) : Nat := cpaEnd calendario false asked 45
+
+/-- Binding Health or Education opinion: 15 working days from the day it is asked for.
+
+Source: Lei 24/2012 [anexo] art. 40 n.º 5 (vigor 2015-10-10). -/
+def sectoralOpinion40Deadline (asked : Nat) : Nat := cpaEnd calendario false asked 15
+
+/-- Development cooperation: Foreign Affairs opinion, 45 working days from the day it is asked for.
+
+Source: Lei 24/2012 [anexo] art. 43 n.º 4 (vigor 2015-10-10). -/
+def opinion43Deadline (asked : Nat) : Nat := cpaEnd calendario false asked 45
+
+/-- Higher education: Education opinion, 180 working days from the day it is asked for.
+
+Source: Lei 24/2012 [anexo] art. 46 n.º 4 (vigor 2015-10-10). -/
+def opinion46Deadline (asked : Nat) : Nat := cpaEnd calendario false asked 180
 
 /-- Source: Lei 24/2012 [anexo] art. 40 n.º 7, art. 43 n.º 5, art. 46 n.º 5 (vigor 2015-10-10). The opinions are
 mandatory and binding; their absence is a ground for refusal. -/
@@ -469,20 +640,49 @@ theorem especiais_sem_simplificado (o c h a b : Bool) (hs : c = true ∨ h = tru
     simplifiedAvailable o a c h b true = false := by
   cases o <;> cases a <;> cases c <;> cases h <;> cases b <;> simp_all [simplifiedAvailable]
 
-/-- The opinion periods of arts 40 and 43 end within the 90-day decision period of art. 22 n.º 9. -/
-theorem parecer_40_43_dentro_prazo (e : Nat) (ho : Bool) :
-    opinion40Deadline e ho ≤ recognitionDecisionDeadline e false ∧
-    opinion43Deadline e ≤ recognitionDecisionDeadline e false := by
-  cases ho <;> simp [opinion40Deadline, opinion43Deadline, recognitionDecisionDeadline]
+/-- The periods of arts 40 and 43 end within the 90 working days of art. 22 n.º 9: that of art. 40
+n.º 6 always, those of n.º 4 if the opinion is asked for by the 45th working day. -/
+theorem parecer_40_43_dentro_prazo (entry asked : Nat) (healthOrEducation : Bool)
+    (h : asked ≤ addC calendario.biz entry 45) :
+    opinion40Deadline entry healthOrEducation ≤ recognitionDecisionDeadline entry false ∧
+    ipssOpinion40Deadline asked ≤ recognitionDecisionDeadline entry false ∧
+    opinion43Deadline asked ≤ recognitionDecisionDeadline entry false := by
+  have h45 : addC calendario.biz asked 45 ≤ addC calendario.biz entry 90 := by
+    rw [show (90 : Nat) = 45 + 45 from rfl, addC_add]
+    exact addC_mono_s _ h 45
+  have h40 : addC calendario.biz entry (if healthOrEducation then 60 else 45) ≤
+      addC calendario.biz entry 90 :=
+    addC_mono_k _ _ (by split <;> omega)
+  simp only [opinion40Deadline, ipssOpinion40Deadline, opinion43Deadline,
+    recognitionDecisionDeadline, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact ⟨roll_mono _ h40, roll_mono _ h45, roll_mono _ h45⟩
 
-/-- Finding that depends on the reading: a MEC opinion sent on day 150 is on time under art. 46
-n.º 4. If the 90 days of art. 22 n.º 9 still apply, it is missing at the decision deadline, which
-art. 46 n.º 5 makes a ground for refusal. If the 180 days displace them (art. 45 n.º 2), there is no
-defect. -/
-theorem ensinoSuperior_parecer_apos_decisao (e : Nat) :
-    e + 150 ≤ opinion46Deadline e ∧
-    refusalGround (some (e + 150)) (recognitionDecisionDeadline e false) true = true := by
-  simp [opinion46Deadline, refusalGround, recognitionDecisionDeadline]
+/-- Asked for on the 46th working day, the opinion is due after the decision. -/
+example : [6, 7].map (fun d => decide (opinion43Deadline (Date.toDays ⟨2026, 5, d⟩) ≤
+    recognitionDecisionDeadline (Date.toDays ⟨2026, 3, 2⟩) false)) = [true, false] := by
+  decide +kernel
+
+/-- Finding that depends on the reading: a MEC opinion sent on the last day of the period of art.
+46 n.º 4 is on time. If the 90 days of art. 22 n.º 9 still apply, it is missing at the decision
+deadline, which art. 46 n.º 5 makes a ground for refusal. If the 180 days displace them (art. 45
+n.º 2), there is no defect. -/
+theorem ensinoSuperior_parecer_apos_decisao (entry asked : Nat) (h : entry ≤ asked) :
+    recognitionDecisionDeadline entry false < opinion46Deadline asked ∧
+    refusalGround (some (opinion46Deadline asked))
+      (recognitionDecisionDeadline entry false) true = true := by
+  have late : recognitionDecisionDeadline entry false < opinion46Deadline asked := by
+    simp only [recognitionDecisionDeadline, opinion46Deadline, cpaEnd, Bool.false_eq_true,
+      ↓reduceIte]
+    have h1 := roll_le calendario.opn (addC calendario.biz entry 90)
+    have h2 := addC_ge calendario.biz (addC calendario.biz entry 90) 90
+    have h3 : addC calendario.biz (addC calendario.biz entry 90) 90 ≤
+        addC calendario.biz asked 180 := by
+      rw [← addC_add]
+      exact addC_mono_s _ h 180
+    have h4 := roll_ge calendario.opn (addC calendario.biz asked 180)
+    simp only [Law.Prazos.W] at h1
+    omega
+  exact ⟨late, by simp [refusalGround, late]⟩
 
 /-! ## Art. 53 — regional and local public foundations -/
 
@@ -508,11 +708,24 @@ def companyBarred (membersJoint oneMemberWithFamily foundationStake : Rate) : Bo
 theorem dez_por_cento_um_vs_varios :
     companyBarred 10000 10000 0 = true ∧ companyBarred 10000 5000 0 = false := by decide
 
-/-- Source: Lei 24/2012 [anexo] art. 58 n.º 2, 3, 5 e 6 (vigor 2015-10-10). A board member (and, adapted, direction
-and supervisory members) breaches the rules by other activities in or contracts after office with the foundation or
-entities it supports, by voting despite an interest, or by serving more than 10 years. -/
+/-- A board member (and, adapted, direction and supervisory members) breaches the rules by other
+activities in or contracts after office with the foundation or entities it supports, by voting
+despite an interest, or by serving more than these years.
+
+Source: Lei 24/2012 [anexo] art. 58 n.º 2, 3, 5 e 6 (vigor 2015-10-10). -/
 def maxYearsInOffice : Nat := 10
-def overTerm (yearsServed : Nat) : Bool := decide (yearsServed > maxYearsInOffice)
+
+/-- In office since `start`, more than ten years have passed on `today`.
+
+Source: Lei 24/2012 [anexo] art. 58 n.º 5 (vigor 2015-10-10). -/
+def overTerm (start today : Date) : Bool :=
+  decide (addMonths start (12 * maxYearsInOffice) < today)
+
+/-- In office since 10 March 2016: not over on 10 March 2026, over the next day. -/
+example : [⟨2026, 3, 10⟩, ⟨2026, 3, 11⟩, ⟨2026, 9, 10⟩].map (overTerm ⟨2016, 3, 10⟩) =
+    [false, true, true] := by
+  decide +kernel
+
 def incompatible (otherActivity postMandateContract votedWithInterest : Bool) : Bool :=
   otherActivity || postMandateContract || votedWithInterest
 
@@ -528,8 +741,8 @@ structure Sanctions where
 /-- Source: Lei 24/2012 [anexo] art. 59 n.º 1, 2 e 3 (vigor 1900-01-01). Over-term: the current mandate lapses;
 breach of art. 58 n.º 2-4: nullity, dismissal, five-year disqualification and refund with default interest, without
 compensation. -/
-def sanctions (yearsServed : Nat) (breach58_2to4 : Bool) : Sanctions :=
-  { mandateLapses := overTerm yearsServed
+def sanctions (start today : Date) (breach58_2to4 : Bool) : Sanctions :=
+  { mandateLapses := overTerm start today
     actsNull := breach58_2to4
     dismissed := breach58_2to4
     disqualificationYears := if breach58_2to4 then 5 else 0
@@ -537,9 +750,14 @@ def sanctions (yearsServed : Nat) (breach58_2to4 : Bool) : Sanctions :=
 
 /-! ## Art. 61 — publicity -/
 
-/-- Source: Lei 24/2012 [anexo] art. 61 n.º 1 e 2 (vigor 2015-10-10). 30 days to communicate to the Presidência do
-Conselho de Ministros changes of statutes or purposes, merger or extinction, changes of funders, changes in the organs,
-and the annual report and accounts. -/
-def publicityDeadline (act : Nat) : Nat := act + 30
+/-- Last day of the 30 days to communicate to the Presidência do Conselho de Ministros changes of
+statutes or purposes, merger or extinction, changes of funders, changes in the organs, and the
+annual report and accounts.
+
+Source: Lei 24/2012 [anexo] art. 61 n.º 1 e 2 (vigor 2015-10-10). -/
+def publicityDeadline (event : Date) : Date := fimDoPrazo event 30
+
+/-- A change of 27 February 2026: the 30th day is a Sunday. -/
+example : publicityDeadline ⟨2026, 2, 27⟩ = ⟨2026, 3, 30⟩ := by decide +kernel
 
 end Law.Acts.Lei_24_2012.P007
