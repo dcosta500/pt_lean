@@ -1,11 +1,12 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 39/2008 (regime jurídico dos empreendimentos turísticos): noções, instalação, procedimentos, classificação, propriedade plural, contra-ordenações
 
 ## Articles formalized
 * 11.º, 12.º, 13.º, 14.º: notion of establishment/aldeamento/apartamento, groups, minimum 10 units, floors, occupation of buildings.
-* 23.º-A: comunicação prévia com prazo (20/60 days, deemed admission, start of works).
+* 23.º-A: comunicação prévia com prazo (20/60 working days, deemed admission, start of works).
 * 25.º-B, 25.º-C: pedido de informação prévia em solo rústico (commission, deadlines, decision, one-year binding effect and confirmation).
 * 29.º: declaration of works to the Turismo de Portugal (30 days).
 * 30.º: decision deadline for the autorização de utilização, alvará (single/own, phases).
@@ -21,9 +22,28 @@ import Law.Common
 * 79.º: entry into force.
 
 ## Modelling choices and readings
-* Deadlines in days are given twice: as a number of days (`... Days`, for theorems) and as a `Date` (`addDays`). The statute
-  does not say whether the first day is counted; we count from the day after the triggering event (`addDays`), and
-  "30 dias após a publicação" is therefore 2008-03-07 + 30 = 2008-04-06.
+* Counting: the act has no rule of its own (art. 63.º n.º 4 speaks of «dias de calendário», for an
+  advance notice). Periods of the administrative procedure (arts. 23.º-A, 25.º-B, 25.º-C, 30.º
+  n.º 3, 36.º n.º 1), and the suspension of art. 25.º-B n.º 4, run in working days (CPA art. 87.º
+  b), c), f)). Periods for a party's act or a communication duty (arts. 29.º, 33.º, 36.º n.ºs 2
+  and 7, 38.º n.º 9, 40.º n.º 2, 62.º n.º 2) run in consecutive days or years, and an end on a Sunday or
+  holiday passes to the next working day (CC arts. 279.º e) and 296.º). The entry into force (art.
+  79.º, 2008-03-07 + 30 = 2008-04-06), the advance notice of art. 63.º n.º 4 and the durations of
+  art. 68.º do not move.
+* Silence and lack count once the last day has passed (`today`). For the silence of arts. 23.º-A
+  and 25.º-C n.º 7, the other reading (CPA art. 130.º n.º 2) still takes a decision dispatched on
+  the first working day after the end.
+* Art. 25.º-C n.ºs 6 and 7: the year of the prior information passes from a Saturday, Sunday or
+  holiday to the next working day (CPA art. 87.º f)), since n.º 7 calls it «prazo de um ano para
+  apresentar os pedidos». Other reading: it is the time the information binds, a validity, and ends
+  on the anniversary. An answer to the request of n.º 7 counts only if given within the 20 working
+  days.
+* Art. 36.º n.º 4: the fee for a repeated audit is due whoever makes it (n.º 3 names three
+  auditors and n.º 4 does not distinguish). Other reading: n.º 4 reaches only the audits of
+  Turismo de Portugal (art. 38.º n.º 4 cites it as their exception).
+* Art. 38.º n.º 1: «de cinco em cinco anos» is a periodicity, and its end does not pass. Other
+  reading: a period for an act of the administration, which does.
+* Art. 62.º n.º 2: the «15 dias» are fifteen days. Other reading: two weeks (CC art. 279.º d)).
 * Facts left to judgment (e.g. "obras materialmente impossíveis", "motivo fundamentado", whether a position is a
   "discordância fundamentada") are `Bool` inputs. Facts defined in other articles (art. 4.º types, RJUE, regime da propriedade
   horizontal, RJCE) are inputs or are only referred to.
@@ -36,17 +56,21 @@ import Law.Common
 * Art. 12.º n.º 2 / 14.º n.º 2: the contiguity-or-common-area condition is only a constraint when several buildings are involved.
 * Art. 29.º: the DB text lists a) and b) with no conjunction; both readings (alternative / cumulative) are encoded
   (`Art29Reading`) and shown to differ.
-* Art. 36.º n.º 1: the 60 days run from the earlier of the two events (availability of the information in the balcão, or knowledge
-  by any other means).
+* Art. 36.º n.º 1: the 60 working days run from the earlier of the two events (availability of the
+  information in the balcão, or knowledge by any other means).
 * Art. 63.º n.º 4: "enviada ... no 1.º trimestre de cada ano" is ambiguous (the sending, or the meeting, in the first quarter):
   both readings are encoded (`ConvocationReading`) and shown to differ in both directions.
 * Art. 63.º n.º 7: "maioria simples dos votos dos proprietários presentes ou representados" is read as more than half of the votes
-  of those present or represented (abstentions count as present).
+  of those present or represented (abstentions count as present). Other reading: more votes for
+  than against.
 * Art. 75.º n.º 3: «como tal reconhecidas pela entidade competente para a aprovação da
   classificação ou, no caso de empreendimentos turísticos em propriedade plural, quando os
   respetivos títulos constitutivos estiverem aceites em depósito ou que estejam autorizados a
   comercializar direitos» is read as: the works are impossible/compromising AND (recognised by the
   entity OR (plural property AND title deposited or authorised)).
+* Art. 68.º n.º 1 c): closure only for the lodging offered without a valid title. Other reading:
+  «sem título válido» qualifies only the «instalações», and the development itself may be closed
+  for any infraction (n.º 2 speaks of the alvará «quando exista»).
 * Art. 68.º: durations of "até dois anos" are checked as: end not after the same day two years later (29 February clamped to 28).
 
 ## Findings
@@ -55,20 +79,17 @@ import Law.Common
   reading the citation literally (the evident intention is n.º 10).
 
 ## Left out
-Pure definitions (art. 56.º n.ºs 2–4, 6), the phase annotation of art. 30.º n.º 10, procedural pass-throughs (art. 30.º n.ºs 1, 2, 5, 11), the privilege ranking of art. 56.º n.º 8,
-and the contents of the RNET (art. 40.º n.º 1) are not encoded as computations.
+Pure definitions (art. 56.º n.ºs 2–4, 6), the phase annotation of art. 30.º n.º 10, procedural
+pass-throughs (art. 30.º n.ºs 1, 2, 5, 11), the privilege ranking of art. 56.º n.º 8, the contents
+of the RNET (art. 40.º n.º 1), the quorum rules of the propriedade horizontal regime (art. 63.º
+n.º 6) and the application of the chapter to alterations of existing titles (art. 64.º n.º 7) are
+not encoded as computations.
 -/
 
 namespace Law.Acts.DL_39_2008.P001
 
 open Law
-
-/-- The same calendar day `n` years later (29 February clamped to 28 February in a non-leap target year). -/
-def plusYears (t : Date) (n : Nat) : Date :=
-  if t.m = 2 ∧ t.d = 29 ∧ Date.isLeap (t.y + n) = false then ⟨t.y + n, 2, 28⟩ else ⟨t.y + n, t.m, t.d⟩
-
-/-- `d` is on or before the deadline `start + days`. -/
-def onTime (start : Date) (days : Nat) (d : Date) : Bool := decide (d ≤ start.addDays days)
+open Law.Prazos (addMonths addC calendario roll passaFim fimDoPrazo fimDiasUteis emFalta)
 
 /-! ## Art. 11.º – 14.º -/
 
@@ -195,12 +216,13 @@ inductive Decision
   | rejected
   deriving DecidableEq, Repr
 
-/-- Source: DL 39/2008 [corpo] art. 23-A n.º 2 (vigor 2017-07-01). 20 days, or 60 (n.º 3) when external entities must be consulted. -/
+/-- Source: DL 39/2008 [corpo] art. 23-A n.º 2 (vigor 2017-07-01). 20 working days, or 60 (n.º 3)
+when external entities must be consulted. -/
 def communicationDays (externalConsultation : Bool) : Nat := if externalConsultation then 60 else 20
 
 /-- Source: DL 39/2008 [corpo] art. 23-A n.º 3 (vigor 2017-07-01). Last day for the decision, counted from delivery of the communication with the elements of RJUE art. 11 n.º 3. -/
 def communicationDeadline (delivered : Date) (externalConsultation : Bool) : Date :=
-  delivered.addDays (communicationDays externalConsultation)
+  fimDiasUteis delivered (communicationDays externalConsultation)
 
 /-- Source: DL 39/2008 [corpo] art. 23-A n.º 2 (vigor 2017-07-01). The mayor must reject when the works violate applicable rules (PDM, alvará de loteamento, technical norms, prior information). -/
 def mustReject (violatesRules : Bool) : Bool := violatesRules
@@ -244,33 +266,51 @@ theorem silence_allows_start (delivered : Date) (ext : Bool) (today : Date)
     mayStartWorks delivered ext none today true = true := by
   simp [mayStartWorks, deemedAdmitted, rejectedInTime, h]
 
+/-- From Monday, 2 March 2026, the 20 working days end on 30 March and the 60 on 27 May (Good
+Friday and 1 May do not count). Works may start on silence only from 31 March. -/
+example : [false, true].map (communicationDeadline ⟨2026, 3, 2⟩) =
+      [⟨2026, 3, 30⟩, ⟨2026, 5, 27⟩] ∧
+    [23, 30, 31].map (fun d => mayStartWorks ⟨2026, 3, 2⟩ false none ⟨2026, 3, d⟩ true) =
+      [false, false, true] := by
+  decide +kernel
+
 /-! ## Art. 25.º-B: procedimento de informação prévia em solo rústico -/
 
-/-- Source: DL 39/2008 [corpo] art. 25-B n.º 2 (vigor 2017-07-01). Days (10) to convene the commission, plus the suspension of art. 25.º-B n.º 4 (at most 5 days). -/
+/-- Source: DL 39/2008 [corpo] art. 25-B n.º 2 (vigor 2017-07-01). Working days (10) to convene the
+commission, plus the suspension of art. 25.º-B n.º 4 (at most 5 working days). -/
 def convocationDays (suspendedDays : Nat) : Nat := 10 + min suspendedDays 5
 
 /-- Source: DL 39/2008 [corpo] art. 25-B n.º 4 (vigor 2017-07-01). Last day to convene the commission, counted from receipt of the request. -/
-def convocationDeadline (received : Date) (suspendedDays : Nat) : Date := received.addDays (convocationDays suspendedDays)
+def convocationDeadline (received : Date) (suspendedDays : Nat) : Date :=
+  fimDiasUteis received (convocationDays suspendedDays)
 
 /-- Source: DL 39/2008 [corpo] art. 25-B n.º 3 (vigor 2017-07-01). The commission is convened unless the câmara resolves to reject for lack of municipal public interest. -/
 def commissionConvened (cameraRejectsNoPublicInterest : Bool) : Bool := !cameraRejectsNoPublicInterest
 
-/-- Source: DL 39/2008 [corpo] art. 25-B n.º 4 (vigor 2017-07-01). The additional elements must be delivered within 5 days of notification. -/
-def additionalElementsOnTime (notified delivered : Date) : Bool := onTime notified 5 delivered
+/-- Source: DL 39/2008 [corpo] art. 25-B n.º 4 (vigor 2017-07-01). The additional elements must be
+delivered within 5 working days of the notification. -/
+def additionalElementsOnTime (notified delivered : Date) : Bool :=
+  decide (delivered ≤ fimDiasUteis notified 5)
 
-/-- Source: DL 39/2008 [corpo] art. 25-B n.º 5 (vigor 2017-07-01). The commission meets within 15 days of the process being made available. -/
-def commissionMeetingOnTime (available meeting : Date) : Bool := onTime available 15 meeting
+/-- Source: DL 39/2008 [corpo] art. 25-B n.º 5 (vigor 2017-07-01). The commission meets within 15
+working days of the process being made available. -/
+def commissionMeetingOnTime (available meeting : Date) : Bool :=
+  decide (meeting ≤ fimDiasUteis available 15)
 
 /-- Source: DL 39/2008 [corpo] art. 25-B n.º 7 (vigor 2017-07-01). An entity is taken not to oppose unless its representative (present, or by written position given before the decisive meeting, n.º 8) reasonably states disagreement. -/
 def entityOpposes (attends : Bool) (reasonedDisagreement : Bool) (writtenPositionBeforeMeeting : Bool) : Bool :=
   reasonedDisagreement && (attends || writtenPositionBeforeMeeting)
 
-/-- Source: DL 39/2008 [corpo] art. 25-B n.º 9 (vigor 2017-07-01). An additional meeting may be convened only if some entity gave an unfavourable assessment, within 5 days of the first meeting. -/
+/-- Source: DL 39/2008 [corpo] art. 25-B n.º 9 (vigor 2017-07-01). An additional meeting may be
+convened only if some entity gave an unfavourable assessment, within 5 working days of the first
+meeting. -/
 def additionalMeetingConvenedOk (someUnfavourable : Bool) (firstMeeting convened : Date) : Bool :=
-  someUnfavourable && onTime firstMeeting 5 convened
+  someUnfavourable && decide (convened ≤ fimDiasUteis firstMeeting 5)
 
-/-- Source: DL 39/2008 [corpo] art. 25-B n.º 9 (vigor 2017-07-01). The additional meeting must take place within 15 days of the convocation. -/
-def additionalMeetingOnTime (convened meeting : Date) : Bool := onTime convened 15 meeting
+/-- Source: DL 39/2008 [corpo] art. 25-B n.º 9 (vigor 2017-07-01). The additional meeting must take
+place within 15 working days of the convocation. -/
+def additionalMeetingOnTime (convened meeting : Date) : Bool :=
+  decide (meeting ≤ fimDiasUteis convened 15)
 
 /-- An entity on the commission. -/
 structure Entity where
@@ -302,10 +342,23 @@ theorem convocation_at_most_15 (s : Nat) : convocationDays s ≤ 15 := by
 theorem absent_silent_no_opposition (r : Bool) : entityOpposes false r false = false := by
   simp [entityOpposes]
 
+/-- From Monday, 2 March 2026: 10 working days end on 16 March (23 March with the whole
+suspension), 5 on 9 March and 15 on 23 March. -/
+example : [0, 5, 7].map (convocationDeadline ⟨2026, 3, 2⟩) =
+      [⟨2026, 3, 16⟩, ⟨2026, 3, 23⟩, ⟨2026, 3, 23⟩] ∧
+    [9, 10].map (fun d => additionalElementsOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => additionalMeetingConvenedOk true ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+      [true, false] ∧
+    [23, 24].map (fun d => commissionMeetingOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [23, 24].map (fun d => additionalMeetingOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
+
 /-! ## Art. 25.º-C: decisão -/
 
-/-- Source: DL 39/2008 [corpo] art. 25-C n.º 1 (vigor 2017-07-01). The câmara communicates the decision within 60 days of receiving the request or the elements requested. -/
-def priorInfoDecisionDeadline (receivedOrCompleted : Date) : Date := receivedOrCompleted.addDays 60
+/-- Source: DL 39/2008 [corpo] art. 25-C n.º 1 (vigor 2017-07-01). The câmara communicates the
+decision within 60 working days of receiving the request or the elements requested. -/
+def priorInfoDecisionDeadline (receivedOrCompleted : Date) : Date :=
+  fimDiasUteis receivedOrCompleted 60
 
 /-- Source: DL 39/2008 [corpo] art. 25-C n.º 2 (vigor 2017-07-01). The notice carries the commission minutes and, for an unfavourable decision where possible (n.º 3), the terms of its revision. -/
 def decisionNoticeOk (favourable possibleToRevise notifiedWithMinutes indicatesRevisionTerms : Bool) : Bool :=
@@ -317,40 +370,83 @@ inductive EntityAct
   | territorialInstruments          -- b) alterações a instrumentos de gestão territorial
   deriving DecidableEq, Repr
 
-/-- Source: DL 39/2008 [corpo] art. 25-C n.º 4 (vigor 2017-07-01). Maximum days for entities to adopt the acts: 120 for a), 180 for b). -/
+/-- Source: DL 39/2008 [corpo] art. 25-C n.º 4 (vigor 2017-07-01). Maximum working days for the
+entities to adopt the acts: 120 for a), 180 for b). -/
 def entityActDays : EntityAct → Nat
   | .authorisationsAndRestrictions => 120
   | .territorialInstruments => 180
 
-/-- Source: DL 39/2008 [corpo] art. 25-C n.º 6 (vigor 2017-07-01). Last day of the binding effect of a favourable prior information: one year after the decision or after the alteration of the conditioning factors, whichever is later. -/
+/-- Moves the end of the year of art. 25.º-C n.º 6 from a Saturday, Sunday or holiday to the next
+working day.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimDoAno (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
+
+/-- Source: DL 39/2008 [corpo] art. 25-C n.º 6 (vigor 2017-07-01). Last day of the binding effect of
+a favourable prior information: one year after the decision or after the alteration of the
+conditioning factors, whichever is later. -/
 def bindingUntil (decision : Date) (alteration : Option Date) : Date :=
-  match alteration with
-  | none => plusYears decision 1
-  | some a => if decision < a then plusYears a 1 else plusYears decision 1
+  let start := match alteration with
+    | none => decision
+    | some a => if decision < a then a else decision
+  passaFimDoAno (addMonths start 12)
 
 /-- Source: DL 39/2008 [corpo] art. 25-C n.º 6 (vigor 2017-07-01). A favourable information binds the competent entities (and dispenses new external consultations) until `bindingUntil`. -/
 def priorInfoBinds (favourable : Bool) (decision : Date) (alteration : Option Date) (today : Date) : Bool :=
   favourable && decide (today ≤ bindingUntil decision alteration)
 
-/-- Source: DL 39/2008 [corpo] art. 25-C n.º 7 (vigor 2017-07-01). Confirmation can be requested only after the one-year period; the mayor decides within 20 days. -/
+/-- Source: DL 39/2008 [corpo] art. 25-C n.º 7 (vigor 2017-07-01). Confirmation can be requested
+only after the one-year period; the mayor decides within 20 working days. -/
 def confirmationRequestOk (favourable : Bool) (decision : Date) (alteration : Option Date) (requested : Date) : Bool :=
   favourable && decide (bindingUntil decision alteration < requested)
 
-/-- Source: DL 39/2008 [corpo] art. 25-C n.º 7 (vigor 2017-07-01). A new one-year period starts when the mayor confirms, or at the end of the 20 days if he does not answer; none if he answers negatively. -/
-def newPeriodStart (requested : Date) (answer : Option (Bool × Date)) : Option Date :=
-  match answer with
+/-- Source: DL 39/2008 [corpo] art. 25-C n.º 7 (vigor 2017-07-01). Start of the new one-year period:
+the day of a confirmation given within the 20 working days, or their last day once it has passed
+with no answer; none after a refusal in time. A later answer changes nothing. -/
+def newPeriodStart (requested : Date) (answer : Option (Bool × Date)) (today : Date) :
+    Option Date :=
+  let limit := fimDiasUteis requested 20
+  match answer.filter fun a => decide (a.2 ≤ limit ∧ a.2 ≤ today) with
   | some (true, d) => some d
   | some (false, _) => none
-  | none => some (requested.addDays 20)
+  | none => if limit < today then some limit else none
 
 /-- The 120-day and 180-day acts are ordered. -/
 theorem entity_deadlines_ordered : entityActDays .authorisationsAndRestrictions < entityActDays .territorialInstruments := by decide
 
-/-- Silence of the mayor renews the period, never denies it. -/
-theorem silence_renews (r : Date) : (newPeriodStart r none).isSome = true := rfl
+/-- Silence of the mayor renews the period once the 20 working days have passed. -/
+theorem silence_renews_after_end (r today : Date) (h : fimDiasUteis r 20 < today) :
+    newPeriodStart r none today = some (fimDiasUteis r 20) := by
+  simp [newPeriodStart, h]
+
+/-- Until the end of the 20 working days, silence renews nothing. -/
+theorem no_renewal_before_end (r today : Date) (h : ¬ fimDiasUteis r 20 < today) :
+    newPeriodStart r none today = none := by
+  simp [newPeriodStart, h]
+
+/-- An answer given after the 20 working days changes nothing, whatever it says. -/
+theorem late_answer_ignored (r d today : Date) (confirms : Bool) (h : fimDiasUteis r 20 < d) :
+    newPeriodStart r (some (confirms, d)) today = newPeriodStart r none today := by
+  have hn : ¬ d ≤ fimDiasUteis r 20 := Nat.not_le.mpr h
+  simp [newPeriodStart, Option.filter, hn]
 
 /-- An unfavourable information never binds. -/
 theorem unfavourable_never_binds (d : Date) (a : Option Date) (t : Date) : priorInfoBinds false d a t = false := rfl
+
+/-- The year from a decision of 31 May 2025 ends on a Sunday: the information still binds on
+Monday, 1 June 2026, and the confirmation may only be requested from 2 June. -/
+example : [1, 2].map (fun d => priorInfoBinds true ⟨2025, 5, 31⟩ none ⟨2026, 6, d⟩) =
+      [true, false] ∧
+    [1, 2].map (fun d => confirmationRequestOk true ⟨2025, 5, 31⟩ none ⟨2026, 6, d⟩) =
+      [false, true] := by
+  decide +kernel
+
+/-- Request of Monday, 2 March 2026: the 60 working days of n.º 1 end on 27 May. For the
+confirmation, the 20 end on 30 March; a refusal or a confirmation of 1 June changes nothing. -/
+example : priorInfoDecisionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 5, 27⟩ ∧
+    [false, true].map (fun c => newPeriodStart ⟨2026, 3, 2⟩ (some (c, ⟨2026, 6, 1⟩)) ⟨2026, 7, 1⟩) =
+      [some ⟨2026, 3, 30⟩, some ⟨2026, 3, 30⟩] ∧
+    newPeriodStart ⟨2026, 3, 2⟩ none ⟨2026, 3, 30⟩ = none := by
+  decide +kernel
 
 /-! ## Art. 29.º: comunicação de obras isentas -/
 
@@ -367,8 +463,10 @@ def declarationRequired (rd : Art29Reading) (covered exemptFromControl changesCl
      | .alternative => changesClassOrCapacity || mayHarmRequirements
      | .cumulative => changesClassOrCapacity && mayHarmRequirements)
 
-/-- Source: DL 39/2008 [corpo] art. 29 (vigor 2017-07-01). The declaration is made within 30 days after the works are concluded. -/
-def declarationOnTime (concluded declared : Date) : Bool := onTime concluded 30 declared
+/-- Source: DL 39/2008 [corpo] art. 29 (vigor 2017-07-01). The declaration is made within 30 days
+after the works are concluded. -/
+def declarationOnTime (concluded declared : Date) : Bool :=
+  decide (declared ≤ fimDoPrazo concluded 30)
 
 /-- The two readings differ exactly when only one of a), b) holds. -/
 theorem art29_readings_differ (c e a b : Bool) :
@@ -376,19 +474,18 @@ theorem art29_readings_differ (c e a b : Bool) :
       (c = true ∧ e = true ∧ a ≠ b) := by
   cases c <;> cases e <;> cases a <;> cases b <;> simp [declarationRequired]
 
+/-- Works concluded on 1 May 2026: the 30th day is a Sunday, 31 May. -/
+example : [1, 2].map (fun d => declarationOnTime ⟨2026, 5, 1⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
+
 /-! ## Art. 30.º: autorização de utilização -/
 
-/-- Source: DL 39/2008 [corpo] art. 30 n.º 3 (vigor 2017-07-01). Days to decide and issue the alvará: 10 from the request, or 5 after the vistoria when one is held (`vistoriaAfter` = days from request to vistoria). -/
-def useAuthorisationDays (vistoriaAfter : Option Nat) : Nat :=
-  match vistoriaAfter with
-  | none => 10
-  | some k => k + 5
-
-/-- Source: DL 39/2008 [corpo] art. 30 n.º 3 (vigor 2017-07-01). Last day for the decision. -/
+/-- Source: DL 39/2008 [corpo] art. 30 n.º 3 (vigor 2017-07-01). Last day to decide and issue the
+alvará: 10 working days from the request, or 5 after the vistoria when one is held. -/
 def useAuthorisationDeadline (request : Date) (vistoria : Option Date) : Date :=
   match vistoria with
-  | none => request.addDays 10
-  | some v => v.addDays 5
+  | none => fimDiasUteis request 10
+  | some v => fimDiasUteis v 5
 
 /-- Source: DL 39/2008 [corpo] art. 30 n.º 4 (vigor 2017-07-01). The single alvará carries the RJUE art. 77.º n.º 5 elements, the maximum capacity and the typology. -/
 def alvaraContentOk (rjueElements capacity typology : Bool) : Bool := rjueElements && capacity && typology
@@ -403,9 +500,12 @@ def resortComponentOwnAlvara (jointSubmission : Bool) : Bool := !jointSubmission
 theorem resort_alvara_dichotomy (j : Bool) : resortSingleAlvara j = !resortComponentOwnAlvara j := by
   cases j <;> rfl
 
-/-- A vistoria delays the deadline beyond the plain 10 days exactly when it is held more than 5 days after the request. -/
-theorem vistoria_delays_iff (k : Nat) : 10 < useAuthorisationDays (some k) ↔ 5 < k := by
-  simp [useAuthorisationDays]; omega
+/-- Request of Monday, 2 March 2026: a vistoria on the 5th working day, 9 March, gives the same
+last day as no vistoria, 16 March; held on the 6th, it ends a day later. -/
+example : [none, some ⟨2026, 3, 9⟩, some ⟨2026, 3, 10⟩].map
+      (useAuthorisationDeadline ⟨2026, 3, 2⟩) =
+    [⟨2026, 3, 16⟩, ⟨2026, 3, 16⟩, ⟨2026, 3, 17⟩] := by
+  decide +kernel
 
 /-! ## Art. 33.º: caducidade -/
 
@@ -426,11 +526,11 @@ def municipalCompetence : Kind → Bool
   | .turismoHabitacao | .turismoEspacoRural | .campismoCaravanismo => true
   | _ => false
 
-/-- Source: DL 39/2008 [corpo] art. 33 n.º 1 (vigor 1900-01-01). Caducity a): the development does not start operating within one year of the alvará (or of the end of the period to issue it, `reference`). -/
+/-- Source: DL 39/2008 [corpo] art. 33 n.º 1 (vigor 1900-01-01). Caducity a): the development has
+not started operating by the end of one year from the alvará (or from the end of the period to
+issue it, `reference`). -/
 def lapsesNotOpened (reference : Date) (opened : Option Date) (today : Date) : Bool :=
-  match opened with
-  | none => decide (plusYears reference 1 < today)
-  | some s => decide (plusYears reference 1 < s)
+  emFalta (passaFim (addMonths reference 12)) today opened
 
 /-- Source: DL 39/2008 [corpo] art. 33 n.º 1 (vigor 1900-01-01). The authorisation lapses if (a) not opened in a year, (c) used differently from the alvará, or (d) the development cannot be classified or keep its classification. -/
 def authorisationLapses (reference : Date) (opened : Option Date) (today : Date) (differentUse cannotBeClassified : Bool) : Bool :=
@@ -456,13 +556,16 @@ def rnetCancelled (lapsed : Bool) : Bool := lapsed
 def existingTitleLapses (reference : Date) (opened : Option Date) (today : Date) (differentUse cannotBeClassified : Bool) : Bool :=
   authorisationLapses reference opened today differentUse cannotBeClassified
 
-/-- Opening exactly on the anniversary does not lapse; the day after does. -/
-example : lapsesNotOpened ⟨2020, 5, 1⟩ (some ⟨2021, 5, 1⟩) ⟨2022, 1, 1⟩ = false := by decide
-example : lapsesNotOpened ⟨2020, 5, 1⟩ (some ⟨2021, 5, 2⟩) ⟨2022, 1, 1⟩ = true := by decide
+/-- The year from 31 May 2025 ends on a Sunday: opening on Monday, 1 June 2026, is in time. -/
+example : [1, 2].map (fun d => lapsesNotOpened ⟨2025, 5, 31⟩ (some ⟨2026, 6, d⟩) ⟨2026, 7, 1⟩) =
+    [false, true] := by
+  decide +kernel
 
-/-- A development never opened lapses exactly after the first anniversary. -/
+/-- A development never opened lapses once that passed end is over. -/
 theorem never_opened_lapses_after_year :
-    lapsesNotOpened ⟨2020, 5, 1⟩ none ⟨2021, 5, 1⟩ = false ∧ lapsesNotOpened ⟨2020, 5, 1⟩ none ⟨2021, 5, 2⟩ = true := by decide
+    lapsesNotOpened ⟨2025, 5, 31⟩ none ⟨2026, 6, 1⟩ = false ∧
+      lapsesNotOpened ⟨2025, 5, 31⟩ none ⟨2026, 6, 2⟩ = true := by
+  decide +kernel
 
 /-- The two competences partition the kinds (the hotels rurais fall on the Turismo de Portugal side). -/
 theorem hotelRural_not_municipal : seizureInitiator .hotelRural = .turismoDePortugalRequest := rfl
@@ -472,21 +575,27 @@ theorem hotelRural_not_municipal : seizureInitiator .hotelRural = .turismoDePort
 /-- Source: DL 39/2008 [corpo] art. 36 n.º 1 (vigor 2015-09-04). Turismo de Portugal is competent for the audit unless the kind is under municipal competence (then the mayor). -/
 def auditAuthorityIsMunicipal (k : Kind) : Bool := municipalCompetence k
 
-/-- Source: DL 39/2008 [corpo] art. 36 n.º 1 (vigor 2015-09-04). The audit must be ordered within 60 days of the earlier of the availability of the opening-title information and knowledge of the title by any other means. -/
+/-- Source: DL 39/2008 [corpo] art. 36 n.º 1 (vigor 2015-09-04). The audit must be ordered within 60
+working days of the earlier of the availability of the opening-title information and knowledge of
+the title by any other means. -/
 def auditOrderDeadline (available : Date) (knowledge : Option Date) : Date :=
   match knowledge with
-  | none => available.addDays 60
-  | some k => (if k < available then k else available).addDays 60
+  | none => fimDiasUteis available 60
+  | some k => fimDiasUteis (if k < available then k else available) 60
 
-/-- Source: DL 39/2008 [corpo] art. 36 n.º 2 (vigor 2015-09-04). Until the balcão is available the interested party communicates the existence of the title within 10 days of obtaining it. -/
-def titleCommunicationOnTime (obtained communicated : Date) : Bool := onTime obtained 10 communicated
+/-- Source: DL 39/2008 [corpo] art. 36 n.º 2 (vigor 2015-09-04). Until the balcão is available the
+interested party communicates the existence of the title within 10 days of obtaining it. -/
+def titleCommunicationOnTime (obtained communicated : Date) : Bool :=
+  decide (communicated ≤ fimDoPrazo obtained 10)
 
 /-- Source: DL 39/2008 [corpo] art. 36 n.º 6 (vigor 2015-09-04). For municipal-competence kinds the classification is fixed with the use authorisation when a vistoria was held; there is then no classification audit. -/
 def classificationAuditNeeded (k : Kind) (vistoriaHeld : Bool) : Bool :=
   !(municipalCompetence k && vistoriaHeld)
 
-/-- Source: DL 39/2008 [corpo] art. 36 n.º 7 (vigor 2015-09-04). The classification plate must be displayed at the main entrance within 10 days of notification of the classification. -/
-def plateOnTime (notified displayed : Date) : Bool := onTime notified 10 displayed
+/-- Source: DL 39/2008 [corpo] art. 36 n.º 7 (vigor 2015-09-04). The classification plate must be
+displayed at the main entrance within 10 days of notification of the classification. -/
+def plateOnTime (notified displayed : Date) : Bool :=
+  decide (displayed ≤ fimDoPrazo notified 10)
 
 /-- Auditors. -/
 inductive Auditor
@@ -510,28 +619,47 @@ inductive FeeStatus
   | notRegulatedHere
   deriving DecidableEq, Repr
 
-/-- Source: DL 39/2008 [corpo] art. 36 n.º 4 (vigor 2015-09-04). Fee for audits: Turismo de Portugal audits are free (art. 36.º n.º 3, 38.º n.º 4) except when repeated for reasons attributable to the interested party (36.º n.º 4) or reviewed at his request (38.º n.º 7); câmara audits may be charged per municipal regulation (38.º n.º 8); accredited entities are not regulated by these articles. -/
+/-- Source: DL 39/2008 [corpo] art. 36 n.º 4 (vigor 2015-09-04). Fee for audits: a repeated one for
+reasons attributable to the interested party is charged, whoever makes it. Otherwise Turismo de
+Portugal is free, save reviews at request (art. 38.º n.ºs 4, 7), the câmara may charge (n.º 8),
+and nothing is said of accredited entities. -/
 def auditFee : Auditor → AuditCause → FeeStatus
+  | _, .repeatedByFaultOfInterested => .payable
   | .turismoDePortugal, .initialOrPeriodic => .exempt
-  | .turismoDePortugal, .repeatedByFaultOfInterested => .payable
   | .turismoDePortugal, .reviewAtRequest => .payable
   | .camara, _ => .setByMunicipalRegulation
   | .accredited, _ => .notRegulatedHere
 
-/-- Source: DL 39/2008 [corpo] art. 38 n.º 1 (vigor 2015-09-04). Classification must be reviewed ex officio every five years (last day: the fifth anniversary of the classification). -/
-def nextReviewDue (classified : Date) : Date := plusYears classified 5
+/-- Source: DL 39/2008 [corpo] art. 38 n.º 1 (vigor 2015-09-04). Classification must be reviewed ex
+officio every five years (last day: the fifth anniversary of the classification). -/
+def nextReviewDue (classified : Date) : Date := addMonths classified 60
 
 /-- Source: DL 39/2008 [corpo] art. 38 n.º 6 (vigor 2015-09-04). Turismo de Portugal must review whenever it receives the art. 29.º declaration. -/
 def mustReviewOnDeclaration (declarationReceived : Bool) : Bool := declarationReceived
 
-/-- Source: DL 39/2008 [corpo] art. 38 n.º 9 (vigor 2015-09-04). The result of municipal audits is communicated to Turismo de Portugal within 10 days. -/
-def municipalAuditResultOnTime (done communicated : Date) : Bool := onTime done 10 communicated
+/-- Source: DL 39/2008 [corpo] art. 38 n.º 9 (vigor 2015-09-04). The result of municipal audits is
+communicated to Turismo de Portugal within 10 days. -/
+def municipalAuditResultOnTime (done communicated : Date) : Bool :=
+  decide (communicated ≤ fimDoPrazo done 10)
 
 /-- Turismo de Portugal never charges for the initial or periodic audit, whatever the case. -/
 theorem tdp_periodic_free : auditFee .turismoDePortugal .initialOrPeriodic = .exempt := rfl
 
-/-- The 36.º n.º 1 trigger is the earlier event: knowledge before availability moves the deadline earlier. -/
-example : auditOrderDeadline ⟨2024, 3, 10⟩ (some ⟨2024, 3, 1⟩) = Date.addDays ⟨2024, 3, 1⟩ 60 := by decide
+/-- The 36.º n.º 1 trigger is the earlier event. The 60 working days from 2 March 2026 end on
+27 May, not on the holiday of 1 May. -/
+example : auditOrderDeadline ⟨2026, 3, 10⟩ (some ⟨2026, 3, 2⟩) = ⟨2026, 5, 27⟩ := by
+  decide +kernel
+
+/-- From Thursday, 21 May 2026, the 10th day is a Sunday, 31 May: Monday is still in time. -/
+example : [titleCommunicationOnTime, plateOnTime, municipalAuditResultOnTime].map
+      (fun onDay => [1, 2].map fun d => onDay ⟨2026, 5, 21⟩ ⟨2026, 6, d⟩) =
+    [[true, false], [true, false], [true, false]] := by
+  decide +kernel
+
+/-- A repeated audit is charged by the câmara and by an accredited entity too. -/
+example : [Auditor.turismoDePortugal, .camara, .accredited].map
+    (auditFee · .repeatedByFaultOfInterested) = [.payable, .payable, .payable] := by
+  decide
 
 /-- Plate deadline and communication deadline are the same 10 days: a plate hung on day 10 is on time, day 11 is not. -/
 example : plateOnTime ⟨2024, 3, 1⟩ ⟨2024, 3, 11⟩ = true := by decide
@@ -549,8 +677,14 @@ def mustCommunicateChange : RnetFact → Bool
   | .name | .address | .operatingPeriods | .operator => true
   | _ => false
 
-/-- Source: DL 39/2008 [corpo] art. 40 n.º 2 (vigor 2015-09-04). The communication is made in the RNET within 10 days of the change. -/
-def rnetChangeOnTime (changed communicated : Date) : Bool := onTime changed 10 communicated
+/-- Source: DL 39/2008 [corpo] art. 40 n.º 2 (vigor 2015-09-04). The communication is made in the
+RNET within 10 days of the change. -/
+def rnetChangeOnTime (changed communicated : Date) : Bool :=
+  decide (communicated ≤ fimDoPrazo changed 10)
+
+/-- A change of Thursday, 21 May 2026, may still be registered on Monday, 1 June. -/
+example : [1, 2].map (fun d => rnetChangeOnTime ⟨2026, 5, 21⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 39/2008 [corpo] art. 43 n.º 1 (vigor 1900-01-01). Only tourist developments (or alojamento local) may provide tourist lodging. -/
 def mayProvideTouristLodging (isTouristDevelopment isAlojamentoLocal : Bool) : Bool :=
@@ -612,12 +746,13 @@ theorem resort_contributions_total (c : Cents) (vs : List Nat) :
 /-- Source: DL 39/2008 [corpo] art. 62 n.º 1 (vigor 1900-01-01). The assembly may remove the administrator only if it has breached the decree-law's obligations. -/
 def mayRemoveAdministrator (administratorInBreach : Bool) : Bool := administratorInBreach
 
-/-- Source: DL 39/2008 [corpo] art. 62 n.º 2 (vigor 1900-01-01). The removal is effective only if a new administrator is appointed in the same act and posts the art. 59.º caução within 15 days (`daysToPost`). -/
-def removalEffective (newAdminAppointedSameAct : Bool) (daysToPost : Option Nat) : Bool :=
+/-- Source: DL 39/2008 [corpo] art. 62 n.º 2 (vigor 1900-01-01). The removal is effective only if a
+new administrator is appointed in the same act (of day `appointed`) and posts the art. 59.º caução
+(on `posted`) within 15 days. -/
+def removalEffective (newAdminAppointedSameAct : Bool) (appointed : Date)
+    (posted : Option Date) : Bool :=
   newAdminAppointedSameAct &&
-    (match daysToPost with
-     | none => false
-     | some k => decide (k ≤ 15))
+    posted.any fun p => decide (p ≤ passaFim (appointed.addDays 15))
 
 /-- Kinds of resolution (art. 63.º n.º 7). -/
 inductive Resolution
@@ -652,9 +787,10 @@ def resolutionApproved (r : Resolution) (votesFor present total : Nat) (phSpecia
   | .other => if phSpecialCase then otherPhRuleSatisfied else decide (present < 2 * votesFor)
 
 /-- Source: DL 39/2008 [corpo] art. 62 n.º 1 (vigor 1900-01-01). Valid removal: the administrator is in breach, the assembly votes it by majority of the total value (art. 63.º n.º 7 a)) and the replacement conditions of n.º 2 hold. -/
-def removalValid (inBreach : Bool) (votesFor total : Nat) (newAdmin : Bool) (daysToPost : Option Nat) : Bool :=
+def removalValid (inBreach : Bool) (votesFor total : Nat) (newAdmin : Bool) (appointed : Date)
+    (posted : Option Date) : Bool :=
   mayRemoveAdministrator inBreach && resolutionApproved .removeAdministrator votesFor total total false false
-    && removalEffective newAdmin daysToPost
+    && removalEffective newAdmin appointed posted
 
 /-- Source: DL 39/2008 [corpo] art. 64 n.º 1 (vigor 2014-01-28). The chapter on plural property does not apply to developments whose constitutive title was already accepted in deposit on the entry into force (DL 167/97 applies instead). -/
 def chapterApplies (deposited : Option Date) (entryIntoForce : Date) : Bool :=
@@ -696,8 +832,14 @@ theorem simple_not_enough_for_removal :
     resolutionApproved .other 6 10 20 false false = true ∧ resolutionApproved .removeAdministrator 6 20 20 false false = false := by decide
 
 /-- Removal never takes effect without an appointed successor. -/
-theorem removal_needs_successor (d : Option Nat) : removalEffective false d = false := by
+theorem removal_needs_successor (a : Date) (p : Option Date) :
+    removalEffective false a p = false := by
   simp [removalEffective]
+
+/-- Appointment of 16 May 2026: the 15th day is a Sunday, 31 May, so the caução of Monday counts. -/
+example : [1, 2].map (fun d => removalEffective true ⟨2026, 5, 16⟩ (some ⟨2026, 6, d⟩)) =
+    [true, false] := by
+  decide +kernel
 
 /-- The two readings of art. 63.º n.º 4 disagree in both directions. -/
 theorem convocation_readings_differ :
@@ -807,26 +949,34 @@ def lodgingWithoutTitle (offersLodging hasValidTitle isAlojamentoLocal : Bool) :
 /-- Source: DL 39/2008 [corpo] art. 67 n.º 2 b) (vigor 2021-07-28). Building a tourist development without the art. 23.º-A communication. -/
 def buildingWithoutCommunication (building communicationMade : Bool) : Bool := building && !communicationMade
 
-/-- Source: DL 39/2008 [corpo] art. 67 n.º 3 e) (vigor 2021-07-28). Missing or late declaration of art. 29.º is an infraction when the declaration was required. -/
-def missingOrLateDeclaration (required : Bool) (concluded : Date) (declared : Option Date) : Bool :=
-  required && (match declared with
-               | none => true
-               | some d => !declarationOnTime concluded d)
+/-- Source: DL 39/2008 [corpo] art. 67 n.º 3 e) (vigor 2021-07-28). Missing or late declaration of
+art. 29.º is an infraction, when it was required, once the last day has passed. -/
+def missingOrLateDeclaration (required : Bool) (concluded : Date) (declared : Option Date)
+    (today : Date) : Bool :=
+  required && emFalta (fimDoPrazo concluded 30) today declared
 
 /-- Source: DL 39/2008 [corpo] art. 67 n.º 3 l) (vigor 2021-07-28). Closing a plural-property development without the majority of owners (art. 49.º n.º 2). -/
 def closureWithoutMajority (closed : Bool) (owners votesFor : Nat) : Bool := closed && !mayCloseByOwners owners votesFor
 
-/-- Source: DL 39/2008 [corpo] art. 67 n.º 4 b) (vigor 2021-07-28). Plate not displayed, or displayed late (art. 36.º n.º 7). -/
-def plateInfraction (notified : Date) (displayed : Option Date) : Bool :=
-  match displayed with
-  | none => true
-  | some d => !plateOnTime notified d
+/-- Source: DL 39/2008 [corpo] art. 67 n.º 4 b) (vigor 2021-07-28). Plate not displayed, or
+displayed late (art. 36.º n.º 7), once the last day has passed. -/
+def plateInfraction (notified : Date) (displayed : Option Date) (today : Date) : Bool :=
+  emFalta (fimDoPrazo notified 10) today displayed
 
-/-- Source: DL 39/2008 [corpo] art. 67 n.º 4 c) (vigor 2021-07-28). Not communicating the change of RNET data within 10 days (art. 40.º n.º 2). -/
-def rnetChangeInfraction (changed : Date) (communicated : Option Date) : Bool :=
-  match communicated with
-  | none => true
-  | some d => !rnetChangeOnTime changed d
+/-- Source: DL 39/2008 [corpo] art. 67 n.º 4 c) (vigor 2021-07-28). Not communicating the change of
+RNET data within 10 days (art. 40.º n.º 2), once the last day has passed. -/
+def rnetChangeInfraction (changed : Date) (communicated : Option Date) (today : Date) : Bool :=
+  emFalta (fimDoPrazo changed 10) today communicated
+
+/-- Notified or changed on 2 March 2026, nothing done: no infraction up to 12 March. For works of
+1 May 2026 the declaration is only missing after Monday, 1 June. -/
+example : [2, 12, 13].map (fun d => plateInfraction ⟨2026, 3, 2⟩ none ⟨2026, 3, d⟩) =
+      [false, false, true] ∧
+    [2, 12, 13].map (fun d => rnetChangeInfraction ⟨2026, 3, 2⟩ none ⟨2026, 3, d⟩) =
+      [false, false, true] ∧
+    [1, 2].map (fun d => missingOrLateDeclaration true ⟨2026, 5, 1⟩ none ⟨2026, 6, d⟩) =
+      [false, true] := by
+  decide +kernel
 
 /-- Under reading `alternative` more declarations are required than under `cumulative`, so more late declarations are infractions. -/
 theorem alternative_wider (c e a b : Bool) (h : declarationRequired .cumulative c e a b = true) :
@@ -855,7 +1005,7 @@ def sanctionAllowed (s : Sanction) (i : Infraction) (justified : Bool) : Bool :=
 def sanctionDurationOk (s : Sanction) (start end_ : Date) : Bool :=
   match s with
   | .seizure => true
-  | _ => decide (end_ ≤ plusYears start 2)
+  | _ => decide (end_ ≤ addMonths start 24)
 
 /-- Source: DL 39/2008 [corpo] art. 68 n.º 2 (vigor 1900-01-01). The alvará is cassado and seized by the câmara, ex officio or at the request of Turismo de Portugal or ASAE, when closure is applied (if there is an alvará). -/
 def alvaraSeizedOnClosure (closureApplied hasAlvara : Bool) : Bool := closureApplied && hasAlvara
