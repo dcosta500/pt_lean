@@ -19,6 +19,9 @@ sets the period; here are only the rules on how it ends.
 * The last day of a period in days: consecutive (`fimDoPrazo`) or working ones, in an
   administrative procedure (`fimDiasUteis`).
 * The last day of a period of the civil procedure, in days (`fimProcessual`).
+* The end of a period for an act before a service closed on Saturdays (`passaFimDiaUtil`), and the
+  last of `n` consecutive days of such a period (`fimDiasSeguidos`).
+* More than some months, for a time given in months and days (`maisDeMeses`).
 
 ## Interpretations
 * A period in working days ends on its last working day, and not on the weekend or holiday that
@@ -64,6 +67,17 @@ Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
 def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
+/-- The end of a period for an act before a service: from a day on which it is closed (Saturday,
+Sunday or holiday) it passes to the next working day.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimDiaUtil (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
+
+/-- The last of `dias` consecutive days after `inicio`, in an administrative procedure whose period
+the act does not count in working days. The end passes as in `passaFimDiaUtil`.
+Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
+def fimDiasSeguidos (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true inicio.toDays dias)
+
 /-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Last day of a period of
 `dias` days after `inicio`, without the three days with a fine of CPC art. 139 n.º 5, which RCP art.
 40 keeps out of payments. -/
@@ -99,13 +113,30 @@ theorem ateFimEmJuizo_self (d : Date) : ateFimEmJuizo d d = true :=
 /-- The end of a period of the commercial registry, passed from a Saturday, Sunday or holiday to the
 next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
 403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
-def passaFimNoRegisto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
+def passaFimNoRegisto (fim : Date) : Date := passaFimDiaUtil fim
 
 /-- Last day of a period of `n` months for an act of the commercial registry or before it, passed to
 the next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
 403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
 def fimNoRegisto (d : Date) (n : Nat) : Date :=
   passaFimNoRegisto (addMonths d n)
+
+/-- More than `limite` months, for a time given as whole months and the days beyond them. -/
+def maisDeMeses (limite meses dias : Nat) : Bool :=
+  decide (limite < meses) || (meses == limite && decide (0 < dias))
+
+/-- A longer period ends on a later day. -/
+theorem addMonths_lt (t : Date) {a b : Nat} (h : a < b) : addMonths t a < addMonths t b := by
+  have dim : ∀ y m, min t.d (Date.daysInMonth y m) ≤ 31 := by
+    intro y m
+    unfold Date.daysInMonth
+    (repeat' split) <;> omega
+  show Date.key _ < Date.key _
+  simp only [addMonths, Date.key]
+  have h1 := dim (t.y + (t.m - 1 + a) / 12) ((t.m - 1 + a) % 12 + 1)
+  generalize min t.d (Date.daysInMonth _ _) = x at h1 ⊢
+  generalize min t.d (Date.daysInMonth _ _) = z
+  omega
 
 /-- The three ends differ. One month from Thursday, 26 November 2026, ends on Saturday, 26 December:
 an act stays on that day, the registry goes to Monday the 28th, and the court to 4 January, after

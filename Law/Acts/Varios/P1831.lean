@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1831: DL 163/2006 (entry into force), DL 310/2009 (OTOC reform and Estatuto), DL 57/2016
@@ -68,6 +69,7 @@ complementary diplomas (Lei 17/2014 art. 30), the CMVM-fixed transfer period (ar
 namespace Law.Acts.Varios.P1831
 
 open Law
+open Law.Prazos (maisDeMeses)
 
 /-! ## Calendar helpers -/
 
@@ -300,10 +302,6 @@ theorem revision_never_lowers (m : Nat) (a : Bool) (o n : Cents) (h : revisionAl
 /-- Source: DL 57/2016 [corpo] art. 23 n.º 1 (vigor 2017-07-24). Deadlines of the two transitional competitions. -/
 def transitionalCompetitionDeadlines : Date × Date := (⟨2017, 12, 31⟩, ⟨2018, 8, 31⟩)
 
-/-- More than `limit` months: `days` are the days beyond the whole `months`. -/
-def moreThanMonths (limit months days : Nat) : Bool :=
-  decide (limit < months) || (months == limit && decide (0 < days))
-
 /-- Source: DL 57/2016 [corpo] art. 23 n.º 1 (vigor 2017-07-24). A post held by a doctoral grant
 holder is covered if the holder has worked in public institutions, or been publicly funded, for more
 than three years (consecutive or not).
@@ -311,8 +309,8 @@ than three years (consecutive or not).
 `daysInPublicInstitutions`, `daysPubliclyFunded`: days beyond the whole months. -/
 def postCovered (monthsInPublicInstitutions daysInPublicInstitutions
     monthsPubliclyFunded daysPubliclyFunded : Nat) : Bool :=
-  moreThanMonths 36 monthsInPublicInstitutions daysInPublicInstitutions ||
-  moreThanMonths 36 monthsPubliclyFunded daysPubliclyFunded
+  maisDeMeses 36 monthsInPublicInstitutions daysInPublicInstitutions ||
+  maisDeMeses 36 monthsPubliclyFunded daysPubliclyFunded
 
 /-- Either time alone counts once it passes three years by some days. -/
 example : postCovered 36 20 0 0 = true ∧ postCovered 0 0 36 1 = true ∧
@@ -435,7 +433,7 @@ over 12 months.
 
 `days`: days beyond the whole months. -/
 def prolongedUse (uninterrupted : Bool) (months days : Nat) : Bool :=
-  uninterrupted && moreThanMonths 12 months days
+  uninterrupted && maisDeMeses 12 months days
 
 /-- Source: Lei 17/2014 [corpo] art. 20 n.º 1 (vigor 1900-01-01). Title required: concession for prolonged use,
 licence for temporary, intermittent or seasonal use. -/

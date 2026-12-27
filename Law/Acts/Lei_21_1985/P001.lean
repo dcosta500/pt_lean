@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Justica.Magistrados
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 21/85 (Estatuto dos Magistrados Judiciais), batch 001
@@ -77,6 +78,7 @@ over Bool inputs.
 namespace Law.Acts.Lei_21_1985.P001
 
 open Law.Justica.Magistrados (Classif Licenca)
+open Law.Prazos (maisDeMeses)
 
 /-! ## Art. 7 — Impedimentos -/
 
@@ -180,22 +182,18 @@ theorem judge_colleague_small_juizo_barred (n : Nat) (hn : n ≤ 3) (t : Tie) (h
 
 /-! ## Art. 12 — Modalidades de licença sem remuneração -/
 
-/-- More than `limit` months: `days` are the days beyond the whole `months`. -/
-def moreThanMonths (limit months days : Nat) : Bool :=
-  decide (limit < months) || (months == limit && decide (0 < days))
-
 /-- Source: Lei 21/1985 [decreto] art. 12 e) (vigor 1900-01-01). A long-duration leave lasts more
 than one year and less than 15 years (180 months).
 
 `days`: days beyond the whole months. -/
 def longaDuracaoOk (months days : Nat) : Bool :=
-  moreThanMonths 12 months days && decide (months < 180)
+  maisDeMeses 12 months days && decide (months < 180)
 
 /-- Source: Lei 21/1985 [decreto] art. 12 a) (vigor 1900-01-01). Leave "até um ano" lasts at most
 one year.
 
 `days`: days beyond the whole months. -/
-def ateUmAnoOk (months days : Nat) : Bool := !moreThanMonths 12 months days
+def ateUmAnoOk (months days : Nat) : Bool := !maisDeMeses 12 months days
 
 /-- A leave of one year and ten days is a long-duration leave and no longer one «até um ano». -/
 example : longaDuracaoOk 12 10 = true ∧ ateUmAnoOk 12 10 = false ∧
@@ -467,7 +465,7 @@ request a post in a juízo local de competência genérica identified as of firs
 `effectiveDays`: days beyond the whole months. -/
 def mayRequestFirstAppointmentGeneric (effectiveMonths effectiveDays : Nat)
     (placedSpecialisedOrCentral postIsFirstAppointment : Bool) : Bool :=
-  !(moreThanMonths 36 effectiveMonths effectiveDays && placedSpecialisedOrCentral &&
+  !(maisDeMeses 36 effectiveMonths effectiveDays && placedSpecialisedOrCentral &&
     postIsFirstAppointment)
 
 /-- With three years and twenty days the post is closed; with three years to the day it is not. -/
@@ -534,8 +532,8 @@ preferred.
 def eligible (j : Juizo) (serviceMonths serviceDays : Nat) (c : Classif) : Bool :=
   match j with
   | .localSeccaoCivelCriminal =>
-      moreThanMonths 60 serviceMonths serviceDays && decide (2 ≤ classRank c)
-  | _ => moreThanMonths 120 serviceMonths serviceDays && decide (3 ≤ classRank c)
+      maisDeMeses 60 serviceMonths serviceDays && decide (2 ≤ classRank c)
+  | _ => maisDeMeses 120 serviceMonths serviceDays && decide (3 ≤ classRank c)
 
 /-- Ten years (n.º 1) or five years (n.º 2) and twenty days are more than ten or five years. -/
 example : eligible .centralCivel 120 20 .bomDistincao = true ∧
@@ -580,7 +578,7 @@ theorem eligible_n1_implies_n2 (j : Juizo) (m d : Nat) (c : Classif)
     (h : eligible j m d c = true) : eligible .localSeccaoCivelCriminal m d c = true := by
   cases j
     <;> cases c
-    <;> simp [eligible, moreThanMonths, classRank] at h ⊢
+    <;> simp [eligible, maisDeMeses, classRank] at h ⊢
     <;> omega
 
 /-! ## Art. 47 — Concurso -/

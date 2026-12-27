@@ -99,7 +99,7 @@ by the packaging as a whole, not as a defect.
 namespace Law.Acts.DL_152_D_2017.P003
 
 open Law
-open Law.Prazos (addMonths calendario cpaEnd fimDoPrazo passaFim)
+open Law.Prazos (addMonths fimDiasSeguidos fimDoPrazo passaFim)
 
 /-- A percentage target `alvo` (milli-percent) is met when `valor` is at least that share of `total` (weights). -/
 def atinge (valor total : Nat) (alvo : Rate) : Bool :=
@@ -691,15 +691,9 @@ theorem vale_12_meses : validadeValeConforme 11 = false ∧ validadeValeConforme
 inductive EstadoPedido | pendente | deferido | indeferido | deferidoTacitamente
   deriving DecidableEq, Repr
 
-/-- Last of `n` consecutive days of a period of the administrative procedure. If the service is
-closed on it, it passes to the next working day.
-Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
-def fimConsecutivos (inicio : Date) (n : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario true inicio.toDays n)
-
 /-- Source: DL 152-D/2017 [decreto] art. 30-G n.º 5 (vigor 2024-05-18). The decision on the authorisation must be given within 60 consecutive days of the request. -/
 def decisaoNoPrazo (apresentacao decisao : Date) : Bool :=
-  decide (decisao ≤ fimConsecutivos apresentacao 60)
+  decide (decisao ≤ fimDiasSeguidos apresentacao 60)
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-G n.º 6 (vigor 2024-05-18). State of the
 request on `hoje`: a decision (date communicated, favourable) given by then and in time stands;
@@ -707,22 +701,22 @@ after the last day with none, the installation is deemed authorised. -/
 def estadoDoPedido (apresentacao hoje : Date) (decisao : Option (Date × Bool)) : EstadoPedido :=
   match decisao.filter (fun r => decide (r.1 ≤ hoje) && decisaoNoPrazo apresentacao r.1) with
   | some (_, favoravel) => if favoravel then .deferido else .indeferido
-  | none => if fimConsecutivos apresentacao 60 < hoje then .deferidoTacitamente else .pendente
+  | none => if fimDiasSeguidos apresentacao 60 < hoje then .deferidoTacitamente else .pendente
 
 /-- With no decision, once the period is over the request is deemed approved. -/
-theorem silencio_defere (a h : Date) (hh : fimConsecutivos a 60 < h) :
+theorem silencio_defere (a h : Date) (hh : fimDiasSeguidos a 60 < h) :
     estadoDoPedido a h none = .deferidoTacitamente := by
   simp [estadoDoPedido, Option.filter, hh]
 
 /-- A refusal arriving after the period does not undo the tacit authorisation. -/
-theorem recusa_tardia_nao_vale (a h d : Date) (hd : ¬ d ≤ fimConsecutivos a 60)
-    (hh : fimConsecutivos a 60 < h) :
+theorem recusa_tardia_nao_vale (a h d : Date) (hd : ¬ d ≤ fimDiasSeguidos a 60)
+    (hh : fimDiasSeguidos a 60 < h) :
     estadoDoPedido a h (some (d, false)) = .deferidoTacitamente := by
   have : decisaoNoPrazo a d = false := by simp [decisaoNoPrazo, hd]
   simp [estadoDoPedido, Option.filter, this, hh]
 
 /-- Before the period is over, with no decision, the request is still pending. -/
-theorem antes_do_prazo_pendente (a h : Date) (hh : ¬ fimConsecutivos a 60 < h) :
+theorem antes_do_prazo_pendente (a h : Date) (hh : ¬ fimDiasSeguidos a 60 < h) :
     estadoDoPedido a h none = .pendente := by
   simp [estadoDoPedido, Option.filter, hh]
 

@@ -23,7 +23,7 @@ import Law.Prazos.Auxiliares
   in working days (DL 4/2015 [anexo] art. 87 c): the procedure is administrative and the text does
   not say «consecutivos»). The plastic-bag contribution is a tax: the periods of arts. 33, 39 and
   40 are continuous, and an end on a Saturday, Sunday or holiday passes to the next working day (DL
-  398/1998 [anexo] art. 57 n.º 3; DL 433/1999 [anexo] art. 20 n.º 1; `passaFimTributario`). The
+  398/1998 [anexo] art. 57 n.º 3; DL 433/1999 [anexo] art. 20 n.º 1; `passaFimDiaUtil`). The
   others are consecutive days, months or fixed dates, whose end passes from a Sunday or holiday
   (Código Civil, arts. 279 e) and 296). The advance notices of art. 30-W and the end of the third
   year of art. 30-O do not pass. "Prazo máximo de X dias" is read as an act no later than the end.
@@ -89,7 +89,7 @@ landfill and incineration of industrial and automotive batteries), 2 c), 4, 5; 8
 namespace Law.Acts.DL_152_D_2017.P004
 
 open Law
-open Law.Prazos (addMonths calendario emFalta fimDiasUteis fimDoPrazo passaFim roll)
+open Law.Prazos (addMonths emFalta fimDiasUteis fimDoPrazo passaFim passaFimDiaUtil)
 
 /-- `part` is at least `pct` per cent of `total`, by cross-multiplication. -/
 def atLeastPct (pct part total : Nat) : Bool := decide (pct * total ≤ 100 * part)
@@ -329,22 +329,17 @@ theorem adesao_30_dias_fronteira :
 
 /-! ## Arts. 33, 39, 40, 41 — plastic-bag contribution procedure -/
 
-/-- The end of a period of the tax procedure: continuous days, and an end on a day the services are
-closed (Saturday, Sunday or holiday) passes to the next working day.
-Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
-def passaFimTributario (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
-
 /-- Source: DL 152-D/2017 [decreto] art. 33 n.º 6 (vigor 1900-01-01). The request of n.º 4 is
 tacitly approved once the last day of the 10 days has passed without a decision. `decisao` is the
 date of the decision, if any, and `hoje` the date of evaluation. -/
 def deferimentoTacito (apresentacao : Date) (decisao : Option Date) (hoje : Date) : Bool :=
-  emFalta (passaFimTributario (apresentacao.addDays 10)) hoje decisao
+  emFalta (passaFimDiaUtil (apresentacao.addDays 10)) hoje decisao
 
 /-- Source: DL 152-D/2017 [decreto] art. 33 n.º 5 (vigor 1900-01-01). The decision on the
 authorisation of the tax warehouse is communicated within 10 days at most, counted from the request
 as in n.º 6. -/
 def comunicacaoEntrepostoEmPrazo (apresentacao comunicacao : Date) : Bool :=
-  decide (comunicacao ≤ passaFimTributario (apresentacao.addDays 10))
+  decide (comunicacao ≤ passaFimDiaUtil (apresentacao.addDays 10))
 
 /-- Requested on 26 February 2026, the 10 days end on Sunday, 8 March, and pass to the 9th. -/
 example : [9, 10].map (fun d => comunicacaoEntrepostoEmPrazo ⟨2026, 2, 26⟩ ⟨2026, 3, d⟩) =
@@ -365,7 +360,7 @@ def diaDIC (ano q : Nat) : Date := if q = 4 then ⟨ano + 1, 1, 5⟩ else ⟨ano
 
 /-- Source: DL 152-D/2017 [decreto] art. 39 n.º 3 (vigor 1900-01-01). Last day for that DIC, passed
 when the services are closed. -/
-def prazoDIC (ano q : Nat) : Date := passaFimTributario (diaDIC ano q)
+def prazoDIC (ano q : Nat) : Date := passaFimDiaUtil (diaDIC ano q)
 
 /-- Source: DL 152-D/2017 [decreto] art. 39 n.º 3 (vigor 1900-01-01). The DIC for quarter `q` of `ano` is filed in time. -/
 def dicEmPrazo (ano q : Nat) (processamento : Date) : Bool := decide (processamento ≤ prazoDIC ano q)
@@ -381,7 +376,7 @@ def diaDUC (processamentoDIC : Date) : Date := ⟨processamentoDIC.y, processame
 /-- Source: DL 152-D/2017 [decreto] art. 40 n.º 1 (vigor 1900-01-01). Last day to send the DUC by
 post to the tax domicile, passed when the services are closed. -/
 def prazoComunicacaoDUC (processamentoDIC : Date) : Date :=
-  passaFimTributario (diaDUC processamentoDIC)
+  passaFimDiaUtil (diaDUC processamentoDIC)
 
 /-- Source: DL 152-D/2017 [decreto] art. 40 n.º 2 (vigor 1900-01-01). The day the statute names for
 the payment: the 15th of the second month after the quarter `q` of `ano`. -/
@@ -393,7 +388,7 @@ until 31 August, «independentemente de ser útil».
 Source: DL 152-D/2017 [decreto] art. 40 n.º 2 (vigor 1900-01-01).
 Source: DL 398/1998 [anexo] art. 57-A n.º 1 (vigor 2022-06-28). -/
 def prazoPagamentoContribuicao (ano q : Nat) : Date :=
-  if q = 2 then ⟨ano, 8, 31⟩ else passaFimTributario (diaPagamento ano q)
+  if q = 2 then ⟨ano, 8, 31⟩ else passaFimDiaUtil (diaPagamento ano q)
 
 /-- Ends that pass: the DIC of the first quarter of 2026 (Easter, 5 April), the DUC of June 2026
 (Saturday the 20th) and the payment of the last quarter of 2025 (Sunday, 15 February). The payment

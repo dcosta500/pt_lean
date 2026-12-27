@@ -36,7 +36,7 @@ ONGD (Lei 66/98), military judges (Lei 101/2003), and assorted deadlines
   Lei 90/88 art. 6 n.º 3) the days are working days (CPA art. 87 b), c), f);
   `Law.Prazos.fimDiasUteis`). The IPAC application is a period in months: the corresponding day (CC
   art. 279 c)), passed from any day the service is closed, Saturdays too (CPA art. 87 f);
-  `passaFimAdm`).
+  `passaFimDiaUtil`).
 * Not passed: the validity of a requisition and of the ONGD recognition, the advance notices (48 h;
   30 days before a due date), the terms of Lei 112/97 art. 12, the 120 days of physiotherapy, the
   three-monthly dialysis reassessment and the entry into force of Lei 90/88.
@@ -125,11 +125,7 @@ namespace Law.Acts.Varios.P1996
 
 open Law Law.Date
 open Law.Civil.GeralObrigacoes (addMonths addYears)
-open Law.Prazos (calendario emFalta fimDiasUteis fimDoPrazo passaFim roll)
-
-/-- The end of a period for an act before a service, passed from a day the service is closed to the
-next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
-def passaFimAdm (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
+open Law.Prazos (emFalta fimDiasUteis fimDoPrazo passaFim passaFimDiaUtil)
 
 /-! ## DRR 3/2024/M -/
 
@@ -149,7 +145,7 @@ def drr3OrganicDeadline (entryIntoForce : Date) : Date := fimDoPrazo entryIntoFo
 /-- Source: Deliberação 1276/2024 [corpo] art. 9 n.º 2 (vigor 1900-01-01). CITV category B managing
 entities must lodge the accreditation-extension application with IPAC within 6 months after entry
 into force. -/
-def citvDeadline (entryIntoForce : Date) : Date := passaFimAdm (addMonths entryIntoForce 6)
+def citvDeadline (entryIntoForce : Date) : Date := passaFimDiaUtil (addMonths entryIntoForce 6)
 
 /-- Source: Deliberação 1276/2024 [corpo] art. 9 n.º 2 (vigor 1900-01-01). Lodged no later than the
 last day of `citvDeadline`. -/

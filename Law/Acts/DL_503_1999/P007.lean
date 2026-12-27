@@ -11,7 +11,7 @@ Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22,
 
 ## Modelling choices and readings
 * Periods for an act in "dias consecutivos" or in months run through weekends and holidays, and
-  an end on a Saturday, Sunday or holiday passes to the next working day (`passaFimNoServico`):
+  an end on a Saturday, Sunday or holiday passes to the next working day (`passaFimDiaUtil`):
   "consecutivos" says how the days are counted, and art. 53 applies the CPA (art. 87 f)) to the
   rest. The other reading: "consecutivos" also keeps the last day where it falls. The calendar is
   the national one, without regional and municipal holidays. Durations, the start and end of a
@@ -60,7 +60,7 @@ Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22,
   judicial holidays do not move the end, because the process is urgent (the same n.º 1) or because
   the application may be filed during them.
 * Art. 52: the five years run from the later of the due date and the notification of the fixing of
-  the benefits. The end passes from a Saturday, Sunday or holiday (`passaFimNoServico`, through art.
+  the benefits. The end passes from a Saturday, Sunday or holiday (`passaFimDiaUtil`, through art.
   53). The other readings: only a Sunday or holiday moves it (Código Civil, arts. 279 e) and 296);
   or a prescription is a duration, and its end does not pass.
 
@@ -95,7 +95,7 @@ encoded only as the scope of the right of recourse.
 namespace Law.Acts.DL_503_1999.P007
 
 open Law
-open Law.Prazos (addMonths calendario roll emFalta fimDiasUteis)
+open Law.Prazos (addMonths emFalta fimDiasUteis maisDeMeses passaFimDiaUtil)
 
 /-! ## Calendar helpers -/
 
@@ -116,12 +116,6 @@ def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 
 /-- An act done on `act` is on time for `deadline` (the deadline day counts). -/
 def onTime (deadline act : Date) : Bool := decide (act ≤ deadline)
-
-/-- The end of a period in consecutive days or in months: from a Saturday, Sunday or holiday it
-passes to the next working day. Art. 53 of the act applies the CPA.
-
-Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
-def passaFimNoServico (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
 
 /-- No holidays: plain Monday–Friday calendar. -/
 def noHolidays : Date → Bool := fun _ => false
@@ -145,11 +139,11 @@ def payingBudget (autonomousOrOwnRevenue firstAidOrUrgent : Bool) : Budget :=
 
 /-- Source: DL 503/1999 [decreto] art. 6 n.º 2 (vigor 2018-05-16). The ministry must transfer the documented
 expenses to the service within 90 consecutive days of the request. -/
-def ministryTransferDeadline (request : Date) : Date := passaFimNoServico (request.addDays 90)
+def ministryTransferDeadline (request : Date) : Date := passaFimDiaUtil (request.addDays 90)
 
 /-- Source: DL 503/1999 [decreto] art. 6 n.º 4 (vigor 2018-05-16). Public health establishments must invoice the
 service within six months of the assistance. -/
-def invoicingDeadline (assistance : Date) : Date := passaFimNoServico (addMonths assistance 6)
+def invoicingDeadline (assistance : Date) : Date := passaFimDiaUtil (addMonths assistance 6)
 
 /-- Who advanced an expense. -/
 inductive Advancer
@@ -161,7 +155,7 @@ inductive Advancer
 consecutive days if advanced by the worker, 90 if by another entity (ADSE included, n.º 5), from the presentation of
 the documents. -/
 def reimbursementDeadline (who : Advancer) (documents : Date) : Date :=
-  passaFimNoServico <| match who with
+  passaFimDiaUtil <| match who with
   | .worker => documents.addDays 30
   | .otherEntity => documents.addDays 90
 
@@ -207,15 +201,15 @@ consecutive days from knowledge, or for the n.º 4 case from proof of the causal
 justified cases (no limit stated). -/
 def qualificationDeadline (knowledge : Date) (causalLinkProved : Option Date)
     (extension : Option Date) (justified : Bool) : Date :=
-  let base := passaFimNoServico ((causalLinkProved.getD knowledge).addDays 30)
+  let base := passaFimDiaUtil ((causalLinkProved.getD knowledge).addDays 30)
   match extension with
-  | some e => if justified && decide (base ≤ e) then passaFimNoServico e else base
+  | some e => if justified && decide (base ≤ e) then passaFimDiaUtil e else base
   | none => base
 
 /-- Art. 7 n.º 8: with justification the extension can reach any later date. -/
 theorem qualification_extension_unbounded (k e : Date)
-    (h : passaFimNoServico (k.addDays 30) ≤ e) :
-    qualificationDeadline k none (some e) true = passaFimNoServico e := by
+    (h : passaFimDiaUtil (k.addDays 30) ≤ e) :
+    qualificationDeadline k none (some e) true = passaFimDiaUtil e := by
   simp [qualificationDeadline, h]
 
 /-- Knowledge on 5 March 2026: the 30 days end on a Saturday. -/
@@ -457,15 +451,11 @@ def juntaDecisionEmployerNotice (holiday : Date → Bool) (decision : Date) : Da
 days requires examination by the occupational doctor. -/
 def occupationalDoctorExamRequired (absenceDays : Nat) : Bool := decide (30 < absenceDays)
 
-/-- More than `limit` months, for a time given as whole months and the days beyond them. -/
-def moreThanMonths (limit months days : Nat) : Bool :=
-  decide (limit < months) || (months == limit && decide (0 < days))
-
 /-- Source: DL 503/1999 [decreto] art. 20 n.º 5 (vigor 1900-01-01). The employer must inform the CGA
 when a permanent incapacity is recognised or the temporary incapacity lasted over 36 months,
 continuous or not (`temporaryDays`: days beyond the whole months). -/
 def mustInformCga (permanentRecognised : Bool) (temporaryMonths temporaryDays : Nat) : Bool :=
-  permanentRecognised || moreThanMonths 36 temporaryMonths temporaryDays
+  permanentRecognised || maisDeMeses 36 temporaryMonths temporaryDays
 
 /-- Thirty-six months to the day do not count; twenty days more do. -/
 example : mustInformCga false 36 0 = false ∧ mustInformCga false 36 20 = true := by
@@ -474,7 +464,7 @@ example : mustInformCga false 36 0 = false ∧ mustInformCga false 36 20 = true 
 /-- Source: DL 503/1999 [decreto] art. 20 n.º 6 (vigor 1900-01-01). Without a recognised permanent incapacity the
 worker may ask the CGA for a junta within 90 consecutive days of discharge. -/
 def cgaJuntaRequestDeadline (permanentRecognised : Bool) (discharge : Date) : Option Date :=
-  if permanentRecognised then none else some (passaFimNoServico (discharge.addDays 90))
+  if permanentRecognised then none else some (passaFimDiaUtil (discharge.addDays 90))
 
 /-- Discharged on 2 March 2026: the 90th day is Sunday, 31 May. -/
 example : cgaJuntaRequestDeadline false ⟨2026, 3, 2⟩ = some ⟨2026, 6, 1⟩ := by decide +kernel
@@ -586,7 +576,7 @@ def diseaseJuntaRequired (chainStart : Date) (spells : List Spell) : Bool :=
 /-- Source: DL 503/1999 [decreto] art. 30 n.º 10 (vigor 1900-01-01). Over 36 months of temporary
 incapacity, continuous or not, the employer informs the CGA (`days`: days beyond the whole
 months). -/
-def diseaseCgaRequired (months days : Nat) : Bool := moreThanMonths 36 months days
+def diseaseCgaRequired (months days : Nat) : Bool := maisDeMeses 36 months days
 
 /-- Thirty-six months to the day do not count; twenty days more do. -/
 example : diseaseCgaRequired 36 0 = false ∧ diseaseCgaRequired 36 20 = true := by
@@ -596,7 +586,7 @@ example : diseaseCgaRequired 36 0 = false ∧ diseaseCgaRequired 36 20 = true :=
 proposes no permanent incapacity, the worker may ask the CGA for a junta within 90 consecutive days
 of the art. 28 n.º 1 a) communication; `none` when one was proposed. -/
 def diseaseCgaJuntaDeadline (permanentProposed : Bool) (communication : Date) : Option Date :=
-  if permanentProposed then none else some (passaFimNoServico (communication.addDays 90))
+  if permanentProposed then none else some (passaFimDiaUtil (communication.addDays 90))
 
 /-- Communication on 2 March 2026: the 90th day is Sunday, 31 May. -/
 example : diseaseCgaJuntaDeadline false ⟨2026, 3, 2⟩ = some ⟨2026, 6, 1⟩ := by decide +kernel
@@ -701,7 +691,7 @@ def victimDoctorFee (claimed rmmgHighest : Cents) : Cents := min claimed (rmmgHi
 /-- Source: DL 503/1999 [decreto] art. 39 n.º 1 (vigor 1900-01-01). Appeal to the CGA within 60 consecutive days of
 notice of the junta decision, by grounded request. -/
 def cgaAppealOnTime (notice request : Date) (grounded : Bool) : Bool :=
-  grounded && onTime (passaFimNoServico (notice.addDays 60)) request
+  grounded && onTime (passaFimDiaUtil (notice.addDays 60)) request
 
 /-- Notice on 6 January 2026: the 60th day is Saturday, 7 March. -/
 example : cgaAppealOnTime ⟨2026, 1, 6⟩ ⟨2026, 3, 9⟩ true = true ∧
@@ -760,7 +750,7 @@ def suspensionStart (absence : Date) (unjustified : Bool) : Option (Nat × Nat) 
   if unjustified then some (if absence.m = 12 then (absence.y + 1, 1) else (absence.y, absence.m + 1)) else none
 
 /-- Source: DL 503/1999 [decreto] art. 40 n.º 6 (vigor 1900-01-01). Deadline for the new exam after a missed one. -/
-def newExamDeadline (absence : Date) : Date := passaFimNoServico (absence.addDays 30)
+def newExamDeadline (absence : Date) : Date := passaFimDiaUtil (absence.addDays 30)
 
 /-- Missed on 5 March 2026: the 30th day is a Saturday. -/
 example : newExamDeadline ⟨2026, 3, 5⟩ = ⟨2026, 4, 6⟩ := by decide +kernel
@@ -853,11 +843,11 @@ theorem report_duty_mismatch :
 
 /-- Source: DL 503/1999 [decreto] art. 52 n.º 1 (vigor 1900-01-01). CGA benefits prescribe five
 years after falling due; n.º 2 the period does not run before the beneficiary is notified of the
-fixing. The end passes as in `passaFimNoServico`. -/
+fixing. The end passes as in `passaFimDiaUtil`. -/
 def prescribed (due : Date) (notified : Option Date) (today : Date) : Bool :=
   match notified with
   | none => false
-  | some n => decide (passaFimNoServico (addYears (if due ≤ n then n else due) 5) < today)
+  | some n => decide (passaFimDiaUtil (addYears (if due ≤ n then n else due) 5) < today)
 
 /-- Without notification nothing prescribes. -/
 theorem not_prescribed_without_notice (due today : Date) : prescribed due none today = false := rfl

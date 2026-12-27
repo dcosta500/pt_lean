@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Profissoes.Ordens
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -70,20 +71,7 @@ approval procedure of the regulations, the tasks of the comissão de estágio (1
 namespace Law.Acts.Lei_140_2015.P021
 
 open Law
-open Law.Prazos (addMonths)
-
-/-- A longer period ends on a later day. -/
-theorem addMonths_lt (t : Date) {a b : Nat} (h : a < b) : addMonths t a < addMonths t b := by
-  have dim : ∀ y m, min t.d (Date.daysInMonth y m) ≤ 31 := by
-    intro y m
-    unfold Date.daysInMonth
-    (repeat' split) <;> omega
-  show Date.key _ < Date.key _
-  simp only [addMonths, Date.key]
-  have h1 := dim (t.y + (t.m - 1 + a) / 12) ((t.m - 1 + a) % 12 + 1)
-  generalize min t.d (Date.daysInMonth _ _) = x at h1 ⊢
-  generalize min t.d (Date.daysInMonth _ _) = z
-  omega
+open Law.Prazos (addMonths addMonths_lt)
 
 /-! ## Article 145 -/
 

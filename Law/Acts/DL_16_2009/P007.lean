@@ -108,10 +108,6 @@ namespace Law.Acts.DL_16_2009.P007
 
 open Law Law.Prazos
 
-/-- The last day of a period for an act before a service, passed from a Saturday, Sunday or holiday
-to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
-def passaFimNoServico (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
-
 /-! ## Day counting with suspensions (arts. 21 and 22) -/
 
 /-- An opinion requested on `requested`, issued on `issued` (`none` = never), with content
@@ -409,7 +405,7 @@ publication of the PROF, only for the territories of n.º 1 (none stated for the
 def pgfDeadline (t : Territory) (profPublication : Date) : Option Date :=
   match t with
   | .publicManaged _ | .communityAssoc _ _ =>
-    some (passaFimNoServico (addMonths profPublication (3 * 12)))
+    some (passaFimDiaUtil (addMonths profPublication (3 * 12)))
   | _ => none
 
 /-- Three years from 3 January 2024 end on a Sunday, and pass to Monday. -/
@@ -633,7 +629,7 @@ def portariaSigners (classified : Bool) : List String :=
 
 /-- Source: DL 16/2009 [corpo] art. 24 n.º 3 (vigor 2017-06-13). Deadline for the alteration/revision of the
 PROF: two years after the portaria. -/
-def revisionDeadline (portaria : Date) : Date := passaFimNoServico (addMonths portaria (2 * 12))
+def revisionDeadline (portaria : Date) : Date := passaFimDiaUtil (addMonths portaria (2 * 12))
 
 /-- Two years from 2 January 2026 end on a Sunday, and pass to Monday. -/
 example : revisionDeadline ⟨2026, 1, 2⟩ = ⟨2028, 1, 3⟩ := by decide +kernel
@@ -653,7 +649,7 @@ def pgfEffectiveAfterRevision (rev d : Date) (revised declaredUnneeded : Bool) :
 /-- Source: DL 16/2009 [corpo] art. 24 n.º 7 (vigor 2017-06-13). The declaration of no need to adapt
 may be requested until the end of the 3-year period, which passes to the next working day. -/
 def declarationRequestTimely (rev request : Date) : Bool :=
-  decide (request ≤ passaFimNoServico (unrevisedPgfEnd rev))
+  decide (request ≤ passaFimDiaUtil (unrevisedPgfEnd rev))
 
 /-- Revision approved on 3 January 2024: the effects of the PGF end on Sunday, 3 January 2027, and
 the declaration may still be requested on Monday, when the PGF has no effect. -/

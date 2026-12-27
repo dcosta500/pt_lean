@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 310/1982 — Carreiras médicas (1982), batch 007
@@ -59,10 +60,7 @@ Art. 7 n.ºs 2–4, 6–7, 9, 11, 16; art. 20 n.ºs 1–2, 4–7 (profile and du
 
 namespace Law.Acts.DL_310_1982.P007
 open Law
-
-/-- More than `limit` months, for a time given as whole months and the days beyond them. -/
-def moreThanMonths (limit months days : Nat) : Bool :=
-  decide (limit < months) || (months == limit && decide (0 < days))
+open Law.Prazos (maisDeMeses)
 
 /-! ## Art. 7 — training -/
 
@@ -201,7 +199,7 @@ def cgMayAccess (target : CGGrade) (current : Option CGGrade) (isInterno : Bool)
   match target with
   | .clinicaGeral => passedInternatoGeral
   | .assistente => isInterno ||
-      (current == some .clinicaGeral && moreThanMonths (12 * 5) monthsService daysService &&
+      (current == some .clinicaGeral && maisDeMeses (12 * 5) monthsService daysService &&
         decide (reciclagensCompleted ≥ 1))
   | .consultor => current == some .assistente && decide (monthsInGrade ≥ 12 * 5) &&
       decide (monthsInClinicaGeral ≥ 12 * 10)
@@ -368,7 +366,7 @@ ARS (`daysPracticeInConcelho`: days beyond the whole months). -/
 def residenceCriterionMet (registeredVoterInConcelho : Bool)
     (monthsPracticeInConcelho daysPracticeInConcelho : Nat) (confirmedByARS : Bool) : Bool :=
   registeredVoterInConcelho ||
-    (moreThanMonths 12 monthsPracticeInConcelho daysPracticeInConcelho && confirmedByARS)
+    (maisDeMeses 12 monthsPracticeInConcelho daysPracticeInConcelho && confirmedByARS)
 
 /-- A year of practice to the day does not meet the criterion; a year and twenty days does. -/
 example : residenceCriterionMet false 12 0 true = false ∧
@@ -465,9 +463,9 @@ director/inspector title, or ≥ 2 years director of Macau health services → c
 def ultramarTransition40n5 (monthsService daysService : Nat)
     (hasCourse titleDirectorOrInspector : Bool) (monthsDirectorMacau : Nat) : List Target :=
   (if hasCourse && decide (monthsService < 12 * 10) then [.assistenteSP] else []) ++
-  (if hasCourse && moreThanMonths (12 * 10) monthsService daysService then [.delegadoSaude]
+  (if hasCourse && maisDeMeses (12 * 10) monthsService daysService then [.delegadoSaude]
     else []) ++
-  (if (moreThanMonths (12 * 20) monthsService daysService && titleDirectorOrInspector) ||
+  (if (maisDeMeses (12 * 20) monthsService daysService && titleDirectorOrInspector) ||
       decide (monthsDirectorMacau ≥ 24)
     then [.chefeServicoSP] else [])
 
@@ -475,16 +473,16 @@ def ultramarTransition40n5 (monthsService daysService : Nat)
 exercise and the course hold the assistente de saúde pública grade (`daysExercise`: days beyond the
 whole months). -/
 def assistenteSaudePublica40n6 (monthsExercise daysExercise : Nat) (hasCourse : Bool) : Bool :=
-  hasCourse && moreThanMonths (12 * 10) monthsExercise daysExercise
+  hasCourse && maisDeMeses (12 * 10) monthsExercise daysExercise
 
 /-- Source: DL 310/1982 [corpo] art. 40 n.º 8 a)–c) and n.º 10 (vigor 1900-01-01). Transition (or
 outside candidacy) into general practice by compatible exercise: < 10 years → clínico geral; > 10
 and < 20 → assistente; > 20 → consultor. `daysExercise`: days beyond the whole months. -/
 def clinicaGeralTransition40n8 (monthsExercise daysExercise : Nat) : Option Target :=
   if monthsExercise < 12 * 10 then some .clinicoGeral
-  else if moreThanMonths (12 * 10) monthsExercise daysExercise ∧ monthsExercise < 12 * 20 then
+  else if maisDeMeses (12 * 10) monthsExercise daysExercise ∧ monthsExercise < 12 * 20 then
     some .assistenteCG
-  else if moreThanMonths (12 * 20) monthsExercise daysExercise then some .consultorCG
+  else if maisDeMeses (12 * 20) monthsExercise daysExercise then some .consultorCG
   else none
 
 /-- Finding: exactly 10 years of exercise, to the day, matches no alínea of art. 40 n.º 8. -/
@@ -496,7 +494,7 @@ theorem art40_8_gap_at_20_years : clinicaGeralTransition40n8 (12 * 20) 0 = none 
 /-- The only gaps of art. 40 n.º 8 are exactly 10 and exactly 20 years, to the day. -/
 theorem art40_8_gaps_exact (m d : Nat) :
     clinicaGeralTransition40n8 m d = none ↔ (m = 120 ∨ m = 240) ∧ d = 0 := by
-  unfold clinicaGeralTransition40n8 moreThanMonths
+  unfold clinicaGeralTransition40n8 maisDeMeses
   simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
   repeat' split
   all_goals simp
