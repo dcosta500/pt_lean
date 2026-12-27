@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1798 — IPSS transition (DL 172-A/2014), PEDIP II (DL 177/94), essential public
@@ -37,6 +38,10 @@ market surveillance (DL 23/2011), IFAP (DL 195/2012)
   Monday, 17 November 2014. The year of art. 5 n.º 4 ended on 17 November 2015, a Tuesday, so there
   is no end to pass from a Sunday or holiday.
 * Months/years are counted as the corresponding day, clamped to the month's last day (`addMonths`).
+* Lei 23/96 art. 10 n.ºs 1 and 2: the end of the six months passes from a Sunday or holiday (Código
+  Civil, arts. 279 e) and 296). The other reading: a prescription or caducidade is a duration, and
+  its end does not pass. N.º 4 is an action or injunction in court: the judicial holidays count as
+  Sundays too (`ateFimEmJuizo`); in the other reading they do not.
 * Working-day counts (Lei 23/96 art. 10 n.º 3, DL 23/2011 art. 5) are plain `Nat` counts; the
   calendar of working days is outside the text.
 * Judgments ("pré-aviso adequado", "força maior", "funcionalmente indissociáveis", "casos
@@ -95,7 +100,7 @@ None.
 namespace Law.Acts.Varios.P1798
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths ateFimEmJuizo passaFim)
 
 /-! ## DL 172-A/2014 art. 5 — IPSS transition -/
 
@@ -302,25 +307,44 @@ def suspensionLawful (s : Suspension) : Bool :=
      | none => false) && s.warningStatesReasonAndMeans) &&
   (!s.forOtherService || s.functionallyInseparable)
 
-/-- Source: Lei 23/1996 [corpo] art. 10 n.º 1 (vigor 2008-06-07). Price claim prescribes six months
-after the service; true if still enforceable on `today`. (n.º 5: not for high-voltage electricity.) -/
-def priceClaimAlive (highVoltage : Bool) (service today : Date) : Bool :=
-  highVoltage || decide (today ≤ addMonths service 6)
+/-- Price claim prescribes six months after the service, the end passed from a Sunday or holiday;
+true if still enforceable on `today`. (n.º 5: not for high-voltage electricity.)
 
-/-- Source: Lei 23/1996 [corpo] art. 10 n.º 2 (vigor 2008-06-07). Right to the difference after an
-underpayment lapses six months after that payment. -/
+Source: Lei 23/1996 [corpo] art. 10 n.º 1 (vigor 2008-06-07);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def priceClaimAlive (highVoltage : Bool) (service today : Date) : Bool :=
+  highVoltage || decide (today ≤ passaFim (addMonths service 6))
+
+/-- A service of 8 September 2025: the six months end on Sunday, 8 March 2026. -/
+example : [9, 10].map (fun d => priceClaimAlive false ⟨2025, 9, 8⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
+
+/-- Right to the difference after an underpayment lapses six months after that payment, the end
+passed from a Sunday or holiday.
+
+Source: Lei 23/1996 [corpo] art. 10 n.º 2 (vigor 2008-06-07);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def differenceClaimAlive (highVoltage : Bool) (payment today : Date) : Bool :=
-  highVoltage || decide (today ≤ addMonths payment 6)
+  highVoltage || decide (today ≤ passaFim (addMonths payment 6))
 
 /-- Source: Lei 23/1996 [corpo] art. 10 n.º 3 (vigor 2008-06-07). Payment demand communicated in
 writing at least 10 working days before the payment deadline. -/
 def demandTimely (highVoltage : Bool) (workingDaysBeforeDeadline : Nat) : Bool :=
   highVoltage || decide (10 ≤ workingDaysBeforeDeadline)
 
-/-- Source: Lei 23/1996 [corpo] art. 10 n.º 4 (vigor 2008-06-07). Action or injunction within six
-months from the service or the initial payment, as the case may be. -/
+/-- Action or injunction within six months from the service or the initial payment, as the case may
+be. It is filed in court: the end passes from a Sunday, a holiday or the judicial holidays.
+
+Source: Lei 23/1996 [corpo] art. 10 n.º 4 (vigor 2008-06-07);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def actionInTime (highVoltage : Bool) (start filed : Date) : Bool :=
-  highVoltage || decide (filed ≤ addMonths start 6)
+  highVoltage || ateFimEmJuizo (addMonths start 6) filed
+
+/-- From 3 February 2025 the six months end on Sunday, 3 August, in the judicial holidays: the last
+day to sue is 1 September. -/
+example : [1, 2].map (fun d => actionInTime false ⟨2025, 2, 3⟩ ⟨2025, 9, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## DL 241/1999 — Escola Portuguesa de Moçambique -/
 

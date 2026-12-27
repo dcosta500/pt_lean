@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 72/2008 (Regime Jurídico do Contrato de Seguro, anexo) — batch 002
@@ -32,6 +33,9 @@ preexistentes), 217 (cessação do contrato, health insurance).
   otherwise give it. The right belongs to the tomador singular only (n.º 1); n.º 3 is then already implied. The pro
   rata premium of n.º 6 a) is rounded down to a whole cent.
 * Art. 121 n.º 2: the "prescrição ordinária" has a length that is not stated in this article; it is a parameter.
+* Art. 121: the end of each prescription, and of both limits of n.º 2, passes from a Sunday or
+  holiday (Código Civil arts. 279 e) and 296). The other reading: a prescription is a duration, and
+  its end does not pass.
 * Art. 132 n.º 2: "custos de aquisição calculados proporcionalmente" is an input per payment; the sum of costs is
   deducted from the sum of over-premiums, and the restitution is not negative.
 * Art. 191: capital is modelled as segments with a start date (celebração, an increase of capital, or the
@@ -53,6 +57,7 @@ communication to third parties) are independent duties and are not modelled here
 namespace Law.Acts.DL_72_2008.P002
 
 open Law Law.Date
+open Law.Prazos (passaFim)
 
 /-! ## Shared helpers -/
 
@@ -297,15 +302,27 @@ def prestacoesSegurador118 (direito : Bool) (premio : Cents) (diasPeriodo diasRi
 
 /-! ## Art. 121: prescrição -/
 
-/-- Source: DL 72/2008 [anexo] art. 121 n.º 1 (vigor 1900-01-01). The segurador's right to the premium is prescribed
-when `hoje` is after two years from the due date. -/
-def premioPrescrito121 (vencimento hoje : Date) : Bool := !ateMeses vencimento hoje 24
+/-- Source: DL 72/2008 [anexo] art. 121 n.º 1 (vigor 1900-01-01). The segurador's right to the
+premium is prescribed when `hoje` is after two years from the due date, the end passed from a Sunday
+or holiday. -/
+def premioPrescrito121 (vencimento hoje : Date) : Bool :=
+  decide ((passaFim (somaMeses vencimento 24)).toDays < hoje.toDays)
 
 /-- Source: DL 72/2008 [anexo] art. 121 n.º 2 (vigor 1900-01-01). Other rights are prescribed five years after the
 holder knew of the right, or, if earlier, when the ordinary prescription counted from the fact has run
-(`prazoOrdinarioMeses` is not in this text). -/
+(`prazoOrdinarioMeses` is not in this text). Both ends pass from a Sunday or holiday. -/
 def outrosDireitosPrescritos121 (conhecimento facto hoje : Date) (prazoOrdinarioMeses : Nat) : Bool :=
-  !ateMeses conhecimento hoje 60 || !ateMeses facto hoje prazoOrdinarioMeses
+  decide ((passaFim (somaMeses conhecimento 60)).toDays < hoje.toDays) ||
+    decide ((passaFim (somaMeses facto prazoOrdinarioMeses)).toDays < hoje.toDays)
+
+/-- Both periods end on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : [9, 10].map (fun d => premioPrescrito121 ⟨2024, 3, 8⟩ ⟨2026, 3, d⟩) = [false, true] ∧
+    [9, 10].map (fun d =>
+      outrosDireitosPrescritos121 ⟨2021, 3, 8⟩ ⟨2020, 1, 1⟩ ⟨2026, 3, d⟩ 240) = [false, true] ∧
+    [9, 10].map (fun d =>
+      outrosDireitosPrescritos121 ⟨2025, 1, 1⟩ ⟨2006, 3, 8⟩ ⟨2026, 3, d⟩ 240) =
+        [false, true] := by
+  decide +kernel
 
 /-! ## Art. 132: sobresseguro -/
 

@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DR 1/2022 (regulamentação do Estatuto do Cuidador Informal), batch 007
@@ -48,8 +49,10 @@ import Law.Prazos.Counting
 * 28 n.º 1: "por período superior a 30 dias seguidos": strictly more than 30 days.
 * 29 n.º 1 h): "por período superior a 6 meses": the current date is strictly after the suspension start + 6 months.
 * 30 n.º 2 b): "redução superior a 20 %": strictly above 20 000 milli-percent.
-* 34: the five years end on the corresponding day (`Law.Prazos.addMonths` by 60 months) counted from placement; the
-  right is prescribed on any later day. Without the creditor's knowledge the period never starts.
+* 34: the five years end on the corresponding day (`Law.Prazos.addMonths` by 60 months) counted
+  from placement, passed from a Sunday or holiday (Código Civil arts. 279 e) and 296); the right is
+  prescribed on any later day. Without the creditor's knowledge the period never starts. The other
+  reading: a prescription is a duration, and its end does not pass.
 * 36: the contribution on the first escalão of CRC art. 180 is an input (not read); the increment is kept exact with
   `Law.scaled` at 50 % (units of 10⁻⁵ cent).
 
@@ -82,6 +85,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.DR_1_2022.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Ten working days after day number `s` (start day excluded), national calendar. -/
 def tenWorkingDays (s : Nat) : Nat := Law.Prazos.addC Law.Prazos.pt.biz s 10
@@ -493,16 +497,22 @@ theorem declaration_deadline_at_least_ten_days (o : Nat) : o + 10 ≤ declaratio
 /-! ## Art. 34 — prescription -/
 
 /-- Source: DR 1/2022 [corpo] art. 34 n.º 1-3 (vigor 1900-01-01). The right to an instalment is prescribed (and
-reverts to ISS) after five years running from the day after it was placed for payment with the creditor's knowledge;
-an instalment suspended for the holder's default counts as placed for payment on its suspension date. -/
+reverts to ISS) after five years running from the day after it was placed for payment with the
+creditor's knowledge, the end passed from a Sunday or holiday; an instalment suspended for the
+holder's default counts as placed for payment on its suspension date. -/
 def prescribed (placedForPayment : Option Date) (creditorKnew : Bool) (suspendedForDefault : Option Date)
     (today : Date) : Bool :=
   let start := match suspendedForDefault with
     | some s => some s
     | none => if creditorKnew then placedForPayment else none
   match start with
-  | some p => decide (Law.Prazos.addMonths p 60 < today)
+  | some p => decide (passaFim (Law.Prazos.addMonths p 60) < today)
   | none => false
+
+/-- The five years end on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : prescribed (some ⟨2021, 3, 8⟩) true none ⟨2026, 3, 9⟩ = false ∧
+    prescribed (some ⟨2021, 3, 8⟩) true none ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
 
 theorem no_knowledge_no_prescription (p : Option Date) (t : Date) :
     prescribed p false none t = false := by

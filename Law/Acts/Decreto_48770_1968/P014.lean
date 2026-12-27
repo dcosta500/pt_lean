@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto 48770/1968, Anexo II (model regulation of parish cemeteries), batch 014
@@ -34,6 +35,10 @@ Triaged: none (empty triage file).
 * Art. 42: the ten years must be exceeded at the date of the citation by edicts (the edicts presuppose an abandonment
   already constituted); the start (§ 1) is the latest of the last inhumation and the most recent conservation or
   improvement works; other acts of the owners and civil-law interruptions are a `Bool` input (`interrupcaoCivil`).
+* Art. 42: the sixty days to claim the jazigo end passed from a Sunday or holiday (Código Civil
+  arts. 279 e) and 296), also for the declaration of art. 43; the ten years are a duration and do
+  not pass. The other reading: the sixty days do not pass either, as their end completes a
+  prescription.
 * Art. 54: "sempre que as circunstâncias o imponham" and "urgência" are `Bool` inputs; the extension of § 3 is an
   optional new deadline date.
 
@@ -57,6 +62,7 @@ None.
 namespace Law.Acts.Decreto_48770_1968.P014
 
 open Law
+open Law.Prazos (calendario ccOpen ccEff ccEnd roll_ge)
 
 /-- The date `n` years after `t` (same day and month). -/
 def anniv (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
@@ -256,19 +262,27 @@ def inicioPrazo42 (j : Jazigo42) : Date :=
 
 /-- Source: Decreto 48770/1968 [anexo2] art. 42 (vigor 1900-01-01). A jazigo is abandoned when its concessionaires are
 unknown or of unknown residence, have not exercised their rights for more than ten years, and do not come forward
-within sixty days after the citation by edicts. -/
+within sixty days after the citation by edicts, the end passed from a Sunday or holiday. -/
 def abandonado (j : Jazigo42) : Bool :=
   j.concessionariosDesconhecidosOuParteIncerta && !j.interrupcaoCivil &&
     (anniv (inicioPrazo42 j) 10).key < j.citacao.key &&
     match j.reivindicacao with
-    | some r => j.citacao.toDays + 60 < r.toDays
+    | some r => ccEnd calendario j.citacao.toDays 60 < r.toDays
     | none => true
 
 /-- Source: Decreto 48770/1968 [anexo2] art. 43 (vigor 1900-01-01). After the sixty days of art. 42 the file, with
 proof of abandonment and of the formalities (including the sign of § 2), goes to the presidente da Câmara; § único:
 he declares the prescription after a deliberation of the Câmara. -/
 def declaracaoPrescricaoPossivel (j : Jazigo42) (hoje : Date) (deliberacaoCamara : Bool) : Bool :=
-  j.citacao.toDays + 60 < hoje.toDays && abandonado j && j.placaColocada && deliberacaoCamara
+  ccEnd calendario j.citacao.toDays 60 < hoje.toDays && abandonado j && j.placaColocada &&
+    deliberacaoCamara
+
+/-- Cited on 7 January 2026, the sixty days end on Sunday, 8 March: Monday the 9th is still theirs.
+-/
+example : [9, 10].map (fun d => declaracaoPrescricaoPossivel
+    ⟨true, ⟨2000, 1, 1⟩, ⟨2000, 1, 1⟩, false, ⟨2026, 1, 7⟩, true, none⟩ ⟨2026, 3, d⟩ true) =
+      [false, true] := by
+  decide +kernel
 
 /-- Source: Decreto 48770/1968 [anexo2] art. 54 (vigor 1900-01-01). The eight-year conservation duty is met at
 date `hoje` when the last works are less than eight years old (or the Junta extended the period, § 3). -/
@@ -304,7 +318,12 @@ theorem obrasJunta_reiniciam (j : Jazigo42) (obrasJunta : Date)
 /-- The prescription cannot be declared within the sixty days after the citation. -/
 theorem prescricao43_apos60 (j : Jazigo42) (hoje : Date) (d : Bool)
     (h : hoje.toDays ≤ j.citacao.toDays + 60) : declaracaoPrescricaoPossivel j hoje d = false := by
-  unfold declaracaoPrescricaoPossivel; simp; intro; omega
+  have hfim : ¬ ccEnd calendario j.citacao.toDays 60 < hoje.toDays := by
+    have := roll_ge (ccOpen calendario) (j.citacao.toDays + ccEff 60)
+    have h60 : ccEff 60 = 60 := by decide
+    unfold ccEnd
+    omega
+  simp [declaracaoPrescricaoPossivel, hfim]
 
 /-! ## Art. 52 -/
 

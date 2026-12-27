@@ -57,7 +57,10 @@ Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22,
   holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
   judicial holidays do not move the end, because the process is urgent (the same n.º 1) or because
   the application may be filed during them.
-* Art. 52: the five years run from the later of the due date and the notification of the fixing of the benefits.
+* Art. 52: the five years run from the later of the due date and the notification of the fixing of
+  the benefits. The end passes from a Saturday, Sunday or holiday (`passaFimNoServico`, through art.
+  53). The other readings: only a Sunday or holiday moves it (Código Civil, arts. 279 e) and 296);
+  or a prescription is a duration, and its end does not pass.
 
 ## Findings
 * `report_duty_mismatch` (depends on the reading): art. 9 n.º 4 has the employer notify the SST
@@ -832,14 +835,21 @@ theorem report_duty_mismatch :
 
 /-! ## Art. 52 — Prescrição -/
 
-/-- Source: DL 503/1999 [decreto] art. 52 n.º 1 (vigor 1900-01-01). CGA benefits prescribe five years after falling
-due; n.º 2 the period does not run before the beneficiary is notified of the fixing. -/
+/-- Source: DL 503/1999 [decreto] art. 52 n.º 1 (vigor 1900-01-01). CGA benefits prescribe five
+years after falling due; n.º 2 the period does not run before the beneficiary is notified of the
+fixing. The end passes as in `passaFimNoServico`. -/
 def prescribed (due : Date) (notified : Option Date) (today : Date) : Bool :=
   match notified with
   | none => false
-  | some n => decide (addYears (if due ≤ n then n else due) 5 < today)
+  | some n => decide (passaFimNoServico (addYears (if due ≤ n then n else due) 5) < today)
 
 /-- Without notification nothing prescribes. -/
 theorem not_prescribed_without_notice (due today : Date) : prescribed due none today = false := rfl
+
+/-- The five years end on Saturday, 7 March 2026, or on Sunday, 8 March: Monday is still in time. -/
+example : [7, 8].map (fun d => [9, 10].map (fun h =>
+    prescribed ⟨2021, 3, d⟩ (some ⟨2021, 3, d⟩) ⟨2026, 3, h⟩)) =
+      [[false, true], [false, true]] := by
+  decide +kernel
 
 end Law.Acts.DL_503_1999.P007

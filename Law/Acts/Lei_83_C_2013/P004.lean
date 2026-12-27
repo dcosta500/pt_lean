@@ -46,9 +46,9 @@ import Law.Prazos.Suspensos
   are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
   four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
 * Art. 157 n.º 1: the period runs from notification, five years unless a special rule sets another,
-  read as another number of years. It ends on the corresponding day (`Law.Prazos.addMonths`), also
-  when that is a Sunday or holiday. The other reading passes such an end to the next working day
-  (DL 47344/1966 [anexo] arts. 279 e) and 296), which do not except prescription.
+  read as another number of years. It ends on the corresponding day (`Law.Prazos.addMonths`), and
+  an end on a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] arts. 279 e)
+  and 296, `passaFim`). The other reading: a prescription is a duration, and its end does not pass.
 * Fixed dates and reporting periods (arts. 126, 152 and 156 n.º 2): an end on a Sunday or holiday
   passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). 15 February 2015 (art. 126) is
   a Sunday, so the payments and the closing of the account can be made on the 16th. In the other
@@ -457,13 +457,14 @@ def prescriptionYears (specialLawYears : Option Nat) : Nat := specialLawYears.ge
 
 /-- Whether the right to the return of a court deposit can still be exercised on the day `pedido`,
 the period running from the notification of the right to apply for it (`notificacao`, `none` if the
-holder was never notified).
+holder was never notified). The end is passed from a Sunday or holiday.
 
-Source: Lei 83-C/2013 [decreto] art. 157 n.º 1 (vigor 1900-01-01). -/
+Source: Lei 83-C/2013 [decreto] art. 157 n.º 1 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def depositRecoverable (specialLawYears : Option Nat) (notificacao : Option Date)
     (pedido : Date) : Bool :=
   notificacao.all (fun n =>
-    decide (pedido ≤ addMonths n (12 * prescriptionYears specialLawYears)))
+    decide (pedido ≤ passaFim (addMonths n (12 * prescriptionYears specialLawYears))))
 
 /-- Source: Lei 83-C/2013 [decreto] art. 157 n.º 2 (vigor 1900-01-01). Prescribed sums are lost to the IGFEJ. -/
 def prescribedSumsBelongToIgfej : Bool := true
@@ -473,16 +474,17 @@ theorem no_prescription_without_notification (s : Option Nat) (t : Date) :
     depositRecoverable s none t = true := by
   simp [depositRecoverable]
 
-/-- Notified on 3 March 2014: the five years end on Sunday, 3 March 2019, and do not move. -/
-example : depositRecoverable none (some ⟨2014, 3, 3⟩) ⟨2019, 3, 3⟩ = true ∧
-    depositRecoverable none (some ⟨2014, 3, 3⟩) ⟨2019, 3, 4⟩ = false := by
-  decide
+/-- Notified on 3 March 2014: the five years end on Sunday, 3 March 2019, and the right can still be
+exercised on Monday. -/
+example : depositRecoverable none (some ⟨2014, 3, 3⟩) ⟨2019, 3, 4⟩ = true ∧
+    depositRecoverable none (some ⟨2014, 3, 3⟩) ⟨2019, 3, 5⟩ = false := by
+  decide +kernel
 
 /-- A special period of three years also ends: nothing is left to ask for in 2040. -/
 example : depositRecoverable (some 3) (some ⟨2014, 3, 3⟩) ⟨2017, 3, 3⟩ = true ∧
     depositRecoverable (some 3) (some ⟨2014, 3, 3⟩) ⟨2017, 3, 4⟩ = false ∧
     depositRecoverable (some 3) (some ⟨2014, 3, 3⟩) ⟨2040, 1, 1⟩ = false := by
-  decide
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 163 n.º 2 d) e f) (vigor 1900-01-01). Content of the authorized decree: the
 guarantee mechanism applies only to municipalities with overdue debts to multimunicipal systems, after prior validation

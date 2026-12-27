@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1980: local-authority accounts (POCAL, DL 54-A/99), SNS debt collection (DL 218/99), professional
@@ -46,6 +47,9 @@ import Law.Prazos.Counting
   periods use `addMonths` (day clamped to the end of the target month). The minimum notice of DL
   345/1999 art. 9 n.º 4 is counted back: at least five working days from the day of the notice,
   which counts, to the eve of the meeting.
+* DL 218/1999 art. 3: the creditor claims by an act, so the end of the three years passes from a
+  Sunday or holiday (Código Civil, arts. 279 e) and 296). The other reading: a prescription is a
+  duration, and its end does not pass.
 * The quadros n.os 1, 3, 4 and 5 of DL 139/2004 are not in the batch text: their values are parameters.
 * Money as in the texts (escudos, `Nat`): DL 175/1999 art. 3 (vigor 2001-08-25) and DL 345/1999 art. 9 n.º 2 still
   state amounts in escudos.
@@ -95,6 +99,7 @@ Bool. Triaged: DL 326/1999 art. 9 (preference factor without weight).
 namespace Law.Acts.Varios.P1980
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Add `k` months to a date, clamping the day to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -169,9 +174,13 @@ theorem pocal_mandatory_from_2002 (y : Nat) (p : Bool) (h : 2002 ≤ y) :
 form of CPA art. 70). -/
 def paymentTimely (interpellationDay paidDay : Nat) : Bool := decide (paidDay ≤ interpellationDay + 30)
 
-/-- Source: DL 218/1999 [corpo] art. 3 (vigor 1900-01-01). The claim is prescribed once three years have run from the
-end of the service that gave rise to it (the period ends at the end of the anniversary day). -/
-def claimPrescribed (serviceEnd today : Date) : Bool := decide (addMonths serviceEnd 36 < today)
+/-- The claim is prescribed once three years have run from the end of the service that gave rise to
+it; the end passes from a Sunday or holiday.
+
+Source: DL 218/1999 [corpo] art. 3 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def claimPrescribed (serviceEnd today : Date) : Bool :=
+  decide (passaFim (addMonths serviceEnd 36) < today)
 
 /-- Source: DL 218/1999 [corpo] art. 6 n.º 1 e 2 (vigor 1900-01-01). An SNS institution's civil claim in criminal
 proceedings is timely if filed within 20 days of the notification of the accusation or, failing one, of the
@@ -185,7 +194,11 @@ only to accidents occurring from 0 h of the diploma's entry-into-force day (`eif
 def art9Applies (accident eif : Date) : Bool := decide (eif ≤ accident)
 
 theorem prescription_example : claimPrescribed ⟨2020, 2, 29⟩ ⟨2023, 2, 28⟩ = false ∧
-    claimPrescribed ⟨2020, 2, 29⟩ ⟨2023, 3, 1⟩ = true := by decide
+    claimPrescribed ⟨2020, 2, 29⟩ ⟨2023, 3, 1⟩ = true := by decide +kernel
+
+/-- The service ended on 9 March 2022: the three years end on Sunday, 9 March 2025. -/
+example : [10, 11].map (fun d => claimPrescribed ⟨2022, 3, 9⟩ ⟨2025, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## DL 326/1999 — professional traineeships -/
 

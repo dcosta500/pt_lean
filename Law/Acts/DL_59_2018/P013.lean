@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 59/2018: Código das Associações Mutualistas, decree arts. 5, 6, 15 and Code arts. 20 to 105 (batch 013)
@@ -22,6 +23,8 @@ import Law.Common
   104 (right to vote), 105 (mandate ≤ 4 years, posse within 30 days, automatic start, prorogation, cessation).
 
 ## Modelling choices and readings
+* 46: the end of the five years of prescription passes from a Sunday or holiday (Código Civil arts.
+  279 e) and 296). The other reading: a prescription is a duration, and its end does not pass.
 * Periods in days are calendar days added with `Date.addDays`; periods in years / months keep the day and month
   (`addYears`, `addMonths`); a period "a contar" of a date ends on the corresponding date, and the consequence of
   "findo o prazo" applies from the next day. Entry into force (decree 15): publication (2018-08-02, DB header) + 30
@@ -76,6 +79,7 @@ none.
 namespace Law.Acts.DL_59_2018.P013
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Date helpers -/
 
@@ -249,9 +253,16 @@ def art22_opinionDeadline (submitted : Date) (suspendedDays : Nat) : Date :=
 /-- Source: DL 59/2018 [anexo] art. 46 (vigor 1900-01-01). Benefits cannot be assigned to third parties nor attached. -/
 def art46_assignableOrAttachable : Bool := false
 
-/-- Source: DL 59/2018 [anexo] art. 46 (vigor 1900-01-01). Prescribed after five years from the due date, or from the last day of the payment period if any. -/
-def art46_prescribed (due : Date) (paymentPeriodEnd : Option Date) (today : Date) : Bool :=
-  decide (addYears (paymentPeriodEnd.getD due) 5 < today)
+/-- Source: DL 59/2018 [anexo] art. 46 (vigor 1900-01-01). Prescribed after five years from the due
+date, or from the last day of the payment period if any; the end passes from a Sunday or holiday. -/
+def prestacaoPrescrita46 (due : Date) (paymentPeriodEnd : Option Date) (today : Date) : Bool :=
+  decide (passaFim (Law.Prazos.addMonths (paymentPeriodEnd.getD due) 60) < today)
+
+/-- The five years end on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : prestacaoPrescrita46 ⟨2021, 3, 8⟩ none ⟨2026, 3, 9⟩ = false ∧
+    prestacaoPrescrita46 ⟨2021, 3, 8⟩ none ⟨2026, 3, 10⟩ = true ∧
+    prestacaoPrescrita46 ⟨2021, 1, 8⟩ (some ⟨2021, 3, 8⟩) ⟨2026, 3, 9⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 55: legal certification of accounts -/
 

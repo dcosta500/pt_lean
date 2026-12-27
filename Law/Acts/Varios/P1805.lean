@@ -33,7 +33,9 @@ import Law.Prazos.Auxiliares
   meses/anos" use `addMonths` (same day number, clamped to month end).
 * Estatuto arts. 30 n.º 1, 34 n.º 2, 48 n.º 3 and 64 n.º 1, and DL 42-A/2016 art. 5 n.º 2: a last
   day on a Sunday or holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`).
-  The prescriptions of Estatuto art. 22 and the archive of art. 36 do not pass.
+  The prescriptions of Estatuto art. 22 n.os 4 and 5 pass too (`restitutionClaimOk`,
+  `collectionOk`); the other reading: a prescription is a duration, and its end does not pass. The
+  archive of art. 36 does not pass.
 * DL 199/2006 art. 7-D n.º 5 and DL 42-A/2016 art. 7 n.º 6: the periods belong to administrative
   procedures: working days (Código do Procedimento Administrativo, art. 87, `cpaEnd`). The other
   reading: consecutive days; for DL 199/2006, because its art. 8 n.º 3 says «10 dias úteis» and
@@ -274,12 +276,27 @@ def refundTenths (quotasCentavos : Nat) : Nat :=
 theorem refund_le_paid (q : Nat) : refundTenths q ≤ 10 * q := by
   unfold refundTenths; split <;> omega
 
-/-- Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01). Estatuto art. 22 n.º 4-5: the right to restitution
-lapses 3 years after the interested party learns of it; the right to collect an authorised amount lapses 1 year after
-the decision is communicated. -/
-def restitutionClaimOk (known claim : Date) : Bool := decide (claim ≤ addMonths known 36)
+/-- Estatuto art. 22 n.º 4: the right to restitution prescribes 3 years after the interested party
+learns of it; the end passes from a Sunday or holiday.
 
-def collectionOk (communicated collect : Date) : Bool := decide (collect ≤ addMonths communicated 12)
+Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def restitutionClaimOk (known claim : Date) : Bool :=
+  decide (claim ≤ passaFim (addMonths known 36))
+
+/-- Estatuto art. 22 n.º 5: the right to receive an authorised amount prescribes 1 year after the
+decision is communicated; the end passes from a Sunday or holiday.
+
+Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def collectionOk (communicated collect : Date) : Bool :=
+  decide (collect ≤ passaFim (addMonths communicated 12))
+
+/-- Known on 9 March 2022, or communicated on 9 March 2024: both periods end on Sunday, 9 March
+2025. -/
+example : [10, 11].map (fun d => restitutionClaimOk ⟨2022, 3, 9⟩ ⟨2025, 3, d⟩) = [true, false] ∧
+    [10, 11].map (fun d => collectionOk ⟨2024, 3, 9⟩ ⟨2025, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 191-B/1979 [corpo] art. 1 (vigor 1979-06-01). Estatuto art. 26 n.º 2-3: guarantee period met counting
 mandatory time in other survivors' schemes; if enrolment was suspended at death, the right exists iff the deceased kept

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1938: DL 3/1974 (sealing of wine products), DL 360/1985 (postage stamps), DL 172-B/1986
@@ -38,6 +39,9 @@ Nothing triaged (the triage file is empty).
   (1974-01-08 + 30 days = 1974-02-07) is the same day on which the decree enters into force under art. 27
   (`dl3_1974_declaration_deadline_is_entry_into_force`), so the whole declaration period runs before the decree is
   in force. Spent transitional rule, recorded as a note.
+* DL 172-B/1986 art. 7: the heirs keep the values by a request, so the end of the 20 years passes
+  from a Sunday or holiday (CC arts. 279 e) and 296). The other reading: a prescription is a
+  duration, and its end does not pass.
 * DL 172-B/1986 art. 5: majority is not in the text; `isMinor` is an input. Under-15 minors are not given
   self-operation by the article (they act through their legal representatives).
 * DL 40/1989 art. 30 n.º 2: when auxiliary elements were requested the 15 days run from the presentation of the last
@@ -62,11 +66,15 @@ Nothing triaged (the triage file is empty).
 
 ## Findings
 None.
+
+## Left out
+DL 172-B/1986 art. 7: the suspension and interruption of the prescription are not modelled.
 -/
 
 namespace Law.Acts.Varios.P1938
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Date helpers -/
 
@@ -144,9 +152,12 @@ theorem dl172B_1986_interdicted_never_personally (h : AforroHolder) (hi : h.inte
     dl172B_1986_mayOperatePersonally h = false := by
   simp [dl172B_1986_mayOperatePersonally, hi]
 
-/-- Source: DL 172-B/1986 [corpo] art. 7 n.º 1 (vigor 2024-11-29). Last day for the heirs to request transmission
-or redemption: 20 years from the death. -/
-def dl172B_1986_heirsDeadline (death : Date) : Date := addYears death 20
+/-- Last day for the heirs to request transmission or redemption: 20 years from the death, passed
+from a Sunday or holiday.
+
+Source: DL 172-B/1986 [corpo] art. 7 n.º 1 (vigor 2024-11-29);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def dl172bHeirsDeadline (death : Date) : Date := passaFim (addYears death 20)
 
 /-- Outcome of a certificate after the holder's death. -/
 inductive HeirOutcome where
@@ -159,13 +170,21 @@ inductive HeirOutcome where
 /-- Source: DL 172-B/1986 [corpo] art. 7 (vigor 2024-11-29). Request by the heirs (`some (date, wantsTransmission)`)
 within 20 years gives transmission or redemption at the value on the redemption date; otherwise, once the period has
 run, the reimbursement values are prescribed in favour of the FRDP (n.º 2). -/
-def dl172B_1986_heirOutcome (death today : Date) (request : Option (Date × Bool)) : HeirOutcome :=
-  let dl := dl172B_1986_heirsDeadline death
+def dl172bHeirOutcome (death today : Date) (request : Option (Date × Bool)) : HeirOutcome :=
+  let dl := dl172bHeirsDeadline death
   match request with
   | some (d, wantsTransmission) =>
       if d ≤ dl then (if wantsTransmission then .transmitted else .redeemedAtCurrentValue)
       else .prescribedToFRDP
   | none => if dl < today then .prescribedToFRDP else .pending
+
+/-- Death on 9 March 2005: the 20 years end on Sunday, 9 March 2025. -/
+example :
+    dl172bHeirOutcome ⟨2005, 3, 9⟩ ⟨2025, 3, 10⟩ (some (⟨2025, 3, 10⟩, true)) =
+      .transmitted ∧
+    dl172bHeirOutcome ⟨2005, 3, 9⟩ ⟨2025, 3, 10⟩ none = .pending ∧
+    dl172bHeirOutcome ⟨2005, 3, 9⟩ ⟨2025, 3, 11⟩ none = .prescribedToFRDP := by
+  decide +kernel
 
 /-- Source: DL 172-B/1986 [corpo] art. 9 n.º 1 (vigor 1900-01-01). A unit may be redeemed only three months after
 its issue. -/

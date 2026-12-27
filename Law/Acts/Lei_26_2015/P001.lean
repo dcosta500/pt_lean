@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 26/2015 (entidades de gestão coletiva), batch 001
@@ -24,7 +25,9 @@ arts. 5, 11, 12, 20, 23, 24, 26-A, 29, 30, 31, 32, 33, 34, 35, 36, 36-A, 36-B, 3
 * Art. 29 n.º 3 a) refers to "alíneas b) a g) do n.º 1" but the DB text of n.º 1 has no alíneas: only the
   non-member access rule is modelled, with a flag for the kind of action.
 * Art. 33 n.º 4 / 34 / 35: the "exercício" end is an input date (the statute does not define the financial year).
-* Art. 34 n.º 1: prescribed when strictly more than three years have elapsed since the end of the exercise.
+* Art. 34 n.º 1: prescribed after the last day of the three years from the end of the exercise,
+  passed from a Sunday or holiday (Código Civil arts. 279 e) and 296), as it is the holder's right
+  to be paid. The other reading: a prescription is a duration, and its end does not pass.
 * Art. 36-A n.º 7: the exclusion takes effect at most 90 days after receipt, or, if the CMO defers, at most at the
   end of the exercise (when that is later).
 * Art. 43 n.º 3 b): "30 dias da falta de acordo" counted from the end of the 60 days of n.º 2.
@@ -47,7 +50,7 @@ n.º 1, 3, 9; art. 42 n.º 2 b) details; art. 44 n.º 1, 4, 7-12; art. 46 n.º 2
 namespace Law.Acts.Lei_26_2015.P001
 
 open Law (Cents Rate Date)
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -399,12 +402,23 @@ def mustBookSeparately (exerciseEnd asOf : Date) (holderUnidentified derogationA
 
 /-! ## Art. 34.º — Prescrição -/
 
-/-- Source: Lei 26/2015 [decreto] art. 34 n.º 2 (vigor 2017-08-24). The three-year prescription runs from the end of the exercise of collection (n.º 1). -/
-def prescriptionDate (exerciseEnd : Date) : Date := addYears exerciseEnd 3
+/-- Source: Lei 26/2015 [decreto] art. 34 n.º 2 (vigor 2017-08-24). The day named by the three years
+of n.º 1, which run from the end of the exercise of collection, before any passing. -/
+def prescriptionNamedDay (exerciseEnd : Date) : Date := addYears exerciseEnd 3
+
+/-- Source: Lei 26/2015 [decreto] art. 34 n.ºs 1 e 2 (vigor 2017-08-24). Last day of the
+prescription: the named day, passed from a Sunday or holiday. -/
+def prescriptionDate (exerciseEnd : Date) : Date := passaFim (prescriptionNamedDay exerciseEnd)
 
 /-- Source: Lei 26/2015 [decreto] art. 34 n.º 3 (vigor 2017-08-24). The CMO may invoke prescription only after the period ran and if it shows it took all measures to identify, locate and notify the holders. -/
 def mayInvokePrescription (exerciseEnd asOf : Date) (allMeasuresDemonstrated : Bool) : Bool :=
   decide (prescriptionDate exerciseEnd < asOf) && allMeasuresDemonstrated
+
+/-- The three years from 31 December 2025 end on a Sunday, before a holiday: 2 January 2029 is
+still in time. -/
+example : mayInvokePrescription ⟨2025, 12, 31⟩ ⟨2029, 1, 2⟩ true = false ∧
+    mayInvokePrescription ⟨2025, 12, 31⟩ ⟨2029, 1, 3⟩ true = true := by
+  decide +kernel
 
 /-- Source: Lei 26/2015 [decreto] art. 34 n.º 4 (vigor 2017-08-24). The list of works with unidentified holders is due three months after the distribution deadline. -/
 def unidentifiedListDeadline (exerciseEnd : Date) : Date := addMonths (distributionDeadline exerciseEnd) 3
@@ -415,11 +429,13 @@ def unidentifiedWebsiteDeadline (exerciseEnd : Date) : Date := addYears (unident
 /-- Source: Lei 26/2015 [decreto] art. 34 n.º 6 (vigor 2017-08-24). Once prescription operates, the amounts revert to the social and cultural function of art. 29. -/
 def prescribedAmountsRevertToSocialFunction (prescribed : Bool) : Bool := prescribed
 
-/-- The information duties end (in calendar years) before the prescription date: the CMO can always complete the
-three-month list and the website publication before it may invoke prescription. -/
+/-- The information duties end (in calendar years) before the named day of the prescription, which
+passing can only postpone: the CMO can always complete the three-month list and the website
+publication before it may invoke prescription. -/
 theorem timeline_before_prescription (e : Date) (h1 : 1 ≤ e.m) (h2 : e.m ≤ 12) :
-    (unidentifiedWebsiteDeadline e).y < (prescriptionDate e).y := by
-  simp only [unidentifiedWebsiteDeadline, unidentifiedListDeadline, distributionDeadline, prescriptionDate,
+    (unidentifiedWebsiteDeadline e).y < (prescriptionNamedDay e).y := by
+  simp only [unidentifiedWebsiteDeadline, unidentifiedListDeadline, distributionDeadline,
+    prescriptionNamedDay,
     addYears, addMonths]
   omega
 

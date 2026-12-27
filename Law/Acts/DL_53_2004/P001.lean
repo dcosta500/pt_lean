@@ -60,6 +60,10 @@ import Law.Prazos.Suspensos
   stays; the other reading lets a chairman who abstained still break it.
 * art. 37: for a creditor who is both the State and one of the five largest, n.º 5 is the specific
   rule.
+* arts. 39 n.º 6 and 59 n.º 5: the end of a prescription passes from a Sunday or holiday (Código
+  Civil arts. 279 e) and 296); in art. 59 n.º 5, after the earlier of the two ends is taken. The
+  other readings: a prescription is a duration, and its end does not pass; or, as the claim may be
+  brought in court, the judicial holidays move it too.
 
 ## Findings
 None. `committee_readings_differ`, `art64_readings_can_differ` and `majority77_not_53` show readings
@@ -550,9 +554,15 @@ def fullProceedings (complementRequestedAndSecured : Bool) : Bool := complementR
 /-- Source: DL 53/2004 [anexo] art. 39 n.º 5 e 6 (vigor 2022-04-11). Whoever requested the
 complement may demand reimbursement from the persons who, in breach of their duties as
 administrators, did not ask for the declaration of insolvency or delayed it; the right "prescreve"
-after five years (`start` is not fixed by the article). -/
+after five years (`start` is not fixed by the article), passed from a Sunday or holiday. -/
 def reimbursementTimely (start claimDay : Date) : Prop :=
-  claimDay.toDays ≤ (addMonths start 60).toDays
+  claimDay.toDays ≤ (passaFim (addMonths start 60)).toDays
+
+/-- The five years end on Sunday, 8 March 2026: the claim of Monday the 9th is in time. -/
+example : reimbursementTimely ⟨2021, 3, 8⟩ ⟨2026, 3, 9⟩ ∧
+    ¬ reimbursementTimely ⟨2021, 3, 8⟩ ⟨2026, 3, 10⟩ := by
+  unfold reimbursementTimely
+  decide +kernel
 
 /-- Consequences of art. 39 n.º 7 when nobody asks for the complement. -/
 structure NoComplement where
@@ -713,17 +723,25 @@ example : liableToEstateCreditors true true false false = false ∧
     liableForAuxiliaries true false false false = false := by
   decide
 
-/-- Source: DL 53/2004 [anexo] art. 59 n.º 5 (vigor 2012-05-20). Last day of the claim: two years from when the injured party
-learned of the right, and never after the same period from the end of the administrator's functions. -/
+/-- Source: DL 53/2004 [anexo] art. 59 n.º 5 (vigor 2012-05-20). Last day of the claim: two years
+from when the injured party learned of the right, and never after the same period from the end of
+the administrator's functions; passed from a Sunday or holiday. -/
 def prescriptionEnd (knowledge : Date) (cessation : Option Date) : Nat :=
-  match cessation with
-  | none => (addMonths knowledge 24).toDays
-  | some c => min (addMonths knowledge 24).toDays (addMonths c 24).toDays
+  let named := match cessation with
+    | none => (addMonths knowledge 24).toDays
+    | some c => min (addMonths knowledge 24).toDays (addMonths c 24).toDays
+  ccEnd calendario named 0
+
+/-- The two years end on Sunday, 9 March 2025, and pass to Monday, also when the cap sets them. -/
+example : prescriptionEnd ⟨2023, 3, 9⟩ none = (⟨2025, 3, 10⟩ : Date).toDays ∧
+    prescriptionEnd ⟨2024, 6, 1⟩ (some ⟨2023, 3, 9⟩) = (⟨2025, 3, 10⟩ : Date).toDays := by
+  decide +kernel
 
 /-- The cap binds: someone who learns of the damage three years after the administrator left cannot claim, although
 two years from knowledge would give a later date. -/
 theorem prescription_cap_binds :
-    prescriptionEnd ⟨2020, 6, 1⟩ (some ⟨2017, 6, 1⟩) < (addMonths ⟨2020, 6, 1⟩ 24).toDays := by decide +kernel
+    prescriptionEnd ⟨2020, 6, 1⟩ (some ⟨2017, 6, 1⟩) <
+      ccEnd calendario (addMonths ⟨2020, 6, 1⟩ 24).toDays 0 := by decide +kernel
 
 /-! ## Art. 61: quarterly information and filing -/
 

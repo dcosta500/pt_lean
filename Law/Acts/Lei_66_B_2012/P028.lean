@@ -51,8 +51,10 @@ import Law.Prazos.Suspensos
   withholdings of b) can give a refund (`sobretaxaBalance` negative = refund). "Valor anual da RMMG" is an input.
 * Art. 160: "cinco anos a contar da data" of notification is read as: the right can be exercised up
   to and including the corresponding day five years later (`Law.Prazos.addMonths`, DL 47344/1966
-  [anexo] art. 279 c)). A "norma especial" is read as fixing another period in years; a special rule
-  in other units, or with no period, is not covered.
+  [anexo] art. 279 c)), passed from a Sunday or holiday to the next working day (arts. 279 e) and
+  296, `passaFim`). The other reading: a prescription is a duration, and its end does not pass. A
+  "norma especial" is read as fixing another period in years; a special rule in other units, or with
+  no period, is not covered.
 * Art. 155 n.º 2: "até ao fim do segundo mês seguinte" a change = last day of the month two months after the change.
 * Art. 157 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
   are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
@@ -60,8 +62,7 @@ import Law.Prazos.Suspensos
 * Regional and municipal holidays and tolerância de ponto are not in the calendar.
 * Fixed dates and reporting periods (arts. 71 n.º 2, 127, 155, 159 n.º 2 and 198 n.º 3): an end on
   a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). A Saturday
-  does not move: 15 February 2014 (art. 127) stays. The five years of art. 160 extinguish a right,
-  and do not move.
+  does not move: 15 February 2014 (art. 127) stays.
 * Art. 192 n.º 2: outside 2013..2017 the article sets nothing (`none`).
 
 ## Notes (not findings)
@@ -404,21 +405,29 @@ Source: Lei 66-B/2012 [corpo] art. 160 n.º 1 (vigor 1900-01-01). -/
 def prescriptionYears (specialLawYears : Option Nat) : Nat := specialLawYears.getD 5
 
 /-- Whether the right to recover a court deposit can still be exercised, the period running from the
-notification of the right to ask for it; after it the sum is lost to IGFEJ (n.º 2).
+notification of the right to ask for it; after it the sum is lost to IGFEJ (n.º 2). The end is
+passed from a Sunday or holiday.
 
-Source: Lei 66-B/2012 [corpo] art. 160 n.º 1, n.º 2 (vigor 1900-01-01). -/
+Source: Lei 66-B/2012 [corpo] art. 160 n.º 1, n.º 2 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def depositRecoverable (specialLawYears : Option Nat) (notificacao pedido : Date) : Bool :=
-  decide (pedido ≤ addMonths notificacao (12 * prescriptionYears specialLawYears))
+  decide (pedido ≤ passaFim (addMonths notificacao (12 * prescriptionYears specialLawYears)))
 
 theorem deposit_prescribed_day_after :
     depositRecoverable none ⟨2013, 3, 1⟩ ⟨2018, 3, 1⟩ = true ∧
-    depositRecoverable none ⟨2013, 3, 1⟩ ⟨2018, 3, 2⟩ = false := by decide
+    depositRecoverable none ⟨2013, 3, 1⟩ ⟨2018, 3, 2⟩ = false := by decide +kernel
+
+/-- Notified on 4 March 2013: the five years end on Sunday, 4 March 2018, and the right can still be
+exercised on Monday. -/
+example : [5, 6].map (fun d => depositRecoverable none ⟨2013, 3, 4⟩ ⟨2018, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- A special period of three years also ends: nothing is left to ask for in 2030. -/
 example : depositRecoverable (some 3) ⟨2013, 3, 1⟩ ⟨2016, 3, 1⟩ = true ∧
     depositRecoverable (some 3) ⟨2013, 3, 1⟩ ⟨2016, 3, 2⟩ = false ∧
     depositRecoverable (some 3) ⟨2013, 3, 1⟩ ⟨2030, 1, 1⟩ = false := by
-  decide
+  decide +kernel
 
 /-! ### Art. 167 -/
 

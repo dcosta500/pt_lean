@@ -24,9 +24,11 @@ payment plan), 256 (notification of creditors), 258 (substituting creditors' app
 * The issue of the option titles (203 n.º 3) is an act of the company outside the process: the end
   passes from a Sunday or holiday (Código Civil art. 279 e)).
 * Notices given in advance (209 n.º 1) and minimum periods (214) are not moved, and neither are the
-  durations (220 n.º 6, 235), the prescription of 183 n.º 3 or the limits of 169 a). Another reading
+  durations (220 n.º 6, 235) or the limits of 169 a). Another reading
   passes the limits of 169 a) as ends of a period of the process. Periods in months or years use
   `Law.Prazos.addMonths`.
+* The end of the prescription of 183 n.º 3 passes from a Sunday or holiday (Código Civil arts.
+  279 e) and 296). The other reading: a prescription is a duration, and its end does not pass.
 * Silence, and a missing act, count only after the last day (`emFalta`, with `hoje`).
 * "Oito dias" (171 n.º 2, 231 n.º 1) and "quinze dias" (182 n.º 3) are read as 8 and 15 days. The
   other reading takes Código Civil art. 279 d), by which they are one and two weeks: 7 and 14 days.
@@ -296,24 +298,34 @@ def meioPagamento183 (transferenciaPossivel : Bool) : Meio183 := if transferenci
 
 /-- Source: DL 53/2004 [anexo] art. 183 n.º 3 (vigor 2017-07-01). The credit is extinguished (and
 the amount reverts to the IGFEJ) if the cheque is not presented within one year of the notice to the
-creditor. -/
+creditor; the end passes from a Sunday or holiday. -/
 def prescreveCredito183 (aviso : Date) (apresentacao : Option Date) (hoje : Date) : Bool :=
-  emFalta (addMonths aviso 12) hoje apresentacao
+  emFalta (passaFim (addMonths aviso 12)) hoje apresentacao
 
 /-- Notice on 2 March 2025: on 2 March 2026 the cheque may still be presented. -/
 example : prescreveCredito183 ⟨2025, 3, 2⟩ none ⟨2026, 3, 2⟩ = false ∧
     prescreveCredito183 ⟨2025, 3, 2⟩ none ⟨2026, 3, 3⟩ = true := by
   decide +kernel
 
+/-- The year ends on Sunday, 8 March 2026: on Monday the 9th the cheque may still be presented. -/
+example : prescreveCredito183 ⟨2025, 3, 8⟩ none ⟨2026, 3, 9⟩ = false ∧
+    prescreveCredito183 ⟨2025, 3, 8⟩ none ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
+
 /-- Source: DL 53/2004 [anexo] art. 183 n.º 4 (vigor 2017-07-01). Paying by either means does not release the administrator from the requirements for moving the account. -/
 def pagamentoDesoneraRequisitosConta183 (_meio : Meio183) : Bool := false
 
-/-- A cheque presented on the anniversary of the notice does not lapse, whatever is the day
-today. -/
-theorem prescreve183_aniversario (aviso hoje : Date) :
-    prescreveCredito183 aviso (some (addMonths aviso 12)) hoje = false := by
-  have h : addMonths aviso 12 ≤ addMonths aviso 12 := Nat.le_refl _
-  simp [prescreveCredito183, emFalta, h]
+theorem emFalta_no_proprio_dia (limite hoje : Date) :
+    emFalta limite hoje (some limite) = false := by
+  have h : limite ≤ limite := Nat.le_refl _
+  simp [emFalta, h]
+
+/-- A cheque presented on the last day of the year, once passed, does not lapse, whatever is the
+day today. -/
+theorem prescreve183_ultimo_dia (aviso hoje : Date) :
+    prescreveCredito183 aviso (some (passaFim (addMonths aviso 12))) hoje = false := by
+  rw [prescreveCredito183]
+  exact emFalta_no_proprio_dia _ _
 
 /-! ## Art. 193 -/
 

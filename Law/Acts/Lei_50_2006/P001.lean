@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Coimas.Ambiente
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 50/2006 (contraordenações ambientais): scope, age, suspension, mitigation, accessory sanctions, procedure, costs
@@ -40,9 +41,9 @@ import Law.Prazos.Counting
   start as in art. 74 n.º 1 of that regime.
 * Durations and periods in years run from date to date (`addMonths`, Código Civil art. 279 c)). The
   end of a duration (arts. 20-A n.º 4, 30 n.º 4 and 32 n.º 1) is not moved from a Sunday or a
-  holiday. Nor is the end of the prescription (art. 61), a reading that departs from the letter of
-  art. 279 e): «o prazo que termine em domingo ou dia feriado transfere-se para o primeiro dia
-  útil», which art. 296 applies to the periods set by law. In the other reading the end passes.
+  holiday. The end of the prescription (art. 61) is: the article calls it a «crédito», which the
+  creditor enforces (Código Civil arts. 279 e) and 296). The other reading: the taxa de justiça is a
+  tax, and the end does not pass.
 * Art. 20-A n.º 4: «a partir da data em que se esgotar o prazo da impugnação judicial» leaves that
   day out (Código Civil art. 279 b)): the suspension starts on the day after (`duranteSuspensao`).
 * Facts of judgment (art. 20-A n.º 1 b "indispensável", art. 23-A n.º 1 "de forma acentuada", art. 32 n.º 2
@@ -92,7 +93,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.Lei_50_2006.P001
 
 open Law.Coimas.Ambiente (Grav)
-open Law.Prazos (Cal addMonths cpcEnd pt)
+open Law.Prazos (Cal addMonths cpcEnd pt passaFim)
 
 /-! ### Art. 1 -/
 
@@ -429,12 +430,18 @@ example :
 
 /-- Source: Lei 50/2006 [corpo] art. 61 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor
 1900-01-01). The credit for costs prescribes five years after `inicio` (see the header): it is
-prescribed from the day after the last one, whatever day of the week that is. -/
-def custasCreditPrescribed (inicio hoje : Date) : Bool := decide (addMonths inicio 60 < hoje)
+prescribed from the day after the last one, passed from a Sunday or holiday. -/
+def custasCreditPrescribed (inicio hoje : Date) : Bool :=
+  decide (passaFim (addMonths inicio 60) < hoje)
 
 example :
     custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 3⟩ = false ∧
-    custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 4⟩ = true := by decide
+    custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 4⟩ = true := by decide +kernel
+
+/-- The five years end on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example :
+    custasCreditPrescribed ⟨2021, 3, 8⟩ ⟨2026, 3, 9⟩ = false ∧
+    custasCreditPrescribed ⟨2021, 3, 8⟩ ⟨2026, 3, 10⟩ = true := by decide +kernel
 
 /-! ### Art. 66 -/
 

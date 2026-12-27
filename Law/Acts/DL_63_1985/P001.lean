@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 63/1985 (Código do Direito de Autor e dos Direitos Conexos): terms, contracts, droit de suite, publishing
@@ -24,6 +25,10 @@ import Law.Prazos.Counting
 * "Within N years/months" deadlines (art. 44-C n.º 4, 70 n.º 3, 90) include the anniversary day. The
   "decorridos N" periods (art. 5, 43 n.º 5, 44-E, 51 n.º 2) last until the end of that day (Código
   Civil, art. 279 c)): they have elapsed when `anniversary < now`.
+* Art. 54 n.º 9: the three years to claim the information end passed from a Sunday or holiday
+  (Código Civil arts. 279 e) and 296). The other reading: a prescription is a duration, and its end
+  does not pass. As the claim may go to court (n.º 8), another moves it also in the judicial
+  holidays.
 * Art. 26-A n.º 1: a work is orphan iff no holder is both identified and located (a mixed set of unidentified and
   identified-but-unlocated holders is read as orphan). n.º 2 (non-exhaustive list of covered works), n.º 4 (non-exhaustive
   list of sources), n.os 3, 7-10 (duties of the institutions) are not modelled.
@@ -54,7 +59,7 @@ art. 59 n.º 2 purpose test; art. 70 n.os 1-2; art. 74-C n.os 1 and 3; art. 86 n
 namespace Law.Acts.DL_63_1985.P001
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim)
 
 /-! ## Date helpers -/
 
@@ -531,15 +536,22 @@ def resalePayers : List ResalePayer := [.seller, .marketAgent]
 and unwaivable; the claim for information prescribes 3 years after knowledge of each transaction;
 heirs may exercise the right until the copyright lapses.
 
-Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
-24:00 of the corresponding day. -/
-def informationClaimPrescribed (knowledge now : Date) : Bool := (addYears knowledge 3).key < now.key
+Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day, passed from a Sunday or holiday. -/
+def informationClaimPrescribed (knowledge now : Date) : Bool :=
+  (passaFim (Law.Prazos.addMonths knowledge 36)).key < now.key
 
 /-- With knowledge on 10 March 2022, the last day is 10 March 2025. -/
 example :
     informationClaimPrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
     informationClaimPrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
-  decide
+  decide +kernel
+
+/-- With knowledge on 8 March 2023 the three years end on a Sunday: Monday is still in time. -/
+example :
+    informationClaimPrescribed ⟨2023, 3, 8⟩ ⟨2026, 3, 9⟩ = false ∧
+    informationClaimPrescribed ⟨2023, 3, 8⟩ ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
 
 /-- The share never exceeds 12 500 €. -/
 theorem resaleShare_le_cap (p : Int) : resaleShare p ≤ shareCap := by

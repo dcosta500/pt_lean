@@ -48,9 +48,10 @@ forbidden acts, crimes), 317 (unpaid leave), 318, 320, 321 (pre-retirement), 324
   reference date is an input.
 * 331 n.º 6 b): the 12 months are applied to the indemnity that replaces reinstatement (n.º 4).
 * 337 n.º 1: "a partir do dia seguinte" is read as saying what CC art. 279.º b) says (the day of the end
-  is not counted), so the last day is the anniversary of the end (`ultimoDiaCredito`). Interruption
-  and suspension are not modelled. The end of this limitation period is kept on a Sunday or
-  holiday; other reading: Código Civil art. 279 e), applied by art. 296.º, moves it on.
+  is not counted), so the year ends on the anniversary of the end. An end on a Sunday or holiday
+  passes to the next working day (Código Civil arts. 279.º e) and 296.º; `ultimoDiaCredito`); other
+  reading: a prescription is a duration, and its end does not pass. Interruption and suspension are
+  not modelled.
 * 324 n.º 1 makes the whole of art. 313.º applicable, including its n.º 3 (coima for negligence).
 * 348 n.º 3: for a worker who turns 70 the 30 days are counted from the birthday.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
@@ -822,14 +823,24 @@ theorem representante_ate_seis_anos (base s : Nat) (hb : 0 < base) :
 def respondeSolidariamente (creditoLaboral relacaoDeGrupo : Bool) (vencimento hoje : Date) : Bool :=
   creditoLaboral && relacaoDeGrupo && maisDe 3 vencimento hoje
 
-/-- Source: Lei 7/2009 [anexo] art. 337 n.º 1 (vigor 2023-05-01). Last day to claim an employment credit: one year counted from the day after the contract ended. -/
-def ultimoDiaCredito (cessacao : Date) : Date := addMonths cessacao 12
+/-- Last day to claim an employment credit: one year counted from the day after the contract ended,
+passed from a Sunday or holiday.
+
+Source: Lei 7/2009 [anexo] art. 337 n.º 1 (vigor 2023-05-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def ultimoDiaCredito (cessacao : Date) : Date := passaFim (addMonths cessacao 12)
 
 /-- Source: Lei 7/2009 [anexo] art. 337 n.º 1 (vigor 2023-05-01). Credits of either party lapse after that day; nothing runs while the contract lasts (`none`). -/
 def prescrito (cessacao : Option Date) (hoje : Date) : Bool :=
   match cessacao with
-  | some c => maisDe 12 c hoje
+  | some c => decide (ultimoDiaCredito c < hoje)
   | none => false
+
+/-- The contract ended on 9 March 2024: the year ends on Sunday, 9 March 2025, so the credit can
+still be claimed on Monday. -/
+example : prescrito (some ⟨2024, 3, 9⟩) ⟨2025, 3, 10⟩ = false ∧
+    prescrito (some ⟨2024, 3, 9⟩) ⟨2025, 3, 11⟩ = true := by
+  decide +kernel
 
 inductive TipoCredito | violacaoDeFerias | sancaoAbusiva | trabalhoSuplementar | outro
   deriving DecidableEq

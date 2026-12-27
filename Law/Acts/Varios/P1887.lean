@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Miscellaneous acts, batch 1887
@@ -30,6 +31,9 @@ degree, Universidade de Aveiro), Decreto 32/2004 (Portugal-Angola social securit
   corresponding day, or on the last day of the month when there is none (DL 47344/1966 [anexo]
   art. 279 c)); a year is twelve months. Day counts are calendar days; no procedural counting rules
   are applied.
+* Decreto 32/2004 art. 46 n.os 4 and 5: the two years are a period for a request, so an end on a
+  Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). The other
+  reading: they are a duration, and their end does not pass.
 * The cap of Portaria 77/2018 art. 9 n.º 2 is a validity, and the periods of art. 12 are read as the
   longest a record is kept: none passes from a Sunday or holiday. The other reading of art. 12: a
   period for the act of deleting, which would pass.
@@ -87,6 +91,7 @@ DLR 21/2016/M art. 7 is triaged (organisational).
 namespace Law.Acts.Varios.P1887
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Date helpers -/
 
@@ -455,20 +460,36 @@ def arbitrationAvailable (disputeStart today : Date) (resolved : Bool) : Bool :=
 
 /-! ## Decreto 32/2004 anexo art. 46 — transitional -/
 
-/-- Source: Decreto 32/2004 [anexo] art. 46 n.os 4, 5 (vigor 1900-01-01). Benefit withheld for nationality/residence is restored from entry into force if requested within two years, otherwise from the request date. -/
+/-- Benefit withheld for nationality/residence is restored from entry into force if requested
+within two years, otherwise from the request date. The end of the two years passes from a Sunday or
+holiday.
+
+Source: Decreto 32/2004 [anexo] art. 46 n.os 4, 5 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def restoredBenefitStart (entryIntoForce request : Date) : Date :=
-  if request ≤ addYears entryIntoForce 2 then entryIntoForce else request
+  if request ≤ passaFim (addYears entryIntoForce 2) then entryIntoForce else request
 
-/-- Source: Decreto 32/2004 [anexo] art. 46 n.º 5 (vigor 1900-01-01). Caducidade and prescription are not opposable only to requests made within the two years. -/
+/-- Caducidade and prescription are not opposable only to requests made within the two years, the
+end passed from a Sunday or holiday.
+
+Source: Decreto 32/2004 [anexo] art. 46 n.º 5 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def limitationNotOpposable (entryIntoForce request : Date) : Bool :=
-  decide (request ≤ addYears entryIntoForce 2)
+  decide (request ≤ passaFim (addYears entryIntoForce 2))
 
-theorem late_request_loses_arrears (e r : Date) (h : addYears e 2 < r) :
+theorem late_request_loses_arrears (e r : Date) (h : passaFim (addYears e 2) < r) :
     restoredBenefitStart e r = r ∧ limitationNotOpposable e r = false := by
   unfold restoredBenefitStart limitationNotOpposable
-  have : ¬ r ≤ addYears e 2 := by
+  have : ¬ r ≤ passaFim (addYears e 2) := by
     intro h'; exact absurd (Nat.lt_of_lt_of_le h h') (Nat.lt_irrefl _)
   simp [this]
+
+/-- In force on 9 March 2023: the two years end on Sunday, 9 March 2025, so a request of Monday
+still reaches back. -/
+example : restoredBenefitStart ⟨2023, 3, 9⟩ ⟨2025, 3, 10⟩ = ⟨2023, 3, 9⟩ ∧
+    restoredBenefitStart ⟨2023, 3, 9⟩ ⟨2025, 3, 11⟩ = ⟨2025, 3, 11⟩ ∧
+    limitationNotOpposable ⟨2023, 3, 9⟩ ⟨2025, 3, 10⟩ = true := by
+  decide +kernel
 
 /-! ## Decreto 32/2004 anexo art. 47 — duration and denunciation -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios — batch 1961
@@ -42,6 +43,9 @@ Triaged: DR 10/2012 art. 7 (`organisational`).
 * DL 68/2018 art. 3 n.º 9 b): 200 basis points = 2 % = `2000` milli-percent; "superior" is strict.
   Shares of capital/votes are milli-percent.
 * DL 92-A/2021 art. 6: the percentage and minimum payment set by despacho are parameters.
+* DL 160/2019 art. 6 n.º 2: the creditor claims by an act, so the end of the two years passes from a
+  Sunday or holiday (CC arts. 279 e) and 296). The other reading: a prescription is a duration, and
+  its end does not pass.
 * DR 10/2012: the ranking of diplomatic categories is not in these texts, so "não inferior a conselheiro
   de embaixada" is a `Bool` input.
 
@@ -85,6 +89,7 @@ n.ºs 3–4; DL 54/2023 art. 10 n.ºs 1–2; DR 10/2012 arts. 3 n.ºs 1–2, 4 n
 
 namespace Law.Acts.Varios.P1961
 open Law
+open Law.Prazos (passaFim)
 
 /-- Same day `k` years later (29 February → 28 February in a common year). -/
 def addYears (t : Date) (k : Nat) : Date :=
@@ -482,9 +487,16 @@ example : prazoContratosConcessao = ⟨2019, 12, 24⟩ := by decide +kernel
 national water authority within 30 days. -/
 def autoTempestivo (diasDesdeLevantamento : Nat) : Bool := decide (diasDesdeLevantamento ≤ 30)
 
-/-- Source: DL 160/2019 [decreto] art. 6 n.º 2 (vigor 2020-07-21). Users' debts prescribe after two
-years (commercial interest rate applies meanwhile). -/
-def dividaPrescrita (vencimento d : Date) : Bool := decide (addYears vencimento 2 < d)
+/-- Users' debts prescribe after two years (commercial interest rate applies meanwhile); the end
+passes from a Sunday or holiday.
+
+Source: DL 160/2019 [decreto] art. 6 n.º 2 (vigor 2020-07-21);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def dividaPrescrita (vencimento d : Date) : Bool := decide (passaFim (addYears vencimento 2) < d)
+
+/-- Due on 9 March 2023: the two years end on Sunday, 9 March 2025. -/
+example : [10, 11].map (fun d => dividaPrescrita ⟨2023, 3, 9⟩ ⟨2025, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 160/2019 [decreto] art. 6 n.ºs 1, 4 (vigor 2020-07-21). Cost share of one user
 (numerator over `consumoTotal`): transfer costs from other schemes by actual consumption (no n.º 5 of

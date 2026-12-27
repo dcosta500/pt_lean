@@ -38,9 +38,11 @@ import Law.Prazos.Auxiliares
   calendar supplied by the caller; calendar-day periods use `Date.addDays`, trigger day not counted; months and years
   use `addMonths` (day clamped to the end of the month).
 * DL 383/1989 art. 12: the end of the period to sue passes from a Sunday, a holiday or the judicial
-  holidays (Código Civil, arts. 279 e) and 296). The end of the three years of
-  art. 11 (prescription) is the nominal one in this module. The other reading: the application may
-  be filed during the judicial holidays, so they are not equated to Sundays.
+  holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may be filed
+  during the judicial holidays, so they are not equated to Sundays.
+* DL 383/1989 art. 11: the end of the three years of the prescription passes from a Sunday or
+  holiday (same articles); the article does not speak of a court. Other readings: a prescription is
+  a duration, and its end does not pass; or the judicial holidays move it too.
 * Publication dates (1988-04-28, 1990-10-02) are those shown in the DB header of each act.
 * DLR 38/2023/M art. 17 n.ºs 3–4: annex I is not in the DB text, so the table is a parameter (ascending list of
   amounts). Reading A (`repositionA`): n.º 4 applies also to the position "automaticamente criada" of n.º 3, whose
@@ -87,7 +89,7 @@ import Law.Prazos.Auxiliares
 
 namespace Law.Acts.Varios.P1991
 open Law
-open Law.Prazos (ateFimEmJuizo)
+open Law.Prazos (ateFimEmJuizo passaFim)
 
 /-- Add `k` months, clamping the day to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -282,8 +284,16 @@ def supplierIsProducer (producerOrImporterIdentified : Bool) (notified : Date) (
   | some a => !decide (a ≤ addMonths notified 3)
   | none => true
 
-/-- Source: DL 383/1989 [corpo] art. 11 (vigor 1900-01-01). Prescription 3 years from knowledge of damage, defect and producer. -/
-def prescribed (knowledge today : Date) : Bool := decide (addMonths knowledge 36 < today)
+/-- Prescription 3 years from knowledge of damage, defect and producer; the end passes from a Sunday
+or holiday.
+
+Source: DL 383/1989 [corpo] art. 11 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def prescribed (knowledge today : Date) : Bool := decide (passaFim (addMonths knowledge 36) < today)
+
+/-- Known on 9 March 2022: the three years end on Sunday, 9 March 2025. -/
+example : [10, 11].map (fun d => prescribed ⟨2022, 3, 9⟩ ⟨2025, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 383/1989 [corpo] art. 12 (vigor 1900-01-01). Caducidade 10 years after circulation, unless an action of the injured party is pending. -/
 def lapsed (circulation today : Date) (actionPending : Bool) : Bool :=

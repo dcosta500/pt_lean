@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 91/2009 (proteção na parentalidade), capítulo V: requerimento, prova, pagamento, prescrição
@@ -38,6 +39,8 @@ import Law.Common
   (`older_child_needs_no_more_certificates`). Art. 7 n.º 1 i) now also names "doença oncológica"; art. 76 does not, so
   its waivers are modelled only for disability and chronic illness (the general rule of art. 68 still applies).
 * Art. 81 n.º 1 "se justificar o pagamento de uma só vez" is a `Bool` input.
+* Art. 82: the end of the five years passes from a Sunday or holiday (Código Civil arts. 279 e) and
+  296). The other reading: a prescription is a duration, and its end does not pass.
 
 ## Findings
 None.
@@ -52,6 +55,7 @@ pregnancy) and art. 15 (28 days); harmless since the rule is spent.
 namespace Law.Acts.DL_91_2009.P014
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Helpers -/
 
@@ -268,10 +272,16 @@ theorem acrescimo_inside (s e k : Nat) (hse : s ≤ e) (hk : k ≤ e + 1 - s) :
   simp [acrescimoWindow]; omega
 
 /-- Source: DL 91/2009 [corpo] art. 82 (vigor 1900-01-01). The right to a subsidy prescribes five years after it was put
-to payment with the creditor's knowledge; without that event the term does not run. -/
+to payment with the creditor's knowledge; without that event the term does not run. The end passes
+from a Sunday or holiday. -/
 def prescribed (postedWithKnowledge : Option Date) (today : Date) : Bool :=
   match postedWithKnowledge with
   | none => false
-  | some p => decide ((addYears p 5).toDays < today.toDays)
+  | some p => decide ((passaFim (addYears p 5)).toDays < today.toDays)
+
+/-- The five years end on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : prescribed (some ⟨2021, 3, 8⟩) ⟨2026, 3, 9⟩ = false ∧
+    prescribed (some ⟨2021, 3, 8⟩) ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
 
 end Law.Acts.DL_91_2009.P014

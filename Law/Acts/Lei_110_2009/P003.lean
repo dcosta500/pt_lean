@@ -3,6 +3,7 @@ import Law.LGT.Deadlines
 import Law.SegSocial.Rates
 import Law.SegSocial.Independentes
 import Law.Trabalho.Contraordenacoes
+import Law.Prazos.Auxiliares
 
 /-!
 # Código Contributivo (Lei 110/2009, anexo): debts, fines, voluntary contributions, refunds
@@ -22,6 +23,11 @@ import Law.Trabalho.Contraordenacoes
 * Years and months end on the corresponding day, or on the last day of a shorter month (CC 279.º c));
   the last day still counts. Interruptions and suspensions enter as a chronological list of events
   that do not overlap; which facts interrupt or suspend is an input (187 n.º 2, 272 n.º 2, RGCO).
+* 272: the end of the prescription of the refund passes from a Sunday or holiday (Código Civil arts.
+  279 e) and 296), after the interruptions and suspensions: the payer enforces the right by a
+  request, and one filed on the passed day still interrupts. The debts of 187 and the fines do not
+  pass: what prescribes there is the power to demand contributions or to punish. The other reading:
+  a prescription is a duration, and its end does not pass.
 * 187: the LGT applies as subsidiary law (artigo 3.º a) of the Code). Whether its rule that
   prescription is interrupted only once (LGT 49.º n.º 3) reaches these debts is a parameter (`umaSoVez`).
 * 198 n.º 1: "conceder algum subsídio ou proceder a pagamentos superiores a 3000 (euro)": the threshold
@@ -81,6 +87,7 @@ import Law.Trabalho.Contraordenacoes
 
 namespace Law.Acts.Lei_110_2009.P003
 open Law Law.Date
+open Law.Prazos (passaFim)
 open Law.LGT.Deadlines (addYears addMonths)
 open Law.SegSocial.Rates (inForce r53 r109)
 
@@ -145,14 +152,30 @@ theorem interrupcao_leituras :
     termoDivida true ⟨2015, 1, 20⟩ [.interrompe ⟨2018, 1, 20⟩, .interrompe ⟨2022, 1, 20⟩] = ⟨2023, 1, 20⟩ := by
   decide
 
-/-- Source: Lei 110/2009 [anexo] art. 272 n.ºs 1–3 (vigor 1900-01-01). Last day of the right to have undue
-contributions returned: five years from the payment, restarted by a refund request filed with the social-security
-services; suspended under the general law. -/
-def termoRestituicao (pagamento : Date) (evs : List Evento) : Date := termo5 pagamento evs
+/-- Source: Lei 110/2009 [anexo] art. 272 n.ºs 2–3 (vigor 1900-01-01). Effect of one event on the
+refund period: an event up to the passed last day still has effect. -/
+def passoRestituicao (termo : Date) : Evento → Date
+  | .interrompe d => if d ≤ passaFim termo then addYears d 5 else termo
+  | .suspende d n => if d ≤ passaFim termo then termo.addDays n else termo
+
+/-- Source: Lei 110/2009 [anexo] art. 272 n.ºs 1–3 (vigor 1900-01-01). Last day of the right to have
+undue contributions returned: five years from the payment, restarted by a refund request filed with
+the social-security services, suspended under the general law; the end passes from a Sunday or
+holiday. -/
+def termoRestituicao (pagamento : Date) (evs : List Evento) : Date :=
+  passaFim (evs.foldl passoRestituicao (addYears pagamento 5))
 
 /-- Source: Lei 110/2009 [anexo] art. 272 n.º 1 (vigor 1900-01-01). The right to the refund is prescribed. -/
 def restituicaoPrescrita (pagamento : Date) (evs : List Evento) (hoje : Date) : Bool :=
   decide (termoRestituicao pagamento evs < hoje)
+
+/-- The five years end on Sunday, 8 March 2026: a request of Monday the 9th is in time, and
+interrupts. The same day is too late to demand a debt. -/
+example : restituicaoPrescrita ⟨2021, 3, 8⟩ [] ⟨2026, 3, 9⟩ = false ∧
+    restituicaoPrescrita ⟨2021, 3, 8⟩ [] ⟨2026, 3, 10⟩ = true ∧
+    termoRestituicao ⟨2021, 3, 8⟩ [.interrompe ⟨2026, 3, 9⟩] = ⟨2031, 3, 10⟩ ∧
+    dividaPrescrita false ⟨2021, 3, 8⟩ [] ⟨2026, 3, 9⟩ = true := by
+  decide +kernel
 
 /-- Interest assessed above what was due. -/
 structure JurosLiquidados where
