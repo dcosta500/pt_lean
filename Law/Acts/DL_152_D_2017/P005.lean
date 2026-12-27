@@ -12,10 +12,23 @@ do lote, publicidade, cassação), 97-A (prazos de informação à Comissão Eur
 
 ## Modelling choices and readings
 * Facts the statute leaves to other texts are inputs: the content of annexes XVIII and XIX (not in the DB text), the
-  public holidays (for "dias úteis"), the entry-into-force date (art. 103, outside the batch), the coima frame (Lei 50/2006).
+  public holidays (for "dias úteis"), the entry-into-force date, the coima frame (Lei 50/2006). Art.
+  104, outside the batch, says that the decree-law entered into force on 1 January 2018.
+* A period or a fixed date for an act ends on the next working day when it ends on a Sunday or
+  holiday (Código Civil, arts. 279 e) and 296: `passaFim`, `fimDoPrazo`). Reading of the act's own
+  counting rules: see `P001`. The retention period of art. 85 n.º 11 does not move.
 * "Dias úteis": Monday to Friday that are not holidays; the day of receipt is not counted ("a contar da data de receção"),
   so day 1 is the day after. Compliance is monotone in the dispatch date (`withinBusinessDays_mono`).
-* Art. 85 n.º 2 a): read as (certificado de matrícula OR documento de identificação) AND título de registo de propriedade.
+* Art. 85 n.º 2 a): read as certificado de matrícula, or documento de identificação with título de
+  registo de propriedade. DL 178-A/2005 art. 19 n.º 1: «O certificado de matrícula substitui o
+  livrete e o título de registo de propriedade para todos os efeitos legais». Other reading: the
+  title is due with either document.
+* Art. 85 n.º 2 with art. 86 (outside the batch): those whom art. 86 exempts hand over no documents,
+  but still request the cancellation. The proof that its alíneas b) and c) ask for, that the
+  documents went to the IMT, is part of the input `documentsWaived`.
+* Art. 87 n.º 5: «nunca excedendo o prazo de 30 dias» is read as a period, so its end moves. Other
+  reading: a ceiling that never moves. «Imediatamente após a receção» has no measure in the text and
+  is not encoded: `depollutionOnTime` only tests the outer limit.
 * Art. 85 n.os 1 and 10: cancellation needs a certificate that is either national (issued under n.º 6 by an operator
   licensed under art. 87) or issued by another Member State containing all annex XVIII information.
 * Art. 87 n.º 9 e): the text prohibits parts "que não sejam provenientes de operadores licenciados e não sejam
@@ -24,43 +37,49 @@ do lote, publicidade, cassação), 97-A (prazos de informação à Comissão Eur
   `partsBan_readings_differ` gives the exact cases in which they differ. Both are kept.
 * Art. 88 n.º 5 c) hangs under "O disposto na alínea b) do número anterior não é aplicável", but speaks of products that
   do not meet "os requisitos do presente artigo". Reading A (`batteryBanNarrow`): it only lifts the cadmium ban of n.º 4 b);
-  reading B (`batteryBanWide`): it lifts the whole of n.º 4 (also mercury). `batteryBan_readings_differ` shows the
-  difference is exactly legally-placed-before stock with mercury above 5 ppm and cadmium not above 20 ppm or not portable.
+  reading B (`batteryBanWide`): it lifts the whole of n.º 4 (also mercury). They differ exactly on
+  legally-placed-before stock with mercury above 5 ppm, whatever its cadmium
+  (`batteryBan_readings_differ`).
   The "data de aplicação das respetivas proibições" is not stated: it is the input `legallyPlacedBefore`.
 * Art. 88 n.º 5 b): the exemption for cordless power tools is read as covering batteries placed on the market on or
   before 2016-12-31.
+* Art. 88 n.º 1 a) and art. 90: placing on the market with no management system is a very serious
+  offence under art. 90 n.º 1 a) and, as a breach of art. 88 n.º 1, a serious one under n.º 2 eeee).
+  N.º 1 a) is read as the special rule (`Offence.n1_a`), so `n2_eeee` keeps the rest.
 * Art. 90: only the offences that sanction the articles of this batch (85, 87, 88) are enumerated, with their gravity
   class; the rest of the list (over 100 items on other articles) is not encoded. Amounts come from Lei 50/2006, not
   from this text, so the maximum coima is an input. n.º 6 "ultrapasse metade" is read as strictly more than half.
-* Art. 97-A n.º 1: 18 months from the end of reference year y (31 December y) end on 30 June y+2 (clamped to month end).
+* Art. 97-A n.º 1: 18 months from the end of reference year y (31 December y) end on 30 June y+2
+  (clamped to month end), or on the next working day when that is a Sunday.
+* Art. 102 is no longer in force. The DB text still brings it, with n.º 1 «O disposto no n.º 2 do
+  artigo 11.º não se aplica às entidades gestoras cuja licença se encontra em vigor […]», but DL
+  102-D/2020 [decreto] art. 17 h) lists «o artigo 102.º» of this decree-law among the provisions it
+  revokes, with effect from 1 July 2021 (art. 19), and its republication reads «(Revogado.)». The
+  definitions state what art. 102 said until then.
 * Art. 99 and 100: "N meses/anos a contar de" is a calendar-month addition clamped to the month end.
 * Art. 87-A/87-B: "até 31 de dezembro de Y" targets are modelled by the minimum percentage that must have been
   reached by the end of year Y; the text sets no intermediate target between 2026 and 2030 for the 40 % level.
 
 ## Findings
-None. (Observation, not claimed as a finding: art. 90 lists no offence for art. 87 n.º 9 e) — alínea dddd) stops at d) and
-l) of n.º 1 covers f) — but the advertising rules of art. 81 n.os 6 and 7 are sanctioned by ffff) and gggg), so the gap
-may be covered elsewhere.)
+None. Art. 90 has no offence for art. 87 n.º 9 e), but that is no gap: art. 91 n.º 1 h) makes it a
+serious economic offence.
 
 ## Left out
-Art. 85 n.os 3, 4, 6, 8, 9 (roles of centro de receção and operator, IT platform, no refund right: no decidable condition
-beyond the inputs above), art. 87 n.º 4 ordering (kept as a Boolean fact), art. 90 n.os 4 and 5, art. 97-A n.os 2 to 4,
-art. 88 n.º 7 (AT competence). Arts. 92 and 98 are in the triage file.
+Art. 85 n.os 3, 4, 8, 9 (roles of centro de receção and operator, IT platform, no refund right: no
+decidable condition beyond the inputs above), art. 90 n.os 4 and 5, art. 97-A n.os 2 to 4, art. 88
+n.º 7 (AT competence). Rules that are a single fact: the components of the art. 82 n.º 2 exception
+are removed before any other treatment (art. 87 n.º 4); dismantlers carry out annex XIX n.º 2.2 and
+shredders meet its n.º 3 (art. 87 n.os 7 and 8); furniture producers answer for the waste circuit
+within a management system (art. 87-A n.º 3). Arts. 92 and 98 are in the triage file.
 -/
 
 namespace Law.Acts.DL_152_D_2017.P005
 
 open Law
-open Law.Prazos (dentroDeDiasUteis mais_cedo_tambem_dentro semFeriados)
+open Law.Prazos (addMonths dentroDeDiasUteis fimDoPrazo mais_cedo_tambem_dentro passaFim
+  semFeriados)
 
 /-! ### Calendar helpers -/
-
-/-- Calendar-month addition, clamping the day to the length of the target month. -/
-def addMonths (d : Date) (n : Nat) : Date :=
-  let t := d.y * 12 + (d.m - 1) + n
-  let y := t / 12
-  let m := t % 12 + 1
-  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
 
 /-- `due` is not before `start`, nor after the last of the `n` business days that follow it. -/
 def withinBusinessDays (hol : Date → Bool) (start due : Date) (n : Nat) : Prop :=
@@ -105,11 +124,23 @@ structure OwnerDelivery where
   registrationCertificate : Bool
   vehicleIdDocument : Bool
   propertyTitle : Bool
+  /-- Exempt from handing over the documents (art. 86), with the proof its b) and c) require. -/
+  documentsWaived : Bool
   cancellationFormFiled : Bool
 
-/-- Source: DL 152-D/2017 [decreto] art. 85 n.º 2 (vigor 2024-03-27). The owner must hand over (certificado de matrícula or documento de identificação) and the título de registo de propriedade, and request cancellation by the legal form. -/
+/-- Source: DL 152-D/2017 [decreto] art. 85 n.º 2 (vigor 2024-03-27). The owner hands over the
+certificado de matrícula, or the documento de identificação with the título de registo, unless art.
+86 exempts them, and always requests the cancellation by the legal form. -/
 def ownerDutiesMet (o : OwnerDelivery) : Bool :=
-  (o.registrationCertificate || o.vehicleIdDocument) && o.propertyTitle && o.cancellationFormFiled
+  (o.documentsWaived || o.registrationCertificate || (o.vehicleIdDocument && o.propertyTitle)) &&
+    o.cancellationFormFiled
+
+/-- The certificate alone is enough, and so is an exempt delivery with no documents; the document of
+identification needs the title, and nobody is exempt from the form. -/
+example : ownerDutiesMet ⟨true, false, false, false, true⟩ = true ∧
+    ownerDutiesMet ⟨false, false, false, true, true⟩ = true ∧
+    ownerDutiesMet ⟨false, true, false, false, true⟩ = false ∧
+    ownerDutiesMet ⟨true, true, true, true, false⟩ = false := by decide
 
 /-- Facts about the operator's dispatch after receiving the VFV. -/
 structure Dispatch where
@@ -151,14 +182,15 @@ theorem foreign_accepted_without_national_operator (c : DestructionCertificate)
 
 /-- Facts about a VFV installation or operator. -/
 structure VfvOperator where
-  isStorageOnly : Bool
+  /-- Stores VFV, whether or not it also treats them. -/
+  storesVfv : Bool
   isTreatment : Bool
   licensedUnderRGGR : Bool
   meetsAnnexXIXn1 : Bool
   meetsAnnexXIXn2n3 : Bool
 
 /-- Source: DL 152-D/2017 [decreto] art. 87 n.º 1 (vigor 2024-03-27). Storage installations must meet the minimum technical requirements of annex XIX n.º 1. -/
-def storageLawful (o : VfvOperator) : Bool := !o.isStorageOnly || o.meetsAnnexXIXn1
+def storageLawful (o : VfvOperator) : Bool := !o.storesVfv || o.meetsAnnexXIXn1
 
 /-- Source: DL 152-D/2017 [decreto] art. 87 n.º 2 (vigor 2024-03-27). Treatment requires a licence under the RGGR and the technical requirements of annex XIX n.os 2 and 3. -/
 def treatmentLawful (o : VfvOperator) : Bool := !o.isTreatment || (o.licensedUnderRGGR && o.meetsAnnexXIXn2n3)
@@ -167,17 +199,13 @@ def treatmentLawful (o : VfvOperator) : Bool := !o.isTreatment || (o.licensedUnd
 def dismantlingConductCompliant (ensuresReuseAndRecovery hazardousRemovedAndSeparated : Bool) : Bool :=
   ensuresReuseAndRecovery && hazardousRemovedAndSeparated
 
-/-- Source: DL 152-D/2017 [decreto] art. 87 n.º 4 (vigor 2024-03-27). Components under the art. 82 n.º 2 exception are removed and separated before any other treatment. -/
-def exceptionComponentsRemovedFirst (removedBeforeOtherTreatment : Bool) : Bool := removedBeforeOtherTreatment
+/-- Source: DL 152-D/2017 [decreto] art. 87 n.º 5 (vigor 2024-03-27). The outer limit for the annex
+XIX n.º 2.1 operations, «nunca excedendo o prazo de 30 dias» after receipt. -/
+def depollutionOnTime (received done : Date) : Bool := decide (done ≤ fimDoPrazo received 30)
 
-/-- Source: DL 152-D/2017 [decreto] art. 87 n.º 5 (vigor 2024-03-27). Annex XIX n.º 2.1 operations are done immediately after receipt and never later than 30 days after it. -/
-def depollutionOnTime (daysAfterReceipt : Nat) : Prop := daysAfterReceipt ≤ 30
-
-/-- Source: DL 152-D/2017 [decreto] art. 87 n.º 7 (vigor 2024-03-27). Dismantling operators must perform the annex XIX n.º 2.2 operations. -/
-def dismantlerDutyMet (performsAnnexXIX22 : Bool) : Bool := performsAnnexXIX22
-
-/-- Source: DL 152-D/2017 [decreto] art. 87 n.º 8 (vigor 2024-03-27). Shredding operators must meet the annex XIX n.º 3 requirements. -/
-def shredderDutyMet (meetsAnnexXIX3 : Bool) : Bool := meetsAnnexXIX3
+/-- Received on 6 February 2026: the 30th day is Sunday, 8 March. -/
+example : [9, 10].map (fun d => depollutionOnTime ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Facts about a temporary loan of a VFV to a third party (fire brigade, school). -/
 structure TemporaryLoan where
@@ -253,9 +281,6 @@ def furnitureCollectionPctDue (y : Nat) : Nat := if 2030 ≤ y then 40 else if 2
 /-- Source: DL 152-D/2017 [decreto] art. 87-A n.º 2 (vigor 1900-01-01). Minimum recycling share (percent) of collected furniture, and separately of collected mattresses, by the end of year `y`: 90 by 2030. -/
 def furnitureRecyclingPctDue (y : Nat) : Nat := if 2030 ≤ y then 90 else 0
 
-/-- Source: DL 152-D/2017 [decreto] art. 87-A n.º 3 (vigor 1900-01-01). Producers are responsible for the waste management circuit within individual or integrated systems. -/
-def furnitureProducerResponsible (inIndividualOrIntegratedSystem : Bool) : Bool := inIndividualOrIntegratedSystem
-
 /-- Integer percentage test: `part` is at least `pct` percent of `whole`. -/
 def atLeastPct (part whole pct : Nat) : Prop := pct * whole ≤ 100 * part
 
@@ -328,11 +353,11 @@ def banMakingAvailable (x : MarketItem) : Bool := !x.carriesLegalMarkings || ban
 def banMakingAvailableAny (x : MarketItem) : Bool :=
   !x.carriesLegalMarkings || banNoSystemOrRegistration x || banPackagingNonCompliant x || batteryBanNarrow x
 
-/-- The two readings of art. 88 n.º 5 c) differ exactly on legally-placed-before stock whose mercury exceeds 5 ppm (the narrow
-reading still bans it), and the wide reading never bans more. -/
+/-- The two readings of art. 88 n.º 5 c) differ exactly on legally-placed-before stock whose mercury
+exceeds 5 ppm (the narrow reading still bans it), and the wide reading never bans more. -/
 theorem batteryBan_readings_differ (x : MarketItem) :
     (batteryBanWide x = true → batteryBanNarrow x = true) ∧
-    (batteryBanNarrow x = true ∧ batteryBanWide x = false →
+    (batteryBanNarrow x = true ∧ batteryBanWide x = false ↔
       x.legallyPlacedBefore = true ∧ banMercury x = true) := by
   unfold batteryBanWide batteryBanNarrow
   generalize banMercury x = M
@@ -349,6 +374,7 @@ inductive Gravity where
 
 /-- The offences of art. 90 that sanction arts. 85, 87 and 88 of this decree-law. -/
 inductive Offence where
+  | n1_a      -- placing on the market with no management system (art. 88 n.º 1 a))
   | n1_i      -- treatment of VFV without licence or technical requirements (art. 87 n.º 2)
   | n1_l      -- reception of VFV in breach of art. 87 n.º 9 f)
   | n2_xxx    -- breach of the cancellation duty (art. 85 n.os 1 and 2)
@@ -358,12 +384,13 @@ inductive Offence where
   | n2_bbbb   -- removal duty of art. 87 n.º 4
   | n2_cccc   -- art. 87 n.os 5, 7 and 8
   | n2_dddd   -- prohibitions of art. 87 n.º 9 a) to d)
-  | n2_eeee   -- prohibitions of art. 88 n.os 1 to 4
+  | n2_eeee   -- prohibitions of art. 88 n.os 1 to 4, except n.º 1 a)
   deriving DecidableEq, Repr
 
-/-- Source: DL 152-D/2017 [decreto] art. 90 n.º 1 (vigor 2024-03-27). Alíneas i) and l) are muito graves; n.º 2 alíneas xxx) to eeee) listed here are graves. -/
+/-- Source: DL 152-D/2017 [decreto] art. 90 n.os 1 and 2 (vigor 2024-03-27). N.º 1 a), i) and l) are
+muito graves; n.º 2 xxx) to eeee) are graves. -/
 def Offence.gravity : Offence → Gravity
-  | .n1_i | .n1_l => .muitoGrave
+  | .n1_a | .n1_i | .n1_l => .muitoGrave
   | _ => .grave
 
 /-- Source: DL 152-D/2017 [decreto] art. 90 n.º 6 (vigor 2024-03-27). A conviction for a muito grave or grave offence may be publicised when the concrete coima exceeds half of the abstract maximum. -/
@@ -381,28 +408,38 @@ theorem batch_offences_publicisable (o : Offence) (fine maxFine : Cents) (h : ma
 
 /-! ### Art. 97-A: informação à Comissão Europeia -/
 
-/-- Source: DL 152-D/2017 [decreto] art. 97-A n.º 1 (vigor 1900-01-01). Data for reference year `y` are sent electronically within 18 months of the end of that year (31 December y), i.e. by 30 June y+2. -/
-def reportDeadline (y : Nat) : Date := addMonths ⟨y, 12, 31⟩ 18
+/-- Source: DL 152-D/2017 [decreto] art. 97-A n.º 1 (vigor 1900-01-01). Last day to send the data of
+reference year `y`: 18 months from the end of that year (31 December y). -/
+def reportDeadline (y : Nat) : Date := passaFim (addMonths ⟨y, 12, 31⟩ 18)
 
 /-- Source: DL 152-D/2017 [decreto] art. 97-A n.º 5 (vigor 1900-01-01). APA publishes the national results within five business days after the Commission validates the report. -/
 def resultsPublicationOnTime (hol : Date → Bool) (validated published : Date) : Prop :=
   withinBusinessDays hol validated published 5
 
-/-- The 18-month deadline always falls on 30 June of the second following year. -/
-theorem reportDeadline_eq (y : Nat) : reportDeadline y = ⟨y + 2, 6, 30⟩ := by
-  unfold reportDeadline addMonths
-  have h1 : (y * 12 + (12 - 1) + 18) / 12 = y + 2 := by omega
-  have h2 : (y * 12 + (12 - 1) + 18) % 12 + 1 = 6 := by omega
-  simp only [h1, h2]
-  simp [Date.daysInMonth]
+/-- The 18 months always end on 30 June of the second following year. -/
+theorem dezoitoMeses_eq (y : Nat) : addMonths ⟨y, 12, 31⟩ 18 = ⟨y + 2, 6, 30⟩ := by
+  simp [addMonths, Date.daysInMonth]
+
+theorem reportDeadline_from_30_june (y : Nat) : reportDeadline y = passaFim ⟨y + 2, 6, 30⟩ := by
+  rw [reportDeadline, dezoitoMeses_eq]
+
+/-- 30 June is a Sunday in 2024 and 2030, and a Monday in 2025. -/
+example : [2022, 2023, 2028].map reportDeadline =
+    [⟨2024, 7, 1⟩, ⟨2025, 6, 30⟩, ⟨2030, 7, 1⟩] := by decide +kernel
 
 /-! ### Art. 99 and 100 -/
 
-/-- Source: DL 152-D/2017 [decreto] art. 99 n.º 1 (vigor 2024-03-27). APA and DGAE present the evaluation of the licensing model within three years of the entry into force. -/
-def evaluationDeadline (entryIntoForce : Date) : Date := addMonths entryIntoForce 36
+/-- Source: DL 152-D/2017 [decreto] art. 99 n.º 1 (vigor 2024-03-27). APA and DGAE present the
+evaluation of the licensing model within three years of the entry into force. -/
+def evaluationDeadline (entryIntoForce : Date) : Date := passaFim (addMonths entryIntoForce 36)
 
-/-- Source: DL 152-D/2017 [decreto] art. 99 n.º 2 (vigor 2024-03-27). The Government presents the textile durability study by 2024-06-30. -/
-def textileStudyDeadline : Date := ⟨2024, 6, 30⟩
+/-- Source: DL 152-D/2017 [decreto] art. 99 n.º 2 (vigor 2024-03-27). The Government presents the
+textile durability study by 2024-06-30. -/
+def textileStudyDeadline : Date := passaFim ⟨2024, 6, 30⟩
+
+/-- 1 January 2021 is a holiday and 30 June 2024 a Sunday. -/
+example : evaluationDeadline ⟨2018, 1, 1⟩ = ⟨2021, 1, 2⟩ ∧ textileStudyDeadline = ⟨2024, 7, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 99 n.º 3 (vigor 2024-03-27). The Government presents the RCD and other flows study by 2024-12-31. -/
 def rcdStudyDeadline : Date := ⟨2024, 12, 31⟩
@@ -414,13 +451,18 @@ def sdrStudyDeadline : Date := ⟨2026, 12, 31⟩
 def deliveredOnTime (delivered deadline : Date) : Prop := delivered ≤ deadline
 
 /-- Source: DL 152-D/2017 [decreto] art. 100 (vigor 1900-01-01). Operators already operating when the decree-law entered into force must meet the APA qualification requirements within 12 months of APA defining them. -/
-def qualificationDeadline (operatingAtEntryIntoForce : Bool) (apaDefinedRequirementsOn : Date) : Option Date :=
-  if operatingAtEntryIntoForce then some (addMonths apaDefinedRequirementsOn 12) else none
+def qualificationDeadline (operatingAtEntryIntoForce : Bool) (apaDefinedRequirementsOn : Date) :
+    Option Date :=
+  if operatingAtEntryIntoForce then some (passaFim (addMonths apaDefinedRequirementsOn 12))
+  else none
+
+/-- Requirements defined on 8 March 2025: the 12 months end on Sunday, 8 March 2026. -/
+example : qualificationDeadline true ⟨2025, 3, 8⟩ = some ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- An operator not operating at entry into force gets no transitional deadline from this article. -/
 theorem qualification_only_incumbents (d : Date) : qualificationDeadline false d = none := rfl
 
-/-! ### Art. 102: norma transitória -/
+/-! ### Art. 102: norma transitória (revoked with effect from 1 July 2021; see the header) -/
 
 /-- Facts about a management entity at the entry into force. -/
 structure EntityStatus where
@@ -437,13 +479,19 @@ def cautionExempt (e : EntityStatus) : Bool := e.licenceInForce || e.licensingPr
 def art28Applies (d : Date) : Prop := ⟨2019, 1, 1⟩ ≤ d
 
 /-- Source: DL 152-D/2017 [decreto] art. 102 n.º 4 (vigor 1900-01-01). Producers and distributors must comply with art. 14 n.º 6 within two years of the entry into force. -/
-def art14n6Deadline (entryIntoForce : Date) : Date := addMonths entryIntoForce 24
+def art14n6Deadline (entryIntoForce : Date) : Date := passaFim (addMonths entryIntoForce 24)
 
-/-- Source: DL 152-D/2017 [decreto] art. 102 n.º 5 (vigor 1900-01-01). The used-tyre targets of art. 52 apply to entities whose licensing process is ongoing at the entry into force, notwithstanding n.os 1 and 2. -/
-def art52Applies (e : EntityStatus) : Bool := e.licensingProcessOngoing
+/-- 1 January 2020 is a holiday. -/
+example : art14n6Deadline ⟨2018, 1, 1⟩ = ⟨2020, 1, 2⟩ := by decide +kernel
 
-/-- Source: DL 152-D/2017 [decreto] art. 102 n.º 6 (vigor 1900-01-01). EEE of the categories of art. 2 n.º 1 d) are covered by this decree-law until 2018-08-14. -/
-def eeeCategoryDCovered (d : Date) : Prop := d ≤ ⟨2018, 8, 14⟩
+/-- Source: DL 152-D/2017 [decreto] art. 102 n.º 5 (vigor 1900-01-01). Whether this transitional
+rule puts the entity under the used-tyre targets of art. 52 despite n.os 1 and 2. `false` does not
+exempt: to an entity licensed under the decree-law art. 52 applies directly. -/
+def art52AppliesByTransitionalRule (e : EntityStatus) : Bool := e.licensingProcessOngoing
+
+/-- Source: DL 152-D/2017 [decreto] art. 102 n.º 6 (vigor 1900-01-01). EEE of the categories of art.
+2 n.º 1 d) are covered from the entry into force (2018-01-01) until 2018-08-14. -/
+def eeeCategoryDCovered (d : Date) : Prop := ⟨2018, 1, 1⟩ ≤ d ∧ d ≤ ⟨2018, 8, 14⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 102 n.º 7 (vigor 1900-01-01). EEE of the categories of art. 2 n.º 1 e) are covered by this decree-law from 2018-08-15. -/
 def eeeCategoryECovered (d : Date) : Prop := ⟨2018, 8, 15⟩ ≤ d
@@ -451,9 +499,12 @@ def eeeCategoryECovered (d : Date) : Prop := ⟨2018, 8, 15⟩ ≤ d
 /-- Source: DL 152-D/2017 [decreto] art. 102 n.º 8 (vigor 1900-01-01). Art. 6 n.os 2 to 4 and art. 11 n.º 1 d) and n.º 2 c) of DL 366-A/97 keep their effects until 2018-12-31. -/
 def oldRegimeStillApplies (d : Date) : Prop := d ≤ ⟨2018, 12, 31⟩
 
-/-- Every date falls under exactly one of the category d) and category e) coverage rules: no gap and no overlap at 14/15 August 2018. -/
-theorem eee_categories_partition (d : Date) : eeeCategoryDCovered d ↔ ¬ eeeCategoryECovered d := by
+/-- From the entry into force, every date falls under exactly one of the category d) and category e)
+coverage rules: no gap and no overlap at 14/15 August 2018. -/
+theorem eee_categories_partition (d : Date) (h : ⟨2018, 1, 1⟩ ≤ d) :
+    eeeCategoryDCovered d ↔ ¬ eeeCategoryECovered d := by
   unfold eeeCategoryDCovered eeeCategoryECovered
+  rw [and_iff_right h]
   show d.key ≤ Date.key ⟨2018, 8, 14⟩ ↔ ¬ Date.key ⟨2018, 8, 15⟩ ≤ d.key
   simp only [Date.key]
   omega

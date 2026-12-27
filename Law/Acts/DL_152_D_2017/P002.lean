@@ -9,14 +9,14 @@ import Law.Prazos.Suspensos
 * art. 11: n.º 1 legal nature, n.º 2 composition (70 %), n.º 3 180-day term to dispose of holdings, n.º 4 reserve limit set by
   the licence, n.º 5 what the reserves are, n.º 6 reserve band 10 %-40 % (and 10 % in the first year), n.ºs 7-8 old surpluses,
   n.ºs 9-11 ban on distributing results and the order in which positive results are used, n.º 17 b) 10 working days to
-  publish tender results, n.º 20 no contracts that close access to other operators.
+  publish tender results.
 * art. 12: n.º 1 h) awareness spending (7,5 % / 1,5 %), i) R&D 2 % and reuse 0,5 %, j) k) l) o) reporting dates, r) 10
   working days to report termination of contracts; n.º 3 30 % concerted share.
-* art. 13: n.º 1 adequacy of the collection network, n.º 2 two-or-more components, n.º 3 no charge for the holder, n.º 4 a) b)
+* art. 13: n.º 1 adequacy of the collection network, n.º 2 two-or-more components, n.º 4 a) b)
   f) one-for-one take-back, small WEEE in shops of at least 400 m2, three-year register, n.º 5 exemption, n.ºs 8, 10, 11
   batteries, n.ºs 15-17 distance sales.
 * art. 14: n.º 4 specific conditions may not cost more than the standard fee, n.ºs 5-6 120-day export declaration,
-  n.ºs 8, 10 invoice itemisation (tyres / portable batteries), n.º 11 oils.
+  n.ºs 8, 10 invoice itemisation (tyres / portable batteries).
 * art. 15: n.º 2 structure of the financial-contribution formula, n.º 3 content of the model, n.ºs 6, 8 DGAE deadlines,
   n.º 9 variation above 10 %, n.º 11 publication and 30-day notice, n.º 15 no extra charges, n.º 16 revocation ground.
 * art. 16: n.º 1 licence term (10 years + 1), n.ºs 3-4, 18 conditions for a candidate, n.º 5-6 and 10 application contents,
@@ -29,16 +29,32 @@ import Law.Prazos.Suspensos
 ## Modelling choices and readings
 * Money is `Cents`, percentages are milli-percent (70 % = `70000`, 0,05 = 5 % = `5000`). Exact arithmetic: a percentage of
   an amount is kept as `amount * rate` (units of 10⁻⁵ cent), compared with `amount * 100000`; the statute gives no rounding.
-* Calendar-day terms: day of the act not counted, last day = start + n (`Date.addDays`). Working-day terms depend on a
-  calendar the statute does not give, a parameter `cal : Nat → Bool` over `Date.toDays`; the term
-  ends on its last working day, and not on the weekend or holiday that follows it
-  (`withinWorkingDays`).
+* Periods: the day of the event is not counted. The rule of the act is in the header of `P001`. They
+  run in working days where the article says so (arts. 11 n.º 17 b) and 12 n.º 1 r), with the
+  calendar as a parameter) and where DGAE decides without «consecutivos» (art. 15 n.ºs 6 and 8, DL
+  4/2015 [anexo] art. 87 c)). A term of working days ends on its last working day, and not on the
+  weekend or holiday that follows it.
+* The opinion of art. 16 n.º 7 («150 dias consecutivos») and the decision of n.º 9 (190 days, more
+  than six months: art. 87 d) of the same act) run in consecutive days, and their end passes to the
+  next day on which the service is open (art. 87 f)).
+* The others are not periods of a procedure: consecutive days or fixed dates, whose end passes from
+  a Sunday or holiday (Código Civil, arts. 279 e) and 296). The notice of 30 days of art. 15 n.º 11
+  is counted back and does not pass.
+* Art. 16 n.º 12: the 30 days for the caution are consecutive, because the licence has been given
+  and the caution is a condition of it. Other reading: a period of the procedure, in working days.
+* Art. 18 n.ºs 7 and 10: «15 dias» are 15 days, to the letter, and not the two weeks of
+  `Law.Prazos.fimDoPrazo`. Other reading, of the Código Civil, art. 279 d): 14 days.
+* Arts. 12 n.º 1 r) and 16 n.º 12: who acts before the event is in time. The contracts end on 1
+  January (art. 10 n.º 4), so the end is known before it.
 * Judgments (conflict of interest, "motivo", adequacy, "deficiências significativas") are `Bool` inputs.
 * Art. 11 n.º 5: "o saldo entre capitais próprios ... e o capital social ou subscrito, as reservas legais e as reservas
   estatutárias" is read as equity minus all three (`reservesBase`); the narrower reading subtracts only the capital
   (`reservesBaseCapitalOnly`); `reserves_readings_differ`.
 * Art. 11 n.º 10: the three uses are read as a priority order: first reinforce the reserves up to the n.º 6 maximum; the
   remainder goes to b) if the licence targets are not assured, to c) if they are (`allocateResult`).
+  The article does not write «first»; the reading comes from «até perfazer o limite máximo». Art.
+  30-Q n.º 8 has the same text, and `P004` only lists the uses that apply (`usosAplicaveis`), which
+  is true in both readings.
 * Art. 12 n.º 3 and n.º 4 refer to "alínea i)" and "alínea j)" of n.º 1 for the awareness and R&D budgets, but in the text
   those budgets are al. h) and al. i) (al. i) is R&D/reuse, al. j) the annual report). Read as the obviously intended
   al. h) and al. i); the literal reading would apply "30 %" to the R&D/reuse budget. Not a finding: the intent is clear.
@@ -58,20 +74,31 @@ None.
 Competences and procedure (art. 11 n.ºs 12-16, 18; art. 12 n.ºs 2, 4-5, 11-12 and the descriptive alíneas a)-g), m), n), p), q);
 art. 13 n.ºs 6, 7, 9, 12-14; art. 14 n.ºs 1-3, revoked paragraphs; art. 15 n.ºs 1, 4, 5, 7, 10, 14; art. 16 n.ºs 2, 8, 14, 16, 17;
 art. 18 n.ºs 4, 8, 9), and the content of the n.º 4 differentiation criteria of art. 15, which turns on judgment.
+Rules that are a single fact: no contract with an operator may block the access of others (art. 11
+n.º 20); delivery is free for the holder, except for packaging waste of professional or industrial
+use (art. 13 n.º 3); producers of oils entirely consumed in the process may be exempted by order
+(art. 14 n.º 11).
 -/
 
 namespace Law.Acts.DL_152_D_2017.P002
 
 open Law
-open Law.Prazos (calendario dentroDeDiasUteis)
+open Law.Prazos (calendario cpaEnd dentroDeDiasUteis emFalta fimDiasUteis fimDoPrazo passaFim)
 
 /-! ## Helpers -/
 
 /-- `t` plus `k` years, day clamped to the end of the month. -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
 
-/-- `t` lies after `start` and no later than `start + n` calendar days. -/
-def withinDays (start t : Date) (n : Nat) : Bool := decide (start ≤ t ∧ t ≤ start.addDays n)
+/-- `t` is not before `start` nor after the last of `n` consecutive days, passed from a Sunday or
+holiday. -/
+def withinDays (start t : Date) (n : Nat) : Bool := decide (start ≤ t ∧ t ≤ fimDoPrazo start n)
+
+/-- Last of `n` consecutive days of a period of the administrative procedure. If the service is
+closed on it, it passes to the next working day.
+Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
+def fimConsecutivos (inicio : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true inicio.toDays n)
 
 /-- `t` is not before `start` nor after the last of the `n` working days that follow it. -/
 def withinWorkingDays (cal : Nat → Bool) (start t : Date) (n : Nat) : Bool :=
@@ -121,7 +148,7 @@ def compositionOk (c : Composition) : Bool :=
 /-- Source: DL 152-D/2017 [decreto] art. 11 n.º 3 (vigor 2024-05-18). A financial holding in other entities is tolerated only until 180
 days after the entry into force of the decree-law. -/
 def holdingsOk (hasHoldings : Bool) (entryIntoForce today : Date) : Bool :=
-  !hasHoldings || decide (today ≤ entryIntoForce.addDays 180)
+  !hasHoldings || decide (today ≤ fimDoPrazo entryIntoForce 180)
 
 /-- Source: DL 152-D/2017 [decreto] art. 11 n.º 4 (vigor 2024-05-18). Reserves are held up to the limit set in the licence. -/
 def reserveWithinLicenceLimit (reserve licenceLimit : Cents) : Bool := decide (reserve ≤ licenceLimit)
@@ -169,10 +196,6 @@ after the tender closes. -/
 def tenderResultsOnTime (cal : Nat → Bool) (closing published : Date) : Bool :=
   withinWorkingDays cal closing published 10
 
-/-- Source: DL 152-D/2017 [decreto] art. 11 n.º 20 (vigor 2024-05-18). No contract with a waste operator may block free access
-of other operators. -/
-def contractWithOperatorAllowed (blocksFreeAccess : Bool) : Bool := !blocksFreeAccess
-
 /-! ## Article 12 -/
 
 /-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 h) (vigor 2024-05-18). Minimum yearly awareness spend: 7,5 % of the budgeted annual
@@ -195,21 +218,27 @@ def concertedShareOk (concerted awarenessBudget : Cents) : Bool :=
 
 /-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 j), k), l) (vigor 2024-05-18). Annual activity report, audited accounts and
 summary report: by 15 April of the year following the one reported. -/
-def annualReportDeadline (reportedYear : Nat) : Date := ⟨reportedYear + 1, 4, 15⟩
+def annualReportDeadline (reportedYear : Nat) : Date := passaFim ⟨reportedYear + 1, 4, 15⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 o) (vigor 2024-05-18). SIRER: interim report on the first semester by 31 July. -/
-def sirerInterimDeadline (year : Nat) : Date := ⟨year, 7, 31⟩
+def sirerInterimDeadline (year : Nat) : Date := passaFim ⟨year, 7, 31⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 o) (vigor 2024-05-18). SIRER annual report by 15 April of the next year. -/
-def sirerAnnualDeadline (reportedYear : Nat) : Date := ⟨reportedYear + 1, 4, 15⟩
+def sirerAnnualDeadline (reportedYear : Nat) : Date := passaFim ⟨reportedYear + 1, 4, 15⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 j), k), l), o) (vigor 2024-05-18). A report is on time when filed no later than its deadline. -/
 def filedOnTime (filed deadline : Date) : Bool := decide (filed ≤ deadline)
 
-/-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 r) (vigor 2024-05-18). APA and DGAE are told of the end of a contract with a
-producer, embalador or supplier within 10 working days. -/
+/-- Source: DL 152-D/2017 [decreto] art. 12 n.º 1 r) (vigor 2024-05-18). APA and DGAE are told of
+the end of a contract with a producer, embalador or supplier within 10 working days, or earlier. -/
 def contractEndNotifiedOnTime (cal : Nat → Bool) (ended notified : Date) : Bool :=
-  withinWorkingDays cal ended notified 10
+  dentroDeDiasUteis cal ended 10 notified
+
+/-- A contract that ends on 1 January 2026: told on 18 December, on 16 January (the tenth working
+day, as the 1st is a holiday) and on the 19th. -/
+example : [⟨2025, 12, 18⟩, ⟨2026, 1, 15⟩, ⟨2026, 1, 16⟩].map
+    (contractEndNotifiedOnTime calendario.biz ⟨2026, 1, 1⟩) = [true, true, false] := by
+  decide +kernel
 
 /-! ## Article 13 -/
 
@@ -229,10 +258,6 @@ structure NetworkComponents where
 /-- Source: DL 152-D/2017 [decreto] art. 13 n.º 2 (vigor 2024-05-18). The network combines two or more of the five listed components. -/
 def networkStructureOk (c : NetworkComponents) : Bool :=
   decide ([c.municipalities, c.distributors, c.ownCollectionPoints, c.collectionCentres, c.treatmentOperators].countP id ≥ 2)
-
-/-- Source: DL 152-D/2017 [decreto] art. 13 n.º 3 (vigor 2024-05-18). Delivery is free for the holder, except for packaging waste
-of professional or industrial use, whose reception may carry charges. -/
-def chargeToHolderAllowed (professionalOrIndustrialPackaging : Bool) : Bool := professionalOrIndustrialPackaging
 
 /-- Source: DL 152-D/2017 [decreto] art. 13 n.º 4 a) (vigor 2024-05-18). Traders of EEE must take back WEEE free from private users,
 one for one, when supplying a new EEE, if equivalent and with the same functions. -/
@@ -330,10 +355,6 @@ def invoiceRule : Flow → InvoiceRule
   | .portableBatteries => .mustNotShow
   | _ => .notRegulated
 
-/-- Source: DL 152-D/2017 [decreto] art. 14 n.º 11 (vigor 2024-05-18). Oil producers may be exempted by order when the oils are
-entirely consumed in the processes they are meant for (a possibility, not automatic). -/
-def oilExemptionPossible (totallyConsumedInProcess : Bool) : Bool := totallyConsumedInProcess
-
 /-! ## Article 15 -/
 
 /-- Source: DL 152-D/2017 [decreto] art. 15 n.º 2 (vigor 2024-03-27). Financial contribution = operating costs + non-operating costs
@@ -347,10 +368,15 @@ def modelContentComplete (principles breakdown outlook forecast : Bool) : Bool :
   principles && breakdown && outlook && forecast
 
 /-- Source: DL 152-D/2017 [decreto] art. 15 n.º 6 (vigor 2024-03-27). DGAE gives its view on the model within 45 days. -/
-def modelOpinionDeadline (submitted : Date) : Date := submitted.addDays 45
+def modelOpinionDeadline (submitted : Date) : Date := fimDiasUteis submitted 45
 
 /-- Source: DL 152-D/2017 [decreto] art. 15 n.º 8 (vigor 2024-03-27). DGAE gives its view on an update proposal within 15 days. -/
-def updateOpinionDeadline (submitted : Date) : Date := submitted.addDays 15
+def updateOpinionDeadline (submitted : Date) : Date := fimDiasUteis submitted 15
+
+/-- Both submitted on 2 March 2026. -/
+example : modelOpinionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 5, 6⟩ ∧
+    updateOpinionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 15 n.º 9 (vigor 2024-03-27). If an update raises or lowers a value by more than 10 % per
 material, category or chemical system, the entity must show the economic balance (grounds, forecast results for n and n+1,
@@ -367,10 +393,11 @@ def updateNoticeOk (approval published communicated applies : Date) : Bool :=
 except the art. 30.º-E deposit. -/
 def totalChargeOk (charged contribution deposit : Cents) : Bool := decide (charged ≤ contribution + deposit)
 
-/-- Source: DL 152-D/2017 [decreto] art. 15 n.º 16 (vigor 2024-03-27). Not submitting, or not getting approved, the model is a
-ground for revoking the licence. -/
+/-- Source: DL 152-D/2017 [decreto] art. 15 n.º 16 (vigor 2024-03-27). Not submitting, or not
+getting approved, the model is a ground for revoking the licence. The article sets no day for
+submitting it, and `approved` is false only once approval was refused: until then nothing has
+failed. -/
 def modelGroundForRevocation (submitted approved : Bool) : Bool := !submitted || !approved
-
 /-! ## Article 16 -/
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 1 (vigor 2024-05-18). Licences last at most 10 years, exceptionally extended by one
@@ -421,26 +448,50 @@ def applicationComplete (electronic : Bool) (provided : CadernoItem → Bool) (s
   electronic && requiredCadernoItems.all provided && stakeholdersConsulted
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 7 (vigor 2024-05-18). APA and DGAE give their view within 150 consecutive days. -/
-def opinionDeadline (submitted : Date) : Date := submitted.addDays 150
+def opinionDeadline (submitted : Date) : Date := fimConsecutivos submitted 150
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 9 (vigor 2024-05-18). The licence decision is issued within 190 days of submission. -/
-def licenceDecisionDeadline (submitted : Date) : Date := submitted.addDays 190
+def licenceDecisionDeadline (submitted : Date) : Date := fimConsecutivos submitted 190
+
+/-- Both periods end on Saturday, 14 March 2026, and pass to Monday the 16th. -/
+example : opinionDeadline ⟨2025, 10, 15⟩ = ⟨2026, 3, 16⟩ ∧
+    licenceDecisionDeadline ⟨2025, 9, 5⟩ = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 11 (vigor 2024-05-18). The caution amount corresponds to 0,05 (5 %) of the estimated
 total financial-contribution revenue of the first year of the licence. -/
 def cautionCorrect (caution firstYearRevenue : Cents) : Bool :=
   decide (caution * 100000 = firstYearRevenue * 5000)
 
-/-- Source: DL 152-D/2017 [decreto] art. 16 n.º 12 (vigor 2024-05-18). The guarantee or caution insurance for the first year is
-provided within 30 days of the approval of the contribution model. -/
-def cautionPostedOnTime (modelApproval posted : Date) : Bool := withinDays modelApproval posted 30
+/-- Source: DL 152-D/2017 [decreto] art. 16 n.º 12 (vigor 2024-05-18). Last day for the guarantee or
+caution insurance of the first year: 30 days after the approval of the contribution model. -/
+def cautionDeadline (modelApproval : Date) : Date := fimDoPrazo modelApproval 30
+
+/-- Source: DL 152-D/2017 [decreto] art. 16 n.º 12 (vigor 2024-05-18). The caution was posted by the
+last day; one posted before the approval is in time. -/
+def cautionPostedOnTime (modelApproval posted : Date) : Bool :=
+  decide (posted ≤ cautionDeadline modelApproval)
+
+/-- Approval on 6 February 2026: the 30th day is Sunday, 8 March. -/
+example : [⟨2026, 2, 5⟩, ⟨2026, 3, 9⟩, ⟨2026, 3, 10⟩].map
+    (cautionPostedOnTime ⟨2026, 2, 6⟩) = [true, true, false] := by
+  decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 13 (vigor 2024-05-18). The caution is revised when the reference value changes by
 more than 10 %. -/
 def cautionRevisionRequired (oldReference newReference : Cents) : Bool := exceedsTenPercent oldReference newReference
 
-/-- Source: DL 152-D/2017 [decreto] art. 16 n.º 15 (vigor 2024-05-18). Not presenting or not maintaining the caution leads to revocation. -/
-def cautionGroundForRevocation (presented maintained : Bool) : Bool := !presented || !maintained
+/-- Source: DL 152-D/2017 [decreto] art. 16 n.º 15 (vigor 2024-05-18). Not presenting the caution,
+once the last day has passed, or not maintaining it leads to revocation. -/
+def cautionGroundForRevocation (modelApproval today : Date) (posted : Option Date)
+    (maintained : Bool) : Bool :=
+  emFalta (cautionDeadline modelApproval) today posted || !maintained
+
+/-- Approval on 6 February 2026 and no caution: nothing on the last day, 9 March; revocation from
+the 10th. -/
+example : [9, 10].map (fun d =>
+    cautionGroundForRevocation ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩ none true) = [false, true] := by
+  decide +kernel
 
 /-! ## Article 18 -/
 
@@ -465,32 +516,41 @@ def contributionWithinCap (contribution previousYearRevenue : Cents) : Bool := a
 
 /-- Source: DL 152-D/2017 [decreto] art. 18 n.º 5 (vigor 2024-03-27). The CAGER contribution is collected (DUC) by the end of the
 first semester of the year it refers to. -/
-def cagerCollectionDeadline (year : Nat) : Date := ⟨year, 6, 30⟩
+def cagerCollectionDeadline (year : Nat) : Date := passaFim ⟨year, 6, 30⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 18 n.º 6 (vigor 2024-03-27). The ERSAR contribution (packaging) is invoiced and paid by the end of
 the first quarter of the year it refers to. -/
-def ersarCollectionDeadline (year : Nat) : Date := ⟨year, 3, 31⟩
+def ersarCollectionDeadline (year : Nat) : Date := passaFim ⟨year, 3, 31⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 18 n.ºs 7, 10 (vigor 2024-03-27). The contribution is due 15 days after electronic notification;
 compensation payments 15 days after the communication of the amounts. -/
-def paymentDeadline (notified : Date) : Date := notified.addDays 15
+def paymentDeadline (notified : Date) : Date := passaFim (notified.addDays 15)
 
 /-- Source: DL 152-D/2017 [decreto] art. 18 n.º 11 (vigor 2024-03-27). If compensation is not paid within 15 days of the communication,
-APA may, at the creditor's request, execute the caution up to the amount owed. -/
-def cautionExecutable (communicated paidOn : Option Date) (today : Date) (creditorRequested : Bool) : Bool :=
-  match communicated with
-  | none => false
-  | some c =>
-    creditorRequested &&
-      (match paidOn with
-       | some p => decide (c.addDays 15 < p)
-       | none => decide (c.addDays 15 < today))
+APA may, at the creditor's request, execute the caution up to the amount owed: while, on `today`,
+the last day has passed and the payment has not been made. -/
+def cautionExecutable (communicated paidOn : Option Date) (today : Date)
+    (creditorRequested : Bool) : Bool :=
+  creditorRequested && !(paidOn.any fun p => decide (p ≤ today)) &&
+    communicated.any fun c => decide (paymentDeadline c < today)
 
 /-- Source: DL 152-D/2017 [decreto] art. 18 n.º 11 (vigor 2024-03-27). The amount that can be executed: at most the debt, and at most the caution. -/
 def executableAmount (debt caution : Cents) : Cents := max 0 (min debt caution)
 
 /-- Source: DL 152-D/2017 [decreto] art. 18 n.º 12 (vigor 2024-03-27). The executed caution is replenished within 30 days of execution. -/
-def cautionReplenishDeadline (executed : Date) : Date := executed.addDays 30
+def cautionReplenishDeadline (executed : Date) : Date := fimDoPrazo executed 30
+
+/-- Ends on a Sunday or holiday: 30 June and 31 March 2024, 10 June 2026, 8 March 2026 and, in the
+next example, 15 April 2029 and 31 July 2033. -/
+example : cagerCollectionDeadline 2024 = ⟨2024, 7, 1⟩ ∧
+    ersarCollectionDeadline 2024 = ⟨2024, 4, 1⟩ ∧
+    paymentDeadline ⟨2026, 5, 26⟩ = ⟨2026, 6, 11⟩ ∧
+    cautionReplenishDeadline ⟨2026, 2, 6⟩ = ⟨2026, 3, 9⟩ := by
+  decide +kernel
+
+example : annualReportDeadline 2028 = ⟨2029, 4, 16⟩ ∧ sirerAnnualDeadline 2028 = ⟨2029, 4, 16⟩ ∧
+    sirerInterimDeadline 2033 = ⟨2033, 8, 1⟩ := by
+  decide +kernel
 
 /-! ## Theorems -/
 
@@ -554,16 +614,13 @@ theorem awareness_examples :
     awarenessSpendOk 7500000 100000000 false = true ∧ awarenessSpendOk 7499999 100000000 false = false ∧
     awarenessSpendOk 1500000 100000000 true = true ∧ awarenessSpendOk 1499999 100000000 true = false := by decide
 
-/-- Art. 12 n.º 1 j): a report on the year `y` filed on 15 April of `y + 1` is on time; on 16 April it is late. -/
-theorem report_deadline_cliff (y : Nat) :
-    filedOnTime ⟨y + 1, 4, 15⟩ (annualReportDeadline y) = true ∧
-    filedOnTime ⟨y + 1, 4, 16⟩ (annualReportDeadline y) = false := by
-  unfold filedOnTime annualReportDeadline
-  have h1 : (⟨y + 1, 4, 15⟩ : Date) ≤ ⟨y + 1, 4, 15⟩ := Nat.le_refl _
-  have h2 : ¬ ((⟨y + 1, 4, 16⟩ : Date) ≤ ⟨y + 1, 4, 15⟩) := by
-    show ¬ (Date.key _ ≤ Date.key _)
-    simp only [Date.key]; omega
-  simp [h1, h2]
+/-- Art. 12 n.º 1 j): the report on 2024 filed on 15 April 2025 is on time, and on the 16th it is
+late. On the one on 2028 the 16th is still in time: 15 April 2029 is a Sunday. -/
+theorem report_deadline_cliff :
+    filedOnTime ⟨2025, 4, 15⟩ (annualReportDeadline 2024) = true ∧
+    filedOnTime ⟨2025, 4, 16⟩ (annualReportDeadline 2024) = false ∧
+    filedOnTime ⟨2029, 4, 16⟩ (annualReportDeadline 2028) = true := by
+  decide +kernel
 
 /-- Art. 13 n.º 4 b): the 400 m2 and 25 cm limits are inclusive. -/
 theorem smallWEEE_edges :
@@ -590,7 +647,13 @@ theorem portable_always_free (p q : Bool) :
 theorem export_window_edges :
     exportDeclarationInTime ⟨2024, 1, 10⟩ (some ⟨2024, 5, 9⟩) = true ∧
     exportDeclarationInTime ⟨2024, 1, 10⟩ (some ⟨2024, 5, 10⟩) = false ∧
-    contributionPayable ⟨2024, 1, 10⟩ none = true := by decide
+    contributionPayable ⟨2024, 1, 10⟩ none = true := by decide +kernel
+
+/-- Transaction on 15 November 2025: day 120 is Sunday, 15 March 2026. New values approved on 5
+March 2026: the third day is Sunday the 8th. -/
+example : exportDeclarationInTime ⟨2025, 11, 15⟩ (some ⟨2026, 3, 16⟩) = true ∧
+    updateNoticeOk ⟨2026, 3, 5⟩ ⟨2026, 3, 9⟩ ⟨2026, 3, 9⟩ ⟨2026, 4, 8⟩ = true := by
+  decide +kernel
 
 /-- Art. 14 n.ºs 8, 10: tyres must show the item, portable batteries must not; no other flow is regulated. -/
 theorem invoice_rule_cases :
@@ -642,7 +705,7 @@ theorem composition_edges :
 decision (150 < 190) -- checked on the first day of a year and of a leap day. -/
 theorem opinion_before_decision_examples :
     opinionDeadline ⟨2024, 2, 29⟩ < licenceDecisionDeadline ⟨2024, 2, 29⟩ ∧
-    opinionDeadline ⟨2023, 12, 31⟩ < licenceDecisionDeadline ⟨2023, 12, 31⟩ := by decide
+    opinionDeadline ⟨2023, 12, 31⟩ < licenceDecisionDeadline ⟨2023, 12, 31⟩ := by decide +kernel
 
 /-- Art. 18 n.º 11: what can be executed never exceeds the debt or the caution, and is never negative. -/
 theorem executable_bounds (d c : Int) :
@@ -652,11 +715,21 @@ theorem executable_bounds (d c : Int) :
 theorem executable_le_caution (d c : Int) : executableAmount d c ≤ max 0 c := by
   simp only [executableAmount]; (dsimp only [Cents, Rate] at *; omega)
 
-/-- Art. 18 n.º 11: the caution can be executed from the sixteenth day, not on the fifteenth. -/
+/-- Art. 18 n.º 11: communicated on 1 March 2024, the caution can be executed from the 17th. The
+fifteenth day, the 16th, is a Saturday, and does not pass. -/
 theorem caution_execution_edges :
-    cautionExecutable (some ⟨2024, 3, 1⟩) none ⟨2024, 3, 16⟩ true = false ∧
-    cautionExecutable (some ⟨2024, 3, 1⟩) none ⟨2024, 3, 17⟩ true = true ∧
-    cautionExecutable (some ⟨2024, 3, 1⟩) none ⟨2024, 3, 17⟩ false = false := by decide
+    [16, 17].map (fun d => cautionExecutable (some ⟨2024, 3, 1⟩) none ⟨2024, 3, d⟩ true) =
+      [false, true] ∧
+    cautionExecutable (some ⟨2024, 3, 1⟩) none ⟨2024, 3, 17⟩ false = false := by
+  decide +kernel
+
+/-- Communicated on 2 March 2026, so the last day is the 17th: nothing on the 10th, even with a
+payment entered for the 30th; nothing on 1 April, once paid late, on the 20th. -/
+theorem no_execution_before_default_or_after_payment :
+    cautionExecutable (some ⟨2026, 3, 2⟩) (some ⟨2026, 3, 30⟩) ⟨2026, 3, 10⟩ true = false ∧
+    cautionExecutable (some ⟨2026, 3, 2⟩) (some ⟨2026, 3, 20⟩) ⟨2026, 3, 19⟩ true = true ∧
+    cautionExecutable (some ⟨2026, 3, 2⟩) (some ⟨2026, 3, 20⟩) ⟨2026, 4, 1⟩ true = false := by
+  decide +kernel
 
 /-- Art. 18 n.º 3: a contribution of exactly 1 % is within the cap and one unit more is not. -/
 theorem contribution_cap_edges :

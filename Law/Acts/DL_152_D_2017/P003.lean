@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 152-D/2017 (produtos e embalagens, SIRER, SDR) — batch 003: registration, authorised representatives, reusable packaging, targets, deposit-refund system
@@ -12,8 +13,7 @@ requirements), 28 (marking), 29 (recovery and recycling targets), 29-A (self-reg
 and treatment).
 
 ## Modelling choices
-* Dates use `Law.Date`; "N dias" is `Date.addDays` (plain days, which is also what "dias seguidos / consecutivos"
-  says; where the text only says "dias" it is read the same way). A deadline "até ao dia D" is inclusive.
+* Dates use `Law.Date`. A deadline "até ao dia D", or "no prazo de N dias", includes its last day.
 * Percentages are `Rate` (milli-percent): 22,5 % is `22500`. A target is met when `recycled * 100000 >= rate * total`.
 * Areas of shops are natural numbers in hundredths of a square metre (400 m2 is `40000`).
 * Facts the statute leaves to judgment ("motivo", "dúvidas fundadas", "comprovada falta de condições", "densidade
@@ -23,6 +23,35 @@ and treatment).
   the duty is complied with or arises.
 
 ## Readings
+* Periods: the rule of the act is in the header of `P001`. Those of arts. 19, 23, 24, 28 n.º 7 and
+  30-F n.º 6 are for an act or a report: consecutive days, months or a fixed date, whose end passes
+  from a Sunday or holiday (Código Civil, arts. 279 e) and 296). Other reading of the «30 dias» of
+  art. 19 n.º 10, told to the APA: a period of the procedure, in working days (DL 4/2015 [anexo]
+  art. 87 c)).
+* 30-F n.º 6: «não pode ser superior a 30 dias seguidos» is read as a period, so its end moves.
+  Other reading: a ceiling that never moves.
+* 30-G n.ºs 5 and 6: «60 dias consecutivos» of an administrative procedure; the end also passes
+  from a Saturday, when the service is closed (DL 4/2015 [anexo] art. 87 f)).
+* 30-G n.º 6: the silence only counts after the last day. Other reading, of DL 4/2015 [anexo] art.
+  130 n.º 2: a notification sent on the first working day after it is still in time.
+* 30-J n.º 7: both periods of 60 days are consecutive and their end passes from a Sunday or
+  holiday: the text does not say «consecutivos», as art. 30-G n.º 5 does, but the one who notifies
+  is the entidade gestora and the pronouncement is not a step of an administrative procedure.
+  Other reading: working days.
+* 29-A n.º 6: «até 1 de janeiro de 2025», a holiday, does not pass: it is a result to have on that
+  date more than an act before someone. Other reading: it passes to 2 January.
+* The advance of 15 days of art. 20 n.º 4 is counted back and does not pass, nor do the targets of
+  31 December (arts. 29 and 30-D).
+* 30-D n.º 1 fixes no minimum for 2028 nor after 2029, so `cumpreMetaSDR` asks nothing then, even
+  with nothing collected. The 2028 target comes from the licences (n.º 2).
+* 30-F n.º 1 a): «designadamente» opens the list, so a manual point may use any form, at the exact
+  value of the deposit (the value is not an input). The list of b) is read as closed.
+* 30-F n.º 7: «de modo a impedir a correta identificação» is read with the label only, so a damaged
+  packaging is never refunded. Other reading: the words also cover the damage, and a damaged
+  packaging that can still be identified is refunded.
+* 30-H n.ºs 2 and 3: the dispensation of n.º 2 is from the duty of n.º 1, so a dispensed shop that
+  still opts for an automatic point accepts all SDR packaging (n.º 3). Other reading: n.º 3 only
+  reaches shops bound by n.º 1. The exemption of n.º 4 is read as prevailing over n.º 3.
 * 19 n.º 2: the year `n` is the year of submission; both declarations have the same deadline, 31 March of `n`.
 * 19 n.º 3: the two prohibitions are cumulative: delegation needs a contract, may not go to an entidade gestora de
   sistemas integrados, and is never possible for the inscrição.
@@ -42,6 +71,7 @@ and treatment).
 * 30-D n.º 2: "evolução anual crescente" is read as strictly increasing year on year, from 2026 to 2029.
 * 30-G / 30-J: silence after the period gives the tacit result (authorised / the entidade gestora assumes); a decision
   that arrives after the period does not undo it.
+* 30-G / 30-J: a decision or pronouncement only counts from its date (`≤ hoje`).
 * 30-H n.º 4: the exemptions apply "independentemente da área", so they also lift the n.º 1 a) duty of a large shop
   with little food trade (`grande_sem_alimentar_isenta`).
 
@@ -52,15 +82,24 @@ by the packaging as a whole, not as a defect.
 
 ## Left out
 * Administrative cooperation and competences (19 n.os 4, 5, 8, 9, 11; 20 n.º 6; 23 n.os 5, 6, 7, 10, 12, 14 to 18; 25-A n.º 4 (study due 31 December 2022, spent);
-  24 n.os 1 to 5, 7, 9; 26 n.os 1, 4; 28 n.os 2, 3, 6, 7, 8; 29 n.º 6 is modelled, n.º 10 revoked; 30 n.os 1 to 5;
+  24 n.os 1 to 5, 7, 9; 26 n.os 1, 4; 28 n.os 2, 3, 6, 8; 29 n.º 6 is modelled, n.º 10 revoked;
+  30 n.os 1 to 5;
   30-B n.º 5; 30-D n.os 3 to 5; 30-G n.os 1, 3, 4; 30-J n.os 1 to 4, 9 to 12) where there is no decidable condition
   beyond what is modelled.
 * Art. 23-A (pilot incentive project to 31 December 2019) is triaged as spent.
+* Rules that are a single fact: the producer states the registration number on invoices and
+  transport documents (19 n.º 6); the six intervenientes of 19 n.º 7 b) are subject to
+  registration; the deposit of consumer products is mandatory, optional for the others, and
+  refunded only on return (23 n.º 2); reusable packaging waste stays out of the municipal circuits
+  (23 n.º 9); only packaging meeting anexo VIII is placed on the market (26 n.º 2); the marking of
+  rented packaging attests its inclusion in the reuse system (28 n.º 9); only the points of 30-G
+  n.º 1 c) need authorisation (30-G n.º 2).
 -/
 
 namespace Law.Acts.DL_152_D_2017.P003
 
 open Law
+open Law.Prazos (addMonths calendario cpaEnd fimDoPrazo passaFim)
 
 /-- A percentage target `alvo` (milli-percent) is met when `valor` is at least that share of `total` (weights). -/
 def atinge (valor total : Nat) (alvo : Rate) : Bool :=
@@ -68,13 +107,19 @@ def atinge (valor total : Nat) (alvo : Rate) : Bool :=
 
 /-! ## 19 — registration and SIRER -/
 
-/-- Source: DL 152-D/2017 [decreto] art. 19 n.º 2 (vigor 2024-03-27). Deadline in year `n` for the two yearly declarations: 31 March of `n`. -/
-def prazoDeclaracoes19 (n : Nat) : Date := ⟨n, 3, 31⟩
+/-- Source: DL 152-D/2017 [decreto] art. 19 n.º 2 (vigor 2024-03-27). Last day in
+year `n` for the two yearly declarations: 31 March of `n`, passed from a Sunday or holiday. -/
+def prazoDeclaracoes19 (n : Nat) : Date := passaFim ⟨n, 3, 31⟩
 
 /-- Source: DL 152-D/2017 [decreto] art. 19 n.º 2 (vigor 2024-03-27). Both the correction declaration for `n-1` and the estimate declaration for `n` were submitted (`none`: not submitted) by 31 March of year `n`. -/
 def declaracoesTempestivas (n : Nat) (correcao estimativa : Option Date) : Bool :=
   (match correcao with | some d => decide (d ≤ prazoDeclaracoes19 n) | none => false) &&
   (match estimativa with | some d => decide (d ≤ prazoDeclaracoes19 n) | none => false)
+
+/-- 31 March 2024 was Easter Sunday: the declarations of 1 April are in time. -/
+example : [1, 2].map (fun d =>
+    declaracoesTempestivas 2024 (some ⟨2024, 4, d⟩) (some ⟨2024, 4, d⟩)) = [true, false] := by
+  decide +kernel
 
 /-- What a responsibility may concern under artigo 19.º n.º 3. -/
 inductive ObjetoResponsabilidade | inscricao | submissaoDeDados
@@ -84,27 +129,22 @@ inductive ObjetoResponsabilidade | inscricao | submissaoDeDados
 def podeDelegar (previstoEmContrato : Bool) (delegadoEmEntidadeGestora : Bool) (objeto : ObjetoResponsabilidade) : Bool :=
   previstoEmContrato && !delegadoEmEntidadeGestora && decide (objeto = .submissaoDeDados)
 
-/-- Source: DL 152-D/2017 [decreto] art. 19 n.º 6 (vigor 2024-03-27). A document issued by a producer complies when it identifies the registration number. -/
-def documentoIdentificaRegisto (identificaNumeroDeRegisto : Bool) : Bool := identificaNumeroDeRegisto
-
-/-- Who is subject to registration and periodic reporting for the REEE targets. -/
-inductive IntervenienteREEE
-  | produtor | distribuidorOuComerciante | operadorTratamento | sgru | campanhaRecolha | outraPessoa
-  deriving DecidableEq, Repr
-
-/-- Source: DL 152-D/2017 [decreto] art. 19 n.º 7 b) (vigor 2024-03-27). Every one of the six listed intervenientes in the selective collection of REEE is subject to registration and periodic reporting. -/
-def sujeitoARegistoREEE : IntervenienteREEE → Bool := fun _ => true
-
 /-- Source: DL 152-D/2017 [decreto] art. 19 n.º 7 c) (vigor 2024-03-27). The chronological records are kept for at least five years (`anos`). -/
 def registosPreservadosREEE (anos : Nat) : Bool := decide (5 ≤ anos)
 
 /-- Source: DL 152-D/2017 [decreto] art. 19 n.º 10 (vigor 2024-03-27). A change in the registered information is communicated to the APA within 30 days after it occurs. -/
 def alteracaoComunicadaATempo (ocorrencia comunicacao : Date) : Bool :=
-  decide (comunicacao ≤ ocorrencia.addDays 30)
+  decide (comunicacao ≤ fimDoPrazo ocorrencia 30)
 
 /-- Source: DL 152-D/2017 [decreto] art. 19 n.º 12 (vigor 2024-03-27). The APA publishes the list of registered producers by 15 January of the year (`ano`). -/
 def listaPublicadaATempo (ano : Nat) (publicacao : Date) : Bool :=
-  decide (publicacao ≤ (⟨ano, 1, 15⟩ : Date))
+  decide (publicacao ≤ passaFim ⟨ano, 1, 15⟩)
+
+/-- The 30th day after 6 February 2026 is Sunday, 8 March; 15 January 2034 is a Sunday. -/
+example : [9, 10].map (fun d => alteracaoComunicadaATempo ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) =
+      [true, false] ∧
+    [16, 17].map (fun d => listaPublicadaATempo 2034 ⟨2034, 1, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- A deadline is the same for both declarations (19 n.º 2). -/
 theorem declaracoes_mesmo_prazo (n : Nat) (a b : Date) :
@@ -180,12 +220,6 @@ theorem nomeacao_antecedencia (a e : Date) :
 
 /-! ## 23 — reusable packaging systems -/
 
-/-- Source: DL 152-D/2017 [decreto] art. 23 n.º 2 (vigor 2024-03-27). For products for the consumer a deposit must be charged at the sale; for other products it is optional. -/
-def depositoObrigatorio (produtoDestinadoAoConsumidor : Bool) : Bool := produtoDestinadoAoConsumidor
-
-/-- Source: DL 152-D/2017 [decreto] art. 23 n.º 2 (vigor 2024-03-27). The deposit may be refunded only on the return of the used packaging by the consumer. -/
-def reembolsoDepositoPermitido (embalagemUsadaDevolvida : Bool) : Bool := embalagemUsadaDevolvida
-
 /-- Source: DL 152-D/2017 [decreto] art. 23 n.º 3 (vigor 2024-03-27). The merchant must accept and store used packaging only if it sells that type, that format and that brand of product. -/
 def comercianteObrigadoAReceber (vendeOTipo vendeOFormato vendeAMarca : Bool) : Bool :=
   vendeOTipo && vendeOFormato && vendeAMarca
@@ -211,23 +245,17 @@ inductive ResponsavelResiduo | embalador | produtorDoResiduo
 def responsavelPeloResiduo (acordadaTransferenciaParaProdutor : Bool) : ResponsavelResiduo :=
   if acordadaTransferenciaParaProdutor then .produtorDoResiduo else .embalador
 
-/-- Source: DL 152-D/2017 [decreto] art. 23 n.º 9 (vigor 2024-03-27). The waste of reusable packaging may not enter the municipal collection circuits (`true`: allowed). -/
-def residuoPodeIrParaCircuitoMunicipal : Bool := false
-
 /-- Source: DL 152-D/2017 [decreto] art. 23 n.º 11 (vigor 2024-03-27). The packager informs APA, DGAE (and ERSAR) on the system by 30 April of the year after the one the information concerns. -/
 def informacaoSistemaReutilizacaoATempo (anoReferencia : Nat) (data : Date) : Bool :=
-  decide (data ≤ (⟨anoReferencia + 1, 4, 30⟩ : Date))
+  decide (data ≤ passaFim ⟨anoReferencia + 1, 4, 30⟩)
+
+/-- 30 April 2028 is a Sunday and 1 May a holiday: the last day for the data of 2027 is 2 May. -/
+example : [2, 3].map (fun d => informacaoSistemaReutilizacaoATempo 2027 ⟨2028, 5, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 23 n.º 13 (vigor 2024-03-27). The reuse system ensures the take-back of all packaging placed on the market (`retomaveis` is what the system can take back). -/
 def retomaAssegurada (colocadas retomaveis : Nat) : Bool := decide (colocadas ≤ retomaveis)
-
-/-- A deposit is refundable only against return: with no return there is no refund. -/
-theorem sem_devolucao_sem_reembolso : reembolsoDepositoPermitido false = false := rfl
-
-/-- For consumer products the deposit is mandatory in every case; the optional deposit exists only for the others. -/
-theorem deposito_facultativo_so_fora_consumo (c : Bool) :
-    depositoObrigatorio c = false ↔ c = false := by
-  simp [depositoObrigatorio]
 
 /-- A merchant who does not sell the brand is not obliged to receive, even if he sells the type and format. -/
 theorem outra_marca_nao_obriga (t f : Bool) : comercianteObrigadoAReceber t f false = false := by
@@ -244,7 +272,11 @@ def sgruDeveArticularCom (incumpriuAnoUm incumpriuAnoSeguinte poeEmCausaMetasCom
 
 /-- Source: DL 152-D/2017 [decreto] art. 24 n.º 8 (vigor 2024-03-27). The proposal for the contract is presented to the SGRU by 30 April of the year after the failure (read as the n.º 6 objectives). -/
 def propostaContratoATempo (anoIncumprimento : Nat) (apresentacao : Date) : Bool :=
-  decide (apresentacao ≤ (⟨anoIncumprimento + 1, 4, 30⟩ : Date))
+  decide (apresentacao ≤ passaFim ⟨anoIncumprimento + 1, 4, 30⟩)
+
+/-- For the failure of 2027 the proposal of 2 May 2028 is in time. -/
+example : [2, 3].map (fun d => propostaContratoATempo 2027 ⟨2028, 5, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 24 n.º 9 (vigor 2024-03-27). The proposal comes with the structure of the network, the forecast costs and the plan, and a copy goes to APA and DGAE. -/
 def propostaInstruida (estruturaRede custosPrevisionais planoCumprimentoMeta copiaAPAeDGAE : Bool) : Bool :=
@@ -294,10 +326,6 @@ theorem sem_oferta_sem_dever (b : Bebida) (r h c : Bool) :
 
 /-! ## 26 — essential requirements -/
 
-/-- Source: DL 152-D/2017 [decreto] art. 26 n.º 2 (vigor 1900-01-01). Only packaging meeting all the requirements of anexo VIII may be placed or made available on the market. -/
-def podeSerColocadaNoMercado (cumpreTodosOsRequisitosDoAnexoVIII : Bool) : Bool :=
-  cumpreTodosOsRequisitosDoAnexoVIII
-
 /-- Source: DL 152-D/2017 [decreto] art. 26 n.º 3 (vigor 1900-01-01). Packaging in the national market is presumed to meet the anexo VIII requirements if it follows the harmonised EU standards or, failing those, the applicable national ones. -/
 def presumeConforme (existemNormasHarmonizadas respeitaHarmonizadas respeitaNacionais : Bool) : Bool :=
   if existemNormasHarmonizadas then respeitaHarmonizadas else respeitaNacionais
@@ -320,12 +348,20 @@ def naoReutilizavelIsentaDeMarcacao (reutilizavel geridaNoSDR : Bool) : Bool :=
 def cumpreInformacaoDestino (geridaNoSIGRE : Bool) (marcaComDestino informaPorOutroMeio : Bool) : Bool :=
   !geridaNoSIGRE || marcaComDestino || informaPorOutroMeio
 
-/-- Source: DL 152-D/2017 [decreto] art. 28 n.º 9 (vigor 2024-05-18). The marking of rented reusable packaging must attest, by a mark of the owner, its inclusion in the reuse system. -/
-def marcacaoAtestaInclusao (marcaDistintivaDoProprietario : Bool) : Bool := marcaDistintivaDoProprietario
-
 /-- Source: DL 152-D/2017 [decreto] art. 28 n.º 2 (vigor 2024-05-18). A non-reusable primary packaging from another Member State or third country, or marked at origin, may be placed with its specific symbol. -/
 def podeColocarComSimboloDeOrigem (naoReutilizavelPrimaria origemOutroEMOuTerceiroOuMarcadaNaOrigem : Bool) : Bool :=
   naoReutilizavelPrimaria && origemOutroEMOuTerceiroOuMarcadaNaOrigem
+
+/-- Source: DL 152-D/2017 [decreto] art. 28 n.º 7 (vigor 2024-05-18). The APA and
+the DGAE define and publish the symbol and the rules for marking reusable packaging within six
+months of the consultation of the associations of the sectors. -/
+def simboloReutilizaveisPublicitadoATempo (consulta publicitacao : Date) : Bool :=
+  decide (publicitacao ≤ passaFim (addMonths consulta 6))
+
+/-- Six months from 15 September 2025 end on Sunday, 15 March 2026. -/
+example : [16, 17].map (fun d =>
+    simboloReutilizaveisPublicitadoATempo ⟨2025, 9, 15⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Packaging in the SDR is marked although it is non-reusable: n.º 4 prevails over n.º 1. -/
 theorem sdr_embalagem_marcada_apesar_n1 :
@@ -542,9 +578,10 @@ theorem tres_litros_fora (i : Date) (e : EmbalagemSDR) (h : 3000 ≤ e.volumeMl)
   simp [abrangidaPeloSDR, noAmbitoBase, Nat.not_lt.mpr h]
 
 /-- Exactly 25 % of dairy ingredients is not excluded by n.º 3; more than 25 % is. -/
-theorem lacteos_limiar :
-    (25000 < (25000 : Rate)) = False ∧ (25000 < (25001 : Rate)) = True := by
-  decide
+theorem lacteos_limiar (e : EmbalagemSDR) (h : e.embalagemDeServico = false) :
+    excluidaN3 { e with ingredientesLacteos := 25000 } = false ∧
+    excluidaN3 { e with ingredientesLacteos := 25001 } = true := by
+  simp [excluidaN3, h]
 
 /-- Service packaging is never in the SDR. -/
 theorem servico_fora (i : Date) (e : EmbalagemSDR) (h : e.embalagemDeServico = true) :
@@ -605,10 +642,12 @@ inductive FormaReembolso
   | numerario | trocaPorTroca | valeDeCompras | formaDesmaterializada | donativo | valeComprovativo
   deriving DecidableEq, Repr
 
-/-- Source: DL 152-D/2017 [decreto] art. 30-F n.º 1 (vigor 2024-05-18). Manual points refund in cash, swap or shopping voucher at the exact deposit; automatic points through dematerialised payment, donations or a voucher redeemable in cash or other forms. -/
+/-- Source: DL 152-D/2017 [decreto] art. 30-F n.º 1 (vigor 2024-05-18). Manual points
+refund in cash or in any other form, at the exact deposit; automatic points through dematerialised
+payment, donations or a voucher redeemable in cash or in other forms. -/
 def formaPermitida (p : TipoPonto) (f : FormaReembolso) : Bool :=
   match p with
-  | .manual => decide (f = .numerario) || decide (f = .trocaPorTroca) || decide (f = .valeDeCompras)
+  | .manual => true
   | .automatico => decide (f = .formaDesmaterializada) || decide (f = .donativo) || decide (f = .valeComprovativo)
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-F n.º 2 (vigor 2024-05-18). The cash option (at a manual point, cash; at an automatic point, redemption of the voucher in cash) cannot be withdrawn or made conditional. -/
@@ -627,15 +666,21 @@ def validadeValeConforme (meses : Nat) : Bool := decide (12 ≤ meses)
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-F n.º 6 (vigor 2024-05-18). The entidades gestoras pay the deposits to the points and HORECA establishments within 30 consecutive days of delivery of the waste at the consolidation or counting centres. -/
 def pagamentoATempo (entregaNoCentro pagamento : Date) : Bool :=
-  decide (pagamento ≤ entregaNoCentro.addDays 30)
+  decide (pagamento ≤ fimDoPrazo entregaNoCentro 30)
 
-/-- A manual point cannot refund through an automatic-only form. -/
-theorem manual_nao_desmaterializado : formaPermitida .manual .formaDesmaterializada = false := by decide
+/-- Delivered on 6 February 2026: the 30th day is Sunday, 8 March. -/
+example : [9, 10].map (fun d => pagamentoATempo ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
-/-- Every form of refund is permitted at exactly one kind of point. -/
-theorem forma_num_so_tipo (f : FormaReembolso) :
-    (formaPermitida .manual f && formaPermitida .automatico f) = false := by
-  cases f <;> decide
+/-- The only refusals of a form are the three that only a manual point names, at an automatic one:
+the list of b) is closed and that of a) is open. -/
+theorem forma_recusada_iff (p : TipoPonto) (f : FormaReembolso) :
+    formaPermitida p f = false ↔
+      p = .automatico ∧ (f = .numerario ∨ f = .trocaPorTroca ∨ f = .valeDeCompras) := by
+  cases p <;> cases f <;> decide
+
+/-- A manual point may refund by electronic means. -/
+example : formaPermitida .manual .formaDesmaterializada = true := by decide
 
 /-- A voucher that is valid for 11 months does not comply, 12 does. -/
 theorem vale_12_meses : validadeValeConforme 11 = false ∧ validadeValeConforme 12 = true := by decide
@@ -646,36 +691,58 @@ theorem vale_12_meses : validadeValeConforme 11 = false ∧ validadeValeConforme
 inductive EstadoPedido | pendente | deferido | indeferido | deferidoTacitamente
   deriving DecidableEq, Repr
 
+/-- Last of `n` consecutive days of a period of the administrative procedure. If the service is
+closed on it, it passes to the next working day.
+Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
+def fimConsecutivos (inicio : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true inicio.toDays n)
+
 /-- Source: DL 152-D/2017 [decreto] art. 30-G n.º 5 (vigor 2024-05-18). The decision on the authorisation must be given within 60 consecutive days of the request. -/
 def decisaoNoPrazo (apresentacao decisao : Date) : Bool :=
-  decide (decisao ≤ apresentacao.addDays 60)
+  decide (decisao ≤ fimConsecutivos apresentacao 60)
 
-/-- Source: DL 152-D/2017 [decreto] art. 30-G n.º 6 (vigor 2024-05-18). State of the request on `hoje`: a decision (date communicated, favourable) given in time stands; if the 60 days have passed with no decision given and communicated in time, the installation is deemed authorised. -/
+/-- Source: DL 152-D/2017 [decreto] art. 30-G n.º 6 (vigor 2024-05-18). State of the
+request on `hoje`: a decision (date communicated, favourable) given by then and in time stands;
+after the last day with none, the installation is deemed authorised. -/
 def estadoDoPedido (apresentacao hoje : Date) (decisao : Option (Date × Bool)) : EstadoPedido :=
-  match decisao with
-  | some (d, favoravel) =>
-      if decisaoNoPrazo apresentacao d then (if favoravel then .deferido else .indeferido)
-      else if apresentacao.addDays 60 < hoje then .deferidoTacitamente else .pendente
-  | none => if apresentacao.addDays 60 < hoje then .deferidoTacitamente else .pendente
+  match decisao.filter (fun r => decide (r.1 ≤ hoje) && decisaoNoPrazo apresentacao r.1) with
+  | some (_, favoravel) => if favoravel then .deferido else .indeferido
+  | none => if fimConsecutivos apresentacao 60 < hoje then .deferidoTacitamente else .pendente
 
-/-- Source: DL 152-D/2017 [decreto] art. 30-G n.º 2 (vigor 2024-05-18). Authorisation is needed only for the points of n.º 1 c) (public and municipal space, installed on the initiative of the entidades gestoras). -/
-def carecedeAutorizacao (alineaC : Bool) : Bool := alineaC
-
-/-- With no decision, once the 60 days are over the request is deemed approved. -/
-theorem silencio_defere (a h : Date) (hh : a.addDays 60 < h) :
+/-- With no decision, once the period is over the request is deemed approved. -/
+theorem silencio_defere (a h : Date) (hh : fimConsecutivos a 60 < h) :
     estadoDoPedido a h none = .deferidoTacitamente := by
-  simp [estadoDoPedido, hh]
+  simp [estadoDoPedido, Option.filter, hh]
 
 /-- A refusal arriving after the period does not undo the tacit authorisation. -/
-theorem recusa_tardia_nao_vale (a h d : Date) (hd : ¬ d ≤ a.addDays 60) (hh : a.addDays 60 < h) :
+theorem recusa_tardia_nao_vale (a h d : Date) (hd : ¬ d ≤ fimConsecutivos a 60)
+    (hh : fimConsecutivos a 60 < h) :
     estadoDoPedido a h (some (d, false)) = .deferidoTacitamente := by
   have : decisaoNoPrazo a d = false := by simp [decisaoNoPrazo, hd]
-  simp [estadoDoPedido, this, hh]
+  simp [estadoDoPedido, Option.filter, this, hh]
 
-/-- Before the 60 days are over, with no decision, the request is still pending. -/
-theorem antes_do_prazo_pendente (a h : Date) (hh : ¬ a.addDays 60 < h) :
+/-- Before the period is over, with no decision, the request is still pending. -/
+theorem antes_do_prazo_pendente (a h : Date) (hh : ¬ fimConsecutivos a 60 < h) :
     estadoDoPedido a h none = .pendente := by
-  simp [estadoDoPedido, hh]
+  simp [estadoDoPedido, Option.filter, hh]
+
+/-- A decision dated after `hoje` does not exist yet. -/
+theorem decisao_futura_nao_conta (a h d : Date) (f : Bool) (hd : ¬ d ≤ h) :
+    estadoDoPedido a h (some (d, f)) = estadoDoPedido a h none := by
+  simp [estadoDoPedido, Option.filter, hd]
+
+/-- Request of 14 January 2026: the 60th day is Sunday, 15 March, so a refusal of Monday the 16th
+is in time and silence only authorises on the 17th. -/
+example : estadoDoPedido ⟨2026, 1, 14⟩ ⟨2026, 3, 16⟩ (some (⟨2026, 3, 16⟩, false)) =
+      .indeferido ∧
+    [16, 17].map (fun d => estadoDoPedido ⟨2026, 1, 14⟩ ⟨2026, 3, d⟩ none) =
+      [.pendente, .deferidoTacitamente] := by
+  decide +kernel
+
+/-- A refusal of 20 April is not known on 5 March. -/
+example : estadoDoPedido ⟨2026, 3, 2⟩ ⟨2026, 3, 5⟩ (some (⟨2026, 4, 20⟩, false)) =
+    .pendente := by
+  decide +kernel
 
 /-! ## 30-H — collection points in retail -/
 
@@ -693,8 +760,8 @@ def deverDeRecolha (vendeBebidasSDR : Bool) (areaCentesimosM2 : Nat) (quotaAlime
   if !vendeBebidasSDR then .nenhum
   else if isentoDeRecolha areaCentesimosM2 quotaAlimentar then .nenhum
   else if 40000 ≤ areaCentesimosM2 then .todasAsEmbalagensSDR
-  else if faltaDeCondicoesComprovada && densidadeMinimaSuficiente then .nenhum
   else if pontoAutomatico then .todasAsEmbalagensSDR
+  else if faltaDeCondicoesComprovada && densidadeMinimaSuficiente then .nenhum
   else .soAsQueComercializa
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-H n.º 5 (vigor 2024-05-18). The manual or automatic character is chosen by the responsible for the point; the entidades gestoras fix the technical specifications of automatic equipment. -/
@@ -728,6 +795,11 @@ theorem limiar_400 :
 theorem media_automatica_recebe_tudo :
     deverDeRecolha true 20000 100000 false false true = .todasAsEmbalagensSDR := by decide
 
+/-- A medium shop that could be dispensed and still opts for an automatic point accepts all. -/
+example : deverDeRecolha true 20000 100000 true true true = .todasAsEmbalagensSDR ∧
+    deverDeRecolha true 20000 100000 true true false = .nenhum := by
+  decide
+
 /-- The dispensation for lack of conditions needs both facts: lack of conditions and enough density nearby. -/
 theorem dispensa_precisa_de_densidade :
     deverDeRecolha true 20000 100000 true false false = .soAsQueComercializa := by decide
@@ -747,33 +819,55 @@ def deveRenunciar (condicoesCumpridas : Bool) : Bool := !condicoesCumpridas
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-J n.º 7 (vigor 2024-05-18). The entidades gestoras notify the municipalities and systems within 60 days after the licences are issued. -/
 def notificacaoATempo (emissaoLicenca notificacao : Date) : Bool :=
-  decide (notificacao ≤ emissaoLicenca.addDays 60)
+  decide (notificacao ≤ fimDoPrazo emissaoLicenca 60)
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-J n.º 7 (vigor 2024-05-18). The municipality or system pronounces within 60 days of the notification. -/
 def pronunciaATempo (notificacao resposta : Date) : Bool :=
-  decide (resposta ≤ notificacao.addDays 60)
+  decide (resposta ≤ fimDoPrazo notificacao 60)
 
-/-- Source: DL 152-D/2017 [decreto] art. 30-J n.º 8 (vigor 2024-05-18). If the period passes without pronouncement the entidades gestoras take over collection and/or treatment; a timely pronouncement that renounces also gives them the task, otherwise it stays with the municipality or system (n.º 1). `resposta` is (date, renounces). -/
-def responsavelRecolhaETratamento (notificacao hoje : Date) (resposta : Option (Date × Bool)) : ResponsavelRecolha :=
-  match resposta with
-  | some (d, renuncia) =>
-      if pronunciaATempo notificacao d then (if renuncia then .entidadeGestoraSDR else .municipioOuSistema)
-      else if notificacao.addDays 60 < hoje then .entidadeGestoraSDR else .municipioOuSistema
-  | none => if notificacao.addDays 60 < hoje then .entidadeGestoraSDR else .municipioOuSistema
+/-- Source: DL 152-D/2017 [decreto] art. 30-J n.º 8 (vigor 2024-05-18). On `hoje`: with no
+pronouncement after the last day, the entidades gestoras take over; a timely one that renounces
+gives them the task too, else it stays with the municipality or system. `resposta` is (date,
+renounces). -/
+def responsavelRecolhaETratamento (notificacao hoje : Date) (resposta : Option (Date × Bool)) :
+    ResponsavelRecolha :=
+  match resposta.filter (fun r => decide (r.1 ≤ hoje) && pronunciaATempo notificacao r.1) with
+  | some (_, renuncia) => if renuncia then .entidadeGestoraSDR else .municipioOuSistema
+  | none =>
+      if fimDoPrazo notificacao 60 < hoje then .entidadeGestoraSDR else .municipioOuSistema
 
 /-- Source: DL 152-D/2017 [decreto] art. 30-J n.º 11 (vigor 2024-05-18). Packaging waste collected through the SDR counts towards the targets of the municipal and multimunicipal systems; the share of the SGRU target met by it. -/
 def contaParaMetasSGRU (recolhidoViaSDR : Nat) (recolhidoSGRU : Nat) : Nat := recolhidoSGRU + recolhidoViaSDR
 
-/-- Silence for more than 60 days after notification is the same as renunciation: the entidade gestora takes over. -/
-theorem silencio_equivale_renuncia (n h : Date) (hh : n.addDays 60 < h) :
+/-- Silence past the last day is the same as renunciation: the entidade gestora takes over. -/
+theorem silencio_equivale_renuncia (n h : Date) (hh : fimDoPrazo n 60 < h) :
     responsavelRecolhaETratamento n h none = .entidadeGestoraSDR := by
-  simp [responsavelRecolhaETratamento, hh]
+  simp [responsavelRecolhaETratamento, Option.filter, hh]
 
-/-- A late pronouncement that refuses to renounce does not bring the task back to the municipality. -/
-theorem resposta_tardia_nao_recupera (n h d : Date) (hd : ¬ d ≤ n.addDays 60) (hh : n.addDays 60 < h) :
+/-- A late pronouncement that refuses to renounce does not bring the task back. -/
+theorem resposta_tardia_nao_recupera (n h d : Date) (hd : ¬ d ≤ fimDoPrazo n 60)
+    (hh : fimDoPrazo n 60 < h) :
     responsavelRecolhaETratamento n h (some (d, false)) = .entidadeGestoraSDR := by
   have : pronunciaATempo n d = false := by simp [pronunciaATempo, hd]
-  simp [responsavelRecolhaETratamento, this, hh]
+  simp [responsavelRecolhaETratamento, Option.filter, this, hh]
+
+/-- A pronouncement dated after `hoje` does not exist yet. -/
+theorem pronuncia_futura_nao_conta (n h d : Date) (r : Bool) (hd : ¬ d ≤ h) :
+    responsavelRecolhaETratamento n h (some (d, r)) = responsavelRecolhaETratamento n h none := by
+  simp [responsavelRecolhaETratamento, Option.filter, hd]
+
+/-- From 14 January 2026 the 60th day is Sunday, 15 March: Monday the 16th is still in time to
+notify and to answer. -/
+example : notificacaoATempo ⟨2026, 1, 14⟩ ⟨2026, 3, 16⟩ = true ∧
+    pronunciaATempo ⟨2026, 1, 14⟩ ⟨2026, 3, 16⟩ = true ∧
+    [16, 17].map (fun d => responsavelRecolhaETratamento ⟨2026, 1, 14⟩ ⟨2026, 3, d⟩ none) =
+      [.municipioOuSistema, .entidadeGestoraSDR] := by
+  decide +kernel
+
+/-- A renunciation of 20 April does not move the service on 5 March. -/
+example : responsavelRecolhaETratamento ⟨2026, 3, 2⟩ ⟨2026, 3, 5⟩ (some (⟨2026, 4, 20⟩, true)) =
+    .municipioOuSistema := by
+  decide +kernel
 
 /-- A municipality that cannot meet one of the conditions must renounce. -/
 theorem falha_condicao_obriga_renunciar (a b c : Bool) : deveRenunciar (condicoesDeServico a b c false) = true := by
