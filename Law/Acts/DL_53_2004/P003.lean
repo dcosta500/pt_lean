@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # CIRE (DL 53/2004, anexo): liquidation, final distribution, insolvency plan, closure, discharge, payment plan, fees
@@ -14,39 +15,79 @@ request), 233 (effects of closure), 235 (discharge, general principle), 241-A (l
 payment plan), 256 (notification of creditors), 258 (substituting creditors' approval), 302 (court fee).
 
 ## Modelling choices and readings
-* Money is `Cents`; dates are `Law.Date`. Periods in days are nominal (`Date.addDays`), periods in months/years use
-  `Law.Prazos.addMonths`; the general rules of counting (CPC/CC) are not applied except in 222-D n.º 3, where "dias
-  úteis" is counted with a calendar `Law.Prazos.Cal`. Facts the statute leaves to judgment are `Bool` inputs.
-* 164 n.º 4: "no valor de 10 %" is read as exactly 10 % of the offer (`10 * caucao = proposta`). 164 n.º 7: the
-  authorisation of the judge is read as attached only to "alguma outra que tenha por mais conveniente"
-  (`modalidade164_7`); the wider reading, where it attaches also to the executive modes, is `modalidade164_7_ampla`
-  (`modalidade164_7_leituras` gives the case in which they differ).
-* 169 a): the process must be closed one year after the assembly assessing the report, "ou no final de cada período de seis
-  meses subsequente"; the limits are `12 + 6k` months, and the justification is per period.
-* 171 n.º 2: the 8 days are counted from the decision (the text does not name the starting point).
-* 182: sobras that "nem sequer cubram as despesas" = strictly less than the expenses of the distribution.
-* 222-D n.º 2: the 5 days of the provisional list run from the end of the 20 days of claims (the text gives no start).
-* 233 n.º 2 b): "excepto se ... ou se ..." is read as: extinction only when neither exception holds; the continuation
-  under the second exception (appeals, and actions requested within 30 days) is `prosseguem233_2b`.
+* Money is `Cents`; dates are `Law.Date`. Facts the statute leaves to judgment are `Bool` inputs.
+* Periods in days of the process are counted by `prazoProcesso`: the insolvency process is urgent
+  (art. 9 n.º 1; art. 222-A n.º 3 for the payment agreement) and follows the Código de Processo
+  Civil (art. 17 n.º 1), so the period is continuous, also in the judicial holidays, and an end on a
+  day the court is closed passes to the next open one (CPC art. 138 n.ºs 1 e 2). The calendar is the
+  national one: regional and municipal holidays and tolerância de ponto are not in it.
+* The issue of the option titles (203 n.º 3) is an act of the company outside the process: the end
+  passes from a Sunday or holiday (Código Civil art. 279 e)).
+* Notices given in advance (209 n.º 1) and minimum periods (214) are not moved, and neither are the
+  durations (220 n.º 6, 235), the prescription of 183 n.º 3 or the limits of 169 a). Another reading
+  passes the limits of 169 a) as ends of a period of the process. Periods in months or years use
+  `Law.Prazos.addMonths`.
+* Silence, and a missing act, count only after the last day (`emFalta`, with `hoje`).
+* "Oito dias" (171 n.º 2, 231 n.º 1) and "quinze dias" (182 n.º 3) are read as 8 and 15 days. The
+  other reading takes Código Civil art. 279 d), by which they are one and two weeks: 7 and 14 days.
+* 164 n.º 3: the secured creditor is taken to receive the price up to the amount of its claim, so
+  the administrator owes the difference between the two amounts received; deductions from the price
+  and creditors ranking before it are not modelled.
+* 164 n.º 4: a cheque "no valor de 10 %" is read as at least 10 % of the offer. The literal reading
+  asks for exactly 10 %, which no cheque meets when a tenth of the offer is not a whole cent.
+* 164 n.º 7: the authorisation of the judge is read as attached only to "alguma outra que tenha por
+  mais conveniente" (`modalidade164_7`); the wider reading, where it attaches also to the executive
+  modes, is `modalidade164_7_ampla` (`modalidade164_7_leituras` gives the case in which they
+  differ).
+* 169 a): the process must be closed one year after the assembly assessing the report, "ou no final
+  de cada período de seis meses subsequente"; the limits are `12 + 6k` months, and the justification
+  is per period.
+* 171 n.º 2: the eight days run from the notification of the decision to the debtor, who cannot
+  deliver a sum he does not know. The other reading counts from the decision (the text names no
+  starting point).
+* 182: sobras that "nem sequer cubram as despesas" = strictly less than the expenses.
+* 198 n.º 2 a): a reduction to zero needs the increase also where the type of company has no legal
+  minimum, "zero" being named in the text. Another reading ties the increase to a minimum.
+* 222-D n.º 2: the 5 days of the provisional list run from the end of the 20 days of claims (the
+  text gives no start).
+* 222-D n.º 5: the two months are a period "para concluir as negociações", and the end passes as in
+  CPC art. 138 n.º 2. The other reading takes them as a duration, which does not move.
+* 233 n.º 2 b): "caso em que prosseguem até final" is read as covering both exceptions (judgment of
+  art. 140 given; closure by the plan): the appeals go on, and an action goes on only if its author
+  or the debtor asks within 30 days, being extinguished otherwise. The other reading takes it as
+  covering only the plan, and with a judgment and no plan extinguishes nothing.
 * 256 n.º 3 a): a creditor who answers after the 10 days is treated as silent (adhesion presumed).
-* 258 n.º 1 a): "desvantagem económica superior" is read as: the value the opponent gets under the plan is lower than the
-  value of the alternative (liquidation plus discharge); `plano ≥ alternativa` for each opponent is required.
-* 302 n.º 1: "se o processo findar antes de iniciada a audiência" is read as a case of its own (a quarter of the
-  fee), whether or not insolvency was declared; the narrower reading (only when not declared) is `taxa302_estreita`.
-  Fractions are floor-divided cents; the statute does not say how to round.
+* 256 n.º 5: the five days run from the notification to the debtor (the text gives no start).
+* 258 n.º 1 a): "desvantagem económica superior" is read as: the value the opponent gets under the
+  plan is lower than the value of the alternative (liquidation plus discharge); `plano ≥
+  alternativa` for each opponent is required.
+* 302 n.º 1: "se o processo findar antes de iniciada a audiência" is read as a case of its own (a
+  quarter of the fee), whether or not insolvency was declared; the narrower reading (only when not
+  declared) is `taxa302_estreita`. Fractions are floor-divided cents; the statute does not say how
+  to round.
 
 ## Findings
-None.
+* 256 n.º 6 gives a new pronouncement to the creditors for the changes the debtor makes "nos termos
+  dos n.os 3 e 4". The change of the plan is in n.º 5, which the reference does not cover
+  (`remissao256_6_nao_abrange_o_plano`). Two readings: the literal one (`remissaoLiteral256n6`), and
+  the one that takes it as n.os 4 and 5 (`remissaoCorrigida256n6`).
 
 ## Left out
-164 n.º 6 (reference to CPC 833 n.º 6), 193 n.º 3 (how the administrator drafts the plan), 220 n.ºs 1-5 (contents of
-the supervision, duties to inform), 222-D n.ºs 6-10 (conduct of negotiations), 233 n.ºs 1, 4 (general effects), 241-A
-n.º 3 (cross-references), 258 n.º 2 (what the court does not decide).
+164 n.º 6 (reference to CPC 833 n.º 6), 193 n.º 2 (the administrator presents the plan the assembly
+asked for, in a reasonable time) and n.º 3 (how he drafts it), 198 n.º 2 f) and g) (the type of
+company and the admission of new partners), 220 n.ºs 1-5 (contents of the supervision, duties to
+inform), 222-D n.ºs 6-10 (conduct of negotiations), 233 n.ºs 1, 4 (general effects), 241-A n.º 3
+(cross-references), 258 n.º 1 (the request by a creditor or the debtor) and n.º 2 (what the court
+does not decide).
 -/
 
 namespace Law.Acts.DL_53_2004.P003
 
 open Law Law.Prazos
+
+/-- The last day of a period of `n` days of the process that starts after `d`; the rule and its
+sources are in the header. -/
+def prazoProcesso (d : Date) (n : Nat) : Date := Date.ofDays (cpcEnd calendario true d.toDays n)
 
 /-! ## Art. 164 -/
 
@@ -63,16 +104,30 @@ def modoGeral164 : Modo164 := .leilaoEletronico
 /-- Source: DL 53/2004 [anexo] art. 164 n.º 2 (vigor 2026-06-09). A creditor with a real guarantee over the asset must be informed of the base value or projected price. -/
 def credorDeveSerInformado164 (temGarantiaReal : Bool) : Bool := temGarantiaReal
 
-/-- Source: DL 53/2004 [anexo] art. 164 n.º 4 (vigor 2026-06-09). An offer is effective only with a certified cheque to the order of the estate worth exactly 10 % of the offer (`10 * caucao = proposta`). -/
+/-- Source: DL 53/2004 [anexo] art. 164 n.º 4 (vigor 2026-06-09). An offer is effective only with a
+certified cheque to the order of the estate worth at least 10 % of the offer. -/
 def propostaEficaz164 (proposta caucao : Cents) (chequeVisadoAOrdemDaMassa : Bool) : Bool :=
-  chequeVisadoAOrdemDaMassa && decide (10 * caucao = proposta)
+  chequeVisadoAOrdemDaMassa && decide (proposta ≤ 10 * caucao)
 
-/-- Source: DL 53/2004 [anexo] art. 164 n.º 3 (vigor 2026-06-09). The administrator is bound to put the secured creditor in the position of a sale at the offered price when: the offer is by the secured creditor (or a third party), made in a week or later in useful time, effective (n.º 4), above the projected price or base value, not accepted, and the sale happens at a lower price. Result: the amount of the shortfall. -/
-def obrigacaoCredorGarantido164 (proposta precoReferencia precoVenda caucao : Cents)
+/-- A tenth of 100,05 € is not a whole cent: a cheque of 10,01 € serves, one of 10,00 € does not. -/
+example : propostaEficaz164 10005 1001 true = true ∧ propostaEficaz164 10005 1000 true = false := by
+  decide
+
+/-- Source: DL 53/2004 [anexo] art. 164 n.º 3 (vigor 2026-06-09). The administrator who refuses the
+secured creditor's effective offer, above the projected price or base value and made in time, and
+then sells for less, owes what the creditor would have got at the offered price minus what it gets,
+both up to its claim (`credito`). -/
+def obrigacaoCredorGarantido164 (proposta precoReferencia precoVenda caucao credito : Cents)
     (chequeVisado propostoPorCredorGarantido noPrazoOuEmTempoUtil aceite : Bool) : Cents :=
-  if propostoPorCredorGarantido && noPrazoOuEmTempoUtil && propostaEficaz164 proposta caucao chequeVisado
+  if propostoPorCredorGarantido && noPrazoOuEmTempoUtil
+      && propostaEficaz164 proposta caucao chequeVisado
       && decide (proposta > precoReferencia) && !aceite && decide (precoVenda < proposta)
-  then proposta - precoVenda else 0
+  then min credito proposta - min credito precoVenda else 0
+
+/-- A claim of 100 000 € is paid in full by a sale at 200 000 € as at 300 000 €: nothing is owed. -/
+example : obrigacaoCredorGarantido164 30000000 10000000 20000000 3000000 10000000
+    true true true false = 0 := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 164 n.º 5 (vigor 2026-06-09). A sale may keep the encumbrance when the asset secures a third party's debt not yet due for which the insolvent is not personally liable, unless it harms a credit with prevailing guarantee that is already due or for which that personal liability exists. -/
 def vendaComOnus164_5 (garantiaDeDividaDeTerceiro naoExigivel insolventeNaoResponde
@@ -98,26 +153,47 @@ theorem modalidade164_7_leituras (m : Modo164) (c a : Bool) :
     modalidade164_7 m c a ≠ modalidade164_7_ampla m c a ↔ (m = .outraExecutiva ∧ c = true ∧ a = false) := by
   cases m <;> cases c <;> cases a <;> simp [modalidade164_7, modalidade164_7_ampla]
 
-/-- The deposit is exactly a tenth: an offer with a cheque of less (or more) than 10 % is not effective. -/
-theorem propostaEficaz164_exata (p c : Cents) :
-    propostaEficaz164 p c true = true ↔ 10 * c = p := by
+/-- The deposit is a floor: with a certified cheque, the offer is effective exactly when the cheque
+is worth a tenth or more. -/
+theorem propostaEficaz164_minimo (p c : Cents) :
+    propostaEficaz164 p c true = true ↔ p ≤ 10 * c := by
   simp [propostaEficaz164]
 
-/-- No obligation arises unless the sale is below the offer, and it never exceeds the offer minus the sale price. -/
-theorem obrigacao164_limite (p r v c : Int) (b1 b2 b3 b4 : Bool) :
-    0 ≤ obrigacaoCredorGarantido164 p r v c b1 b2 b3 b4 ∧
-    (obrigacaoCredorGarantido164 p r v c b1 b2 b3 b4 ≠ 0 → v < p ∧ obrigacaoCredorGarantido164 p r v c b1 b2 b3 b4 = p - v) := by
+/-- What is owed is never negative, arises only from a sale below the offer and never exceeds the
+difference between the two prices. -/
+theorem obrigacao164_limite (p r v c cr : Int) (b1 b2 b3 b4 : Bool) :
+    0 ≤ obrigacaoCredorGarantido164 p r v c cr b1 b2 b3 b4 ∧
+    (obrigacaoCredorGarantido164 p r v c cr b1 b2 b3 b4 ≠ 0 →
+      v < p ∧ obrigacaoCredorGarantido164 p r v c cr b1 b2 b3 b4 ≤ p - v) := by
   unfold obrigacaoCredorGarantido164
   split
   · rename_i h
     simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
     obtain ⟨_, hv⟩ := h
-    exact ⟨Int.sub_nonneg.mpr (Int.le_of_lt hv), fun _ => ⟨hv, rfl⟩⟩
+    have hvp : (v : Int) < p := hv
+    have hd : (0 : Int) ≤ min cr p - min cr v ∧ min cr p - min cr v ≤ p - v := by omega
+    exact ⟨hd.1, fun _ => ⟨hv, hd.2⟩⟩
   · simp
+
+/-- Nothing is owed when the price of the sale already covers the claim. -/
+theorem obrigacao164_coberto (p r v c cr : Int) (b1 b2 b3 b4 : Bool) (hcr : cr ≤ v) :
+    obrigacaoCredorGarantido164 p r v c cr b1 b2 b3 b4 = 0 := by
+  unfold obrigacaoCredorGarantido164
+  split
+  · rename_i h
+    simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
+    obtain ⟨_, hv⟩ := h
+    have hvp : (v : Int) < p := hv
+    have hcv : (cr : Int) ≤ v := hcr
+    have hd : (min cr p - min cr v : Int) = 0 := by omega
+    exact hd
+  · rfl
 
 /-! ## Art. 169 -/
 
-/-- Source: DL 53/2004 [anexo] art. 169 a) (vigor 2022-04-11). The `k`-th limit for closing the process: one year after the assembly assessing the report, then every six months (`12 + 6k` months). -/
+/-- Source: DL 53/2004 [anexo] art. 169 a) (vigor 2022-04-11). The `k`-th limit for closing the
+process: `12 + 6k` months after `assembleia`, the assembly assessing the report or, when none is
+held, the 45th day after the sentence (art. 36 n.º 4). -/
 def limiteEncerramento169 (assembleia : Date) (k : Nat) : Date := addMonths assembleia (12 + 6 * k)
 
 /-- The process counts as closed by `d` if it closed on or before `d`. -/
@@ -127,9 +203,18 @@ def encerradoAte (enc : Option Date) (d : Date) : Prop := ∃ e, enc = some e �
 def fundamentoA169 (assembleia hoje : Date) (enc : Option Date) (justificado : Nat → Bool) : Prop :=
   ∃ k, limiteEncerramento169 assembleia k < hoje ∧ ¬ encerradoAte enc (limiteEncerramento169 assembleia k) ∧ justificado k = false
 
-/-- Source: DL 53/2004 [anexo] art. 169 b) (vigor 2022-04-11). Ground b): no liquidation plan presented, or it is breached with gross fault. -/
-def fundamentoB169 (apresentouPlanoLiquidacao incumpriuComCulpaGrave : Bool) : Bool :=
-  !apresentouPlanoLiquidacao || incumpriuComCulpaGrave
+/-- Source: DL 53/2004 [anexo] art. 169 b) e art. 158 n.º 1 (vigor 2022-04-11). Ground b): the
+liquidation plan, due ten days after the assembly assessing the report, was not presented, or it is
+breached with gross fault. -/
+def fundamentoB169 (assembleia : Date) (planoApresentado : Option Date)
+    (incumpriuComCulpaGrave : Bool) (hoje : Date) : Bool :=
+  emFalta (prazoProcesso assembleia 10) hoje planoApresentado || incumpriuComCulpaGrave
+
+/-- Assembly on 5 March 2026: the ten days end on Monday the 16th, and only on the 17th is the plan
+missing. -/
+example : [16, 17].map (fun d => fundamentoB169 ⟨2026, 3, 5⟩ none false ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: DL 53/2004 [anexo] art. 169 (vigor 2022-04-11). The judge dismisses the administrator with just cause on request of an interested party when ground a) or b) holds. -/
 def destituicao169 (requerimento : Bool) (a : Prop) (b : Bool) : Prop := requerimento = true ∧ (a ∨ b = true)
@@ -144,24 +229,32 @@ theorem destituicao169_sem_requerimento (a : Prop) (b : Bool) : ¬ destituicao16
 def podeDispensarLiquidacao171 (pessoaSingular massaCompreendeEmpresa : Bool) (importancia resultadoLiquidacao : Cents) : Bool :=
   pessoaSingular && !massaCompreendeEmpresa && decide (resultadoLiquidacao ≤ importancia)
 
-/-- Source: DL 53/2004 [anexo] art. 171 n.º 2 (vigor 1900-01-01). The request must come from the administrator with the debtor's prior agreement; the decision lapses if the debtor does not hand over the sum fixed within 8 days (counted from the decision). -/
-def dispensaSemEfeito171 (decisao : Date) (entrega : Option Date) : Bool :=
-  match entrega with
-  | none => true
-  | some e => decide (decisao.addDays 8 < e)
+/-- Source: DL 53/2004 [anexo] art. 171 n.º 2 (vigor 1900-01-01). The decision lapses if the debtor
+does not hand over the sum fixed within eight days of being notified of it. -/
+def dispensaSemEfeito171 (notificacao : Date) (entrega : Option Date) (hoje : Date) : Bool :=
+  emFalta (prazoProcesso notificacao 8) hoje entrega
 
 /-- Source: DL 53/2004 [anexo] art. 171 n.º 2 (vigor 1900-01-01). Valid request: by the administrator, with the debtor's prior agreement. -/
 def pedidoDispensaValido171 (porAdministrador acordoPrevioDoDevedor : Bool) : Bool := porAdministrador && acordoPrevioDoDevedor
 
-/-- Example: a decision on 2026-03-01 lapses if the money arrives on 2026-03-10, not if it arrives on 2026-03-09. -/
+/-- Notification on 6 March 2026: the eight days end on Saturday the 14th and pass to Monday the
+16th. On that day nothing has lapsed yet; a delivery on the 17th is late. -/
 theorem dispensa171_exemplo :
-    dispensaSemEfeito171 ⟨2026, 3, 1⟩ (some ⟨2026, 3, 9⟩) = false ∧
-    dispensaSemEfeito171 ⟨2026, 3, 1⟩ (some ⟨2026, 3, 10⟩) = true := by decide
+    dispensaSemEfeito171 ⟨2026, 3, 6⟩ none ⟨2026, 3, 16⟩ = false ∧
+    dispensaSemEfeito171 ⟨2026, 3, 6⟩ (some ⟨2026, 3, 16⟩) ⟨2026, 3, 20⟩ = false ∧
+    dispensaSemEfeito171 ⟨2026, 3, 6⟩ (some ⟨2026, 3, 17⟩) ⟨2026, 3, 20⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 182 -/
 
 /-- Source: DL 53/2004 [anexo] art. 182 n.º 1 (vigor 2022-04-11). The court office draws the account within 10 days of the closing of the liquidation. -/
-def prazoConta182 (encerramentoLiquidacao : Date) : Date := encerramentoLiquidacao.addDays 10
+def prazoConta182 (encerramentoLiquidacao : Date) : Date :=
+  prazoProcesso encerramentoLiquidacao 10
+
+/-- Liquidation closed on 5 March 2026: the ten days end on a Sunday, and the account is due on
+Monday the 16th. -/
+example : prazoConta182 ⟨2026, 3, 5⟩ = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Destination of leftovers. -/
 inductive DestinoSobras where
@@ -173,12 +266,19 @@ inductive DestinoSobras where
 def destinoSobras182 (sobras despesasRateio : Cents) : DestinoSobras :=
   if sobras < despesasRateio then .gestaoFinanceiraJustica else .rateio
 
-/-- Source: DL 53/2004 [anexo] art. 182 n.º 3 (vigor 2022-04-11). Within 10 days of the accounts being judged and the costs paid, the administrator files the proposal; creditors have 15 days from its publication. -/
-def prazoProposta182 (contasJulgadasECustasPagas : Date) : Date := contasJulgadasECustasPagas.addDays 10
-/-- Source: DL 53/2004 [anexo] art. 182 n.º 3 (vigor 2022-04-11). End of the 15 days for the creditors' committee and the creditors. -/
-def prazoPronuncia182 (publicacao : Date) : Date := publicacao.addDays 15
-/-- Source: DL 53/2004 [anexo] art. 182 n.º 4 (vigor 2022-04-11). The judge decides on the objections within 10 days of the court office's conclusion. -/
-def prazoDecisaoRateio182 (conclusao : Date) : Date := conclusao.addDays 10
+/-- Source: DL 53/2004 [anexo] art. 182 n.º 3 (vigor 2022-04-11). Within 10 days of the accounts
+being judged and the costs paid, the administrator files the proposal; creditors have 15 days from
+its publication. -/
+def prazoProposta182 (contasJulgadasECustasPagas : Date) : Date :=
+  prazoProcesso contasJulgadasECustasPagas 10
+
+/-- Source: DL 53/2004 [anexo] art. 182 n.º 3 (vigor 2022-04-11). End of the 15 days for the
+creditors' committee and the creditors. -/
+def prazoPronuncia182 (publicacao : Date) : Date := prazoProcesso publicacao 15
+
+/-- Source: DL 53/2004 [anexo] art. 182 n.º 4 (vigor 2022-04-11). The judge decides on the
+objections within 10 days of the court office's conclusion. -/
+def prazoDecisaoRateio182 (conclusao : Date) : Date := prazoProcesso conclusao 10
 
 /-- Leftovers exactly equal to the expenses still go to the distribution. -/
 theorem sobras182_fronteira (d : Cents) : destinoSobras182 d d = .rateio := by
@@ -194,21 +294,26 @@ inductive Meio183 where
 /-- Source: DL 53/2004 [anexo] art. 183 n.os 1 e 2 (vigor 2017-07-01). Payments are made by bank transfer to the payee's IBAN; only if that is not possible, by cheque drawn on the insolvency account. -/
 def meioPagamento183 (transferenciaPossivel : Bool) : Meio183 := if transferenciaPossivel then .transferencia else .cheque
 
-/-- Source: DL 53/2004 [anexo] art. 183 n.º 3 (vigor 2017-07-01). The credit is extinguished (and the amount reverts to the IGFEJ) if the cheque is not presented within one year of the notice to the creditor. -/
-def prescreveCredito183 (aviso : Date) (apresentacao : Option Date) : Bool :=
-  match apresentacao with
-  | none => true
-  | some a => decide (addMonths aviso 12 < a)
+/-- Source: DL 53/2004 [anexo] art. 183 n.º 3 (vigor 2017-07-01). The credit is extinguished (and
+the amount reverts to the IGFEJ) if the cheque is not presented within one year of the notice to the
+creditor. -/
+def prescreveCredito183 (aviso : Date) (apresentacao : Option Date) (hoje : Date) : Bool :=
+  emFalta (addMonths aviso 12) hoje apresentacao
+
+/-- Notice on 2 March 2025: on 2 March 2026 the cheque may still be presented. -/
+example : prescreveCredito183 ⟨2025, 3, 2⟩ none ⟨2026, 3, 2⟩ = false ∧
+    prescreveCredito183 ⟨2025, 3, 2⟩ none ⟨2026, 3, 3⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 53/2004 [anexo] art. 183 n.º 4 (vigor 2017-07-01). Paying by either means does not release the administrator from the requirements for moving the account. -/
 def pagamentoDesoneraRequisitosConta183 (_meio : Meio183) : Bool := false
 
-/-- A cheque presented on the anniversary of the notice does not lapse; a later one does (when the notice is on day 1..28 or any date, the day after the end of the period is later). -/
-theorem prescreve183_aniversario (aviso : Date) :
-    prescreveCredito183 aviso (some (addMonths aviso 12)) = false := by
-  show decide (addMonths aviso 12 < addMonths aviso 12) = false
-  simp only [decide_eq_false_iff_not]
-  exact Nat.lt_irrefl _
+/-- A cheque presented on the anniversary of the notice does not lapse, whatever is the day
+today. -/
+theorem prescreve183_aniversario (aviso hoje : Date) :
+    prescreveCredito183 aviso (some (addMonths aviso 12)) hoje = false := by
+  have h : addMonths aviso 12 ≤ addMonths aviso 12 := Nat.le_refl _
+  simp [prescreveCredito183, emFalta, h]
 
 /-! ## Art. 193 -/
 
@@ -242,12 +347,22 @@ inductive Medida198 where
   | exclusaoSociosEmNomeColetivoOuComandita | exclusaoComanditados
   deriving DecidableEq, Repr
 
-/-- Source: DL 53/2004 [anexo] art. 198 n.º 2 a) e n.º 3 (vigor 2004-09-15). A capital reduction to cover losses may go below the legal minimum (even to zero) only if accompanied by an increase to at least the minimum; reduction to zero further requires the presumption that liquidation would leave nothing for the partners. -/
+/-- Source: DL 53/2004 [anexo] art. 198 n.º 2 a) e n.º 3 (vigor 2004-09-15). A capital reduction to
+cover losses may go below the legal minimum, or to zero, only with an increase to at least the
+minimum; to zero, also only if it is presumed that liquidation would leave nothing for the partners.
+-/
 def reducaoCapitalAdmissivel198 (paraCobrirPrejuizos : Bool) (capitalAposReducao minimoLegal : Nat)
     (aumentoAcompanha : Bool) (capitalAposAumento : Nat) (presumeSemRemanescente : Bool) : Bool :=
   paraCobrirPrejuizos
-    && (decide (minimoLegal ≤ capitalAposReducao) || (aumentoAcompanha && decide (minimoLegal ≤ capitalAposAumento)))
+    && ((decide (capitalAposReducao ≠ 0) && decide (minimoLegal ≤ capitalAposReducao))
+      || (aumentoAcompanha && decide (capitalAposReducao < capitalAposAumento)
+        && decide (minimoLegal ≤ capitalAposAumento)))
     && (decide (capitalAposReducao ≠ 0) || presumeSemRemanescente)
+
+/-- With no legal minimum, a reduction to zero still needs an increase. -/
+example : reducaoCapitalAdmissivel198 true 0 0 false 0 true = false ∧
+    reducaoCapitalAdmissivel198 true 0 0 true 100 true = true := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 198 n.º 4 (vigor 2004-09-15). An increase without preference for the partners presupposes, alternatively, a prior reduction to zero or that the partners' remaining holdings are not devalued. -/
 def aumentoSemPreferencia198 (capitalPreviamenteZero semDesvalorizacao : Bool) : Bool := capitalPreviamenteZero || semDesvalorizacao
@@ -272,9 +387,17 @@ theorem reducaoZero198_exemplo : reducaoCapitalAdmissivel198 true 0 5000 true 50
 
 /-! ## Art. 203 -/
 
+/-- The classes of claims on the insolvency. -/
+inductive Classe203 where
+  | garantido | privilegiado | comum | subordinado
+  deriving DecidableEq, Repr
+
 structure Opcoes203 where
   validadeDias : Nat
   livrementeTransmissiveis : Bool
+  /-- "liberadas por conversão de créditos sobre a insolvência de grau hierarquicamente
+  superior" -/
+  liberadasPorCreditosSuperiores : Bool
 
 structure Emitente203 where
   sociedadeAnonima : Bool
@@ -286,12 +409,22 @@ structure Emitente203 where
 def condicoesEmitente203 (e : Emitente203) : Bool :=
   e.sociedadeAnonima && e.semRestricoesTransmissibilidade && e.estatutosExigemAdmissaoACotacao && e.estatutosImpedemAlteracaoSalvoUnanimidade
 
-/-- Source: DL 53/2004 [anexo] art. 203 n.º 1 (vigor 2022-01-30). Conversion of ordinary or subordinated credits into capital needs no consent when the issuer meets a) to d); extinction against call options needs in addition options valid for at least 60 days from the registration, freely transferable (`conversao = false` is the option case). -/
-def semConsentimento203 (conversao : Bool) (o : Option Opcoes203) (e : Emitente203) : Bool :=
-  condicoesEmitente203 e &&
+/-- Source: DL 53/2004 [anexo] art. 203 n.º 1 (vigor 2022-01-30). Only ordinary or subordinated
+claims, with an issuer meeting a) to d): conversion needs no consent; extinction against call
+options (`conversao = false`) needs also options paid up by higher claims, valid 60 days or more and
+freely transferable. -/
+def semConsentimento203 (classe : Classe203) (conversao : Bool) (o : Option Opcoes203)
+    (e : Emitente203) : Bool :=
+  decide (classe = .comum ∨ classe = .subordinado) && condicoesEmitente203 e &&
     (conversao || match o with
       | none => false
-      | some op => decide (60 ≤ op.validadeDias) && op.livrementeTransmissiveis)
+      | some op => decide (60 ≤ op.validadeDias) && op.livrementeTransmissiveis
+          && op.liberadasPorCreditosSuperiores)
+
+/-- A secured claim is not converted without consent, however the issuer stands. -/
+example : semConsentimento203 .garantido true none ⟨true, true, true, true⟩ = false ∧
+    semConsentimento203 .comum true none ⟨true, true, true, true⟩ = true := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 203 n.º 2 (vigor 2022-01-30). The exercise price of an option equals the nominal value of the credits used to pay up the shares. -/
 def precoExercicio203 (valorNominalCreditosEmpregues : Cents) : Cents := valorNominalCreditosEmpregues
@@ -299,26 +432,46 @@ def precoExercicio203 (valorNominalCreditosEmpregues : Cents) : Cents := valorNo
 /-- Source: DL 53/2004 [anexo] art. 203 n.º 2 (vigor 2022-01-30). The lapse of higher-ranking holders' options presupposes paying them the nominal value of the credits extinguished against the lapsed options. -/
 def pagamentoAosSuperiores203 (valorNominalCreditosExtintosPorOpcoesCaducadas : Cents) : Cents := valorNominalCreditosExtintosPorOpcoesCaducadas
 
-/-- Source: DL 53/2004 [anexo] art. 203 n.º 3 (vigor 2022-01-30). The issuer issues titles representing the options within 10 days of a holder's request, made after homologation of the plan. -/
-def prazoTitulos203 (pedido : Date) : Date := pedido.addDays 10
+/-- Source: DL 53/2004 [anexo] art. 203 n.º 3 (vigor 2022-01-30). The issuer issues titles
+representing the options within 10 days of a holder's request, made after homologation of the
+plan. -/
+def prazoTitulos203 (pedido : Date) : Date := passaFim (pedido.addDays 10)
 
-/-- Source: DL 53/2004 [anexo] art. 203 n.º 3 (vigor 2022-01-30). The request counts only if made after the homologation. -/
-def pedidoTitulosValido203 (homologacao pedido : Date) : Bool := decide (homologacao < pedido)
+/-- Request on 5 March 2026: the ten days end on a Sunday, and pass to Monday the 16th. -/
+example : prazoTitulos203 ⟨2026, 3, 5⟩ = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
-/-- Options valid for 59 days never suffice, whatever the issuer. -/
-theorem opcoes203_59_dias (e : Emitente203) (t : Bool) :
-    semConsentimento203 false (some ⟨59, t⟩) e = false := by
+/-- Source: DL 53/2004 [anexo] art. 203 n.º 3 (vigor 2022-01-30). The request counts only if made
+after the homologation, on a later day or later on the same day (`depoisNoMesmoDia`). -/
+def pedidoTitulosValido203 (homologacao pedido : Date) (depoisNoMesmoDia : Bool) : Bool :=
+  decide (homologacao < pedido) || (decide (pedido = homologacao) && depoisNoMesmoDia)
+
+/-- A request on the day of the homologation counts when it comes after it. -/
+example : pedidoTitulosValido203 ⟨2026, 3, 5⟩ ⟨2026, 3, 5⟩ true = true ∧
+    pedidoTitulosValido203 ⟨2026, 3, 5⟩ ⟨2026, 3, 5⟩ false = false := by
+  decide
+
+/-- Options valid for 59 days never suffice, whatever the claim and the issuer. -/
+theorem opcoes203_59_dias (c : Classe203) (e : Emitente203) (t s : Bool) :
+    semConsentimento203 c false (some ⟨59, t, s⟩) e = false := by
   simp [semConsentimento203]
 
-/-- A conversion needs nothing but the issuer's conditions. -/
-theorem conversao203_so_emitente (e : Emitente203) (o : Option Opcoes203) :
-    semConsentimento203 true o e = condicoesEmitente203 e := by
+/-- A conversion needs the class of the claim and the issuer's conditions, and nothing else. -/
+theorem conversao203_classe_e_emitente (c : Classe203) (e : Emitente203) (o : Option Opcoes203) :
+    semConsentimento203 c true o e =
+      (decide (c = .comum ∨ c = .subordinado) && condicoesEmitente203 e) := by
   simp [semConsentimento203]
 
 /-! ## Arts. 208, 209, 211, 214 -/
 
-/-- Source: DL 53/2004 [anexo] art. 208 (vigor 1900-01-01). Once the plan is admitted, the workers' committee (or representatives), creditors' committee if any, the debtor and the administrator are notified and have 10 days to give an opinion. -/
-def prazoPareceres208 (admissao : Date) : Date := admissao.addDays 10
+/-- Source: DL 53/2004 [anexo] art. 208 (vigor 1900-01-01). Once the plan is admitted, the workers'
+committee (or representatives), creditors' committee if any, the debtor and the administrator are
+notified and have 10 days to give an opinion. -/
+def prazoPareceres208 (notificacao : Date) : Date := prazoProcesso notificacao 10
+
+/-- Notification on 5 March 2026: the opinions are due on Monday the 16th. -/
+example : prazoPareceres208 ⟨2026, 3, 5⟩ = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 53/2004 [anexo] art. 209 n.º 1 (vigor 2004-09-15). The creditors' meeting to vote the plan is convened at least 20 days ahead. -/
 def convocacaoAtempada209 (convocacao reuniao : Date) : Bool := decide (convocacao.addDays 20 ≤ reuniao)
@@ -326,9 +479,17 @@ def convocacaoAtempada209 (convocacao reuniao : Date) : Bool := decide (convocac
 /-- Source: DL 53/2004 [anexo] art. 209 n.º 1 (vigor 2004-09-15). The opinions are available for consultation during the 10 days before the meeting. -/
 def inicioConsultaPareceres209 (reuniao : Date) : Date := Date.ofDays (reuniao.toDays - 10)
 
-/-- Source: DL 53/2004 [anexo] art. 209 n.º 2 (vigor 2004-09-15). The meeting cannot take place before the declaration of insolvency is final, the period to challenge the list of creditors has run out, and the meeting assessing the report was held. -/
+/-- Source: DL 53/2004 [anexo] art. 209 n.º 2 (vigor 2004-09-15). The meeting cannot take place
+before the declaration of insolvency is final, the period to challenge the list of creditors has run
+out (after its last day, `fimImpugnacaoLista`) and the meeting assessing the report was held. -/
 def podeReunir209 (reuniao transitoSentenca fimImpugnacaoLista assembleiaRelatorio : Date) : Bool :=
-  decide (transitoSentenca ≤ reuniao) && decide (fimImpugnacaoLista ≤ reuniao) && decide (assembleiaRelatorio ≤ reuniao)
+  decide (transitoSentenca ≤ reuniao) && decide (fimImpugnacaoLista < reuniao)
+    && decide (assembleiaRelatorio ≤ reuniao)
+
+/-- On the last day of the period the list may still be challenged. -/
+example : [10, 11].map (fun d => podeReunir209 ⟨2026, 3, d⟩ ⟨2026, 3, 2⟩ ⟨2026, 3, 10⟩
+    ⟨2026, 3, 2⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 209 n.º 3 (vigor 2004-09-15). A plan approved before the verification and ranking judgment is final must safeguard the effects of challenges to the list and of appeals. -/
 def aprovacaoAntesTransitoValida209 (sentencaVerificacaoTransitada planoAcautelaImpugnacoes : Bool) : Bool :=
@@ -346,9 +507,17 @@ inductive Voto where
 def votoEscrito211 (aprova propoeModificacaoOuCondiciona : Bool) : Voto :=
   if propoeModificacaoOuCondiciona then .rejeita else if aprova then .aprova else .rejeita
 
-/-- Source: DL 53/2004 [anexo] art. 214 (vigor 1900-01-01). Homologation only after 10 days from approval, or, if the plan was changed at the meeting, from publication of the resolution. -/
-def homologacaoPermitida214 (aprovacao publicacaoDeliberacao sentenca : Date) (alteradoNaAssembleia : Bool) : Bool :=
-  decide ((if alteradoNaAssembleia then publicacaoDeliberacao else aprovacao).addDays 10 ≤ sentenca)
+/-- Source: DL 53/2004 [anexo] art. 214 (vigor 1900-01-01). Homologation only after 10 full days
+from approval, or, if the plan was changed at the meeting, from publication of the resolution. -/
+def homologacaoPermitida214 (aprovacao publicacaoDeliberacao sentenca : Date)
+    (alteradoNaAssembleia : Bool) : Bool :=
+  decide ((if alteradoNaAssembleia then publicacaoDeliberacao else aprovacao).addDays 10 < sentenca)
+
+/-- Plan approved on 2 March 2026: the tenth day is the 12th, and the sentence may be given from the
+13th. -/
+example : [12, 13].map (fun d => homologacaoPermitida214 ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+    false) = [false, true] := by
+  decide +kernel
 
 /-- Conditioning a vote is a rejection even when the voter says "approve". -/
 theorem voto211_condicionado (a : Bool) : votoEscrito211 a true = .rejeita := by
@@ -397,17 +566,28 @@ theorem fiscalizacao220_max3 (i : Date) (c n : Option Date) : fimFiscalizacao220
 /-- Source: DL 53/2004 [anexo] art. 222-D n.º 1 (vigor 2022-04-11). Immediately on notice of the order, the debtor must tell by registered letter every creditor that did not sign the declaration. -/
 def devedorDeveComunicar222D (subscreveuDeclaracao : Bool) : Bool := !subscreveuDeclaracao
 
-/-- Source: DL 53/2004 [anexo] art. 222-D n.º 2 (vigor 2022-04-11). Creditors have 20 days from the publication on Citius to claim credits. -/
-def fimReclamacoes222D (publicacao : Date) : Date := publicacao.addDays 20
+/-- Source: DL 53/2004 [anexo] art. 222-D n.º 2 (vigor 2022-04-11). Creditors have 20 days from the
+publication on Citius to claim credits. -/
+def fimReclamacoes222D (publicacao : Date) : Date := prazoProcesso publicacao 20
 
-/-- Source: DL 53/2004 [anexo] art. 222-D n.º 2 (vigor 2022-04-11). The provisional administrator draws the provisional list within 5 days (read as counted from the end of the claims period). -/
-def fimListaProvisoria222D (publicacao : Date) : Date := (fimReclamacoes222D publicacao).addDays 5
+/-- Source: DL 53/2004 [anexo] art. 222-D n.º 2 (vigor 2022-04-11). The provisional administrator
+draws the provisional list within 5 days (read as counted from the end of the claims period). -/
+def fimListaProvisoria222D (publicacao : Date) : Date :=
+  prazoProcesso (fimReclamacoes222D publicacao) 5
 
-/-- Source: DL 53/2004 [anexo] art. 222-D n.º 3 (vigor 2022-04-11). The list may be challenged within 5 *dias úteis* (calendar `C`, day numbers of `Date.toDays`), and the judge has an equal period to decide. Returns the last day to challenge. -/
-def fimImpugnacao222D (C : Cal) (publicacaoLista : Nat) : Nat := addC C.biz publicacaoLista 5
+/-- Publication on 2 March 2026: the 20 days end on a Sunday and pass to the 23rd, and the list is
+due on Monday the 30th. -/
+example : fimListaProvisoria222D ⟨2026, 3, 2⟩ = ⟨2026, 3, 30⟩ := by
+  decide +kernel
 
-/-- Source: DL 53/2004 [anexo] art. 222-D n.º 3 (vigor 2022-04-11). Last day for the judge to decide on the challenges (5 *dias úteis* after the end of the challenge period). -/
-def fimDecisaoImpugnacoes222D (C : Cal) (publicacaoLista : Nat) : Nat := addC C.biz (fimImpugnacao222D C publicacaoLista) 5
+/-- Source: DL 53/2004 [anexo] art. 222-D n.º 3 (vigor 2022-04-11). The list may be challenged
+within 5 *dias úteis* (day numbers of `Date.toDays`). Returns the last day to challenge. -/
+def fimImpugnacao222D (publicacaoLista : Nat) : Nat := addC calendario.biz publicacaoLista 5
+
+/-- Source: DL 53/2004 [anexo] art. 222-D n.º 3 (vigor 2022-04-11). Last day for the judge to decide
+on the challenges (5 *dias úteis* after the end of the challenge period). -/
+def fimDecisaoImpugnacoes222D (publicacaoLista : Nat) : Nat :=
+  addC calendario.biz (fimImpugnacao222D publicacaoLista) 5
 
 inductive Lista222D where
   | provisoria | definitiva
@@ -416,8 +596,16 @@ inductive Lista222D where
 /-- Source: DL 53/2004 [anexo] art. 222-D n.º 4 (vigor 2022-04-11). An unchallenged provisional list becomes definitive at once; a challenged one stays provisional until the judge decides. -/
 def estadoLista222D (foiImpugnada : Bool) : Lista222D := if foiImpugnada then .provisoria else .definitiva
 
-/-- Source: DL 53/2004 [anexo] art. 222-D n.º 5 (vigor 2022-04-11). Negotiations last two months from the end of the challenge period, extended once by one month. -/
-def fimNegociacoes222D (fimImpugnacao : Date) (prorrogada : Bool) : Date := addMonths fimImpugnacao (if prorrogada then 3 else 2)
+/-- Source: DL 53/2004 [anexo] art. 222-D n.º 5 (vigor 2022-04-11). Negotiations have two months
+from the end of the challenge period, extended once by one month; the end passes from a closed
+day. -/
+def fimNegociacoes222D (fimImpugnacao : Date) (prorrogada : Bool) : Date :=
+  Date.ofDays (roll calendario.opn
+    (addMonths fimImpugnacao (if prorrogada then 3 else 2)).toDays)
+
+/-- Challenges closed on 1 March 2026: two months end on 1 May, a holiday, and pass to the 4th. -/
+example : fimNegociacoes222D ⟨2026, 3, 1⟩ false = ⟨2026, 5, 4⟩ := by
+  decide +kernel
 
 /-- Source: DL 53/2004 [anexo] art. 222-D n.º 5 (vigor 2022-04-11). The extension needs the prior written agreement of the provisional administrator and the debtor, and may be made only once. -/
 def prorrogacaoValida222D (acordoPrevioEscrito : Bool) (prorrogacoesAnteriores : Nat) : Bool :=
@@ -440,14 +628,14 @@ def podeAdministrarDevedor224_2 (devedorRequereu planoApresentadoOuComprometido 
     && (requerenteEDevedor || requerenteConcorda)
 
 /-- Source: DL 53/2004 [anexo] art. 224 n.º 2 b) (vigor 1900-01-01). Last day for presenting the plan: 30 days after the declaration of insolvency. -/
-def prazoPlano224 (sentenca : Date) : Date := sentenca.addDays 30
+def prazoPlano224 (sentenca : Date) : Date := prazoProcesso sentenca 30
 
 /-- Source: DL 53/2004 [anexo] art. 224 n.º 3 (vigor 1900-01-01). Administration is also given to a debtor who asked for it when the creditors so decide at the report meeting (or before), without need for c) and d); the plan of b) is still required, with the 30 days counted from the creditors' decision. -/
 def administracaoPorDeliberacao224_3 (devedorRequereu credoresDeliberaram planoApresentadoOuComprometido continuidadePeloDevedor : Bool) : Bool :=
   devedorRequereu && credoresDeliberaram && planoApresentadoOuComprometido && continuidadePeloDevedor
 
 /-- Source: DL 53/2004 [anexo] art. 224 n.º 3 (vigor 1900-01-01). Last day for the plan when the administration follows a creditors' decision: 30 days from that decision. -/
-def prazoPlano224_3 (deliberacao : Date) : Date := deliberacao.addDays 30
+def prazoPlano224n3 (deliberacao : Date) : Date := prazoProcesso deliberacao 30
 
 /-- Under n.º 3 the debtor gets the administration even when c) fails, which n.º 2 would refuse. -/
 theorem deliberacao224_dispensa_cd :
@@ -457,7 +645,7 @@ theorem deliberacao224_dispensa_cd :
 /-! ## Art. 231 -/
 
 /-- Source: DL 53/2004 [anexo] art. 231 n.º 1 (vigor 2004-09-15). Creditors notified of a closure request grounded on the end of insolvency may oppose within 8 days. -/
-def prazoOposicao231 (notificacao : Date) : Date := notificacao.addDays 8
+def prazoOposicao231 (notificacao : Date) : Date := prazoProcesso notificacao 8
 
 inductive Consentimento231 where
   | nenhum
@@ -479,23 +667,65 @@ def podeDecidirEncerramento231 (ouviuAdministrador ouviuComissaoOuNaoExiste : Bo
 def resolucaoIneficaz233_2a (encerradoAntesDoRateio planoDaDefesaAoAdministrador prazoDoArt125Decorrido impugnacaoJulgadaImprocedenteTransitada : Bool) : Bool :=
   encerradoAntesDoRateio && !planoDaDefesaAoAdministrador && !prazoDoArt125Decorrido && !impugnacaoJulgadaImprocedenteTransitada
 
-/-- Source: DL 53/2004 [anexo] art. 233 n.º 2 b) (vigor 2017-07-01). Pending claim-verification and restitution proceedings are extinguished unless the art. 140 judgment was already given or closure results from approval of the plan. -/
-def extingueInstanciaVerificacao233_2b (sentenca140Proferida encerramentoPorPlano : Bool) : Bool :=
-  !sentenca140Proferida && !encerramentoPorPlano
+/-- The proceedings of n.º 2 b). -/
+inductive Processo233 where
+  | verificacaoCreditos
+  | restituicaoSeparacao (bensJaLiquidados : Bool)
+  deriving DecidableEq, Repr
 
-/-- Source: DL 53/2004 [anexo] art. 233 n.º 2 b) (vigor 2017-07-01). In the plan case, the appeals against that judgment continue, as do actions whose authors or the debtor ask for it within 30 days. -/
-def prosseguem233_2b (encerramentoPorPlano recursoDaSentenca requerimentoNos30Dias : Bool) : Bool :=
-  encerramentoPorPlano && (recursoDaSentenca || requerimentoNos30Dias)
+/-- What is pending in one of them: an appeal from the judgment of art. 140, or an action, with
+whether its author or the debtor asked within 30 days for it to go on. -/
+inductive Pendencia233 where
+  | recursoDaSentenca
+  | acao (requeridaNos30Dias : Bool)
+  deriving DecidableEq, Repr
 
-/-- Source: DL 53/2004 [anexo] art. 233 n.º 2 c) (vigor 2017-07-01). Actions brought by the administrator against those legally liable for the debts are extinguished, unless the plan gives the administrator competence to continue them. -/
-def extingueAcoesContraResponsaveis233_2c (planoAtribuiProsseguimento : Bool) : Bool := !planoAtribuiProsseguimento
+/-- Source: DL 53/2004 [anexo] art. 233 n.º 2 b) (vigor 2017-07-01). With the judgment of art. 140
+given, or closure by the plan, the appeals go on to the end, and so do the actions asked for in 30
+days. -/
+def prosseguem233n2b (x : Pendencia233) (sentenca140Proferida encerramentoPorPlano : Bool) : Bool :=
+  (sentenca140Proferida || encerramentoPorPlano) &&
+    match x with
+    | .recursoDaSentenca => true
+    | .acao requerida => requerida
+
+/-- Source: DL 53/2004 [anexo] art. 233 n.º 2 b) (vigor 2017-07-01). Closure before the final
+distribution extinguishes the pending verification proceedings, and those of restitution and
+separation of assets already liquidated, save for what goes on. -/
+def extingueInstanciaVerificacao233n2b (processo : Processo233) (x : Pendencia233)
+    (encerradoAntesDoRateio sentenca140Proferida encerramentoPorPlano : Bool) : Bool :=
+  encerradoAntesDoRateio && decide (processo ≠ .restituicaoSeparacao false)
+    && !prosseguem233n2b x sentenca140Proferida encerramentoPorPlano
+
+/-- With a judgment and no plan the appeal goes on; with a plan, the action nobody asked for does
+not; n.º 2 extinguishes nothing after the final distribution, nor a restitution of assets still to
+be liquidated. -/
+example : extingueInstanciaVerificacao233n2b .verificacaoCreditos .recursoDaSentenca
+      true true false = false ∧
+    extingueInstanciaVerificacao233n2b .verificacaoCreditos (.acao false) true false true = true ∧
+    extingueInstanciaVerificacao233n2b .verificacaoCreditos (.acao false) false false false
+      = false ∧
+    extingueInstanciaVerificacao233n2b (.restituicaoSeparacao false) (.acao false)
+      true false false = false := by
+  decide
+
+/-- Source: DL 53/2004 [anexo] art. 233 n.º 2 c) (vigor 2017-07-01). Closure before the final
+distribution extinguishes the administrator's actions against those legally liable for the debts,
+unless the plan lets him continue them. -/
+def extingueAcoesContraResponsaveis233n2c
+    (encerradoAntesDoRateio planoAtribuiProsseguimento : Bool) : Bool :=
+  encerradoAntesDoRateio && !planoAtribuiProsseguimento
+
+/-- After the final distribution those actions are not extinguished by n.º 2 c). -/
+example : extingueAcoesContraResponsaveis233n2c false false = false := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 233 n.º 3 (vigor 2017-07-01). The costs of successful challenges (by virtue of n.º 2 a)) are borne by the estate if the process closed for insufficiency of the estate. -/
 def custasAcaoACargoDaMassa233_3 (julgadaProcedentePorForcaDoN2a encerradoPorInsuficiencia : Bool) : Bool :=
   julgadaProcedentePorForcaDoN2a && encerradoPorInsuficiencia
 
 /-- Source: DL 53/2004 [anexo] art. 233 n.º 5 (vigor 2017-07-01). The administrator files the documents in court within 10 days after closure. -/
-def prazoArquivo233_5 (encerramento : Date) : Date := encerramento.addDays 10
+def prazoArquivo233n5 (encerramento : Date) : Date := prazoProcesso encerramento 10
 
 /-- Source: DL 53/2004 [anexo] art. 233 n.º 6 (vigor 2017-07-01). If the process closes without a qualification incident having been opened under art. 36 n.º 1 i), the judge must expressly declare the insolvency fortuitous. -/
 def deveDeclararFortuita233_6 (encerrado incidenteQualificacaoAberto : Bool) : Bool := encerrado && !incidenteQualificacaoAberto
@@ -503,9 +733,10 @@ def deveDeclararFortuita233_6 (encerrado incidenteQualificacaoAberto : Bool) : B
 /-- Source: DL 53/2004 [anexo] art. 233 n.º 7 (vigor 2017-07-01). Closure under art. 230 n.º 1 e) with assets or rights still to be liquidated only starts the period of assignment of disposable income. -/
 def apenasInicioCessao233_7 (encerramentoAlineaE existemBensALiquidar : Bool) : Bool := encerramentoAlineaE && existemBensALiquidar
 
-/-- If the plan ends the process, the verification proceedings are never extinguished by n.º 2 b). -/
-theorem verificacao233_plano_nao_extingue (s : Bool) : extingueInstanciaVerificacao233_2b s true = false := by
-  simp [extingueInstanciaVerificacao233_2b]
+/-- With the judgment given or a plan, an appeal from the judgment is never extinguished. -/
+theorem recurso233_nao_extingue (p : Processo233) (a s l : Bool) (h : s = true ∨ l = true) :
+    extingueInstanciaVerificacao233n2b p .recursoDaSentenca a s l = false := by
+  rcases h with h | h <;> simp [extingueInstanciaVerificacao233n2b, prosseguem233n2b, h]
 
 /-! ## Art. 235 -/
 
@@ -538,7 +769,8 @@ def fiduciarioDeveApreender241A (encerradoNosTermosDaAlineaE bensSuscetiveisDeAl
   encerradoNosTermosDaAlineaE && bensSuscetiveisDeAlienacaoIngressaram
 
 /-- Source: DL 53/2004 [anexo] art. 241-A n.º 2 (vigor 2022-04-11). The trustee presents accounts within 10 days of the sale, extendable by judicial order (`prorrogacao` extra days). -/
-def prazoContas241A (venda : Date) (prorrogacao : Nat) : Date := venda.addDays (10 + prorrogacao)
+def prazoContas241A (venda : Date) (prorrogacao : Nat) : Date :=
+  prazoProcesso venda (10 + prorrogacao)
 
 /-! ## Art. 249 -/
 
@@ -563,44 +795,92 @@ theorem planoPagamentos249_alinea_a (d : Bool) (n : Nat) (p : Cents) :
 
 /-! ## Art. 256 -/
 
-/-- Source: DL 53/2004 [anexo] art. 256 n.º 1 (vigor 2024-11-10). The debtor has 5 days to supply the copies of the plan and the summary of assets. -/
-def prazoCopias256 (notificacao : Date) : Date := notificacao.addDays 5
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 1 (vigor 2024-11-10). The debtor has 5 days to supply
+the copies of the plan and the summary of assets. -/
+def prazoCopias256 (notificacao : Date) : Date := prazoProcesso notificacao 5
 
 inductive Pronuncia where
   | adere | opoe
   deriving DecidableEq, Repr
 
-/-- Source: DL 53/2004 [anexo] art. 256 n.º 3 a) (vigor 2024-11-10). A creditor has 10 days to speak; silence (or a late answer) is adhesion to the plan. -/
-def aderiuAoPlano256 (notificacao : Date) (resposta : Option (Date × Pronuncia)) : Bool :=
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 3 a) (vigor 2024-11-10). A creditor has 10 days to
+speak; once they have passed, silence (or a late answer) is adhesion to the plan. -/
+def aderiuAoPlano256 (notificacao : Date) (resposta : Option (Date × Pronuncia)) (hoje : Date) :
+    Bool :=
+  let limite := prazoProcesso notificacao 10
   match resposta with
-  | none => true
-  | some (d, p) => if d ≤ notificacao.addDays 10 then decide (p = .adere) else true
+  | none => emFalta limite hoje none
+  | some (d, x) =>
+    if d ≤ limite ∧ d ≤ hoje then decide (x = .adere) else emFalta limite hoje (some d)
 
-/-- Source: DL 53/2004 [anexo] art. 256 n.º 3 b) (vigor 2024-11-10). A creditor who does not correct, within the same 10 days, the information on its credit is taken to accept it and to forgive any other debt whose omission it does not report. -/
-def informacaoCreditoTidaPorAceite256 (notificacao : Date) (correcao : Option Date) : Bool :=
-  match correcao with
-  | none => true
-  | some d => !decide (d ≤ notificacao.addDays 10)
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 3 b) (vigor 2024-11-10). A creditor who does not
+correct, within the same 10 days, the information on its credit is taken to accept it and to forgive
+any other debt whose omission it does not report. -/
+def informacaoCreditoTidaPorAceite256 (notificacao : Date) (correcao : Option Date)
+    (hoje : Date) : Bool :=
+  emFalta (prazoProcesso notificacao 10) hoje correcao
 
-/-- Source: DL 53/2004 [anexo] art. 256 n.º 4 (vigor 2024-11-10). The debtor has up to 10 days to say whether it changes the list of credits after a creditor's challenge. -/
-def prazoDeclaracaoDevedor256 (contestacao : Date) : Date := contestacao.addDays 10
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 4 (vigor 2024-11-10). The debtor, notified of a
+creditor's challenge, has up to 10 days to say whether it changes the list of credits. -/
+def prazoDeclaracaoDevedor256 (notificacao : Date) : Date := prazoProcesso notificacao 10
 
 /-- Source: DL 53/2004 [anexo] art. 256 n.º 4 (vigor 2024-11-10). Part of a challenged credit covered by the plan: nothing if the debtor does not acknowledge it, or if other elements are disputed and the debtor's indication is not exact; otherwise the amount the debtor accepts. -/
 def montanteAbrangido256_4 (reconhecidoPeloDevedor : Bool) (montanteAceitePeloDevedor : Cents)
     (outrosElementosEmDivergencia indicacaoDoDevedorExata : Bool) : Cents :=
   if reconhecidoPeloDevedor && (!outrosElementosEmDivergencia || indicacaoDoDevedorExata) then montanteAceitePeloDevedor else 0
 
-/-- Source: DL 53/2004 [anexo] art. 256 n.º 5 (vigor 2024-11-10). The debtor may be given 5 days to modify the plan. -/
-def prazoModificarPlano256 (observacoes : Date) : Date := observacoes.addDays 5
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 5 (vigor 2024-11-10). The debtor may be given 5 days to
+modify the plan, counted from the notification to him. -/
+def prazoModificarPlano256 (notificacao : Date) : Date := prazoProcesso notificacao 5
 
-/-- Source: DL 53/2004 [anexo] art. 256 n.º 6 (vigor 2024-11-10). After modifications, a creditor who says nothing in 10 days keeps its position. -/
-def mantemPosicao256_6 (notificacaoModificacao : Date) (resposta : Option Date) : Bool :=
-  match resposta with
-  | none => true
-  | some d => !decide (d ≤ notificacaoModificacao.addDays 10)
+/-- The changes the debtor may make: to the list of credits (n.º 4) or to the plan (n.º 5). -/
+inductive Modificacao256 where
+  | relacaoCreditos | plano
+  deriving DecidableEq, Repr
 
-/-- A creditor who does not answer is never treated as opposing. -/
-theorem silencio256_adesao (n : Date) : aderiuAoPlano256 n none = true := rfl
+/-- The número of art. 256 under which each change is made. -/
+def numeroDaModificacao256 : Modificacao256 → Nat
+  | .relacaoCreditos => 4
+  | .plano => 5
+
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 6 (vigor 2024-11-10). The reference as written: "nos
+termos dos n.os 3 e 4". -/
+def remissaoLiteral256n6 : List Nat := [3, 4]
+
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 6 (vigor 2024-11-10). The other reading of the
+reference, as n.os 4 and 5, where the debtor makes his changes. -/
+def remissaoCorrigida256n6 : List Nat := [4, 5]
+
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 6 (vigor 2024-11-10). Whether a change is one the
+creditors are notified of for a new pronouncement, on the reading `remissao`. -/
+def abrangidaPelo256n6 (remissao : List Nat) (x : Modificacao256) : Bool :=
+  remissao.contains (numeroDaModificacao256 x)
+
+/-- **Finding.** As written, n.º 6 covers the change of the list of credits and not the change of
+the plan, which it does on the other reading. -/
+theorem remissao256_6_nao_abrange_o_plano :
+    abrangidaPelo256n6 remissaoLiteral256n6 .relacaoCreditos = true ∧
+    abrangidaPelo256n6 remissaoLiteral256n6 .plano = false ∧
+    abrangidaPelo256n6 remissaoCorrigida256n6 .plano = true := by
+  decide
+
+/-- Source: DL 53/2004 [anexo] art. 256 n.º 6 (vigor 2024-11-10). Notified of a change that n.º 6
+covers, a creditor who says nothing in 10 days keeps its position. -/
+def mantemPosicao256n6 (notificacaoModificacao : Date) (resposta : Option Date) (hoje : Date) :
+    Bool :=
+  emFalta (prazoProcesso notificacaoModificacao 10) hoje resposta
+
+/-- Once the 10 days have passed, a creditor who did not answer has adhered. -/
+theorem silencio256_adesao_apos_prazo (n hoje : Date) (h : prazoProcesso n 10 < hoje) :
+    aderiuAoPlano256 n none hoje = true := by
+  simp [aderiuAoPlano256, emFalta, h]
+
+/-- Notified on 5 March 2026: on Monday the 16th, the last day, no silence counts yet. -/
+example : aderiuAoPlano256 ⟨2026, 3, 5⟩ none ⟨2026, 3, 16⟩ = false ∧
+    informacaoCreditoTidaPorAceite256 ⟨2026, 3, 5⟩ none ⟨2026, 3, 16⟩ = false ∧
+    mantemPosicao256n6 ⟨2026, 3, 5⟩ none ⟨2026, 3, 16⟩ = false ∧
+    aderiuAoPlano256 ⟨2026, 3, 5⟩ none ⟨2026, 3, 17⟩ = true := by
+  decide +kernel
 
 /-- A challenged credit not acknowledged by the debtor is outside the plan whatever amounts are disputed. -/
 theorem abrangido256_nao_reconhecido (m : Cents) (o e : Bool) : montanteAbrangido256_4 false m o e = 0 := by

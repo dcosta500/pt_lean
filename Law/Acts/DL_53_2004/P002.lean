@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # CIRE (`DL 53/2004 [anexo]`), batch 002: duties of the debtor, effects on contracts, verification of claims, liquidation
@@ -41,7 +42,10 @@ account (UC) and present values (the discounting of art. 91 n.º 2, which is not
   the end of the 130 period otherwise.
 * 141: the DB text has an item "a)" in n.º 1 that repeats n.º 2 a) (with "n.os 1 e 5" instead of "n.os 1 e 4" of art. 134).
   It is read as a duplication; n.º 2 a) is encoded.
-* 144 n.º 2: the 5 days to contest run from the end of the 10-day edict.
+* 144 n.º 2: the 5 days to contest run from the end of the 10-day edict, which is a dilation: the
+  two are counted as one period of 15 days (CPC art. 142), not as the "quinze dias" of Código Civil
+  279.º d). Another reading runs the 5 days of the debtor and of the administrator from their own
+  citation.
 * 146 n.º 1: citation is deemed made on the fifth day after publication.
 * 146 n.º 4: "durante 30 dias" is 30 days of inaction.
 * 155 n.º 3, 161 n.º 4: periods stated in days before an event are counted like forward periods.
@@ -860,17 +864,18 @@ to restitution or separation may still be exercised in the 5 days after the seiz
 def lateSeizureRequestEnd (C : Cal) (claimsEnd seizure : Nat) : Option Nat :=
   if claimsEnd < seizure then some (procEnd C seizure 5) else none
 
-/-- Source: DL 53/2004 [anexo] art. 144 n.º 2 (vigor 1900-01-01). Creditors are cited by edict of 10 days; the debtor and the
-administrator, cited as well, contest in the following 5 days. Result: (end of the edict, last day to contest). -/
-def lateSeizureCitation (C : Cal) (citation : Nat) : Nat × Nat :=
-  (procEnd C citation 10, procEnd C (procEnd C citation 10) 5)
+/-- Source: DL 53/2004 [anexo] art. 144 n.º 2 (vigor 1900-01-01). Creditors are cited by edict of 10
+days; the debtor and the administrator, cited as well, contest in the following 5 days. Last day to
+contest, the edict and the 5 days counted as one period from the citation. -/
+def lateSeizureCitation (C : Cal) (citation : Nat) : Nat := cpcEnd C true citation (10 + 5)
 
-theorem late_contest_after_edict (C : Cal) (c : Nat) :
-    (lateSeizureCitation C c).1 < (lateSeizureCitation C c).2 := by
-  unfold lateSeizureCitation
-  have := procEnd_ge C (procEnd C c 10) 5
-  simp [ccEff] at this
-  omega
+theorem late_contest_after_edict (C : Cal) (c : Nat) : c + 10 < lateSeizureCitation C c :=
+  Nat.lt_of_lt_of_le (Nat.add_lt_add_left (by decide : 10 < 15) c) (Law.Prazos.roll_ge _ _)
+
+/-- Citation on 5 March 2026: the last day to contest is Friday the 20th. -/
+example : lateSeizureCitation Law.Prazos.calendario (Date.toDays ⟨2026, 3, 5⟩) =
+    Date.toDays ⟨2026, 3, 20⟩ := by
+  decide +kernel
 
 theorem no_late_window_before_claims_end (C : Cal) (e s : Nat) (h : s ≤ e) : lateSeizureRequestEnd C e s = none := by
   simp [lateSeizureRequestEnd, Nat.not_lt.mpr h]
