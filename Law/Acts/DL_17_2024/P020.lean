@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 17/2024 (execução do Orçamento do Estado para 2024), batch 020
@@ -44,6 +45,11 @@ import Law.Common
   decree-law, the first working day of a year) are parameters; nothing about those texts is asserted.
 * Working-day deadlines (49 n.º 2, 97 n.º 2-3) take the count of working days elapsed as input, since no calendar of
   holidays is available. Other day counts are calendar days via `Date.addDays`.
+* The days named, or the end of a period, for a report, a delivery or a payment pass from a Sunday
+  or holiday to the next working day (`passaFim`, Código Civil, arts. 279 e) and 296): arts. 78 n.º
+  2, 86, 88, 90, 91 n.º 10, 93 n.º 5, 96 to 99, 101, 102 and 105. In the other reading they stay
+  where they fall. The dates of arts. 80 and 92 do not pass: the first close the budget year, the
+  second ends a duration.
 * 47 n.º 1 b): "não exceda 5 % da execução" read literally (≤ 5 % of the 2023 execution) or as "não exceda em 5 %"
   (≤ 105 %); `art47_b_readings_differ`. DL 10/2023 art. 48 n.º 1 b) had 7 % of the 2022 execution;
   `art47_b_tightened_from_2023`.
@@ -86,6 +92,7 @@ import Law.Common
 
 namespace Law.Acts.DL_17_2024.P020
 open Law
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -98,12 +105,6 @@ def dayOfNextMonth (y m d : Nat) : Date := let p := nextMonth y m; ⟨p.1, p.2, 
 /-- Last day of the month after (y, m). -/
 def endOfNextMonth (y m : Nat) : Date :=
   let p := nextMonth y m; ⟨p.1, p.2, Date.daysInMonth p.1 p.2⟩
-
-/-- Same day k months later (k ≤ 12), clamped to the last day of a shorter month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let y := if t.m + k ≤ 12 then t.y else t.y + 1
-  let m := if t.m + k ≤ 12 then t.m + k else t.m + k - 12
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Last month of quarter q (1-4). -/
 def quarterEndMonth (q : Nat) : Nat := 3 * q
@@ -321,7 +322,7 @@ def art78QuarterlyTransfer : Cents := 251311125
 
 /-- Source: DL 17/2024 [decreto] art. 78 n.º 2 (vigor 1900-01-01). Settlements within six months of homologation of the
 IGF report. -/
-def art78SettlementDeadline (homologation : Date) : Date := addMonths homologation 6
+def art78SettlementDeadline (homologation : Date) : Date := passaFim (addMonths homologation 6)
 
 theorem art78_annual_total : 4 * art78QuarterlyTransfer = 1005244500 := by decide
 
@@ -356,7 +357,7 @@ theorem art85_small_operation_caught_by_cumulative :
 
 /-- Source: DL 17/2024 [decreto] art. 86 b) (vigor 1900-01-01). Quarterly information to DGTF on guaranteed operations
 by day 10 of the month after the quarter (a) prior binding opinion on each guarantee is the input `priorOpinion`). -/
-def art86ReportDeadline (y q : Nat) : Date := dayOfNextMonth y (quarterEndMonth q) 10
+def art86ReportDeadline (y q : Nat) : Date := passaFim (dayOfNextMonth y (quarterEndMonth q) 10)
 
 /-- Source: DL 17/2024 [decreto] art. 86 a) (vigor 1900-01-01). A guarantee may be granted only after DGTF's prior
 binding opinion on its cabimento. -/
@@ -364,24 +365,32 @@ def art86GuaranteeAllowed (priorOpinionFavourable : Bool) : Bool := priorOpinion
 
 /-- Source: DL 17/2024 [decreto] art. 88 n.º 1 b) (vigor 1900-01-01). Monthly registration with DGO of loans and active
 operations by day 10 of the following month. -/
-def art88ReportDeadline (y m : Nat) : Date := dayOfNextMonth y m 10
+def art88ReportDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 10)
 
 /-- Source: DL 17/2024 [decreto] art. 88 n.º 3 (vigor 1900-01-01). Reimbursable, nationally funded financing that may earn
 a performance prize needs prior authorisation of the finance and sectoral ministers. -/
 def art88NeedsPriorAuthorisation (reimbursable national prizeEligible : Bool) : Bool :=
   reimbursable && national && prizeEligible
 
-theorem art86_deadline_q4 : art86ReportDeadline 2024 4 = ⟨2025, 1, 10⟩ := by decide
+theorem art86_deadline_q4 : art86ReportDeadline 2024 4 = ⟨2025, 1, 10⟩ := by decide +kernel
+
+/-- 10 March 2024 was a Sunday: the movements of February could be registered on the 11th. -/
+example : art88ReportDeadline 2024 2 = ⟨2024, 3, 11⟩ := by decide +kernel
+
 
 /-! ## Art. 90 -/
 
 /-- Source: DL 17/2024 [decreto] art. 90 n.º 2 (vigor 1900-01-01). Projected CEDIC applications communicated to IGCP by
 15 September. -/
-def art90CedicProjectionDeadline (y : Nat) : Date := ⟨y, 9, 15⟩
+def art90CedicProjectionDeadline (y : Nat) : Date := passaFim ⟨y, 9, 15⟩
 
 /-- Source: DL 17/2024 [decreto] art. 90 n.º 3 (vigor 1900-01-01). Totals of cash and applications communicated by
 2 December; amounts outside IGCP need its prior authorisation. -/
-def art90TotalsDeadline (y : Nat) : Date := ⟨y, 12, 2⟩
+def art90TotalsDeadline (y : Nat) : Date := passaFim ⟨y, 12, 2⟩
+
+/-- 15 September 2024 was a Sunday, and 2 December a Monday. -/
+example : art90CedicProjectionDeadline 2024 = ⟨2024, 9, 16⟩ ∧
+    art90TotalsDeadline 2024 = ⟨2024, 12, 2⟩ := by decide +kernel
 
 /-- Source: DL 17/2024 [decreto] art. 90 n.º 3 (vigor 1900-01-01). Deposits or applications outside IGCP require IGCP's
 prior authorisation. -/
@@ -439,7 +448,8 @@ def art91ReportingOwed (_dispensed : Bool) : Bool := true
 
 /-- Source: DL 17/2024 [decreto] art. 91 n.º 10 (vigor 1900-01-01). Income earned outside treasury unity is delivered to
 the central treasury by the end of the month after it was obtained. -/
-def art91DeliveryDeadline (obtained : Date) : Date := endOfNextMonth obtained.y obtained.m
+def art91DeliveryDeadline (obtained : Date) : Date :=
+  passaFim (endOfNextMonth obtained.y obtained.m)
 
 /-- Source: DL 17/2024 [decreto] art. 91 n.º 11 (vigor 1900-01-01). Literal reading: the finance minister may dispense
 delivery of income of 2023 and earlier years (exceptional cases, deposit-protection systems or dispensed entities). -/
@@ -458,7 +468,8 @@ theorem art91_n11_literal_excludes_2024 (c : Bool) :
     art91n11DispensableLiteral c 2024 = false ∧ art91n11DispensableCurrentYear true 2024 = true := by
   cases c <;> decide
 
-theorem art91_delivery_example : art91DeliveryDeadline ⟨2024, 1, 15⟩ = ⟨2024, 2, 29⟩ := by decide
+theorem art91_delivery_example : art91DeliveryDeadline ⟨2024, 1, 15⟩ = ⟨2024, 2, 29⟩ := by
+  decide +kernel
 
 /-! ## Art. 92 -/
 
@@ -487,19 +498,20 @@ def art93HolderEligible (topManager purchasingCompetence : Bool) : Bool := topMa
 
 /-- Source: DL 17/2024 [decreto] art. 93 n.º 5 (vigor 1900-01-01). IGCP ensures the card within one month of the
 request. -/
-def art93IssueDeadline (requested : Date) : Date := addMonths requested 1
+def art93IssueDeadline (requested : Date) : Date := passaFim (addMonths requested 1)
 
-theorem art93_issue_end_of_january : art93IssueDeadline ⟨2024, 1, 31⟩ = ⟨2024, 2, 29⟩ := by decide
+theorem art93_issue_end_of_january : art93IssueDeadline ⟨2024, 1, 31⟩ = ⟨2024, 2, 29⟩ := by
+  decide +kernel
 
 /-! ## Art. 96 -/
 
 /-- Source: DL 17/2024 [decreto] art. 96 n.º 1 (vigor 1900-01-01). Monthly registration of available funds, commitments,
 payables and arrears by day 10 of the following month. -/
-def art96RegistrationDeadline (y m : Nat) : Date := dayOfNextMonth y m 10
+def art96RegistrationDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 10)
 
 /-- Source: DL 17/2024 [decreto] art. 96 n.º 4 (vigor 1900-01-01). ACSS, DGAL, IGFSS and the regional subsector send the
 compiled information to DGO by day 15 of that month. -/
-def art96CompiledDeadline (y m : Nat) : Date := dayOfNextMonth y m 15
+def art96CompiledDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 15)
 
 /-- Source: DL 17/2024 [decreto] art. 96 n.º 2 (vigor 1900-01-01). Municipalities/parishes that met art. 58 n.º 5-6 LOE
 and are outside Lei 8/2012 and DL 127/2012 need not send the available-funds map; arrears still reported. -/
@@ -517,23 +529,24 @@ def art97MonthlyTimely (reportMonth workingDay : Nat) : Bool :=
 /-- Source: DL 17/2024 [decreto] art. 97 n.º 4 (vigor 1900-01-01). Quarterly budget-execution report by day 30 of the
 month after the quarter (not for art. 34 entities). -/
 def art97ReportDeadline (y q : Nat) (art34Entity : Bool) : Option Date :=
-  if art34Entity then none else some (dayOfNextMonth y (quarterEndMonth q) 30)
+  if art34Entity then none else some (passaFim (dayOfNextMonth y (quarterEndMonth q) 30))
 
 /-- Source: DL 17/2024 [decreto] art. 97 n.º 6, 7 (vigor 1900-01-01). Quarterly trial balance and debt-stock information
 by the end of the month after the quarter. -/
-def art97BalanceDeadline (y q : Nat) : Date := endOfNextMonth y (quarterEndMonth q)
+def art97BalanceDeadline (y q : Nat) : Date := passaFim (endOfNextMonth y (quarterEndMonth q))
 
 theorem art97_quarterly_deadlines_differ :
-    art97ReportDeadline 2024 2 false = some ⟨2024, 7, 30⟩ ∧ art97BalanceDeadline 2024 2 = ⟨2024, 7, 31⟩ := by decide
+    art97ReportDeadline 2024 2 false = some ⟨2024, 7, 30⟩ ∧
+      art97BalanceDeadline 2024 2 = ⟨2024, 7, 31⟩ := by decide +kernel
 
 /-! ## Art. 98 -/
 
 /-- Source: DL 17/2024 [decreto] art. 98 n.º 2 (vigor 1900-01-01). Monthly accounts sent to ACSS by day 10 of the
 following month. -/
-def art98MonthlyDeadline (y m : Nat) : Date := dayOfNextMonth y m 10
+def art98MonthlyDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 10)
 
 /-- Source: DL 17/2024 [decreto] art. 98 n.º 4 (vigor 1900-01-01). ACSS sends SNS execution to DGO by day 15. -/
-def art98AcssToDgoDeadline (y m : Nat) : Date := dayOfNextMonth y m 15
+def art98AcssToDgoDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 15)
 
 /-- Source: DL 17/2024 [decreto] art. 98 n.º 5 (vigor 1900-01-01). Retention of 10 % of the monthly transfer for
 missing, insufficient or unreliable information (by ACSS for SOEs, DGO for SPA), in 10⁻⁵ cent. -/
@@ -554,55 +567,62 @@ theorem art98_reiterated_loss (t : Cents) :
 
 /-- Source: DL 17/2024 [decreto] art. 99 n.º 1 b) (vigor 1900-01-01). Regional monthly budget execution to DGO by day 15
 of the following month. -/
-def art99MonthlyDeadline (y m : Nat) : Date := dayOfNextMonth y m 15
+def art99MonthlyDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 15)
 
 /-- Source: DL 17/2024 [decreto] art. 99 n.º 1 d) (vigor 1900-01-01). Reclassified regional entities: by the end of the
 month after the quarter. -/
-def art99ReclassifiedDeadline (y q : Nat) : Date := endOfNextMonth y (quarterEndMonth q)
+def art99ReclassifiedDeadline (y q : Nat) : Date := passaFim (endOfNextMonth y (quarterEndMonth q))
 
 /-- Source: DL 17/2024 [decreto] art. 99 n.º 1 e) (vigor 1900-01-01). Budget-balance and debt-limit information by
 15 February of the following year. -/
-def art99BalanceDebtDeadline (y : Nat) : Date := ⟨y + 1, 2, 15⟩
+def art99BalanceDebtDeadline (y : Nat) : Date := passaFim ⟨y + 1, 2, 15⟩
 
 /-! ## Art. 101 -/
 
 /-- Source: DL 17/2024 [decreto] art. 101 n.º 1 d) (vigor 1900-01-01). FSM eligible-expenditure statement per semester:
 by the end of July (1st) and of January of the following year (2nd). -/
 def art101FsmDeadline (y semester : Nat) : Date :=
-  if semester = 1 then ⟨y, 7, 31⟩ else ⟨y + 1, 1, 31⟩
+  passaFim (if semester = 1 then ⟨y, 7, 31⟩ else ⟨y + 1, 1, 31⟩)
 
 /-- Source: DL 17/2024 [decreto] art. 101 n.º 3 (vigor 1900-01-01). Local subsector commitments and arrears: monthly by
 day 10 of the following month. -/
-def art101ArrearsDeadline (y m : Nat) : Date := dayOfNextMonth y m 10
+def art101ArrearsDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 10)
 
 /-- Source: DL 17/2024 [decreto] art. 101 n.º 4 (vigor 1900-01-01). Intermunicipal entities: loans and total debt within
 the 10 days after the quarter. -/
-def art101IntermunicipalDeadline (y q : Nat) : Date := dayOfNextMonth y (quarterEndMonth q) 10
+def art101IntermunicipalDeadline (y q : Nat) : Date :=
+  passaFim (dayOfNextMonth y (quarterEndMonth q) 10)
 
 /-! ## Art. 102 -/
 
 /-- Source: DL 17/2024 [decreto] art. 102 n.º 1 (vigor 1900-01-01). Social-security bodies send monthly execution to
 IGFSS by the 7th day of the following month. -/
-def art102ToIgfssDeadline (y m : Nat) : Date := dayOfNextMonth y m 7
+def art102ToIgfssDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 7)
 
 /-- Source: DL 17/2024 [decreto] art. 102 n.º 2 b) (vigor 1900-01-01). IGFSS registers monthly execution by day 18. -/
-def art102MonthlyDeadline (y m : Nat) : Date := dayOfNextMonth y m 18
+def art102MonthlyDeadline (y m : Nat) : Date := passaFim (dayOfNextMonth y m 18)
 
 /-- Source: DL 17/2024 [decreto] art. 102 n.º 2 c), d), e), g) (vigor 1900-01-01). Quarterly items: c), d) by day 18 of
 the month after the quarter; e), g) by its end. -/
 def art102QuarterlyDeadline (y q : Nat) (byDay18 : Bool) : Date :=
-  if byDay18 then dayOfNextMonth y (quarterEndMonth q) 18 else endOfNextMonth y (quarterEndMonth q)
+  passaFim (if byDay18 then dayOfNextMonth y (quarterEndMonth q) 18
+    else endOfNextMonth y (quarterEndMonth q))
 
 /-- Source: DL 17/2024 [decreto] art. 102 n.º 2 f) (vigor 1900-01-01). Debt and assets data under Reg. 479/2009 by
 31 January and 31 July. -/
-def art102DebtDataDeadlines (y : Nat) : List Date := [⟨y, 1, 31⟩, ⟨y, 7, 31⟩]
+def art102DebtDataDeadlines (y : Nat) : List Date :=
+  [passaFim ⟨y, 1, 31⟩, passaFim ⟨y, 7, 31⟩]
 
-/-- IGFSS always receives the data before it must register it. -/
-theorem art102_feed_before_registration (y m : Nat) :
-    art102ToIgfssDeadline y m < art102MonthlyDeadline y m := by
-  unfold art102ToIgfssDeadline art102MonthlyDeadline dayOfNextMonth
+/-- The day on which IGFSS receives the data comes before the one on which it registers them. -/
+theorem art102_feed_day_before_registration_day (y m : Nat) :
+    dayOfNextMonth y m 7 < dayOfNextMonth y m 18 := by
+  unfold dayOfNextMonth
   show Date.key _ < Date.key _
   simp only [Date.key]; omega
+
+/-- For the months of 2024, also once both days pass. -/
+example : ∀ m ∈ List.range' 1 12,
+    art102ToIgfssDeadline 2024 m < art102MonthlyDeadline 2024 m := by decide +kernel
 
 /-! ## Art. 105 -/
 
@@ -610,6 +630,6 @@ theorem art102_feed_before_registration (y m : Nat) :
 appropriations within 60 days of entry into force (a parameter); execution and exemption estimate by 28 February of the
 following year. -/
 def art105Deadline (appropriations : Bool) (entryIntoForce : Date) (y : Nat) : Date :=
-  if appropriations then entryIntoForce.addDays 60 else ⟨y + 1, 2, 28⟩
+  passaFim (if appropriations then entryIntoForce.addDays 60 else ⟨y + 1, 2, 28⟩)
 
 end Law.Acts.DL_17_2024.P020

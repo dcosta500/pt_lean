@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 76/2019 — electricity production licensing, registo prévio, security of supply, RNT/RND (batch 026)
@@ -35,6 +36,10 @@ All articles are in [anexo3] (the republished DL 172/2006 regime), all `vigor 19
 ## Modelling choices and readings
 * Day periods are on an abstract day line (`Nat`); calendar deadlines use `Law.Date`. "N meses / anos" after a
   date is the same calendar day N months later, clamped to the month's last day (`addMonths`).
+* The dates named for a delivery, a proof, a report, a publication or a proposal (arts. 20 n.º 1 i),
+  27-D n.º 2, 29 n.º 2, 32 and 36-A n.º 1) pass from a Sunday or holiday to the next working day
+  (`passaFim`, Código Civil, arts. 279 e) and 296). In the other reading they stay where they fall.
+  On the abstract day line no end passes.
 * Money in cents. 2 % of the investment is rounded down to the cent. Capacities in kW (1 MW = 1 000 kW).
 * Art. 20 n.º 1 i) i): "até ao final de cada mês, os dados mensais referentes ao penúltimo mês anterior" —
   data of month M are due by the last day of month M + 2.
@@ -77,16 +82,9 @@ art. 36-A n.os 4–6 and 12 (scope of the opinions).
 namespace Law.Acts.DL_76_2019.P026
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths mesesAntes passaFim)
 
 /-! ## Calendar helpers -/
-
-/-- Same calendar day `k` months later, clamped to the end of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.y * 12 + (t.m - 1) + k
-  let y := n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Last day of month `m` of year `y`. -/
 def endOfMonth (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
@@ -99,13 +97,17 @@ def caucaoTimely (grantDay lodgeDay : Nat) : Bool := lodgeDay ≤ grantDay + 30
 /-- Source: DL 76/2019 [anexo3] art. 20 n.º 1 i) (vigor 1900-01-01). Monthly data of month `m` of year `y` are due by the end of the second following month. -/
 def monthlyDataDue (y m : Nat) : Date :=
   let n := y * 12 + (m - 1) + 2
-  endOfMonth (n / 12) (n % 12 + 1)
+  passaFim (endOfMonth (n / 12) (n % 12 + 1))
 
 /-- Source: DL 76/2019 [anexo3] art. 20 n.º 1 i) ii) (vigor 1900-01-01). Annual data of year `y` are due by 31 March of `y + 1`. -/
-def annualDataDue (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+def annualDataDue (y : Nat) : Date := passaFim ⟨y + 1, 3, 31⟩
 
-example : monthlyDataDue 2024 11 = ⟨2025, 1, 31⟩ := by decide
-example : monthlyDataDue 2024 12 = ⟨2025, 2, 28⟩ := by decide
+example : monthlyDataDue 2024 11 = ⟨2025, 1, 31⟩ := by decide +kernel
+example : monthlyDataDue 2024 12 = ⟨2025, 2, 28⟩ := by decide +kernel
+
+/-- 31 May 2026 is a Sunday, and 31 March 2024 was Easter Sunday. -/
+example : monthlyDataDue 2026 3 = ⟨2026, 6, 1⟩ ∧ annualDataDue 2023 = ⟨2024, 4, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 76/2019 [anexo3] art. 20 n.º 1 o) (vigor 1900-01-01). Active-power adjustment equipment only for plants above 1 MW (capacity in kW). -/
 def needsActivePowerAdjust (capacityKW : Nat) : Bool := capacityKW > 1000
@@ -413,7 +415,7 @@ def biddingWaived (referenceIsProcedureAverage samePrimarySource : Bool) : Bool 
   referenceIsProcedureAverage && samePrimarySource
 
 /-- Source: DL 76/2019 [anexo3] art. 27-D n.º 2 (vigor 1900-01-01). The reference-tariff portaria is due by 15 December of each year. -/
-def portariaDue (y : Nat) : Date := ⟨y, 12, 15⟩
+def portariaDue (y : Nat) : Date := passaFim ⟨y, 12, 15⟩
 
 /-- Source: DL 76/2019 [anexo3] art. 27-D n.º 5 (vigor 1900-01-01). Annual quota by precedence, read as a strict queue: request `i` gets guaranteed remuneration iff the requests up to and including it fit the quota. -/
 def quotaQueue (quota : Nat) (reqs : List Nat) : List Bool :=
@@ -447,7 +449,7 @@ theorem awardedTariff_le (reference : Cents) (ds : List Cents) :
 /-! ## Art. 29 — insurance -/
 
 /-- Source: DL 76/2019 [anexo3] art. 29 n.º 2 (vigor 1900-01-01). Proof of the policy for year `y` by 31 January. -/
-def insuranceProofDue (y : Nat) : Date := ⟨y, 1, 31⟩
+def insuranceProofDue (y : Nat) : Date := passaFim ⟨y, 1, 31⟩
 
 /-- Source: DL 76/2019 [anexo3] art. 29 n.º 4 (vigor 1900-01-01). A claim is covered if the loss occurred during the policy and was claimed within two years. -/
 def claimCovered (policyStart policyEnd occurrence claim : Date) : Bool :=
@@ -475,10 +477,13 @@ def reportDisclosable (authorityRequested injuredParty : Bool) : Bool := authori
 /-! ## Art. 32 — security of supply reports -/
 
 /-- Source: DL 76/2019 [anexo3] art. 32 n.os 1 e 4 (vigor 1900-01-01). Full RMSA in even years, simplified report in odd years; both due to the minister by 31 May. Returns (isFullRMSA, deadline). -/
-def supplyReportDue (y : Nat) : Bool × Date := (y % 2 == 0, ⟨y, 5, 31⟩)
+def supplyReportDue (y : Nat) : Bool × Date := (y % 2 == 0, passaFim ⟨y, 5, 31⟩)
 
 /-- Source: DL 76/2019 [anexo3] art. 32 n.º 5 (vigor 1900-01-01). The RMSA is published on DGEG's site by 31 July. -/
-def rmsaPublicationDue (y : Nat) : Date := ⟨y, 7, 31⟩
+def rmsaPublicationDue (y : Nat) : Date := passaFim ⟨y, 7, 31⟩
+
+/-- 31 May 2026 is a Sunday: the RMSA of that year is due on 1 June. -/
+example : supplyReportDue 2026 = (true, ⟨2026, 6, 1⟩) := by decide +kernel
 
 /-! ## Art. 33 — tenders in special situations -/
 
@@ -525,7 +530,7 @@ def pdirtYear (isOTI : Bool) (y : Nat) : Bool := isOTI || y % 2 == 1
 
 /-- Source: DL 76/2019 [anexo3] art. 36-A n.º 1 (vigor 1900-01-01). Proposal due to DGEG and ERSE by the end of the first quarter of a PDIRT year. -/
 def pdirtProposalDue (isOTI : Bool) (y : Nat) : Option Date :=
-  if pdirtYear isOTI y then some ⟨y, 3, 31⟩ else none
+  if pdirtYear isOTI y then some (passaFim ⟨y, 3, 31⟩) else none
 
 /-- Source: DL 76/2019 [anexo3] art. 36-A n.os 2, 3 e 7 a 10 (vigor 1900-01-01). Latest approval day: 22 + 30 + 22 days (ERSE consultation), 30 (opinions), 60 (final proposal), 15 (DGEG), 15 (to Parliament), Parliament's time, 30 (decision). -/
 def pdirtLatestApproval (receipt parliamentDays : Nat) : Nat :=

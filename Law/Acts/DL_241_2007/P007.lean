@@ -44,6 +44,9 @@ work), 27 (licences), 32 (command structure), 33 (arbitration commissions), 34 (
 * Art. 13 a) "Ter mais de 18 anos" is a `Bool` input `over18` (older than 18 on the reference date).
 * Art. 26 n.º 1: "em média, três dias por mês" gives no reference period; it is a parameter `months`, and
   `absences_bunching` shows that over a 12-month window all 36 days may fall in one month.
+* Art. 32 n.º 1 b): the 12.º ano and the five years are read as asked of both groups that may
+  replace an oficial, and the proposal of the commander also for a person of recognised merit
+  (c)). In the other readings they concern only the last group, and c) needs no proposal.
 * Art. 34 n.º 9 / 35 n.º 8: "três anos … com classificação de Muito bom ou cinco anos … com classificação de Bom" is
   encoded under two readings: strict (only years rated Bom count for the five) and inclusive (years rated Muito bom
   count as at least Bom). `promotion_readings` gives the case where they differ (2 MB + 3 Bom). Not a finding: the
@@ -77,9 +80,8 @@ Art. 6 n.º 1 a)–b), n.º 6 a) and e) (excused absences, rescheduled tests, pr
 subsidies: no amount or decidable condition beyond the facts themselves), 6-B n.º 1 c) (same conditions as public
 workers), 6 n.ºs 11–12, 26 n.º 7, 34 n.ºs 2, 3, 12, 35 n.ºs 5, 11, 35-A n.ºs 2, 4, 13
 (competence and regulations), 27 n.º 5 and 32 n.º 11 (references to other legislation), 6-B n.º 3 (no rule).
-Art. 32 n.º 1 b) (2.º comandante and adjunto), n.ºs 5 and 6 (carta de missão, and its breach as a
-ground not to renew) and n.º 10 (return to the active quadro, or passage to the reserve or honour
-one, instead of the integration).
+Art. 32 n.ºs 5 and 6 (carta de missão, and its breach as a ground not to renew) and n.º 10 (return
+to the active quadro, or passage to the reserve or honour one, instead of the integration).
 -/
 
 namespace Law.Acts.DL_241_2007.P007
@@ -368,6 +370,32 @@ def commanderEligible (c : CommandCandidate) (fallbackJustified homologated : Bo
       (c.assessed && c.courseApproved &&
         ((fallbackJustified && c.highestCategory && c.twelfthGrade && 5 ≤ c.yearsInCorps) ||
           c.recognisedMerit)))
+
+/-- Source: DL 241/2007 [corpo] art. 32 n.º 1 b), c) e d) e n.º 3 (vigor 2012-11-26). The 2.º
+comandante and the adjunto: as the commander, but proposed by him, and the bombeiro that replaces
+an oficial may be of the highest category or any other member of the active quadro. -/
+def deputyEligible (c : CommandCandidate) (inActiveQuadro proposedByCommander fallbackJustified
+    homologated : Bool) : Bool :=
+  25 ≤ c.age && c.age ≤ 60 && homologated && proposedByCommander &&
+    (c.oficial ||
+      (c.assessed && c.courseApproved &&
+        ((fallbackJustified && (c.highestCategory || inActiveQuadro) && c.twelfthGrade &&
+            5 ≤ c.yearsInCorps) ||
+          c.recognisedMerit)))
+
+/-- A bombeiro of the active quadro below the highest category may be the deputy, on a proposal of
+the commander, and not the commander. -/
+example : let c : CommandCandidate := ⟨40, false, false, true, 5, false, true, true⟩
+    deputyEligible c true true true true = true ∧ deputyEligible c true false true true = false ∧
+      commanderEligible c true true = false := by
+  decide
+
+/-- Whoever may be the commander may be a deputy, if the commander proposes it. -/
+theorem commander_eligible_as_deputy (c : CommandCandidate) (active justified homologated : Bool)
+    (h : commanderEligible c justified homologated = true) :
+    deputyEligible c active true justified homologated = true := by
+  simp only [commanderEligible, deputyEligible, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+  grind
 
 /-- Recognised merit does not dispense with the assessment nor with the course. -/
 example : commanderEligible ⟨40, false, false, false, 0, true, false, false⟩ false true = false ∧

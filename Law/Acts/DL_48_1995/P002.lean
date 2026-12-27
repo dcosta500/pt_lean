@@ -208,16 +208,17 @@ inductive FormaCaucao | deposito | penhor | hipoteca | fiancaBancaria | fianca
   deriving DecidableEq, Repr
 
 /-- Source: DL 48/1995 [corpo] art. 90-D n.ºs 3 e 4 (vigor 2007-09-15). The bond is given in one of
-the five forms by the date fixed; otherwise it is revoked and the fine of the judgment must be paid.
-The date passes from a Sunday, a holiday or the judicial holidays. -/
-def revogadaPorFaltaDeCaucao (prazo : Date) (prestada : Option (FormaCaucao × Date)) : Bool :=
-  match prestada with
-  | none => true
-  | some (_, d) => !ateFimEmJuizo prazo d
+the five forms by the date fixed; otherwise, once that date has passed, it is revoked and the fine
+of the judgment must be paid. The date passes from a Sunday, a holiday or the judicial holidays. -/
+def revogadaPorFaltaDeCaucao (prazo hoje : Date) (prestada : Option (FormaCaucao × Date)) : Bool :=
+  emFalta (passaFimEmJuizo prazo) hoje (prestada.map Prod.snd)
 
-/-- A date fixed for 25 December 2026 ends on Monday, 4 January 2027. -/
-example : [4, 5].map (fun d =>
-    revogadaPorFaltaDeCaucao ⟨2026, 12, 25⟩ (some (.deposito, ⟨2027, 1, d⟩))) = [false, true] := by
+/-- A date fixed for 25 December 2026 ends on Monday, 4 January 2027: only from the 5th is the bond
+missing, and one given on that day comes too late. -/
+example : [4, 5].map (fun d => revogadaPorFaltaDeCaucao ⟨2026, 12, 25⟩ ⟨2027, 1, d⟩ none) =
+      [false, true] ∧
+    [4, 5].map (fun d => revogadaPorFaltaDeCaucao ⟨2026, 12, 25⟩ ⟨2027, 1, 5⟩
+      (some (.deposito, ⟨2027, 1, d⟩))) = [false, true] := by
   decide +kernel
 
 /-- The two readings of "no decurso do prazo" differ exactly for a crime committed within the period

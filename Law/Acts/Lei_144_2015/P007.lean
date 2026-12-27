@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
 /-!
@@ -29,7 +30,7 @@ Triaged: art. 22 (organisational competence and the RJCE pointer).
 ## Modelling choices and readings
 * Periods in months/years use DL 47344/1966 [anexo] art. 279 b) and c) (read in this session): the start day is
   not counted; a month period ends on the corresponding day, or on the last day of the month when there is none
-  (`addMonths`).
+  (`Law.Prazos.addMonths`).
 * The last day of a period or a fixed date for an act passes from a Sunday or holiday to the next
   working day (art. 279 e), `Law.Prazos.passaFim`): the yearly publications and reports, the duty
   of art. 16 n.º 2, the decision of art. 10, the filing period of art. 11 n.º 1 e), the three
@@ -78,17 +79,9 @@ a)-d), g); art. 10 n.os 1, 4; art. 16 n.os 1, 3, 4 (content lists); art. 17 n.os
 namespace Law.Acts.Lei_144_2015.P007
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Period computation (Código Civil art. 279) -/
-
-/-- Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). A period of `k` months from `t` ends on the
-corresponding day of the last month, or on that month's last day when there is no corresponding day. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let mm := t.m - 1 + k
-  let y := t.y + mm / 12
-  let m := mm % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Source: DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01). A period of `k` days from event `t` excludes the
 day of the event: it ends on `t + k`. -/

@@ -44,7 +44,12 @@ concessionaire), 52, 53 (non-hunting land, protection areas), 66 (hunting licenc
   with the opinion or, without one in time, on the day after the ICN's 15 days, «findo o qual pode
   o procedimento prosseguir» (n.º 3), counted from the day it was sent, taken as the day of
   receipt. The text does not say when this suspension ends: in the other reading, only with the
-  opinion. The content of the opinion (art. 117 n.º 3, «parecer favorável») is not an input.
+  opinion.
+* The approval of the PAE needs a favourable opinion (art. 117 n.º 3, «carece de parecer favorável»)
+  and may do without one only if the ICN says nothing in its period. So an unfavourable opinion
+  given in that period bars the tacit approval (`parecerImpede`). A late one does not, nor one given
+  when the plan was already approved. In the other reading silence approves in any case, because
+  art. 19 f) has no exception.
 * Art. 29 n.º 4: the five days of the DGRF are encoded for sending the plan to the ICN
   (`remessaAoICNATempo`); receiving the opinion and informing the interested party are not given
   their own bound.
@@ -315,17 +320,22 @@ theorem parecer_trinta_dias_uteis :
 DGRF until 15 July of each year (`ano`), or the next working day. -/
 def paeEntregueATempo (ano : Nat) (entrega : Date) : Bool := entrega ≤ passaFim ⟨ano, 7, 15⟩
 
+/-- An opinion of the ICN: the day it was given and whether it is favourable. -/
+structure ParecerICN where
+  data : Date
+  favoravel : Bool
+
 /-- Source: DL 202/2004 [decreto] art. 29 n.ºs 3 e 4 (vigor 2011-01-10). A suspension of the
 period to approve the PAE. -/
 inductive Suspensao
   /-- the plan goes to the ICN, whose period ends on `limite` (later than the 15 days if it asked
   for documents, art. 117 n.º 5) -/
-  | parecerICN (envio limite : Date) (parecer : Option Date)
+  | parecerICN (envio limite : Date) (parecer : Option ParecerICN)
   /-- clarification is asked of the interested party -/
   | esclarecimentos (pedido : Date) (resposta : Option Date)
 
 /-- The plan sent to the ICN on `envio`, which has 15 working days and asks for no documents. -/
-def envioAoICN (envio : Date) (parecer : Option Date) : Suspensao :=
+def envioAoICN (envio : Date) (parecer : Option ParecerICN) : Suspensao :=
   .parecerICN envio (fimDiasUteis envio 15) parecer
 
 def Suspensao.inicio : Suspensao → Date
@@ -335,7 +345,7 @@ def Suspensao.inicio : Suspensao → Date
 /-- The first day that counts again, `none` while a request for clarification has no answer. -/
 def Suspensao.recomeco : Suspensao → Option Date
   | .parecerICN _ limite parecer =>
-    some ((parecer.filter fun p => decide (p ≤ limite)).getD (limite.addDays 1))
+    some (((parecer.map (·.data)).filter fun p => decide (p ≤ limite)).getD (limite.addDays 1))
   | .esclarecimentos _ resposta => resposta
 
 /-- Day number `dia` falls in one of the suspensions. -/
@@ -357,14 +367,28 @@ structure DecisaoPae where
   data : Date
   aprova : Bool
 
+/-- An unfavourable opinion given in the ICN's period, before the plan was approved by silence, bars
+that approval. Source: DL 202/2004 [decreto] art. 117 n.º 3 (vigor 2005-11-29). -/
+def parecerImpede (entrega : Date) (suspensoes : List Suspensao) : Bool :=
+  suspensoes.any fun
+    | .parecerICN _ limite (some p) => !p.favoravel && decide (p.data ≤ limite) &&
+        !prazoAprovacaoPaeFindo entrega p.data suspensoes
+    | _ => false
+
+/-- On day `dia` the silence of the DGRF has approved the plan.
+Source: DL 202/2004 [decreto] art. 19 al. f) (vigor 2018-04-12), art. 117 n.º 3 (vigor
+2005-11-29). -/
+def paeTacitamenteAprovado (entrega dia : Date) (suspensoes : List Suspensao) : Bool :=
+  prazoAprovacaoPaeFindo entrega dia suspensoes && !parecerImpede entrega suspensoes
+
 /-- Source: DL 202/2004 [decreto] art. 19 al. f) (vigor 2018-04-12). The PAE is approved by the
 DGRF, or «findo o qual se considera aprovado»: a decision dated after `hoje` does not count yet, and
-a refusal only if the period was not over on its date. -/
+a refusal only if the plan was not approved by silence on its date. -/
 def paeAprovado (entrega hoje : Date) (suspensoes : List Suspensao)
     (decisao : Option DecisaoPae) : Bool :=
   match decisao.filter fun d => decide (d.data ≤ hoje) with
-  | some d => d.aprova || prazoAprovacaoPaeFindo entrega d.data suspensoes
-  | none => prazoAprovacaoPaeFindo entrega hoje suspensoes
+  | some d => d.aprova || paeTacitamenteAprovado entrega d.data suspensoes
+  | none => paeTacitamenteAprovado entrega hoje suspensoes
 
 /-- Source: DL 202/2004 [decreto] art. 19 al. d) (vigor 2018-04-12). The managing entity may not allow hunting until the
 PAE is approved. -/
@@ -415,9 +439,11 @@ theorem pae_findo_mono (entrega : Date) (suspensoes : List Suspensao) {a b : Dat
 approval. -/
 theorem decisao_tardia_nao_desfaz (entrega fim hoje : Date) (suspensoes : List Suspensao)
     (d : DecisaoPae) (h : prazoAprovacaoPaeFindo entrega fim suspensoes = true)
+    (hp : parecerImpede entrega suspensoes = false)
     (hf : fim.toDays ≤ d.data.toDays) (hd : d.data ≤ hoje) :
     paeAprovado entrega hoje suspensoes (some d) = true := by
-  simp [paeAprovado, Option.filter, hd, pae_findo_mono entrega suspensoes hf h]
+  simp [paeAprovado, paeTacitamenteAprovado, Option.filter, hd, hp,
+    pae_findo_mono entrega suspensoes hf h]
 
 /-- A plan filed on 15 July 2026 is deemed approved only from 6 August: the 15th working day is 5
 August. -/
@@ -434,8 +460,8 @@ example : paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 8, 6⟩ [] (some ⟨⟨2026, 8,
 
 /-- Refused in November, the plan was already approved by silence in August. -/
 example : paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 12, 1⟩ [] (some ⟨⟨2026, 11, 2⟩, false⟩) = true :=
-  decisao_tardia_nao_desfaz _ ⟨2026, 8, 6⟩ _ _ _ (by decide +kernel) (by decide +kernel)
-    (by decide)
+  decisao_tardia_nao_desfaz _ ⟨2026, 8, 6⟩ _ _ _ (by decide +kernel) (by decide)
+    (by decide +kernel) (by decide)
 
 /-- 15 July 2029 and 15 June 2025 are Sundays: the Monday is still in time. -/
 example : [16, 17].map (fun d => paeEntregueATempo 2029 ⟨2029, 7, d⟩) = [true, false] ∧
@@ -657,19 +683,25 @@ example : [13, 14].map (fun d =>
       paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 8, d⟩ [envioAoICN ⟨2026, 7, 3⟩ none] none) =
       [false, true] ∧
     paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 8, 14⟩
-      [envioAoICN ⟨2026, 7, 3⟩ (some ⟨2026, 7, 27⟩)] none = true ∧
+      [envioAoICN ⟨2026, 7, 3⟩ (some ⟨⟨2026, 7, 27⟩, false⟩)] none = true ∧
     paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 9, 1⟩ [.esclarecimentos ⟨2026, 7, 3⟩ none] none = false := by
+  decide +kernel
+
+/-- The same plan with an opinion of 20 July, inside the ICN's period: silence approves it only if
+the opinion is favourable. -/
+example : [true, false].map (fun favoravel => paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 9, 1⟩
+      [envioAoICN ⟨2026, 7, 3⟩ (some ⟨⟨2026, 7, 20⟩, favoravel⟩)] none) = [true, false] := by
   decide +kernel
 
 /-- Plan of 2 March 2026. With the plan at the ICN and clarification pending on the same days, 9 to
 15 March, those days count once: the period ends on 30 March. If the clarification runs two days
 longer, it ends on 1 April. -/
 example : [30, 31].map (fun d => prazoAprovacaoPaeFindo ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
-      [envioAoICN ⟨2026, 3, 9⟩ (some ⟨2026, 3, 16⟩),
+      [envioAoICN ⟨2026, 3, 9⟩ (some ⟨⟨2026, 3, 16⟩, true⟩),
         .esclarecimentos ⟨2026, 3, 9⟩ (some ⟨2026, 3, 16⟩)]) =
       [false, true] ∧
     [1, 2].map (fun d => prazoAprovacaoPaeFindo ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩
-      [envioAoICN ⟨2026, 3, 9⟩ (some ⟨2026, 3, 16⟩),
+      [envioAoICN ⟨2026, 3, 9⟩ (some ⟨⟨2026, 3, 16⟩, true⟩),
         .esclarecimentos ⟨2026, 3, 11⟩ (some ⟨2026, 3, 18⟩)]) =
       [false, true] := by
   decide +kernel

@@ -24,10 +24,12 @@ import Law.Prazos.Auxiliares
 ## Modelling choices and readings
 * `batUpdateOnTime` (art. 19 n.º 7 a)) also refuses an act dated before the event that starts the
   period.
-* The act sets no rule for counting its periods in days. Those of arts. 12, 19, 28, 29, 35 and 37
+* The act sets no rule for counting its periods in days. Those of arts. 19, 28, 29 n.º 3, 35 and 37
   belong to the administrative procedure and count in working days (Código do Procedimento
   Administrativo, art. 87 b), c)). The other reading counts consecutive days, with the end passing
-  from a Sunday or holiday (Código Civil, art. 279 e)). The holidays are the national ones of
+  from a Sunday or holiday (Código Civil, art. 279 e)). Arts. 12 n.º 2 and 29 n.º 8 are duties to
+  report, outside a procedure: consecutive days, with that passing, and working days in the other
+  reading. The holidays are the national ones of
   `Law.Prazos.calendario`; regional and municipal holidays are not in it. The other legal period of
   art. 35 n.º 4 is counted the same way.
 * The last day counts. Silence (arts. 28 n.º 3, 29 n.º 6, 37 n.º 5) has effect only after it, an
@@ -115,7 +117,7 @@ art. 37 n.º 6 (revoked); DL 89/2025 art. 6 n.º 4 (reasons for the declaration 
 namespace Law.Acts.DL_127_2013.P001
 
 open Law
-open Law.Prazos (addMonths mesesAntes passaFim fimDiasUteis emFalta dentroDeDiasUteis
+open Law.Prazos (addMonths mesesAntes passaFim fimDiasUteis fimDoPrazo emFalta dentroDeDiasUteis
   dentroDeUteis uteisEntre calendario)
 
 /-! ## Shared helpers -/
@@ -260,9 +262,14 @@ def mustRegister (annexI wasteIncineration wasteCoIncineration : Bool) : Bool :=
 def registeredInTime (registration application : Date) : Bool := registration ≤ application
 
 /-- Source: DL 127/2013 [decreto] art. 12 n.º 2 (vigor 1900-01-01). When the responsável técnico
-ambiental changes, the operator updates the registry within five working days. -/
+ambiental changes, the operator updates the registry within five days. -/
 def registryUpdateOnTime (change updated : Date) : Bool :=
-  decide (updated ≤ fimDiasUteis change 5)
+  decide (updated ≤ fimDoPrazo change 5)
+
+/-- From Tuesday, 10 March 2026, the five days end on Sunday the 15th and pass to the 16th; five
+working days would end on the 17th. -/
+example : [16, 17].map (fun d => registryUpdateOnTime ⟨2026, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by decide +kernel
 
 /-! ## Art. 18 -/
 
@@ -713,10 +720,9 @@ def exclusionTacitlyGrantedCpa130 (received today : Date) (requests : List Clari
     dispatched.all fun c => exclusionNoticeDayRun received c requests
 
 /-- Source: DL 127/2013 [decreto] art. 29 n.º 8 (vigor 1900-01-01). The EC reports the result of the
-annual verification of an excluded installation's nominal capacity to the APA within 10 working
-days. -/
+annual verification of an excluded installation's nominal capacity to the APA within 10 days. -/
 def annualVerificationReportOnTime (verification sent : Date) : Bool :=
-  decide (sent ≤ fimDiasUteis verification 10)
+  decide (sent ≤ fimDoPrazo verification 10)
 
 /-- Source: DL 127/2013 [decreto] art. 29 n.º 9 (vigor 1900-01-01). The EC revokes the exclusion when the installation exceeds the capacity for which the operator was authorised (and informs the APA, IGAMAOT and ASAE). -/
 def mustRevokeExclusion (actualCapacity authorisedCapacity : Nat) : Bool := authorisedCapacity < actualCapacity
@@ -757,10 +763,10 @@ theorem notice_readings_differ :
       (some ⟨2026, 3, d⟩)) = [false, true] := by
   decide +kernel
 
-/-- Verification on 31 March 2026: with Good Friday, 3 April, the ten working days end on the
-15th. -/
-example : [15, 16].map (fun d =>
-    annualVerificationReportOnTime ⟨2026, 3, 31⟩ ⟨2026, 4, d⟩) = [true, false] := by
+/-- Verification on 2 April 2026: the ten days end on Sunday the 12th and pass to the 13th; with
+Good Friday, ten working days would end on the 17th. -/
+example : [13, 14].map (fun d =>
+    annualVerificationReportOnTime ⟨2026, 4, 2⟩ ⟨2026, 4, d⟩) = [true, false] := by
   decide +kernel
 
 /-- An installation using exactly its authorised capacity does not lose the exclusion. -/
