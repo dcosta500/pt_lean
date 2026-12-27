@@ -30,7 +30,10 @@ import Law.Profissoes.Ordens
 ## Modelling choices and readings
 * Judgment facts (culpa, "boa conduta", "motivo justificado", "graves prejuízos", …) are `Bool` inputs. Multi-year
   periods are in whole months (ℕ) counted from the trigger; day periods (20, 30, 60, 90, 120 days) in days (ℕ);
-  dated duties use `Law.Date`. "Mais de cinco anos" is strict, "nos três meses seguintes" inclusive.
+  dated duties use `Law.Date`. "nos três meses seguintes" is inclusive.
+* art. 92 c) «por mais de cinco anos» is five years and one day, so that input has the whole months
+  and the days beyond them. The text does not say whether interrupted periods add up: the input is
+  the period the caller counts.
 * `plusMonths` keeps the day of the month; when that day does not exist (30 Nov + 3 months = "30 Feb") the
   lexicographic order on `Date` makes it behave as the end of the target month.
 * 64 n.º 5: "5 % dos contabilistas certificados inscritos no círculo" is read as rounded up.
@@ -426,9 +429,15 @@ theorem arrears_overlap_exists :
 /-! ## Arts. 92-93 — circumstances -/
 
 /-- Source: Lei 139/2015 [anexo] art. 92 (vigor 1900-01-01). Number of special attenuating circumstances:
-spontaneous confession, collaboration, more than five years of practice without any sanction. -/
-def attenuating (confession collaboration : Bool) (cleanMonths : Nat) : Nat :=
-  (if confession then 1 else 0) + (if collaboration then 1 else 0) + (if cleanMonths > 60 then 1 else 0)
+spontaneous confession, collaboration, more than five years of practice without any sanction.
+
+`cleanDays`: days beyond the whole months. -/
+def attenuating (confession collaboration : Bool) (cleanMonths cleanDays : Nat) : Nat :=
+  (if confession then 1 else 0) + (if collaboration then 1 else 0) +
+  (if 60 < cleanMonths ∨ (cleanMonths = 60 ∧ 0 < cleanDays) then 1 else 0)
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : attenuating false false 60 20 = 1 ∧ attenuating false false 60 0 = 0 := by decide
 
 /-- Source: Lei 139/2015 [anexo] art. 93 n.º 3 (vigor 1900-01-01). Reincidence: the infraction is committed
 before one year has elapsed from the day the previous sanction was fully served. -/

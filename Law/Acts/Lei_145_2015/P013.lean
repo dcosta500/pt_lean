@@ -24,6 +24,9 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Dates use `Law.Date`; periods "dias" are counted with `Date.addDays` (start day excluded, no transfer of the end),
   months with `Law.Prazos.addMonths` (CC 279 c)). Stage time, congress intervals and suspensions are whole months.
+* art. 132 a) «por um período superior a cinco anos» is five years and one day, so that input has
+  the whole months and the days beyond them. The text does not say whether interrupted periods add
+  up: the input is the period the caller counts.
 * art. 5: "30 dias após a sua publicação" read as the 30th day after 2015-09-09 = 2015-10-09 (`entry_into_force_date`).
   art. 3 n.º 1 "após a respetiva data de entrada em vigor" is read strictly (a stage starting on 2015-10-09 itself
   stays under the old regime); n.º 5 "eleições anteriores" is read strictly as well, so an election held on the entry
@@ -470,11 +473,19 @@ def civilLiability (crime doloOrCulpaGrave : Bool) : CivilRoute :=
 
 /-- Source: Lei 145/2015 [anexo] art. 132 a)–d) (vigor 1900-01-01). Listed mitigating circumstances (non-exhaustive:
 `others` counts unlisted ones): more than five years of effective practice without any sanction, confession,
-cooperation, spontaneous reparation. -/
-def mitigatingCount (monthsPractice priorSanctions : Nat) (confession cooperation reparation : Bool)
-    (others : Nat) : Nat :=
-  (if 60 < monthsPractice ∧ priorSanctions = 0 then 1 else 0) + (if confession then 1 else 0) +
+cooperation, spontaneous reparation.
+
+`daysPractice`: days beyond the whole months. -/
+def mitigatingCount (monthsPractice daysPractice priorSanctions : Nat)
+    (confession cooperation reparation : Bool) (others : Nat) : Nat :=
+  (if (60 < monthsPractice ∨ (monthsPractice = 60 ∧ 0 < daysPractice)) ∧ priorSanctions = 0
+   then 1 else 0) +
+  (if confession then 1 else 0) +
   (if cooperation then 1 else 0) + (if reparation then 1 else 0) + others
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : mitigatingCount 60 20 0 false false false 0 = 1 ∧
+    mitigatingCount 60 0 0 false false false 0 = 0 := by decide
 
 /-! ## Art. 138 — suspension of execution -/
 

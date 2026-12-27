@@ -24,6 +24,9 @@ suspension), 118-A n.º 1 (annual report by 31 March), 119 n.º 1 (at least 30 d
   "Até ao máximo de N" / "não pode exceder" / "período máximo" are `≤ N`; "superior a N" / "mais de N" are `> N`;
   "igual ou superior a dois dias" is `≥ 2`. Art. 72 h) is decided on calendar dates (strictly after the 15th
   anniversary of the inscription).
+* Exception, art. 94 n.º 2 a): «por um período superior a cinco anos, seguidos ou interpolados» is
+  five years and one day: the input has the whole months and the days beyond them, and the caller
+  adds up the periods.
 * Art. 93 n.º 1 c): a suspension of 0 months is not a suspension, so a valid one lasts 1 to 24 months.
 * "Dois terços dos membros" (art. 98) and "dois terços dos membros em efetividade de funções" (art. 107) are read
   `3 * fav ≥ 2 * members`. "Maioria absoluta" in art. 90 n.º 3 is `2 * fav > base`, where `base` is left as an input
@@ -170,9 +173,21 @@ end Art93
 /-! ## Art. 94 — graduation -/
 namespace Art94
 
-/-- Source: Lei 157/2015 [anexo] art. 94 n.º 2 (vigor 1900-01-01). Attenuating circumstances: more than five years of effective practice without any sanction; spontaneous confession; collaboration; repair of damage. -/
-def attenuating (monthsPracticeWithoutSanction : Nat) (confession collaboration repair : Bool) : Prop :=
-  monthsPracticeWithoutSanction > 60 ∨ confession = true ∨ collaboration = true ∨ repair = true
+/-- Source: Lei 157/2015 [anexo] art. 94 n.º 2 (vigor 1900-01-01). Attenuating circumstances: more
+than five years of effective practice without any sanction; spontaneous confession; collaboration;
+repair of damage.
+
+`daysPracticeWithoutSanction`: days beyond the whole months. -/
+def attenuating (monthsPracticeWithoutSanction daysPracticeWithoutSanction : Nat)
+    (confession collaboration repair : Bool) : Prop :=
+  (60 < monthsPracticeWithoutSanction ∨
+    (monthsPracticeWithoutSanction = 60 ∧ 0 < daysPracticeWithoutSanction)) ∨
+  confession = true ∨ collaboration = true ∨ repair = true
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : attenuating 60 20 false false false ∧ ¬ attenuating 60 0 false false false := by
+  unfold attenuating
+  decide
 
 /-- Source: Lei 157/2015 [anexo] art. 94 n.º 3 a) (vigor 1900-01-01). Premeditation: intent manifested two days or more before the infraction. -/
 def premeditation (daysBefore : Nat) : Prop := daysBefore ≥ 2

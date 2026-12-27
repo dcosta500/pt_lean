@@ -27,6 +27,8 @@ Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22,
   as the report is urgent. The other reading: CPA art. 87 e) (also Código Civil, art. 279 d))
   treats 24 hours as one day, which the CPA counts in working days: after an accident on a Friday
   evening it would end on Monday.
+* Arts. 20 n.º 5 and 30 n.º 10: «mais de 36 meses, seguidos ou interpolados» is 36 months and one
+  day. The input has the whole months and the days beyond them, and the caller adds up the periods.
 * Art. 8 n.º 3 and art. 19 n.º 3: the period runs from the later of its normal start and the end
   of the proven impediment.
 * Art. 21 n.º 5 and art. 38 n.º 2: the victim loses the seat of their doctor only once the last day
@@ -455,10 +457,19 @@ def juntaDecisionEmployerNotice (holiday : Date → Bool) (decision : Date) : Da
 days requires examination by the occupational doctor. -/
 def occupationalDoctorExamRequired (absenceDays : Nat) : Bool := decide (30 < absenceDays)
 
-/-- Source: DL 503/1999 [decreto] art. 20 n.º 5 (vigor 1900-01-01). The employer must inform the CGA when a
-permanent incapacity is recognised or the temporary incapacity lasted over 36 months (continuous or not). -/
-def mustInformCga (permanentRecognised : Bool) (temporaryMonths : Nat) : Bool :=
-  permanentRecognised || decide (36 < temporaryMonths)
+/-- More than `limit` months, for a time given as whole months and the days beyond them. -/
+def moreThanMonths (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
+
+/-- Source: DL 503/1999 [decreto] art. 20 n.º 5 (vigor 1900-01-01). The employer must inform the CGA
+when a permanent incapacity is recognised or the temporary incapacity lasted over 36 months,
+continuous or not (`temporaryDays`: days beyond the whole months). -/
+def mustInformCga (permanentRecognised : Bool) (temporaryMonths temporaryDays : Nat) : Bool :=
+  permanentRecognised || moreThanMonths 36 temporaryMonths temporaryDays
+
+/-- Thirty-six months to the day do not count; twenty days more do. -/
+example : mustInformCga false 36 0 = false ∧ mustInformCga false 36 20 = true := by
+  decide +kernel
 
 /-- Source: DL 503/1999 [decreto] art. 20 n.º 6 (vigor 1900-01-01). Without a recognised permanent incapacity the
 worker may ask the CGA for a junta within 90 consecutive days of discharge. -/
@@ -572,9 +583,14 @@ start of the current chain) the employer refers the worker to the art. 21 junta.
 def diseaseJuntaRequired (chainStart : Date) (spells : List Spell) : Bool :=
   decide ((addMonths chainStart 18).toDays - chainStart.toDays < count18 spells)
 
-/-- Source: DL 503/1999 [decreto] art. 30 n.º 10 (vigor 1900-01-01). Over 36 months of temporary incapacity
-(continuous or not) the employer informs the CGA. -/
-def diseaseCgaRequired (months : Nat) : Bool := decide (36 < months)
+/-- Source: DL 503/1999 [decreto] art. 30 n.º 10 (vigor 1900-01-01). Over 36 months of temporary
+incapacity, continuous or not, the employer informs the CGA (`days`: days beyond the whole
+months). -/
+def diseaseCgaRequired (months days : Nat) : Bool := moreThanMonths 36 months days
+
+/-- Thirty-six months to the day do not count; twenty days more do. -/
+example : diseaseCgaRequired 36 0 = false ∧ diseaseCgaRequired 36 20 = true := by
+  decide +kernel
 
 /-- Source: DL 503/1999 [decreto] art. 30 n.º 11 (vigor 1900-01-01). If the Centro Nacional
 proposes no permanent incapacity, the worker may ask the CGA for a junta within 90 consecutive days

@@ -27,6 +27,9 @@ import Law.Common
 * Year-scale periods are in months, day-scale periods in day indices (`Nat`). Judgment facts (culpa, "incompetência
   notória", "boa conduta", "riscos para a saúde") are `Bool` inputs. The alçada da Relação and the annual quota are
   parameters (cents).
+* Exception, art. 14 n.º 2 a): «por um período superior a cinco anos» is five years and one day, so
+  the input has the whole months and the days beyond them. The text does not say whether interrupted
+  periods add up: the input is the period the caller counts.
 * 6 n.º 9: "desde o seu início" is read as the start of the prescription period (n.º 3/4); the normal period is that
   of n.º 1–2 (the criminal period when longer). Time counted is elapsed time less suspension (n.º 6, 7).
 * 13 n.º 2–4, 6: the case descriptions are encoded literally (`fitsAdvertencia` … `fitsExpulsao`). Art. 1 n.º 2 b)
@@ -300,10 +303,19 @@ def dutyStillOwed (byOmission stillPossible : Bool) : Bool := byOmission && stil
 /-! ## Grading (art. 14) -/
 
 /-- Source: Lei 117/2015 [anexo2] art. 14 n.º 2 (vigor 1900-01-01). Attenuating circumstances: more than 5 years
-(60 months) of effective practice without any sanction; confession; collaboration; spontaneous reparation. -/
-def attenuatingCount (monthsPracticeNoSanction : Nat) (confession collaboration reparation : Bool) : Nat :=
-  (if 60 < monthsPracticeNoSanction then 1 else 0) + (if confession then 1 else 0) +
+of effective practice without any sanction; confession; collaboration; spontaneous reparation.
+
+`daysPracticeNoSanction`: days beyond the whole months. -/
+def attenuatingCount (monthsPracticeNoSanction daysPracticeNoSanction : Nat)
+    (confession collaboration reparation : Bool) : Nat :=
+  (if 60 < monthsPracticeNoSanction ∨
+      (monthsPracticeNoSanction = 60 ∧ 0 < daysPracticeNoSanction) then 1 else 0) +
+  (if confession then 1 else 0) +
   (if collaboration then 1 else 0) + (if reparation then 1 else 0)
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : attenuatingCount 60 20 false false false = 1 ∧
+    attenuatingCount 60 0 false false false = 0 := by decide
 
 /-- Source: Lei 117/2015 [anexo2] art. 14 n.º 4 (vigor 1900-01-01) (intended for n.º 3 c)). Recidivism: a similar
 infraction committed before 3 years (36 months) have passed since the last conviction. -/

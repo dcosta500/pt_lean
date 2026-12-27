@@ -33,15 +33,18 @@ import Law.Common
 * DL 57/2016 art. 7 n.º 4 e): "máximo de quatro horas por semana" is checked week by week and "valor médio anual de
   três horas semanais" on the average over the weeks given (compared as `sum ≤ 3 * weeks`).
 * DL 57/2016 art. 13 n.º 3 b) "maioritariamente" is a strict majority (`2 * inArea > size`).
-* DL 57/2016 art. 23 n.º 1 "há mais de três anos" is strict, counted in months (> 36). n.º 5 refers to "o período
+* DL 57/2016 art. 23 n.º 1 «há mais de três anos, seguidos ou interpolados» is three years and one
+  day: each of the two times has its whole months and the days beyond them, and the caller adds up
+  the periods. n.º 5 refers to "o período
   referido no n.º 2 do artigo 6.º", which (read from the DB) is three years automatically renewable up to six; both
   readings are given (`fctPeriodMonthsInitial`, `fctPeriodMonthsMax`).
 * DL 35/2020 art. 5: "Até <data>" is inclusive; "a partir de <data>" is inclusive. The limit values themselves are in
   anexo I (not in this batch): the model only says which regime (transitional or definitive) applies.
 * DL 35/2020 anexo3 art. 4 n.º 2: the repetition "de três em três meses" is tied to the triggers a) to c).
 * Lei 17/2014 art. 11-A "até 1 de janeiro de 2050": the moratorium covers dates strictly before 2050-01-01.
-* Lei 17/2014 arts. 19-20: a use is "prolongado" when uninterrupted and longer than 12 months; every other private
-  use (temporary, intermittent, seasonal) is under licence.
+* Lei 17/2014 arts. 19-20: a use is "prolongado" when uninterrupted and longer than 12 months (12
+  months and one day already is: the input has the days beyond the whole months); every other
+  private use (temporary, intermittent, seasonal) is under licence.
 
 ## Findings
 None.
@@ -297,11 +300,23 @@ theorem revision_never_lowers (m : Nat) (a : Bool) (o n : Cents) (h : revisionAl
 /-- Source: DL 57/2016 [corpo] art. 23 n.º 1 (vigor 2017-07-24). Deadlines of the two transitional competitions. -/
 def transitionalCompetitionDeadlines : Date × Date := (⟨2017, 12, 31⟩, ⟨2018, 8, 31⟩)
 
-/-- Source: DL 57/2016 [corpo] art. 23 n.º 1 (vigor 2017-07-24). A post held by a doctoral grant holder is covered if
-the holder has worked in public institutions, or been publicly funded, for more than three years (consecutive or
-not), counted here in months. -/
-def postCovered (monthsInPublicInstitutions monthsPubliclyFunded : Nat) : Bool :=
-  decide (monthsInPublicInstitutions > 36 ∨ monthsPubliclyFunded > 36)
+/-- More than `limit` months: `days` are the days beyond the whole `months`. -/
+def moreThanMonths (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
+
+/-- Source: DL 57/2016 [corpo] art. 23 n.º 1 (vigor 2017-07-24). A post held by a doctoral grant
+holder is covered if the holder has worked in public institutions, or been publicly funded, for more
+than three years (consecutive or not).
+
+`daysInPublicInstitutions`, `daysPubliclyFunded`: days beyond the whole months. -/
+def postCovered (monthsInPublicInstitutions daysInPublicInstitutions
+    monthsPubliclyFunded daysPubliclyFunded : Nat) : Bool :=
+  moreThanMonths 36 monthsInPublicInstitutions daysInPublicInstitutions ||
+  moreThanMonths 36 monthsPubliclyFunded daysPubliclyFunded
+
+/-- Either time alone counts once it passes three years by some days. -/
+example : postCovered 36 20 0 0 = true ∧ postCovered 0 0 36 1 = true ∧
+    postCovered 36 0 36 0 = false := by decide
 
 /-- Source: DL 57/2016 [corpo] art. 6 n.º 2 (vigor 2017-07-24). Initial term of the contracts: three years (36 months). -/
 def fctPeriodMonthsInitial : Nat := 36
@@ -415,13 +430,17 @@ def miningBarred (d : Date) : Bool := decide (d < ⟨2050, 1, 1⟩)
 inductive Title | concession | licence
   deriving Repr, DecidableEq
 
-/-- Source: Lei 17/2014 [corpo] art. 19 n.º 1-2 (vigor 1900-01-01). Prolonged use: uninterrupted and over 12 months. -/
-def prolongedUse (uninterrupted : Bool) (months : Nat) : Bool := uninterrupted && decide (months > 12)
+/-- Source: Lei 17/2014 [corpo] art. 19 n.º 1-2 (vigor 1900-01-01). Prolonged use: uninterrupted and
+over 12 months.
+
+`days`: days beyond the whole months. -/
+def prolongedUse (uninterrupted : Bool) (months days : Nat) : Bool :=
+  uninterrupted && moreThanMonths 12 months days
 
 /-- Source: Lei 17/2014 [corpo] art. 20 n.º 1 (vigor 1900-01-01). Title required: concession for prolonged use,
 licence for temporary, intermittent or seasonal use. -/
-def titleRequired (uninterrupted : Bool) (months : Nat) : Title :=
-  if prolongedUse uninterrupted months then .concession else .licence
+def titleRequired (uninterrupted : Bool) (months days : Nat) : Title :=
+  if prolongedUse uninterrupted months days then .concession else .licence
 
 /-- Source: Lei 17/2014 [corpo] art. 19 n.º 3 (vigor 1900-01-01) and art. 20 n.º 2: maximum duration in years. -/
 def maxDurationYears : Title → Nat
@@ -431,11 +450,16 @@ def maxDurationYears : Title → Nat
 /-- Source: Lei 17/2014 [corpo] art. 19 n.º 3 (vigor 1900-01-01). A title duration is admissible up to its maximum. -/
 def durationOk (t : Title) (years : Nat) : Bool := decide (years ≤ maxDurationYears t)
 
-/-- Exactly 12 months of uninterrupted use is still under licence; one more month needs a concession. -/
-theorem twelve_month_cliff : titleRequired true 12 = .licence ∧ titleRequired true 13 = .concession := by decide
+/-- Exactly 12 months of uninterrupted use, to the day, is still under licence; one more month needs
+a concession. -/
+theorem twelve_month_cliff :
+    titleRequired true 12 0 = .licence ∧ titleRequired true 13 0 = .concession := by decide
+
+/-- So does a use of 12 months and ten days. -/
+example : titleRequired true 12 10 = .concession := by decide
 
 /-- An intermittent use needs only a licence, however long it lasts. -/
-theorem intermittent_always_licence (m : Nat) : titleRequired false m = .licence := by
+theorem intermittent_always_licence (m d : Nat) : titleRequired false m d = .licence := by
   simp [titleRequired, prolongedUse]
 
 /-- Source: Lei 17/2014 [corpo] art. 30 (vigor 1900-01-01). Complementary diplomas due within six months of

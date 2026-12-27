@@ -24,6 +24,8 @@ import Law.Common
 * art. 49 c): the cap of 500 specialised fire-brigade teams.
 
 ## Modelling choices and readings
+* Art. 10 n.º 2 b): «mais que cinco anos de experiência» is five years and one day: the input has
+  the whole months and the days beyond them, and the caller adds up the periods.
 * Times of day are minutes since midnight (`22:30` = 1350). Temperatures are tenths of a degree (38 ºC = 380).
   Areas are whole square metres. Test and boarding times are whole hours on one clock.
 * "a partir das 20:00 h e até às 06:00 h" (art. 27) is the half-open window [20:00, 06:00).
@@ -102,12 +104,13 @@ def doctorHireAllowed (snsEstablishment foreignMedicineDegree writtenExamPassed 
   snsEstablishment && foreignMedicineDegree && writtenExamPassed && decide (termMonths ≤ maxTermMonths)
 
 /-- Source: Decreto 6/2021 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Foreign nursing degree of licenciatura level
-and either a) ≥ 3600 h of teaching of which ≥ 1800 h clinical, or b) more than five years of clinical experience
-(in months: > 60); term up to one year. -/
+and either a) ≥ 3600 h of teaching of which ≥ 1800 h clinical, or b) more than five years of
+clinical experience (`experienceDays`: days beyond the whole months); term up to one year. -/
 def nurseHireAllowed (snsEstablishment foreignNursingDegree licenciaturaLevel : Bool)
-    (teachingHours clinicalHours experienceMonths termMonths : Nat) : Bool :=
+    (teachingHours clinicalHours experienceMonths experienceDays termMonths : Nat) : Bool :=
   snsEstablishment && foreignNursingDegree && licenciaturaLevel &&
-    ((decide (3600 ≤ teachingHours) && decide (1800 ≤ clinicalHours)) || decide (60 < experienceMonths)) &&
+    ((decide (3600 ≤ teachingHours) && decide (1800 ≤ clinicalHours)) ||
+      decide (60 < experienceMonths) || (experienceMonths == 60 && decide (0 < experienceDays))) &&
     decide (termMonths ≤ maxTermMonths)
 
 /-- Source: Decreto 6/2021 [decreto] art. 10 n.º 3 (vigor 1900-01-01). After the contract ends, professional
@@ -117,7 +120,10 @@ def practiceAfterContractAllowed (contractEnded registeredInOrder : Bool) : Bool
 
 /-- Exactly five years of experience is not enough ("mais que cinco anos"). -/
 theorem nurse_five_years_exact_insufficient :
-    nurseHireAllowed true true true 0 0 60 12 = false := rfl
+    nurseHireAllowed true true true 0 0 60 0 12 = false := rfl
+
+/-- Five years and twenty days of experience are enough. -/
+example : nurseHireAllowed true true true 0 0 60 20 12 = true := by decide +kernel
 
 /-! ## Art. 16 and art. 1 n.º 2 e) — suspension of shops -/
 

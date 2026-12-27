@@ -46,6 +46,8 @@ Art. 222-C (organisational, see the triage file).
   last day of a short period; recorded as a note for the reviewer).
 * Art. 181 trigger: "transitar em julgado após o 90.º dia anterior à data admissível" is read as
   `admissible < transit + 90`, i.e. strictly after day `admissible − 90`.
+* Art. 180 n.º 1 «por mais de um ano»: one year and one day is already more. The input has the whole
+  months of prison still to serve and the days beyond them.
 * Art. 180 n.º 2 b) is read as: the first renewal two years after the continuation starts, then each further year
   while liberdade condicional is not granted.
 * Art. 216 b) "familiar" is an input (the statute does not define the degree).
@@ -168,10 +170,17 @@ def suspensionOk (purposeStated : Bool) (start stop : Date) : Bool :=
   purposeStated && decide (stop ≤ shiftMonths start 3)
 
 /-- Source: Lei 115/2009 [anexo] art. 180 n.º 1 (vigor 1900-01-01). Determinate sentence: when liberdade condicional
-was refused and the prison continues for more than a year (more than 12 months remaining), the instance renews 12
-months after the previous decision. -/
-def renewal180 (remainingMonths : Nat) (previousDecision : Date) : Option Date :=
-  if 12 < remainingMonths then some (shiftMonths previousDecision 12) else none
+was refused and the prison continues for more than a year, the instance renews 12 months after the
+previous decision.
+
+`remainingDays`: days beyond the whole months. -/
+def renewal180 (remainingMonths remainingDays : Nat) (previousDecision : Date) : Option Date :=
+  if 12 < remainingMonths ∨ (remainingMonths = 12 ∧ 0 < remainingDays)
+  then some (shiftMonths previousDecision 12) else none
+
+/-- With one year and ten days still to serve the instance renews; with one year to the day not. -/
+example : renewal180 12 10 ⟨2025, 3, 10⟩ = some ⟨2026, 3, 10⟩ ∧
+    renewal180 12 0 ⟨2025, 3, 10⟩ = none := by decide
 
 /-- Triggers of art. 180 n.º 2 for relatively indeterminate sentences. -/
 inductive IndetTrigger
@@ -347,7 +356,7 @@ def impugnacaoWellFormed (i : Impugnacao) : Bool :=
   i.hasSummary && i.hasConclusion && (!i.onFacts || i.indicatesEvidence) && (!i.onLaw || i.specifiesNorms)
 
 /-- Outcome of the despacho liminar. -/
-inductive Liminar | reject | admit | invitePerfect
+inductive Liminar | reject | admitted | invitePerfect
   deriving DecidableEq, Repr
 
 /-- Source: Lei 115/2009 [anexo] art. 204 (vigor 1900-01-01). Within five days the judge rejects an inadmissible or
@@ -356,7 +365,7 @@ manifestly unfounded impugnação, otherwise admits it; he may instead invite th
 def despachoLiminar (inadmissible manifestlyUnfounded defective invite : Bool) : Liminar :=
   if inadmissible || manifestlyUnfounded then .reject
   else if defective && invite then .invitePerfect
-  else .admit
+  else .admitted
 
 /-- Source: Lei 115/2009 [anexo] art. 204 n.º 1 (vigor 1900-01-01). The despacho is due within five days of receipt. -/
 def liminarOnTime (receipt despacho : Nat) : Prop := despacho ≤ receipt + 5

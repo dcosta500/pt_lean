@@ -19,10 +19,13 @@ import Law.Prazos.Auxiliares
   two-thirds majority, only for g)-type indications, ≤ three months, discounted), 95 n.º 2 (30-day appeal).
 
 ## Modelling choices and readings
-* Durations are whole months; dates use `Law.Date`. "cinco anos" after a date is the same calendar day five years
-  later (`plusYears`); "30 dias" is `Date.addDays 30`; "10 dias úteis" is `Prazos.addC` over a working-day
-  predicate (a parameter) on `Date.toDays` numbers. The annual fee (quota) and the alçada of the Relação are
-  parameters.
+* «por um período superior a cinco anos, seguidos ou interpolados» (art. 71 n.º 2 a)) is five years
+  and one day: the input has the whole months and the days beyond them, and the caller adds up the
+  periods.
+* Other durations are whole months; dates use `Law.Date`. "cinco anos" after a date is the same
+  calendar day five years later (`plusYears`); "30 dias" is `Date.addDays 30`; "10 dias úteis" is
+  `Prazos.addC` over a working-day predicate (a parameter) on `Date.toDays` numbers. The annual fee
+  (quota) and the alçada of the Relação are parameters.
 * Art. 95 n.º 2: the appeal is an act in court, so the end of the 30 days passes from a Sunday, a
   holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). The other reading: the
   application may be filed during the judicial holidays, so they are not equated to Sundays.
@@ -183,11 +186,20 @@ def dutyStillOwed (byOmission stillPossible : Bool) : Bool := byOmission && stil
 /-- Same calendar day `k` years later (used for the five-year periods). -/
 def plusYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
-/-- Source: Lei 113/2015 [anexo] art. 71 n.º 2 (vigor 1900-01-01). Attenuating circumstances: more than five years
-(60 months, consecutive or not) of effective practice without any sanction; spontaneous confession; cooperation;
-reparation of the damage. -/
-def attenuating (monthsPracticeNoSanction : Nat) (confession cooperation reparation : Bool) : Nat :=
-  [decide (60 < monthsPracticeNoSanction), confession, cooperation, reparation].countP id
+/-- Source: Lei 113/2015 [anexo] art. 71 n.º 2 (vigor 1900-01-01). Attenuating circumstances: more
+than five years of effective practice, consecutive or not, without any sanction; spontaneous
+confession; cooperation; reparation of the damage. Returns how many apply.
+
+`daysPracticeNoSanction`: days beyond the whole months. -/
+def attenuating (monthsPracticeNoSanction daysPracticeNoSanction : Nat)
+    (confession cooperation reparation : Bool) : Nat :=
+  [decide (60 < monthsPracticeNoSanction) ||
+     (monthsPracticeNoSanction == 60 && decide (0 < daysPracticeNoSanction)),
+   confession, cooperation, reparation].countP id
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : attenuating 60 20 false false false = 1 ∧ attenuating 60 0 false false false = 0 := by
+  decide
 
 /-- Source: Lei 113/2015 [anexo] art. 71 n.º 3 c) (vigor 1900-01-01). Recidivism: a new infraction committed before
 five years have passed after the day the earlier condemnation became definitive. -/

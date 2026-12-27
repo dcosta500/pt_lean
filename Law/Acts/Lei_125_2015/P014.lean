@@ -27,7 +27,8 @@ sanctions, disciplinary process, revision, rehabilitation, fees and annual repor
   suspension or appealing are suspended from office until a final decision).
 
 ## Modelling choices and readings
-* Durations are whole months; dates use `Law.Date`. "cinco anos" after a date is the same calendar day five years
+* Durations are whole months, except the practice of art. 81 n.º 2 a) (below); dates use `Law.Date`.
+  "cinco anos" after a date is the same calendar day five years
   later (`plusYears`); "um mês" is `Prazos.addMonths 1`; "N dias" is `Date.addDays N` (the statute does not say how
   to count; art. 79 sends procedure to the LTFP, not read here, so a working-day count may apply instead);
   "10 dias úteis" is `Prazos.addC` over a working-day predicate (a parameter) on `Date.toDays` numbers. The IAS and
@@ -37,9 +38,12 @@ sanctions, disciplinary process, revision, rehabilitation, fees and annual repor
 * Majorities: "dois terços dos membros" counts against the full membership (`members`); "dois terços dos votos dos
   membros em efetividade de funções" against the members in office (`inOffice`); "maioria absoluta dos membros" is
   more than half of the membership.
-* art. 81 n.º 2 a) "cinco anos, seguidos ou interpolados": total months of practice without sanction (an input).
-  art. 81 n.º 3 d) "antes de ter sido punida a anterior" is read as before the earlier decision became definitive,
-  under which recidivism and accumulation are disjoint (`recidivism_accumulation_disjoint`).
+* art. 81 n.º 2 a) «por um período superior a cinco anos, seguidos ou interpolados» is five years
+  and one day: the input has the whole months of practice without sanction and the days beyond
+  them, and the caller adds up the periods.
+* art. 81 n.º 3 d) "antes de ter sido punida a anterior" is read as before the earlier decision
+  became definitive, under which recidivism and accumulation are disjoint
+  (`recidivism_accumulation_disjoint`).
 * art. 93 n.º 7: the measures a)–c) are read as a menu from which the organ picks (at least one).
 * art. 95 n.º 4 "descontada por inteiro": served suspension = imposed months minus preventive months, floored at 0.
 * art. 119 n.º 1: the report of each year is due by 31 March of the year it is presented (`year` an input).
@@ -110,10 +114,19 @@ open Sanction
 def plusYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
 /-- Source: Lei 125/2015 [anexo2] art. 81 n.º 2 (vigor 1900-01-01). Attenuating circumstances: more than five years
-(60 months, consecutive or not) of effective practice without any sanction; confession; cooperation in finding the
-truth; reparation of the damage. Returns how many apply. -/
-def attenuating (monthsPracticeNoSanction : Nat) (confession cooperation reparation : Bool) : Nat :=
-  [decide (60 < monthsPracticeNoSanction), confession, cooperation, reparation].countP id
+of effective practice, consecutive or not, without any sanction; confession; cooperation in finding
+the truth; reparation of the damage. Returns how many apply.
+
+`daysPracticeNoSanction`: days beyond the whole months. -/
+def attenuating (monthsPracticeNoSanction daysPracticeNoSanction : Nat)
+    (confession cooperation reparation : Bool) : Nat :=
+  [decide (60 < monthsPracticeNoSanction) ||
+     (monthsPracticeNoSanction == 60 && decide (0 < daysPracticeNoSanction)),
+   confession, cooperation, reparation].countP id
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : attenuating 60 20 false false false = 1 ∧ attenuating 60 0 false false false = 0 := by
+  decide
 
 /-- Source: Lei 125/2015 [anexo2] art. 81 n.º 3 c) (vigor 1900-01-01). Recidivism: an infraction committed before
 five years have passed after the day the condemnation for an earlier infraction became definitive. -/
@@ -160,7 +173,8 @@ theorem recidivism_accumulation_disjoint (e d t : Date) :
 
 /-- Attenuating a) and aggravating c) can hold together: the clean practice is counted "seguidos ou interpolados". -/
 theorem clean_practice_and_recidivism_coexist :
-    attenuating 61 false false false = 1 ∧ recidivism (some ⟨2020, 1, 1⟩) ⟨2022, 1, 1⟩ = true := by decide
+    attenuating 61 0 false false false = 1 ∧
+    recidivism (some ⟨2020, 1, 1⟩) ⟨2022, 1, 1⟩ = true := by decide
 
 /-! ## Art. 82 — accessory sanctions -/
 

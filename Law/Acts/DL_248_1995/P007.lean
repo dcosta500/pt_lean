@@ -31,7 +31,8 @@ privation of weapons/uniform/ID).
   12 months taken as 365 days (a calendar-month count would differ by one day across 29 February).
 * Art. 31: the agente estagiário is counted among "agentes" (60 years).
 * Art. 33: the minimum service time of the Estatuto da Aposentação is a parameter (not read here).
-  The "mais de cinco anos, seguidos ou interpolados" of d) is a total in months (> 60).
+  The "mais de cinco anos, seguidos ou interpolados" of d) is five years and one day: the input
+  has the whole months and the days beyond them, and the caller adds up the periods.
 * Art. 49: exact, in units of 10⁻⁵ day (rounding is not stated); applies only while in efectividade de serviço.
 * Art. 4 + 61: for staff on licença ilimitada at entry into force who do not return within 90 days, the
   one-year waiting period of art. 61 n.º 2 is counted from the start of the licença ilimitada.
@@ -175,12 +176,19 @@ def preAposentacao (cat : Cat) (age service : Nat) (requests incapableActiveButP
   decide (age ≥ ageLimit cat) || (decide (age ≥ 55 ∧ service ≥ 36) && requests) || incapableActiveButPartial
 
 /-- Source: DL 248/1995 [anexo] art. 33 (vigor 2006-01-01). Grounds for aposentação, given the minimum service
-time of the Estatuto da Aposentação (`minService`). -/
+time of the Estatuto da Aposentação (`minService`). `daysOutOfService`: days beyond the whole
+months out of service. -/
 def aposentacao (age service minService : Nat) (requests incapableAllHomologated disciplinary : Bool)
-    (inPreAposentacao : Bool) (monthsOutOfService : Nat) : Bool :=
+    (inPreAposentacao : Bool) (monthsOutOfService daysOutOfService : Nat) : Bool :=
   decide (service ≥ minService) &&
   ((decide (age ≥ 60) && requests) || incapableAllHomologated || disciplinary ||
-   (inPreAposentacao && decide (monthsOutOfService > 60)))
+   (inPreAposentacao && (decide (60 < monthsOutOfService) ||
+      (monthsOutOfService == 60 && decide (0 < daysOutOfService)))))
+
+/-- In pre-retirement: five years out of service to the day are not enough; twenty days more are. -/
+example : aposentacao 58 36 36 false false false true 60 0 = false ∧
+    aposentacao 58 36 36 false false false true 60 20 = true := by
+  decide +kernel
 
 /-! ## Service-time increase (art. 49) -/
 
@@ -275,7 +283,7 @@ theorem chefe_voluntary_only_at_55 (cat : Cat) (hc : cat = .chefe ∨ cat = .sub
 /-- At 60 an agent is forced into pré-aposentação and, with the minimum service, may request aposentação. -/
 theorem agent_at_60_both_routes (service minService : Nat) (hs : service ≥ minService) :
     preAposentacao .agente1 60 service false false = true ∧
-    aposentacao 60 service minService true false false false 0 = true := by
+    aposentacao 60 service minService true false false false 0 0 = true := by
   simp [preAposentacao, ageLimit, aposentacao, hs]
 
 /-- Art. 24 n.º 3: two 200-day impediments separated by 30 free days chain (400 > 365); with 31 free days the

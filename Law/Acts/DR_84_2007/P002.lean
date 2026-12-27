@@ -29,6 +29,9 @@ period), 61 (permit without a residence visa, one file per alínea of Lei 23/200
 * 61 n.º 18, "2.º e 3.º ciclos": finishing either cycle is enough.
 * 61 n.º 27: the last clause is read a contrario: a suspended sentence counts only for the listed crimes.
 * The exemption of children under 16 (53 n.º 5) is applied where it is written, to article 53 (and 44 n.º 4 to article 44).
+* 62 n.º 2: «por um período superior a um ano» is a year and one day. The text does not say that
+  the year is continuous: the input has the whole months and the days beyond them, and the caller
+  adds up the periods.
 
 ## Findings
 * `researcher_silence_window`: depends on the reading. 58-B n.º 2 turns 30 days without opposition
@@ -984,9 +987,17 @@ def completo62 (f : Ficheiro62) : Bool :=
   (f.documentoViagem || (f.impossibilidadeDeDocumento && f.comprovativoDeIdentidade)) && registoAceite f.registo &&
   (!f.indiciosMaisDeUmAnoEmCinco || f.registoCriminalPT) && (f.situacaoExcecional || f.atividadeRelevante)
 
-/-- Source: DR 84/2007 [corpo] art. 62 n.º 2 (vigor 2024-01-18). AIMA must treat more than one year in the labour market as
-a humanitarian reason, after weighing the circumstances of the case (`ponderacaoFavoravel`). -/
-def insercaoLaboralComoRazaoHumanitaria (mesesNoMercadoLaboral : Nat) (ponderacaoFavoravel : Bool) : Bool :=
-  decide (12 < mesesNoMercadoLaboral) && ponderacaoFavoravel
+/-- Source: DR 84/2007 [corpo] art. 62 n.º 2 (vigor 2024-01-18). AIMA must treat more than one year
+in the labour market as a humanitarian reason, after weighing the circumstances of the case
+(`ponderacaoFavoravel`). `diasNoMercadoLaboral`: days beyond the whole months. -/
+def insercaoLaboralComoRazaoHumanitaria (mesesNoMercadoLaboral diasNoMercadoLaboral : Nat)
+    (ponderacaoFavoravel : Bool) : Bool :=
+  (decide (12 < mesesNoMercadoLaboral) ||
+    (mesesNoMercadoLaboral == 12 && decide (0 < diasNoMercadoLaboral))) && ponderacaoFavoravel
+
+/-- A year to the day is not more than a year; a year and twenty days is. -/
+example : insercaoLaboralComoRazaoHumanitaria 12 0 true = false ∧
+    insercaoLaboralComoRazaoHumanitaria 12 20 true = true := by
+  decide +kernel
 
 end Law.Acts.DR_84_2007.P002

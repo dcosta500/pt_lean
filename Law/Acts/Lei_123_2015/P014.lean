@@ -38,6 +38,10 @@ import Law.Profissoes.Ordens
 * The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
   (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
   them, and not only when one more month is complete.
+* «por um período superior a cinco anos, seguidos ou interpolados» (art. 101 n.º 2 a)) and «que não
+  ultrapassem 18 meses» (art. 68 n.º 1) are read with days: five years and one day is more than five
+  years, 18 months and one day exceeds 18 months. The input has the whole months and the days beyond
+  them; for art. 101 the caller adds up the periods.
 * Periods of years are in months, short periods in days; the day numbers are inputs (how working days are
   counted is outside these articles). Judgment facts (culpa, gravity, "não possa ser convenientemente resolvida",
   "manifestamente inaplicável") are `Bool` inputs.
@@ -174,15 +178,28 @@ theorem no_extraordinary_for_bastonario_organ (v s d : Nat) :
 the months they serve, entering at month `m`. -/
 def substituteServes (m : Nat) : Nat := mandateMonths - m
 
-/-- Source: Lei 123/2015 [anexo] art. 68 n.º 1 (vigor 2024-04-01). Mandates of suplentes, of members elected in
-extraordinary elections, appointed or co-opted, not exceeding 18 months, do not count for art. 63. -/
-def countsForRenewal (substitute : Bool) (served : Nat) : Bool := !substitute || served > 18
+/-- More than `limit` months: `days` are the days beyond the whole `months`. -/
+def moreThanMonths (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
 
-/-- With the 36-month mandate, a substitute entering at the half (month 18) or later never counts for art. 63;
-one entering earlier and serving to the end always does. -/
+/-- Source: Lei 123/2015 [anexo] art. 68 n.º 1 (vigor 2024-04-01). Mandates of suplentes, of members
+elected in extraordinary elections, appointed or co-opted, not exceeding 18 months, do not count for
+art. 63.
+
+`days`: days served beyond the whole months. -/
+def countsForRenewal (substitute : Bool) (served days : Nat) : Bool :=
+  !substitute || moreThanMonths 18 served days
+
+/-- A mandate of 18 months and ten days exceeds 18 months; one of 18 months to the day does not. -/
+example : countsForRenewal true 18 10 = true ∧ countsForRenewal true 18 0 = false := by decide
+
+/-- With the 36-month mandate, a substitute entering at the start of month `m` (no days beyond the
+whole months) counts for art. 63 only if `m` is before the half (month 18). -/
 theorem substitute_counts_iff_first_half (m : Nat) (hm : m ≤ 36) :
-    countsForRenewal true (substituteServes m) = true ↔ m < 18 := by
-  unfold countsForRenewal substituteServes mandateMonths; simp; omega
+    countsForRenewal true (substituteServes m) 0 = true ↔ m < 18 := by
+  unfold countsForRenewal moreThanMonths substituteServes mandateMonths
+  simp
+  omega
 
 /-! ## Elections (arts. 69, 72, 73, 74, 77, 82, 88) -/
 
@@ -443,10 +460,18 @@ def accumulation (firstAct finalConviction newAct : Nat) : Bool := firstAct < ne
 theorem recidivism_literal_overlaps_accumulation :
     recidivism true 24 12 = true ∧ accumulation 0 24 12 = true ∧ recidivism false 24 12 = false := by decide
 
-/-- Source: Lei 123/2015 [anexo] art. 101 n.º 2 a) and n.º 3 f) (vigor 1900-01-01). Attenuating: more than five years
-of effective practice without sanction; aggravating: damage exceeding half of the alçada of the Relação (cents). -/
-def attenuatingPractice (monthsWithoutSanction : Nat) : Bool := monthsWithoutSanction > 60
+/-- Source: Lei 123/2015 [anexo] art. 101 n.º 2 a) (vigor 1900-01-01). Attenuating: more than five
+years of effective practice without sanction.
 
+`daysWithoutSanction`: days beyond the whole months. -/
+def attenuatingPractice (monthsWithoutSanction daysWithoutSanction : Nat) : Bool :=
+  moreThanMonths 60 monthsWithoutSanction daysWithoutSanction
+
+/-- Five years and twenty days are more than five years; five years to the day are not. -/
+example : attenuatingPractice 60 20 = true ∧ attenuatingPractice 60 0 = false := by decide
+
+/-- Source: Lei 123/2015 [anexo] art. 101 n.º 3 f) (vigor 1900-01-01). Aggravating: damage exceeding
+half of the alçada of the Relação (cents). -/
 def aggravatingDamage (alcadaRelacao damage : Nat) : Bool := 2 * damage > alcadaRelacao
 
 /-- The damage threshold coincides with the OSAE one already formalized. -/

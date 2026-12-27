@@ -37,7 +37,8 @@ import Law.Prazos.Suspensos
   move the end.
 * Art. 13 "decurso de 30 dias sobre a data da sua publicação" = publication day + 30 calendar days; entry into force is
   the 1st of the following month.
-* Art. 4 seniority is counted in months; "mais de oito / três anos" = strictly more than 96 / 36 months.
+* Art. 4: "mais de oito / três anos" of legal support is more than 96 / 36 months from one day
+  on. The input has the whole months and the days beyond them, and the caller adds up the periods.
 * Art. 55 n.º 1 a) is read on the act date: the act is null if, on that date, the certificate is outside its
   three-month window or (n.º 3) a conditional certificate is used by a non-legitimated person.
 * Coima amounts in cents. Art. 74 does not distinguish dolo and negligence in its maxima, so RGCO art. 17 n.º 4 (read
@@ -114,6 +115,8 @@ structure ConservadorCandidate where
   afectoDSRNPC : Bool          -- assigned to the Direcção de Serviços do RNPC
   classificacaoAtLeastBom : Bool
   monthsLegalSupportRNPC : Nat
+  /-- days beyond the whole months -/
+  daysLegalSupportRNPC : Nat
   deriving DecidableEq, Repr
 
 inductive ConservadorClass | segunda | terceira
@@ -124,21 +127,36 @@ law degree, assigned to the DS RNPC, classification "não inferior à de Bom". -
 def art4Base (c : ConservadorCandidate) : Bool :=
   c.tecnicoSuperiorGEPMJ && c.licenciadoDireito && c.afectoDSRNPC && c.classificacaoAtLeastBom
 
-/-- Source: DL 129/1998 [decreto] art. 4 n.º 1 a)-b) (vigor 1900-01-01). 2.ª classe: "mais de oito anos" of legal
-support to the RNPC; 3.ª classe: "mais de três anos"; regardless of current category. -/
+/-- More than `limit` months, for a time given as whole months and the days beyond them. -/
+def moreThanMonths (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
+
+/-- Source: DL 129/1998 [decreto] art. 4 n.º 1 a)-b) (vigor 1900-01-01). 2.ª classe: "mais de oito
+anos" of legal support to the RNPC; 3.ª classe: "mais de três anos"; regardless of current
+category. -/
 def art4Eligible (c : ConservadorCandidate) : ConservadorClass → Bool
-  | .segunda => art4Base c && decide (8 * 12 < c.monthsLegalSupportRNPC)
-  | .terceira => art4Base c && decide (3 * 12 < c.monthsLegalSupportRNPC)
+  | .segunda =>
+    art4Base c && moreThanMonths (8 * 12) c.monthsLegalSupportRNPC c.daysLegalSupportRNPC
+  | .terceira =>
+    art4Base c && moreThanMonths (3 * 12) c.monthsLegalSupportRNPC c.daysLegalSupportRNPC
 
 /-- Eligibility for the 2.ª classe implies eligibility for the 3.ª classe. -/
 theorem art4_segunda_implies_terceira (c : ConservadorCandidate) :
     art4Eligible c .segunda = true → art4Eligible c .terceira = true := by
-  simp [art4Eligible]; intro h1 h2; exact ⟨h1, by omega⟩
+  simp [art4Eligible, moreThanMonths]
+  intro h1 h2
+  exact ⟨h1, by omega⟩
 
-/-- Exactly three years of support gives no eligibility at all ("mais de"). -/
-theorem art4_exactly_three_years_ineligible (c : ConservadorCandidate) (h : c.monthsLegalSupportRNPC = 36) :
+/-- Exactly three years of support, to the day, gives no eligibility at all ("mais de"). -/
+theorem art4_exactly_three_years_ineligible (c : ConservadorCandidate)
+    (h : c.monthsLegalSupportRNPC = 36) (hd : c.daysLegalSupportRNPC = 0) :
     art4Eligible c .terceira = false ∧ art4Eligible c .segunda = false := by
-  simp [art4Eligible, h]
+  simp [art4Eligible, moreThanMonths, h, hd]
+
+/-- Three years and twenty days already qualify for the 3.ª classe. -/
+example : art4Eligible ⟨true, true, true, true, 36, 0⟩ .terceira = false ∧
+    art4Eligible ⟨true, true, true, true, 36, 20⟩ .terceira = true := by
+  decide +kernel
 
 /-- Status on entry (art. 4 n.º 2 and art. 5 n.º 2). -/
 structure Entry where

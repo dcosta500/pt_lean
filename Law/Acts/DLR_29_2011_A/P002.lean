@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DLR 29/2011/A (Azores waste regime): transfers, transport, landfill operation, licensing procedure
@@ -17,6 +18,9 @@ applicant requirements), 87 (conformity of the application), 88 (technical evalu
 * Time spans counted in days are calendar days (the text never says "dias úteis"); they are `Nat` day numbers
   (e.g. `Date.toDays`) so that the deadline arithmetic is decidable by `omega`. Calendar-year spans ("um ano",
   "dois anos", "cinco anos") use `addYears`, which keeps month and day (29 February is not special-cased).
+* Storage «por período superior a um ano» (arts. 77 n.º 5 b) and 96 n.º 1 a), b)) is counted
+  between its two dates (`addMonths`, Código Civil art. 279 c)): over one year is an end after the
+  corresponding day, and «não superior a um ano» is the negation.
 * Facts left to judgment (an operation "susceptível de produzir efeitos nocivos e significativos", "relevante interesse
   público", "capacidade técnica adequada", "ambientalmente adequadas") are `Bool` inputs.
 * Values from other acts (DLR 30/2010/A deadlines and thresholds, art. 4 definition iiii, annexes) are parameters.
@@ -469,6 +473,10 @@ def postClosureDutiesMet (bestTechniques correctiveMeasuresComplied : Bool) : Bo
 
 /-! ## Art. 77 — operations subject to licensing -/
 
+/-- Storage from `start` to `finish` lasts over one year. -/
+def storedOverOneYear (start finish : Date) : Bool :=
+  decide (Law.Prazos.addMonths start 12 < finish)
+
 /-- Facts about a waste management operation. -/
 structure Operation where
   /-- waste treatment in the sense of art. 4 n.º 1 iiii) (including hospital waste treatment) -/
@@ -482,8 +490,10 @@ structure Operation where
   collectionOrTransport : Bool
   /-- storage at the place of production -/
   storageAtProductionSite : Bool
-  /-- duration of that storage in months -/
-  storageMonths : Nat
+  /-- first day of that storage -/
+  storageStart : Date
+  /-- last day of that storage -/
+  storageEnd : Date
   biomassEnergyRecovery : Bool
   greenComposting : Bool
 
@@ -491,8 +501,9 @@ structure Operation where
 collection and transport; storage of at most one year at the production site; energy recovery of biomass; green
 composting. -/
 def Operation.excludedFromLicensing (o : Operation) : Bool :=
-  o.collectionOrTransport || (o.storageAtProductionSite && o.storageMonths ≤ 12) || o.biomassEnergyRecovery ||
-    o.greenComposting
+  o.collectionOrTransport ||
+    (o.storageAtProductionSite && !storedOverOneYear o.storageStart o.storageEnd) ||
+    o.biomassEnergyRecovery || o.greenComposting
 
 /-- Source: DLR 29/2011/A [decreto] art. 77 n.º 1, 4, 5 (vigor 1900-01-01). Licensing is required for treatment not under
 a concession, for soil decontamination, for agricultural recovery and for operations in mobile installations, unless n.º 5
@@ -514,17 +525,17 @@ construction, exploitation, closure and post-closure: the phases the landfill li
 def landfillLicencePhases : List String :=
   ["concepção", "construção", "exploração", "encerramento", "pós-encerramento"]
 
-/-- Storage at the production site for exactly one year is excluded from licensing; one month more is not excluded by
-n.º 5 (and falls under the simplified licence of art. 96 n.º 1 a)). -/
+/-- Storage at the production site of at most one year is excluded from licensing; over one year it
+is not excluded by n.º 5 (and falls under the simplified licence of art. 96 n.º 1 a)). -/
 theorem storage_site_cliff (o : Operation) (h : o.storageAtProductionSite = true) (h2 : o.collectionOrTransport = false)
     (h3 : o.biomassEnergyRecovery = false) (h4 : o.greenComposting = false) :
-    (o.storageMonths ≤ 12 → o.excludedFromLicensing = true) ∧
-    (13 ≤ o.storageMonths → o.excludedFromLicensing = false) := by
+    (storedOverOneYear o.storageStart o.storageEnd = false → o.excludedFromLicensing = true) ∧
+    (storedOverOneYear o.storageStart o.storageEnd = true → o.excludedFromLicensing = false) := by
   constructor
-  · intro hm; simp [Operation.excludedFromLicensing, h, hm]
   · intro hm
-    have : ¬ o.storageMonths ≤ 12 := by omega
-    simp [Operation.excludedFromLicensing, h, this, h2, h3, h4]
+    simp [Operation.excludedFromLicensing, h, hm]
+  · intro hm
+    simp [Operation.excludedFromLicensing, hm, h2, h3, h4]
 
 /-! ## Art. 78 — dispensation from licensing and prior communication -/
 
@@ -993,7 +1004,10 @@ structure SimplifiedOp where
   atProductionSite : Bool
   /-- in a place analogous to the production site and belonging to the same entity -/
   analogousPlaceSameEntity : Bool
-  storageMonths : Nat
+  /-- first day of the storage -/
+  storageStart : Date
+  /-- last day of the storage -/
+  storageEnd : Date
   sorting : Bool
   /-- reception centre integrated in a specific-flow or municipal waste system -/
   receptionCentre : Bool
@@ -1009,8 +1023,10 @@ structure SimplifiedOp where
 
 /-- Source: DLR 29/2011/A [decreto] art. 96 n.º 1 (vigor 1900-01-01). Operations a)-g) needing a simplified-procedure licence. -/
 def SimplifiedOp.simplified (o : SimplifiedOp) : Bool :=
-  (o.storage && o.atProductionSite && o.technicalSpecsRespected && 12 < o.storageMonths) ||
-  (o.storage && o.analogousPlaceSameEntity && o.technicalSpecsRespected && o.storageMonths ≤ 12) ||
+  (o.storage && o.atProductionSite && o.technicalSpecsRespected &&
+    storedOverOneYear o.storageStart o.storageEnd) ||
+  (o.storage && o.analogousPlaceSameEntity && o.technicalSpecsRespected &&
+    !storedOverOneYear o.storageStart o.storageEnd) ||
   (o.storage && o.sorting && o.receptionCentre) ||
   (o.storage && o.sorting && o.mechanicalTreatment && o.nonHazardous) ||
   (o.recovery && o.experimentalResearch) ||
@@ -1062,11 +1078,27 @@ theorem simplified_subdeadlines_exceed_total (r : Nat) :
   simp [latestFinalDecisionDay, conformityDecisionDeadline, consultationDeadline, finalDecisionDeadline,
     simplifiedDeadline]
 
-/-- Storage at the production site: exactly one of "excluded from licensing" (art. 77 n.º 5 b)) and "simplified licence"
-(art. 96 n.º 1 a)) holds, so there is no gap or overlap. -/
-theorem production_site_storage_partition (m : Nat) :
-    (m ≤ 12) ≠ (12 < m) := by
-  by_cases h : m ≤ 12 <;> simp [h] <;> omega
+/-- Storage at the production site, with the specifications respected and no other ground: exactly
+one of "excluded from licensing" (art. 77 n.º 5 b)) and "simplified licence" (art. 96 n.º 1 a))
+holds, whatever its dates, so there is no gap or overlap. -/
+theorem production_site_storage_partition (start finish : Date) :
+    ({ isTreatment := false, underConcession := false, soilDecontamination := false,
+       agriculturalRecovery := false, mobile := false, collectionOrTransport := false,
+       storageAtProductionSite := true, storageStart := start, storageEnd := finish,
+       biomassEnergyRecovery := false, greenComposting := false } :
+          Operation).excludedFromLicensing ≠
+    ({ storage := true, atProductionSite := true, analogousPlaceSameEntity := false,
+       storageStart := start, storageEnd := finish, sorting := false, receptionCentre := false,
+       mechanicalTreatment := false, nonHazardous := false, recovery := false,
+       experimentalResearch := false, nonEnergyRecovery := false,
+       inertConcreteBituminous := false, technicalSpecsRespected := true } :
+          SimplifiedOp).simplified := by
+  simp [Operation.excludedFromLicensing, SimplifiedOp.simplified]
+
+/-- From 2 March 2026: one year to the day needs no simplified licence; twenty days more does. -/
+example : storedOverOneYear ⟨2026, 3, 2⟩ ⟨2027, 3, 2⟩ = false ∧
+    storedOverOneYear ⟨2026, 3, 2⟩ ⟨2027, 3, 22⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 99 — validity of the licence -/
 

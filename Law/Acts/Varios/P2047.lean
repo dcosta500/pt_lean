@@ -47,6 +47,9 @@ import Law.Prazos.Counting
   hold for any rate between 17,77 % and 17,78 % (resp. 7,77 % and 7,78 %).
 * Portaria 60/2026 art. 6 a): «até aos 14 anos», «dos 14 aos 18», «dos 18 aos 24» share their end points; read as
   completed years in [0,14), [14,18), [18,24]. Age limits of entitlement themselves are in DL 133-B/97, not encoded.
+* Portaria 60/2026 arts. 2 and 3 «idade igual ou inferior a 36 meses» (and the other age bounds in
+  months): the age is read in completed months, so 36 months and 20 days is still 36. The other
+  reading: a month begun after the 36th is already not «igual ou inferior a 36 meses».
 * Judgments (soundness of the reason, culpability, «sobrecompensação» assessment) are Boolean or numeric inputs.
 
 ## Findings

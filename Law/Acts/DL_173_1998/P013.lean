@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 173/1998 — Estatuto da Câmara dos Despachantes Oficiais (CDO), batch 013
@@ -10,6 +11,10 @@ Decreto art. 2; anexo arts. 6, 7, 8, 10, 12, 15, 16, 17, 19, 23, 24, 39-D, 42, 4
 ## Modelling choices and readings
 * Day counts are `Nat` (days); time spans in years are compared on calendar dates by shifting the year
   (`plusYears`), so "dentro do prazo de cinco anos" / "nos dois anos anteriores" are inclusive at the end.
+* Art. 7: «mais de cinco anos de profissão» is five years and one day: the input has the whole
+  months and the days beyond them, and the caller adds up the periods.
+* Art. 8 n.º 2: «em dívida há mais de seis meses» is counted from the day since which the
+  contribution is owed: only after the corresponding day six months later (`addMonths`).
 * Judgment facts ("motivo justificado", "negligência grave", "afecte gravemente a dignidade") are `Bool` inputs.
 * Art. 68 n.º 1 c): the multa frame is in escudos as printed (10000$00 – 200000$00); no euro conversion is
   applied because none is in the article text.
@@ -110,8 +115,16 @@ def Penalty.rank : Penalty → Nat
   | .advertencia => 0 | .censura => 1 | .multa => 2
   | .suspAte6m => 3 | .susp6mA2a => 4 | .susp2aA10a => 5
 
-/-- Source: DL 173/1998 [anexo] art. 7 (vigor 2007-06-12). Only officials with more than five years of profession may be elected president (of the CDO or of any organ). -/
-def presidentSeniorityOk (monthsInProfession : Nat) : Bool := decide (monthsInProfession > 60)
+/-- Source: DL 173/1998 [anexo] art. 7 (vigor 2007-06-12). Only officials with more than five years
+of profession may be elected president of the CDO or of any organ (`daysInProfession`: days beyond
+the whole months). -/
+def presidentSeniorityOk (monthsInProfession daysInProfession : Nat) : Bool :=
+  decide (60 < monthsInProfession) ||
+    (monthsInProfession == 60 && decide (0 < daysInProfession))
+
+/-- Five years to the day are not enough; five years and twenty days are. -/
+example : presidentSeniorityOk 60 0 = false ∧ presidentSeniorityOk 60 20 = true := by
+  decide +kernel
 
 /-- A past disciplinary penalty with its date. -/
 structure PastPenalty where
@@ -125,9 +138,10 @@ def ineligible (fullRights : Bool) (history : List PastPenalty) (election : Date
       decide (election ≤ plusYears p.date 2))
 
 /-- Combined eligibility for an organ seat (art. 63) and, for presidencies, art. 7. -/
-def eligibleFor (president : Bool) (monthsInProfession : Nat) (fullRights : Bool)
+def eligibleFor (president : Bool) (monthsInProfession daysInProfession : Nat) (fullRights : Bool)
     (history : List PastPenalty) (election : Date) : Bool :=
-  !ineligible fullRights history election && (!president || presidentSeniorityOk monthsInProfession)
+  !ineligible fullRights history election &&
+    (!president || presidentSeniorityOk monthsInProfession daysInProfession)
 
 /-- A censure (below multa) never bars election. -/
 theorem censure_never_bars (d e : Date) :
@@ -136,19 +150,26 @@ theorem censure_never_bars (d e : Date) :
 
 /-! ## Arts. 8, 10, 12 — general assembly: seats, convocation, quorum -/
 
-/-- Source: DL 173/1998 [anexo] art. 8 n.ºs 1-2 (vigor 1900-01-01). Seat in the AG: full rights and no contributions in arrears for more than six months. -/
-def agSeat (fullRights : Bool) (monthsInArrears : Nat) : Bool :=
-  fullRights && decide (monthsInArrears ≤ 6)
+/-- Source: DL 173/1998 [anexo] art. 8 n.ºs 1-2 (vigor 1900-01-01). Seat in the AG on `today`: full
+rights and no contribution owed for more than six months (`arrearsSince`: since when). -/
+def agSeat (fullRights : Bool) (arrearsSince : Option Date) (today : Date) : Bool :=
+  fullRights && !arrearsSince.any fun since => decide (Law.Prazos.addMonths since 6 < today)
+
+/-- Owed since 2 March 2026: six months end on 2 September, and twenty days later the seat is
+lost. -/
+example : agSeat true (some ⟨2026, 3, 2⟩) ⟨2026, 9, 2⟩ = true ∧
+    agSeat true (some ⟨2026, 3, 2⟩) ⟨2026, 9, 22⟩ = false := by
+  decide +kernel
 
 /-- If any arrears suspends the inscription and suspension removes full rights (art. 61 n.º 3 read with
 art. 8 n.º 1), the seat rule collapses to "full rights and no arrears at all": the six-month tolerance of
 art. 8 n.º 2 is never used. -/
-theorem art8_n2_idle_if_suspension_bars (fullRights : Bool) (m : Nat)
-    (bar : m > 0 → fullRights = false) :
-    agSeat fullRights m = (fullRights && decide (m = 0)) := by
-  by_cases h : m = 0
-  · subst h; cases fullRights <;> simp [agSeat]
-  · have hf := bar (by omega); subst hf; simp [agSeat]
+theorem art8_n2_idle_if_suspension_bars (fullRights : Bool) (arrearsSince : Option Date)
+    (today : Date) (bar : arrearsSince.isSome = true → fullRights = false) :
+    agSeat fullRights arrearsSince today = (fullRights && arrearsSince.isNone) := by
+  cases arrearsSince with
+  | none => simp [agSeat]
+  | some since => simp [agSeat, bar rfl]
 
 /-- A convocation of the AG. -/
 structure Convocation where

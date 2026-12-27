@@ -40,7 +40,9 @@ Triaged: none.
 * Art. 76: "é punido com sanção de suspensão nunca inferior a dois anos" (n.º 5) is exclusive; the quota rule of
   n.º 6 ("é, ainda, aplicável") only adds suspension as an option. Whether a grave infraction "afete a dignidade e
   o prestígio da profissão" (n.º 4) is a judgment input.
-* Art. 77 n.º 2 a) is read as clean practice over more than five years (months > 60); n.º 3 f) "exceda" is strict.
+* Art. 77 n.º 2 a): «um período superior a cinco anos, seguidos ou interpolados» is more than
+  five years from one day on. The input has the whole months and the days beyond them, and the
+  caller adds up the periods. N.º 3 f) "exceda" is strict.
 * Art. 97 k) / l) are in working days; the count of working days is an input (holidays are outside the DB text).
 * Art. 98 n.os 4–5 and art. 84 / 78 n.º 4 deadlines are counted in calendar days; the articles do not say otherwise.
 * Art. 123-A n.º 4: the 90 days run from the day after receipt; tacit homologation once they have elapsed.
@@ -306,9 +308,14 @@ theorem encobrimento_minimum_simple_majority :
 
 /-! ## Art. 77 — circumstances -/
 
-/-- Source: DL 104/1998 [anexo] art. 77 n.º 2 a) (vigor 1900-01-01). More than five years of practice
-without any sanction (months). -/
-def attenuatingCleanRecord (cleanMonths : Nat) : Bool := decide (60 < cleanMonths)
+/-- Source: DL 104/1998 [anexo] art. 77 n.º 2 a) (vigor 1900-01-01). More than five years of
+practice without any sanction (`cleanDays`: days beyond the whole months). -/
+def attenuatingCleanRecord (cleanMonths cleanDays : Nat) : Bool :=
+  decide (60 < cleanMonths) || (cleanMonths == 60 && decide (0 < cleanDays))
+
+/-- Five clean years to the day do not attenuate; five years and twenty days do. -/
+example : attenuatingCleanRecord 60 0 = false ∧ attenuatingCleanRecord 60 20 = true := by
+  decide +kernel
 
 /-- Source: DL 104/1998 [anexo] art. 77 n.º 3 c) (vigor 1900-01-01). Reincidence: new infraction before five
 years from the day the earlier condemnation became definitive. -/
