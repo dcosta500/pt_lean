@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 83/2017 (branqueamento de capitais): definitions, deadlines, duties of authorities and allocation of fines
@@ -6,12 +7,12 @@ import Law.Common
 ## Articles formalized (Lei 83/2017 [decreto])
 * art. 2: n.º 1 u) (indicators of control), w) (close family), cc) (12 months for PEPs), gg) (other political or
   public office holders), n.º 3 (when a parent controls exclusively), n.º 4 (adding and deducting rights).
-* art. 9: 30 days of the CNPD, then the Comissão de Coordenação proposes measures.
+* art. 9: 30 working days of the CNPD, then the Comissão de Coordenação proposes measures.
 * art. 19: n.º 5 (periodicity of re-screening, at most one year for business relations), n.º 6 (persons to whom the
   screening applies).
 * art. 53: n.º 1, 2 a), 2 b), 4 (duty to collaborate, seven-year look-back, independence from the art. 43 report).
-* art. 72: n.º 3 (when a central contact point must be named), n.º 4 (30 days to notify), n.º 5 (opposition of
-  Banco de Portugal to removal).
+* art. 72: n.º 3 (when a central contact point must be named), n.º 4 (30 days to notify), n.º 5
+  (30 working days for Banco de Portugal to oppose the removal).
 * art. 90: n.º 4 and 5 (annual report of the professional orders, due on 31 March).
 * art. 104: n.º 1 and 2 (duty of the authorities to report), n.º 4 (3 days of the Ordem dos ROC to the CMVM).
 * art. 111: n.º 1, 2, 5, 7, 8, 11, 12 (assessment of competence and good repute).
@@ -20,9 +21,26 @@ import Law.Common
 * art. 191: entry into force 30 days after publication.
 
 ## Modelling choices and readings
-* Dates are `Law.Date`. A period of n days ends on trigger + n (nominal count, no transfer of an end falling on a
-  closed day); "12 meses" and "um ano" and "sete anos" are the same day and month of the later year (a 29 February
-  becomes 28 February at the end of the period, because dates are compared by year, month, day).
+* Dates are `Law.Date`. How each period ends:
+  - Periods for a public body to act on a communication (art. 9 n.º 1, the CNPD; art. 72 n.º 5,
+    Banco de Portugal) are periods of an administrative procedure, in working days (CPA, DL 4/2015,
+    arts. 2 n.º 1 and 87 c) and f), `fimDiasUteis`). The other reading counts consecutive days
+    (Código Civil, arts. 279 and 296): from 2 March 2026 it ends on 1 April and not on 14 April.
+  - Duties to report or notify (art. 72 n.º 4, art. 104 n.º 4) are in consecutive days, and an end
+    on a Sunday or holiday passes (Código Civil, arts. 279 e) and 296, `fimDoPrazo`). The date of
+    art. 90 n.º 4, 31 March, passes in the same way (`passaFim`). A Saturday can receive the end:
+    30 days from 1 April 2026 end on 2 May, and on 4 May if a Saturday moves it too. The other
+    reading of arts. 72 n.º 4 and 104 n.º 4 counts working days under the CPA.
+  - A deadline fixed by an authority or a court (art. 111 n.º 11, art. 168 n.º 3) is a given date
+    and does not pass. The failure to meet it exists only after that day (`emFalta`).
+  - Durations and look-backs do not pass: the year of art. 19 n.º 5 (`addMonths`), the 30 days of
+    art. 191, and the 12 months of art. 2 and the seven years of art. 53 n.º 2 a), both counted back
+    from the day of the question (`mesesAntes`). The other reading counts both forward, from the
+    cessation: an office left on 28 February 2023 is already out on 29 February 2024.
+* The calendar is the national one (`Law.Prazos.calendario`): regional and municipal holidays are
+  not in it, nor is tolerância de ponto.
+* Professional orders are equated to the sectoral authorities (art. 90 n.º 2): they are
+  `sectoralAuthority` in `Requester` and in `Reporter`.
 * Facts left to judgment (suspicion, adequacy of a period to the risk, relevance of a crime to the office, weight given
   to a circumstance) are `Bool` inputs. The statute's lists (alíneas) are encoded as facts or small enumerations.
 * Art. 2 n.º 3 and 4: the votes are natural numbers; the deduction of n.º 4 b) is applied to the total of votes only
@@ -52,18 +70,23 @@ because every article has a computable part.
 namespace Law.Acts.Lei_83_2017.P001
 
 open Law
-
-/-- Same day and month, `n` years later. -/
-def addYears (d : Date) (n : Nat) : Date := ⟨d.y + n, d.m, d.d⟩
+open Law.Prazos (addMonths mesesAntes passaFim emFalta fimDoPrazo fimDiasUteis
+  nada_em_falta_no_prazo)
 
 /-! ## Article 2 -/
 
-/-- Source: Lei 83/2017 [decreto] art. 2 n.º 1 cc) (vigor 2025-12-27). A natural person holds the status of PEP while
-holding a listed prominent office anywhere, and for 12 months after leaving it (`none` = still in office). -/
+/-- Source: Lei 83/2017 [decreto] art. 2 n.º 1 cc) (vigor 2025-12-27). A natural person holds the
+status of PEP while holding a listed prominent office anywhere, and for 12 months after leaving it,
+counted back from `today` (`none` = still in office). -/
 def pepStatus (cessation : Option Date) (today : Date) : Bool :=
   match cessation with
   | none => true
-  | some c => decide (today ≤ addYears c 1)
+  | some c => decide (mesesAntes today 12 ≤ c)
+
+/-- The 12 months before 29 February 2024 reach back to 28 February 2023. -/
+example : pepStatus (some ⟨2023, 2, 28⟩) ⟨2024, 2, 29⟩ = true ∧
+    pepStatus (some ⟨2023, 2, 28⟩) ⟨2024, 3, 1⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 83/2017 [decreto] art. 2 n.º 1 gg) (vigor 2025-12-27). Holder of another political or public office:
 not a PEP, holds or held in the last 12 months, in national territory, one of the offices of arts. 2 and 3 of
@@ -184,9 +207,10 @@ theorem closeFamily_limits :
 
 /-! ## Article 9 -/
 
-/-- Source: Lei 83/2017 [decreto] art. 9 n.º 1 (vigor 1900-01-01). Last day of the CNPD's period to give its opinion on
-data-protection concerns: 30 days from the communication of the Comissão de Coordenação. -/
-def cnpdDeadline (communication : Date) : Date := communication.addDays 30
+/-- Source: Lei 83/2017 [decreto] art. 9 n.º 1 (vigor 1900-01-01). Last day of the CNPD's period to
+give its opinion on data-protection concerns: 30 working days from the communication of the
+Comissão de Coordenação. -/
+def cnpdDeadline (communication : Date) : Date := fimDiasUteis communication 30
 
 /-- Source: Lei 83/2017 [decreto] art. 9 n.º 1 (vigor 1900-01-01). The CNPD opinion is in time when given on or after
 the communication and no later than the deadline. -/
@@ -199,6 +223,12 @@ answered earlier (the text does not shorten the wait for an early answer). -/
 def proposalAllowed (communication today : Date) : Bool :=
   decide (cnpdDeadline communication < today)
 
+/-- Communicated on 2 March 2026, the period ends on 14 April, and measures may be proposed from
+the 15th. -/
+example : cnpdDeadline ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ ∧
+    [14, 15].map (fun d => proposalAllowed ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [false, true] := by
+  decide +kernel
+
 /-- The proposal can never be made on the last day of the period. -/
 theorem proposal_not_on_deadline (c : Date) : proposalAllowed c (cnpdDeadline c) = false := by
   simp only [proposalAllowed, decide_eq_false_iff_not]
@@ -210,7 +240,7 @@ theorem proposal_not_on_deadline (c : Date) : proposalAllowed c (cnpdDeadline c)
 be adequate to the concrete risk (`adequate`, a judgment) and, for business relations, at most one year; for occasional
 transactions only the adequacy test applies. -/
 def reviewPeriodOk (businessRelation adequate : Bool) (last next : Date) : Bool :=
-  adequate && (!businessRelation || decide (next ≤ addYears last 1))
+  adequate && (!businessRelation || decide (next ≤ addMonths last 12))
 
 /-- A review more than one year after the last one fails for a business relation, however adequate it is called. -/
 theorem review_cap_binds :
@@ -235,7 +265,8 @@ def screeningCovers (s : Subject) (applicable : Bool) : Bool :=
 
 /-! ## Article 53 -/
 
-/-- The authorities that can require collaboration under art. 53 n.º 1. -/
+/-- The authorities that can require collaboration under art. 53 n.º 1. A professional order is a
+`sectoralAuthority` (art. 90 n.º 2 equates the orders to the sectoral authorities). -/
 inductive Requester
   | dciap | uif | judicialAuthority | policeAuthority | sectoralAuthority | taxAuthority | other
   deriving DecidableEq, Repr
@@ -251,13 +282,13 @@ def mustCollaborate (r : Requester) (_reportMade : Bool) : Bool :=
 theorem collaborate_indep_of_report (r : Requester) : mustCollaborate r true = mustCollaborate r false := by
   cases r <;> rfl
 
-/-- Source: Lei 83/2017 [decreto] art. 53 n.º 2 a) (vigor 2020-09-01). A request about business relations "nos últimos
-sete anos" covers a relation still running or one that ended less than seven years before the request
-(`none` = not ended). -/
+/-- Source: Lei 83/2017 [decreto] art. 53 n.º 2 a) (vigor 2020-09-01). A request about business
+relations "nos últimos sete anos" covers a relation still running or one that ended seven years or
+less before the request (`none` = not ended). -/
 def relationInLookback (ended : Option Date) (request : Date) : Bool :=
   match ended with
   | none => true
-  | some e => decide (request ≤ addYears e 7)
+  | some e => decide (mesesAntes request 84 ≤ e)
 
 /-- Source: Lei 83/2017 [decreto] art. 53 n.º 2 a) and b) (vigor 2020-09-01). The answer is in time if it is given no
 later than the deadline fixed by the authority (the law gives no default). -/
@@ -276,17 +307,30 @@ notifies that it lacks information to decide; or c) Banco de Portugal, after a r
 def mustNameContactPoint (quantitativeCriteria bdpNoInformationNotice bdpRiskNotice : Bool) : Bool :=
   quantitativeCriteria || bdpNoInformationNotice || bdpRiskNotice
 
-/-- Source: Lei 83/2017 [decreto] art. 72 n.º 4 (vigor 2020-09-01). The details of the contact point must be notified to
-Banco de Portugal within 30 days of the day the obligation arose. -/
+/-- Source: Lei 83/2017 [decreto] art. 72 n.º 4 (vigor 2020-09-01). The details of the contact
+point must be notified to Banco de Portugal within 30 days of the day the obligation arose; an end
+on a Sunday or holiday passes. -/
 def contactNotificationInTime (obligationArose notified : Date) : Bool :=
-  decide (notified ≤ obligationArose.addDays 30)
+  decide (notified ≤ fimDoPrazo obligationArose 30)
 
-/-- Source: Lei 83/2017 [decreto] art. 72 n.º 5 (vigor 2020-09-01). Opposition by Banco de Portugal to the removal of a
-contact point named because of criteria a) of n.º 3: within 30 days of being informed that the criteria ceased, and only if
-they are still met or situation b) or c) of n.º 3 is verified. -/
+/-- From 1 April 2026 the thirtieth day is 1 May, a holiday: the notice of 2 May is in time. -/
+example : [2, 3].map (fun d => contactNotificationInTime ⟨2026, 4, 1⟩ ⟨2026, 5, d⟩) =
+    [true, false] := by
+  decide +kernel
+
+/-- Source: Lei 83/2017 [decreto] art. 72 n.º 5 (vigor 2020-09-01). Opposition by Banco de Portugal
+to the removal of a contact point named because of criteria a) of n.º 3: within 30 working days of
+being informed that the criteria ceased, and only if they are still met or situation b) or c) of
+n.º 3 is verified. -/
 def removalOppositionValid (namedByCriteriaA : Bool) (informed opposed : Date)
     (criteriaStillMet situationBorC : Bool) : Bool :=
-  namedByCriteriaA && decide (opposed ≤ informed.addDays 30) && (criteriaStillMet || situationBorC)
+  namedByCriteriaA && decide (opposed ≤ fimDiasUteis informed 30) &&
+    (criteriaStillMet || situationBorC)
+
+/-- Informed on 2 March 2026, the thirtieth working day is 14 April (3 April is Good Friday). -/
+example : [14, 15].map (fun d =>
+    removalOppositionValid true ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩ true false) = [true, false] := by
+  decide +kernel
 
 /-- The contact point of an institution that was named after a notice of Banco de Portugal (b or c) cannot be the object
 of the opposition of n.º 5: the rule only exists for those named by criteria a). -/
@@ -296,9 +340,9 @@ theorem no_opposition_if_not_criteria_a (informed opposed : Date) (s t : Bool) :
 
 /-! ## Article 90 -/
 
-/-- Source: Lei 83/2017 [decreto] art. 90 n.º 4 (vigor 2020-09-01). The annual report on year `y` is due by 31 March of
-year `y + 1`. -/
-def orderReportDue (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+/-- Source: Lei 83/2017 [decreto] art. 90 n.º 4 (vigor 2020-09-01). The annual report on year `y`
+is due by 31 March of year `y + 1`; if that day is a Sunday or holiday, the end passes. -/
+def orderReportDue (y : Nat) : Date := passaFim ⟨y + 1, 3, 31⟩
 
 /-- Source: Lei 83/2017 [decreto] art. 90 n.º 4 (vigor 2020-09-01). The report for year `y` sent on `sent` is in time. -/
 def orderReportInTime (y : Nat) (sent : Date) : Bool := decide (sent ≤ orderReportDue y)
@@ -318,13 +362,14 @@ def orderReportComplete (c : OrderReportContent) : Bool :=
   c.sanctions && c.irregularityReports && c.suspiciousReportsReceived && c.suspiciousReportsForwardedToUif &&
     c.verificationMeasures
 
-/-- The deadline is the same whatever the year, and 31 March exists in every year. -/
-theorem report_due_valid (y : Nat) : (orderReportDue y).valid = true := by
-  simp [orderReportDue, Date.valid, Date.daysInMonth]
+/-- 31 March 2024 is Easter Sunday: the report on 2023 may be sent on 1 April. -/
+example : orderReportDue 2023 = ⟨2024, 4, 1⟩ ∧ orderReportInTime 2023 ⟨2024, 4, 2⟩ = false := by
+  decide +kernel
 
 /-! ## Article 104 -/
 
-/-- Who is bound to report under art. 104 n.º 1 and 2. -/
+/-- Who is bound to report under art. 104 n.º 1 and 2. A professional order is a `sectoralAuthority`
+(art. 90 n.º 2 equates the orders to the sectoral authorities). -/
 inductive Reporter
   | sectoralAuthority | marketInfrastructureSupervisor | taxAuthority | other
   deriving DecidableEq, Repr
@@ -340,12 +385,16 @@ def mustReportToDciap (r : Reporter) (suspects alreadyReported inItsFunctions : 
     | .taxAuthority => inItsFunctions
     | .other => false
 
-/-- Source: Lei 83/2017 [decreto] art. 104 n.º 4 (vigor 1900-01-01). The Ordem dos ROC reports denunciations or other
-elements to the CMVM within three days of receiving them. -/
-def rocReportDeadline (received : Date) : Date := received.addDays 3
+/-- Source: Lei 83/2017 [decreto] art. 104 n.º 4 (vigor 1900-01-01). The Ordem dos ROC reports
+denunciations or other elements to the CMVM within three days of receiving them; an end on a Sunday
+or holiday passes. -/
+def rocReportDeadline (received : Date) : Date := fimDoPrazo received 3
 
 /-- Source: Lei 83/2017 [decreto] art. 104 n.º 4 (vigor 1900-01-01). The communication of the Ordem dos ROC is in time. -/
 def rocReportInTime (received sent : Date) : Bool := decide (sent ≤ rocReportDeadline received)
+
+/-- Received on Thursday, 5 March 2026, the third day is a Sunday: the end is the 9th. -/
+example : rocReportDeadline ⟨2026, 3, 5⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- The duty of the tax authority is limited to its functions; the sectoral authority is not. -/
 theorem tax_authority_limited :
@@ -402,17 +451,29 @@ theorem situation_not_sufficient :
 inductive Measure | fixDeadline | suspend | fixBodyChangeDeadline | revoke
   deriving DecidableEq, Repr
 
-/-- Source: Lei 83/2017 [decreto] art. 111 n.º 11 (vigor 2020-09-01). When the requirements lapse the authority may fix a
-deadline, suspend, or fix a deadline for changing the body; it may revoke only if a deadline was fixed (by a) or c)) and
-the measures were not taken within it. -/
-def measureAllowed (m : Measure) (deadlineFixed measuresTakenInTime : Bool) : Bool :=
+/-- Source: Lei 83/2017 [decreto] art. 111 n.º 11 (vigor 2020-09-01). When the requirements lapse
+the authority may fix a deadline, suspend, or fix a deadline for changing the body; it may revoke
+only after the deadline fixed (by a) or c)) has passed without the measures having been taken. -/
+def measureAllowed (m : Measure) (deadline measuresOn : Option Date) (today : Date) : Bool :=
   match m with
-  | .revoke => deadlineFixed && !measuresTakenInTime
+  | .revoke => deadline.any fun limit => emFalta limit today measuresOn
   | _ => true
 
 /-- Revocation cannot be the first measure. -/
-theorem revoke_needs_prior_deadline (taken : Bool) : measureAllowed .revoke false taken = false := by
-  simp [measureAllowed]
+theorem revoke_needs_prior_deadline (measuresOn : Option Date) (today : Date) :
+    measureAllowed .revoke none measuresOn today = false := by
+  rfl
+
+/-- While the deadline fixed has not passed, there is no ground to revoke. -/
+theorem no_revoke_within_deadline {limit today : Date} (h : ¬ limit < today)
+    (measuresOn : Option Date) :
+    measureAllowed .revoke (some limit) measuresOn today = false :=
+  nada_em_falta_no_prazo limit today measuresOn h
+
+/-- A deadline of 31 December 2026 with nothing done: revocation is open on 1 January 2027. -/
+example : measureAllowed .revoke (some ⟨2026, 12, 31⟩) none ⟨2026, 12, 31⟩ = false ∧
+    measureAllowed .revoke (some ⟨2026, 12, 31⟩) none ⟨2027, 1, 1⟩ = true := by
+  decide +kernel
 
 /-- Source: Lei 83/2017 [decreto] art. 111 n.º 8 and 12 (vigor 2020-09-01). Votes and other rights of a beneficial owner
 of an obliged entity may be inhibited, while needed to cure the lack, when the person is a beneficial owner and lacks the
@@ -427,25 +488,30 @@ release from the duty violated, if it can still be performed. -/
 def dutyStillOwed (infringementIsViolationOfDuty stillPossible : Bool) : Bool :=
   infringementIsViolationOfDuty && stillPossible
 
-/-- Source: Lei 83/2017 [decreto] art. 168 n.º 3 (vigor 1900-01-01). A fresh offence under art. 170 arises if the
-injunction is not complied with by the deadline fixed (`none` = never complied with). -/
-def injunctionBreached (deadline : Date) (compliedOn : Option Date) : Bool :=
-  match compliedOn with
-  | none => true
-  | some d => decide (deadline < d)
+/-- Source: Lei 83/2017 [decreto] art. 168 n.º 3 (vigor 1900-01-01). A fresh offence under art. 170
+arises if the injunction is not complied with by the deadline fixed, once that day has passed
+(`none` = not complied with). -/
+def injunctionBreached (deadline today : Date) (compliedOn : Option Date) : Bool :=
+  emFalta deadline today compliedOn
 
-/-- Compliance on the deadline day itself avoids the sanction; the next day does not. -/
-theorem injunction_edge (d : Date) :
-    injunctionBreached d (some d) = false ∧ injunctionBreached d none = true := by
-  refine ⟨?_, rfl⟩
-  simp only [injunctionBreached, decide_eq_false_iff_not]
-  exact Nat.lt_irrefl _
+/-- Compliance on the deadline day avoids the sanction, and on that day nothing is yet breached. -/
+theorem injunction_edge (d today : Date) :
+    injunctionBreached d today (some d) = false ∧ injunctionBreached d d none = false := by
+  have le_self : d ≤ d := Nat.le_refl _
+  refine ⟨?_, nada_em_falta_no_prazo d d none (Nat.lt_irrefl _)⟩
+  simp [injunctionBreached, emFalta, le_self]
+
+/-- A deadline of 31 December 2026 with no compliance is breached from 1 January 2027. -/
+example : injunctionBreached ⟨2026, 12, 31⟩ ⟨2026, 12, 31⟩ none = false ∧
+    injunctionBreached ⟨2026, 12, 31⟩ ⟨2027, 1, 1⟩ none = true := by
+  decide +kernel
 
 /-! ## Article 176 -/
 
-/-- Who conducted the investigation of the contraordenação. -/
+/-- Who conducted the investigation of the contraordenação. The Inspeção-Geral de Finanças, a
+sectoral authority (art. 2 n.º 1 f)) that art. 176 a) to c) does not name, is `otherSectoral`. -/
 inductive Investigator
-  | bancoDePortugal | cmvm | gamingServiceOrIgfOrIgmtOrImpicOrAsae | otherSectoral
+  | bancoDePortugal | cmvm | gamingServiceOrIgmtOrImpicOrAsae | otherSectoral
   deriving DecidableEq, Repr
 
 /-- Destination of an amount. -/
@@ -464,8 +530,11 @@ def allocate (i : Investigator) (amount : Cents) : Allocation :=
   match i with
   | .bancoDePortugal => ⟨amount, 0, 0, 0⟩
   | .cmvm => ⟨0, amount, 0, 0⟩
-  | .gamingServiceOrIgfOrIgmtOrImpicOrAsae => ⟨0, 0, amount * 60 / 100, amount - amount * 60 / 100⟩
+  | .gamingServiceOrIgmtOrImpicOrAsae => ⟨0, 0, amount * 60 / 100, amount - amount * 60 / 100⟩
   | .otherSectoral => ⟨0, 0, 0, amount⟩
+
+/-- A fine of 10 000 € investigated by the Inspeção-Geral de Finanças goes whole to it. -/
+example : allocate .otherSectoral 1000000 = ⟨0, 0, 0, 1000000⟩ := by decide +kernel
 
 /-- Total of an allocation. -/
 def Allocation.total (a : Allocation) : Cents := a.depositGuaranteeFund + a.investorCompensation + a.state + a.authority
@@ -482,8 +551,8 @@ theorem floor60 (x b r : Int) (h2 : 0 ≤ r) (h3 : r < 100) (h1 : 100 * b + r = 
 
 /-- For the 60/40 split the State's share is 60 % rounded down (less than one cent short). -/
 theorem split_6040_bounds (x : Int) :
-    5 * (allocate .gamingServiceOrIgfOrIgmtOrImpicOrAsae x).state ≤ 3 * x ∧
-    3 * x < 5 * (allocate .gamingServiceOrIgfOrIgmtOrImpicOrAsae x).state + 5 :=
+    5 * (allocate .gamingServiceOrIgmtOrImpicOrAsae x).state ≤ 3 * x ∧
+    3 * x < 5 * (allocate .gamingServiceOrIgmtOrImpicOrAsae x).state + 5 :=
   floor60 x (x * 60 / 100) (x * 60 % 100) (Int.emod_nonneg _ (by decide))
     (Int.emod_lt_of_pos _ (by decide)) (Int.ediv_add_emod (x * 60) 100)
 
