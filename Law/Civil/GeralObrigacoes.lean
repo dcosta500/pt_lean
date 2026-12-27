@@ -1,11 +1,16 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Código Civil — general part (prescrição, caducidade, capacity) and law of obligations
 
 ## What is formalized (all `DL 47344/1966 [anexo]`, text read from `data/dre.sqlite3`)
 * **Computation of periods**: art. 279.º b)–c) (a period in months/years ends on the corresponding
-  day, or on the last day of the month if there is none), made applicable by art. 296.º.
+  day, or on the last day of the month if there is none), made applicable by art. 296.º. The end of
+  a prescription passes from a Sunday or holiday to the next working day (279.º e)), also where
+  arts. 320.º, 322.º and 327.º n.º 3 put it off: `prescriptionEnd`, `endAcompanhado`, `endHeranca`
+  and `endAbsolvicaoInstancia`. Two other readings: a prescription is a duration, and its end does
+  not pass; and for a right that is exercised in court the judicial holidays count as Sundays.
 * **Prescrição**: arts. 298.º, 306.º (start), 309.º (20 years), 310.º (5 years), 311.º (conversion to
   the ordinary period after judgment), 312.º/315.º, 316.º (6 months), 317.º (2 years); suspension
   318.º–322.º; interruption 323.º–325.º; effects 326.º–327.º; renúncia 302.º; transitional law 297.º.
@@ -50,8 +55,9 @@ and the length of "two months"/"one year" in the day model are parameters.
   under A the right can prescribe **while the holder is still impeded** whenever the impediment lasts at
   least as long again as the remaining time — contrary to the purpose of the article. A and B agree iff
   the impediment ends by the original end (`readingA_eq_B_iff`).
-* `acompanhado_bound`: art. 320.º n.º 3 + n.º 1 (with representative): prescription against a maior
-  acompanhado always completes by 4 years (3 + 1, counted under 279.º c) after the normal end.
+* `acompanhado_named_day_bound`: art. 320.º n.º 3 + n.º 1 (with representative): prescription
+  against a maior acompanhado always completes by 4 years (3 + 1, counted under 279.º c) after the
+  normal end, before either end passes from a Sunday or holiday.
 * Art. 297.º: `shorter_no_instant_expiry` (a shorter new law never makes a running period expire at
   or before its entry into force), `shorter_ge_retroactive`, `end297_mono_newP` (the two regimes
   n.º 1 / n.º 2 glue into a single function monotone in the new length — no cliff at newP = oldP).
@@ -95,7 +101,7 @@ and the length of "two months"/"one year" in the day model are parameters.
   526.º proportional re-split of an insolvent's share preserves the total.
 
 ## Left out
-* Holidays/judicial vacations (279.º e)), hour-based periods, and the exact day on which an age is
+* Judicial vacations (279.º e)), hour-based periods, and the exact day on which an age is
   "completed" (we use 279.º c) and completed years).
 * The qualitative conditions (força maior, dolo, reconhecimento tácito, legitimidade, boa-fé);
   the substantive classification of credits beyond the categories of 310.º/316.º/317.º.
@@ -312,11 +318,18 @@ theorem periods_strict (t : Date) :
     addMonths t fiveYears < addMonths t ordinary :=
   ⟨addMonths_strict t (by decide), addMonths_strict t (by decide), addMonths_strict t (by decide)⟩
 
-/-- Prescription end, uninterrupted and unsuspended (306 n.º 1: starts when the right can be exercised). -/
-def prescriptionEnd (start : Date) (c : Claim) : Date := addMonths start (period c)
+/-- The day that the period names, uninterrupted and unsuspended (306 n.º 1: starts when the right
+can be exercised), before it passes from a Sunday or holiday. -/
+def prescriptionNamedDay (start : Date) (c : Claim) : Date := addMonths start (period c)
 
-theorem prescriptionEnd_mono {s1 s2 : Date} (h1 : WF s1) (h2 : WF s2) (h : s1 ≤ s2) (c : Claim) :
-    prescriptionEnd s1 c ≤ prescriptionEnd s2 c := addMonths_mono h1 h2 h _
+theorem prescriptionNamedDay_mono {s1 s2 : Date} (h1 : WF s1) (h2 : WF s2) (h : s1 ≤ s2)
+    (c : Claim) : prescriptionNamedDay s1 c ≤ prescriptionNamedDay s2 c :=
+  addMonths_mono h1 h2 h _
+
+/-- The last day to exercise the right: an end on a Sunday or holiday passes to the next working
+day. Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def prescriptionEnd (start : Date) (c : Claim) : Date :=
+  Law.Prazos.passaFim (prescriptionNamedDay start c)
 
 /-! ## 3. Running time, suspension and interruption (arts. 318.º–327.º), day model -/
 
@@ -472,11 +485,16 @@ def dmin (a b : Date) : Date := if a ≤ b then a else b
 completa sem ter decorrido um ano a partir do termo da incapacidade"; n.º 3: for maiores acompanhados
 "a incapacidade se considera finda, caso não tenha cessado antes, passados três anos sobre o termo do
 prazo que seria aplicável se a suspensão se não houvesse verificado". -/
-def endAcompanhado (E incEnd : Date) : Date :=
+def acompanhadoNamedDay (E incEnd : Date) : Date :=
   dmax E (addYears (dmin incEnd (addYears E 3)) 1)
 
-theorem acompanhado_bound {E inc : Date} (hE : Valid E) (hi : WF inc) :
-    endAcompanhado E inc ≤ addYears E 4 := by
+/-- `acompanhadoNamedDay`, passed from a Sunday or holiday to the next working day.
+Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
+def endAcompanhado (E incEnd : Date) : Date :=
+  Law.Prazos.passaFim (acompanhadoNamedDay E incEnd)
+
+theorem acompanhado_named_day_bound {E inc : Date} (hE : Valid E) (hi : WF inc) :
+    acompanhadoNamedDay E inc ≤ addYears E 4 := by
   have wE := hE.wf
   have hmin : dmin inc (addYears E 3) ≤ addYears E 3 ∧ WF (dmin inc (addYears E 3)) := by
     unfold dmin; split
@@ -485,27 +503,41 @@ theorem acompanhado_bound {E inc : Date} (hE : Valid E) (hi : WF inc) :
   have s1 := addMonths_mono hmin.2 (wf_addMonths _ _) hmin.1 12
   have s2 := addMonths_chain_le E 36 12
   have s4 := le_addMonths hE 48
-  unfold endAcompanhado dmax
+  unfold acompanhadoNamedDay dmax
   simp only [le_iff_key, addYears, Nat.reduceMul, Nat.reduceAdd] at *
   split <;> omega
 
-theorem acompanhado_ge (E inc : Date) : E ≤ endAcompanhado E inc := by
-  unfold endAcompanhado dmax; split
+theorem acompanhado_ge (E inc : Date) : E ≤ acompanhadoNamedDay E inc := by
+  unfold acompanhadoNamedDay dmax; split
   · assumption
   · exact Nat.le_refl _
 
 /-- Source: DL 47344/1966 [anexo] art. 322 (vigor 1900-01-01) "não se completa antes de decorridos
 seis meses depois de haver pessoa por quem ou contra quem os direitos possam ser invocados". -/
-def endHeranca (E h : Date) : Date := dmax E (addMonths h 6)
+def herancaNamedDay (E h : Date) : Date := dmax E (addMonths h 6)
 
-/-- Source: DL 47344/1966 [anexo] art. 327 n.º 3 (vigor 1900-01-01) "não se considera completada a
-prescrição antes de findarem estes dois meses". -/
-def end327_3 (E transit : Date) : Date := dmax E (addMonths transit 2)
+/-- `herancaNamedDay`, passed from a Sunday or holiday to the next working day.
+Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
+def endHeranca (E h : Date) : Date := Law.Prazos.passaFim (herancaNamedDay E h)
+
+/-- Source: DL 47344/1966 [anexo] arts. 279 e), 296 and 327 n.º 3 (vigor 1900-01-01) "não se
+considera completada a prescrição antes de findarem estes dois meses". The end passes from a Sunday
+or holiday. -/
+def endAbsolvicaoInstancia (E transit : Date) : Date :=
+  Law.Prazos.passaFim (dmax E (addMonths transit 2))
+
+/-- Ends on Sunday, 9 March 2025, pass to the 10th: two years (art. 317), one year after the end of
+the incapacity (art. 320), six months (art. 322) and two months (art. 327). -/
+example : prescriptionEnd ⟨2023, 3, 9⟩ ⟨.profissaoLiberal, false⟩ = ⟨2025, 3, 10⟩ ∧
+    endAcompanhado ⟨2024, 1, 10⟩ ⟨2024, 3, 9⟩ = ⟨2025, 3, 10⟩ ∧
+    endHeranca ⟨2024, 1, 10⟩ ⟨2024, 9, 9⟩ = ⟨2025, 3, 10⟩ ∧
+    endAbsolvicaoInstancia ⟨2024, 1, 10⟩ ⟨2025, 1, 9⟩ = ⟨2025, 3, 10⟩ := by
+  decide +kernel
 
 theorem floors_monotone {E h1 h2 : Date} (w1 : WF h1) (w2 : WF h2) (h : h1 ≤ h2) :
-    endHeranca E h1 ≤ endHeranca E h2 := by
+    herancaNamedDay E h1 ≤ herancaNamedDay E h2 := by
   have := addMonths_mono w1 w2 h 6
-  unfold endHeranca dmax
+  unfold herancaNamedDay dmax
   split <;> split <;> simp only [le_iff_key] at * <;> omega
 
 /-! ## 6. Art. 297.º — change of the length of a running period (days) -/

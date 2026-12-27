@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1838: DL 74/2012 (natural-gas regulated tariffs), DL 14/2013 (taxpayer register),
@@ -50,6 +51,9 @@ import Law.Common
   (`representatives_readings_differ`, `representatives_alt_same_as_requests`).
 * Lei 83/1995 art. 20 n.º 3: the amount `x` for costs `c` must satisfy c ≤ 10x and 2x ≤ c (exact, no rounding);
   full success is not dealt with here (general law) and returns `none`.
+* Lei 83/1995 art. 22 n.º 4: the holder claims the compensation by an act, so the end of the three
+  years passes from a Sunday or holiday (CC arts. 279 e) and 296). The other reading: a
+  prescription is a duration, and its end does not pass.
 * Lei 43/2006 art. 5 n.º 5: «nos dois anos anteriores» counted from the report's year (years Y-2 and Y-1).
 * Portaria 246-A/2016 art. 6: the refundable quantity of a fill is `min fill (limit - usedThisYear)`; the counter
   belongs to the vehicle, not to the owner (n.º 2), so the owner is not an input at all.
@@ -82,6 +86,7 @@ lists); Portaria 246-A/2016 art. 5 n.º 2 (definition, folded into the weight in
 namespace Law.Acts.Varios.P1838
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Date helpers -/
 
@@ -353,8 +358,15 @@ theorem partial_success_cliff (c x : Int) (hc : 0 < c) (h : costOrderOk .totalLo
   have h1 : (c : Int) ≤ 10 * x := h.1
   intro hx; subst hx; omega
 
-/-- Source: Lei 83/1995 [corpo] art. 22 n.º 4 (vigor 1900-01-01). The right to compensation prescribes 3 years after the judgment recognising it becomes final. -/
-def compensationPrescription (resJudicata : Date) : Date := addYears resJudicata 3
+/-- The right to compensation prescribes 3 years after the judgment recognising it becomes final:
+the last day, passed from a Sunday or holiday.
+
+Source: Lei 83/1995 [corpo] art. 22 n.º 4 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def compensationPrescription (resJudicata : Date) : Date := passaFim (addYears resJudicata 3)
+
+/-- Final on 9 March 2022: the three years end on Sunday, 9 March 2025. -/
+example : compensationPrescription ⟨2022, 3, 9⟩ = ⟨2025, 3, 10⟩ := by decide +kernel
 
 /-! ## Lei 43/2006 — Assembleia da República and the EU -/
 

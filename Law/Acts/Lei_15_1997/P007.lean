@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 15/1997 (contrato individual de trabalho a bordo das embarcações de pesca), batch 007
@@ -46,8 +47,11 @@ import Law.Prazos.Counting
   initial period. n.º 4 "nos cinco dias posteriores" is ambiguous when an unsatisfactory answer comes early: reading
   R1 counts the 5 days from the end of the decision period, reading R2 from the answer
   (`escalation_readings_differ`). Not a finding: both readings leave a working remedy.
-* 15 n.º 1: the year runs from the day after cessation, so credits are extinct on any day after the anniversary of
-  the cessation date (`addMonths cessation 12`). The criminal limitation period is an input date.
+* 15 n.º 1: the year runs from the day after cessation, so credits are extinct on any day after the
+  anniversary of the cessation date (`addMonths cessation 12`), passed from a Sunday or holiday
+  (Código Civil arts. 279 e) and 296). The criminal limitation period is an input date and does not
+  pass. The other readings: a prescription is a duration, and its end does not pass; or, as the
+  credit is claimed in court, the judicial holidays move it too.
 * 20-A n.º 2: the "dividido em dois períodos" limit is applied to both regimes; at sea the longest period must be 8 h
   and the total 12 h. Hours are whole hours.
 * 24 n.º 3: "seis meses completos de serviço efectivo" is approximated by six calendar months from the start
@@ -274,11 +278,18 @@ theorem onboard_worst_case (occEnd filed toMaster : Nat) (c1 c2 : Bool) (i1 i2 :
 /-! ## Art. 15.º — prescrição -/
 
 /-- Source: Lei 15/1997 [decreto] art. 15 n.º 1 (vigor 1900-01-01). Credits of either party are extinct one year after the
-day following cessation; with criminal liability, the criminal limitation date (input) applies. -/
+day following cessation, the end passed from a Sunday or holiday; with criminal liability, the
+criminal limitation date (input) applies. -/
 def creditExtinct (cessation today : Date) (criminal : Option Date) : Bool :=
   match criminal with
   | some lim => decide (lim.toDays < today.toDays)
-  | none => decide ((addMonths cessation 12).toDays < today.toDays)
+  | none => decide ((passaFim (addMonths cessation 12)).toDays < today.toDays)
+
+/-- The year ends on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : creditExtinct ⟨2025, 3, 8⟩ ⟨2026, 3, 9⟩ none = false ∧
+    creditExtinct ⟨2025, 3, 8⟩ ⟨2026, 3, 10⟩ none = true ∧
+    creditExtinct ⟨2025, 3, 8⟩ ⟨2026, 3, 9⟩ (some ⟨2026, 3, 8⟩) = true := by
+  decide +kernel
 
 inductive CreditKind | missedHolidays | abusiveSanction | overtime | other
   deriving DecidableEq, Repr

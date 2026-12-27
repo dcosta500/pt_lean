@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 96/2014 — concession of the multimunicipal urban-waste systems (privately held concessionaires)
@@ -22,6 +23,9 @@ retention), LIV (release of caução and retention).
 * Money in cents (`Cents`), rates in milli-percent (`Rate`). Day periods are nominal (start + n days with
   `Date.addDays`); month/year periods use `Law.Prazos.addMonths` (CC 279 c)). The DL fixes no counting rule.
 * Publication year 2014 (DR n.º 120/2014, Série I de 2014-06-25, as shown in the DB header).
+* Art. 5 n.º 8 and Base XXX n.º 3: the end of the two years of prescription passes from a Sunday or
+  holiday (Código Civil arts. 279 e) and 296). The other reading: a prescription is a duration, and
+  its end does not pass.
 * Art. 5 n.º 3: the diversion payment is tariff × diverted quantity × (1 + surcharge), all in exact units of 10⁻⁵
   cent; the surcharge percentage set by the regulator per regulatory period is a parameter.
 * Art. 11 n.ºs 4–5: deduction = min(balance, amount needed to bring the variation to 2 %), only when the estimated
@@ -78,7 +82,7 @@ n.ºs 1, 6–9, 11 (qualitative or by reference); the commercial interest rate i
 namespace Law.Acts.DL_96_2014.P007
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim)
 
 /-- Calendar months, CC 279 c) style (from `Law.Prazos`). -/
 abbrev addMonths := Law.Prazos.addMonths
@@ -128,8 +132,12 @@ def deliveryContractEnd (concessionModified : Bool) (currentEnd concessionEnd : 
 def art5PaymentDue (issue : Date) : Date := issue.addDays 60
 
 /-- Source: DL 96/2014 [decreto] art. 5 n.º 8 (vigor 1900-01-01). Debts in arrears bear commercial interest
-(rate is a parameter) and prescribe two years after the invoice is issued. -/
-def art5Prescription (issue : Date) : Date := addYears issue 2
+(rate is a parameter) and prescribe two years after the invoice is issued; the end passes from a
+Sunday or holiday. -/
+def art5Prescription (issue : Date) : Date := passaFim (addYears issue 2)
+
+/-- The two years end on Sunday, 8 March 2026, and pass to Monday the 9th. -/
+example : art5Prescription ⟨2024, 3, 8⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 96/2014 [decreto] art. 5 n.º 9 (vigor 1900-01-01). Tariffs take effect on the first day of the
 financial year they relate to, whatever the approval date. -/
@@ -372,8 +380,8 @@ theorem aprovacao_tacita_120 :
 def baseXXXPaymentDue (issue : Date) : Date := issue.addDays 60
 
 /-- Source: DL 96/2014 [anexo] art. Base XXX n.º 3 (vigor 1900-01-01). Commercial interest on arrears; prescription
-two years after the invoice. -/
-def baseXXXPrescription (issue : Date) : Date := addYears issue 2
+two years after the invoice, the end passed from a Sunday or holiday. -/
+def baseXXXPrescription (issue : Date) : Date := passaFim (addYears issue 2)
 
 theorem faturacao_coincide (i : Date) :
     art5PaymentDue i = baseXXXPaymentDue i ∧ art5Prescription i = baseXXXPrescription i := ⟨rfl, rfl⟩

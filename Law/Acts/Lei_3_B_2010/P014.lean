@@ -52,8 +52,10 @@ Triaged: art. 136 (superseded: one report due by the end of June 2010).
 * Art. 158 n.º 2: the 30 days are consecutive, by the Código Civil, art. 279, and pass a Sunday or
   holiday, because the transfer is the duty of a depositary, not a step of an administrative
   procedure. The other reading: working days, by the Código do Procedimento Administrativo, art. 87.
-* Art. 159: the five years end on the same calendar day five years later (for 29 February the day may not exist; we keep
-  the plain `y + 5` date).
+* Art. 159: the five years end on the corresponding day (`Law.Prazos.addMonths`), passed from a
+  Sunday or holiday (Código Civil arts. 279 e) and 296). The other readings: a prescription is a
+  duration, and its end does not pass; or, as the refund is asked for in court proceedings, the
+  judicial holidays move it too.
 * Art. 161: "no ano em curso e nos dois anos subsequentes" = licences exercised in 2010, 2011, 2012.
   The retroactivity to 2010-02-15 is read either as not restricting that set (`duracaoMaxima161`) or
   as excluding licences exercised from 1 January to 14 February 2010 (`duracaoMaxima161Retro`);
@@ -90,7 +92,7 @@ art. 152 n.º 2.
 namespace Law.Acts.Lei_3_B_2010.P014
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd)
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
 
 /-- 100 % in milli-percent. -/
 def cem : Rate := 100000
@@ -528,10 +530,15 @@ def prazoTransferencia158 (notificacao : Date) : Date :=
 example : prazoTransferencia158 ⟨2010, 6, 4⟩ = ⟨2010, 7, 5⟩ := by decide +kernel
 
 /-- Source: Lei 3-B/2010 [decreto] art. 159 n.º 1 (vigor 1900-01-01). The right to the refund of judicial deposits is
-prescribed after five years from the holder's notice of the right, unless a special law provides otherwise; prescribed
-sums go to IGFIJ (n.º 2). -/
+prescribed after five years from the holder's notice of the right, the end passed from a Sunday or
+holiday, unless a special law provides otherwise; prescribed sums go to IGFIJ (n.º 2). -/
 def devolucaoPrescrita (leiEspecialContraria : Bool) (notificacao d : Date) : Bool :=
-  !leiEspecialContraria && decide ((⟨notificacao.y + 5, notificacao.m, notificacao.d⟩ : Date) < d)
+  !leiEspecialContraria && decide (passaFim (Law.Prazos.addMonths notificacao 60) < d)
+
+/-- The five years end on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : devolucaoPrescrita false ⟨2021, 3, 8⟩ ⟨2026, 3, 9⟩ = false ∧
+    devolucaoPrescrita false ⟨2021, 3, 8⟩ ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 161: notaries' licence -/
 

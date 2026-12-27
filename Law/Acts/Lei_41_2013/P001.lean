@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Código de Processo Civil (Lei 41/2013): transition, parties, jurisdiction, acts and service of process
@@ -16,8 +17,10 @@ jurisdiction, conflicts), 120 (suspicion of the judge), 145, 148, 151 (acts, cop
   extra days with a fine (139 n.º 5) and *justo impedimento* are not added.
 * A waiting period ("passados 30 dias") is over from the day after its last counted day (`decorridos`); its end is not moved.
 * A period in months ends on the corresponding day (`addMonths`, CC 279 c)). The month of 92 n.º 2 is turned into its
-  number of days and then counted as a procedural period (138 n.º 4); the two months of 27 n.º 4 concern prescription and
-  are plain calendar months, without moving an end that falls on a closed day.
+  number of days and then counted as a procedural period (138 n.º 4). The two months of 27 n.º 4
+  protect a right that is exercised in court: their end passes from a Sunday, a holiday or the
+  judicial holidays (Código Civil arts. 279 e) and 296, `passaFimEmJuizo`). The other readings: only
+  a Sunday or holiday moves it; or a prescription is a duration, and its end does not pass.
 * Where the text does not say when a period starts (18 n.º 5, 92 n.º 2, 112 n.º 1, 151 n.º 2, 226 n.º 2) or sets no length (27 n.º 3, 37 n.º 4,
   145 n.º 5), the start or the length is an input.
 * Decreto 5: "após a entrada em vigor" is read as from 1 September 2013 (decreto 8), so every action is either new or pending.
@@ -51,7 +54,8 @@ data, signature by code), 151 n.ºs 4 and 5 (prompt communications without a mea
 
 namespace Law.Acts.Lei_41_2013.P001
 
-open Law.Prazos (Cal cpcEnd addC addC_add addC_all addC_ge addMonths roll_mono multa multa_ratio)
+open Law.Prazos (Cal cpcEnd addC addC_add addC_all addC_ge addMonths roll_mono multa multa_ratio
+  passaFimEmJuizo)
 
 /-! ## Counting helpers -/
 
@@ -192,19 +196,35 @@ def preteridoUmDosPais (devidamenteNotificado : Bool) (r : RespostaPreterido) (d
     | .silencio | .ratifica => .segueComoSemVicio
     | .naoRatifica => if desacordoSobreRenovacao then .aplicaArtigo18 else .anuladoPosteriorAoVicio
 
-/-- Source: Lei 41/2013 [anexo] art. 27 n.º 4 (vigor 2019-02-10). Day on which prescription or caducity is complete: if the incapable person is the author, the case was annulled from the start and the period ended after the filing or ends in the two months after the annulment, it is complete only at the end of those two months. -/
-def fimPrescricao (incapazAutor anuladoDesdeOInicio : Bool) (propositura termo : Nat) (anulacao : Date) : Nat :=
+/-- Source: Lei 41/2013 [anexo] art. 27 n.º 4 (vigor 2019-02-10). Day on which prescription or
+caducity is complete: if the incapable person is the author, the case was annulled from the start
+and the period ended after the filing or ends in the two months after the annulment, it is complete
+only at the end of those two months, passed as for an act in court.
+
+`termo` is the last day of the original period, already passed. -/
+def fimPrescricao (incapazAutor anuladoDesdeOInicio : Bool) (propositura termo : Nat)
+    (anulacao : Date) : Nat :=
+  let doisMeses := (passaFimEmJuizo (addMonths anulacao 2)).toDays
   if incapazAutor && anuladoDesdeOInicio && decide (propositura ≤ termo) &&
-      decide (termo ≤ (addMonths anulacao 2).toDays) then
-    (addMonths anulacao 2).toDays
+      decide (termo ≤ doisMeses) then
+    doisMeses
   else termo
+
+/-- The two months end on Sunday, 8 March 2026, and pass to Monday; ending on 20 July, in the
+judicial holidays, they pass to 1 September. -/
+example : fimPrescricao true true (Date.toDays ⟨2025, 1, 1⟩) (Date.toDays ⟨2026, 2, 1⟩)
+      ⟨2026, 1, 8⟩ = Date.toDays ⟨2026, 3, 9⟩ ∧
+    fimPrescricao true true (Date.toDays ⟨2025, 1, 1⟩) (Date.toDays ⟨2026, 2, 1⟩)
+      ⟨2026, 5, 20⟩ = Date.toDays ⟨2026, 9, 1⟩ := by
+  decide +kernel
 
 /-- The rule never shortens a period, and an action of the incapable person that was in time when filed can always be repeated
 in the two months after the annulment. -/
 theorem fimPrescricao_protege (prop termo : Nat) (a : Date) (h : prop ≤ termo) :
-    fimPrescricao true true prop termo a = max termo (addMonths a 2).toDays := by
+    fimPrescricao true true prop termo a =
+      max termo (passaFimEmJuizo (addMonths a 2)).toDays := by
   unfold fimPrescricao
-  by_cases h2 : termo ≤ (addMonths a 2).toDays <;> simp [h, h2] <;> omega
+  by_cases h2 : termo ≤ (passaFimEmJuizo (addMonths a 2)).toDays <;> simp [h, h2] <;> omega
 
 /-! ## Art. 37 — obstacles to joinder -/
 

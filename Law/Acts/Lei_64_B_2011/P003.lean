@@ -54,8 +54,10 @@ No article of the batch is triaged.
   assessment procedure already begun defeats the effects even if not yet known to the taxpayer.
 * Art. 193: the cap of RGCO art. 17 is not in the text and is an input (`rgcoCap`); negligence reduces that capped maximum by
   one third (checked as `3 * fine <= 2 * max`, exact).
-* Art. 200: the five years end on the fifth anniversary of the notification (day clamped to the month length); the right
-  is prescribed from the day after. "Salvo norma especial" is a `Bool` input.
+* Art. 200: the five years end on the fifth anniversary of the notification (day clamped to the
+  month length), passed from a Sunday or holiday to the next working day (Código Civil, arts. 279 e)
+  and 296, `passaFim`); the right is prescribed from the day after. The other reading: a
+  prescription is a duration, and its end does not pass. "Salvo norma especial" is a `Bool` input.
 * Art. 202: an option communicated after the 10 days is read as no option (the text only speaks of "sem que tenha sido
   manifestada a opção" after that deadline).
 * Art. 197 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
@@ -64,7 +66,7 @@ No article of the batch is triaged.
   6; art. 199 n.º 2; art. 202 n.º 3; art. 208 n.º 7): an end on a Sunday or holiday passes to the
   next working day (DL 47344/1966 [anexo] art. 279 e)). A Saturday does not move: 30 June 2012 (art.
   166) and 31 March 2012 (art. 208 n.º 8) stay. The other fixed dates (arts. 151 and 164) are open
-  days. The five years of art. 200 extinguish a right, and do not move.
+  days.
 * `calendario` takes out four holidays from 2013 to 2015 (Lei 23/2012 art. 10 n.º 1). In 2012 it is
   the national calendar.
 * Art. 193 n.º 6: the 60 days run from the last day to pay, after it passes to a working day.
@@ -782,15 +784,27 @@ def art199TransferDeadline (notifiedOn : Date) : Date :=
 /-- Notified on 2 March 2012, the 30th day is Sunday, 1 April. -/
 example : art199TransferDeadline ⟨2012, 3, 2⟩ = ⟨2012, 4, 2⟩ := by decide +kernel
 
-/-- Source: Lei 64-B/2011 [decreto] art. 200 n.º 1 (vigor 1900-01-01). The last day of the five years counted from the notification of the right to claim the refund. -/
-def art200LastDay (notifiedOn : Date) : Date := addYears notifiedOn 5
+/-- The last day of the five years counted from the notification of the right to claim the refund,
+passed from a Sunday or holiday.
+
+Source: Lei 64-B/2011 [decreto] art. 200 n.º 1 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def art200LastDay (notifiedOn : Date) : Date := passaFim (addYears notifiedOn 5)
 
 /-- Source: Lei 64-B/2011 [decreto] art. 200 n.º 1 and 2 (vigor 1900-01-01). The right to a refund of sums deposited in judicial proceedings prescribes after five years, unless a special rule says otherwise; the sums then pass to the IGFIJ. -/
 def art200Prescribed (specialRuleOtherwise : Bool) (notifiedOn today : Date) : Bool :=
   !specialRuleOtherwise && decide (art200LastDay notifiedOn < today)
 
 theorem art200_boundary :
-    art200Prescribed false ⟨2020, 3, 1⟩ ⟨2025, 3, 1⟩ = false ∧ art200Prescribed false ⟨2020, 3, 1⟩ ⟨2025, 3, 2⟩ = true := by decide
+    art200Prescribed false ⟨2020, 3, 1⟩ ⟨2025, 3, 1⟩ = false ∧
+    art200Prescribed false ⟨2020, 3, 1⟩ ⟨2025, 3, 2⟩ = true := by
+  decide +kernel
+
+/-- Notified on 9 March 2020: the five years end on Sunday, 9 March 2025, so Monday is still in
+time. -/
+example : [10, 11].map (fun d => art200Prescribed false ⟨2020, 3, 9⟩ ⟨2025, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-- A special rule always defeats the prescription of this article. -/
 theorem art200_special_rule_prevails (n t : Date) : art200Prescribed true n t = false := by

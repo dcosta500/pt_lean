@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1815: DL 139/2012, Lei 45/2004, DL 185/93, DL 69/2004, Lei 7/98, Portaria 49/2007,
@@ -63,6 +64,9 @@ revocation.
   16; low-density territory 16 / 14; other professional courses 20; CEF 15). The literal reading applies a) to every
   professional course; both are given and compared.
 * Lei 7/98 art. 14 n.º 3 (civil-law suspension/interruption) is not modelled; the base dates are.
+  The creditor claims by an act, so the end of the five and ten years passes from a Sunday or
+  holiday (CC arts. 279 e) and 296). The other reading: a prescription is a duration, and its end
+  does not pass.
 
 ## Findings
 None.
@@ -99,6 +103,7 @@ reduction applies); DL 277/99 art. 2 c) and e) (used PCB, decontamination).
 namespace Law.Acts.Varios.P1815
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Add whole years, keeping month and day. -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -418,18 +423,30 @@ theorem interim_cap_bounds (a p p' : Cents) (hp : 0 ≤ p) (hle : p ≤ p') :
       a * 100000 ≤ c ∧ c ≤ c' := by
   refine ⟨a * 100000 + p * 25000, a * 100000 + p' * 25000, rfl, rfl, ?_, ?_⟩ <;> unfold Cents at * <;> omega
 
-/-- Source: Lei 7/1998 [corpo] art. 14 n.º 1 (vigor 1900-01-01). Interest and perpetual-rent claims prescribe five
-years after their maturity. -/
-def interestPrescription (maturity : Date) : Date := addYears maturity 5
+/-- Interest and perpetual-rent claims prescribe five years after their maturity: the last day,
+passed from a Sunday or holiday.
+
+Source: Lei 7/1998 [corpo] art. 14 n.º 1 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def interestPrescription (maturity : Date) : Date := passaFim (Law.Prazos.addMonths maturity 60)
 
 /-- Earlier of two dates. -/
 def minDate (a b : Date) : Date := if a ≤ b then a else b
 
-/-- Source: Lei 7/1998 [corpo] art. 14 n.º 2 (vigor 1900-01-01). Capital and life-rent claims prescribe (in favour of
-the Fundo de Regularização da Dívida Pública) ten years after the earlier of their maturity and the first interest or
-rent maturity after the last one collected. -/
+/-- Capital and life-rent claims prescribe (in favour of the Fundo de Regularização da Dívida
+Pública) ten years after the earlier of their maturity and the first interest or rent maturity after
+the last one collected: the last day, passed from a Sunday or holiday.
+
+Source: Lei 7/1998 [corpo] art. 14 n.º 2 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def capitalPrescription (maturity firstUncollectedInterest : Date) : Date :=
-  addYears (minDate maturity firstUncollectedInterest) 10
+  passaFim (Law.Prazos.addMonths (minDate maturity firstUncollectedInterest) 120)
+
+/-- Maturities of 9 March 2020 (interest) and 9 March 2015 (capital): both ends are Sunday, 9 March
+2025, and pass to Monday. -/
+example : interestPrescription ⟨2020, 3, 9⟩ = ⟨2025, 3, 10⟩ ∧
+    capitalPrescription ⟨2016, 1, 1⟩ ⟨2015, 3, 9⟩ = ⟨2025, 3, 10⟩ := by
+  decide +kernel
 
 /-! ## Portaria 49/2007 -/
 

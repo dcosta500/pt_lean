@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto 48770/1968: model cemetery regulations (Anexo I, municipal; Anexo II, parish), selected articles
@@ -41,6 +42,9 @@ Freguesia"/"Junta"), so each definition encodes both annexes and cites both.
 * 35: the deposit route (§ 1.º) runs 8 days from the inhumation; § 2.º sanctions both deadlines.
 * 42 § 1.º: the 10 years run from the later of the last inhumation and the most recent works; interruption under the
   civil law is a `Bool` input. "não sejam conhecidos ou residam em parte incerta" is one `Bool`.
+* 42: the sixty days to claim the jazigo end passed from a Sunday or holiday (Código Civil arts.
+  279 e) and 296); the ten years are a duration and do not pass. The other reading: the sixty days
+  do not pass either, as their end completes a prescription.
 * 53: "pelo menos de oito em oito anos" is read as overdue when more than 8 years (plus any § 3.º extension) have
   passed since the last works; "sempre que as circunstâncias o imponham" is a `Bool`.
 
@@ -62,6 +66,7 @@ the "providências adequadas" of 12 § único.
 namespace Law.Acts.Decreto_48770_1968.P013
 
 open Law
+open Law.Prazos (calendario ccEnd)
 
 /-! ## Time helpers -/
 
@@ -366,16 +371,24 @@ structure JazigoFacts where
 
 /-- Source: Decreto 48770/1968 [anexo] art. 42 (vigor 1900-01-01). A jazigo is deemed abandoned (and may be declared
 prescribed) when its concessionaires are unknown or of uncertain residence, have not exercised their rights for more
-than 10 years (from `idleStart`, unless interrupted), and have not claimed it within 60 days of the citation. -/
+than 10 years (from `idleStart`, unless interrupted), and have not claimed it within 60 days of the
+citation, the end of the 60 days passed from a Sunday or holiday. -/
 def abandoned (j : JazigoFacts) (today : Date) : Bool :=
   j.concessionairesUnknownOrAbsent && !j.interrupted &&
     moreThanYears (idleStart j.lastInhumation j.lastWorks) 10 j.citation &&
-    !j.claimedWithin60Days && decide (j.citation.addDays 60 < today)
+    !j.claimedWithin60Days && decide (ccEnd calendario j.citation.toDays 60 < today.toDays)
 
 /-- Source: Decreto 48770/1968 [anexo] art. 43 (vigor 1900-01-01). After the 60 days of art. 42, and following a
 deliberation of the Câmara Municipal, the president declares the prescription of the jazigo. -/
 def mayDeclarePrescription (j : JazigoFacts) (today : Date) (chamberDeliberation : Bool) : Bool :=
   abandoned j today && chamberDeliberation
+
+/-- Cited on 7 January 2026, the sixty days end on Sunday, 8 March: Monday the 9th is still theirs.
+-/
+example : [9, 10].map (fun d => mayDeclarePrescription
+    ⟨true, ⟨2000, 1, 1⟩, ⟨2000, 1, 1⟩, false, ⟨2026, 1, 7⟩, false⟩ ⟨2026, 3, d⟩ true) =
+      [false, true] := by
+  decide +kernel
 
 /-! ## Article 51: chapel jazigos -/
 

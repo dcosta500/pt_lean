@@ -52,10 +52,10 @@ No article is triaged.
 * Art. 142 / 148: "duração de 90 (180) dias" is read as valid on the start date and the following 90
   (180) days (last valid day is start + duration). Art. 158 n.º 3: with "decorridos 10 dias", a
   payment on the last day is in time.
-* Art. 169: prescribed once the date is strictly after the fifth anniversary of the notification.
-  The end of a limitation period does not pass from a Sunday or holiday. The other reading: it
-  passes to the next working day, by the Código Civil, arts. 279 e) and 296. Notified on 6
-  March 2011, the five years end on Sunday, 6 March 2016, or on Monday.
+* Art. 169: prescribed once the date is strictly after the last day of the five years, the fifth
+  anniversary of the notification, passed from a Sunday or holiday to the next working day (Código
+  Civil, arts. 279 e) and 296, `passaFim`). Notified on 6 March 2011, the last day is Monday, 7
+  March 2016. The other reading: a prescription is a duration, and its end does not pass.
 * Art. 183 n.º 7: the deadline is the last day of the month after the semester end, or the next
   working day.
 
@@ -481,9 +481,20 @@ def art168n2Deadline (notification : Date) : Date := lastDay notification 30
 /-- Notified on 4 March 2011: the 30 days end on Sunday, 3 April. -/
 example : art168n2Deadline ⟨2011, 3, 4⟩ = ⟨2011, 4, 4⟩ := by decide +kernel
 
-/-- Source: Lei 55-A/2010 [decreto] art. 169 n.º 1 (vigor 1900-01-01). The right to the return of court deposits prescribes five years after the holder's notification, unless a special rule says otherwise. -/
+/-- The right to the return of court deposits prescribes five years after the holder's notification,
+unless a special rule says otherwise; the end is passed from a Sunday or holiday.
+
+Source: Lei 55-A/2010 [decreto] art. 169 n.º 1 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def art169Prescribed (specialRuleOtherwise : Bool) (notified today : Date) : Prop :=
-  specialRuleOtherwise = false ∧ (⟨notified.y + 5, notified.m, notified.d⟩ : Date) < today
+  specialRuleOtherwise = false ∧ passaFim (Law.Prazos.addMonths notified 60) < today
+
+/-- Notified on 6 March 2011: the five years end on Sunday, 6 March 2016, so Monday is still in
+time. -/
+example : ¬ art169Prescribed false ⟨2011, 3, 6⟩ ⟨2016, 3, 7⟩ ∧
+    art169Prescribed false ⟨2011, 3, 6⟩ ⟨2016, 3, 8⟩ := by
+  unfold art169Prescribed
+  decide +kernel
 
 /-- Source: Lei 55-A/2010 [decreto] art. 169 n.º 2 (vigor 1900-01-01). Prescribed sums are lost to the IGFIJ, I. P.; sum lost to IGFIJ. -/
 def art169n2LostToIGFIJ (prescribed : Bool) (amount : Int) : Int := if prescribed then amount else 0

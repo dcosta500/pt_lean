@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 98/2009 (acidentes de trabalho e doenças profissionais), batch 014
@@ -34,9 +35,10 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   279 to the periods set by law: the reason would be CC art. 331 n.º 1, by which only the act done
   «dentro do prazo legal» prevents the caducidade. That article does not say how the period is
   counted, so by itself it does not set aside art. 279 e).
-* The five years of art. 179 n.º 2 are a prescription: they run to the anniversary (`yearsAfter`)
-  and do not move; 29 February maps to an invalid 29 Feb whose key still orders between 28 Feb and 1
-  Mar.
+* The five years of art. 179 n.º 2 are a prescription: they run to the anniversary
+  (`benefitNamedDay`; from a 29 February, to 28 February), and an end on a Sunday or holiday passes
+  to the next working day (CC arts. 279 e) and 296): the beneficiary claims by an act. The other
+  reading: a prescription is a duration, and its end does not pass.
 * Art. 179 n.º 1: if the event caused death the period runs from death (death takes precedence over a prior
   discharge); otherwise only a *formally communicated* discharge starts it; with neither, it has not started.
   An action on the last day, the anniversary or the working day that follows it, is in time.
@@ -66,10 +68,7 @@ condition. Art. 169 n.º 2: the content of CT art. 566 (not part of this act).
 namespace Law.Acts.Lei_98_2009.P014
 
 open Law
-open Law.Prazos (addMonths cpaEnd cpcEnd pt roll)
-
-/-- The anniversary `n` years after `d`. -/
-def yearsAfter (n : Nat) (d : Date) : Date := ⟨d.y + n, d.m, d.d⟩
+open Law.Prazos (addMonths calendario ccEnd cpaEnd cpcEnd pt roll roll_ge)
 
 /-! ## Art. 180 -/
 
@@ -230,17 +229,32 @@ theorem acao_no_dia_util_seguinte :
     actionLapsed none (some ⟨2025, 1, 10⟩) true ⟨2026, 1, 13⟩ = true := by
   decide +kernel
 
-/-- Source: Lei 98/2009 [corpo] art. 179 n.ºs 2–3 (vigor 1900-01-01). Benefits fixed by a court decision or by the
-occupational-risk service prescribe five years after maturity, the period not running before the beneficiary has
-personal knowledge of the fixing. `true` = prescribed at `t`. -/
+/-- The nominal last day of the prescription, before it passes from a Sunday or holiday: five years
+after the later of maturity and personal knowledge.
+
+Source: Lei 98/2009 [corpo] art. 179 n.ºs 2–3 (vigor 1900-01-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). -/
+def benefitNamedDay (maturity knowledge : Date) : Date :=
+  addMonths (if maturity ≤ knowledge then knowledge else maturity) 60
+
+/-- Benefits fixed by a court decision or by the occupational-risk service prescribe five years
+after maturity, the period not running before the beneficiary has personal knowledge of the fixing.
+The end passes from a Sunday or holiday to the next working day. `true` = prescribed at `t`.
+
+Source: Lei 98/2009 [corpo] art. 179 n.ºs 2–3 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
 def benefitPrescribed (fixedByCourtOrService : Bool) (maturity : Date) (knowledge : Option Date) (t : Date) :
     Bool :=
   fixedByCourtOrService &&
     match knowledge with
     | none => false
-    | some k =>
-      let start := if maturity ≤ k then k else maturity
-      decide (yearsAfter 5 start < t)
+    | some k => decide (ccEnd calendario (benefitNamedDay maturity k).toDays 0 < t.toDays)
+
+/-- Known on 9 March 2020: the five years end on Sunday, 9 March 2025, so Monday is still in
+time. -/
+example : [10, 11].map (fun d =>
+    benefitPrescribed true ⟨2020, 1, 1⟩ (some ⟨2020, 3, 9⟩) ⟨2025, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- An uncommunicated discharge never starts the period (absent death). -/
 theorem uncommunicated_discharge_no_lapse (dis : Option Date) (t : Date) :
@@ -250,18 +264,12 @@ theorem uncommunicated_discharge_no_lapse (dis : Option Date) (t : Date) :
 theorem no_knowledge_no_prescription (b : Bool) (m t : Date) : benefitPrescribed b m none t = false := by
   cases b <;> rfl
 
-/-- Late knowledge postpones prescription: nothing prescribes before five years from the knowledge date. -/
-theorem prescription_not_before_knowledge_plus5 (m k t : Date) (h : t ≤ yearsAfter 5 k) :
+/-- Nothing prescribes up to the nominal last day, five years after the later of maturity and
+knowledge. -/
+theorem not_prescribed_by_named_day (m k t : Date)
+    (h : t.toDays ≤ (benefitNamedDay m k).toDays) :
     benefitPrescribed true m (some k) t = false := by
   simp only [benefitPrescribed, Bool.true_and, decide_eq_false_iff_not]
-  split
-  · intro h'; change (yearsAfter 5 k).key < t.key at h'; change t.key ≤ (yearsAfter 5 k).key at h; omega
-  · rename_i hmk
-    intro h'
-    change (yearsAfter 5 m).key < t.key at h'
-    change t.key ≤ (yearsAfter 5 k).key at h
-    change ¬ m.key ≤ k.key at hmk
-    simp only [yearsAfter, Date.key] at *
-    omega
+  exact Nat.not_lt.2 (Nat.le_trans h (roll_ge _ _))
 
 end Law.Acts.Lei_98_2009.P014

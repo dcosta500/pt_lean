@@ -48,6 +48,10 @@ import Law.Prazos.Suspensos
   [max(5 × toll, 25 €), min(2 × min, RGIT max)].
 * Lei 4/2007 art. 60 n.º 4: the effect of interruption (a new full period from the interrupting act) is taken from
   CC art. 326 n.os 1-2; an interruption after the period has run has no effect.
+* Lei 4/2007 art. 69: the matured benefit is claimed by an act, so the end of the five years passes
+  from a Sunday or holiday (CC arts. 279 e) and 296). The other reading: a prescription is a
+  duration, and its end does not pass. The five years of art. 60 n.º 3 extinguish a debt of
+  contributions, and do not pass.
 * Lei 53/2008 art. 12 g): reuses `Law.Majorias.Votes.qualified` (the same formula as CRP art. 163 h)).
 * DL 597/1973 art. 10 I c): «em mais de um décimo da distância» compared exactly: 10 × excess ≤ distance.
 
@@ -85,7 +89,7 @@ Lei 25/2006 art. 15 n.º 1, art. 17 n.os 4-5, art. 17-A n.º 1 (competence of th
 namespace Law.Acts.Varios.P1794
 
 open Law
-open Law.Prazos (calendario cpaEnd)
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-- Euros to cents. -/
 def eur (n : Int) : Cents := n * 100
@@ -470,13 +474,13 @@ def contributionsPrescribed (due : Date) (ds : List Diligence) (now : Date) : Bo
   let start := ds.foldl (applyInterruption 5) due
   decide (Law.Prazos.addMonths start 60 < now)
 
-/-- Source: Lei 4/2007 [corpo] art. 69 (vigor 1900-01-01). Matured benefits prescribe five years after being put to
-payment with the creditor's knowledge.
+/-- Matured benefits prescribe five years after being put to payment with the creditor's knowledge;
+the end passes from a Sunday or holiday.
 
-Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
-24:00 of the corresponding day. -/
+Source: Lei 4/2007 [corpo] art. 69 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def benefitPrescribed (putToPaymentKnown : Date) (now : Date) : Bool :=
-  decide (Law.Prazos.addMonths putToPaymentKnown 60 < now)
+  decide (passaFim (Law.Prazos.addMonths putToPaymentKnown 60) < now)
 
 /-- Due on 15 January 2015: the last day is 15 January 2020, and a diligence on that day still
 interrupts. An interruption the debtor did not know of has no effect. -/
@@ -492,7 +496,11 @@ example :
 example :
     benefitPrescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
     benefitPrescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
-  decide
+  decide +kernel
+
+/-- Put to payment on 9 March 2020: the five years end on Sunday, 9 March 2025. -/
+example : [10, 11].map (fun d => benefitPrescribed ⟨2020, 3, 9⟩ ⟨2025, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 4/2007 [corpo] art. 91 n.º 1 e n.º 3 (vigor 1900-01-01). Transfer to the stabilisation fund of 2 to 4
 points (milli-percent) of the employees' quota rate is due while the fund covers less than two years of expected

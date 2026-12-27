@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Regulamento 594/2018 (ERSAR, relações comerciais dos serviços de águas e resíduos) — batch 014
@@ -42,8 +43,12 @@ pro-rata of the availability tariff and tier limits), 98 n.º 5 (only the final 
 * Art. 116 does not say what happens to an end on a closed day, so the Código Civil applies (art.
   296): the periods for an act of arts. 79 n.º 2 and 115 n.º 2 move from a Sunday or a holiday to
   the first working day (art. 279 e)), and a Saturday counts as one. The 15 days of art. 79 n.º 2
-  are two weeks (d)); counted to the letter, they end one day later. Notices in advance, the
-  prescription and the entry into force do not move.
+  are two weeks (d)); counted to the letter, they end one day later. Notices in advance and the
+  entry into force do not move.
+* Art. 108 n.ºs 1 and 2: the prescription of the price and the caducidade of the difference are
+  rights exercised by an act, so their end passes from a Sunday or holiday too (CC arts. 279 e) and
+  296); the suspended days of n.º 3 are added first. The other reading: both are durations, and
+  their end does not pass.
 
 ## Notes (not findings)
 * Art. 92 n.º 4 repeats the ten-day notice of n.º 3 (`thirdVisit_n4_redundant`).
@@ -444,15 +449,30 @@ example :
 
 /-! ## Art. 108 — prescrição and caducidade -/
 
-/-- Source: Regulamento 594/2018 [corpo] art. 108 n.º 1 (vigor 1900-01-01). The price of a service prescribes
-six months after it was provided. -/
-def prescribed (provided today : Date) : Bool := decide (addMonths provided 6 < today)
+/-- The price of a service prescribes six months after it was provided; the end passes from a Sunday
+or holiday.
 
-/-- Source: Regulamento 594/2018 [corpo] art. 108 n.º 2-4 (vigor 1900-01-01). The right to an underpaid
-difference lapses six months after the payment, plus days suspended under n.º 3 (reading impossible through
-the user's fault, from the third-visit date); a payment agreement prevents the count (n.º 4). -/
+Source: Regulamento 594/2018 [corpo] art. 108 n.º 1 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def prescribed (provided today : Date) : Bool := decide (passaFim (addMonths provided 6) < today)
+
+/-- Provided on 8 September 2025: the six months end on Sunday, 8 March 2026. -/
+example : [9, 10].map (fun d => prescribed ⟨2025, 9, 8⟩ ⟨2026, 3, d⟩) = [false, true] := by
+  decide +kernel
+
+/-- The right to an underpaid difference lapses six months after the payment, plus days suspended
+under n.º 3 (reading impossible through the user's fault, from the third-visit date); a payment
+agreement prevents the count (n.º 4). The end, with those days, passes from a Sunday or holiday.
+
+Source: Regulamento 594/2018 [corpo] art. 108 n.º 2-4 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def differenceLapsed (paid : Date) (suspendedDays : Nat) (agreement : Bool) (today : Nat) : Bool :=
-  !agreement && decide ((addMonths paid 6).toDays + suspendedDays < today)
+  !agreement && decide (ccEnd calendario ((addMonths paid 6).toDays + suspendedDays) 0 < today)
+
+/-- Paid on 1 September 2025 with seven days suspended: the period ends on Sunday, 8 March 2026. -/
+example : [9, 10].map (fun d =>
+    differenceLapsed ⟨2025, 9, 1⟩ 7 false (Date.toDays ⟨2026, 3, d⟩)) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 109 — complaints -/
 

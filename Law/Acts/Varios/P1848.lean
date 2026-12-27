@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1848: Portaria 322/2021 (EIP — permanent intervention teams of fire brigades), DL 321/1989
@@ -46,6 +47,10 @@ Triaged (organisational): DL 131/2008 art. 26; DL 124/2011 arts. 10, 11, 12.
   (a parameter). Amounts are kept exact in units of 10⁻⁵ cent.
 * DL 321/1989 art. 9: the starting event is the arrival date, else the date the carriage should have arrived, else
   the interruption date, encoded by the outcome of the carriage.
+* DL 321/1989 arts. 9 and 16: the action is brought in court, so the end of the three years passes
+  from a Sunday, a holiday or the judicial holidays (Código Civil, arts. 279 e) and 296). Other
+  readings: a prescription is a duration, and its end does not pass; or the judicial holidays do not
+  move it.
 * DL 274/1990 art. 6 n.º 1 b): "sem prejuízo do valor limite correspondente ao índice 900" read as a cap on the
   resulting remuneration (index-900 value is a parameter).
 * Judgement facts (fundamentação, aptidão, "período adequado", "mérito") are `Bool` inputs.
@@ -81,6 +86,7 @@ Lei 85/2009, the CRC arts. 151-A and 164-A and of the RCM measures (inputs).
 namespace Law.Acts.Varios.P1848
 
 open Law
+open Law.Prazos (ateFimEmJuizo)
 
 /-! ## Shared helpers -/
 
@@ -379,12 +385,28 @@ def art9Start : Carriage → Date
   | .notArrived d => d
   | .interrupted d => d
 
-/-- Source: DL 321/1989 [corpo] art. 9 (vigor 1900-01-01). An action for the damages of art. 3 is timely iff brought within three years of the starting event. -/
-def art9ActionTimely (c : Carriage) (filed : Date) : Bool := decide (filed ≤ addYears (art9Start c) 3)
+/-- An action for the damages of art. 3 is timely iff brought within three years of the starting
+event. It is brought in court: the end passes from a Sunday, a holiday or the judicial holidays.
 
-/-- Source: DL 321/1989 [corpo] art. 16 (vigor 1900-01-01). An action for an art. 10 aviation accident is timely iff brought against the owner or operator within three years of the occurrence. -/
+Source: DL 321/1989 [corpo] art. 9 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def art9ActionTimely (c : Carriage) (filed : Date) : Bool :=
+  ateFimEmJuizo (addYears (art9Start c) 3) filed
+
+/-- An action for an art. 10 aviation accident is timely iff brought against the owner or operator
+within three years of the occurrence, the end passed as for art. 9.
+
+Source: DL 321/1989 [corpo] art. 16 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def art16ActionTimely (occurrence filed : Date) (againstOwnerOrOperator : Bool) : Bool :=
-  againstOwnerOrOperator && decide (filed ≤ addYears occurrence 3)
+  againstOwnerOrOperator && ateFimEmJuizo (addYears occurrence 3) filed
+
+/-- From 3 August 2022 the three years end on Sunday, 3 August 2025, in the judicial holidays: the
+last day to sue is 1 September. -/
+example : [1, 2].map (fun d => art9ActionTimely (.arrived ⟨2022, 8, 3⟩) ⟨2025, 9, d⟩) =
+      [true, false] ∧
+    [1, 2].map (fun d => art16ActionTimely ⟨2022, 8, 3⟩ ⟨2025, 9, d⟩ true) = [true, false] := by
+  decide +kernel
 
 /-! ## DL 274/1990 art. 4 — supplement and its funding -/
 

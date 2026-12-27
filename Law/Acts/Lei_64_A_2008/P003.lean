@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 64-A/2008: prescrição de depósitos judiciais (art. 172) e redução dos prazos de pagamento (art. 173)
@@ -11,13 +12,15 @@ import Law.Prazos.Counting
   the autonomous regions and municipalities for paying suppliers (conditions and ceilings).
 
 ## Modelling choices and readings
-* Art. 172 n.º 1: "cinco anos, a contar da data em que o titular for, ou tenha sido, notificado" is read, as in CC
-  art. 279, with the notification day excluded; the last day of the period is the same day and month five years later
-  (or the last day of the month when that day does not exist, 29 February). The right is extinguished once the
-  period has run, i.e. on every day strictly after the last day. A special law to the contrary ("lei especial") is a
+* Art. 172 n.º 1: "cinco anos, a contar da data em que o titular for, ou tenha sido, notificado"
+  is read, as in CC art. 279, with the notification day excluded; the period ends on the same day
+  and month five years later (or the last day of the month when that day does not exist, 29
+  February). The right is extinguished once the period has run, i.e. on every day strictly after the
+  last day. A special law to the contrary ("lei especial") is a
   `Bool` input. If the holder was never notified, the period never starts (`none`).
-  The end of a prescription does not move from a Sunday or holiday to the next working day. In the
-  other reading it does: CC art. 296 extends art. 279 e) to the periods set by law.
+  An end on a Sunday or holiday passes to the next working day (CC arts. 279 e) and 296,
+  `passaFim`): the holder exercises the right by an act. The other reading: a prescription is a
+  duration, and its end does not pass.
 * Art. 172 n.º 1, holders notified before 1 January 2009 (entry into force, art. 174): "ou tenha
   sido" is read to the letter, so the five years run from the notification, and a right notified
   in 2003 is prescribed on the first day of the law. In the other reading
@@ -46,28 +49,34 @@ Art. 173 n.º 1, 5 (as a standalone rule) and 6, see above.
 namespace Law.Acts.Lei_64_A_2008.P003
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths passaFim)
 
 /-- Source: Lei 64-A/2008 [decreto] art. 174 (vigor 1900-01-01). The Lei enters into force on
 1 January 2009. -/
 def entryIntoForce : Date := ⟨2009, 1, 1⟩
 
-/-- Last day of the five years from the notification, that day excluded. -/
-def prescriptionLastDay (notified : Date) : Date := addMonths notified 60
+/-- Last day of the five years from the notification, that day excluded, passed from a Sunday or
+holiday.
+
+Source: Lei 64-A/2008 [decreto] art. 172 n.º 1 (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
+def prescriptionLastDay (notified : Date) : Date := passaFim (addMonths notified 60)
 
 /-- The other reading, for a notification before the entry into force: the five years run from the
-entry into force, unless the period of the old law ends earlier (`oldLawEnd`).
+entry into force, unless the period of the old law ends earlier (`oldLawEnd`). The earlier of the
+two ends is then passed from a Sunday or holiday.
 Source: DL 47344/1966 [anexo] art. 297 n.º 1 (vigor 1900-01-01). -/
 def prescriptionLastDay297 (notified oldLawEnd : Date) : Date :=
   if entryIntoForce ≤ notified then prescriptionLastDay notified
-  else if oldLawEnd < prescriptionLastDay entryIntoForce then oldLawEnd
-  else prescriptionLastDay entryIntoForce
+  else passaFim (if oldLawEnd < addMonths entryIntoForce 60 then oldLawEnd
+    else addMonths entryIntoForce 60)
 
 /-- Notified on 10 March 2003, with an old period of 20 years: to the letter the five years were
-over before the law existed; under CC art. 297 they end on 1 January 2014. -/
+over before the law existed; under CC art. 297 they end on 1 January 2014, a holiday, so the last
+day is 2 January. -/
 theorem prescription_readings_differ :
     prescriptionLastDay ⟨2003, 3, 10⟩ = ⟨2008, 3, 10⟩ ∧
-    prescriptionLastDay297 ⟨2003, 3, 10⟩ ⟨2023, 3, 10⟩ = ⟨2014, 1, 1⟩ := by decide
+    prescriptionLastDay297 ⟨2003, 3, 10⟩ ⟨2023, 3, 10⟩ = ⟨2014, 1, 2⟩ := by decide +kernel
 
 /-- Source: Lei 64-A/2008 [decreto] art. 172 n.º 1 (vigor 1900-01-01). Right to the return of sums
 deposited in judicial proceedings prescribes five years after the holder was notified of the right
@@ -78,6 +87,12 @@ def depositPrescribed (notified : Option Date) (today : Date) (specialLawOtherwi
   | none => false
   | some n => !specialLawOtherwise && decide (entryIntoForce ≤ today) &&
       decide (prescriptionLastDay n < today)
+
+/-- Notified on 9 March 2020: the five years end on Sunday, 9 March 2025, and the right is still
+alive on Monday. -/
+example : [10, 11].map (fun d => depositPrescribed (some ⟨2020, 3, 9⟩) ⟨2025, 3, d⟩ false) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 64-A/2008 [decreto] art. 172 n.º 2 (vigor 1900-01-01). Sums prescribed under n.º 1 are considered
 lost in favour of the IGFIJ, I. P. -/
