@@ -121,8 +121,13 @@ def fundoInicioFinanciamento : Date := ⟨2017, 1, 1⟩
 /-- Source: DL 16/2016 [corpo] art. 17 n.º 4 (vigor 2021-12-31). Whether the Fund may finance on date `d`. -/
 def fundoPodeFinanciar (d : Date) : Bool := fundoInicioFinanciamento ≤ d
 
-/-- Source: DL 16/2016 [corpo] art. 17 n.º 3 (vigor 2021-12-31). Preparatory acts of the financing procedures are launched before financing starts. -/
-def preparatoriosTempestivos (lancamento : Date) : Bool := lancamento < fundoInicioFinanciamento
+/-- Source: DL 16/2016 [corpo] art. 17 n.º 3 (vigor 2021-12-31). Preparatory acts of the financing
+procedures are launched up to the date financing starts, that date included. -/
+def preparatoriosTempestivos (lancamento : Date) : Bool := lancamento ≤ fundoInicioFinanciamento
+
+/-- An act launched on 1 January 2017 is still in time. -/
+example : [1, 2].map (fun d => preparatoriosTempestivos ⟨2017, 1, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Who bears an expense. -/
 inductive Pagador | dgpm | fundo

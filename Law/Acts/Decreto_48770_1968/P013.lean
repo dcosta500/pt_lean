@@ -45,6 +45,9 @@ Freguesia"/"Junta"), so each definition encodes both annexes and cites both.
 * 42: the sixty days to claim the jazigo end passed from a Sunday or holiday (Código Civil arts.
   279 e) and 296); the ten years are a duration and do not pass. The other reading: the sixty days
   do not pass either, as their end completes a prescription.
+* 23 § 1.º and 35: the end of the notice period, of the fee period and of the eight days passes from
+  a Sunday or holiday (same articles, `passaFim`). The «oito dias» of 35 § 1.º are counted as
+  eight days; in the other reading (Código Civil, art. 279 d)) they are one week.
 * 53: "pelo menos de oito em oito anos" is read as overdue when more than 8 years (plus any § 3.º extension) have
   passed since the last works; "sempre que as circunstâncias o imponham" is a `Bool`.
 
@@ -66,7 +69,7 @@ the "providências adequadas" of 12 § único.
 namespace Law.Acts.Decreto_48770_1968.P013
 
 open Law
-open Law.Prazos (calendario ccEnd)
+open Law.Prazos (calendario ccEnd passaFim)
 
 /-! ## Time helpers -/
 
@@ -243,8 +246,14 @@ bones; if the period runs out with no step taken, the exhumation is carried out 
 (ossuary, or reburial in the same grave deeper than the art. 14 depths). -/
 def bonesFate (noticeDays : Nat) (noticeDate today : Date) (interestedActed : Bool) : BonesFate :=
   if interestedActed then .agreedWithInterested
-  else if noticeDate.addDays noticeDays < today then .abandonedToOssuaryOrDeeper
+  else if passaFim (noticeDate.addDays noticeDays) < today then .abandonedToOssuaryOrDeeper
   else .pending
+
+/-- Ten days of notice from 26 February 2026 end on Sunday, 8 March: on the 9th nothing is abandoned
+yet. -/
+example : [9, 10].map (fun d => bonesFate 10 ⟨2026, 2, 26⟩ ⟨2026, 3, d⟩ false) =
+    [.pending, .abandonedToOssuaryOrDeeper] := by
+  decide +kernel
 
 /-- Source: Decreto 48770/1968 [anexo] art. 23 § 2.º e [anexo2] art. 23 § 2.º (vigor 1900-01-01). Reburial of
 abandoned bones in the same grave must be deeper than the art. 14 depth. -/
@@ -328,9 +337,13 @@ def alvaraNeeded (hoursSinceDeath : Nat) (sameConcelho transferWithinMunicipalCe
 /-! ## Article 35: concession fee deadlines -/
 
 /-- Source: Decreto 48770/1968 [anexo] art. 35 (vigor 1900-01-01). The concession fee is paid within `deadlineDays`
-(blank in the model) from the choice and demarcation of the plot; collection requires the sisa receipt. -/
+(blank in the model) from the choice and demarcation of the plot, the end passed from a Sunday or
+holiday; collection requires the sisa receipt. -/
 def feePaidInTime (deadlineDays : Nat) (choiceDate paymentDate : Date) (sisaReceipt : Bool) : Bool :=
-  decide (paymentDate ≤ choiceDate.addDays deadlineDays) && sisaReceipt
+  decide (paymentDate ≤ passaFim (choiceDate.addDays deadlineDays)) && sisaReceipt
+
+/-- Ten days from 26 February 2026 end on Sunday, 8 March: a payment of the 9th is in time. -/
+example : feePaidInTime 10 ⟨2026, 2, 26⟩ ⟨2026, 3, 9⟩ true = true := by decide +kernel
 
 /-- Source: Decreto 48770/1968 [anexo] art. 35 § 1.º (vigor 1900-01-01). Inhumation in a perpetual grave before the
 concession is requested: allowed only after depositing the fee amount; the request, with the sisa document, must
@@ -338,9 +351,15 @@ follow within 8 days of the inhumation. -/
 def earlyInhumationAllowed (feeDeposited : Bool) : Bool := feeDeposited
 
 /-- Source: Decreto 48770/1968 [anexo] art. 35 § 1.º (vigor 1900-01-01). The request after an early inhumation is in
-time if filed, with the sisa document, within 8 days following the inhumation. -/
+time if filed, with the sisa document, within 8 days following the inhumation, the end passed from a
+Sunday or holiday. -/
 def earlyRequestInTime (inhumation request : Date) (sisaDocument : Bool) : Bool :=
-  decide (request ≤ inhumation.addDays 8) && sisaDocument
+  decide (request ≤ passaFim (inhumation.addDays 8)) && sisaDocument
+
+/-- The eight days from 28 February 2026 end on Sunday, 8 March, and pass to the 9th. -/
+example : [9, 10].map (fun d => earlyRequestInTime ⟨2026, 2, 28⟩ ⟨2026, 3, d⟩ true) =
+    [true, false] := by
+  decide +kernel
 
 structure DeadlineSanction where
   amountsForfeited : Bool

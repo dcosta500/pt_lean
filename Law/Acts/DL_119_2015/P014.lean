@@ -30,8 +30,12 @@ import Law.Prazos.Auxiliares
 * Money in cents, rates in milli-percent (`Law.Common`). RMMG, IAS, the IPC and the pension/formula values are
   parameters. Judgment facts (incapacity attested by the junta médica, "comprovada emergência social", "quebra abrupta",
   serious illness as decided by the direção) are Bool inputs.
-* Periods in months/years use `Law.Civil.GeralObrigacoes.addMonths`/`addYears`; day periods use `Date.addDays`
-  (calendar days; the Regulamento does not say how to count them).
+* Periods in months/years use `Law.Civil.GeralObrigacoes.addMonths`/`addYears`; day periods are
+  calendar days (the Regulamento does not say how to count them).
+* The last day to act or to pay (arts. 67, 75 n.º 5, 79 n.º 1, 80 n.os 4-5 and 8, 105 n.º 2, 106)
+  passes from a Sunday or holiday to the next working day (Código Civil, arts. 279 e) and 296,
+  `passaFim`, `fimDoPrazo`). Other reading for the five days of the rapporteur (art. 75 n.º 5):
+  working days (CPA art. 87). The calendar dates of arts. 95 and 96 are given as written.
 * Art. 68: an end of the year of prescription on a Sunday or holiday passes to the next working day
   (Código Civil, arts. 279 e) and 296, `passaFim`). The other reading: a prescription is a
   duration, and its end does not pass.
@@ -92,7 +96,7 @@ leaves or appears), art. 75 n.º 6, art. 81-A n.os 8, 9 and 12-14, art. 95 n.os 
 namespace Law.Acts.DL_119_2015.P014
 open Law Date
 open Law.Civil.GeralObrigacoes (addMonths addYears)
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim fimDoPrazo)
 
 /-- Last day of the month of `t`. -/
 def endOfMonth (y m : Nat) : Date := ⟨y, m, daysInMonth y m⟩
@@ -214,8 +218,12 @@ theorem student_worker_low_income (age : Nat) (h1 : 18 ≤ age) (h2 : age ≤ 25
 /-! ## Art. 67, 68 — deadlines -/
 
 /-- Source: DL 119/2015 [anexo] art. 67 (vigor 1900-01-01). The subsidy must be requested within five years of the
-beneficiary's death, otherwise the right lapses. -/
-def requestTimely (death request : Date) : Bool := decide (request ≤ addYears death 5)
+beneficiary's death, otherwise the right lapses; the end passes from a Sunday or holiday. -/
+def requestTimely (death request : Date) : Bool := decide (request ≤ passaFim (addYears death 5))
+
+/-- The five years from 8 March 2021 end on a Sunday: Monday, 9 March 2026, is still in time. -/
+example : [9, 10].map (fun d => requestTimely ⟨2021, 3, 8⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 119/2015 [anexo] art. 68 (vigor 1900-01-01). Each instalment prescribes in favour of
 the assistance fund one year after it falls due, the end passed from a Sunday or holiday. -/
@@ -268,14 +276,21 @@ def fileComplete (qualityJustified needDescribed documentsJoined inquiryFilled :
   qualityJustified && needDescribed && documentsJoined && inquiryFilled
 
 /-- Source: DL 119/2015 [anexo] art. 75 n.º 5 (vigor 1900-01-01). The rapporteur carries out the requested or
-necessary evidence within five days (calendar days counted from distribution). -/
-def rapporteurDeadline (distributed : Date) : Date := distributed.addDays 5
+necessary evidence within five days (calendar days counted from distribution, the end passed from a
+Sunday or holiday). -/
+def rapporteurDeadline (distributed : Date) : Date := fimDoPrazo distributed 5
+
+/-- Distributed on 3 March 2026, the five days end on Sunday the 8th and pass to the 9th. -/
+example : rapporteurDeadline ⟨2026, 3, 3⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-! ## Art. 79 — contributions -/
 
 /-- Source: DL 119/2015 [anexo] art. 79 n.º 1 (vigor 2019-01-01). Monthly contributions are paid by the last day of
-each month. -/
-def contributionDue (y m : Nat) : Date := endOfMonth y m
+each month, the end passed from a Sunday or holiday. -/
+def contributionDue (y m : Nat) : Date := passaFim (endOfMonth y m)
+
+/-- 31 May 2026 is a Sunday. -/
+example : contributionDue 2026 5 = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 119/2015 [anexo] art. 79 n.º 2 (vigor 2019-01-01). Contribution rate by year: 2017 19 %, 2018 21 %,
 2019 23 %, 2020 and later 24 % (earlier years: not set by this article). -/
@@ -365,16 +380,28 @@ def appliedEscalao (declared : Option Nat) (kept : Option Nat) (minimum : Nat) :
 
 /-- Source: DL 119/2015 [anexo] art. 80 n.os 4-5 (vigor 2019-01-01). Initial declaration within 30 days of the
 Caixa's notification after inscription (or of the new situation for extraordinary beneficiaries/pensioners). -/
-def initialDeclarationTimely (trigger declared : Date) : Bool := decide (declared ≤ trigger.addDays 30)
+def initialDeclarationTimely (trigger declared : Date) : Bool :=
+  decide (declared ≤ fimDoPrazo trigger 30)
+
+/-- The 30 days end on Sunday, 8 March 2026: Monday the 9th is in time. -/
+example : [9, 10].map (fun d => initialDeclarationTimely ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 119/2015 [anexo] art. 80 n.º 8 (vigor 2019-01-01). A change declared by 30 November takes effect on
 1 January of the next year; a change after a lifted suspension, reinscription or other change of situation must be
 declared within 30 days of it. Other late declarations are outside the text (`none`). -/
 def changeEffective (declared : Date) (situationChange : Option Date) : Option Date :=
-  if declared ≤ ⟨declared.y, 11, 30⟩ then some ⟨declared.y + 1, 1, 1⟩
+  if declared ≤ passaFim ⟨declared.y, 11, 30⟩ then some ⟨declared.y + 1, 1, 1⟩
   else match situationChange with
-    | some c => if declared ≤ c.addDays 30 then some declared else none
+    | some c => if declared ≤ fimDoPrazo c 30 then some declared else none
     | none => none
+
+/-- 30 November 2025 is a Sunday and 1 December a holiday: a change declared on 2 December is still
+in time for 1 January. The 30 days from 13 November 2026 end on Sunday, 13 December. -/
+example : changeEffective ⟨2025, 12, 2⟩ none = some ⟨2026, 1, 1⟩ ∧
+    changeEffective ⟨2026, 12, 14⟩ (some ⟨2026, 11, 13⟩) = some ⟨2026, 12, 14⟩ := by
+  decide +kernel
 
 /-- Ratchet (note): from the fourth civil year after inscription, whatever is declared, the applied escalão is never
 below the previous year's. -/
@@ -568,20 +595,34 @@ def combinedInvalidity (art103Value art41Value : Int) : Int := max art103Value a
 def improvementPaymentOpen (lastImprovement t : Date) : Bool := decide (t < addMonths lastImprovement 12)
 
 /-- Source: DL 119/2015 [anexo] art. 105 n.º 2 (vigor 1900-01-01). The improvement is lost unless contributions are
-paid by the last day of the month in which the new improvement would vest. -/
-def improvementKept (vestYear vestMonth : Nat) (paid : Date) : Bool := decide (paid ≤ endOfMonth vestYear vestMonth)
+paid by the last day of the month in which the new improvement would vest, passed from a Sunday or
+holiday. -/
+def improvementKept (vestYear vestMonth : Nat) (paid : Date) : Bool :=
+  decide (paid ≤ passaFim (endOfMonth vestYear vestMonth))
 
-/-- Source: DL 119/2015 [anexo] art. 106 n.º 1 (vigor 1900-01-01). Rights of art. 5-A n.º 1 of the old Regulamento
-(contributions for traineeship / provisional suspension) exercisable within 60 days of entry into force. -/
-def traineeshipRightTimely (exercised : Date) : Bool := decide (exercised ≤ entryIntoForce.addDays 60)
+/-- 31 May 2026 is a Sunday: a payment of 1 June keeps the improvement. -/
+example : improvementKept 2026 5 ⟨2026, 6, 1⟩ = true := by decide +kernel
 
-/-- Source: DL 119/2015 [anexo] art. 106 n.º 2 (vigor 1900-01-01). Contributions must be paid by the last day of the
-month after the Caixa's notification, otherwise the right is lost. -/
+/-- Source: DL 119/2015 [anexo] art. 106 n.º 1 (vigor 1900-01-01). Rights of art. 5-A n.º 1 of the
+old Regulamento (contributions for traineeship / provisional suspension) exercisable within 60 days
+of entry into force, the end passed from a Sunday or holiday. -/
+def traineeshipRightTimely (exercised : Date) : Bool :=
+  decide (exercised ≤ fimDoPrazo entryIntoForce 60)
+
+/-- The 60 days end on Sunday, 30 August 2015. -/
+example : traineeshipRightTimely ⟨2015, 8, 31⟩ = true := by decide +kernel
+
+/-- Source: DL 119/2015 [anexo] art. 106 n.º 2 (vigor 1900-01-01). Contributions must be paid by the
+last day of the month after the Caixa's notification, the end passed from a Sunday or holiday;
+otherwise the right is lost. -/
 def traineeshipPaymentTimely (notified paid : Date) : Bool :=
   let (y, m) := if notified.m = 12 then (notified.y + 1, 1) else (notified.y, notified.m + 1)
-  decide (paid ≤ endOfMonth y m)
+  decide (paid ≤ passaFim (endOfMonth y m))
 
-theorem art106_window_closed : entryIntoForce.addDays 60 = ⟨2015, 8, 30⟩ ∧
-    entryIntoForce.addDays 60 < snapshot := by decide +kernel
+/-- Notified in April 2026: 31 May is a Sunday, so 1 June is still in time. -/
+example : traineeshipPaymentTimely ⟨2026, 4, 10⟩ ⟨2026, 6, 1⟩ = true := by decide +kernel
+
+theorem art106_window_closed : fimDoPrazo entryIntoForce 60 = ⟨2015, 8, 31⟩ ∧
+    fimDoPrazo entryIntoForce 60 < snapshot := by decide +kernel
 
 end Law.Acts.DL_119_2015.P014

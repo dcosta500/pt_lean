@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 112/2015, Anexo II (Estatuto da Ordem dos Despachantes Oficiais) — batch 014
@@ -27,6 +28,9 @@ Triaged: none.
   milli-percent (`Law.Rate`, + 3000); "majorados de 3 %" read as additive points, not a 3 % multiplier.
 * Art. 65 n.º 1: the list is given in two readings, cumulative (`fullExerciseCumulative`) and alternative
   (`fullExerciseAlternative`) — see the finding.
+* Art. 65 n.º 2 «por um período superior a três meses» is counted between two dates, from the day
+  the non-payment begins (`addMonths`, Código Civil art. 279 c)): more than three months is from the
+  day after the corresponding one.
 * Art. 74 n.º 3 "maioria absoluta" (assembleia representativa): more than half of the votes cast
   (abstentions count as cast). Art. 92 n.º 2 says "maioria absoluta dos membros": more than half of the
   members of the conselho deontológico (its size is a parameter; not in this batch).
@@ -144,8 +148,14 @@ def fullExerciseAlternative (quotaExempt suspended : Bool) : Bool := quotaExempt
 /-- Source: Lei 112/2015 [anexo2] art. 65 n.º 2 (vigor 2024-03-01). Non-payment of contributions for more than
 three months, after prior notice, bars participation in the Order's institutional life and use of its
 services while it lasts. -/
-def impededForNonPayment (monthsUnpaid : Nat) (priorNoticeGiven stillUnpaid : Bool) : Bool :=
-  decide (monthsUnpaid > 3) && priorNoticeGiven && stillUnpaid
+def impededForNonPayment (unpaidSince today : Date) (priorNoticeGiven stillUnpaid : Bool) : Bool :=
+  decide (Law.Prazos.addMonths unpaidSince 3 < today) && priorNoticeGiven && stillUnpaid
+
+/-- Unpaid since 15 January 2025: three months end on 15 April; from the 16th the member is barred.
+-/
+example : [15, 16].map (fun d =>
+    impededForNonPayment ⟨2025, 1, 15⟩ ⟨2025, 4, d⟩ true true) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 79 — sanctions -/
 

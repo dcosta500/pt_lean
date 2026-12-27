@@ -32,6 +32,9 @@ import Law.Justica.Magistrados
 
 ## Modelling choices and readings
 * Days are `Nat` counted as written ("dias"); 48 h = 2 days; months for long periods (3 years = 36 months).
+* Art. 124 a), e): «até um ano» and «superior a um ano» take the whole months and the days beyond
+  them, one day being already more than a year (`maisDeMeses`); «inferior a 15 anos» is fewer than
+  180 whole months.
 * Judgment facts ("motivo atendível", "especial complexidade", "manifesta gravidade", "devidamente
   justificado", whether irregularities "influírem no seu resultado") are `Bool` inputs.
 * UC and the remunerations are parameters (cents).
@@ -509,21 +512,30 @@ theorem coacao_without_judgment_imp_flagrant_detention (p : Nat) (h : coacaoPriv
 
 /-! ## Arts. 124, 127: unpaid leave and holidays -/
 
-/-- Source: Lei 68/2019 [decreto] art. 124 (vigor 1900-01-01). Duration limits of the modalities (months):
-a) "até um ano"; e) "superior a um ano e inferior a 15 anos" (reusing `EMP.longaDuracaoOk`); b) – d) have no
-limit in this article. -/
-def duracaoModalidadeOk : Licenca → Nat → Bool
-  | .ateUmAno, m => m ≤ 12
-  | .longaDuracao, m => Law.Justica.Magistrados.EMP.longaDuracaoOk m
-  | _, _ => true
+/-- Source: Lei 68/2019 [decreto] art. 124 (vigor 1900-01-01). Duration limits of the modalities
+(whole months and the days beyond them): a) "até um ano"; e) "superior a um ano e inferior a 15
+anos" (reusing `EMP.longaDuracaoOk`); b) – d) have no limit in this article. -/
+def duracaoModalidadeOk : Licenca → Nat → Nat → Bool
+  | .ateUmAno, m, d => !Law.Justica.Magistrados.maisDeMeses 12 m d
+  | .longaDuracao, m, d => Law.Justica.Magistrados.EMP.longaDuracaoOk m d
+  | _, _, _ => true
 
-theorem licenca_a_e_disjoint (m : Nat) :
-    ¬ (duracaoModalidadeOk .ateUmAno m = true ∧ duracaoModalidadeOk .longaDuracao m = true) := by
-  simp [duracaoModalidadeOk, Law.Justica.Magistrados.EMP.longaDuracaoOk]; omega
+/-- A leave of one year and ten days is a long-duration leave and no longer one «até um ano». -/
+example : duracaoModalidadeOk .ateUmAno 12 10 = false ∧
+    duracaoModalidadeOk .longaDuracao 12 10 = true := by decide
 
-theorem licenca_15_none (m : Nat) (h : 180 ≤ m) :
-    duracaoModalidadeOk .ateUmAno m = false ∧ duracaoModalidadeOk .longaDuracao m = false := by
-  simp [duracaoModalidadeOk, Law.Justica.Magistrados.EMP.longaDuracaoOk]; omega
+theorem licenca_a_e_disjoint (m d : Nat) :
+    ¬ (duracaoModalidadeOk .ateUmAno m d = true ∧
+      duracaoModalidadeOk .longaDuracao m d = true) := by
+  cases h : Law.Justica.Magistrados.maisDeMeses 12 m d <;>
+    simp [duracaoModalidadeOk, Law.Justica.Magistrados.EMP.longaDuracaoOk, h]
+
+theorem licenca_15_none (m d : Nat) (h : 180 ≤ m) :
+    duracaoModalidadeOk .ateUmAno m d = false ∧ duracaoModalidadeOk .longaDuracao m d = false := by
+  have h1 : 12 < m := by omega
+  have h2 : ¬ m < 180 := by omega
+  simp [duracaoModalidadeOk, Law.Justica.Magistrados.EMP.longaDuracaoOk,
+    Law.Justica.Magistrados.maisDeMeses, h1, h2]
 
 /-- Holiday regime after leave. -/
 inductive Regime127 | mesmoAno | doisAnos | formacao | longa

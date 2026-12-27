@@ -36,6 +36,10 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
 * CC 1536 n.º 1 a): the start of the ten years is not stated; it is an input. Where the rules of prescription apply
   (1536 n.º 3, 1537 n.º 2) the extinction must be invoked (CC 303), and the start date given must already be the one
   resulting from any interruption or suspension.
+* CC 1536 n.º 1 a), b): the end of the period (ten years, or the one fixed) does not pass from a
+  Sunday or holiday: it is the time to finish the work, not to exercise a right against another.
+  The other reading: the rules of prescription apply (n.º 3), so that end passes (CC arts. 279 e)
+  and 296).
 * CC 1537: the end of the twenty years passes from a Sunday or holiday (CC 279 e) and 296,
   `passaFim`), because the instalments are claimed by an act. The other reading: a prescription is
   a duration, and its end does not pass.

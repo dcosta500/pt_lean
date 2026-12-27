@@ -29,7 +29,11 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
 * The one-year period of art. 179 n.º 1 is continuous in both codes (CPC art. 138 n.º 1, CPA art.
   87 d)). It is a period to sue, so an end on a closed day passes to the next working day: art. 180
   sends to CPC art. 138 n.º 2 for accidents and to CPA art. 87 f) for occupational diseases. The
-  year of art. 17 n.º 4 (batch 013) moves in the same way. Other reading: a caducidade extinguishes
+  action is brought in court, so the end also passes from the judicial holidays (CC arts. 279 e)
+  and 296). The other reading: these actions are urgent (DL 480/1999 art. 26 n.º 1 e)) and in urgent
+  processes periods are not suspended in the judicial holidays (CPC art. 138 n.º 1), so these do not
+  move the end. The year of art. 17 n.º 4 (batch 013) moves from closed days, not from the judicial
+  holidays. Other reading: a caducidade extinguishes
   the right and ends on the corresponding day (CC art. 279 c)), even if it is a Sunday or a holiday.
   This supposes that art. 279 e) does not apply to a caducidade, although CC art. 296 extends art.
   279 to the periods set by law: the reason would be CC art. 331 n.º 1, by which only the act done
@@ -41,7 +45,8 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   reading: a prescription is a duration, and its end does not pass.
 * Art. 179 n.º 1: if the event caused death the period runs from death (death takes precedence over a prior
   discharge); otherwise only a *formally communicated* discharge starts it; with neither, it has not started.
-  An action on the last day, the anniversary or the working day that follows it, is in time.
+  An action on the last day is in time: the anniversary, or the first working day after it that is
+  outside the judicial holidays.
 * Art. 179 n.ºs 2–3: the prescription runs from the later of maturity and personal knowledge; without knowledge
   it never runs. "Pelo serviço com competências …" and "por decisão judicial" are a `Bool` input: benefits fixed
   otherwise are outside n.º 2.
@@ -203,13 +208,15 @@ def caducidadeStart (death : Option Date) (discharge : Option Date) (formallyCom
   | some d => some d
   | none => if formallyCommunicated then discharge else none
 
-/-- Last day to sue for the benefits: one year after `inicio`, passed from a closed day to the next
-working day. Both codes to which art. 180 sends move the end.
+/-- Last day to sue for the benefits: one year after `inicio`, passed from a closed day or the
+judicial holidays to the next working day. Both codes to which art. 180 sends move a closed end.
 
 Source: Lei 98/2009 [corpo] arts. 179 n.º 1 and 180 (vigor 1900-01-01);
 Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01);
-DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
-def fimDoAnoParaAcao (inicio : Date) : Nat := roll pt.opn (addMonths inicio 12).toDays
+DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01);
+DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
+def fimDoAnoParaAcao (inicio : Date) : Nat :=
+  roll (fun n => calendario.opn n && !calendario.fer n) (addMonths inicio 12).toDays
 
 /-- Whether the right of action to the benefits has lapsed on `actionDate`.
 
@@ -227,6 +234,12 @@ def actionLapsed (death discharge : Option Date) (formallyCommunicated : Bool)
 theorem acao_no_dia_util_seguinte :
     actionLapsed none (some ⟨2025, 1, 10⟩) true ⟨2026, 1, 12⟩ = false ∧
     actionLapsed none (some ⟨2025, 1, 10⟩) true ⟨2026, 1, 13⟩ = true := by
+  decide +kernel
+
+/-- Discharge on 1 August 2025: the year ends in the judicial holidays, and the last day to sue is
+1 September 2026. -/
+example : actionLapsed none (some ⟨2025, 8, 1⟩) true ⟨2026, 9, 1⟩ = false ∧
+    actionLapsed none (some ⟨2025, 8, 1⟩) true ⟨2026, 9, 2⟩ = true := by
   decide +kernel
 
 /-- The nominal last day of the prescription, before it passes from a Sunday or holiday: five years

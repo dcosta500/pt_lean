@@ -33,6 +33,11 @@ Nothing triaged (the triage file is empty).
 ## Modelling choices and readings
 * "No prazo de N dias a contar de X": the day of X is not counted; the last day is X + N calendar days (`withinDays`).
   Months/years are added on the calendar with the day clamped to the target month (`addMonths`, `addYears`).
+* The last day of DL 40/1989 arts. 24, 28 and 30, DL 223/1995 arts. 10 and 14 n.º 3, DL 237/1991
+  art. 28 (also a granted deadline) and DL 332/1997 art. 11 n.º 2 passes from a Sunday or holiday
+  (Código Civil, arts. 279 e) and 296). In the other reading the periods of the institution (DL
+  40/1989 arts. 24 and 28) count working days (CPA art. 87). «Quinze dias» (DL 40/1989 art. 30)
+  are counted as fifteen days; in the other reading (art. 279 d)) they are two weeks.
 * Publication dates are the ones in the DB headers of the acts (DL 3/74: 1974-01-08; DL 237/91: 1991-07-02;
   DL 223/95: 1995-09-08).
 * DL 3/1974 art. 16: the timely declaration is read as a condition of the free sealing. Its deadline
@@ -169,10 +174,11 @@ inductive HeirOutcome where
 
 /-- Source: DL 172-B/1986 [corpo] art. 7 (vigor 2024-11-29). Request by the heirs (`some (date, wantsTransmission)`)
 within 20 years gives transmission or redemption at the value on the redemption date; otherwise, once the period has
-run, the reimbursement values are prescribed in favour of the FRDP (n.º 2). -/
+run, the reimbursement values are prescribed in favour of the FRDP (n.º 2). A request dated after
+`today` does not exist yet. -/
 def dl172bHeirOutcome (death today : Date) (request : Option (Date × Bool)) : HeirOutcome :=
   let dl := dl172bHeirsDeadline death
-  match request with
+  match request.filter (fun r => decide (r.1 ≤ today)) with
   | some (d, wantsTransmission) =>
       if d ≤ dl then (if wantsTransmission then .transmitted else .redeemedAtCurrentValue)
       else .prescribedToFRDP
@@ -184,6 +190,11 @@ example :
       .transmitted ∧
     dl172bHeirOutcome ⟨2005, 3, 9⟩ ⟨2025, 3, 10⟩ none = .pending ∧
     dl172bHeirOutcome ⟨2005, 3, 9⟩ ⟨2025, 3, 11⟩ none = .prescribedToFRDP := by
+  decide +kernel
+
+/-- A request dated 2030 has no effect in 2025: the outcome is still open. -/
+example : dl172bHeirOutcome ⟨2020, 1, 1⟩ ⟨2025, 1, 1⟩ (some (⟨2030, 1, 1⟩, true)) =
+    .pending := by
   decide +kernel
 
 /-- Source: DL 172-B/1986 [corpo] art. 9 n.º 1 (vigor 1900-01-01). A unit may be redeemed only three months after
@@ -203,8 +214,9 @@ theorem dl172B_1986_redeem_at_first_period_end (issue : Date) :
 /-! ## DL 40/1989 -/
 
 /-- Source: DL 40/1989 [corpo] art. 24 (vigor 1900-01-01). The institution appraises a duly instructed application
-within 30 days of its presentation. -/
-def dl40_1989_appraisalTimely (presented appraised : Date) : Bool := withinDays presented appraised 30
+within 30 days of its presentation, the end passed from a Sunday or holiday. -/
+def dl40AppraisalTimely (presented appraised : Date) : Bool :=
+  decide (presented ≤ appraised) && decide (appraised ≤ passaFim (presented.addDays 30))
 
 /-- Outcome of the clinical exam step. -/
 inductive ExamOutcome where
@@ -215,21 +227,35 @@ inductive ExamOutcome where
   deriving DecidableEq, Repr
 
 /-- Source: DL 40/1989 [corpo] art. 28 n.os 2 e 4 (vigor 1900-01-01). The exam must take place within the 30 days
-after receipt of the application; unjustified non-appearance of the applicant leads to archiving. -/
-def dl40_1989_examOutcome (received examDate : Date) (appeared justifiedAbsence : Bool) : ExamOutcome :=
-  if appeared then (if withinDays received examDate 30 then .heldOnTime else .heldLate)
+after receipt of the application, the end passed from a Sunday or holiday; unjustified
+non-appearance of the applicant leads to archiving. -/
+def dl40ExamOutcome (received examDate : Date) (appeared justifiedAbsence : Bool) : ExamOutcome :=
+  if appeared then
+    (if received ≤ examDate ∧ examDate ≤ passaFim (received.addDays 30) then .heldOnTime
+      else .heldLate)
   else if justifiedAbsence then .notArchived else .archived
 
-/-- Source: DL 40/1989 [corpo] art. 30 (vigor 1900-01-01). Last day to present the clinical report: 15 days from the
-end of the observation, or, if auxiliary elements were requested, from the presentation of the last one. -/
-def dl40_1989_reportDeadline (observationEnd : Date) (lastElement : Option Date) : Date :=
+/-- The 30 days from 6 February 2026 end on Sunday, 8 March, and pass to the 9th. -/
+example : [9, 10].map (fun d => dl40AppraisalTimely ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => dl40ExamOutcome ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩ true false) =
+      [.heldOnTime, .heldLate] := by
+  decide +kernel
+
+/-- Source: DL 40/1989 [corpo] art. 30 (vigor 1900-01-01). Last day to present the clinical report:
+15 days from the end of the observation, or, if auxiliary elements were requested, from the
+presentation of the last one; the end passes from a Sunday or holiday. -/
+def dl40ReportDeadline (observationEnd : Date) (lastElement : Option Date) : Date :=
   match lastElement with
-  | some e => Date.addDays e 15
-  | none => Date.addDays observationEnd 15
+  | some e => passaFim (Date.addDays e 15)
+  | none => passaFim (Date.addDays observationEnd 15)
+
+/-- The fifteen days from 21 February 2026 end on Sunday, 8 March, and pass to the 9th. -/
+example : dl40ReportDeadline ⟨2026, 2, 21⟩ none = ⟨2026, 3, 9⟩ := by decide +kernel
 
 theorem dl40_1989_report_alt_start_can_shorten :
-    dl40_1989_reportDeadline ⟨2024, 3, 31⟩ (some ⟨2024, 3, 1⟩) < dl40_1989_reportDeadline ⟨2024, 3, 31⟩ none := by
-  decide
+    dl40ReportDeadline ⟨2024, 3, 31⟩ (some ⟨2024, 3, 1⟩) <
+      dl40ReportDeadline ⟨2024, 3, 31⟩ none := by
+  decide +kernel
 
 /-- Benefits with a garantia period. -/
 inductive Benefit40 where
@@ -376,11 +402,11 @@ inductive Adaptation where
   deriving DecidableEq, Repr
 
 /-- Source: DL 237/1991 [corpo] art. 28 n.º 2 (vigor 1900-01-01). Default adaptation deadline from the start `t0`:
-a) six months, b) 90 days, c) 30 days. -/
-def dl237_1991_adaptDeadline (t0 : Date) : Adaptation → Date
-  | .transformIntoSA => addMonths t0 6
-  | .divestBarredPositions => Date.addDays t0 90
-  | .depositAccountArt14n3 => Date.addDays t0 30
+a) six months, b) 90 days, c) 30 days, the end passed from a Sunday or holiday. -/
+def dl237AdaptDeadline (t0 : Date) : Adaptation → Date
+  | .transformIntoSA => passaFim (addMonths t0 6)
+  | .divestBarredPositions => passaFim (Date.addDays t0 90)
+  | .depositAccountArt14n3 => passaFim (Date.addDays t0 30)
 
 /-- State of a reasoned request to the Banco de Portugal. -/
 inductive BdPRequest where
@@ -392,23 +418,29 @@ inductive BdPRequest where
 /-- Source: DL 237/1991 [corpo] art. 28 n.os 2, 3 e 5 (vigor 1900-01-01). An existing SACEG is barred from activity
 on `today` if an adaptation is not made and its deadline (default or granted) has passed with no pending request, or
 from the day it learns of a refusal. Existing contracts are still performed (n.º 4). -/
-def dl237_1991_barred (t0 today : Date) (a : Adaptation) (adapted : Bool) (r : BdPRequest) : Bool :=
+def dl237Barred (t0 today : Date) (a : Adaptation) (adapted : Bool) (r : BdPRequest) : Bool :=
   if adapted then false
   else match r with
-    | .none => decide (dl237_1991_adaptDeadline t0 a < today)
+    | .none => decide (dl237AdaptDeadline t0 a < today)
     | .pending => false
-    | .granted dl => decide (dl < today)
+    | .granted dl => decide (passaFim dl < today)
     | .refused k => decide (k ≤ today)
 
 /-- Source: DL 237/1991 [corpo] art. 28 n.º 4 (vigor 1900-01-01). The bar does not prevent the punctual performance
 of contracts already concluded. -/
 def dl237_1991_mayPerformExistingContracts (_barred : Bool) : Bool := true
 
+/-- 30 days from 5 July 1991 end on Sunday, 4 August: on the 5th there is no bar yet. -/
+example : dl237Barred ⟨1991, 7, 5⟩ ⟨1991, 8, 5⟩ .depositAccountArt14n3 false .none =
+    false := by
+  decide +kernel
+
 theorem dl237_1991_entry_and_deadlines :
     dl237_1991_entryIntoForce = ⟨1991, 7, 3⟩ ∧
-    dl237_1991_adaptDeadline dl237_1991_entryIntoForce .transformIntoSA = ⟨1992, 1, 3⟩ ∧
-    dl237_1991_adaptDeadline dl237_1991_entryIntoForce .divestBarredPositions = ⟨1991, 10, 1⟩ ∧
-    dl237_1991_adaptDeadline dl237_1991_entryIntoForce .depositAccountArt14n3 = ⟨1991, 8, 2⟩ := by decide +kernel
+    dl237AdaptDeadline dl237_1991_entryIntoForce .transformIntoSA = ⟨1992, 1, 3⟩ ∧
+    dl237AdaptDeadline dl237_1991_entryIntoForce .divestBarredPositions = ⟨1991, 10, 1⟩ ∧
+    dl237AdaptDeadline dl237_1991_entryIntoForce .depositAccountArt14n3 = ⟨1991, 8, 2⟩ := by
+  decide +kernel
 
 /-! ## DL 74/1993 art. 4 -/
 
@@ -532,18 +564,24 @@ not in service, in any of the situations a) to d). -/
 def dl223_1995_rightKept (s : NonServiceSituation) : Bool :=
   s.compulsoryMilitaryService || s.leaveArt43or53or74 || s.notCoveredByOtherScheme || s.leaveArt78or89
 
-/-- Source: DL 223/1995 [corpo] art. 10 n.º 1 (vigor 1900-01-01). Last day to apply: one year from the death or,
-in the art. 12 cases, from the disappearance. -/
-def dl223_1995_applicationDeadline (deathOrDisappearance : Date) : Date := addYears deathOrDisappearance 1
+/-- Source: DL 223/1995 [corpo] art. 10 n.º 1 (vigor 1900-01-01). Last day to apply: one year from
+the death or, in the art. 12 cases, from the disappearance; the end passes from a Sunday or holiday.
+-/
+def dl223ApplicationDeadline (deathOrDisappearance : Date) : Date :=
+  passaFim (addYears deathOrDisappearance 1)
 
-/-- Source: DL 223/1995 [corpo] art. 10 (vigor 1900-01-01). Application timely; the art. 2020 CC partner must also
-prove, within the same year, that the judicial action is pending (n.º 2). -/
-def dl223_1995_timely (event applied : Date) (isPartner : Bool) (pendingActionProvedOn : Option Date) : Bool :=
-  let dl := dl223_1995_applicationDeadline event
+/-- Source: DL 223/1995 [corpo] art. 10 (vigor 1900-01-01). Application timely; the art. 2020 CC
+partner must also prove, within the same year, that the judicial action is pending (n.º 2). -/
+def dl223Timely (event applied : Date) (isPartner : Bool)
+    (pendingActionProvedOn : Option Date) : Bool :=
+  let dl := dl223ApplicationDeadline event
   decide (applied ≤ dl) &&
     (!isPartner || match pendingActionProvedOn with
       | some p => decide (p ≤ dl)
       | none => false)
+
+/-- The year from 8 March 2025 ends on a Sunday: an application of the 9th is in time. -/
+example : dl223Timely ⟨2025, 3, 8⟩ ⟨2026, 3, 9⟩ false none = true := by decide +kernel
 
 /-- Source: DL 223/1995 [corpo] art. 11 (vigor 1900-01-01). The application is complete with the death certificate
 and the claimant's declaration; a disabled descendant over 21 also proves the disability as for the subsídio mensal
@@ -560,8 +598,10 @@ def dl223_1995_funeralReimbursement (holdersExist provedExpenses : Bool) (deathS
   if holdersExist || !provedExpenses then none else some (deathSubsidy - funeralSubsidy)
 
 /-- Source: DL 223/1995 [corpo] art. 14 n.º 3 (vigor 2012-01-01). Last day to request the reimbursement: one year
-from the death. -/
-def dl223_1995_reimbursementDeadline (death : Date) : Date := addYears death 1
+from the death, passed from a Sunday or holiday. -/
+def dl223ReimbursementDeadline (death : Date) : Date := passaFim (addYears death 1)
+
+example : dl223ReimbursementDeadline ⟨2025, 3, 8⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- The amount does not depend on the expenses actually incurred: two claimants with very different proved expenses
 receive the same. -/
@@ -583,22 +623,24 @@ example : dl223_1995_entryIntoForce = ⟨1995, 11, 7⟩ := by decide +kernel
 def dl332_1997_effectsFrom : Date := ⟨1994, 7, 1⟩
 
 /-- Source: DL 332/1997 [corpo] art. 11 n.º 2 (vigor 1900-01-01). Last day for authors or performers under earlier
-contracts to exercise the equitable remuneration right. -/
-def dl332_1997_exerciseDeadline : Date := ⟨1999, 1, 1⟩
+contracts to exercise the equitable remuneration right: 1 January 1999, a holiday, so the end
+passes. -/
+def dl332ExerciseDeadline : Date := passaFim ⟨1999, 1, 1⟩
 
 /-- Source: DL 332/1997 [corpo] art. 11 (vigor 1900-01-01). The equitable remuneration right (arts. 5 n.º 1 and 8)
 applies to a contract: for contracts before 1994-07-01 only if exercised (personally or by representatives) by
-1999-01-01; otherwise it applies. -/
-def dl332_1997_remunerationApplies (contract : Date) (exercisedOn : Option Date) : Bool :=
+1999-01-01 (passed from the holiday); otherwise it applies. -/
+def dl332RemunerationApplies (contract : Date) (exercisedOn : Option Date) : Bool :=
   if contract < dl332_1997_effectsFrom then
     match exercisedOn with
-    | some e => decide (e ≤ dl332_1997_exerciseDeadline)
+    | some e => decide (e ≤ dl332ExerciseDeadline)
     | none => false
   else true
 
+/-- 2 January 1999 is a Saturday, neither Sunday nor holiday: the last day. -/
 theorem dl332_1997_cliff :
-    dl332_1997_remunerationApplies ⟨1994, 6, 30⟩ (some ⟨1999, 1, 1⟩) = true ∧
-    dl332_1997_remunerationApplies ⟨1994, 6, 30⟩ (some ⟨1999, 1, 2⟩) = false ∧
-    dl332_1997_remunerationApplies ⟨1994, 7, 1⟩ none = true := by decide
+    dl332RemunerationApplies ⟨1994, 6, 30⟩ (some ⟨1999, 1, 2⟩) = true ∧
+    dl332RemunerationApplies ⟨1994, 6, 30⟩ (some ⟨1999, 1, 3⟩) = false ∧
+    dl332RemunerationApplies ⟨1994, 7, 1⟩ none = true := by decide +kernel
 
 end Law.Acts.Varios.P1938
