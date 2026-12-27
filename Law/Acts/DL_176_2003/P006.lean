@@ -39,7 +39,8 @@ Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spen
   reached in the course of the year.
 * Art. 20 n.º 3 keeps the right only for who attends a level («em relação ao nível de ensino que
   frequentem»). For the others the cessation takes effect from the month after (art. 23 n.º 4), so
-  `paidInMonth` decides by month.
+  `paidInMonth` decides by month. Applying n.º 4 to the allowance is a reading: its «número
+  anterior» is now the n.º 3 on the study grant, and the cessation of the allowance is in n.º 1.
 * Art. 21-A n.º 4: an interruption of a pregnancy of up to 40 weeks does not carry the allowance
   beyond the six months of n.º 2. The other reading applies n.º 4 alone.
 * The diploma has no counting rule. A period that ends on an act handed in at a service (arts. 19
@@ -78,13 +79,16 @@ Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spen
 * `reassessment_reduction_skips_notice`: art. 42 n.º 3 extends the notice of a reduction to «as
   situações previstas no n.º 5 do artigo 14.º». N.º 5 of art. 14 is the age majoration; the
   reassessment of the bracket is in n.ºs 7 and 8. To the letter, a reduction by reassessment gets no
-  notice and no 10 days, and the end of the majoration does. The republication of DL 245/2008 had
-  the same n.º 3, with the majoration of the first 12 months already in n.º 5 of art. 14. It depends
-  on taking «n.º 5» as written, and not as a slip for n.º 7.
+  notice and no 10 days under art. 42, and the end of the majoration does. Art. 14 n.º 7 leaves the
+  reassessment to a «diploma próprio», which may have its own notice. The republication of DL
+  245/2008 had the same n.º 3, with the majoration of the first 12 months already in n.º 5 of art.
+  14. It depends on taking «n.º 5» as written, and not as a slip for n.º 7.
 * `residence_change_no_period_literally`: art. 38 n.º 2 asks for the change of residence «observando
   o prazo estipulado no artigo anterior», and art. 37 («devem declarar, no requerimento, se a morte
   foi provocada por acto de terceiro») sets no period. Both texts are the same in the republication
-  of DL 245/2008. To the letter no such declaration is ever late.
+  of DL 245/2008. To the letter n.º 2 alone gives no period, so a change of residence without effect
+  on the benefits is never late. One that changes, suspends or ends them falls under n.º 1, and has
+  its 10 working days.
 * `bracket5_never_eligible`, `bracket4_at_cap_excluded`: depends on the reading. Art. 11 n.º 1
   grants the right to households with income «inferiores ao valor limite fixado na determinação do
   escalão de rendimentos mais elevado», and the highest bracket of art. 14 n.º 2 has no upper limit
@@ -775,8 +779,8 @@ theorem omission_fined_only_under_n1 (d : Declaration) (undue : Bool) (lo hi : C
   all_goals exact h.2.symm
 
 /-- **Finding.** Art. 42 n.º 3 points to art. 14 n.º 5, the age majoration, and the reassessment is
-in n.ºs 7 and 8: the same fall in euros is notified when a child loses the majoration at 6, and not
-when the bracket is reassessed. -/
+in n.ºs 7 and 8: under art. 42, the same fall in euros is notified when a child loses the majoration
+at 6, and not when the bracket is reassessed. -/
 theorem reassessment_reduction_skips_notice (portaria : Nat → Cents) (base : Cents)
     (h : 0 < portaria 5) :
     mustNotifyReduction .ageMajorationEnd (base + ageMajoration portaria 5)
@@ -786,9 +790,9 @@ theorem reassessment_reduction_skips_notice (portaria : Nat → Cents) (base : C
   have fall : base + 0 < base + portaria 5 := Int.add_lt_add_left h base
   simpa [mustNotifyReduction, ageMajoration] using fall
 
-/-- **Finding.** Art. 38 n.º 2 points to the period of art. 37, which sets none. To the letter no
-change of residence is ever late; with the ten working days of n.º 1, one of 2 March 2026 is
-missing on the 17th. -/
+/-- **Finding.** Art. 38 n.º 2 points to the period of art. 37, which sets none. Under n.º 2 alone,
+to the letter, no change of residence is ever late; one that changes, suspends or ends the benefits
+is under n.º 1. With the ten working days of n.º 1, one of 2 March 2026 is missing on the 17th. -/
 theorem residence_change_no_period_literally :
     (∀ biz occurrence today declared,
       declarationMissing biz art37Period occurrence today declared = false) ∧

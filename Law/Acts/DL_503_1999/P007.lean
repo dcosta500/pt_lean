@@ -703,16 +703,21 @@ example : cgaAppealPanelValid [1, 2] [5, 5] = false ∧
 last day included: once per semester in the first two years, once a year afterwards. `already` =
 revisions already made in the current period. -/
 def revisionAllowed (fixing day : Date) (already : Nat) : Bool :=
-  decide (day ≤ addYears fixing 10) && already == 0
+  decide (fixing ≤ day) && decide (day ≤ addYears fixing 10) && already == 0
 
 /-- Source: DL 503/1999 [decreto] art. 40 n.º 4 (vigor 1900-01-01). Evolutive occupational disease, worker request:
 any time, except in the first two years only once at the end of each year. -/
 def evolutiveRequestAllowed (fixing day : Date) (alreadyThisYear : Nat) (atYearEnd : Bool) : Bool :=
-  if day ≤ addYears fixing 2 then atYearEnd && alreadyThisYear == 0 else true
+  decide (fixing ≤ day) &&
+    (if day ≤ addYears fixing 2 then atYearEnd && alreadyThisYear == 0 else true)
 
 /-- Fixed on 10 March 2016: the tenth anniversary is still within the 10 years. -/
 example : revisionAllowed ⟨2016, 3, 10⟩ ⟨2026, 3, 10⟩ 0 = true ∧
     revisionAllowed ⟨2016, 3, 10⟩ ⟨2026, 3, 11⟩ 0 = false := by decide +kernel
+
+/-- No revision before the benefits are fixed. -/
+example : revisionAllowed ⟨2026, 3, 10⟩ ⟨2026, 3, 9⟩ 0 = false ∧
+    evolutiveRequestAllowed ⟨2026, 3, 10⟩ ⟨2026, 3, 9⟩ 0 true = false := by decide +kernel
 
 /-- The second anniversary is still within the first two years. -/
 example : evolutiveRequestAllowed ⟨2024, 3, 11⟩ ⟨2026, 3, 11⟩ 1 true = false ∧
