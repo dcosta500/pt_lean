@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 154/2015 (Estatuto da Ordem dos Solicitadores e dos Agentes de Execução), arts. 75 to 175
@@ -17,6 +18,9 @@ import Law.Common
 * Periods "no prazo de N dias" are met when the elapsed number of days is at most `N`; a deadline is missed when it is
   strictly greater. Periods "há menos de N anos" / "superior a N" are strict as written; "mínimo de cinco anos" is
   non-strict. Years are given as months (`12 ×`) to keep the arithmetic exact.
+* Art. 115 n.º 2 "há menos de 10 anos" and n.º 3 "período ininterrupto superior a" run from the
+  day of the cancellation, or of the start of the inactivity, to the day of the request, date to
+  date (DL 47344/1966 [anexo] art. 279 c)).
 * Majorities: "dois terços" / "três quartos" of the members (or of their votes) is read as at least that fraction,
   `3 * votes ≥ 2 * members`. Art. 75 n.º 1 counts "a totalidade dos seus membros" (all members), art. 78 n.º 3 and 4
   "dos votos dos respetivos membros" (also taken over all members).
@@ -383,7 +387,8 @@ inductive Profession | solicitador | agenteExecucao
   deriving DecidableEq
 
 /-- Source: Lei 154/2015 [anexo] art. 115 n.º 1, 2 (vigor 2024-04-01). A new inscription must meet the requirements of art. 105 n.º 2 to 5 at the date of the request, unless the cancellation is less than 10 years (120 months) old. -/
-def mustMeetCurrentRequirements (monthsSinceCancellation : Nat) : Prop := ¬ monthsSinceCancellation < 120
+def mustMeetCurrentRequirements (cancelled today : Date) : Prop :=
+  ¬ today < Law.Prazos.addMonths cancelled 120
 
 /-- Source: Lei 154/2015 [anexo] art. 115 n.º 3 (vigor 2024-04-01). Inactivity threshold in years: solicitador five, agente de execução three. -/
 def inactivityYears : Profession → Nat
@@ -391,7 +396,35 @@ def inactivityYears : Profession → Nat
   | .agenteExecucao => 3
 
 /-- Source: Lei 154/2015 [anexo] art. 115 n.º 3 (vigor 2024-04-01). Literal reading: the stage is not required when the uninterrupted inactivity before the request exceeds the threshold. -/
-def stageNotRequired (p : Profession) (inactiveMonths : Nat) : Prop := inactiveMonths > 12 * inactivityYears p
+def stageNotRequired (p : Profession) (inactiveSince today : Date) : Prop :=
+  Law.Prazos.addMonths inactiveSince (12 * inactivityYears p) < today
+
+/-- A solicitador inactive since 10 January 2021: no stage from 11 January 2026 on. -/
+example : ¬ stageNotRequired .solicitador ⟨2021, 1, 10⟩ ⟨2026, 1, 10⟩ ∧
+    stageNotRequired .solicitador ⟨2021, 1, 10⟩ ⟨2026, 1, 11⟩ := by
+  unfold stageNotRequired
+  decide
+
+/-- Fewer years from an earlier day of a valid date end before ten years from a later one. -/
+theorem ends_before_ten_years {i c : Date} (vi : i.valid = true) (vc : c.valid = true) (h : i ≤ c)
+    {k : Nat} (hk : k < 10) :
+    Law.Prazos.addMonths i (12 * k) < Law.Prazos.addMonths c 120 := by
+  have dim : ∀ y m, Date.daysInMonth y m ≤ 31 := by
+    intro y m
+    unfold Date.daysInMonth
+    (repeat' split) <;> omega
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at vi vc
+  have hi := dim i.y i.m
+  have hc := dim c.y c.m
+  have h' : i.y * 10000 + i.m * 100 + i.d ≤ c.y * 10000 + c.m * 100 + c.d := h
+  have hy : i.y ≤ c.y := by omega
+  show Date.key _ < Date.key _
+  simp only [Law.Prazos.addMonths, Date.key]
+  have h1 := dim (i.y + (i.m - 1 + 12 * k) / 12) ((i.m - 1 + 12 * k) % 12 + 1)
+  have h2 := Nat.le_trans (Nat.min_le_right i.d _) h1
+  generalize min i.d (Date.daysInMonth _ _) = x at h2 ⊢
+  generalize min c.d (Date.daysInMonth _ _) = z
+  omega
 
 /-- Source: Lei 154/2015 [anexo] art. 115 n.º 3 (vigor 2024-04-01). The reinscription exam is always required. -/
 def examRequired (_p : Profession) : Prop := True
@@ -400,11 +433,13 @@ def examRequired (_p : Profession) : Prop := True
 old) and has been inactive since then (`hi`) is over the thresholds of n.º 3, hence exempt, if «não
 sendo exigível» is an exemption, from the stage that n.º 1 (through art. 105 n.º 2) demands. No
 conflict if the «não» is a slip, or if the cancellation does not imply inactivity. -/
-theorem stage_conflict (p : Profession) (cancelled inactive : Nat) (hc : mustMeetCurrentRequirements cancelled)
-    (hi : inactive ≥ cancelled) : stageNotRequired p inactive := by
-  unfold mustMeetCurrentRequirements at hc
-  unfold stageNotRequired
-  cases p <;> simp [inactivityYears] <;> omega
+theorem stage_conflict (p : Profession) (cancelled inactive today : Date)
+    (vc : cancelled.valid = true) (vi : inactive.valid = true)
+    (hc : mustMeetCurrentRequirements cancelled today) (hi : inactive ≤ cancelled) :
+    stageNotRequired p inactive today := by
+  have served : Law.Prazos.addMonths cancelled 120 ≤ today := Nat.le_of_not_lt hc
+  have hk : inactivityYears p < 10 := by cases p <;> decide
+  exact Nat.lt_of_lt_of_le (ends_before_ten_years vi vc hi hk) served
 
 end Art115
 

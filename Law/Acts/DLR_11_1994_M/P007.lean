@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Madeira Regional Budget 1994 (DLR 11/1994/M), batch 007: contratos-programa, loans, guarantees, procurement,
@@ -31,7 +32,9 @@ health bodies), 36 (1993 collections).
 * Art. 22: the subsidy is a reimbursement, so it is capped by both 2 000 000$00 and the imposto automóvel actually
   paid. "Decorridos cinco anos" read as reached on the fifth anniversary of the acquisition (same day and month;
   a 29 February acquisition is not specially handled).
-* Art. 24: "há mais de um ano" read as strictly more than 12 months of service in Porto Santo.
+* Art. 24: «há mais de um ano na ilha» is read from date to date (DL 47344/1966 [anexo] art. 279
+  c)): from the day after the one on which the year ends, and not only when a thirteenth month of
+  service is complete.
 * Art. 5 n.º 4 and art. 36 are by their text limited to 1993/1994 (spent rules); formalized anyway, since they are
   computable.
 
@@ -348,11 +351,19 @@ def art24_rate : Rate := 30000
 
 /-- Source: DLR 11/1994/M [corpo] art. 24 n.os 1 e 2 (vigor 1900-01-01). Settlement subsidy for staff serving in
 Porto Santo for more than one year: 30 % of the table salary (exact, in units of 10⁻⁵ escudo). -/
-def art24_subsidyScaled (monthsInPortoSanto : Nat) (salary : Int) : Int :=
-  if monthsInPortoSanto > 12 then scaled salary art24_rate else 0
+def art24SubsidyScaled (inPortoSantoSince today : Date) (salary : Int) : Int :=
+  if Law.Prazos.addMonths inPortoSantoSince 12 < today then scaled salary art24_rate else 0
 
-theorem art24_cliff (s : Int) : art24_subsidyScaled 12 s = 0 ∧ art24_subsidyScaled 13 s = s * 30000 := by
-  simp [art24_subsidyScaled, scaled, art24_rate]
+/-- Nothing up to the day the year ends, the full 30 % from any later day. -/
+theorem art24_cliff (since last later : Date) (s : Int)
+    (h : ¬ Law.Prazos.addMonths since 12 < last) (h' : Law.Prazos.addMonths since 12 < later) :
+    art24SubsidyScaled since last s = 0 ∧ art24SubsidyScaled since later s = s * 30000 := by
+  simp [art24SubsidyScaled, h, h', scaled, art24_rate]
+
+/-- In Porto Santo since 10 January 2025: the subsidy is due from 11 January 2026 on. -/
+example : [10, 11].map (fun d => art24SubsidyScaled ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩ 1000) =
+    [0, 30000000] := by
+  decide
 
 /-! ### Art. 36 — 1993 collections -/
 

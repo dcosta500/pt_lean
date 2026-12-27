@@ -49,6 +49,10 @@ import Law.Prazos.Counting
   Art. 9 n.º 1 c): "redução do spread, em pelo menos 10 %" is read as a relative reduction of the spread.
   "Nos seis meses anteriores à candidatura" = diligence on or before the application and no more than six calendar
   months earlier. "Menores de idade" is a `Bool` input (age of majority not read in this batch).
+* DL 408/1989 art. 5 n.os 5 and 6: the two years in the situation of trainee assistant are counted
+  from the day it began to the day of the transition, from date to date (DL 47344/1966 [anexo] art.
+  279 c)). Less than two years is before the day on which they end, more than two from the day
+  after.
 * DL 408/1989 art. 3 b): "índice superior mais aproximado" is the first escalão of the new category paying strictly
   more than the current pay; "escalão seguinte" applies when the pay that progression in the old category would give
   is higher than that escalão's pay (if no following escalão exists, the found one is kept).
@@ -72,8 +76,9 @@ None.
 * DLR 1/2023/M: art. 4 n.º 2 and art. 8 n.º 5 d) state the same renegotiation condition (`renegotiation_rules_agree`).
   An instalment increase under 25 € can never yield support (`small_increase_no_support`). The convergence factor
   saturates at 2 % after four years (`convergence_factor_saturates`).
-* DL 408/1989 art. 5: an assistente estagiário with exactly two years in that situation is covered by neither n.º 5
-  ("menos de dois anos") nor n.º 6 ("mais de dois anos") (`trainee_exactly_two_years_unaddressed`); a professor
+* DL 408/1989 art. 5: an assistente estagiário whose two years in that situation end on the very
+  day of the transition is covered by neither n.º 5 ("menos de dois anos") nor n.º 6
+  ("mais de dois anos") (`trainee_exactly_two_years_unaddressed`); a professor
   auxiliar with no special diuturnidade is not covered by n.º 4. If "sua categoria" in n.º 3 is the same category
   for a professor auxiliar agregado as for a professor auxiliar, the agregado with 2 or 3 diuturnidades lands one
   escalão below the non-agregado (`auxiliar_agregado_below_auxiliar`); the categories were not read in this batch.
@@ -90,16 +95,9 @@ owners' contact data (DL 268/1994 art. 3 n.os 1-2).
 namespace Law.Acts.Varios.P1947
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Date helpers -/
-
-/-- Add `k` calendar months, clamping the day to the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- `act` is no later than the last day of a period of `n` days counted from `event` (day of `event` excluded). -/
 def withinDays (event act : Date) (n : Nat) : Bool := decide (act.toDays ≤ event.toDays + n)
@@ -462,8 +460,14 @@ def auxiliarTransition (d : Nat) : Transition :=
   if 1 ≤ d ∧ d ≤ 4 then .escalao d else .unaddressed
 
 /-- Source: DL 408/1989 [decreto] art. 5 n.os 5 and 6 (vigor 1900-01-01). Trainee assistants: under two years in that situation, escalão with the pay immediately above; over two years, escalão 2. -/
-def traineeAssistantTransition (monthsAsTrainee : Nat) : Transition :=
-  if monthsAsTrainee < 24 then .nextHigherPay else if 24 < monthsAsTrainee then .escalao 2 else .unaddressed
+def traineeAssistantTransition (traineeSince transition : Date) : Transition :=
+  if transition < addMonths traineeSince 24 then .nextHigherPay
+  else if addMonths traineeSince 24 < transition then .escalao 2
+  else .unaddressed
+
+/-- A trainee since 10 January 2024: escalão 2 for a transition on 11 January 2026. -/
+example : [9, 10, 11].map (fun d => traineeAssistantTransition ⟨2024, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [.nextHigherPay, .unaddressed, .escalao 2] := by decide
 
 /-- Source: DL 408/1989 [decreto] art. 5 n.º 7 (vigor 1900-01-01). Specialists and researchers of art. 29 of DL 68/88: general-scale index 560 in exclusivity, otherwise 405. -/
 def specialistIndex (exclusive : Bool) : Nat := if exclusive then 560 else 405
@@ -476,7 +480,10 @@ def transitionPayTimes100 (paySep89 accessoryNonSupplement : Cents) : Int :=
 def capAtLastEscalao (updatedTimes100 lastEscalaoPay : Int) : Bool × Int :=
   if 100 * lastEscalaoPay < updatedTimes100 then (true, updatedTimes100) else (false, 100 * lastEscalaoPay)
 
-theorem trainee_exactly_two_years_unaddressed : traineeAssistantTransition 24 = .unaddressed := by decide
+theorem trainee_exactly_two_years_unaddressed (since : Date) :
+    traineeAssistantTransition since (addMonths since 24) = .unaddressed := by
+  have irr : ¬ addMonths since 24 < addMonths since 24 := Nat.lt_irrefl _
+  simp [traineeAssistantTransition, irr]
 
 /-- If agregado and non-agregado assistant professors share the category, 2 or 3 diuturnidades place the agregado one
 escalão lower. -/

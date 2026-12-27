@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DLR 29/2010/A (Azores): regime of fishing in the Region, articles 20-97 (batch 019)
@@ -25,6 +26,9 @@ import Law.Common
   voyage), exercise of a previously held category, categories and the three-year limit for marinheiro praticante.
 
 ## Modelling choices and readings
+* Art. 48 («uma vez em cada dois anos») and art. 97 n.º 3 (a stay «limitada a um período de três
+  anos») are read from date to date (DL 47344/1966 [anexo] art. 279 c)): broken from the day after
+  the one on which the years end. Neither last day moves from a Sunday or holiday.
 * Distances in metres; a "milha" is read as the nautical mile, 1 852 m (a unit convention, not a statute number).
 * Dates use `Law.Date`. For the licensing calendar the year-independent facts are proved on a day offset counted
   from 31 August (September 30 + October 31 + November 30 days, so 30 November is offset 91), and checked on
@@ -387,9 +391,15 @@ def mayAnnul (y : Nat) (collectedOn : Option Date) (today : Date) : Bool :=
 /-! ## Article 48 -/
 
 /-- Source: DLR 29/2010/A [decreto] art. 48 (vigor 1900-01-01). Gear and conservation conditions are inspected at
-least once every two years, as far as possible: a gap of more than 24 months is a breach unless it was not possible. -/
-def inspectionBreach (monthsSinceLast : Nat) (possible : Bool) : Bool :=
-  decide (monthsSinceLast > 24) && possible
+least once every two years, as far as possible: a gap of more than two years is a breach unless it
+was not possible. -/
+def inspectionBreach (lastInspection today : Date) (possible : Bool) : Bool :=
+  decide (Law.Prazos.addMonths lastInspection 24 < today) && possible
+
+/-- Inspected on 10 January 2024: the gap is a breach from 11 January 2026 on. -/
+example : [10, 11].map (fun d => inspectionBreach ⟨2024, 1, 10⟩ ⟨2026, 1, d⟩ true) =
+    [false, true] := by
+  decide
 
 /-! ## Articles 53, 54, 57, 58, 59 -/
 
@@ -564,7 +574,12 @@ def escalao : Category → Escalao
 
 /-- Source: DLR 29/2010/A [decreto] art. 97 n.º 3 (vigor 2020-04-14). Stay as marinheiro praticante is limited to
 three years (36 months). -/
-def praticanteOverstay (c : Category) (monthsInCategory : Nat) : Bool :=
-  c == .marinheiroPraticante && decide (monthsInCategory > 36)
+def praticanteOverstay (c : Category) (inCategorySince today : Date) : Bool :=
+  c == .marinheiroPraticante && decide (Law.Prazos.addMonths inCategorySince 36 < today)
+
+/-- Praticante since 10 January 2023: the stay is exceeded from 11 January 2026 on. -/
+example : [10, 11].map (fun d =>
+    praticanteOverstay .marinheiroPraticante ⟨2023, 1, 10⟩ ⟨2026, 1, d⟩) = [false, true] := by
+  decide
 
 end Law.Acts.DLR_29_2010_A.P019

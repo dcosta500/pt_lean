@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto Regulamentar n.º 84/2007 (regulation of the Foreigners Act, Lei 23/2007), arts. 42-R to 62 — batch 002
@@ -14,7 +15,8 @@ period), 61 (permit without a residence visa, one file per alínea of Lei 23/200
   applicant is first excused from handing in what AIMA can consult, so a missing element here is missing information,
   not a missing paper.
 * Days are day numbers (`Nat`), counted consecutively. Whether administrative-procedure law counts working days is not
-  stated in these articles and is not modelled. Longer periods are in months (one year = 12).
+  stated in these articles and is not modelled. Longer periods are in months (one year = 12),
+  except as below.
 * Matters of judgment or proof are `Bool` inputs. Rules of Lei 23/2007 and DL 176/2003 used for comparison have
   docstrings without a citation line, because other batches own those articles.
 
@@ -28,6 +30,9 @@ period), 61 (permit without a residence visa, one file per alínea of Lei 23/200
 * 61 n.º 1 covers every request "nos termos do artigo 122.º", so its list is also needed for n.ºs 21 and 22.
 * 61 n.º 18, "2.º e 3.º ciclos": finishing either cycle is enough.
 * 61 n.º 27: the last clause is read a contrario: a suspended sentence counts only for the listed crimes.
+* "país em que este resida há mais de um ano" (53 n.º 4, 62 n.º 1 b)) is counted from the day the
+  residence began to the day of the request, from date to date (DL 47344/1966 [anexo] art. 279 c)):
+  from the day after the one on which the year ends.
 * The exemption of children under 16 (53 n.º 5) is applied where it is written, to article 53 (and 44 n.º 4 to article 44).
 
 ## Findings
@@ -601,15 +606,22 @@ theorem child_wait (dia hoje : Nat) (h : dia ≤ hoje) :
 /-- A foreign criminal record and the country it comes from. -/
 structure RegistoEstrangeiro where
   paisDeNacionalidade : Bool
-  /-- months the applicant has lived in that country -/
-  mesesDeResidencia : Nat
+  /-- the applicant lives in that country since this day; `none`, does not live there -/
+  resideDesde : Option Date
+  /-- the day of the request -/
+  hoje : Date
   deriving Repr
 
 /-- Country of nationality, or country where the applicant has lived for more than a year (wording shared by 53 n.º 4,
 58-A n.º 1 b) and 62 n.º 1 b)). -/
 def registoAceite : Option RegistoEstrangeiro → Bool
   | none => false
-  | some r => r.paisDeNacionalidade || decide (12 < r.mesesDeResidencia)
+  | some r => r.paisDeNacionalidade ||
+      r.resideDesde.any fun d => decide (Law.Prazos.addMonths d 12 < r.hoje)
+
+/-- Living there since 10 January 2025: accepted from 11 January 2026 on. -/
+example : [10, 11].map (fun d =>
+    registoAceite (some ⟨false, some ⟨2025, 1, 10⟩, ⟨2026, 1, d⟩⟩)) = [false, true] := by decide
 
 structure Requerente53 where
   idade : Nat

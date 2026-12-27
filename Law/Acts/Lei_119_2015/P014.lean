@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 119/2015 (Código Cooperativo), batch 014: arts. 91, 109, 112, 113, 116, 121
 
-Articles formalized
+## Articles formalized
 * art. 91 — títulos de investimento: fixed part of the n.º 2 a) remuneration, convertibility condition
   (n.º 2 d)), redemption of n.º 2 a) titles (n.º 3), subscription and preference (n.º 4), acquisition of
   own titles (n.º 5).
@@ -17,8 +18,10 @@ Articles formalized
 * art. 121 — coima frames (n.º 1: € 250–25 000 for art. 15 n.º 2; n.º 2: € 250–2 500 for art. 116) and the
   40 % / 60 % split of the proceeds (n.º 4).
 
-Modelling choices
+## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`).
+* "superior a 12 meses" (109 n.º 5 a)) and "há mais de doze meses" (112 n.º 1 d)) run from the day
+  the situation began to the day of assessment, date to date (DL 47344/1966 [anexo] art. 279 c)).
 * Art. 112 n.º 1 a) bundles three different causes; n.os 2 and 3 treat them differently, so they are three
   constructors (`exhaustion`, `impossibility`, `mismatch`).
 * "dois terços dos votos dos cooperadores presentes ou representados" (109 n.º 4) is read as
@@ -31,7 +34,10 @@ Modelling choices
   CEJURE request the administrative procedure for the mismatch cause, so CEJURE is added as initiator
   only for that cause.
 
-Notes (not findings)
+## Findings
+None.
+
+## Notes (not findings)
 * Art. 112 n.os 2–4 say nothing about g) and h): there the dissolution is itself the final court decision,
   so they are modelled as `byJudgment`; `mode_total` shows every cause gets exactly one mode.
 * Art. 113 n.º 3 sends dissolution by fusão/cisão integral (112 n.º 1 e)) to administrative liquidation,
@@ -42,7 +48,8 @@ Notes (not findings)
 * Art. 15 n.º 2 (read from the DB) says the misuse of «cooperativa» is "punido ao abrigo da legislação
   aplicável"; art. 121 n.º 1 supplies that frame.
 
-Left out: the forms of titles in 91 n.º 2 b), c), e) (no computable content), 91 n.º 6 (cross-reference to
+## Left out
+The forms of titles in 91 n.º 2 b), c), e) (no computable content), 91 n.º 6 (cross-reference to
 company bonds), 109 n.os 1–3 (definitions, only the universal succession is noted), 113 n.º 7 (accounts),
 121 n.º 3 (competence).
 -/
@@ -102,16 +109,26 @@ def fusionApproved (extraordinaryCalledForIt : Bool) (votesPresent favour : Nat)
 
 /-- Source: Lei 119/2015 [corpo] art. 109 n.º 5 (vigor 2026-07-29). A higher-grade cooperative may ask the
 court for fusion by incorporation into a third cooperative, after a favourable CEJURE opinion, when (a) the
-governing bodies have been missing or inactive for more than 12 months and cannot be elected, or (b)
+governing bodies have been missing or inactive since a day more than 12 months before `today` and
+cannot be elected, or (b)
 activities foreign to the object are repeatedly carried on. -/
 def judicialFusionAllowed (requesterHigherGrade cejureFavourable : Bool)
-    (monthsBodiesInactive : Nat) (impossibleToElect repeatedForeignActivities : Bool) : Bool :=
+    (bodiesInactiveSince : Option Date) (today : Date)
+    (impossibleToElect repeatedForeignActivities : Bool) : Bool :=
   requesterHigherGrade && cejureFavourable &&
-    ((decide (12 < monthsBodiesInactive) && impossibleToElect) || repeatedForeignActivities)
+    (((bodiesInactiveSince.any fun d => decide (Law.Prazos.addMonths d 12 < today)) &&
+      impossibleToElect) || repeatedForeignActivities)
 
-/-- Exactly 12 months of inactivity is not enough under 109 n.º 5 a) ("superior a 12 meses"). -/
-theorem twelve_months_not_enough :
-    judicialFusionAllowed true true 12 true false = false := by decide
+/-- Up to the last day of the 12 months, inactivity is not enough under 109 n.º 5 a) ("superior a
+12 meses"). -/
+theorem twelve_months_not_enough (since today : Date)
+    (h : ¬ Law.Prazos.addMonths since 12 < today) :
+    judicialFusionAllowed true true (some since) today true false = false := by
+  simp [judicialFusionAllowed, h]
+
+/-- Inactive since 10 January 2025: more than twelve months from 11 January 2026 on. -/
+example : [10, 11].map (fun d => judicialFusionAllowed true true (some ⟨2025, 1, 10⟩)
+    ⟨2026, 1, d⟩ true false) = [false, true] := by decide
 
 /-- Abstentions count against: with 9 votes present, 6 in favour suffice, 5 do not. -/
 theorem fusion_threshold_example :
@@ -142,8 +159,14 @@ def Cause.all : List Cause :=
 
 /-- Source: Lei 119/2015 [corpo] art. 112 n.º 1 d) (vigor 2017-08-10). Members below the legal minimum for
 more than twelve months, the reduction not being temporary or occasional. -/
-def membersCause (belowMinimum : Bool) (months : Nat) (temporaryOrOccasional : Bool) : Bool :=
-  belowMinimum && decide (12 < months) && !temporaryOrOccasional
+def membersCause (belowMinimumSince : Option Date) (today : Date)
+    (temporaryOrOccasional : Bool) : Bool :=
+  (belowMinimumSince.any fun d => decide (Law.Prazos.addMonths d 12 < today)) &&
+    !temporaryOrOccasional
+
+/-- Below the minimum since 10 January 2025: a cause from 11 January 2026 on. -/
+example : [10, 11].map (fun d => membersCause (some ⟨2025, 1, 10⟩) ⟨2026, 1, d⟩ false) =
+    [false, true] := by decide
 
 /-- Source: Lei 119/2015 [corpo] art. 112 n.º 1 i) (vigor 2017-08-10). Tax return missing for two
 consecutive years, communicated by the tax administration to the registry. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 236/1999 (Estatuto dos Militares das Forças Armadas), Livro II: reserve, reform, promotion lists, leave, special conditions
@@ -27,6 +28,9 @@ evaluations), 204 (licença registada), 206 (licença ilimitada), 213 n.º 2 (se
   para o serviço", "conveniência excepcional") are `Bool` inputs. Conditions stated in other articles (art. 218 time in
   rank, art. 56 general conditions, art. 153 age limits, art. 84 n.º 3) are inputs, not re-encoded.
 * Durations are whole `Nat` units (years, months, days); the statute states no rounding.
+* Exceptions, read from date to date (DL 47344/1966 [anexo] art. 279 c)): «ausência superior a
+  dois anos» (art. 170 n.º 1 f)) and «concedida há mais de um ano» (art. 206 n.º 5) hold from the
+  day after the one on which the years end. No last day moves from a Sunday or holiday.
 * 154 n.º 1 c): "nos casos em que estes postos sejam os mais elevados dos respectivos quadros especiais" is read as
   qualifying all three postos of c) (it is the complement of b) for contra-almirante/major-general).
 * 159: b) is read as not applying to the militar of art. 206 n.º 4 ("sem prejuízo do disposto no n.º 2", which names that
@@ -237,10 +241,16 @@ structure Abate170 where
   anosServicoEfectivoNaCategoria : Nat
   anosLicencaIlimitada : Nat
   reuneCondicoesReserva : Bool
-  mesesAusenciaSemNoticia : Nat
+  /-- absent without news since this day; `none`: not absent -/
+  ausenteSemNoticiaDesde : Option Date
   penaExpulsivaDefinitiva : Bool
+  /-- the day it is measured: the day the absence ended, or the current day -/
+  hoje : Date
 
-/-- Source: DL 236/1999 [anexo] art. 170 n.º 1 a) to g) and n.º 2 (vigor 2007-09-16). Removal from the QP: incapable without reform conditions; separated; request before the minimum service with authorisation and indemnity (c)); request after it (d); more than 10 years in licença ilimitada without reserve conditions; absent more than two years (24 months) without news; definitive expulsive penalty. -/
+/-- Source: DL 236/1999 [anexo] art. 170 n.º 1 a) to g) and n.º 2 (vigor 2007-09-16). Removal from
+the QP: incapable without reform conditions; separated; request before the minimum service with
+authorisation and indemnity (c)) or after it (d)); more than 10 years in licença ilimitada without
+reserve conditions; absent more than two years without news; definitive expulsive penalty. -/
 def abatido170 (a : Abate170) : Bool :=
   let min := tempoMinimo170 a.categoria a.pilotoAviador
   (a.incapazTodoServicoPeloCEM && !a.reuneCondicoesReforma)
@@ -248,7 +258,7 @@ def abatido170 (a : Abate170) : Bool :=
   || (a.anosServicoEfectivoNaCategoria < min && a.requereu && a.autorizadoComIndemnizacao)
   || (min ≤ a.anosServicoEfectivoNaCategoria && a.requereu)
   || (10 < a.anosLicencaIlimitada && !a.reuneCondicoesReserva)
-  || 24 < a.mesesAusenciaSemNoticia
+  || a.ausenteSemNoticiaDesde.any (fun d => decide (Law.Prazos.addMonths d 24 < a.hoje))
   || a.penaExpulsivaDefinitiva
 
 /-- Source: DL 236/1999 [anexo] art. 170 n.º 3 (vigor 2007-09-16). The indemnity of n.º 1 c) is fixed by the CEM taking account of course duration and cost; the encoding only fixes which request is one of c) (before the minimum time) and which of d). -/
@@ -270,8 +280,15 @@ theorem pedido_depois_do_minimo_basta (a : Abate170) (h1 : a.requereu = true)
 
 /-- Exactly 10 years in licença ilimitada does not yet exceed the period of e); 11 does. -/
 theorem licenca170_10_anos :
-    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 10, false, 0, false⟩ = false ∧
-    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 11, false, 0, false⟩ = true := by decide
+    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 10, false, none, false,
+      ⟨2027, 1, 1⟩⟩ = false ∧
+    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 11, false, none, false,
+      ⟨2027, 1, 1⟩⟩ = true := by decide
+
+/-- Without news since 10 January 2025: removed from 11 January 2027 on. -/
+example : [10, 11].map (fun d => abatido170 ⟨.oficiais, false, false, false, false, false, false, 0,
+    0, false, some ⟨2025, 1, 10⟩, false, ⟨2027, 1, d⟩⟩) = [false, true] := by
+  decide
 
 theorem minimo_pilotos_12 : tempoMinimo170 .oficiais true = 12 ∧ tempoMinimo170 .sargentos true = 12 := by decide
 
@@ -466,9 +483,9 @@ def passaALicenca206n4 (reservaPorArt152b : Bool) (anosForaEfectividade : Nat) :
   reservaPorArt152b && 5 ≤ anosForaEfectividade
 
 /-- Source: DL 236/1999 [anexo] art. 206 n.º 5 (vigor 2006-01-01). A militar in the active or the reserve may interrupt a licença granted more than one year ago, returning 90 days after the declaration, or earlier on request if the CEM authorises. (Returns the day of return, or none if not allowed.) -/
-def regresso206n5 (declaracao : Date) (mesesDesdeConcessao : Nat) (pedidoAntecipacaoAutorizado : Bool)
+def regresso206n5 (declaracao concessao : Date) (pedidoAntecipacaoAutorizado : Bool)
     (diasAntecipados : Nat) : Option Date :=
-  if 12 < mesesDesdeConcessao then
+  if Law.Prazos.addMonths concessao 12 < declaracao then
     some (declaracao.addDays (if pedidoAntecipacaoAutorizado then 90 - min 90 diasAntecipados else 90))
   else none
 
@@ -486,12 +503,15 @@ theorem licenca206_7_meses_nao : licencaIlimitadaConcedivel206 true true false 1
 theorem licenca206_7_anos_nao : licencaIlimitadaConcedivel206 true true false 12 7 = false := by decide
 theorem licenca206_doenca_ainda_exige_8_anos : licencaIlimitadaConcedivel206 false false true 12 7 = false := by decide
 
-/-- A licença of exactly one year cannot be interrupted under n.º 5 ("há mais de um ano"). -/
-theorem interrupcao206_um_ano_nao :
-    regresso206n5 ⟨2027, 1, 1⟩ 12 false 0 = none := by decide
+/-- On the day the first year ends the licença cannot be interrupted yet ("há mais de um ano"). -/
+theorem interrupcao206_um_ano_nao (declaracao concessao : Date) (b : Bool) (n : Nat)
+    (h : ¬ Law.Prazos.addMonths concessao 12 < declaracao) :
+    regresso206n5 declaracao concessao b n = none := by
+  simp [regresso206n5, h]
 
+/-- Declared the day after the first year ends: return 90 days later. -/
 theorem interrupcao206_90_dias :
-    regresso206n5 ⟨2027, 1, 1⟩ 13 false 0 = some ⟨2027, 4, 1⟩ := by decide
+    regresso206n5 ⟨2027, 1, 1⟩ ⟨2025, 12, 31⟩ false 0 = some ⟨2027, 4, 1⟩ := by decide
 
 theorem licenca206_dez_anos_ainda_mantem :
     destino206n7 10 true = .mantem ∧ destino206n7 11 true = .reserva ∧ destino206n7 11 false = .abatido := by decide

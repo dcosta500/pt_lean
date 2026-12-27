@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 201/2003 — registo informático de execuções and lista pública de execuções (batch 007)
@@ -21,6 +22,9 @@ Source: `DL 201/2003 [corpo]` in `data/dre.sqlite3`.
   optional suspension for over-indebted debtors complying with a plan.
 
 ## Modelling choices
+* Art. 16-C n.º 1 («há mais de cinco anos») and art. 13 («até 10 anos») are read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): the entry leaves the public list from the day after the one
+  on which the five years end, and the data are kept up to the day the ten years end.
 * Working-day periods are counted as a number of elapsed working days (`Nat`); the holiday
   calendar is outside the text. The 24-hour period of art. 8 n.º 4 is counted in hours.
 * Money: the fee is expressed in milli-UC (exact); the UC is a parameter, and `feeCents` rounds
@@ -184,8 +188,13 @@ def judgeOnTime (daysSinceReceipt : Nat) : Bool := daysSinceReceipt ≤ 10
 /-! ### Art. 13 -/
 
 /-- Source: DL 201/2003 [corpo] art. 13 (vigor 2009-03-31). Data kept in the register up to 10 years after extinction of the execution, unless eliminated earlier under art. 5. -/
-def keptInRegister (monthsSinceExtinction : Nat) (eliminatedUnderArt5 : Bool) : Bool :=
-  !eliminatedUnderArt5 && monthsSinceExtinction ≤ 120
+def keptInRegister (extinguished today : Date) (eliminatedUnderArt5 : Bool) : Bool :=
+  !eliminatedUnderArt5 && decide (today ≤ Law.Prazos.addMonths extinguished 120)
+
+/-- Extinguished on 10 January 2016: still kept on 10 January 2026, not the next day. -/
+example : [10, 11].map (fun d => keptInRegister ⟨2016, 1, 10⟩ ⟨2026, 1, d⟩ false) =
+    [true, false] := by
+  decide
 
 /-! ### Art. 16 -/
 
@@ -241,14 +250,32 @@ theorem withdrawal_iff_report (pend : Bool) (n : Nat) :
 /-! ### Art. 16-C -/
 
 /-- Source: DL 201/2003 [corpo] art. 16-C n.ºs 1-2 (vigor 2008-11-21). An entry stays in the public list unless the execution ended more than five years ago, or it is suspended for a debtor complying with a recognised debt plan (where the portaria allows). -/
-def shownInPublicList (monthsSinceEnd : Nat) (suspendedForPlan : Bool) : Bool :=
-  !(60 < monthsSinceEnd) && !suspendedForPlan
+def shownInPublicList (ended today : Date) (suspendedForPlan : Bool) : Bool :=
+  !decide (Law.Prazos.addMonths ended 60 < today) && !suspendedForPlan
+
+/-- Ended on 10 January 2021: still listed on 10 January 2026, not the next day. -/
+example : [10, 11].map (fun d => shownInPublicList ⟨2021, 1, 10⟩ ⟨2026, 1, d⟩ false) =
+    [true, false] := by
+  decide
 
 /-- Arts. 13 and 16-C: whenever an entry is still in the public list (no suspension), the
 underlying data are still within the register's retention period, unless eliminated under art. 5. -/
-theorem list_removed_before_register (m : Nat) :
-    shownInPublicList m false = true → keptInRegister m false = true := by
-  simp [shownInPublicList, keptInRegister]
-  omega
+theorem list_removed_before_register (ended today : Date) :
+    shownInPublicList ended today false = true → keptInRegister ended today false = true := by
+  intro h
+  have h5 : today.key ≤ (Law.Prazos.addMonths ended 60).key := by
+    simp [shownInPublicList] at h
+    exact Nat.le_of_not_lt h
+  have hd : ∀ y m, Date.daysInMonth y m ≤ 31 := fun y m => by
+    unfold Date.daysInMonth
+    split
+    case h_1 => split <;> omega
+    all_goals omega
+  have h10 : (Law.Prazos.addMonths ended 60).key ≤ (Law.Prazos.addMonths ended 120).key := by
+    simp only [Law.Prazos.addMonths, Date.key]
+    have := hd (ended.y + (ended.m - 1 + 60) / 12) ((ended.m - 1 + 60) % 12 + 1)
+    omega
+  simp only [keptInRegister, Bool.not_false, Bool.true_and, decide_eq_true_eq]
+  exact Nat.le_trans h5 h10
 
 end Law.Acts.DL_201_2003.P007

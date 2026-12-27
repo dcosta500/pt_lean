@@ -37,6 +37,9 @@ import Law.Prazos.Counting
   (integration only), ministerial approval.
 
 ## Modelling choices and readings
+* Art. 4: "há mais de 36 meses" is counted from the day the person became a beneficiary to the day
+  the exercise ceased, from date to date (DL 47344/1966 [anexo] art. 279 c)): from the day after the
+  one on which the 36 months end. In the other reading it is measured on the day of the request.
 * Money in cents. Art. 15 n.º 2 makes the group II base 26 908 / 3 = 8 969,33… cents, which is not a
   whole cent; the text does not say how to round, so amounts are kept exact in thirds of a cent
   (`base3`) and the art. 17 multiplier in milli-percent: `prestacao17` is in units of 1/(3·10⁵) cent.
@@ -72,16 +75,9 @@ art. 44 n.º 1 (list of competences), the list of report recipients is only enum
 
 namespace Law.Acts.Portaria_324_2019.P007
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Calendar helpers -/
-
-/-- Add `k` calendar months, clamping the day to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.y * 12 + (t.m - 1) + k
-  let y := n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- First day of the month following the month of `t`. -/
 def nextMonthStart (t : Date) : Date :=
@@ -141,16 +137,22 @@ theorem art2_resumption_irrelevant (w : Worker) (b : Bool) :
 /-- Source: Portaria 324/2019 [anexo] art. 4 (vigor 1900-01-01). A beneficiary for more than 36 months who
 stops exercising may keep the status if the request comes before 12 months have run since cessation and
 contributions are paid. -/
-def mayContinue (monthsBeneficiary : Nat) (cessation request : Date) (paysContributions : Bool) : Bool :=
-  decide (monthsBeneficiary > 36) && decide (cessation ≤ request)
+def mayContinue (beneficiarySince cessation request : Date) (paysContributions : Bool) : Bool :=
+  decide (addMonths beneficiarySince 36 < cessation) && decide (cessation ≤ request)
     && decide (request < addMonths cessation 12) && paysContributions
 
-/-- Exactly 36 months is not enough ("há mais de 36 meses"). -/
-theorem art4_36_not_enough (c r : Date) (p : Bool) : mayContinue 36 c r p = false := by
-  simp [mayContinue]
+/-- A cessation no later than the last day of the 36 months is not enough ("há mais de 36
+meses"). -/
+theorem art4_36_not_enough (s c r : Date) (p : Bool) (h : ¬ addMonths s 36 < c) :
+    mayContinue s c r p = false := by
+  simp [mayContinue, h]
 
-example : mayContinue 37 ⟨2024, 3, 15⟩ ⟨2025, 3, 14⟩ true = true := by decide
-example : mayContinue 37 ⟨2024, 3, 15⟩ ⟨2025, 3, 15⟩ true = false := by decide
+/-- Beneficiary since 15 March 2021: more than 36 months on a cessation of 16 March 2024. -/
+example : [15, 16].map (fun d =>
+    mayContinue ⟨2021, 3, 15⟩ ⟨2024, 3, d⟩ ⟨2024, 4, 1⟩ true) = [false, true] := by decide
+
+example : mayContinue ⟨2020, 1, 1⟩ ⟨2024, 3, 15⟩ ⟨2025, 3, 14⟩ true = true := by decide
+example : mayContinue ⟨2020, 1, 1⟩ ⟨2024, 3, 15⟩ ⟨2025, 3, 15⟩ true = false := by decide
 
 /-! ## Art. 13 — transition from group II to group I -/
 

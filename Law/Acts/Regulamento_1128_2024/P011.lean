@@ -35,7 +35,11 @@ Articles formalized (context `decreto`): 3, 5, 6, 10, 18, 19, 23, 24, 25, 26, 27
 * Art. 29 n.º 4: reassessment at least every two years, in the month of the contract. N.º 7 the second month after the
   month of receipt. N.º 8: the 1,25 multiple applies to the monthly difference times the months elapsed.
   N.º 11: "superior ao dobro" is strict; the phasing schedule itself is not stated.
-* Art. 32: the "há mais de um ano" tests are strict (> 12 months). The order of succession (n.º 3) is: spouse or partner;
+* Art. 32 "há mais de um ano", 6 n.º 1 g) "há mais de seis meses" and 35 n.º 1 c) "superior a seis
+  meses" run from the day the situation began, date to date (DL 47344/1966 [anexo] art. 279 c)), to
+  the death, the day of assessment, or the return or today. "Até dois anos" (35 n.º 3) includes the
+  last day.
+* The order of succession (n.º 3) is: spouse or partner;
   then relatives/in-laws by nearest degree; then the eldest of the remaining people living in economia comum; ties on
   age are not resolved by the text.
 * Art. 35 n.º 1 c) / n.º 3: only the absence rule, the June delivery month and the two-pets limit are encoded; the other
@@ -78,16 +82,9 @@ art. 51 n.º 1 to 3; art. 10 n.º 3, 5; art. 25 n.º 3, 5; art. 28 n.º 2 beyond
 namespace Law.Acts.Regulamento_1128_2024.P011
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Calendar helpers -/
-
-/-- Months later, same day clamped to the last day of the month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 
@@ -259,8 +256,10 @@ structure ImpedimentFacts where
   supportDate : Option Date
   contractResolvedForBreach : Bool
   hasOverdueDebt : Bool
-  /-- months of punctual compliance of a payment agreement, if there is one -/
-  agreementMonthsInCompliance : Option Nat
+  /-- a payment agreement is being punctually complied with since this day; `none`, no such one -/
+  agreementCompliantSince : Option Date
+  /-- the day on which the impediment is assessed -/
+  today : Date
   illegalOccupationOrEvictionDate : Option Date
   refusedWithoutSeriousReasonDate : Option Date
 
@@ -293,7 +292,7 @@ def impedimentF_conj (f : ImpedimentFacts) : Bool :=
 /-- Source: Regulamento 1128/2024 [decreto] art. 6 n.º 1 g) (vigor 1900-01-01). Beneficiary with an overdue unpaid debt to BragaHabit, unless a payment agreement has been punctually complied with for more than six months. -/
 def impedimentG (f : ImpedimentFacts) : Bool :=
   f.hadBragaHabitSupport && f.hasOverdueDebt
-    && !(match f.agreementMonthsInCompliance with | none => false | some m => decide (6 < m))
+    && !(f.agreementCompliantSince.any fun d => decide (addMonths d 6 < f.today))
 
 /-- Source: Regulamento 1128/2024 [decreto] art. 6 n.º 1 h) (vigor 1900-01-01). Unlawful occupation of, or eviction from, a BragaHabit dwelling in the five years before the candidatura. -/
 def impedimentH (f : ImpedimentFacts) : Bool := inYearsBeforeOpt f.illegalOccupationOrEvictionDate f.candidatura 5
@@ -525,24 +524,35 @@ structure Heir where
   kind : Survivor
   /-- spouse living in the dwelling -/
   residesInLocado : Bool
-  /-- months of union de facto / economia comum with the deceased -/
-  monthsTogether : Nat
+  /-- union de facto / economia comum with the deceased since this day; `none`, never -/
+  togetherSince : Option Date
   /-- the situation was communicated to BragaHabit under art. 35 n.º 1 a) -/
   communicated : Bool
-  /-- months residing in the dwelling at the date of death -/
-  monthsResidingAtDeath : Nat
+  /-- residing in the dwelling since this day, at the date of death; `none`, not residing -/
+  residingSince : Option Date
   authorizedByBragaHabit : Bool
   hasArt6Impediment : Bool
   /-- degree of relationship (relative or in-law) with the deceased, if any -/
   kinDegree : Option Nat
   age : Nat
 
+/-- Since `since`, more than a year has passed on the day of the death.
+Source: Regulamento 1128/2024 [decreto] art. 32 n.º 1 b), c), n.º 2 (vigor 1900-01-01). -/
+def moreThanAYear (since : Option Date) (death : Date) : Bool :=
+  since.any fun d => decide (addMonths d 12 < death)
+
 /-- Source: Regulamento 1128/2024 [decreto] art. 32 n.º 1 2 4 (vigor 1900-01-01). Right to take over the lease: a spouse living in the dwelling; or a de facto partner / economia comum member of more than a year who was communicated, lived in the dwelling for more than a year and was authorized; in no case with an art. 6 impediment at the date of death. -/
-def entitledToTransmission (h : Heir) : Bool :=
+def entitledToTransmission (death : Date) (h : Heir) : Bool :=
   !h.hasArt6Impediment &&
     (match h.kind with
      | .spouse => h.residesInLocado
-     | _ => decide (12 < h.monthsTogether) && h.communicated && decide (12 < h.monthsResidingAtDeath) && h.authorizedByBragaHabit)
+     | _ => moreThanAYear h.togetherSince death && h.communicated &&
+       moreThanAYear h.residingSince death && h.authorizedByBragaHabit)
+
+/-- Together and resident since 10 January 2025: entitled on a death of 11 January 2026. -/
+example : [10, 11].map (fun d => entitledToTransmission ⟨2026, 1, d⟩
+    ⟨.deFactoPartner, false, some ⟨2025, 1, 10⟩, true, some ⟨2025, 1, 10⟩, true, false, none, 40⟩) =
+      [false, true] := by decide
 
 /-- Source: Regulamento 1128/2024 [decreto] art. 32 n.º 3 (vigor 1900-01-01). Order of succession as a sort key (smaller wins): spouse or de facto partner first; then relatives or in-laws by nearest degree; then the others in economia comum; within the same class, the eldest. -/
 def successionKey (h : Heir) : Nat :=
@@ -553,8 +563,8 @@ def successionKey (h : Heir) : Nat :=
   base * 1000 + (999 - min h.age 999)
 
 /-- Source: Regulamento 1128/2024 [decreto] art. 32 n.º 3 (vigor 1900-01-01). Among the entitled, the one with the smallest key (first on ties). -/
-def successor (hs : List Heir) : Option Heir :=
-  (hs.filter entitledToTransmission).foldl
+def successor (death : Date) (hs : List Heir) : Option Heir :=
+  (hs.filter (entitledToTransmission death)).foldl
     (fun best h => match best with
       | none => some h
       | some b => if successionKey h < successionKey b then some h else some b) none
@@ -619,8 +629,13 @@ def transferNonCompliance (complied : Bool) : Bool × Bool := (!complied, !compl
 def annualDocumentsInJune (delivered : Date) : Bool := decide (delivered.m = 6)
 
 /-- Source: Regulamento 1128/2024 [decreto] art. 35 n.º 1 c) 3 (vigor 1900-01-01). Absence is a breach when it runs over six months, unless it is up to two years and proven to be due to one of the four reasons of n.º 3, communicated and proved in writing. -/
-def absenceBreach (months : Nat) (reasonOfN3 communicatedAndProved : Bool) : Bool :=
-  decide (6 < months) && !(decide (months ≤ 24) && reasonOfN3 && communicatedAndProved)
+def absenceBreach (absentSince today : Date) (reasonOfN3 communicatedAndProved : Bool) : Bool :=
+  decide (addMonths absentSince 6 < today) &&
+    !(decide (today ≤ addMonths absentSince 24) && reasonOfN3 && communicatedAndProved)
+
+/-- Away since 10 January 2026: a breach from 11 July 2026 on. -/
+example : [10, 11].map (fun d => absenceBreach ⟨2026, 1, 10⟩ ⟨2026, 7, d⟩ false false) =
+    [false, true] := by decide
 
 /-- Source: Regulamento 1128/2024 [decreto] art. 35 n.º 1 i) (vigor 1900-01-01). More than two pets (dogs or cats) is a breach unless BragaHabit authorized beforehand. -/
 def petsBreach (pets : Nat) (authorizedBefore : Bool) : Bool := decide (2 < pets) && !authorizedBefore
@@ -629,8 +644,9 @@ def petsBreach (pets : Nat) (authorizedBefore : Bool) : Bool := decide (2 < pets
 def paymentsInOrder (rentPaid condoFeeOwed condoFeePaid : Bool) : Bool := rentPaid && (!condoFeeOwed || condoFeePaid)
 
 /-- An absence of up to six months is never a breach. -/
-theorem short_absence_no_breach (m : Nat) (h : m ≤ 6) (a b : Bool) : absenceBreach m a b = false := by
-  simp [absenceBreach]; omega
+theorem short_absence_no_breach (since today : Date) (h : ¬ addMonths since 6 < today)
+    (a b : Bool) : absenceBreach since today a b = false := by
+  simp [absenceBreach, h]
 
 /-! ## Art. 36 — Sanções -/
 

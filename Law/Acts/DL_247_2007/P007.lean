@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 247/2007 (regime jurídico dos corpos de bombeiros): personnel quadros, situations, training, schools
@@ -22,8 +23,10 @@ import Law.Common
 
 ## Modelling choices and readings
 * Judgment facts ("zelo, dedicação, disponibilidade e abnegação", "caráter relevante/excecional", fitness under
-  14 n.º 2, approval by the commander) are `Bool` inputs. Ages and service times are whole years; absence
-  durations in 11 and 14 n.º 1 b) are whole months ("um ano" = 12 months).
+  14 n.º 2, approval by the commander) are `Bool` inputs. Ages and service times are whole years.
+* The absences of art. 11 n.os 2 b), c) and 3 a) and of art. 14 n.º 1 b) are read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): «não superior a um ano» holds up to the day the year ends,
+  «superior a um ano» from the day after. No last day moves from a Sunday or holiday.
 * 10 n.º 3: the brackets overlap ("até 90" also covers 50); each corps gets the narrowest bracket. A corps with
   0 counted elements is Tipo 4.
 * 10 n.º 4: "não pode ser superior a 25 %" read exactly: `100 * officers ≤ 25 * bombeiros`.
@@ -159,35 +162,44 @@ inductive Situation | atividade | inatividade
   deriving DecidableEq, Repr
 
 /-- Source: DL 247/2007 [corpo] art. 11 n.º 1-4 (vigor 2012-11-26). Situation of a comando/ativo member given
-the absence and its length in months; `none` where no paragraph applies. -/
-def situation (q : Quadro) (a : Absence) (months : Nat) : Option Situation :=
+the absence, its first day and the day it ended or today; `none` where no paragraph applies. -/
+def situation (q : Quadro) (a : Absence) (since today : Date) : Option Situation :=
+  let upToAYear := decide (today ≤ Law.Prazos.addMonths since 12)
   if q ≠ .comando ∧ q ≠ .ativo then none else
   match a with
   | .none => some .atividade
   | .authorizedLeave => some .atividade
-  | .pregnancy => if months ≤ 12 then some .atividade else none
-  | .publicMission => if months ≤ 12 then some .atividade else none
-  | .other => if q = .comando then none else if months ≤ 12 then some .inatividade else none
+  | .pregnancy => if upToAYear then some .atividade else none
+  | .publicMission => if upToAYear then some .atividade else none
+  | .other => if q = .comando then none else if upToAYear then some .inatividade else none
   | .suspended => some .inatividade
 
 /-- Source: DL 247/2007 [corpo] art. 11 n.º 5 (vigor 2012-11-26). Only time in activity counts as service
 time (with 14 n.º 11, reserve time does not count either). -/
-def countsAsService (q : Quadro) (a : Absence) (months : Nat) : Bool :=
-  situation q a months == some .atividade
+def countsAsService (q : Quadro) (a : Absence) (since today : Date) : Bool :=
+  situation q a since today == some .atividade
+
+/-- A public mission since 10 January 2025 is activity up to 10 January 2026. -/
+example : [10, 11].map (fun d =>
+    countsAsService .ativo .publicMission ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩) = [true, false] := by
+  decide
 
 /-! ## Article 14 -/
 
 structure Reserve14 where
   reachedAgeLimit : Bool
   meetsHonra : Bool
-  impededMonths : Nat
+  impededSince : Option Date      -- n.º 1 b); `none`: not impeded
+  today : Date                    -- the day the impediment ended, or the current day
   healthIncapacity : Bool
   quadro : Quadro
   missedServicePrevYear : Bool
 
 /-- Source: DL 247/2007 [corpo] art. 14 n.º 1 (vigor 2013-02-01). Grounds for the quadro de reserva. -/
 def entersReserve14 (f : Reserve14) : Bool :=
-  (f.reachedAgeLimit && !f.meetsHonra) || 12 < f.impededMonths || f.healthIncapacity
+  (f.reachedAgeLimit && !f.meetsHonra) ||
+    f.impededSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) ||
+    f.healthIncapacity
     || (f.quadro == .ativo && f.missedServicePrevYear)
 
 inductive ReserveGround | ageLimit | impeded | health | missedService
@@ -222,16 +234,19 @@ theorem sixth_return_barred (r : ReturnRequest) (h : 5 ≤ r.priorReturns) : may
 
 /-- Absences that art. 11 leaves unclassified for a quadro-ativo member are exactly long ones, and these
 are reserve ground 14 n.º 1 b). -/
-theorem unclassified_ativo_goes_to_reserve (a : Absence) (m : Nat)
-    (h : situation .ativo a m = none) (f : Reserve14) (hm : f.impededMonths = m) :
-    12 < m ∧ entersReserve14 f = true := by
-  have : 12 < m := by
-    cases a <;> simp [situation] at h <;> omega
+theorem unclassified_ativo_goes_to_reserve (a : Absence) (since : Date) (f : Reserve14)
+    (h : situation .ativo a since f.today = none) (hm : f.impededSince = some since) :
+    Law.Prazos.addMonths since 12 < f.today ∧ entersReserve14 f = true := by
+  have : Law.Prazos.addMonths since 12 < f.today := by
+    cases a
+    all_goals simp [situation] at h
+    all_goals exact Nat.lt_of_not_le h
   refine ⟨this, ?_⟩
   simp [entersReserve14, hm, this]
 
 /-- A comando member absent up to a year for another reason is in no situation of art. 11. -/
-theorem comando_short_absence_unclassified (m : Nat) : situation .comando .other m = none := by
+theorem comando_short_absence_unclassified (since today : Date) :
+    situation .comando .other since today = none := by
   simp [situation]
 
 /-! ## Article 15 -/

@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Militar.EMFAR
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 90/2015 (EMFAR), batch 007 — transitional rules of the decree and annex articles
@@ -50,6 +51,9 @@ temporary inactivity), art. 174 (adido ao quadro), art. 210 (tirocínios, embark
   (reformados) lists only *judicial* disarmament, while n.º 4 also lists disciplinary measures and penalties
   (`reforma_ignores_disciplinary`); whether the RDM reaches reformados is outside the text. Not a finding.
 * Art. 150: months of inactivity; the board's inability "por razões justificadas" is a Bool input.
+* Art. 174 n.º 2 a), b) "por um período superior a um ano" runs from the day the functions began
+  to the day of assessment, date to date (DL 47344/1966 [anexo] art. 279 c)). In the other reading
+  it is the length foreseen for the posting.
 * Art. 210 n.º 1 "num só posto" read as: dispensation granted in at most one rank of the career.
 * Art. 265 n.º 3 read as: assistance lasts while not discharged and a transfer to a civil hospital is not possible
   without serious harm. N.º 1 assistance has no time cap while n.º 2 caps keeping the posto at 3 years.
@@ -446,8 +450,9 @@ inductive Situ | comissaoEspecial | inatividade | licencaIlimitada | comissaoNor
   deriving DecidableEq, Repr
 
 structure Normal where
-  outsideMonths : Nat       -- a) functions outside the FA structure
-  cooperationMonths : Nat   -- b) military technical cooperation
+  outsideSince : Option Date       -- a) in functions outside the FA structure since this day
+  cooperationSince : Option Date   -- b) in military technical cooperation since this day
+  today : Date
   almNotCEM : Bool          -- c)
   awaitingSeparation : Bool -- d)
   awaitingPublication : Bool -- e)
@@ -457,13 +462,23 @@ structure Normal where
   deserter : Bool           -- i)
   legal : Bool              -- j)
 
+/-- Since `since`, functions have lasted more than a year on `today`; `none`, no such functions.
+Source: DL 90/2015 [anexo] art. 174 n.º 2 a), b) (vigor 2021-08-26). -/
+def moreThanOneYear (since : Option Date) (today : Date) : Bool :=
+  since.any fun d => decide (Law.Prazos.addMonths d 12 < today)
+
 /-- Source: DL 90/2015 [anexo] art. 174 n.ºs 1–2 (vigor 2021-08-26). Adido ao quadro. -/
 def adido (s : Situ) (n : Normal) : Bool :=
   match s with
   | .comissaoNormal =>
-    decide (12 < n.outsideMonths) || decide (12 < n.cooperationMonths) || n.almNotCEM || n.awaitingSeparation ||
-    n.awaitingPublication || n.reserveSustained || n.deficienteInActive || n.pow || n.deserter || n.legal
+    moreThanOneYear n.outsideSince n.today || moreThanOneYear n.cooperationSince n.today ||
+    n.almNotCEM || n.awaitingSeparation || n.awaitingPublication || n.reserveSustained ||
+    n.deficienteInActive || n.pow || n.deserter || n.legal
   | _ => true
+
+/-- Outside the structure since 10 January 2025: adido from 11 January 2026 on. -/
+example : [10, 11].map (fun d => adido .comissaoNormal ⟨some ⟨2025, 1, 10⟩, none, ⟨2026, 1, d⟩,
+    false, false, false, false, false, false, false, false⟩) = [false, true] := by decide
 
 /-- Source: DL 90/2015 [anexo] art. 174 n.º 3 (vigor 2021-08-26). Effectives of the quadro exclude adidos. -/
 def quadroEffectives (l : List (Situ × Normal)) : Nat := (l.filter fun x => !adido x.1 x.2).length

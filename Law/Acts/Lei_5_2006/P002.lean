@@ -1,10 +1,12 @@
 import Law.Common
 import Law.Armas.Lei5_2006
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 5/2006 (Regime Jurídico das Armas e Munições) — batch 002
 
-Articles formalized: 63 (peritagem), 64 (customs procedures), 65 (no prior authorization), 68 (transfer from Member
+## Articles formalized
+63 (peritagem), 64 (customs procedures), 65 (no prior authorization), 68 (transfer from Member
 States), 70 (European firearms card), 72 (arms register), 80 (seized arms), 94 (loss of the arm / sale), 106.º-B (coimas of
 non-residents), 112, 112.º-A, 113, 115, 116.º-A (transitional rules), 119 (special legislation), 120 (entry into force).
 
@@ -17,7 +19,8 @@ non-residents), 112, 112.º-A, 113, 115, 116.º-A (transitional rules), 119 (spe
   restrictions of c) and d) are part of the rule.
 * Art. 65 n.º 1: the 90 days run from the notification of the owner (the text says "notificado ... no prazo de 90 dias").
 * Art. 68 n.º 11: "após ausência superior a um ano" qualifies the national citizens only; foreigners need only to be
-  coming from a Member State and wish to settle in Portugal.
+  coming from a Member State and wish to settle in Portugal. The absence runs from the day it began
+  to the day of the return, date to date (DL 47344/1966 [anexo] art. 279 c)).
 * Art. 70 n.º 2: the card is valid for five years, so it is valid on the days strictly before the fifth anniversary of
   issue (and of each renewal, which is "por iguais períodos").
 * Art. 106.º-B n.º 5: the conversion of the deposit into payment is stated "nos termos do n.º 1" (payment "pelo mínimo");
@@ -42,15 +45,9 @@ list of arms in the report; duty to communicate; duty to examine) and n.º 11 (r
 namespace Law.Acts.Lei_5_2006.P002
 
 open Law Law.Armas
+open Law.Prazos (addMonths)
 
 /-! ## Helpers -/
-
-/-- `n` months after `t`, the day cut to the length of the target month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Date of publication of the Lei 5/2006 in the Diário da República (header of the DRE text: série I-A, 2006-02-23). -/
 def publication : Date := ⟨2006, 2, 23⟩
@@ -269,21 +266,30 @@ def mayBeAdmitted (homologated definitiveTransfer conformityVerified : Bool) : B
 /-- Source: Lei 5/2006 [decreto] art. 68 n.º 11 (vigor 2019-08-23). Transfer of arms of classes B, B1, C, D, E, F or G (and
 their munitions) may be authorized for nationals returned from an EU country after more than one year abroad, and for
 foreigners from such a country who wish to take up residence in Portugal. -/
-def returneeTransferAuthorizable (c : WClass) (national : Bool) (monthsAbroad : Nat) (foreignerSettling : Bool) : Bool :=
-  (c != .A) && (if national then decide (monthsAbroad > 12) else foreignerSettling)
+def returneeTransferAuthorizable (c : WClass) (national : Bool) (abroadSince returned : Date)
+    (foreignerSettling : Bool) : Bool :=
+  (c != .A) &&
+    (if national then decide (addMonths abroadSince 12 < returned) else foreignerSettling)
 
 /-- Source: Lei 5/2006 [decreto] art. 68 n.º 12 (vigor 2019-08-23). The authorization of n.º 11 must be obtained before the
 physical arrival of the goods in Portugal (strictly before). -/
 def returneeAuthorizationInTime (authorizedOn arrivedOn : Date) : Bool := decide (authorizedOn < arrivedOn)
 
 /-- Class A is the only class excluded from n.º 11. -/
-theorem returnee_excludes_only_A (c : WClass) :
-    returneeTransferAuthorizable c false 0 true = false → c = .A := by
+theorem returnee_excludes_only_A (c : WClass) (since returned : Date) :
+    returneeTransferAuthorizable c false since returned true = false → c = .A := by
   cases c <;> simp [returneeTransferAuthorizable]
 
-/-- Exactly one year abroad is not "superior a um ano". -/
-theorem returnee_one_year_not_enough :
-    returneeTransferAuthorizable .B true 12 false = false ∧ returneeTransferAuthorizable .B true 13 false = true := by decide
+/-- Up to the last day of the year abroad, the absence is not "superior a um ano". -/
+theorem returnee_one_year_not_enough (since returned : Date)
+    (h : ¬ addMonths since 12 < returned) :
+    returneeTransferAuthorizable .B true since returned false = false := by
+  simp [returneeTransferAuthorizable, h]
+
+/-- Abroad since 10 January 2025: a return on 11 January 2026 is after more than a year. -/
+example : [10, 11].map (fun d =>
+    returneeTransferAuthorizable .B true ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩ false) = [false, true] := by
+  decide
 
 /-- An armeiro of type 1 or 2 needs no authorization for breeches, boxes and frames, but type 3 does. -/
 theorem armeiro_exemption_n10 :
@@ -368,8 +374,10 @@ theorem addMonths_mono (t : Date) (n k : Nat) (hd : t.d ≤ 31) (ht : n ≤ k) :
   rcases Nat.eq_or_lt_of_le ht with rfl | hlt
   · exact Nat.le_refl _
   simp only [addMonths, Date.key]
-  have h1 : min t.d (Date.daysInMonth ((t.y * 12 + (t.m - 1) + n) / 12) ((t.y * 12 + (t.m - 1) + n) % 12 + 1)) ≤ 31 := by omega
-  have h2 : min t.d (Date.daysInMonth ((t.y * 12 + (t.m - 1) + k) / 12) ((t.y * 12 + (t.m - 1) + k) % 12 + 1)) ≤ 31 := by omega
+  have h1 : min t.d (Date.daysInMonth (t.y + (t.m - 1 + n) / 12) ((t.m - 1 + n) % 12 + 1)) ≤ 31 :=
+    by omega
+  have h2 : min t.d (Date.daysInMonth (t.y + (t.m - 1 + k) / 12) ((t.m - 1 + k) % 12 + 1)) ≤ 31 :=
+    by omega
   omega
 
 /-- The administrative window closes no later than the judicial one, which is exactly the retention period; so no record is

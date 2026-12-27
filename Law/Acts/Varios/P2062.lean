@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 2062: DLR 22/2008/M arts. 5, 13, DLR 11/2016/M arts. 5, 16, 18, 22, 24, 36,
@@ -38,14 +39,17 @@ import Law.Common
   n.º 3); for a vehicle moved without a crane both readings give the same 75 % fee.
 * DL 287/1984 Base XIX: the n.º 2 day schedule is read as the special rule for delays, so the n.º 1 frame
   (3 000 € to 300 000 €) does not bound it; the cap of n.º 2 is the guarantee in force at application (an input).
-* DL 303/1981 art. 6: "há mais de 2 anos" / "há mais de 1 ano" are strict, counted in months of employment.
+* DL 303/1981 art. 6: "há mais de 2 anos" / "há mais de 1 ano" are counted from the day the work for
+  the cooperative began to the day of the admission, from date to date (DL 47344/1966 [anexo] art.
+  279 c)): from the day after the one on which the years end.
 
 ## Findings
 * `artisan_less_protected_than_non_artisan` (depends on the reading): DL 303/1981 art. 6 n.º 2
   protects from refusal those who work «há mais de 2 anos ao serviço da cooperativa»; by n.º 3, «A
   admissão também não poderá ser recusada às pessoas que, embora não sendo artesãos, em regime de
   contrato de trabalho, desenvolvam há mais de 1 ano a sua actividade ao serviço da cooperativa». If
-  n.º 3 is only for those who are not artisans, an artisan employed for 13 to 24 months can still be
+  n.º 3 is only for those who are not artisans, an artisan employed for more than one year and not
+  more than two can still be
   refused on the n.º 1 grounds while a non-artisan with the same service cannot: the cooperative's
   own trade gets the weaker protection. If «embora» is concessive and extends the protection of
   n.º 3 to those who are not artisans, without taking it from those who are, nobody is worse off and
@@ -248,23 +252,30 @@ structure Applicant where
   patentInaptitude : Bool      -- n.º 1, first ground
   activityNotNeeded : Bool     -- n.º 1, second ground
   employee : Bool              -- works for the cooperative under an employment contract
-  monthsEmployed : Nat
+  employedSince : Date         -- the day the work for the cooperative began
+  admission : Date             -- the day of the admission decision
   artisan : Bool
 
 /-- Source: DL 303/1981 [corpo] art. 6 (vigor 1981-12-10). Admission may be refused only on the n.º 1 grounds,
 never for an employee of more than 2 years (n.º 2), nor for a non-artisan employee of more than 1 year (n.º 3). -/
 def refusalAllowed (a : Applicant) : Bool :=
   (a.patentInaptitude || a.activityNotNeeded) &&
-  !(a.employee && 24 < a.monthsEmployed) &&
-  !(a.employee && !a.artisan && 12 < a.monthsEmployed)
+  !(a.employee && decide (Law.Prazos.addMonths a.employedSince 24 < a.admission)) &&
+  !(a.employee && !a.artisan && decide (Law.Prazos.addMonths a.employedSince 12 < a.admission))
 
-/-- Finding (depends on the reading): between 13 and 24 months of service an artisan can be refused
-and a non-artisan cannot. There is no defect if «embora não sendo artesãos» extends the protection
-of n.º 3 without taking it from the artisans. -/
-theorem artisan_less_protected_than_non_artisan (m : Nat) (h₁ : 12 < m) (h₂ : m ≤ 24) :
-    refusalAllowed ⟨true, false, true, m, true⟩ = true ∧
-    refusalAllowed ⟨true, false, true, m, false⟩ = false := by
-  simp [refusalAllowed]; omega
+/-- Finding (depends on the reading): after more than one year of service and up to the last day of
+the second, an artisan can be refused and a non-artisan cannot. There is no defect if «embora não
+sendo artesãos» extends the protection of n.º 3 without taking it from the artisans. -/
+theorem artisan_less_protected_than_non_artisan (since admission : Date)
+    (h1 : Law.Prazos.addMonths since 12 < admission)
+    (h2 : ¬ Law.Prazos.addMonths since 24 < admission) :
+    refusalAllowed ⟨true, false, true, since, admission, true⟩ = true ∧
+    refusalAllowed ⟨true, false, true, since, admission, false⟩ = false := by
+  simp [refusalAllowed, h1, h2]
+
+/-- Employed since 10 January 2024: an artisan is protected from 11 January 2026 on. -/
+example : [10, 11].map (fun d => refusalAllowed
+    ⟨true, false, true, ⟨2024, 1, 10⟩, ⟨2026, 1, d⟩, true⟩) = [true, false] := by decide
 
 /-! ## DL 287/1984 — Lisbon container terminal concession -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 393-A/1998, batch 014: bases of the motorway concession (tolls, caução, fines, resgate, sequestro, rebalancing)
@@ -35,7 +36,10 @@ import Law.Common
 ## Modelling choices and readings
 * Money is kept in escudos, as written (`Esc := Int`). Percentages use `Rate` (milli-percent); percentage amounts are
   kept exact in units of 10⁻⁵ escudo (`Esc × Rate`), since the bases do not say how to round.
-* Month-based periods use month indices (`Nat`), day periods day indices, working-day periods counts of working days
+* Base LXXVIII n.º 8: «por período superior a um ano» is read from date to date (DL 47344/1966
+  [anexo] art. 279 c)): from the day after the one on which the year ends.
+* Other month-based periods use month indices (`Nat`), day periods day indices, working-day periods
+  counts of working days
   elapsed (the calendar of working days is an input).
 * Judgment inputs ("interesse público", "gravidade", "devidamente identificados", "impacte significativo") are `Bool`s.
 * Base LXVIII n.º 2: two readings of how the initial 500 000 000$00 combines with the per-lanço amounts. Reading A
@@ -358,8 +362,16 @@ def sequestroWaterfall (revenue costs debt : Esc) : Waterfall :=
   { toCosts := c, toDebt := d, toConcessionaire := r1 - d, shortfallOwed := costs - c }
 
 /-- Source: DL 393-A/1998 [anexo] art. Base LXXVIII n.º 8 (vigor 1900-01-01). The concessionária may rescind if the
-sequestro lasts more than one year (month count). -/
-def mayRescindForSequestro (sequestroMonths : Nat) : Bool := 12 < sequestroMonths
+sequestro lasts more than one year.
+
+`today` is the day the sequestro ended, or the current day while it lasts. -/
+def mayRescindForSequestro (sequestroSince today : Date) : Bool :=
+  decide (Law.Prazos.addMonths sequestroSince 12 < today)
+
+/-- Sequestro since 10 January 2025: the option arises on 11 January 2026. -/
+example : [10, 11].map (fun d => mayRescindForSequestro ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [false, true] := by
+  decide
 
 /-- The waterfall distributes exactly the revenue, never pays the concessionária a negative remainder, and the
 shortfall is never negative. -/

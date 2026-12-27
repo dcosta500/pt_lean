@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 115/2015 (the "ama" childminder regime): access, authorization, duties, coimas, transition
@@ -16,6 +17,11 @@ initial training, 120/60-day deadlines in the first year), 43 (entry into force 
 ## Modelling choices and readings
 * Amounts in cents. Periods given in months are counted in whole months; day periods are an elapsed-day count
   supplied by the caller (the counting rule is not stated in these articles).
+* Exceptions to the above, read from date to date (DL 47344/1966 [anexo] art. 279 c)):
+  «há mais de cinco anos» (art. 11 n.º 3) and «por período superior a 24 meses» (art. 16 n.º 1) hold
+  from the day after the one on which the years or months end; «de cinco em cinco anos» (art. 9
+  n.º 3) and «anualmente» (art. 18 j) and k)) are met up to that day. No last day moves from a
+  Sunday or holiday.
 * Art. 3: "até aos três anos de idade ou até atingirem a idade de ingresso [no] pré-escolar" is read as: the child
   is under 36 months, or has not yet reached the pre-school entry age (a `Bool` input, since that age is not fixed
   here).
@@ -37,7 +43,8 @@ initial training, 120/60-day deadlines in the first year), 43 (entry into force 
   n.º 1 may still be timely in the first year.
 * `exemption_n6_needs_12_months`: the creche-experience exemption needs at least 12 months.
 * `art31_never_for_inspection_duty`: breach of art. 18 i) is never sanctioned under art. 31.
-* `interruption_24_months_cliff`: an interruption of exactly 24 months does not lapse the authorization; 25 does.
+* `interruption_24_months_cliff`: on the day the 24 months end the authorization has not lapsed; the
+  next day it has.
 
 ## Notes (not findings)
 * Art. 41 n.º 4 appears in the DB as the bare number "4" with no text (DB artefact); left out.
@@ -142,9 +149,15 @@ theorem cohabitant_bars (a : Applicant) (p : PersonChecks) (hp : p ∈ a.cohabit
 
 /-! ## Art. 9: continuous training -/
 
-/-- Source: DL 115/2015 [corpo] art. 9 n.º 3 (vigor 1900-01-01). Continuous training is up to date if the last one (or initial training) was at most five years (60 months) ago. -/
-def continuousTrainingUpToDate (monthsSinceLastTraining : Nat) : Bool :=
-  decide (monthsSinceLastTraining ≤ 60)
+/-- Source: DL 115/2015 [corpo] art. 9 n.º 3 (vigor 1900-01-01). Continuous training is up to date
+if the last one (or initial training) was at most five years ago. -/
+def continuousTrainingUpToDate (lastTraining today : Date) : Bool :=
+  decide (today ≤ Law.Prazos.addMonths lastTraining 60)
+
+/-- Trained on 10 January 2021: up to date on 10 January 2026, no longer the next day. -/
+example : [10, 11].map (fun d => continuousTrainingUpToDate ⟨2021, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [true, false] := by
+  decide
 
 /-! ## Art. 11: application -/
 
@@ -154,7 +167,7 @@ structure ApplicationDocs where
   schoolCertificate : Bool      -- b)
   healthDeclarations : Bool     -- c), applicant and cohabitants
   criminalRecords : Bool        -- d), applicant and cohabitants
-  qualificationCert : Option Nat -- e), age of the certificate in months
+  qualificationCert : Option Date -- e), the day the certificate was obtained
   experienceProof : Bool        -- f)
   deriving Repr
 
@@ -164,10 +177,18 @@ def applicationComplete (d : ApplicationDocs) (higherEdRoute : Bool) : Bool :=
     && (d.qualificationCert.isSome || d.experienceProof || higherEdRoute)
 
 /-- Source: DL 115/2015 [corpo] art. 11 n.º 3 (vigor 1900-01-01). A qualification certificate older than five years makes the authorization conditional on the continuous training of art. 9 n.º 3. -/
-def conditionalOnContinuousTraining (d : ApplicationDocs) : Bool :=
+def conditionalOnContinuousTraining (d : ApplicationDocs) (today : Date) : Bool :=
   match d.qualificationCert with
-  | some months => decide (60 < months)
+  | some obtained => decide (Law.Prazos.addMonths obtained 60 < today)
   | none => false
+
+/-- A certificate of 10 January 2021 makes the authorization conditional from 11 January 2026 on. -/
+example (d : ApplicationDocs) :
+    let c := { d with qualificationCert := some ⟨2021, 1, 10⟩ }
+    conditionalOnContinuousTraining c ⟨2026, 1, 10⟩ = false ∧
+      conditionalOnContinuousTraining c ⟨2026, 1, 11⟩ = true := by
+  simp only [conditionalOnContinuousTraining]
+  decide
 
 /-! ## Art. 43 and 41 n.º 3: entry into force and first year -/
 
@@ -240,15 +261,26 @@ def substitutionRefused (residenceChanged newResidenceMeets7n2 : Bool) : Bool :=
 
 /-! ## Art. 16: cessation and interruption -/
 
-/-- Source: DL 115/2015 [corpo] art. 16 n.º 1 (vigor 1900-01-01). The authorization lapses on cessation or an interruption longer than 24 months. -/
-def authorizationLapses (ceased : Bool) (interruptionMonths : Nat) : Bool :=
-  ceased || decide (24 < interruptionMonths)
+/-- Source: DL 115/2015 [corpo] art. 16 n.º 1 (vigor 1900-01-01). The authorization lapses on
+cessation or an interruption longer than 24 months.
+
+`today` is the day the interruption ended, or the current day while it lasts. -/
+def authorizationLapses (ceased : Bool) (interruptedSince : Option Date) (today : Date) : Bool :=
+  ceased || interruptedSince.any (fun d => decide (Law.Prazos.addMonths d 24 < today))
 
 /-- Source: DL 115/2015 [corpo] art. 16 n.º 2 (vigor 1900-01-01). The intention to interrupt or cease is notified at least 60 days ahead. -/
 def noticeTimely (daysAhead : Nat) : Bool := decide (60 ≤ daysAhead)
 
-theorem interruption_24_months_cliff :
-    authorizationLapses false 24 = false ∧ authorizationLapses false 25 = true := by decide
+theorem interruption_24_months_cliff (since last later : Date)
+    (h : ¬ Law.Prazos.addMonths since 24 < last) (h' : Law.Prazos.addMonths since 24 < later) :
+    authorizationLapses false (some since) last = false ∧
+      authorizationLapses false (some since) later = true := by
+  simp [authorizationLapses, h, h']
+
+/-- Interrupted on 10 January 2024: the authorization lapses on 11 January 2026. -/
+example : [10, 11].map (fun d =>
+    authorizationLapses false (some ⟨2024, 1, 10⟩) ⟨2026, 1, d⟩) = [false, true] := by
+  decide
 
 /-! ## Art. 18: duties -/
 
@@ -256,8 +288,9 @@ theorem interruption_24_months_cliff :
 structure DutyFacts where
   withinInstitution : Bool        -- instituição de enquadramento
   hasAccidentInsurance : Bool     -- b)
-  monthsSinceHealthDocs : Nat     -- j)
-  monthsSinceCriminalRecords : Nat -- k)
+  healthDocsRenewed : Date        -- j)
+  criminalRecordsPresented : Date -- k)
+  today : Date
   cohabitantsChanged : Bool       -- p)
   daysToDeliverDocs : Nat         -- p)
   daysNoticeToFamily : Nat        -- o), with art. 16 n.º 2
@@ -267,7 +300,8 @@ structure DutyFacts where
 /-- Source: DL 115/2015 [corpo] art. 18 n.º 1 b), j), k), o), p) (vigor 1900-01-01). Compliance with the duties that have a decidable content. -/
 def decidableDutiesMet (f : DutyFacts) : Bool :=
   (f.withinInstitution || f.hasAccidentInsurance)
-    && decide (f.monthsSinceHealthDocs ≤ 12) && decide (f.monthsSinceCriminalRecords ≤ 12)
+    && decide (f.today ≤ Law.Prazos.addMonths f.healthDocsRenewed 12)
+    && decide (f.today ≤ Law.Prazos.addMonths f.criminalRecordsPresented 12)
     && (!f.cohabitantsChanged || decide (f.daysToDeliverDocs ≤ 10))
     && (!f.stoppingActivity || noticeTimely f.daysNoticeToFamily)
 
@@ -345,8 +379,8 @@ def transitionalRequestTimely (portariaInForce request : Date) : Bool :=
   decide (portariaInForce ≤ request) && decide (request ≤ portariaInForce.addDays 180)
 
 /-- Source: DL 115/2015 [corpo] art. 41 n.º 1 (vigor 2017-08-10). ISS-framed activity under DL 158/84 ends for each ama on the art. 16 lapse events. -/
-def framedActivityEnds (ceased : Bool) (interruptionMonths : Nat) : Bool :=
-  authorizationLapses ceased interruptionMonths
+def framedActivityEnds (ceased : Bool) (interruptedSince : Option Date) (today : Date) : Bool :=
+  authorizationLapses ceased interruptedSince today
 
 /-- A DL 158/84 licence holder (art. 41 n.º 2) needs no initial training to meet art. 7. -/
 theorem licensed_exempt_training (a : Applicant) : trainingOk a true = true := by

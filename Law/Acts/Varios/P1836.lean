@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1836 — Portaria 348/2015 (vine planting authorisations), Portaria 230/2018 (1.º Direito),
@@ -32,6 +33,10 @@ import Law.Common
 * «um mês», «três meses», «seis anos», «10 anos», «6 meses» are counted by calendar (`addMonths`: same day of the
   target month, clamped to its last day). Day periods are calendar days unless the text says «dias úteis»; working
   days (Portaria 230/2018 art. 3 n.º 3) are an input count.
+* DL 357/1984 art. 10 n.os 1 and 4 («por período superior a três anos consecutivos», «durante três
+  anos ininterruptos»): the absence is counted from the day it began, from date to date (DL
+  47344/1966 [anexo] art. 279 c)). More than three years is from the day after the one on which they
+  end; the three years of n.º 4 are complete on that day.
 * Portaria 348/2015 art. 9 n.º 6 «até ao fim do quarto ano a contar da data em que tenha sido plantada» is read as
   planting date + 4 years. The validity period of Reg. (UE) 1308/2013 art. 62 n.º 3 (arts. 5 n.º 7, 9 n.º 3) is not
   in the DB and is a parameter.
@@ -83,15 +88,9 @@ i)), the referenced EU sanctions (Reg. Delegado 2018/273) and DL 176/2015 art. 5
 namespace Law.Acts.Varios.P1836
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Calendar helpers -/
-
-/-- Same day `k` months later, clamped to the last day of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
 
@@ -526,9 +525,15 @@ theorem art8_quotas_sum (p b l o : Nat) (h : p ≤ 80 ∧ b ≤ 20 ∧ l ≤ 10 
 /-! ## DL 357/1984 art. 10 -/
 
 /-- Source: DL 357/1984 [corpo] art. 10 n.º 1 (vigor 1995-07-23). A correspondent residing in the country who, without
-justified reason, takes no part for more than three consecutive years becomes supernumerary (months of absence). -/
-def becomesSupernumerary (residesInCountry unjustified : Bool) (monthsAbsent : Nat) : Prop :=
-  residesInCountry = true ∧ unjustified = true ∧ 36 < monthsAbsent
+justified reason, takes no part for more than three consecutive years becomes supernumerary. -/
+def becomesSupernumerary (residesInCountry unjustified : Bool) (absentSince today : Date) : Prop :=
+  residesInCountry = true ∧ unjustified = true ∧ addMonths absentSince 36 < today
+
+/-- Absent since 10 January 2023: supernumerary from 11 January 2026 on. -/
+example : ¬ becomesSupernumerary true true ⟨2023, 1, 10⟩ ⟨2026, 1, 10⟩ ∧
+    becomesSupernumerary true true ⟨2023, 1, 10⟩ ⟨2026, 1, 11⟩ := by
+  unfold becomesSupernumerary
+  decide
 
 /-- Source: DL 357/1984 [corpo] art. 10 n.º 2 (vigor 1995-07-23). A supernumerary may re-enter the former category if
 active again within the following two years. -/
@@ -538,15 +543,15 @@ def mayReenter (monthsSinceSupernumerary : Nat) (resumedActivity : Bool) : Prop 
 /-- Source: DL 357/1984 [corpo] art. 10 n.os 4-5 (vigor 1995-07-23). A member residing in Lisbon absent for three
 uninterrupted years without justification (own initiative or within 30 days of the council's request) tacitly
 renounces and can never be readmitted. -/
-def tacitRenunciation (residesInLisbon unjustified : Bool) (monthsAbsent : Nat) : Prop :=
-  residesInLisbon = true ∧ unjustified = true ∧ 36 ≤ monthsAbsent
+def tacitRenunciation (residesInLisbon unjustified : Bool) (absentSince today : Date) : Prop :=
+  residesInLisbon = true ∧ unjustified = true ∧ addMonths absentSince 36 ≤ today
 
 /-- For a Lisbon resident, renunciation (n.º 4) is triggered whenever the supernumerary rule (n.º 1) is. -/
-theorem art10_lisbon_renunciation_first (u : Bool) (m : Nat) :
-    becomesSupernumerary true u m → tacitRenunciation true u m := by
+theorem art10_lisbon_renunciation_first (u : Bool) (since today : Date) :
+    becomesSupernumerary true u since today → tacitRenunciation true u since today := by
   unfold becomesSupernumerary tacitRenunciation
   intro ⟨_, hu, hm⟩
-  exact ⟨rfl, hu, by omega⟩
+  exact ⟨rfl, hu, Nat.le_of_lt hm⟩
 
 /-! ## DL 357/1984 art. 13 -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 23/2014 (regime of artistic shows and recintos), batch 013
@@ -26,6 +27,8 @@ import Law.Common
 * 40 (portaria due 90 days after entry into force), 41 (transitional rules for old licences).
 
 ## Modelling choices and readings
+* Art. 18 n.º 3: «inatividade do recinto por período superior a um ano» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the year ends.
 * Business-day deadlines are counted on an abstract business-day index (`Nat`); calendar-day deadlines on a
   calendar-day index. A tacit effect "após" the deadline arises on the first day strictly after it.
 * Judgments ("força maior", "motivo", "parecer em contrário", "proposta fundamentada") are `Bool` inputs.
@@ -281,13 +284,33 @@ inductive DirElement | recinto | owner | operator
 /-- Source: DL 23/2014 [corpo] art. 18 n.º 2 (vigor 1900-01-01). The operator communicates the change within 5 business days. -/
 def annotationOnTime (changeBD commBD : Nat) : Bool := decide (commBD ≤ changeBD + 5)
 
-/-- Source: DL 23/2014 [corpo] art. 18 n.º 3 (vigor 1900-01-01). IGAC revokes the DIR when the recinto is inactive for more than one year (months). -/
-def dirRevokedForInactivity (inactiveMonths : Nat) : Bool := decide (12 < inactiveMonths)
+/-- Source: DL 23/2014 [corpo] art. 18 n.º 3 (vigor 1900-01-01). IGAC revokes the DIR when the
+recinto is inactive for more than one year.
 
-/-- Any inactivity that lapses a promoter's registration (art. 3 n.º 5) would already revoke a DIR. -/
-theorem dir_revoked_before_registration_lapses (m : Nat) (h : registrationLapses true m = true) :
-    dirRevokedForInactivity m = true := by
-  simp [registrationLapses, dirRevokedForInactivity] at *; omega
+`today` is the day the inactivity ended, or the current day while it lasts. -/
+def dirRevokedForInactivity (inactiveSince today : Date) : Bool :=
+  decide (Law.Prazos.addMonths inactiveSince 12 < today)
+
+/-- Inactive since 10 January 2025: the DIR is revoked from 11 January 2026 on. -/
+example : [10, 11].map (fun d => dirRevokedForInactivity ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [false, true] := by
+  decide
+
+/-- An inactivity as long as the two years that lapse a promoter's registration (art. 3 n.º 5)
+would already revoke a DIR. -/
+theorem dir_revoked_before_registration_lapses (since today : Date)
+    (h : Law.Prazos.addMonths since 24 ≤ today) :
+    dirRevokedForInactivity since today = true := by
+  have hd : ∀ y m, Date.daysInMonth y m ≤ 31 := fun y m => by
+    unfold Date.daysInMonth
+    split
+    case h_1 => split <;> omega
+    all_goals omega
+  have h12 : (Law.Prazos.addMonths since 12).key < (Law.Prazos.addMonths since 24).key := by
+    simp only [Law.Prazos.addMonths, Date.key]
+    have := hd (since.y + (since.m - 1 + 12) / 12) ((since.m - 1 + 12) % 12 + 1)
+    omega
+  exact decide_eq_true (Nat.lt_of_lt_of_le h12 h)
 
 /-! ## Art. 20: periodic inspection -/
 

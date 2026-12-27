@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 137/2019 (Lei orgânica da Polícia Judiciária), batch 013
@@ -25,9 +26,13 @@ import Law.Common
   not required.
 
 ## Modelling choices and readings
-* Service time is counted in whole months; "mais de cinco anos" = more than 60 months (strict), "pelo menos
-  quatro anos" = at least 48 months. Judgment facts ("reconhecida competência", "experiência relevante",
-  "reconhecida capacidade técnica") are `Bool` inputs.
+* Arts. 55 n.os 2 e 4 and 56 n.º 2: «licenciatura há mais de cinco anos» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the five years end. The
+  experience «pelo mesmo período» is summed time: the caller adds the periods and gives the whole
+  months and the days left over, so five years and one day are already more.
+* Other service time is counted in whole months; "mais de cinco anos" = more than 60 months
+  (strict), "pelo menos quatro anos" = at least 48 months. Judgment facts ("reconhecida
+  competência", "experiência relevante", "reconhecida capacidade técnica") are `Bool` inputs.
 * 4 n.º 7 counts the 20 days from delivery of the lists; the objects may be disposed of from day 20 on.
 * 18 n.º 10 "renovável por iguais períodos com o limite máximo de três": three periods in all (A, 3 years) or three
   renewals (B, 4 years); `interim_readings_differ`.
@@ -136,13 +141,13 @@ def Rank.below : Rank → Option Rank
   | .seniorCoordinator => some .coordinator
 
 inductive Unit18 where
-  | section | brigade
+  | seccao | brigade
   deriving DecidableEq, Repr
 
 /-- Source: DL 137/2019 [decreto] art. 18 n.º 9 (vigor 1900-01-01). Sections are directed by a coordenador de
 investigação criminal, brigades headed by an inspetor-chefe. -/
 def headRank : Unit18 → Rank
-  | .section => .coordinator
+  | .seccao => .coordinator
   | .brigade => .inspectorChief
 
 /-- Source: DL 137/2019 [decreto] art. 18 n.º 10 (vigor 1900-01-01). Interim assignment when the post cannot be
@@ -167,12 +172,12 @@ theorem interim_readings_differ : maxInterimYears .threePeriods ≠ maxInterimYe
 /-- Source: DL 137/2019 [decreto] art. 66 n.º 1-3 (vigor 1900-01-01). Rank required for section coordination
 and brigade chief (n.º 1, 2), and the substitute rank allowed under 18 n.º 10 (n.º 3: inspetor-chefe, inspetor). -/
 def rank66 : Unit18 → Rank
-  | .section => .coordinator
+  | .seccao => .coordinator
   | .brigade => .inspectorChief
 
 /-- Source: DL 137/2019 [decreto] art. 66 n.º 3 (vigor 1900-01-01). Substitute ranks named in n.º 3. -/
 def substitute66 : Unit18 → Rank
-  | .section => .inspectorChief
+  | .seccao => .inspectorChief
   | .brigade => .inspector
 
 /-- Art. 66 agrees with art. 18 n.º 9-10: same head ranks, and the n.º 3 substitutes are the rank immediately
@@ -302,12 +307,20 @@ inductive Group55 where
 same period (55 n.º 2 and 4). -/
 structure CivilServant where
   permanent : Bool
-  degreeMonths : Nat
+  degreeSince : Date
+  today : Date
+  /-- whole months of the summed periods of relevant experience, and the days left over -/
   relevantExperienceMonths : Nat
+  relevantExperienceDays : Nat
   deriving DecidableEq, Repr
 
-def CivilServant.ok (c : CivilServant) : Bool :=
-  c.permanent && 60 < c.degreeMonths && 60 < c.relevantExperienceMonths
+/-- Summed experience of more than five years. -/
+def experienceOverFiveYears (months days : Nat) : Bool :=
+  decide (60 < months) || (months == 60 && decide (0 < days))
+
+def CivilServant.qualified (c : CivilServant) : Bool :=
+  c.permanent && decide (Law.Prazos.addMonths c.degreeSince 60 < c.today) &&
+    experienceOverFiveYears c.relevantExperienceMonths c.relevantExperienceDays
 
 /-- Source: DL 137/2019 [decreto] art. 55 n.º 1-4 (vigor 1900-01-01). Eligibility for the other 1st-grade
 intermediate directors, by group. -/
@@ -318,9 +331,9 @@ def eligible55 (g : Group55) (b : Background) (c : CivilServant) : Bool :=
     | _ => false
   match g with
   | .investigative => coordOK
-  | .technical => coordOK || c.ok
+  | .technical => coordOK || c.qualified
   | .discipline => b == .judge || b == .prosecutor
-  | .management => b == .seniorCoordinator || c.ok
+  | .management => b == .seniorCoordinator || c.qualified
 
 /-- Source: DL 137/2019 [decreto] art. 56 n.º 1 (vigor 1900-01-01). Eligibility for subdirector of a directorate
 or director of a criminal investigation department: senior coordinators, or coordinators with more than three years
@@ -332,8 +345,16 @@ def eligibleSubdirector : Background → Bool
 
 /-- Source: DL 137/2019 [decreto] art. 56 n.º 2 (vigor 1900-01-01). Eligibility for chefe de área: PJ workers
 with a licenciatura held for more than five years and relevant experience for the same period. -/
-def eligibleAreaHead (pjWorker : Bool) (degreeMonths experienceMonths : Nat) : Bool :=
-  pjWorker && 60 < degreeMonths && 60 < experienceMonths
+def eligibleAreaHead (pjWorker : Bool) (degreeSince today : Date)
+    (experienceMonths experienceDays : Nat) : Bool :=
+  pjWorker && decide (Law.Prazos.addMonths degreeSince 60 < today) &&
+    experienceOverFiveYears experienceMonths experienceDays
+
+/-- Degree of 10 January 2021 and five years and a day of experience: eligible from 11 January
+2026 on. -/
+example : [10, 11].map (fun d => eligibleAreaHead true ⟨2021, 1, 10⟩ ⟨2026, 1, d⟩ 60 1) =
+    [false, true] := by
+  decide
 
 /-- A coordinator with exactly five years in the category may head a department (56) but not a unit (54). -/
 theorem coordinator_five_years_gap :

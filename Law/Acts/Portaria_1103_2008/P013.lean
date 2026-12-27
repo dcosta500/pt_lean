@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 1103/2008, batch 013: the INOV measures (INOV-JOVEM, INOV Contacto, INOV Vasco da Gama, INOV-ART)
@@ -15,6 +16,9 @@ import Law.Common
   reports.
 
 ## Modelling choices and readings
+* "há mais de um ano à data de início das candidaturas" (anexo5 art. 4 n.º 1 a)) is counted from the
+  day the legal residence began to that date, from date to date (DL 47344/1966 [anexo] art. 279 c)):
+  from the day after the one on which the year ends.
 * Money is `Cents`; percentages of the IAS are kept exact by comparing in units of 10⁻⁵ cent
   (`cents * 100000` against `ias * rate`, rate in milli-percent). The IAS is a parameter.
 * Working-day and day periods are counts given as inputs (no holiday calendar); "no prazo de N dias" means the count
@@ -430,7 +434,10 @@ def vdgMonthlyCapped (accident health comms : Cents) (reciprocalAgreement : Bool
 
 /-- Inputs about an INOV-ART candidate (dates measured at the start of the application period). -/
 structure ArtCandidate where
-  residenceMonths : Nat
+  /-- legally resident in Portugal since this day; `none`, no legal residence -/
+  residentSince : Option Date
+  /-- the day the applications open -/
+  applicationsOpen : Date
   residenceCertificate : Bool
   age : Nat
   unemployedSeeking : Bool
@@ -452,10 +459,15 @@ def seeksFirstJob (hasSSRecords : Bool) : Bool := !hasSSRecords
 residence, adult and at most 30, unemployed, qualification, languages, IT, availability) and exclusions of n.º 4
 (INOV benefit in the three preceding years, coinciding grant) and n.º 5 (prior relation of three months or more). -/
 def ArtCandidate.eligible (majorityAge : Nat) (c : ArtCandidate) : Bool :=
-  decide (12 < c.residenceMonths) && c.residenceCertificate && decide (majorityAge ≤ c.age ∧ c.age ≤ 30)
+  (c.residentSince.any fun d => decide (Law.Prazos.addMonths d 12 < c.applicationsOpen))
+    && c.residenceCertificate && decide (majorityAge ≤ c.age ∧ c.age ≤ 30)
     && c.unemployedSeeking && c.qualifiedInArea && c.fluentPtAndOtherEU && c.itUserSkills && c.availableAbroad
     && (match c.monthsSincePriorINOV with | none => true | some m => decide (36 ≤ m))
     && !c.coincidingOtherGrant && decide (c.priorRelationWithHostMonths < 3)
+
+/-- Resident since 10 January 2025: eligible if applications open on 11 January 2026. -/
+example : [10, 11].map (fun d => ArtCandidate.eligible 18 ⟨some ⟨2025, 1, 10⟩, ⟨2026, 1, d⟩,
+    true, 25, true, true, true, true, true, none, false, 0⟩) = [false, true] := by decide
 
 /-- Accepted documentation languages. -/
 inductive DocLanguage

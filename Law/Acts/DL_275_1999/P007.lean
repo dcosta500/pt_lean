@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 275/1999 (assistência em escala / ground handling), batch 007
@@ -19,6 +20,10 @@ regime: 4 years, 30 days, 1 year).
 ## Modelling choices and readings
 * Traffic is in passengers and tonnes; thresholds are ">=" as written ("igual ou superior"). Periods are whole
   months or days elapsed; "no prazo de N" is satisfied by an elapsed count <= N, and expired once it is > N.
+* Art. 39 n.º 2 is the exception: the year is counted from the date of publication, and the
+  authorisations lapse only after its last day, which passes from a Sunday or holiday to the next
+  working day (DL 47344/1966 [anexo] arts. 279 c), e) and 296). A late licence does not undo the
+  lapse. The other reading: the last day does not move.
 * 4 n.º 7: votes are modelled as a list of natural numbers. Proportionality and the cap cannot both hold as soon as
   one user moved more than half of the traffic (`proporcional_e_teto_incompativeis`), so the cap must override
   proportionality; with a single voting user the cap can never be met (`teto_impossivel_um_utilizador`). Kept as a
@@ -438,8 +443,15 @@ def transitionalLicenceMonths (remainingTermMonths : Option Nat) : Nat :=
 def titleRequestTimely (days : Nat) : Bool := days ≤ 30
 
 /-- Source: DL 275/1999 [decreto] art. 39 n.º 2 (vigor 1900-01-01). Without an activity licence within one year of publication, the existing authorisations lapse. -/
-def transitionalLapsed (monthsSincePublication : Nat) (activityLicence : Bool) : Bool :=
-  !activityLicence && monthsSincePublication > 12
+def transitionalLapsed (publication today : Date) (licenceObtained : Option Date) : Bool :=
+  Law.Prazos.emFalta (Law.Prazos.passaFim (Law.Prazos.addMonths publication 12)) today
+    licenceObtained
+
+/-- Published on 23 July 1999: on 24 July 2000, a Monday, nothing has lapsed yet (23 July was a
+Sunday). -/
+example : [24, 25].map (fun d => transitionalLapsed ⟨1999, 7, 23⟩ ⟨2000, 7, d⟩ none) =
+    [false, true] := by
+  decide +kernel
 
 theorem transitorio_max_4_anos (r : Option Nat) : transitionalLicenceMonths r ≤ 48 := by
   cases r <;> simp [transitionalLicenceMonths]; omega

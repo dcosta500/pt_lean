@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios — batch 1867
 
-Articles formalized:
+## Articles formalized
 * DL 126-B/2011 [decreto] art. 19 (60-day deadline for the MAI organic diplomas; old rules apply meanwhile).
 * DL 3/2012 [decreto] arts. 3-A, 6, 6-A, 7 (GNS: recruitment and service commission of the director-general
   and deputies; staff commission, pay band, authorisation, training indemnity; CNCS staff: 70 % cap on
@@ -22,6 +23,9 @@ Triaged (`organisational`): DL 126-B/2011 arts. 8, 9, 10, 11 (missions and attri
 IGAI). Triaged (`reference-only`): DL 3/2012 art. 13 (points to the annexed map of senior posts).
 
 ## Modelling choices and readings
+* DL 27/2016 art. 4 n.º 1 a) "com idade superior a 24 meses" is read from the day of birth to the
+  day of the request, from date to date (DL 47344/1966 [anexo] art. 279 c)): from the day after the
+  one on which the 24 months end.
 * Rates are milli-percent (`Rate`), money cents; percentage pay is kept exact (`scaled`, 10⁻⁵ cent).
 * Dates read from the DB: DL 71/2013 publication 2013-05-30, effects 2013-10-01 (art. 8, art. 6 n.º 1
   excepted); DL 64/2018 publication 2018-08-07, entry into force 90 days later (art. 13); DL 171/2026
@@ -72,7 +76,9 @@ IGAI). Triaged (`reference-only`): DL 3/2012 art. 13 (points to the annexed map 
 * Lei 11/1996 art. 5 n.º 2 points to art. 4, which the DB marks as revoked.
 * Spent transitional rules formalized anyway: DL 126-B/2011 art. 19, DL 71/2013 art. 6, DL 86/2016 art. 9,
   DL 64/2018 art. 10 n.º 5.
-* Left out: DL 64/2018 art. 3 a), b), d)–g) (pure definitions without threshold, used only as inputs);
+
+## Left out
+* DL 64/2018 art. 3 a), b), d)–g) (pure definitions without threshold, used only as inputs);
   DL 3/2012 art. 7 n.ºs 1–4 (duties and incompatibility regimes by reference); DL 64/2018 art. 10 n.ºs 1–4, 6,
   8 (composition, invitations, logistics).
 -/
@@ -377,7 +383,12 @@ def tesouraria_porCabeca : Exploracao → Cents
   | .suinos .recriaAcabamento _ => 26000
 
 /-- Source: DL 27/2016 [corpo] art. 4 n.º 1 a) (vigor 1900-01-01). A dairy cow counts only if older than 24 months. -/
-def bovinoConta (idadeMeses : Nat) : Bool := decide (24 < idadeMeses)
+def bovinoConta (nascimento pedido : Date) : Bool :=
+  decide (Law.Prazos.addMonths nascimento 24 < pedido)
+
+/-- Born on 10 January 2024: the cow counts in a request of 11 January 2026. -/
+example : [10, 11].map (fun d => bovinoConta ⟨2024, 1, 10⟩ ⟨2026, 1, d⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 27/2016 [corpo] art. 4 n.º 1 (vigor 1900-01-01). Individual «Linha Tesouraria» amount: heads × per-head amount. -/
 def tesouraria_montante (e : Exploracao) (cabecas : Nat) : Cents := cabecas * tesouraria_porCabeca e

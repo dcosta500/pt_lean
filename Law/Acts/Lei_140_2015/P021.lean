@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Profissoes.Ordens
+import Law.Prazos.Counting
 
 /-!
 # Lei 140/2015 [anexo] (Estatuto da Ordem dos Revisores Oficiais de Contas), arts. 145-186 (batch 021)
@@ -27,11 +28,16 @@ import Law.Profissoes.Ordens
 
 ## Modelling choices and readings
 * Judgment facts (idoneidade, "qualificação profissional adequada", "motivo justificado", "decisão fundamentada")
-  are `Bool` inputs. Multi-year periods are counted in whole months (ℕ), 30/90-day periods in days (ℕ) from the
-  trigger; how days are counted (CPA business days or calendar days) is left to the caller.
+  are `Bool` inputs. Multi-year periods are counted in whole months (ℕ), with the exception below,
+  30/90-day periods in days (ℕ) from the trigger; how days are counted (CPA business days or
+  calendar days) is left to the caller.
 * 148 n.ºs 2-3 list circumstances to be *weighed*; they are not disqualifications. `n2Circumstances` and
   `n3Circumstances` only say which listed facts fall inside their windows ("nos últimos 10 anos" read as
   `< 120` months).
+* "há mais de cinco anos" (156 n.º 1), "há menos de um ano" (169 n.º 1) and "por período superior a
+  cinco anos" (169 n.º 4, 170 n.º 5) are counted from the day the inscription, the suspension or the
+  cancellation began, from date to date (DL 47344/1966 [anexo] art. 279 c)): more than N years from
+  the day after the one on which they end, less than N before that day.
 * 154/160: "considera-se dada se não houver decisão em contrário nos 90 dias seguintes ao da sua receção" is read
   as: tacit homologation once more than 90 days have run since receipt with no refusal.
 * 156 n.º 1: whether "inscrito há mais de cinco anos" binds the SROC, its appointed partner, or both, is a flag
@@ -64,6 +70,20 @@ approval procedure of the regulations, the tasks of the comissão de estágio (1
 namespace Law.Acts.Lei_140_2015.P021
 
 open Law
+open Law.Prazos (addMonths)
+
+/-- A longer period ends on a later day. -/
+theorem addMonths_lt (t : Date) {a b : Nat} (h : a < b) : addMonths t a < addMonths t b := by
+  have dim : ∀ y m, min t.d (Date.daysInMonth y m) ≤ 31 := by
+    intro y m
+    unfold Date.daysInMonth
+    (repeat' split) <;> omega
+  show Date.key _ < Date.key _
+  simp only [addMonths, Date.key]
+  have h1 := dim (t.y + (t.m - 1 + a) / 12) ((t.m - 1 + a) % 12 + 1)
+  generalize min t.d (Date.daysInMonth _ _) = x at h1 ⊢
+  generalize min t.d (Date.daysInMonth _ _) = z
+  omega
 
 /-! ## Article 145 -/
 
@@ -174,8 +194,8 @@ theorem regulation_silence_iff (d : Nat) : regulationInForce false false d = tru
 /-! ## Article 156 -/
 
 inductive Patrono
-  | roc (monthsInscribed : Nat)
-  | sroc (firmMonthsInscribed partnerMonthsInscribed : Nat)
+  | roc (inscribedSince : Date)
+  | sroc (firmInscribedSince partnerInscribedSince : Date)
   deriving DecidableEq, Repr
 
 /-- Who must have been inscribed for more than five years when the patrono is a SROC. -/
@@ -184,18 +204,20 @@ inductive PatronoReading | partner | firm | both
 
 /-- Source: Lei 140/2015 [anexo] art. 156 n.º 1 (vigor 1900-01-01). The patrono is a ROC or a SROC (with a
 partner appointed as responsible); "em qualquer dos casos, deve estar inscrito há mais de cinco anos". -/
-def patronoOk (rd : PatronoReading) : Patrono → Bool
-  | .roc m => m > 60
+def patronoOk (rd : PatronoReading) (today : Date) : Patrono → Bool
+  | .roc s => addMonths s 60 < today
   | .sroc f p =>
     match rd with
-    | .partner => p > 60
-    | .firm => f > 60
-    | .both => f > 60 && p > 60
+    | .partner => addMonths p 60 < today
+    | .firm => addMonths f 60 < today
+    | .both => addMonths f 60 < today && addMonths p 60 < today
 
 /-- The readings differ: a young SROC with a senior partner, and an old SROC with a junior partner. -/
 theorem patrono_readings_differ :
-    patronoOk .partner (.sroc 12 120) = true ∧ patronoOk .firm (.sroc 12 120) = false ∧
-    patronoOk .firm (.sroc 120 12) = true ∧ patronoOk .partner (.sroc 120 12) = false := by decide
+    patronoOk .partner ⟨2026, 1, 10⟩ (.sroc ⟨2025, 1, 10⟩ ⟨2016, 1, 10⟩) = true ∧
+    patronoOk .firm ⟨2026, 1, 10⟩ (.sroc ⟨2025, 1, 10⟩ ⟨2016, 1, 10⟩) = false ∧
+    patronoOk .firm ⟨2026, 1, 10⟩ (.sroc ⟨2016, 1, 10⟩ ⟨2025, 1, 10⟩) = true ∧
+    patronoOk .partner ⟨2026, 1, 10⟩ (.sroc ⟨2016, 1, 10⟩ ⟨2025, 1, 10⟩) = false := by decide
 
 /-! ## Articles 161 and 162 -/
 
@@ -241,17 +263,32 @@ structure LiftingSteps where
   deriving DecidableEq, Repr
 
 /-- Source: Lei 140/2015 [anexo] art. 169 n.ºs 1, 3, 4 (vigor 2022-01-30). Lifting a (voluntary, or ex-compulsory
-under n.º 2) suspension of `months`: documents of 161.º n.º 2 may be waived under one year; the inquiry of 162.º
-n.º 2 is required unless waived by a reasoned decision; a technical assessment is required over five years. -/
-def liftingSteps (months : Nat) (inquiryWaived : Bool) : LiftingSteps :=
-  { documentsWaivable := months < 12, inquiry := !inquiryWaived, technicalAssessment := months > 60 }
+under n.º 2) suspension that began on `since`, on the day `today`: documents of 161.º n.º 2 may be
+waived under one year; the inquiry of 162.º n.º 2 is required unless waived by a reasoned decision;
+a technical assessment is required over five years. -/
+def liftingSteps (since today : Date) (inquiryWaived : Bool) : LiftingSteps :=
+  { documentsWaivable := today < addMonths since 12, inquiry := !inquiryWaived,
+    technicalAssessment := addMonths since 60 < today }
+
+/-- Suspended since 10 January 2021: assessment due from 11 January 2026 on. -/
+example : [10, 11].map (fun d =>
+    (liftingSteps ⟨2021, 1, 10⟩ ⟨2026, 1, d⟩ false).technicalAssessment) = [false, true] := by
+  decide
 
 /-- After a 165.º d) suspension (served in full) the documents can never be waived and the technical assessment
 is always due. -/
-theorem crime_suspension_lifting (extra : Nat) (w : Bool) (m : Nat) (h : suspensionMonths .intentionalCrime = some m) :
-    (liftingSteps (m + extra) w).documentsWaivable = false ∧
-    (liftingSteps (m + extra) w).technicalAssessment = true := by
-  simp [suspensionMonths] at h; subst h; simp [liftingSteps]; omega
+theorem crime_suspension_lifting (since today : Date) (w : Bool) (m : Nat)
+    (h : suspensionMonths .intentionalCrime = some m) (served : addMonths since m ≤ today) :
+    (liftingSteps since today w).documentsWaivable = false ∧
+    (liftingSteps since today w).technicalAssessment = true := by
+  simp [suspensionMonths] at h
+  subst h
+  have h1 : addMonths since 12 ≤ today :=
+    Nat.le_trans (Nat.le_of_lt (addMonths_lt since (by omega : 12 < 120))) served
+  have h5 : addMonths since 60 < today :=
+    Nat.lt_of_lt_of_le (addMonths_lt since (by omega : 60 < 120)) served
+  have n1 : ¬ today < addMonths since 12 := Nat.not_lt.mpr h1
+  simp [liftingSteps, n1, h5]
 
 /-! ## Article 170 (with art. 111) -/
 
@@ -284,11 +321,15 @@ def reinscriptionAdmissible (e : Exit) (monthsOut : Nat) (a : Applicant) (docs g
 /-- Source: Lei 140/2015 [anexo] art. 170 n.º 5 (vigor 2022-01-30). Technical assessment before the decision:
 voluntary cancellation for more than five years; after expulsion always (111.º n.º 4, read in the DB); nothing
 is said for 168.º a). -/
-def reinscriptionAssessment : Exit → Nat → Bool
-  | .voluntary, m => m > 60
-  | .expulsion, _ => true
-  | .compulsoryA, _ => false
-  | .compulsoryOther, _ => false
+def reinscriptionAssessment (cancelled today : Date) : Exit → Bool
+  | .voluntary => addMonths cancelled 60 < today
+  | .expulsion => true
+  | .compulsoryA => false
+  | .compulsoryOther => false
+
+/-- Cancelled at his request on 10 January 2021: assessed from 11 January 2026 on. -/
+example : [10, 11].map (fun d =>
+    reinscriptionAssessment ⟨2021, 1, 10⟩ ⟨2026, 1, d⟩ .voluntary) = [false, true] := by decide
 
 /-- Source: Lei 140/2015 [anexo] art. 170 n.ºs 3-4 (vigor 2022-01-30). The disciplinary council's report is due
 within 30 days of the referral, extendable by the commission for a justified reason. -/
@@ -304,13 +345,16 @@ at least five years and 170.º n.º 5 does not ask for a technical assessment, w
 leaver absent for any longer time, a returning expelled ROC, and a ROC lifting a suspension of the
 same length are assessed. No defect if n.º 2 requires the exam and the training of art. 148 again.
 -/
-theorem compulsory_a_never_assessed (m : Nat) (a : Applicant) (d g : Bool)
-    (h : reinscriptionAdmissible .compulsoryA m a d g = true) :
-    60 ≤ m ∧ reinscriptionAssessment .compulsoryA m = false ∧
-    reinscriptionAssessment .voluntary (m + 1) = true ∧
-    reinscriptionAssessment .expulsion m = true ∧ (liftingSteps (m + 1) false).technicalAssessment = true := by
+theorem compulsory_a_never_assessed (m : Nat) (a : Applicant) (d g : Bool) (since today : Date)
+    (h : reinscriptionAdmissible .compulsoryA m a d g = true)
+    (more : addMonths since 60 < today) :
+    60 ≤ m ∧ reinscriptionAssessment since today .compulsoryA = false ∧
+    reinscriptionAssessment since today .voluntary = true ∧
+    reinscriptionAssessment since today .expulsion = true ∧
+    (liftingSteps since today false).technicalAssessment = true := by
   simp [reinscriptionAdmissible, reinscriptionWait] at h
-  simp [reinscriptionAssessment, liftingSteps]; omega
+  simp [reinscriptionAssessment, liftingSteps, more]
+  omega
 
 /-- 168.º b) and d) cancellations have no re-inscription route in 170.º. -/
 theorem other_cancellations_no_route (m : Nat) (a : Applicant) (d g : Bool) :
