@@ -24,6 +24,7 @@ Triaged: 50 (programmatic duties and working groups; see the triage file).
 ## Readings
 * 12: the reduction percentage `r` is chosen within [50 %, 100 %]; the reduced rate is kept exact as
   `base * (100 % - r)` (units 10⁻⁵ milli-percent). Recognition (n.º 2) is a yearly condition.
+  An `r` outside those limits gives no rate (`none`) to a property that gets the reduction.
 * 25 n.º 1: "redução do ISV até 562,5" is read as a reduction equal to the ISV due, capped at 562,50 EUR, so it never
   turns the ISV negative (`isvReduction_le_isv`).
 * 31 n.º 3: the very light bag is defined only by the sale in which it is acquired (bulk bakery, fresh fruit and
@@ -39,11 +40,15 @@ Triaged: 50 (programmatic duties and working groups; see the triage file).
   art. 57 n.º 3). The other reading, Código Civil art. 279 e) alone, leaves a Saturday. A payment
   whose named day is in August runs to the 31st, working day or not (LGT art. 57-A n.º 1, applied
   from 2021, the year in which the article was added; the «vigor 2022-06-28» of the database is the
-  date of Lei 12/2022, which changed only n.º 2). Municipal holidays are not in the calendar, and
-  the periods in days and months are not moved.
-* 49-J n.º 2: the minimum of 0,20 EUR is the amount charged on top of the price of the packaging, and by n.º 3 c) it
-  includes the contribution, so the final buyer pays at least twice the contribution
-  (`passThrough_at_least_twice_contribution`). This is a deliberate policy choice, not a finding.
+  date of Lei 12/2022, which changed only n.º 2). Municipal holidays are not in the calendar.
+* 25 n.º 5: the right is exercised in the tax procedure, so the end of the six months passes as in
+  40 n.º 2 (`openDay`). Other reading: Código Civil art. 279 e) alone, which leaves a Saturday.
+* 48: the end of the 90 days passes from a Sunday or holiday (Código Civil art. 279 e)). Other
+  reading: working days of the CPA (art. 87), which end later.
+* 49-J n.º 2: «acrescida de um montante que não pode ser inferior a 0,20 (euro)» is read as 0,20
+  EUR on top of the contribution of 0,10 EUR, so the final buyer is charged at least 0,30 EUR, three
+  times the contribution (`passThrough_at_least_three_contributions`). Other reading: the 0,20 EUR
+  already includes the contribution (n.º 3 c)), and 0,20 EUR would be enough.
 * 49-J n.º 4: "Para efeitos do disposto no n.º 1" (the value) excludes the sale-at-a-loss regime of DL 166/2013. The
   parallel art. 39 n.º 3 ties the same exclusion to the pass-through; here n.º 1 is the value and n.º 2 the
   pass-through. Read as "the contribution of n.º 1 is not counted for the sale-at-a-loss test", the reference
@@ -99,20 +104,40 @@ structure RecognitionRequest where
 def recognised (q : RecognitionRequest) : Bool :=
   q.filedAtLocalTaxOffice && q.proofOfUsePreviousYear && q.proofOfCadastro
 
-/-- Source: Lei 82-D/2014 [corpo] art. 12 n.ºs 1-2 (vigor 1900-01-01). IMI rate applied, exact, in units of
-10⁻⁵ milli-percent: `base * (100 % - r)` when eligible and recognised, else `base * 100 %`. -/
-def imiAppliedRateScaled (p : RusticProperty) (q : RecognitionRequest) (base r : Rate) : Int :=
-  if imiReductionEligible p && recognised q then base * (100000 - r) else base * 100000
+instance (r : Rate) : Decidable (validImiReduction r) := by
+  unfold validImiReduction; infer_instance
 
-/-- With a valid reduction, an eligible and recognised property pays at most half the base rate. -/
-theorem imi_at_most_half (p : RusticProperty) (q : RecognitionRequest) (base r : Rate)
-    (hb : 0 ≤ base) (hr : validImiReduction r) (he : (imiReductionEligible p && recognised q) = true) :
-    imiAppliedRateScaled p q base r ≤ base * 50000 := by
-  unfold imiAppliedRateScaled; rw [if_pos he]
-  unfold validImiReduction at hr; unfold Rate at *
-  exact Int.mul_le_mul_of_nonneg_left (by omega) hb
+/-- Source: Lei 82-D/2014 [corpo] art. 12 n.ºs 1-2 (vigor 1900-01-01). IMI rate applied, exact, in
+units of 10⁻⁵ milli-percent; `none` when the reduction due is set outside 50 % to 100 %. -/
+def imiAppliedRateScaled (p : RusticProperty) (q : RecognitionRequest) (base r : Rate) :
+    Option Int :=
+  if imiReductionEligible p && recognised q then
+    if validImiReduction r then some (base * (100000 - r)) else none
+  else some (base * 100000)
+
+/-- A reduction of 40 % or of 110 % gives no rate. -/
+example : [40000, 50000, 100000, 110000].map
+      (imiAppliedRateScaled ⟨true, true, true⟩ ⟨true, true, true⟩ 800) =
+    [none, some 40000000, some 0, none] := by decide
+
+/-- Any rate applied to an eligible and recognised property is at most half the base rate. -/
+theorem imi_at_most_half (p : RusticProperty) (q : RecognitionRequest) (base r : Rate) (x : Int)
+    (hb : 0 ≤ base) (he : (imiReductionEligible p && recognised q) = true)
+    (hx : imiAppliedRateScaled p q base r = some x) : x ≤ base * 50000 := by
+  unfold imiAppliedRateScaled at hx; rw [if_pos he] at hx
+  split at hx
+  · rename_i hr
+    unfold validImiReduction at hr; unfold Rate at *
+    rw [← Option.some.inj hx]
+    exact Int.mul_le_mul_of_nonneg_left (by omega) hb
+  · cases hx
 
 /-! ## Art. 25 — ISV incentive for new plug-in hybrids -/
+
+/-- A date of the tax procedure, passed from a Saturday, Sunday or holiday to the next working day.
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
+def openDay (d : Date) : Date :=
+  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn d.toDays)
 
 /-- Source: Lei 82-D/2014 [corpo] art. 25 n.º 1 (vigor 2017-01-01). Cap of the ISV reduction, 562,50 EUR. -/
 def isvReductionCap : Cents := 56250
@@ -138,8 +163,9 @@ def plugInEligible (c : PlugInCase) : Bool :=
 def isvReduction (c : PlugInCase) (isv : Cents) : Cents :=
   if plugInEligible c then min (max isv 0) isvReductionCap else 0
 
-/-- Source: Lei 82-D/2014 [corpo] art. 25 n.º 5 (vigor 2017-01-01). Last day to exercise the right (6 months after notice). -/
-def plugInExerciseDeadline (notified : Date) : Date := addMonths notified 6
+/-- Source: Lei 82-D/2014 [corpo] art. 25 n.º 5 (vigor 2017-01-01). Last day to exercise the right,
+six months after the notice, passed to the next working day. -/
+def plugInExerciseDeadline (notified : Date) : Date := openDay (addMonths notified 6)
 
 /-- Source: Lei 82-D/2014 [corpo] art. 25 n.º 5 (vigor 2017-01-01). The right lapses if exercised after the deadline. -/
 def plugInRightLapsed (notified exercised : Date) : Bool :=
@@ -151,7 +177,12 @@ theorem isvReduction_le_cap (c : PlugInCase) (isv : Cents) : isvReduction c isv 
 theorem isvReduction_le_isv (c : PlugInCase) (isv : Cents) (h : 0 ≤ isv) : isvReduction c isv ≤ isv := by
   unfold isvReduction isvReductionCap; simp only [Cents] at *; split <;> omega
 
-example : plugInExerciseDeadline ⟨2024, 8, 31⟩ = ⟨2025, 2, 28⟩ := by decide
+example : plugInExerciseDeadline ⟨2024, 8, 31⟩ = ⟨2025, 2, 28⟩ := by decide +kernel
+
+/-- Notified on 15 August 2025, the six months end on Sunday, 15 February 2026: the 16th is still in
+time. -/
+example : plugInRightLapsed ⟨2025, 8, 15⟩ ⟨2026, 2, 16⟩ = false ∧
+    plugInRightLapsed ⟨2025, 8, 15⟩ ⟨2026, 2, 17⟩ = true := by decide +kernel
 
 /-! ## Art. 31 — incidence of the contribution on light and very light plastic bags -/
 
@@ -205,11 +236,6 @@ theorem thick_bag_only_taxed_in_bulk (b : Bag) (t : BagTerritory) (h : 50 < b.wa
 
 /-- Quarter (1..4) of a month. -/
 def quarterOf (m : Nat) : Nat := (m - 1) / 3 + 1
-
-/-- A date of the tax procedure, passed from a Saturday, Sunday or holiday to the next working day.
-Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
-def openDay (d : Date) : Date :=
-  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn d.toDays)
 
 /-- Day 15 of the second month after quarter `q`, as arts. 40 n.º 2 and 49-K n.º 3 name it. -/
 def quarterPaymentNamedDay (y q : Nat) : Date :=
@@ -334,9 +360,14 @@ theorem coima_shares_total (i : BagInfraction) (h : i ≠ .lateDelivery true) :
 
 /-! ## Art. 48 — deadline to regulate -/
 
-/-- Source: Lei 82-D/2014 [corpo] art. 48 (vigor 1900-01-01). Regulations due within 90 days of entry into force
-(date a parameter). -/
-def regulationDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 90
+/-- Source: Lei 82-D/2014 [corpo] art. 48 (vigor 1900-01-01). Regulations due within 90 days of
+entry into force (date a parameter); an end on a Sunday or holiday passes. -/
+def regulationDeadline (entryIntoForce : Date) : Date :=
+  Law.Prazos.passaFim (entryIntoForce.addDays 90)
+
+/-- Day 90 after 1 January 2015 is a Wednesday; after 5 January it is Easter Sunday. -/
+example : regulationDeadline ⟨2015, 1, 1⟩ = ⟨2015, 4, 1⟩ ∧
+    regulationDeadline ⟨2015, 1, 5⟩ = ⟨2015, 4, 6⟩ := by decide +kernel
 
 /-! ## Arts. 49-I and 49-J — single-use packaging -/
 
@@ -361,9 +392,9 @@ def packagingExempt (o : PackagingOp) : Bool :=
 /-- Source: Lei 82-D/2014 [corpo] art. 49-J n.º 1 (vigor 1900-01-01). Contribution per single-use packaging, 0,10 EUR. -/
 def packagingContribution : Cents := 10
 
-/-- Source: Lei 82-D/2014 [corpo] art. 49-J n.º 2 (vigor 1900-01-01). Minimum amount charged to the final buyer on top
-of the price of the packaging, 0,20 EUR. -/
-def minPassThrough : Cents := 20
+/-- Source: Lei 82-D/2014 [corpo] art. 49-J n.º 2 (vigor 1900-01-01). Minimum amount charged to the
+final buyer for the packaging: the contribution plus at least 0,20 EUR. -/
+def minPassThrough : Cents := packagingContribution + 20
 
 structure PackagingSale where
   readyMealNotPackedAtPointOfSale : Bool   -- n.º 5 a)
@@ -379,17 +410,22 @@ structure PackagingSale where
 def passThroughExcluded (s : PackagingSale) : Bool :=
   s.readyMealNotPackedAtPointOfSale || s.mobileCatering || s.vendingMachineReadyMeal
 
-/-- Source: Lei 82-D/2014 [corpo] art. 49-J n.ºs 2-3, 5 (vigor 1900-01-01). A sale complies when excluded, or when at
-least 0,20 EUR is charged and the invoice shows the three elements. -/
+/-- Source: Lei 82-D/2014 [corpo] art. 49-J n.ºs 2-3, 5 (vigor 1900-01-01). A sale complies when
+excluded, or when at least 0,30 EUR is charged and the invoice shows the three elements. -/
 def passThroughCompliant (s : PackagingSale) : Bool :=
   passThroughExcluded s ||
   (decide (minPassThrough ≤ s.surcharge) && s.invoiceDesignation && s.invoiceUnits && s.invoiceAmountCharged)
 
-theorem passThrough_at_least_twice_contribution (s : PackagingSale)
+theorem passThrough_at_least_three_contributions (s : PackagingSale)
     (hc : passThroughCompliant s = true) (hx : passThroughExcluded s = false) :
-    2 * packagingContribution ≤ s.surcharge := by
+    3 * packagingContribution ≤ s.surcharge := by
   simp only [passThroughCompliant, hx, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hc
-  unfold packagingContribution; unfold minPassThrough at hc; simp only [Cents] at *; omega
+  unfold minPassThrough packagingContribution at hc; unfold packagingContribution
+  simp only [Cents] at *; omega
+
+/-- A charge of 20 or 29 cents is not enough; 30 is. -/
+example : [20, 29, 30].map (fun c => passThroughCompliant
+      ⟨false, false, false, c, true, true, true⟩) = [false, false, true] := by decide
 
 /-! ## Arts. 49-Q and 49-R — carbon fees on travel -/
 
@@ -421,9 +457,15 @@ def fee49Q (p : Passage) : Cents :=
     | .sea => p.shipDocksMainlandForServiceOrPassengers
   let exempt := decide (p.passengerAge < 2) || p.publicServiceObligation ||
     (p.mode == .air && (p.airToAutonomousRegions || p.airFromAutonomousRegionsToNational)) ||
-    p.humanitarian || (p.mode == .sea && (p.publicMaritimeFluvialTransport || p.roroPassengerShip)) ||
+    (p.mode == .air && p.humanitarian) ||
+    (p.mode == .sea && (p.publicMaritimeFluvialTransport || p.roroPassengerShip)) ||
     p.technicalOrWeatherStop
   if incid && !exempt then carbonFeePerPassenger else 0
+
+/-- The exemption is for «voos» with humanitarian ends: a ship still pays 2 EUR, a flight
+nothing. -/
+example : fee49Q ⟨.sea, false, true, 30, false, false, false, true, false, false, false⟩ = 200 ∧
+    fee49Q ⟨.air, true, false, 30, false, false, false, true, false, false, false⟩ = 0 := by decide
 
 /-- Source: Lei 82-D/2014 [corpo] art. 49-R n.º 2 b) (vigor 2024-01-01). Aggravated per capita pollution coefficient, 10. -/
 def pollutionCoefficient : Int := 10
