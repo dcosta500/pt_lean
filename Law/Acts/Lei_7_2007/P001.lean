@@ -1,58 +1,84 @@
 import Law.Common
 import Law.Coimas.Frames
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 7/2007 (Cartão de Cidadão), batch 001: holders, fingerprints, digital certificates, application and renewal,
 # cancellation, data processing, coimas and their distribution, nationality doubts, provisional cards
 
 ## Articles formalized (source: `Lei 7/2007 [corpo]`, consolidated text in `data/dre.sqlite3`)
-Art. 3 (n.ºs 1-2), 14 (n.ºs 1-7), 18 (n.ºs 1-5), 24 (n.ºs 1-5), 26, 33, 36 (n.ºs 3, 6), 43 (n.ºs 1-4), 44, 48, 61, 61-A.
+Art. 3 (n.ºs 1-2), 14 (n.ºs 1-7), 18 (n.ºs 1-5), 24 (n.ºs 1-5), 26, 33, 36 (n.ºs 3, 6),
+43 (n.ºs 1-4), 44, 48, 61, 61-A. Also, for art. 43 and its frames, art. 5 (n.ºs 1-2) and art. 45,
+which are outside this batch.
 
 ## Modelling choices and readings
-* Periods counted in days are plain `Nat` day numbers (calendar days; the text says only "dias"); ages are completed years.
-* Art. 3: "a partir dos 20 dias após o registo do nascimento" is read as: obligatory once 20 days have elapsed
-  (`days ≥ 20`). The optional regime of n.º 2 is for Brazilian citizens with the equality status who are not also
-  Portuguese nationals (a national falls under n.º 1).
-* Art. 14 n.º 7: "idades compreendida entre os seis e os 12 anos" is read as ages 6 to 12 inclusive; above 12 the article is
-  silent and collection is treated as ordinary. Art. 24 n.º 2 uses "ainda não completou 12 anos" (age < 12).
-* Art. 14 n.º 4-5: reading of the fingerprints is allowed with the holder's will, or when a judicial authority or police
-  entity, within its competences, requires proof of identity through that function.
-* Art. 18 n.º 4: the activation channels (a) at delivery, by the holder or the person who represents him, or (b) by facial
-  biometric comparison) are an either-or; for the qualified signature certificate n.º 3 applies in addition (age >= 16, no
-  accompaniment measure), so a representative cannot activate it for a child under 16 (reading: n.º 3 is the special rule).
-* Art. 24 n.º 1-3: a holder aged 12 or more who does not need representation applies in person; a holder who needs
-  representation (under 12, or maior acompanhado needing representation for the act) is represented, with the holder present, and the
-  representative shows documents unless the sentence is registered.
-* Art. 26 n.º 2: "dentro dos últimos seis meses do respectivo prazo de validade" is the closed window
-  [validity end minus six months, validity end]; the "deve" is modelled as a condition of admissibility when expiry is the only
-  ground (strict reading, `renewal_expired_only_closed`). If another ground of n.º 1 also holds, the request is admissible whenever.
-* Art. 33 n.º 3: the identity-doubt rule states only what is permitted when there is doubt; without doubt only the
-  immediate grant is recorded as permitted by this rule.
-* Art. 36 n.º 3: the rule only bars operations other than alínea c); for c) it says nothing (`notBarredByN3`).
-  Art. 36 n.º 6: "logo após a entrega" is read as the delivery day, and the 90 days run from issue; the deadline is
-  the earlier of the two (`destructionDeadline_le_*`).
-* Art. 43: the frames are stated without distinguishing natural and legal persons or negligence; they are encoded as written
-  (one frame per offence), and checked against the RGCO default maxima (`Law.Coimas.rgcoMaxNat`).
-  n.º 5 (reference to Lei 67/98) is left out.
-* Art. 44 n.º 2: "especialmente atenuado" does not say by how much; the attenuated minimum is a parameter that must not
-  exceed the ordinary minimum (`attenuation_enlarges`).  A halving reading (as RGCO art. 18 n.º 3 for both limits) is `halvedMin`.
+* The law has no counting rule. The periods of arts. 33 n.º 1, 36 n.º 6 and 43 n.ºs 2-4 are duties
+  of the citizen or of the services: consecutive days, and an end on a Sunday or national holiday
+  passes to the next working day (Código Civil, arts. 279 e) and 296; `Law.Prazos.fimDoPrazo`).
+  Regional and municipal holidays are not in the calendar. For art. 36 n.º 6 the other reading is a
+  maximum time of retention, which does not pass. Validities do not pass. Ages are completed years.
+* Art. 3: "a partir dos 20 dias após o registo do nascimento" is read as: obligatory once 20 days
+  have elapsed (`days ≥ 20`). The optional regime of n.º 2 is for Brazilian citizens with the
+  equality status who are not also Portuguese nationals (a national falls under n.º 1).
+* Art. 14 n.º 7: "entre os seis e os 12 anos" is read as from 6 and before 12 completed years: from
+  12 the holder applies alone (art. 24 n.º 2), with no representative present to authorise. The
+  other reading includes the whole age of 12.
+* Art. 14 n.º 4-5: reading of the fingerprints is allowed with the holder's will, or when a judicial
+  authority or police entity, within its competences, requires proof of identity through that
+  function.
+* Art. 18 n.º 4: "no ato de entrega" says who the representative is, not when the activation is
+  done; the other reading only admits activation at the services during the delivery itself. n.º 3
+  prevails over n.º 4: a representative cannot activate the signature certificate of a child under
+  16.
+* Art. 24 n.º 2 and art. 33 n.º 6: "que careça de representação para o ato" is read as covering the
+  minor too, who needs representation under 12; from 12 the period of art. 33 runs from the minor's
+  own knowledge. The other reading takes the representative's knowledge for every minor.
+* Art. 26: admission and time are two questions. Alínea a) of n.º 1 holds from the last six months
+  of validity on, also after its end; n.º 2 ("deve") is a duty of time and does not say what follows
+  from missing it. The strict reading makes n.º 2 a condition of admission: an expired card could
+  then not be renewed on that ground. The duty binds a request on expiry alone. The window ends with
+  the validity and does not pass; the other reading passes it from a Sunday or holiday, as an act's
+  end.
+* Art. 33 n.º 3: the identity-doubt rule states only what is permitted when there is doubt; without
+  doubt only the immediate grant is recorded as permitted by this rule.
+* Art. 36 n.º 3: the rule only bars operations other than alínea c); for c) it says nothing
+  (`notBarredByN3`). n.º 6: "logo após a entrega" is read as the delivery day; the deadline is the
+  earlier of that day and the 90th day from issue.
+* Art. 5 n.º 1: `violaArt5` takes a retention or keeping as made on an identity check, the case the
+  text words; the holder's consent does not lift that ban, as the law names it only for
+  reproductions.
+* Art. 43 n.º 1: the conduct is an input. A digital scan is not classified: it may be read as a
+  "fotocópia"; otherwise it is another means of reproduction, without a coima.
+* Art. 43: one frame per offence, natural and legal persons alike, checked against the RGCO default
+  maxima (`Law.Coimas.rgcoMaxNat`).
+* Art. 44 n.º 2: "especialmente atenuado" is read through art. 49 and RGCO art. 18 n.º 3: the
+  minimum is halved. The maximum is intact, as the text speaks of the minimum only. It applies on
+  top of the halving of art. 45. The other reading leaves the amount of the attenuation free.
 * Art. 48: percentages are milli-percent `Rate`s; amounts stay exact (no rounding rule in the text).
-* Art. 61-A n.º 6: missing information on a non-mandatory element gets the letter "x", except filiação (alínea c), for which
-  the article prescribes nothing (`Entry.notRegulated`).
+* Art. 61-A n.º 6: missing information on a non-mandatory element gets "x" or another mention
+  provided by law, except filiação (alínea c), for which nothing is prescribed
+  (`Entry.notRegulated`).
 
 ## Findings
-None. (Art. 26 n.º 1 a) / n.º 2 read strictly would make an already expired card impossible to renew on the ground of expiry;
-`renewal_expired_only_closed` records this, but n.º 2 says "deve", so it is a reading and not reported as a finding.)
+* A reproduction of another person's card that is neither a photocopy nor a telecopy has no coima in
+  this law (`outro_meio_proibido_sem_coima`). Art. 5 n.º 2 forbids "a reprodução do cartão de
+  cidadão em fotocópia ou qualquer outro meio sem consentimento do titular"; art. 43 n.º 1 only
+  punishes "a reprodução por fotocópia ou telecópia". So a photograph taken without consent is
+  forbidden and has no coima here; other laws may sanction it. It rests on the letter of both
+  articles, as in force (art. 5 since 2021-09-18, art. 43 since 2017-10-01); the DRE base has no
+  republication of the law.
 
 ## Left out
-Art. 3 n.º 2 recitals, art. 14 n.º 1-3 beyond the mention rule, art. 18 n.º 6-8 (revocability, EU regulation, portaria),
-art. 24 n.º 6 (revoked), art. 26 n.º 1 grounds only as a disjunction, art. 33 n.º 2 (channels),
-art. 36 n.º 1-2, 4-5 (lists of operations and data), art. 43 n.º 5, art. 61-A n.º 4, 8-9.
+Art. 3 n.º 2 recitals, art. 5 n.ºs 3-4 (the duty of n.º 3 enters art. 43 n.º 2 as a date), art. 14
+n.º 1-3 beyond the mention rule, art. 18 n.º 6-8 (revocability, EU regulation, portaria), art. 24
+n.º 6 (revoked), art. 26 n.º 1 grounds only as a disjunction, art. 33 n.º 2 (channels), art. 36 n.º
+1-2, 4-5 (lists of operations and data), art. 43 n.º 5, art. 61-A n.º 4, 8-9.
 -/
 
 namespace Law.Acts.Lei_7_2007.P001
 
 open Law
+open Law.Prazos (fimDoPrazo emFalta mesesAntes)
 
 /-! ## Art. 3 -/
 namespace Art3
@@ -90,23 +116,29 @@ end Art3
 /-! ## Art. 14 -/
 namespace Art14
 
-/-- Source: Lei 7/2007 [corpo] art. 14 n.º 7 (vigor 2024-02-08). Fingerprints may not be collected under age 6; from 6 to 12 only voluntarily with the legal representatives' authorisation (above 12: ordinary collection, text silent). -/
+/-- No collection under age 6; from 6 and before 12 completed years it is voluntary and needs the
+legal representatives' authorisation; from 12 the collection is ordinary.
+Source: Lei 7/2007 [corpo] art. 14 n.º 7 (vigor 2024-02-08). -/
 def collectionAllowed (ageYears : Nat) (representativesAuthorise : Bool) : Bool :=
   if ageYears < 6 then false
-  else if ageYears ≤ 12 then representativesAuthorise
+  else if ageYears < 12 then representativesAuthorise
   else true
 
 theorem never_below_six (a : Nat) (h : a < 6) (auth : Bool) : collectionAllowed a auth = false := by
   simp [collectionAllowed, h]
 
-theorem six_to_twelve_needs_authorisation (a : Nat) (h1 : 6 ≤ a) (h2 : a ≤ 12) :
+theorem six_to_eleven_needs_authorisation (a : Nat) (h1 : 6 ≤ a) (h2 : a < 12) :
     collectionAllowed a false = false ∧ collectionAllowed a true = true := by
   simp [collectionAllowed]; omega
+
+example : collectionAllowed 12 false = true := by decide
 
 /-- Source: Lei 7/2007 [corpo] art. 14 n.º 1 (vigor 2024-02-08). The fingers collected: the two index fingers, or other fingers when that is not possible. -/
 inductive Fingers | indexFingers | otherFingers
   deriving DecidableEq, Repr
 
+/-- The other fingers only when the index fingers are not possible.
+Source: Lei 7/2007 [corpo] art. 14 n.º 1 (vigor 2024-02-08). -/
 def fingersToCollect (indexFingersPossible : Bool) : Fingers :=
   if indexFingersPossible then .indexFingers else .otherFingers
 
@@ -139,27 +171,57 @@ namespace Art18
 def authenticationCertificateActivatedAtDelivery (cardSentToHolderAddress : Bool) : Bool :=
   !cardSentToHolderAddress
 
-/-- Source: Lei 7/2007 [corpo] art. 18 n.º 3 (vigor 2024-02-08). The qualified electronic-signature certificate (optional) can be activated and used only by a citizen aged 16 or more not subject to accompaniment measures of the Código Civil. -/
-def qualifiedSignatureMayBeActivated (ageYears : Nat) (subjectToAccompanimentMeasures : Bool) : Bool :=
+/-- The age and accompaniment condition to activate and to use the signature certificate.
+Source: Lei 7/2007 [corpo] art. 18 n.º 3 (vigor 2024-02-08). -/
+def qualifiedSignatureAllowed (ageYears : Nat) (subjectToAccompanimentMeasures : Bool) : Bool :=
   decide (16 ≤ ageYears) && !subjectToAccompanimentMeasures
 
-/-- Source: Lei 7/2007 [corpo] art. 18 n.º 4 (vigor 2024-02-08). Activation channels: (a) holder or representative at delivery at the services of art. 20 n.º 2, or (b) facial biometric comparison. -/
-def activationChannelAvailable (atDeliveryByHolderOrRepresentative facialBiometricComparison : Bool) : Bool :=
-  atDeliveryByHolderOrRepresentative || facialBiometricComparison
+/-- Who activates at the services: the holder, whoever represented the holder at delivery, or
+someone else. -/
+inductive Activator | holder | deliveryRepresentative | other
+  deriving DecidableEq, Repr
 
-/-- Source: Lei 7/2007 [corpo] art. 18 n.ºs 3 e 4 (vigor 2024-02-08). Activation of the qualified signature certificate needs an available channel and the n.º 3 conditions. -/
-def mayActivateQualified (ageYears : Nat) (accompanied : Bool) (atDelivery biometric : Bool) : Bool :=
-  qualifiedSignatureMayBeActivated ageYears accompanied && activationChannelAvailable atDelivery biometric
+/-- Activation is possible (a) at the reception services, by the holder or by the person who
+represented the holder at delivery, at any time, or (b) by facial biometric comparison.
+Source: Lei 7/2007 [corpo] art. 18 n.º 4 (vigor 2024-02-08). -/
+def activationChannelAvailable (who : Activator) (atServices facialBiometric : Bool) : Bool :=
+  (atServices && decide (who ≠ .other)) || facialBiometric
 
-/-- Source: Lei 7/2007 [corpo] art. 18 n.º 5 (vigor 2024-02-08). Using an activated certification function requires inserting the personal code (PIN) beforehand. -/
-def mayUseCertificate (certificateActivated pinInserted : Bool) : Bool := certificateActivated && pinInserted
+/-- Activation of the signature certificate needs an available channel and the n.º 3 condition.
+Source: Lei 7/2007 [corpo] art. 18 n.ºs 3 e 4 (vigor 2024-02-08). -/
+def mayActivateQualified (ageYears : Nat) (accompanied : Bool) (who : Activator)
+    (atServices facialBiometric : Bool) : Bool :=
+  qualifiedSignatureAllowed ageYears accompanied &&
+    activationChannelAvailable who atServices facialBiometric
+
+/-- The two certificates of n.º 1. -/
+inductive Certificate | authentication | qualifiedSignature
+  deriving DecidableEq, Repr
+
+/-- Using a certificate needs it activated and the PIN inserted; the signature one also needs the
+n.º 3 condition at the time of use.
+Source: Lei 7/2007 [corpo] art. 18 n.ºs 3 e 5 (vigor 2024-02-08). -/
+def mayUseCertificate (certificate : Certificate) (activated pinInserted : Bool) (ageYears : Nat)
+    (accompanied : Bool) : Bool :=
+  activated && pinInserted &&
+    (decide (certificate = .authentication) || qualifiedSignatureAllowed ageYears accompanied)
 
 /-- Source: Lei 7/2007 [corpo] art. 18 n.º 1 (vigor 2024-02-08). The card is issued together with both certificates (authentication and qualified signature). -/
 def certificatesIssuedWithCard : List String := ["autenticação", "assinatura eletrónica qualificada"]
 
 /-- Under 16 the qualified certificate can never be activated, through any channel (n.º 3 prevails over n.º 4 a) representation). -/
-theorem under16_never (a : Nat) (h : a < 16) (acc d b : Bool) : mayActivateQualified a acc d b = false := by
-  simp [mayActivateQualified, qualifiedSignatureMayBeActivated]; omega
+theorem under16_never (a : Nat) (h : a < 16) (acc : Bool) (who : Activator) (counter bio : Bool) :
+    mayActivateQualified a acc who counter bio = false := by
+  simp [mayActivateQualified, qualifiedSignatureAllowed]
+  omega
+
+/-- A certificate activated before the accompaniment measure can no longer sign. -/
+theorem accompanied_never_signs (activated pin : Bool) (a : Nat) :
+    mayUseCertificate .qualifiedSignature activated pin a true = false := by
+  simp [mayUseCertificate, qualifiedSignatureAllowed]
+
+/-- After the card was sent home, the holder may activate at the counter, without biometrics. -/
+example : activationChannelAvailable .holder true false = true := by decide
 
 end Art18
 
@@ -188,7 +250,7 @@ theorem child_cannot_apply_alone (a : Nat) (h : a < 12) (acc present reg docs : 
     requestRegular a acc .holder present reg docs = false := by
   simp [requestRegular, needsRepresentation, h]
 
-theorem adult_cannot_be_represented (a : Nat) (h : 12 ≤ a) (pres reg docs : Bool) :
+theorem from_twelve_not_represented (a : Nat) (h : 12 ≤ a) (pres reg docs : Bool) :
     requestRegular a false .representative pres reg docs = false := by
   simp [requestRegular, needsRepresentation]; omega
 
@@ -196,12 +258,6 @@ end Art24
 
 /-! ## Art. 26 -/
 namespace Art26
-
-/-- The date six months before `t` (day clamped to the length of the target month). -/
-def sixMonthsBefore (t : Date) : Date :=
-  let y := if 6 < t.m then t.y else t.y - 1
-  let m := if 6 < t.m then t.m - 6 else t.m + 6
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 structure Grounds where
   /-- a) decurso do prazo de validade -/
@@ -219,50 +275,76 @@ structure Grounds where
 def Grounds.any (g : Grounds) : Bool :=
   g.expiry || g.badCondition || g.lostDestroyedStolen || g.newCertificates || g.outdatedData
 
+/-- The case in which the duty of time of n.º 2 is read as binding.
+Source: Lei 7/2007 [corpo] art. 26 n.º 2 (vigor 2021-09-18). -/
 def Grounds.onlyExpiry (g : Grounds) : Bool :=
   g.expiry && !g.badCondition && !g.lostDestroyedStolen && !g.newCertificates && !g.outdatedData
 
-/-- Source: Lei 7/2007 [corpo] art. 26 n.º 2 (vigor 2021-09-18). For expiry the request is made within the last six months of validity. -/
+/-- The window of n.º 2: the last six months of validity.
+Source: Lei 7/2007 [corpo] art. 26 n.º 2 (vigor 2021-09-18). -/
 def inLastSixMonths (request validUntil : Date) : Bool :=
-  decide (sixMonthsBefore validUntil ≤ request) && decide (request ≤ validUntil)
+  decide (mesesAntes validUntil 6 ≤ request) && decide (request ≤ validUntil)
 
-/-- Source: Lei 7/2007 [corpo] art. 26 n.ºs 1 e 2 (vigor 2021-09-18). A renewal request is admissible if some ground holds and, when expiry is the only ground, it falls in the last six months of validity. -/
+/-- A request is admitted if some ground holds; expiry, when it is the only one, holds from the
+last six months of validity on, also after the end.
+Source: Lei 7/2007 [corpo] art. 26 n.º 1 (vigor 2021-09-18). -/
 def renewalAdmissible (g : Grounds) (request validUntil : Date) : Bool :=
-  g.any && (!g.onlyExpiry || inLastSixMonths request validUntil)
+  g.any && (!g.onlyExpiry || decide (mesesAntes validUntil 6 ≤ request))
 
-/-- Strict reading: with expiry as the only ground, a request after the end of validity is never admissible. -/
-theorem renewal_expired_only_closed (g : Grounds) (h : g.onlyExpiry = true) (req end_ : Date)
-    (hlt : end_ < req) : renewalAdmissible g req end_ = false := by
-  have : ¬ (req ≤ end_) := Nat.not_le.mpr hlt
-  simp [renewalAdmissible, h, inLastSixMonths, this]
+/-- Whether the duty of time is met; it does not decide admission.
+Source: Lei 7/2007 [corpo] art. 26 n.º 2 (vigor 2021-09-18). -/
+def renewalOnTime (g : Grounds) (request validUntil : Date) : Bool :=
+  !g.onlyExpiry || inLastSixMonths request validUntil
+
+/-- An expired card is still renewed on expiry alone, but the request is late. -/
+theorem expired_admitted_but_late (g : Grounds) (h : g.onlyExpiry = true) (req end_ : Date)
+    (hwindow : mesesAntes end_ 6 ≤ req) (hlt : end_ < req) :
+    renewalAdmissible g req end_ = true ∧ renewalOnTime g req end_ = false := by
+  have hlate : ¬ (req ≤ end_) := Nat.not_le.mpr hlt
+  have hany : g.any = true := by
+    simp [Grounds.onlyExpiry] at h
+    simp [Grounds.any, h]
+  simp [renewalAdmissible, renewalOnTime, inLastSixMonths, h, hany, hwindow, hlate]
 
 /-- A lost card can be renewed at any time, regardless of the six-month window. -/
 theorem lost_card_any_time (req validUntil : Date) :
     renewalAdmissible ⟨false, false, true, false, false⟩ req validUntil = true := by
   simp [renewalAdmissible, Grounds.any, Grounds.onlyExpiry]
 
-example : sixMonthsBefore ⟨2027, 3, 31⟩ = ⟨2026, 9, 30⟩ := by decide
-example : sixMonthsBefore ⟨2027, 9, 15⟩ = ⟨2027, 3, 15⟩ := by decide
-example : inLastSixMonths ⟨2027, 2, 1⟩ ⟨2027, 3, 31⟩ = true := by decide
-example : inLastSixMonths ⟨2026, 8, 31⟩ ⟨2027, 3, 31⟩ = false := by decide
+/-- Validity until 31 March 2027: a request on 1 April 2027 is admitted and late. -/
+example : renewalAdmissible ⟨true, false, false, false, false⟩ ⟨2027, 4, 1⟩ ⟨2027, 3, 31⟩ = true ∧
+    renewalOnTime ⟨true, false, false, false, false⟩ ⟨2027, 4, 1⟩ ⟨2027, 3, 31⟩ = false := by
+  decide +kernel
+
+example : inLastSixMonths ⟨2027, 2, 1⟩ ⟨2027, 3, 31⟩ = true := by decide +kernel
+example : inLastSixMonths ⟨2026, 9, 30⟩ ⟨2027, 3, 31⟩ = true ∧
+    inLastSixMonths ⟨2026, 9, 29⟩ ⟨2027, 3, 31⟩ = false := by
+  decide +kernel
 
 end Art26
 
 /-! ## Art. 33 -/
 namespace Art33
 
-/-- Source: Lei 7/2007 [corpo] art. 33 n.ºs 1 e 6 (vigor 2021-09-18). The day from which the 10 days run: the holder's knowledge of the loss, destruction, theft or robbery, or the representative's when the holder is a minor or maior acompanhado needing representation. -/
-def knowledgeDay (holderNeedsRepresentation : Bool) (holderKnowledge representativeKnowledge : Nat) : Nat :=
+/-- The day from which the 10 days run: the holder's knowledge of the loss, destruction, theft or
+robbery, or the representative's when the holder needs representation.
+Source: Lei 7/2007 [corpo] art. 33 n.ºs 1 e 6 (vigor 2021-09-18). -/
+def knowledgeDay (holderNeedsRepresentation : Bool)
+    (holderKnowledge representativeKnowledge : Date) : Date :=
   if holderNeedsRepresentation then representativeKnowledge else holderKnowledge
 
-/-- Source: Lei 7/2007 [corpo] art. 33 n.º 1 (vigor 2021-09-18). The cancellation request is on time if made within 10 days after knowledge. -/
-def cancelRequestOnTime (knowledge request : Nat) : Bool := decide (request ≤ knowledge + 10)
+/-- On time within 10 days of knowledge; the end passes from a Sunday or holiday.
+Source: Lei 7/2007 [corpo] art. 33 n.º 1 (vigor 2021-09-18). -/
+def cancelRequestOnTime (knowledge request : Date) : Bool :=
+  decide (request ≤ fimDoPrazo knowledge 10)
 
 /-- Source: Lei 7/2007 [corpo] art. 33 n.º 1 (vigor 2021-09-18). A cancellation request implies cancelling the authentication mechanisms and revoking the digital certificates. -/
 structure RequestEffects where
   authenticationMechanismsCancelled : Bool
   certificatesRevoked : Bool
 
+/-- Both effects of a request.
+Source: Lei 7/2007 [corpo] art. 33 n.º 1 (vigor 2021-09-18). -/
 def requestEffects : RequestEffects := ⟨true, true⟩
 
 inductive Decision | grantNow | refuse | grantAfterSupplementaryProof
@@ -272,8 +354,15 @@ inductive Decision | grantNow | refuse | grantAfterSupplementaryProof
 def permittedByN3 (identityDoubt : Bool) (d : Decision) : Bool :=
   if identityDoubt then decide (d ≠ .grantNow) else decide (d = .grantNow)
 
-/-- Source: Lei 7/2007 [corpo] art. 33 n.º 4 (vigor 2021-09-18). Authentication mechanisms and certificates are cancelled ex officio at the end of the card's validity. -/
-def mechanismsCancelledByExpiry (today validEnd : Nat) : Bool := decide (validEnd ≤ today)
+/-- Authentication mechanisms and certificates are cancelled ex officio once the card's validity has
+ended; on its last day the card is still valid.
+Source: Lei 7/2007 [corpo] art. 33 n.º 4 (vigor 2021-09-18). -/
+def mechanismsCancelledByExpiry (today validEnd : Date) : Bool := decide (validEnd < today)
+
+/-- Valid until 10 March 2026: cancelled on the 11th, not on the 10th. -/
+example : mechanismsCancelledByExpiry ⟨2026, 3, 10⟩ ⟨2026, 3, 10⟩ = false ∧
+    mechanismsCancelledByExpiry ⟨2026, 3, 11⟩ ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
 
 /-- Source: Lei 7/2007 [corpo] art. 33 n.º 5 (vigor 2021-09-18). The card, certificates and mechanisms are cancelled on loss of nationality, death of the holder or judicially declared identity usurpation. -/
 def cardCancelledByEvent (lostNationality holderDied identityUsurpationDeclared : Bool) : Bool :=
@@ -284,9 +373,18 @@ def thirdPartyMayRequest (holderNeedsRepresentation justifiedImpediment : Bool) 
   holderNeedsRepresentation || justifiedImpediment
 
 /-- A representative's later knowledge postpones the deadline (n.º 6). -/
-theorem representative_knowledge_later (h r : Nat) (_hr : h < r) (req : Nat) (hreq : h + 10 < req) (hr2 : req ≤ r + 10) :
-    cancelRequestOnTime (knowledgeDay false h r) req = false ∧ cancelRequestOnTime (knowledgeDay true h r) req = true := by
-  simp [knowledgeDay, cancelRequestOnTime]; omega
+theorem representative_knowledge_later (holder representative request : Date)
+    (hlate : fimDoPrazo holder 10 < request) (hin : request ≤ fimDoPrazo representative 10) :
+    cancelRequestOnTime (knowledgeDay false holder representative) request = false ∧
+      cancelRequestOnTime (knowledgeDay true holder representative) request = true := by
+  have : ¬ request ≤ fimDoPrazo holder 10 := Nat.not_le.mpr hlate
+  simp [knowledgeDay, cancelRequestOnTime, this, hin]
+
+/-- Knowledge on 5 March 2026: the tenth day is Sunday the 15th, so Monday the 16th is on time.
+Knowledge on 31 May: the tenth day is the holiday of 10 June. -/
+example : [16, 17].map (fun d => cancelRequestOnTime ⟨2026, 3, 5⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [11, 12].map (fun d => cancelRequestOnTime ⟨2026, 5, 31⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 end Art33
 
@@ -308,21 +406,40 @@ inductive Operation
 def notBarredByN3 (op : Operation) (byStateOrPublicAdministration qualifiedStaff : Bool) : Bool :=
   decide (op = .personalisation) || (byStateOrPublicAdministration && qualifiedStaff)
 
-/-- Source: Lei 7/2007 [corpo] art. 36 n.º 6 (vigor 2024-02-08). Latest day for destroying the personalisation data: right after delivery, or at most 90 days from issue if delivery happens later. -/
-def destructionDeadline (issueDay deliveryDay : Nat) : Nat := min deliveryDay (issueDay + 90)
+/-- Latest day to destroy the personalisation data: the delivery day, and at most the 90th day from
+issue, passed from a Sunday or holiday.
+Source: Lei 7/2007 [corpo] art. 36 n.º 6 (vigor 2024-02-08). -/
+def destructionDeadline (issue delivery : Date) : Date :=
+  if delivery ≤ fimDoPrazo issue 90 then delivery else fimDoPrazo issue 90
 
-def destroyedOnTime (issueDay deliveryDay destroyedDay : Nat) : Bool :=
-  decide (destroyedDay ≤ destructionDeadline issueDay deliveryDay)
+/-- Source: Lei 7/2007 [corpo] art. 36 n.º 6 (vigor 2024-02-08). -/
+def destroyedOnTime (issue delivery destroyed : Date) : Bool :=
+  decide (destroyed ≤ destructionDeadline issue delivery)
 
-theorem destructionDeadline_le_90 (i d : Nat) : destructionDeadline i d ≤ i + 90 := by
-  unfold destructionDeadline; exact Nat.min_le_right _ _
+theorem destructionDeadline_le_max (issue delivery : Date) :
+    destructionDeadline issue delivery ≤ fimDoPrazo issue 90 := by
+  unfold destructionDeadline
+  split
+  · assumption
+  · exact Nat.le_refl _
 
-theorem destructionDeadline_le_delivery (i d : Nat) : destructionDeadline i d ≤ d := by
-  unfold destructionDeadline; exact Nat.min_le_left _ _
+theorem destructionDeadline_le_delivery (issue delivery : Date) :
+    destructionDeadline issue delivery ≤ delivery := by
+  unfold destructionDeadline
+  split
+  · exact Nat.le_refl _
+  · next h => exact Nat.le_of_lt (Nat.not_le.mp h)
 
-/-- If delivery is later than 90 days after issue, the data must be destroyed before delivery. -/
-theorem late_delivery_destroy_before (i d : Nat) (h : i + 90 < d) : destructionDeadline i d < d := by
-  simp [destructionDeadline]; omega
+/-- If delivery is later than the 90 days, the data must be destroyed before delivery. -/
+theorem late_delivery_destroy_before (issue delivery : Date)
+    (h : fimDoPrazo issue 90 < delivery) : destructionDeadline issue delivery < delivery := by
+  have hnot : ¬ delivery ≤ fimDoPrazo issue 90 := Nat.not_le.mpr h
+  unfold destructionDeadline
+  rw [if_neg hnot]
+  exact h
+
+/-- Issued on 9 February 2026 and delivered in June: the 90th day is Sunday, 10 May. -/
+example : destructionDeadline ⟨2026, 2, 9⟩ ⟨2026, 6, 1⟩ = ⟨2026, 5, 11⟩ := by decide +kernel
 
 end Art36
 
@@ -336,6 +453,18 @@ inductive Infraction
   | cancellationNotRequested -- n.º 4
   deriving DecidableEq, Repr
 
+/-- What is done with another person's card. -/
+inductive Conduta | retencao | conservacao | fotocopia | telecopia | outroMeio
+  deriving DecidableEq, Repr
+
+/-- Whether art. 5 forbids the conduct: keeping the card, unless the law or a judicial authority
+allows it; reproducing it by any means, unless they do or the holder consents.
+Source: Lei 7/2007 [corpo] art. 5 n.ºs 1 e 2 (vigor 2021-09-18). -/
+def violaArt5 (conduta : Conduta) (consentimento previstoNaLei decisaoJudicial : Bool) : Bool :=
+  match conduta with
+  | .retencao | .conservacao => !(previstoNaLei || decisaoJudicial)
+  | .fotocopia | .telecopia | .outroMeio => !(consentimento || previstoNaLei || decisaoJudicial)
+
 structure Frame where
   lo : Cents
   hi : Cents
@@ -348,26 +477,64 @@ def frame : Infraction → Frame
   | .addressChangeNotReported => ⟨5000, 10000⟩
   | .cancellationNotRequested => ⟨10000, 50000⟩
 
-/-- A duty with a day limit is violated if performed after the limit, or not performed and the limit has elapsed. -/
-def lateViolation (limit elapsed : Nat) (performedOnDay : Option Nat) : Bool :=
-  match performedOnDay with
-  | some d => decide (limit < d)
-  | none => decide (limit < elapsed)
+/-- Art. 43 n.º 1: retention, keeping, photocopy or telecopy of another person's card, in breach of
+art. 5. Reproduction by another means is not listed.
+Source: Lei 7/2007 [corpo] art. 43 n.º 1 (vigor 2017-10-01). -/
+def violationN1 (conduta : Conduta) (consentimento previstoNaLei decisaoJudicial : Bool) : Bool :=
+  decide (conduta ≠ .outroMeio) && violaArt5 conduta consentimento previstoNaLei decisaoJudicial
 
-/-- Source: Lei 7/2007 [corpo] art. 43 n.º 1 (vigor 2017-10-01). Retaining, keeping or photocopying/faxing another person's card in breach of art. 5 n.ºs 1 and 2 is a contra-ordenação. -/
-def violationN1 (inBreachOfArt5n1or2 : Bool) : Bool := inBreachOfArt5n1or2
+/-- **Finding.** A photograph without consent is forbidden by art. 5 n.º 2, and art. 43 n.º 1 sets
+no coima for it. -/
+theorem outro_meio_proibido_sem_coima :
+    violaArt5 .outroMeio false false false = true ∧
+      ∀ consentimento lei juiz, violationN1 .outroMeio consentimento lei juiz = false := by
+  refine ⟨rfl, ?_⟩
+  intros
+  rfl
 
-/-- Source: Lei 7/2007 [corpo] art. 43 n.º 2 (vigor 2017-10-01). Not complying with art. 5 n.º 3 within five days of finding another person's card. -/
-def violationN2 (daysSinceFound : Nat) (compliedOnDay : Option Nat) : Bool := lateViolation 5 daysSinceFound compliedOnDay
+/-- The card found was not sent within five days to the services or to the police.
+Source: Lei 7/2007 [corpo] art. 43 n.º 2 (vigor 2017-10-01). -/
+def violationN2 (found today : Date) (handedIn : Option Date) : Bool :=
+  emFalta (fimDoPrazo found 5) today handedIn
 
-/-- Source: Lei 7/2007 [corpo] art. 43 n.º 3 (vigor 2017-10-01). Not complying with art. 13 n.º 3 within 30 days of the change of address. -/
-def violationN3 (daysSinceChange : Nat) (compliedOnDay : Option Nat) : Bool := lateViolation 30 daysSinceChange compliedOnDay
+/-- The address was not updated within 30 days of the change.
+Source: Lei 7/2007 [corpo] art. 43 n.º 3 (vigor 2017-10-01). -/
+def violationN3 (changed today : Date) (updated : Option Date) : Bool :=
+  emFalta (fimDoPrazo changed 30) today updated
 
-/-- Source: Lei 7/2007 [corpo] art. 43 n.º 4 (vigor 2017-10-01). Not complying with art. 33 n.º 1 (cancellation request within 10 days of knowledge). -/
-def violationN4 (daysSinceKnowledge : Nat) (requestedOnDay : Option Nat) : Bool := lateViolation 10 daysSinceKnowledge requestedOnDay
+/-- The cancellation was not requested within 10 days of knowledge.
+Source: Lei 7/2007 [corpo] art. 43 n.º 4 (vigor 2017-10-01). -/
+def violationN4 (knowledge today : Date) (requested : Option Date) : Bool :=
+  emFalta (fimDoPrazo knowledge 10) today requested
 
-/-- Source: Lei 7/2007 [corpo] art. 43 n.º 1 a 4 (vigor 2017-10-01). A coima `c` fits the frame of the infraction. -/
-def inFrame (i : Infraction) (c : Cents) : Prop := (frame i).lo ≤ c ∧ c ≤ (frame i).hi
+/-- The form of the offence: intent, negligence or attempt. -/
+inductive Forma | dolo | negligencia | tentativa
+  deriving DecidableEq, Repr
+
+/-- The frame for each form: both limits are halved for negligence, and for attempt, which is only
+punished in n.º 1; `none` if not punished.
+Source: Lei 7/2007 [corpo] art. 45 n.ºs 1 a 3 (vigor 1900-01-01). -/
+def frameFor (i : Infraction) (forma : Forma) : Option Frame :=
+  let half : Frame := ⟨(frame i).lo / 2, (frame i).hi / 2⟩
+  match forma with
+  | .dolo => some (frame i)
+  | .negligencia => some half
+  | .tentativa => if i = .retainOrCopyOthersCard then some half else none
+
+/-- After spontaneous compliance before the proceeding the minimum is halved (read through art. 49
+and RGCO art. 18 n.º 3).
+Source: Lei 7/2007 [corpo] art. 44 n.º 2 (vigor 1900-01-01). -/
+def lowerBound (f : Frame) (spontaneousBeforeProceeding : Bool) : Cents :=
+  if spontaneousBeforeProceeding then f.lo / 2 else f.lo
+
+/-- A coima `c` is lawful for the offence in that form; the attenuation leaves the maximum.
+Source: Lei 7/2007 [corpo] art. 44 n.º 2 (vigor 1900-01-01). -/
+def admissible (i : Infraction) (forma : Forma) (spontaneous : Bool) (c : Cents) : Bool :=
+  (frameFor i forma).any fun f => decide (lowerBound f spontaneous ≤ c) && decide (c ≤ f.hi)
+
+/-- A coima `c` fits the frame, with no attenuation.
+Source: Lei 7/2007 [corpo] art. 43 n.ºs 1 a 4 (vigor 2017-10-01). -/
+def inFrame (i : Infraction) (forma : Forma) (c : Cents) : Bool := admissible i forma false c
 
 theorem frames_nonempty (i : Infraction) : (frame i).lo ≤ (frame i).hi := by
   cases i <;> decide
@@ -378,42 +545,52 @@ theorem frames_within_rgco_natural (i : Infraction) :
   cases i <;> simp [frame, Law.Coimas.rgcoMinNat, Law.Coimas.rgcoMaxNat]
 
 /-- The art. 43 n.º 4 offence is exactly a late request under art. 33 n.º 1. -/
-theorem n4_iff_art33_late (k d : Nat) :
-    violationN4 d (some (d)) = true ↔ ¬ Art33.cancelRequestOnTime k (k + d) = true := by
-  simp [violationN4, lateViolation, Art33.cancelRequestOnTime]
+theorem n4_iff_art33_late (knowledge request today : Date) (hdone : request ≤ today) :
+    violationN4 knowledge today (some request) = true ↔
+      Art33.cancelRequestOnTime knowledge request = false := by
+  simp only [violationN4, emFalta, Art33.cancelRequestOnTime, Option.any, Bool.and_eq_true,
+    decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not]
+  constructor
+  · exact And.right
+  · intro h
+    exact ⟨Nat.lt_of_lt_of_le (Nat.not_le.mp h) hdone, h⟩
+
+/-- The ends of n.ºs 2 and 3 fall on Sunday, 8 March 2026: Monday the 9th is on time. -/
+example : [9, 10].map (fun d => violationN2 ⟨2026, 3, 3⟩ ⟨2026, 4, 1⟩ (some ⟨2026, 3, d⟩)) =
+      [false, true] ∧
+    [9, 10].map (fun d => violationN3 ⟨2026, 2, 6⟩ ⟨2026, 4, 1⟩ (some ⟨2026, 3, d⟩)) =
+      [false, true] ∧
+    [16, 17].map (fun d => violationN4 ⟨2026, 3, 5⟩ ⟨2026, 3, d⟩ none) = [false, true] := by
+  decide +kernel
+
+/-- A negligent late request: 60 euros is lawful, and below the minimum for intent. -/
+example : inFrame .cancellationNotRequested .negligencia 6000 = true ∧
+    inFrame .cancellationNotRequested .dolo 6000 = false := by
+  decide
 
 /-- Source: Lei 7/2007 [corpo] art. 44 n.º 1 (vigor 1900-01-01). Paying the coima does not release the offender from an omitted duty if it can still be performed. -/
 def omittedDutyStillOwed (stillPossible : Bool) : Bool := stillPossible
 
-/-- Source: Lei 7/2007 [corpo] art. 44 n.º 2 (vigor 1900-01-01). With spontaneous compliance before the contra-ordenação proceeding is opened, the minimum of the frame is specially attenuated (to `attenuatedMin`, not fixed by the text). -/
-def lowerBound (i : Infraction) (spontaneousBeforeProceeding : Bool) (attenuatedMin : Cents) : Cents :=
-  if spontaneousBeforeProceeding then attenuatedMin else (frame i).lo
+theorem attenuation_enlarges (i : Infraction) (forma : Forma) (c : Cents)
+    (h : admissible i forma false c = true) : admissible i forma true c = true := by
+  cases i
+  all_goals cases forma
+  all_goals simp [admissible, frameFor, frame, lowerBound] at h ⊢
+  all_goals exact ⟨Int.le_trans (by decide) h.1, h.2⟩
 
-def admissible (i : Infraction) (spontaneous : Bool) (attenuatedMin c : Cents) : Prop :=
-  lowerBound i spontaneous attenuatedMin ≤ c ∧ c ≤ (frame i).hi
+theorem attenuation_does_not_touch_maximum (i : Infraction) (c : Cents)
+    (h : admissible i .dolo true c = true) : c ≤ (frame i).hi := by
+  simp [admissible, frameFor] at h
+  exact h.2
 
-/-- Reading by analogy with RGCO art. 18 n.º 3: the minimum is halved. -/
-def halvedMin (i : Infraction) : Cents := (frame i).lo / 2
-
-theorem attenuation_enlarges (i : Infraction) (m c : Int) (hm : m ≤ (frame i).lo)
-    (h : admissible i false m c) : admissible i true m c := by
-  obtain ⟨h1, h2⟩ := h
-  refine ⟨?_, h2⟩
-  have e1 : lowerBound i false m = (frame i).lo := by simp [lowerBound]
-  have e2 : lowerBound i true m = m := by simp [lowerBound]
-  rw [e1] at h1
-  rw [e2]
-  exact Int.le_trans hm h1
-
-theorem attenuation_does_not_touch_maximum (i : Infraction) (m c : Cents) (h : admissible i true m c) :
-    c ≤ (frame i).hi := h.2
-
-/-- Source: Lei 7/2007 [corpo] art. 48 (vigor 2017-10-01). Shares of the proceeds of the art. 43 n.ºs 1 a 4 coimas, in milli-percent. -/
+/-- Shares of the proceeds of the coimas, in milli-percent. -/
 structure Split where
   state : Rate
   irn : Rate
   arrestingAuthority : Rate
 
+/-- 60% to the State and 40% to the IRN, shared with the police after an auto de notícia.
+Source: Lei 7/2007 [corpo] art. 48 (vigor 2017-10-01). -/
 def split (startedByAutoDeNoticia : Bool) : Split :=
   if startedByAutoDeNoticia then ⟨60000, 20000, 20000⟩ else ⟨60000, 40000, 0⟩
 
@@ -444,9 +621,12 @@ namespace Provisional
 /-- Source: Lei 7/2007 [corpo] art. 61 (vigor 2017-10-01). With doubts about the applicant's nationality the card is issued with validity of one year and without any reference to nationality. -/
 def nationalityDoubtValidityMonths (doubt : Bool) : Option Nat := if doubt then some 12 else none
 
+/-- Source: Lei 7/2007 [corpo] art. 61 (vigor 2017-10-01). -/
 def showsNationality (doubt : Bool) : Bool := !doubt
 
-/-- Validity cap in months from art. 14 n.º 6 and art. 61 (both state exactly one year). -/
+/-- Validity cap in months; both rules state exactly one year.
+Source: Lei 7/2007 [corpo] art. 14 n.º 6 (vigor 2024-02-08).
+Source: Lei 7/2007 [corpo] art. 61 (vigor 2017-10-01). -/
 def cappedValidity (temporaryImpossibility nationalityDoubt : Bool) : Option Nat :=
   match Art14.temporaryImpossibilityValidityMonths temporaryImpossibility, nationalityDoubtValidityMonths nationalityDoubt with
   | some a, some b => some (min a b)
@@ -462,12 +642,14 @@ theorem capped_is_one_year (t d : Bool) (h : t = true ∨ d = true) : cappedVali
 def mayIssueProvisional (urgentAndValidationsImpossible fortuitousOrForceMajeure : Bool) : Bool :=
   urgentAndValidationsImpossible || fortuitousOrForceMajeure
 
+/-- Source: Lei 7/2007 [corpo] art. 61-A n.º 1 (vigor 2017-10-01). -/
 def provisionalValidityOk (days : Nat) : Bool := decide (days ≤ 90)
 
 inductive Element
   | surnames | givenNames | parentage | nationality | birthDate | sex | height | facialImage | signature | civilId
   deriving DecidableEq, Repr
 
+/-- Source: Lei 7/2007 [corpo] art. 61-A n.º 2 (vigor 2017-10-01). -/
 def allElements : List Element :=
   [.surnames, .givenNames, .parentage, .nationality, .birthDate, .sex, .height, .facialImage, .signature, .civilId]
 
@@ -476,15 +658,18 @@ def mandatory : Element → Bool
   | .givenNames | .facialImage | .civilId => true
   | _ => false
 
-inductive Entry | value | xMark | notRegulated
+inductive Entry | value | xOrOtherMention | notRegulated
   deriving DecidableEq, Repr
 
-/-- Source: Lei 7/2007 [corpo] art. 61-A n.º 6 (vigor 2017-10-01). What the card shows for an element: the value if known; for an unknown non-mandatory element the letter "x" (except filiação, not regulated); `none` if a mandatory element is unknown (issue impossible). -/
+/-- What the card shows for an element: the value if known; for an unknown non-mandatory element
+the letter "x" or another mention provided by law (except filiação, not regulated); `none` if a
+mandatory element is unknown (issue impossible).
+Source: Lei 7/2007 [corpo] art. 61-A n.º 6 (vigor 2017-10-01). -/
 def entryFor (e : Element) (known : Bool) : Option Entry :=
   if known then some .value
   else if mandatory e then none
   else if e = .parentage then some .notRegulated
-  else some .xMark
+  else some .xOrOtherMention
 
 /-- Source: Lei 7/2007 [corpo] art. 61-A n.ºs 2, 5 e 6 (vigor 2017-10-01). A provisional card can be issued iff every mandatory element is known. -/
 def issuable (known : Element → Bool) : Bool :=
@@ -504,7 +689,7 @@ theorem missing_parentage_does_not_block :
     issuable (fun e => decide (e ≠ .parentage)) = true := by decide
 
 theorem parentage_unregulated : entryFor .parentage false = some .notRegulated := by decide
-theorem height_missing_x : entryFor .height false = some .xMark := by decide
+theorem height_missing_x_or_other : entryFor .height false = some .xOrOtherMention := by decide
 
 end Provisional
 
