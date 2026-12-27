@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Profissoes.Ordens
+import Law.Prazos.Counting
 
 /-!
 # Lei 140/2015 (Estatuto da Ordem dos Revisores Oficiais de Contas), batch 020
@@ -30,8 +31,12 @@ import Law.Profissoes.Ordens
   timeline (180 + 30 + 30 days), liquidation communications (30 days), appointment of liquidators.
 
 ## Modelling choices and readings
-* Periods in years are kept in months, periods in days in days (day numbers as `Nat`); calendar rules for
-  counting are out of scope. Judgment facts ("motivo atendível", "ponham em causa a sua independência") are `Bool`.
+* Periods in years are kept in months (132 n.º 3 is below), periods in days in days (day numbers
+  as `Nat`); calendar rules for counting are out of scope.
+  Judgment facts ("motivo atendível", "ponham em causa a sua independência") are `Bool`.
+* 132 n.º 3 "exceder 24 meses": the impediment is counted from the day it began to the day it ended,
+  or to today if it goes on, from date to date (DL 47344/1966 [anexo] art. 279 c)): from the day
+  after the one on which the 24 months end.
 * 91 n.º 2 b): "i) Em mais de 10 ...; e ii) ..." is read as two separate prohibitions (reading `separate`) or as a
   single prohibition requiring both (reading `joint`); `art91_readings_differ` gives the exact cases.
   The limits of CSC art. 262 are parameters.
@@ -424,8 +429,14 @@ copy to the Ordem within 60 days of approval. -/
 def accountsDeadlines (yearEnd approval : Nat) : Nat × Nat := (yearEnd + 90, approval + 60)
 
 /-- Source: Lei 140/2015 [anexo] art. 132 n.ºs 1 a 3 (vigor 1900-01-01). The temporarily impeded partner keeps
-profits and losses; if the impossibility is unjustified and exceeds 24 months the firm may amortize his part. -/
-def mayAmortize (justified : Bool) (months : Nat) : Bool := !justified && decide (months > 24)
+profits and losses; if the impossibility is unjustified and exceeds 24 months the firm may amortize
+his part. `today` is the day the impediment ended, if it has. -/
+def mayAmortize (justified : Bool) (impededSince today : Date) : Bool :=
+  !justified && decide (Law.Prazos.addMonths impededSince 24 < today)
+
+/-- Impeded since 10 January 2024: amortization from 11 January 2026 on. -/
+example : [10, 11].map (fun d => mayAmortize false ⟨2024, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [false, true] := by decide
 
 /-! ## Article 139 -/
 

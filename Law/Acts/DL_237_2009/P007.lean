@@ -45,7 +45,8 @@ renewal), 26 (revocation grounds), 27 (suspension/prohibition, 90-day cure perio
   duplicated number is a DB/amendment artefact (note only).
 * Art. 44: entry into force 30 days after publication (2009-09-15, from the DB header), modelled as
   `addDays publication 30` = 2009-10-15. Arts. 40 n.º 2 and 41 n.º 6 count from that date.
-* Art. 26 i): "período superior a três anos" in whole months, > 36.
+* Art. 26 i): «período superior a três anos» is read from date to date (DL 47344/1966 [anexo] art.
+  279 c)): from the day after the one on which the three years end. The last day does not move.
 
 ## Notes (not findings)
 * `art15_remainder_negative_from_seven`, `art15_six_experts_ok`: with 7 or more experts the shares
@@ -389,20 +390,22 @@ structure RevocationFacts where
   compositionNotAsDeclared : Bool  -- f)
   foodAnimalsAnnexIV : Bool        -- g)
   prohibitedUse : Bool             -- h)
-  monthsNotMarketed : Nat          -- i) since the grant
+  notMarketedSince : Option Date   -- i) not marketed since this day; `none`: marketed
+  today : Date                     -- the day the non-marketing ended, or the current day
 
 /-- Source: DL 237/2009 [corpo] art. 26 a)-i) (vigor 1900-01-01). The director-general may revoke the sale
-authorisation iff one of the grounds holds; i) is non-marketing for more than three years (> 36 months). -/
-def art26_revocable (f : RevocationFacts) : Bool :=
+authorisation iff one of the grounds holds; i) is non-marketing for more than three years. -/
+def art26Revocable (f : RevocationFacts) : Bool :=
   f.harmfulToAnimals || f.noOrInsufficientEffect || f.withdrawalPeriodInadequate || f.healthProtectionNeeded
     || f.erroneousInformation || f.compositionNotAsDeclared || f.foodAnimalsAnnexIV || f.prohibitedUse
-    || decide (36 < f.monthsNotMarketed)
+    || f.notMarketedSince.any (fun d => decide (Law.Prazos.addMonths d 36 < f.today))
 
 /-- Source: DL 237/2009 [corpo] art. 27 n.º 1 (vigor 1900-01-01). Prohibition, withdrawal or suspension is
 available on any art. 26 ground, on pharmacovigilance measures, quality defects or health/welfare/environment
 grounds. -/
-def art27_measureAvailable (f : RevocationFacts) (pharmacovigilance qualityDefect safeguard : Bool) : Bool :=
-  art26_revocable f || pharmacovigilance || qualityDefect || safeguard
+def art27MeasureAvailable (f : RevocationFacts)
+    (pharmacovigilance qualityDefect safeguard : Bool) : Bool :=
+  art26Revocable f || pharmacovigilance || qualityDefect || safeguard
 
 /-- Source: DL 237/2009 [corpo] art. 27 n.º 3 (vigor 1900-01-01). The cure period granted on suspension may not
 exceed 90 days. -/
@@ -416,14 +419,15 @@ def art27RevocableAfterSuspension (suspended curePeriod now : Nat) (complied : B
   art27_curePeriodOk curePeriod && decide (ccEnd pt suspended curePeriod < now) && !complied
 
 /-- Every revocation ground also allows suspension or withdrawal. -/
-theorem art26_sub_art27 (f : RevocationFacts) (p q s : Bool) (h : art26_revocable f = true) :
-    art27_measureAvailable f p q s = true := by
-  simp [art27_measureAvailable, h]
+theorem art26_sub_art27 (f : RevocationFacts) (p q s : Bool) (h : art26Revocable f = true) :
+    art27MeasureAvailable f p q s = true := by
+  simp [art27MeasureAvailable, h]
 
-/-- Non-marketing for exactly three years is not yet a ground; one more month is. -/
+/-- On the day the three years end it is not yet a ground; the next day it is. -/
 theorem art26_threshold :
-    art26_revocable ⟨false, false, false, false, false, false, false, false, 36⟩ = false ∧
-    art26_revocable ⟨false, false, false, false, false, false, false, false, 37⟩ = true := by decide
+    let f : Nat → RevocationFacts := fun d =>
+      ⟨false, false, false, false, false, false, false, false, some ⟨2023, 1, 10⟩, ⟨2026, 1, d⟩⟩
+    art26Revocable (f 10) = false ∧ art26Revocable (f 11) = true := by decide
 
 /-! ### Art. 28 — special sale authorisation -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Coimas.Frames
 
 /-!
@@ -42,7 +43,9 @@ Source: `DL 40/2017 [decreto]` in `data/dre.sqlite3`.
 * Periods in days are counted as elapsed days between day indices (`Nat`); the statute does not say
   here whether they are working days (the CPA rules are outside the batch). A period of `k` days from
   a trigger on day `t` ends on day `t + k` (the trigger day is not counted). Months/years are counted
-  in whole months.
+  in whole months, except in art. 21 n.º 1 e).
+* Art. 21 n.º 1 e): «interrupção ... por período superior a dois anos» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the two years end.
 * Judgments ("devidamente fundamentados", "pode dispensar", n.º 1 renewal criteria of art. 20) are `Bool`
   inputs. Money in cents, shares in milli-percent (`Rate`).
 * Art. 36 n.º 4 (attempt «especialmente atenuada») reuses `Law.Coimas.attenAllows` (RGCO art. 18 n.º 3).
@@ -420,7 +423,8 @@ structure ExtinctionFacts where
   holderRenounces : Bool                  -- b)
   art26DeadlineMissed : Bool              -- c)
   transferNotCommunicated : Bool          -- d)
-  unjustifiedInterruptionMonths : Nat     -- e)
+  interruptedSince : Option Date          -- e) unjustified interruption; `none`: none
+  today : Date                            -- e) the day it ended, or the current day
   art23Violation : Bool                   -- f)
   caucaoRequired : Bool                   -- g)
   caucaoProvided : Bool                   -- g)
@@ -438,12 +442,19 @@ structure ExtinctionFacts where
 grounds a)–n); e) interruption of more than two years; h) no register for two consecutive years. -/
 def extinguished (f : ExtinctionFacts) : Bool :=
   f.validityExpired || f.holderRenounces || f.art26DeadlineMissed || f.transferNotCommunicated
-  || decide (24 < f.unjustifiedInterruptionMonths) || f.art23Violation
+  || f.interruptedSince.any (fun d => decide (Law.Prazos.addMonths d 24 < f.today))
+  || f.art23Violation
   || (f.caucaoRequired && !f.caucaoProvided)
   || decide (2 ≤ f.consecutiveYearsWithoutRegister) || f.bivalveMovementViolation
   || f.legalPersonExtinctWithoutTransfer
   || (f.holderDied && (!f.heirsCommunicated || !f.inheritanceAcceptedByNonState))
   || f.feeUnpaid || f.operatedByOther || f.transferRequirementsFail
+
+/-- Interrupted since 10 January 2024: the TAA is extinguished on 11 January 2026. -/
+example : [10, 11].map (fun d => extinguished ⟨false, false, false, false, some ⟨2024, 1, 10⟩,
+    ⟨2026, 1, d⟩, false, false, false, 0, false, false, false, false, false, false, false,
+    false⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 40/2017 [decreto] art. 21 n.º 2 (vigor 2023-09-26). Cassação is discretionary and available
 when the activity violates at least one element of the TAA. -/

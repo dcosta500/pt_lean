@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL n.º 289/2000 (Regulamento da Lei do Serviço Militar), batch 013
@@ -10,7 +11,11 @@ import Law.Common
 
 ## Modelling choices and readings
 * Periods counted in days are `Nat` day offsets from the triggering event (day 0 = the event); "no prazo de N dias"
-  means offset ≤ N. Months and years are kept as counts in their own unit (months for arts. 25, 34 n.º 1, 45, 50, 52;
+  means offset ≤ N. Art. 34 n.º 1 is counted from date to date instead: the candidature lapses only
+  after the last day of the year, which passes from a Sunday or holiday to the next working day
+  (DL 47344/1966 [anexo] arts. 279 c), e) and 296); the other reading: it does not move. A late
+  incorporation does not undo the lapse.
+  Elsewhere months and years are kept as counts in their own unit (months for arts. 25, 45, 50, 52;
   years for ages). The statute does not say whether days are working days (except art. 29 n.º 1 d)); the arithmetic
   holds in either unit.
 * Facts left to judgment (doença impossibilitante, assistência indispensável, justo impedimento, motivo atendível,
@@ -215,8 +220,16 @@ theorem minors_never_admitted (p f a b c d : Bool) (age : Nat) (h : age < 18) :
 
 /-- Source: DL 289/2000 [anexo] art. 34 n.º 1 (vigor 1900-01-01). The candidature lapses if there is no incorporation
 within one year (12 months) of its formalisation; also lapses on unjustified absence from a test (n.º 2). -/
-def candidatureLapsed (monthsSinceFormalisation : Nat) (incorporated unjustifiedAbsence : Bool) : Bool :=
-  unjustifiedAbsence || (!incorporated && 12 < monthsSinceFormalisation)
+def candidatureLapsed (formalised today : Date) (incorporation : Option Date)
+    (unjustifiedAbsence : Bool) : Bool :=
+  unjustifiedAbsence ||
+    Law.Prazos.emFalta (Law.Prazos.passaFim (Law.Prazos.addMonths formalised 12)) today
+      incorporation
+
+/-- Formalised on 10 March 2025: on 10 March 2026 it has not lapsed, the next day it has. -/
+example : [10, 11].map (fun d => candidatureLapsed ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ none false) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: DL 289/2000 [anexo] art. 34 n.º 3 (vigor 1900-01-01). After lapse by unjustified absence, a new candidature
 only after 90 days. -/

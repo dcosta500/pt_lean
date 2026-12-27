@@ -25,8 +25,9 @@ Triaged: Base XV (list of revenue heads, no decidable condition).
 * The yearly inventory (Base V n.º 3) is an act: a 31 May on a Sunday or holiday passes to the next
   working day (`Law.Prazos.passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does
   not pass. The other reading: 31 May itself.
-* Year/month periods in Bases XXIII and XXV are counted in whole months elapsed since the trigger
-  (a year = 12 months); "superior a um ano" is read as strictly more than 12 months.
+* «Superior a um ano» (Base XXIII n.º 1 b) and e)) is read from date to date (DL 47344/1966
+  [anexo] art. 279 c)): from the day after the one on which the year ends. No last day moves.
+* Base XXV counts whole months of the term (a year = 12 months).
 * Base XXIV n.º 5 is counted on dates: the sequestration must last «por seis meses» after normal
   operation was restored, so the option arises once the last day of those months has passed (Código
   Civil, art. 279 c), `Law.Prazos.addMonths`). The other reading: on the last day itself.
@@ -226,10 +227,10 @@ theorem fm_rebalance_consistent (d e : Bool) (c : RebalanceCase)
 structure RescissionFacts where
   graveOrRepeated : Bool              -- n.º 1 "de forma grave e ou reiterada"
   startDeadlineMissedImputable : Bool -- a)
-  interruptionMonths : Nat            -- b) imputable interruption/abandonment
+  interruptedSince : Option Date      -- b) imputable interruption/abandonment; `none`: none
   oppositionToSupervision : Bool      -- c)
   refusalToMaintain : Bool            -- d)
-  nonPaymentMonths : Nat              -- e)
+  unpaidSince : Option Date           -- e) `none`: paid
   repeatedDisobedienceSanctionsIneffective : Bool -- f)
   unauthorisedTransfer : Bool         -- g)
   fraud : Bool                        -- h)
@@ -239,6 +240,7 @@ structure RescissionFacts where
   creditorsAllowedToTakeOver : Bool   -- n.º 3
   controlChangingCapitalTransfer : Bool -- n.º 4
   priorConsent : Bool                 -- n.º 4
+  today : Date                        -- the day b) or e) ended, or the current day
   deriving DecidableEq, Repr
 
 /-- Source: DL 238/2008 [anexo] art. Base XXIII n.º 1 (vigor 1900-01-01). Source: DL 238/2008 [anexo] art. Base XXIII n.º 2 (vigor 1900-01-01).
@@ -246,9 +248,11 @@ The n.º 1 grounds (b and e need more than one year), committed gravely and/or r
 or accepted as justified. -/
 def paragraph1Ground (f : RescissionFacts) : Bool :=
   f.graveOrRepeated && !f.forceMajeure && !f.acceptedJustified &&
-  (f.startDeadlineMissedImputable || decide (f.interruptionMonths > 12) || f.oppositionToSupervision ||
-   f.refusalToMaintain || decide (f.nonPaymentMonths > 12) || f.repeatedDisobedienceSanctionsIneffective ||
-   f.unauthorisedTransfer || f.fraud)
+  (f.startDeadlineMissedImputable ||
+   f.interruptedSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) ||
+   f.oppositionToSupervision || f.refusalToMaintain ||
+   f.unpaidSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) ||
+   f.repeatedDisobedienceSanctionsIneffective || f.unauthorisedTransfer || f.fraud)
 
 /-- Source: DL 238/2008 [anexo] art. Base XXIII n.º 3 (vigor 1900-01-01). Source: DL 238/2008 [anexo] art. Base XXIII n.º 4 (vigor 1900-01-01).
 All rescission grounds: n.º 1, insolvency unless creditors are allowed to take over, change of control without consent. -/
@@ -285,16 +289,28 @@ theorem fm_blocks_par1_not_insolvency (f : RescissionFacts) (h : f.forceMajeure 
     paragraph1Ground f = false ∧ rescissionGround f = true := by
   unfold rescissionGround paragraph1Ground; simp [h, hi, hc]
 
-/-- Exactly one year of non-payment is not yet a ground (if no other n.º 1 fact is present); 13 months is. -/
+/-- If no other n.º 1 fact is present, non-payment is a ground only from the day after the one on
+which the year ends. -/
 theorem nonpayment_threshold (f : RescissionFacts) (hg : f.graveOrRepeated = true)
     (hfm : f.forceMajeure = false) (hj : f.acceptedJustified = false)
-    (ha : f.startDeadlineMissedImputable = false) (hb : f.interruptionMonths ≤ 12)
+    (ha : f.startDeadlineMissedImputable = false)
+    (hb : ∀ s, f.interruptedSince = some s → ¬ Law.Prazos.addMonths s 12 < f.today)
     (hc : f.oppositionToSupervision = false) (hd : f.refusalToMaintain = false)
     (hf : f.repeatedDisobedienceSanctionsIneffective = false) (hgt : f.unauthorisedTransfer = false)
-    (hh : f.fraud = false) :
-    (f.nonPaymentMonths = 12 → paragraph1Ground f = false) ∧
-    (f.nonPaymentMonths = 13 → paragraph1Ground f = true) := by
-  constructor <;> intro hn <;> unfold paragraph1Ground <;> simp [hg, hfm, hj, ha, hc, hd, hf, hgt, hh, hn] <;> omega
+    (hh : f.fraud = false) (d : Date) (hn : f.unpaidSince = some d) :
+    paragraph1Ground f = decide (Law.Prazos.addMonths d 12 < f.today) := by
+  have hi : f.interruptedSince.any
+      (fun s => decide (Law.Prazos.addMonths s 12 < f.today)) = false := by
+    cases h : f.interruptedSince with
+    | none => rfl
+    | some s => simp [hb s h]
+  simp [paragraph1Ground, hg, hfm, hj, ha, hc, hd, hf, hgt, hh, hn, hi]
+
+/-- Unpaid since 10 January 2025: a ground from 11 January 2026 on. -/
+example : [10, 11].map (fun d => paragraph1Ground ⟨true, false, none, false, false,
+    some ⟨2025, 1, 10⟩, false, false, false, false, false, false, false, false, false,
+    ⟨2026, 1, d⟩⟩) = [false, true] := by
+  decide
 
 /-! ## Base XXIV — sequestration -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 258/2009 (ITUR / ITED regime, "anexo"), part 1: transitional deadline, rights of passage, access to
@@ -14,6 +15,8 @@ for infrastructure works), 9 (announcement of works), 13 (right of access), 16 (
 64 (alteration of ITED infrastructure), 67 and 68 (ITED designers), 79 (ITED training entities).
 
 ## Modelling choices and readings
+* Art. 47 b): «cessar a actividade por período superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the 12 months end.
 * Periods in days are natural numbers counted from the stated trigger (`elapsed`, `daysAfter...`);
   "no prazo de N dias" is `≤ N`, "decorrido o prazo" is `N <`. The caller counts the days: «À
   contagem dos prazos administrativos previstos no presente decreto-lei aplicam-se as regras
@@ -593,7 +596,8 @@ def art46ReassessmentDate (registered : Date) : Date := addMonths registered 36
 structure TrainerFacts where
   art45RequirementsHold : Bool
   startedWithinSixMonths : Bool
-  monthsWithoutActivity : Nat
+  activityCeasedSince : Option Date -- `none`: active
+  today : Date                      -- the day the cessation ended, or the current day
   violated49a : Bool
   violated49b : Bool
   violated49c : Bool
@@ -602,8 +606,14 @@ structure TrainerFacts where
 art. 45 no longer holds (a), the entity did not start in time or ceased activity for more than 12 months (b), or it
 violated art. 49 a), b) or c) (c). -/
 def art47Revocable (f : TrainerFacts) : Bool :=
-  !f.art45RequirementsHold || !f.startedWithinSixMonths || 12 < f.monthsWithoutActivity ||
+  !f.art45RequirementsHold || !f.startedWithinSixMonths ||
+  f.activityCeasedSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) ||
   f.violated49a || f.violated49b || f.violated49c
+
+/-- Ceased on 10 January 2025: a ground from 11 January 2026 on. -/
+example : [10, 11].map (fun d => art47Revocable
+    ⟨true, true, some ⟨2025, 1, 10⟩, ⟨2026, 1, d⟩, false, false, false⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 258/2009 [anexo] art. 48 n.º 1 (vigor 1900-01-01). Changes to registration elements must be communicated to
 ICP-ANACOM within 30 days of occurring. -/
@@ -632,9 +642,15 @@ def art49InformationOnTime (daysAfterCourseEnd : Nat) : Bool := daysAfterCourseE
 theorem breach_d_e_not_revocation_ground (v : ItuTrainerBreaches) (f : TrainerFacts)
     (h1 : f.violated49a = v.a) (h2 : f.violated49b = v.b) (h3 : f.violated49c = v.c)
     (ha : v.a = false) (hb : v.b = false) (hc : v.c = false)
-    (hreq : f.art45RequirementsHold = true) (hs : f.startedWithinSixMonths = true) (hm : f.monthsWithoutActivity ≤ 12) :
+    (hreq : f.art45RequirementsHold = true) (hs : f.startedWithinSixMonths = true)
+    (hm : ∀ d, f.activityCeasedSince = some d → ¬ Law.Prazos.addMonths d 12 < f.today) :
     art47Revocable f = false := by
-  simp [art47Revocable, h1, h2, h3, ha, hb, hc, hreq, hs, hm]
+  have hi : f.activityCeasedSince.any
+      (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) = false := by
+    cases h : f.activityCeasedSince with
+    | none => rfl
+    | some d => simp [hm d h]
+  simp [art47Revocable, h1, h2, h3, ha, hb, hc, hreq, hs, hi]
 
 /-! ## Article 50: alteration of private ITUR -/
 

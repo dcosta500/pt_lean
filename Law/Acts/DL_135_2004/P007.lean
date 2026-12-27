@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 135/2004 (PROHABITA) — batch 007
@@ -25,6 +26,11 @@ vacancy), 6 (5-year collaboration agreements, extension, new agreements), 16 (fi
 60-day pre-emption), 33 (breach, resolution grounds, 60-day restitution), 38 (entry into force + 30 days).
 
 ## Modelling choices and readings
+* Art. 33 n.º 3 a): «por período superior a um ano» is read from date to date (DL 47344/1966
+  [anexo] art. 279 c)): from the day after the one on which the year ends.
+* Art. 33 n.º 3 e) and f): the proof is missing only after the last day of the two years or 12
+  months, which passes from a Sunday or holiday to the next working day (art. 279 c), e)); a late
+  proof does not undo the ground. The other reading: the last day does not move.
 * Money in cents, rates in milli-percent (`Law.Common`). Ceilings "não pode exceder x % de B" are the exact
   test `amount * 100000 ≤ B * x` (`within`); nothing is rounded unless stated.
 * The purposes of art. 12 are an enum named by their letters (`Fim`); art. 12 f) is revoked.
@@ -465,26 +471,43 @@ grant / subsidy; failure to update sublet rents bars new financing and cuts the 
 def rentBreachGrant (grant : Cents) (cpi : Rate) : Int := grant * (100000 - cpi)
 
 structure BreachFacts where
-  /-- Months of non-update of rents after the INH regularisation deadline (n.º 3 a)). -/
-  monthsRentNotUpdated : Nat
+  /-- since when the rents are not updated, the INH regularisation deadline having passed
+  (n.º 3 a)); `today` is the day it ended, or the current day while it lasts -/
+  rentNotUpdatedSince : Option Date
   unpaidArt14 : Bool
   missedArt14n3 : Bool
   ineligibleAllocation : Bool
   allocationImputable : Bool
   waivedSumsMisused : Bool
-  /-- Months since the sale without proof that the works began (n.º 3 e)). -/
-  monthsSinceSaleNoWorks : Nat
-  /-- Months since the start of the registration period without proof (n.º 3 f)). -/
-  monthsNoRegistration : Nat
+  /-- day of sale of the dwelling, and day the start of the works was proved (n.º 3 e)) -/
+  saleDate : Option Date
+  worksProof : Option Date
+  /-- start of the registration period, and day the registrations were proved (n.º 3 f)) -/
+  registrationStart : Option Date
+  registrationProof : Option Date
   registrationImputable : Bool
+  today : Date
 
 /-- Source: DL 135/2004 [corpo] art. 33 n.º 3 (vigor 2018-06-05). Listed grounds for the INH to resolve the grant
 contract (> 1 year, 2 years, 12 months). -/
 def resolutionGround (f : BreachFacts) : Bool :=
-  decide (f.monthsRentNotUpdated > 12) || f.unpaidArt14 || f.missedArt14n3 ||
-  (f.ineligibleAllocation && f.allocationImputable) ||
-  f.waivedSumsMisused || decide (f.monthsSinceSaleNoWorks ≥ 24) ||
-  (decide (f.monthsNoRegistration ≥ 12) && f.registrationImputable)
+  let unproved (start : Option Date) (months : Nat) (proof : Option Date) : Bool :=
+    start.any (fun d =>
+      Law.Prazos.emFalta (Law.Prazos.passaFim (Law.Prazos.addMonths d months)) f.today proof)
+  f.rentNotUpdatedSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) ||
+  f.unpaidArt14 || f.missedArt14n3 || (f.ineligibleAllocation && f.allocationImputable) ||
+  f.waivedSumsMisused || unproved f.saleDate 24 f.worksProof ||
+  (unproved f.registrationStart 12 f.registrationProof && f.registrationImputable)
+
+/-- Rents not updated since 10 January 2025: a ground from 11 January 2026 on. -/
+example : [10, 11].map (fun d => resolutionGround ⟨some ⟨2025, 1, 10⟩, false, false, false, false,
+    false, none, none, none, none, false, ⟨2026, 1, d⟩⟩) = [false, true] := by
+  decide +kernel
+
+/-- Sold on 10 March 2025: on 10 March 2027 the works may still be proved, the next day not. -/
+example : [10, 11].map (fun d => resolutionGround ⟨none, false, false, false, false, false,
+    some ⟨2025, 3, 10⟩, none, none, none, false, ⟨2027, 3, d⟩⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 135/2004 [corpo] art. 33 n.º 4 (vigor 2018-06-05). Restitution deadline: 60 days from notification;
 amount = sums received + legal-rate default interest since disbursement (numerator over `basis`). -/

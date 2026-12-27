@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 422/1989 (Lei do Jogo): sanctions for concessionaires, casino staff, players and related games
@@ -33,6 +34,8 @@ Cap. XI (games akin to games of chance): 161 (prohibitions), 163 (contra-ordena�
   last until the end of the fifth anniversary (Código Civil, art. 279 c)), so the infraction is
   prescribed from the next day on. A 29 February start is compared by date key, so the last day is
   28 February.
+* Art. 161 n.º 2: «publicação periódica há mais de um ano» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the year ends.
 * Art. 161: n.º 1 prohibits profit-making entities from running akin games unless the game is a contest organised by a
   newspaper, magazine, radio or television station, or a publicity contest; n.º 2 restricts the cost to the player of
   these contests; n.º 3 (themes, prizes) is read as applying to all akin games. Non-profit entities are not touched by
@@ -313,8 +316,9 @@ inductive TemaJogoAzar where
 inductive Custo where
   /-- normal cost of postal or telecommunications public services; `semValorAcrescentado` = no added value -/
   | correiosTelecom (semValorAcrescentado : Bool)
-  /-- cost of the newspaper/magazine promoted; `mesesPublicacaoPeriodica` = proven periodic publication in months -/
-  | jornalRevista (mesesPublicacaoPeriodica : Nat)
+  /-- cost of the newspaper/magazine promoted: proven periodic publication since
+  `publicadoDesde`, measured on `dia` -/
+  | jornalRevista (publicadoDesde dia : Date)
   /-- cost of acquiring the products or services being promoted -/
   | produtosServicosPromovidos
   /-- any other cost to the player -/
@@ -339,10 +343,10 @@ def concursoExcepcionado (j : JogoAfim) : Bool := j.organizadoPorMedia || j.conc
 
 /-- Source: DL 422/1989 [corpo] art. 161 n.º 2 (vigor 1990-01-01). A cost to the player is allowed only if it is the
 normal postal/telecom cost without added value, the cost of a newspaper or magazine with proven periodic publication for
-more than a year (more than 12 months), or the cost of the promoted products or services. -/
+more than a year, or the cost of the promoted products or services. -/
 def custoPermitido : Custo → Bool
   | .correiosTelecom sva => sva
-  | .jornalRevista meses => decide (12 < meses)
+  | .jornalRevista desde dia => decide (Law.Prazos.addMonths desde 12 < dia)
   | .produtosServicosPromovidos => true
   | .outro => false
 
@@ -366,10 +370,11 @@ theorem lucrativo_sem_excepcao_proibido (j : JogoAfim) (h1 : j.fimLucrativo = tr
     (h2 : j.organizadoPorMedia = false) (h3 : j.concursoPublicitario = false) : art161Ok j = false := by
   simp [art161Ok, n1Ok, concursoExcepcionado, h1, h2, h3]
 
-/-- A newspaper cost with exactly one year of periodic publication is not permitted (the text requires "mais de um
-ano"); thirteen months is. -/
+/-- On the day the first year of periodic publication ends the cost is not permitted yet (the text
+requires "mais de um ano"); the next day it is. -/
 theorem jornal_um_ano_nao_chega :
-    custoPermitido (.jornalRevista 12) = false ∧ custoPermitido (.jornalRevista 13) = true := by decide
+    custoPermitido (.jornalRevista ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩) = false ∧
+      custoPermitido (.jornalRevista ⟨2025, 1, 10⟩ ⟨2026, 1, 11⟩) = true := by decide
 
 /-- Source: DL 422/1989 [corpo] art. 163 n.º 1 (vigor 2021-07-28). A violation of arts. 160 to 162 is a contraordenação
 económica grave (sanctioned under the RJCE). -/

@@ -1,9 +1,11 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 295/2003 (regime cambial) — batch 007
 
-Articles formalized (context `corpo`): 3 (foreign-exchange operations), 4 (residents / non-residents), 5 (foreign
+## Articles formalized
+Context `corpo`: 3 (foreign-exchange operations), 4 (residents / non-residents), 5 (foreign
 currency), 16, 17 (freedom of debt assumption / accounts), 19 n.º 1 and 2 (import/export of means of payment and
 securities), 23 n.º 2 (record retention), 31, 32 (prescription), 33, 34, 35 (coima frames), 36 (accessory sanctions),
 38 n.º 2 and 3 (seized values), 40 n.º 2 (defence period, witnesses), 41 (conciliatory settlement), 45 (transitional
@@ -16,6 +18,8 @@ Triaged: none (`results/triage/DL_295_2003_007.jsonl` is empty).
   later, clamped to the last day of the month). A period "elapsed" (art. 31, 38 n.º 3) means the date is strictly after
   the end day; an act is on time if made on or before the end day. Periods in days (art. 45, 46) use `Date.addDays`.
   The statute does not say how periods are counted; this is a reading.
+* Art. 4 n.º 2 a): «um período de tempo superior a 12 meses consecutivos» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the 12 months end.
 * Art. 4: n.º 2 f) residual clause «situações não abrangidas no número anterior» is read literally as "not covered by
   n.º 1". N.º 1 and n.º 2 a)–e) overlap (theorems `overlap_4_1b_4_2a`, `overlap_4_1e_4_2c`): a habitual resident
   working abroad non-occasionally for more than 12 consecutive months, and a Portuguese-seated company for its activity
@@ -104,14 +108,16 @@ structure NaturalFacts where
   abroadStudyOrHealth : Bool
   /-- develops activity abroad in a non-occasional way (frontier/seasonal workers, crews, ...) -/
   nonOccasionalActivityAbroad : Bool
-  /-- consecutive months spent abroad for that activity -/
-  monthsAbroad : Nat
+  /-- abroad for that activity without a break since this day; `none`: not abroad -/
+  abroadSince : Option Date
   /-- hired by a foreign embassy/consulate/military establishment in PT or an international organisation in PT -/
   hiredByForeignMissionInPT : Bool
   /-- Portuguese national: diplomatic/military staff at PT missions abroad or public service for the PT State abroad -/
   ptPublicServiceAbroad : Bool
   /-- foreign national: diplomatic/military staff at foreign missions in PT or public service for a foreign State in PT -/
   foreignPublicServiceInPT : Bool
+  /-- the day the stay abroad ended, or the current day -/
+  today : Date
 
 /-- The persons and entities art. 4 classifies. -/
 inductive Entity where
@@ -154,7 +160,8 @@ def listedResident (e : Entity) (s : Scope) : Bool :=
 def listedNonResident (e : Entity) (s : Scope) : Bool :=
   match e with
   | .natural f =>
-      (f.habitualResidencePT && f.nonOccasionalActivityAbroad && 12 < f.monthsAbroad)           -- a)
+      (f.habitualResidencePT && f.nonOccasionalActivityAbroad &&                               -- a)
+        f.abroadSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)))
       || f.foreignPublicServiceInPT                                                             -- b)
   | .privateLegal seatPT mainAbroad _ => seatPT && mainAbroad && s == .activityAbroad           -- c)
   | .branch locatedPT parentResident => !locatedPT && parentResident                            -- d)
@@ -166,10 +173,17 @@ speciality); otherwise resident iff listed in n.º 1; everything else is non-res
 def residenceStatus (e : Entity) (s : Scope) : Bool :=
   if listedNonResident e s then false else listedResident e s
 
-/-- A habitual resident working abroad non-occasionally for 13 months is listed both as resident (n.º 1 b)) and as
-non-resident (n.º 2 a)) for that activity. -/
+/-- Abroad since 10 January 2025: not resident for that activity from 11 January 2026 on. -/
+example : [10, 11].map (fun d => residenceStatus (.natural
+    ⟨true, false, true, some ⟨2025, 1, 10⟩, false, false, false, ⟨2026, 1, d⟩⟩) .activityAbroad) =
+    [true, false] := by
+  decide
+
+/-- A habitual resident working abroad non-occasionally for more than 12 months is listed both as
+resident (n.º 1 b)) and as non-resident (n.º 2 a)) for that activity. -/
 theorem overlap_4_1b_4_2a :
-    let f : NaturalFacts := ⟨true, false, true, 13, false, false, false⟩
+    let f : NaturalFacts :=
+      ⟨true, false, true, some ⟨2025, 1, 10⟩, false, false, false, ⟨2026, 1, 11⟩⟩
     listedResident (.natural f) .activityAbroad = true ∧
     listedNonResident (.natural f) .activityAbroad = true ∧
     residenceStatus (.natural f) .activityAbroad = false := by decide

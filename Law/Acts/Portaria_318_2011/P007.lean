@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 318/2011 (Regulamento do SIPAC: seguro de colheitas, fundo de calamidades, compensação de
@@ -40,8 +41,10 @@ Regulamento". The rules are formalized as written (they govern the contracts con
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). Percentages of amounts are kept exact (units of
   10⁻⁵ cent, `scaled`); the act never says how to round.
-* Plantation age: "a partir do n.º ano de plantação" is read as age in completed months ≥ 12·(n−1);
-  "decorridos que sejam 2 anos" as ≥ 24 months; "idade superior a 3 anos e inferior a 6 anos" as 36 < months < 72.
+* Plantation age runs from the day of planting to the day of assessment, from date to date (DL
+  47344/1966 [anexo] art. 279 c)): "a partir do n.º ano de plantação" from the day on which n−1
+  years end; "decorridos que sejam 2 anos" from the day on which two end; "idade superior a 3 anos e
+  inferior a 6 anos" from the day after three end to the day before six end.
 * Yields are natural numbers in any fixed unit; the "média ... dos últimos seis anos, excluindo o ano de menor
   produtividade" is (sum − min)/5, compared by cross-multiplication (no rounding) or floored where a value is needed.
 * Judgement facts (adequate techniques, doubts about adaptability, "fenómenos ... de carácter excepcional",
@@ -62,9 +65,10 @@ Regulamento". The rules are formalized as written (they govern the contracts con
 
 ## Notes (not findings)
 * 1 g): the "enxerto pronto" exception ("decorridos que sejam 2 anos") coincides with the general "a partir do
-  3.º ano" under the months reading (`vine_graft_exception_vacuous`).
+  3.º ano" under this reading (`vine_graft_exception_vacuous`).
 * 1 j)/l): from the 5th year (48 months) an olive grove is insurable under j) without l)'s irrigation / density
-  conditions; l) only adds 36 < months < 48 (`young_olive_only_route_before_48`, `olive_l_not_needed_from_48`).
+  conditions; l) only adds the time from after three years to before four
+  (`young_olive_only_route_before_48`, `olive_l_not_needed_from_48`).
 * 8: floriculture and nurseries are listed in art. 1 but appear in no regime of art. 8 (`frost_regime_missing`).
   8 b) i) XII ("Beterraba açucareira;") names no stage.
 * 19 c)/d) cap ≤ 70 % so, when the subsidy base does not exceed the commercial premium, art. 22's 30 % floor
@@ -94,6 +98,7 @@ Regulamento". The rules are formalized as written (they govern the contracts con
 namespace Law.Acts.Portaria_318_2011.P007
 
 open Law
+open Law.Prazos (addMonths)
 
 /-- Source: Portaria 318/2011 [decreto] art. 3 (vigor 1900-01-01). The regulation applies from 2012-01-01 and
 ceases its effects on 2013-12-31 (contracts already concluded keep their effects). -/
@@ -148,7 +153,10 @@ def minDensity : Crop → Nat
 /-- Facts about a plot offered for insurance. -/
 structure Plot where
   crop : Crop
-  ageMonths : Nat
+  /-- the day of planting -/
+  plantedOn : Date
+  /-- the day on which the plot is assessed -/
+  today : Date
   areaM2 : Nat
   treesPerHa : Nat
   isolated : Bool
@@ -177,7 +185,8 @@ def ageOk (p : Plot) : Bool :=
   match minPlantationYear p.crop with
   | none => true
   | some n =>
-    decide (12 * (n - 1) ≤ p.ageMonths) || (p.crop == vine && p.graftedReady && decide (24 ≤ p.ageMonths))
+    decide (addMonths p.plantedOn (12 * (n - 1)) ≤ p.today) ||
+      (p.crop == vine && p.graftedReady && decide (addMonths p.plantedOn 24 ≤ p.today))
 
 /-- Source: Portaria 318/2011 [anexo] art. 1 (vigor 1900-01-01). General eligibility (all alíneas except the
 young-olive route of l)). -/
@@ -192,7 +201,8 @@ def eligibleGeneral (p : Plot) : Bool :=
 /-- Source: Portaria 318/2011 [anexo] art. 1 l) (vigor 1900-01-01). Young olive grove (3 < age < 6 years),
 irrigated, density > 200 (nebulised, single trunk) or > 1 000 (shrub), with the producer's information. -/
 def eligibleYoungOlive (p : Plot) : Bool :=
-  p.crop == olive && decide (36 < p.ageMonths) && decide (p.ageMonths < 72) && p.irrigated
+  p.crop == olive && decide (addMonths p.plantedOn 36 < p.today) &&
+    decide (p.today < addMonths p.plantedOn 72) && p.irrigated
     && ((p.nebulisedSingleTrunk && decide (200 < p.treesPerHa)) || (p.shrub && decide (1000 < p.treesPerHa)))
     && p.additionalInfo
 
@@ -205,24 +215,35 @@ def strawAllowed (cerealValue straw : Cents) : Prop := straw * 100 ≤ cerealVal
 
 /-- Note: the vine «enxerto pronto» alternative never changes the outcome (24 months = 3rd year). -/
 theorem vine_graft_exception_vacuous (p : Plot) (h : p.crop = vine) :
-    ageOk p = decide (24 ≤ p.ageMonths) := by
+    ageOk p = decide (addMonths p.plantedOn 24 ≤ p.today) := by
   simp only [ageOk, h, minPlantationYear]
   cases p.graftedReady <;> simp
 
 /-- Note: below 48 months (before the 5th year) an olive grove is insurable only through l). -/
-theorem young_olive_only_route_before_48 (p : Plot) (ho : p.crop = olive) (hm : p.ageMonths < 48)
+theorem young_olive_only_route_before_48 (p : Plot) (ho : p.crop = olive)
+    (hm : p.today < addMonths p.plantedOn 48)
     (he : eligible p = true) : eligibleYoungOlive p = true := by
   simp only [eligible, eligibleGeneral, ageOk, ho, minPlantationYear, Bool.or_eq_true] at he
   rcases he with h | h
-  · simp at h; omega
+  · simp [Date.instLE, Date.instLT] at h hm
+    omega
   · exact h
 
 /-- Note: from 48 months a non-irrigated, 0,5 ha, 40 trees/ha grove is insurable under j), so l)'s conditions
 are not needed. -/
 theorem olive_l_not_needed_from_48 :
-    eligible { crop := olive, ageMonths := 60, areaM2 := 5000, treesPerHa := 40, isolated := false } = true ∧
-    eligibleYoungOlive { crop := olive, ageMonths := 60, areaM2 := 5000, treesPerHa := 40, isolated := false }
-      = false := by decide
+    eligible
+      { crop := olive, plantedOn := ⟨2021, 1, 10⟩, today := ⟨2026, 1, 10⟩, areaM2 := 5000,
+        treesPerHa := 40, isolated := false } = true ∧
+    eligibleYoungOlive
+      { crop := olive, plantedOn := ⟨2021, 1, 10⟩, today := ⟨2026, 1, 10⟩, areaM2 := 5000,
+        treesPerHa := 40, isolated := false } = false := by decide
+
+/-- Planted on 10 January 2023: an irrigated young grove falls under l) from 11 January 2026. -/
+example : [10, 11].map (fun d => eligibleYoungOlive
+    { crop := olive, plantedOn := ⟨2023, 1, 10⟩, today := ⟨2026, 1, d⟩, areaM2 := 100,
+      treesPerHa := 300, isolated := false, irrigated := true, nebulisedSingleTrunk := true,
+      additionalInfo := true }) = [false, true] := by decide
 
 /-! ## Art. 3 — prior opinion of the regional services -/
 

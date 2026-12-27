@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Idades.Ages
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 2040 — CNE (Lei 71/78), identification duty (Lei 5/95), patient transport
@@ -36,6 +37,9 @@ Representante da República pay (Lei 30/2008), blood donors (Lei 37/2012), campa
 * Ages / durations use `Law.Idades.Ages.Age` (completed years, days since anniversary).
   "maiores de 16 anos" (Lei 5/95 art. 2) follows reading R1 of `Ages` (completed 16);
   "há mais de dois anos" (Lei 6/2001) is read strictly (`olderR2 2`): two years and one day.
+* Lei 37/2012 art. 6 n.º 4 "por mais de 24 meses": the interruption is counted from the day it
+  began to the day of assessment, or to the day donations resumed, from date to date (DL 47344/1966
+  [anexo] art. 279 c)): from the day after the one on which the 24 months end.
 * Money in cents, percentages exact by cross-multiplication or in 10⁻⁵ cent (`Law.scaled`).
 * Judgment facts (impossibility of identification, motivo justificado, absolute need, ...) are
   `Bool` inputs.
@@ -404,7 +408,8 @@ structure Donor where
   donationsLast5y : Nat
   permanentlyImpeded : Bool   -- clinical reasons or age limit (n.º 2 a))
   temporarilyImpeded : Bool   -- proven clinical or non-imputable reasons (n.º 2 b))
-  monthsInterrupted : Nat
+  interruptedSince : Option Date   -- `none`: no interruption
+  today : Date                     -- the day of assessment, or the day donations resumed
   justifiedMotive : Bool
 
 /-- Source: Lei 37/2012 [corpo] art. 6 n.º 2 (vigor 1900-01-01). Impeded donors keep the rights with
@@ -414,7 +419,13 @@ def keepsByN2 (d : Donor) : Bool :=
 
 /-- Source: Lei 37/2012 [corpo] art. 6 n.º 4 (vigor 1900-01-01). Benefits lost on interruption "sem
 motivo justificado e por mais de 24 meses". -/
-def losesByN4 (d : Donor) : Bool := !d.justifiedMotive && decide (24 < d.monthsInterrupted)
+def losesByN4 (d : Donor) : Bool :=
+  !d.justifiedMotive &&
+    d.interruptedSince.any fun s => decide (Law.Prazos.addMonths s 24 < d.today)
+
+/-- Interrupted since 10 January 2024: the benefits are lost from 11 January 2026 on. -/
+example : [10, 11].map (fun d => losesByN4
+    ⟨0, false, false, some ⟨2024, 1, 10⟩, ⟨2026, 1, d⟩, false⟩) = [false, true] := by decide
 
 /-- Source: Lei 37/2012 [corpo] art. 6 n.ºs 2 e 4 (vigor 1900-01-01). Literal reading: only n.º 4
 removes benefits, and n.º 2 overrides it. -/
@@ -426,7 +437,7 @@ def hasBenefitsContrario (d : Donor) : Bool :=
   if d.permanentlyImpeded || d.temporarilyImpeded then keepsByN2 d else !losesByN4 d
 
 theorem donor_readings_differ :
-    let d : Donor := ⟨9, true, false, 30, true⟩
+    let d : Donor := ⟨9, true, false, some ⟨2024, 1, 10⟩, ⟨2026, 7, 10⟩, true⟩
     hasBenefitsLiteral d = true ∧ hasBenefitsContrario d = false := by decide
 
 theorem temporarily_impeded_keeps (d : Donor) (h1 : d.temporarilyImpeded = true)

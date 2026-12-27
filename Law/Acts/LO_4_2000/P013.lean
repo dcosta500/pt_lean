@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei Orgânica 4/2000 (regime jurídico do referendo local), batch 013: popular initiative procedure,
@@ -19,7 +20,9 @@ assemblies and sections), 77 (complaint against mesa designation), 82 (substitut
 * Art. 17 n.º 3 does not say from when the commission's 15 days run; they are counted from its constitution.
   Art. 65 n.º 1 does not say from when the CNE's 90 days run; they are counted from the filing of the accounts;
   n.º 2's 15 days from the CNE's notification; n.º 3's 30 days from the referral to the Tribunal de Contas.
-* Art. 35: residence "há mais de dois anos" is whole months `> 24`; reciprocity ("em condições de reciprocidade",
+* Art. 35: residence "há mais de dois anos" is counted from the day the legal residence began to
+  the day of assessment, from date to date (DL 47344/1966 [anexo] art. 279 c)): from the day after
+  the one on which the two years end. Reciprocity ("em condições de reciprocidade",
   "quando de igual direito gozem") is the Boolean `reciprocal`.
 * Art. 47 n.º 7 extends the limit of DL 406/74 art. 11 (0:30, read from the DB, which does not apply in closed venues
   and the other cases it lists) to 2:00. Art. 48 n.º 2: sound propaganda is allowed from 08:00 to 23:00 inclusive and,
@@ -102,8 +105,10 @@ structure Voter where
   origin : Origin
   /-- Registered (recenseado) in the area of the municipality or freguesia. -/
   registeredInArea : Bool
-  /-- Whole months of legal residence in Portugal. -/
-  legalResidenceMonths : Nat
+  /-- Legally resident in Portugal since this day; `none`, no legal residence. -/
+  legalResidenceSince : Option Date
+  /-- The day on which the right to take part is assessed. -/
+  today : Date
   /-- Reciprocity: Portuguese citizens enjoy the equal right in the voter's state. -/
   reciprocal : Bool
   deriving Repr
@@ -115,12 +120,17 @@ def mayVote (v : Voter) : Bool :=
   v.registeredInArea &&
   match v.origin with
   | .portuguese => true
-  | .lusophone => decide (v.legalResidenceMonths > 24) && v.reciprocal
+  | .lusophone => (v.legalResidenceSince.any fun d =>
+      decide (Law.Prazos.addMonths d 24 < v.today)) && v.reciprocal
   | .euMember => v.reciprocal
   | .other => false
 
 theorem other_foreigners_excluded (v : Voter) (h : v.origin = .other) : mayVote v = false := by
   simp [mayVote, h]
+
+/-- Resident since 10 January 2024: a lusophone takes part from 11 January 2026 on. -/
+example : [10, 11].map (fun d => mayVote
+    ⟨.lusophone, true, some ⟨2024, 1, 10⟩, ⟨2026, 1, d⟩, true⟩) = [false, true] := by decide
 
 /-! ## Campaign (arts. 47, 48, 53, 59, 60) -/
 

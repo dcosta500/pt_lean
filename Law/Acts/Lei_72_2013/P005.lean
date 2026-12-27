@@ -39,9 +39,13 @@ licences), 136 and 138 (classification, accessory sanction), 150 (insurance), 15
 * 123 n.º 3: "apenas titular" is read as: every category held is within the group of the alínea (a: T; b: AM or A1). For c)
   two readings: `estrita` (exactly one category held, outside T, AM, A1) and `ampla` (every category held is outside T, AM,
   A1). Neither reaches a holder of a mixed set such as AM and B; see the finding.
-* 125 n.º 1 c) ii): "mais de 15 anos desde a emissão ou última renovação" is measured in completed months (180), and the age in
-  completed years. 125 n.º 3 is applied to the titles of alíneas d), e), g) only, as written, with 185 days counted from the day of
-  entry. An infringement of n.º 3 is driving with such a title after the 185 days; of n.º 4, not exchanging within 90 days of fixing
+* "há mais de" (119 n.º 1 c) and n.º 12) runs from the day the situation began to the day of
+  assessment, date to date (art. 279 c)). The five years and one year of 119-A n.os 5 and 6 are the
+  time to reinstate or cancel, so their end passes; in the other reading nothing moves.
+* 125 n.º 1 c) ii): "mais de 15 anos desde a emissão ou última renovação" runs from that day, date
+  to date, and the age is in completed years. 125 n.º 3 is applied to the titles of alíneas d), e),
+  g) only, as written, with 185 days counted from the day of entry. An infringement of n.º 3 is
+  driving with such a title after the 185 days; of n.º 4, not exchanging within 90 days of fixing
   residence. Both are inputs of `coima125n8`; the text does not say whether a resident may drive during the 90 days of n.º 4.
 * 128 n.º 2: the exam regime is a table by type of title (alíneas b to e of 125 n.º 1) and category, as a list of the rules that
   apply (the "averbamento do Grupo 2" of alínea c) is not modelled). `some []` means the paragraph adds nothing to the RHLC
@@ -258,11 +262,17 @@ inductive Fundamento119
 
 /-- Source: Lei 72/2013 [anexo] art. 119 n.º 1 (vigor 2023-01-08). A ground holds as written: disappeared "há mais de seis meses",
 and absence from the n.º 2 inspection of art. 116 "sem que a falta seja devidamente justificada". -/
-def fundamentoVerifica119 (f : Fundamento119) (mesesSemLocalizar : Nat) (faltaJustificada : Bool) : Bool :=
+def fundamentoVerifica119 (f : Fundamento119) (desconhecidaDesde : Option Date) (hoje : Date)
+    (faltaJustificada : Bool) : Bool :=
   match f with
-  | .desaparecido => decide (6 < mesesSemLocalizar)
+  | .desaparecido => desconhecidaDesde.any fun d => decide (addMonths d 6 < hoje)
   | .faltaInspecao => !faltaJustificada
   | _ => true
+
+/-- Whereabouts unknown since 10 July 2025: a ground from 11 January 2026 on. -/
+example : [10, 11].map (fun d =>
+    fundamentoVerifica119 .desaparecido (some ⟨2025, 7, 10⟩) ⟨2026, 1, d⟩ false) =
+      [false, true] := by decide
 
 /-- Documents the owner must present, 119 n.º 2. -/
 inductive Documento119
@@ -315,14 +325,19 @@ authorization, but never when the earlier cancellation was based on destruction 
 def podeReporMatricula119 (cancelamentoAnteriorPorDestruicao autorizado : Bool) : Bool := !cancelamentoAnteriorPorDestruicao && autorizado
 
 /-- Source: Lei 72/2013 [anexo] art. 119 n.º 12 (vigor 2023-01-08). The registered owner may request cancellation when he transferred
-the property more than a year ago (months), the third party has not updated the registry, and a request to seize the vehicle was
-filed more than six months ago. -/
-def titularRegistoPodeRequerer119 (mesesDesdeTransmissao mesesDesdePedidoApreensao : Nat) (terceiroAtualizou pediuApreensao : Bool) : Bool :=
-  decide (12 < mesesDesdeTransmissao) && !terceiroAtualizou && pediuApreensao && decide (6 < mesesDesdePedidoApreensao)
+the property more than a year ago, the third party has not updated the registry, and a request to
+seize the vehicle was filed more than six months ago. -/
+def titularRegistoPodeRequerer119 (transmissao : Date) (pedidoApreensao : Option Date) (hoje : Date)
+    (terceiroAtualizou : Bool) : Bool :=
+  decide (addMonths transmissao 12 < hoje) && !terceiroAtualizou &&
+    pedidoApreensao.any fun d => decide (addMonths d 6 < hoje)
 
 theorem n12_limiares :
-    titularRegistoPodeRequerer119 12 7 false true = false ∧ titularRegistoPodeRequerer119 13 6 false true = false
-    ∧ titularRegistoPodeRequerer119 13 7 false true = true := by decide
+    let t : Date := ⟨2025, 1, 10⟩
+    let p : Date := ⟨2025, 7, 10⟩
+    titularRegistoPodeRequerer119 t (some ⟨2025, 6, 1⟩) ⟨2026, 1, 10⟩ false = false
+    ∧ titularRegistoPodeRequerer119 t (some p) ⟨2026, 1, 10⟩ false = false
+    ∧ titularRegistoPodeRequerer119 t (some p) ⟨2026, 1, 11⟩ false = true := by decide
 
 /-- Source: Lei 72/2013 [anexo] art. 119-A n.º 1 (vigor 1900-01-01). Temporary cancellation of the plate is possible for vehicles for
 public road transport of goods, while an incentive-to-scrap application is pending (a) or while the vehicle is immobilized for lack of
@@ -347,11 +362,20 @@ def prazoMaximoMeses119A5 : Fundamento119 → Option Nat
   | _ => none
 
 /-- Source: Lei 72/2013 [anexo] art. 119-A n.º 6 (vigor 1900-01-01). After the deadline of n.º 5, with neither reinstatement nor
-definitive cancellation: coima 60 to 300 € on the owner. -/
-def coima119A6 (f : Fundamento119) (mesesDecorridos : Nat) (reposta canceladaDefinitivamente : Bool) : Option Coima :=
+definitive cancellation by the last day, which passes: coima 60 to 300 € on the owner. -/
+def coima119A6 (f : Fundamento119) (cancelamento hoje : Date)
+    (reposta canceladaDefinitivamente : Bool) : Option Coima :=
   match prazoMaximoMeses119A5 f with
-  | some m => seViola (decide (m < mesesDecorridos) && !reposta && !canceladaDefinitivamente) (eur 60 300)
+  | some m => seViola (decide (passaFim (addMonths cancelamento m) < hoje)
+      && !reposta && !canceladaDefinitivamente) (eur 60 300)
   | none => none
+
+/-- The year from 11 January 2025 ends on a Sunday: the coima applies from Tuesday, 13 January
+2026. -/
+example : [12, 13].map (fun d =>
+    coima119A6 .faltaInspecao ⟨2025, 1, 11⟩ ⟨2026, 1, d⟩ false false) =
+      [none, some (eur 60 300)] := by
+  decide +kernel
 
 /-! ## Art. 121 — legal capacity to drive -/
 
@@ -418,13 +442,15 @@ inductive Titulo125
   | licencaAprendizagem
   deriving DecidableEq, Repr
 
-/-- Facts about a foreign or special title needed by 125 n.º 1. Months are completed months since issue or last renewal;
-the age is in completed years. -/
+/-- Facts about a foreign or special title needed by 125 n.º 1. The age is in completed years. -/
 structure Titulo125Fatos where
   tipo : Titulo125
   /-- c) i): the issuing State is party to one of the conventions of d) or to a bilateral agreement with Portugal. -/
   estadoSubscreveConvencaoOuAcordo : Bool
-  mesesDesdeEmissaoOuRenovacao : Nat
+  /-- the day of issue or of the last renewal -/
+  emissaoOuRenovacao : Date
+  /-- the day on which the person drives -/
+  hoje : Date
   idadeTitular : Nat
   /-- d): issued in conformity with annex 9 of the Geneva Convention of 1949 or annex 6 of the Vienna Convention of 1968. -/
   conformeConvencoes : Bool
@@ -433,15 +459,16 @@ structure Titulo125Fatos where
   /-- g): the international licence is presented together with the national title that supports it. -/
   apresentadaComTituloNacional : Bool
 
-/-- Source: Lei 72/2013 [anexo] art. 125 n.º 1 (vigor 2022-08-01). Whether the title is one of those that "habilitam" to drive:
-Macau, EU/EEA, OECD or CPLP (with the three cumulative conditions: the State party to a convention or bilateral agreement, not more
-than 15 years = 180 months since issue or last renewal, holder under 60), a convention title, a reciprocity title, an international
-licence presented with the national title, and the special licences, authorizations and learner's licence. -/
+/-- Source: Lei 72/2013 [anexo] art. 125 n.º 1 (vigor 2022-08-01). Which titles "habilitam" to
+drive: Macau, EU/EEA, OECD or CPLP (party to a convention or bilateral agreement, at most 15 years
+since issue or renewal, holder under 60), convention, reciprocity, international licence with the
+national title, special licences and authorizations, learner's licence. -/
 def titulo125Habilita (t : Titulo125Fatos) : Bool :=
   match t.tipo with
   | .macau | .ueEee | .licencaEspecial | .autorizacaoEspecial | .licencaAprendizagem => true
   | .ocdeCplp =>
-      t.estadoSubscreveConvencaoOuAcordo && decide (t.mesesDesdeEmissaoOuRenovacao ≤ 180) && decide (t.idadeTitular < 60)
+      t.estadoSubscreveConvencaoOuAcordo && decide (t.hoje ≤ addMonths t.emissaoOuRenovacao 180)
+        && decide (t.idadeTitular < 60)
   | .convencao => t.conformeConvencoes
   | .reciprocidade => t.haReciprocidade
   | .licencaInternacional => t.apresentadaComTituloNacional
@@ -489,12 +516,15 @@ theorem janela185_limiar :
     ∧ autorizadoNaoResidente125n3 .convencao false ⟨2024, 1, 1⟩ (Date.addDays ⟨2024, 1, 1⟩ 186) = false := by
   decide
 
-/-- The 15-year limit of c) ii) and the age limit of c) iii) are cliffs: 180 months and age 59 pass, 181 months or age 60 fail. -/
+/-- The 15-year limit of c) ii) and the age limit of c) iii) are cliffs: the last day of the 15
+years and age 59 pass, the next day or age 60 fail. -/
 theorem ocdeCplp_limiares :
-    (titulo125Habilita ⟨.ocdeCplp, true, 180, 59, false, false, false⟩ = true)
-    ∧ (titulo125Habilita ⟨.ocdeCplp, true, 181, 59, false, false, false⟩ = false)
-    ∧ (titulo125Habilita ⟨.ocdeCplp, true, 180, 60, false, false, false⟩ = false)
-    ∧ (titulo125Habilita ⟨.ocdeCplp, false, 0, 30, false, false, false⟩ = false) := by
+    let e : Date := ⟨2011, 1, 10⟩
+    let u : Date := ⟨2026, 1, 10⟩
+    (titulo125Habilita ⟨.ocdeCplp, true, e, u, 59, false, false, false⟩ = true)
+    ∧ (titulo125Habilita ⟨.ocdeCplp, true, e, ⟨2026, 1, 11⟩, 59, false, false, false⟩ = false)
+    ∧ (titulo125Habilita ⟨.ocdeCplp, true, e, u, 60, false, false, false⟩ = false)
+    ∧ (titulo125Habilita ⟨.ocdeCplp, false, u, u, 30, false, false, false⟩ = false) := by
   decide
 
 /-! ## Art. 127 — restrictions -/

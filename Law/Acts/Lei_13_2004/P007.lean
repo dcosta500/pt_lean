@@ -27,7 +27,9 @@ beneficiary class); [anexo] art. 3 (project manager: procurement above 50 000 �
   n.º 4: indemnity = max(months remaining, 3) × monthly pay and allowances, plus travel/baggage costs.
 * Art. 19 n.º 1 b): annual holiday entitlement is a parameter (LTFP, outside the batch); proportionality is by
   months of service out of 12, floor.
-* "há mais de dois anos" (art. 19 n.º 3, 23 n.º 2) is strict; the same `partnerQualifies` is used for both.
+* "há mais de dois anos" (art. 19 n.º 3, 23 n.º 2) is counted from the day the couple began to live
+  together to the day of assessment, from date to date (DL 47344/1966 [anexo] art. 279 c)): from the
+  day after the one on which the two years end. The same `partnerQualifies` is used for both.
 
 ## Notes (not findings)
 * Art. 12 n.º 2 speaks of renewal of the "requisição" and communication to the "IPAD", and art. 17 n.ºs 5 and 8
@@ -301,14 +303,15 @@ as if served in the original post. -/
 def countedService (originalPost cooperation : Nat) : Nat := originalPost + cooperation
 
 /-- Source: Lei 13/2004 [decreto] art. 19 n.º 3 (vigor 2018-06-22); Lei 13/2004 [decreto] art. 23 n.º 2 (vigor 1900-01-01).
-A spouse, or a partner living with the agent in a similar situation for more than two years (strict). -/
-def partnerQualifies (spouse : Bool) (cohabitationMonths : Nat) : Bool :=
-  spouse || decide (cohabitationMonths > 24)
+A spouse, or a partner living with the agent in a similar situation for more than two years. -/
+def partnerQualifies (spouse : Bool) (cohabitingSince : Option Date) (today : Date) : Bool :=
+  spouse || cohabitingSince.any fun d => decide (addMonths d 24 < today)
 
 /-- Source: Lei 13/2004 [decreto] art. 19 n.º 3 (vigor 2018-06-22). Leave without pay to accompany the agent may be
 granted (discretion: `granted`) to a qualifying partner holding a public employment bond. -/
-def accompanyLeave (spouse : Bool) (cohab : Nat) (publicBond granted : Bool) : Bool :=
-  partnerQualifies spouse cohab && publicBond && granted
+def accompanyLeave (spouse : Bool) (cohabitingSince : Option Date) (today : Date)
+    (publicBond granted : Bool) : Bool :=
+  partnerQualifies spouse cohabitingSince today && publicBond && granted
 
 theorem holidays_le_annual (a j r acc : Nat) :
     (holidaysOnReturn a j r acc).2 ≤ a ∧ (holidaysOnReturn a j r acc).1 ≤ a + acc := by
@@ -320,7 +323,14 @@ theorem holidays_le_annual (a j r acc : Nat) :
   simp only [Nat.mul_div_cancel a (by decide : 0 < 12)] at h3 h4
   constructor <;> simp only <;> omega
 
-theorem partner_exactly_two_years_out : partnerQualifies false 24 = false := by decide
+/-- Up to the last day of the two years, a partner does not qualify. -/
+theorem partner_exactly_two_years_out (since today : Date) (h : ¬ addMonths since 24 < today) :
+    partnerQualifies false (some since) today = false := by
+  simp [partnerQualifies, h]
+
+/-- Living together since 10 January 2024: qualifies from 11 January 2026 on. -/
+example : [10, 11].map (fun d => partnerQualifies false (some ⟨2024, 1, 10⟩) ⟨2026, 1, d⟩) =
+    [false, true] := by decide
 
 /-! ## Anexo I art. 3 and 4 — project team -/
 

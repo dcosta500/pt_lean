@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DLR 23/2009/A (decreto), batch 007: Programa Famílias com Futuro (Azores housing support)
@@ -20,6 +21,8 @@ import Law.Common
 * art. 46 (30-day deadline for the regulations, counted from publication on 2009-12-16).
 
 ## Modelling choices and readings
+* Art. 6 n.º 4 b) iii) and n.º 5 a): «há mais de dois anos» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the two years end.
 * Money is `Cents`. RMB is a twelfth of the annual income (art. 6 n.º 1 h)); to stay exact the RMC is kept as
   `120 × RMC` in cents (`rmc120`), so the deductions of three and one tenths of the IAS become `36·IAS`, `12·IAS`.
 * Tables I, II and III of the annex are "(ver documento original)" in the DB: they are parameters
@@ -159,8 +162,14 @@ previous calendar year divided by 12; kept as 120 × RMB to stay exact. -/
 def rmb120 (annualIncome : Cents) : Int := 10 * annualIncome
 
 /-- Source: DLR 23/2009/A [decreto] art. 6 n.º 4 b) iii) (vigor 1900-01-01). A unmarried partner belongs to the
-chapter II household only after more than two years (24 months) of união de facto (same test in n.º 5 a)). -/
-def uniaoDeFactoCounts (months : Nat) : Bool := decide (24 < months)
+chapter II household only after more than two years of união de facto (same test in n.º 5 a)). -/
+def uniaoDeFactoCounts (unionSince today : Date) : Bool :=
+  decide (Law.Prazos.addMonths unionSince 24 < today)
+
+/-- A union since 10 January 2024 counts from 11 January 2026 on. -/
+example : [10, 11].map (fun d => uniaoDeFactoCounts ⟨2024, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [false, true] := by
+  decide
 
 /-- Kinds of dependant in art. 6 n.º 4 c). -/
 inductive DepKind

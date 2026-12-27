@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 42/2015 — ruminant and big-game livestock farms (REAP), batch 007
@@ -15,7 +16,9 @@ roads, waived < 35 CN for NP, derogation; alíneas extended to NPCM), 15 (< 35 C
 sanitary empty period per sector per month, mixed sanitary status only for immediate slaughter, admission rules).
 
 ## Modelling choices and readings
-* Ages in completed months (`Nat`); "mais de N meses" is `> N`, "menos de N" is `< N`, "até aos N meses" is `≤ N`.
+* Ages run from the day of birth to the day of assessment, from date to date (DL 47344/1966 [anexo]
+  art. 279 c)): "mais de N meses" from the day after the one on which N months end, "menos de N"
+  before that day, "até aos N meses" up to and including it.
 * Capacities in milli-CN, stocking rates in milli-CN per hectare, distances in metres (fence height in mm).
 * Art. 3 n.º 2 c) "podendo este valor atingir 2,8 CN/ha": read as `≤ 2,8`; "dois terços das necessidades" as
   grazing share ≥ ⅔ (cross-multiplied, no rounding).
@@ -27,19 +30,25 @@ sanitary empty period per sector per month, mixed sanitary status only for immed
   only; a whole exploração under 35 CN is not exempted). The other reading would drop `isNP`.
 
 ## Notes (not findings)
-* Art. 2 leaves exact-boundary gaps: a bovine of exactly 24 months that has not calved is neither «novilho(a)»
-  (< 24) nor «vaca»/«touro»/«boi» (> 24); likewise ovines/caprines of exactly 12 months (`bovine_gap_at_24`,
-  `ovine_gap_at_12`). With age measured in days the gap is a single day; harmless drafting.
+* Art. 2 leaves exact-boundary gaps: on the very day it completes 24 months, a bovine that has not
+  calved is neither «novilho(a)» (less than 24) nor «vaca»/«touro»/«boi» (more than 24); likewise
+  ovines/caprines on the day they complete 12 months (`bovine_gap_at_24`, `ovine_gap_at_12`). The
+  gap is that single day; harmless drafting.
 * Art. 15 in the DB has alíneas a)–b) without a "1 -" and then "2 -": numbering artefact.
 * Art. 21 c) sends class 1 entrepostos to art. 5 (installations) but class 2 to art. 10 (siting), whereas art. 20
   already applies arts. 4.º/10.º to siting; "com as devidas adaptações" — the mismatch removes no rule.
-* Art. 4 b)/c) and 10 b)/c) keep "sem prejuízo de outras distâncias previstas em legislação específica": not modelled.
 
 ## Findings
 None.
+
+## Left out
+Art. 4 b)/c) and 10 b)/c) "sem prejuízo de outras distâncias previstas em legislação específica".
 -/
 
 namespace Law.Acts.Portaria_42_2015.P007
+
+open Law
+open Law.Prazos (addMonths)
 
 /-! ## Art. 2 — categories -/
 
@@ -55,7 +64,8 @@ inductive MalePurpose | reproduction | bullfighting | work | meat | other
 structure Animal where
   species : Species
   sex : Sex
-  ageMonths : Nat
+  born : Date
+  today : Date                     -- the day on which the category is assessed
   hasCalved : Bool
   suckling : Bool              -- "em aleitamento"
   purpose : MalePurpose
@@ -63,68 +73,98 @@ structure Animal where
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 a) (vigor 1900-01-01). «Vaca»: bovine female > 24 months or has calved. -/
 def isVaca (a : Animal) : Bool :=
-  a.species = .bovine && a.sex = .female && (decide (a.ageMonths > 24) || a.hasCalved)
+  a.species = .bovine && a.sex = .female && (decide (addMonths a.born 24 < a.today) || a.hasCalved)
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 b) (vigor 1900-01-01). «Touro»: bovine male > 24 months for breeding or bullfighting. -/
 def isTouro (a : Animal) : Bool :=
-  a.species = .bovine && a.sex = .male && decide (a.ageMonths > 24) &&
+  a.species = .bovine && a.sex = .male && decide (addMonths a.born 24 < a.today) &&
     (a.purpose = .reproduction || a.purpose = .bullfighting)
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 c) (vigor 1900-01-01). «Novilho(a)»: bovine 6 < age < 24 months, not calved. -/
 def isNovilho (a : Animal) : Bool :=
-  a.species = .bovine && decide (6 < a.ageMonths) && decide (a.ageMonths < 24) && !a.hasCalved
+  a.species = .bovine && decide (addMonths a.born 6 < a.today) &&
+    decide (a.today < addMonths a.born 24) && !a.hasCalved
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 d) (vigor 1900-01-01). «Boi»: bovine male > 24 months for work or meat. -/
 def isBoi (a : Animal) : Bool :=
-  a.species = .bovine && a.sex = .male && decide (a.ageMonths > 24) &&
+  a.species = .bovine && a.sex = .male && decide (addMonths a.born 24 < a.today) &&
     (a.purpose = .work || a.purpose = .meat)
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 e) (vigor 1900-01-01). «Vitelo(a)»: bovine young suckling or up to 6 months. -/
 def isVitelo (a : Animal) : Bool :=
-  a.species = .bovine && (a.suckling || decide (a.ageMonths ≤ 6))
+  a.species = .bovine && (a.suckling || decide (a.today ≤ addMonths a.born 6))
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 f) g) (vigor 1900-01-01). «Ovelha»/«Cabra»: female > 12 months or has calved. -/
 def isAdultSmallFemale (a : Animal) : Bool :=
-  a.species ≠ .bovine && a.sex = .female && (decide (a.ageMonths > 12) || a.hasCalved)
+  a.species ≠ .bovine && a.sex = .female && (decide (addMonths a.born 12 < a.today) || a.hasCalved)
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 h) i) (vigor 1900-01-01). «Borrego(a)»/«Cabrito(a)»: suckling or up to 3 months. -/
 def isSmallYoung (a : Animal) : Bool :=
-  a.species ≠ .bovine && (a.suckling || decide (a.ageMonths ≤ 3))
+  a.species ≠ .bovine && (a.suckling || decide (a.today ≤ addMonths a.born 3))
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 k) l) (vigor 1900-01-01). «Malato(a)»/«Chibo(a)»: 3 < age < 12 months, rearing for breeding. -/
 def isRearingSmall (a : Animal) : Bool :=
-  a.species ≠ .bovine && decide (3 < a.ageMonths) && decide (a.ageMonths < 12) && a.inRearingForReproduction
+  a.species ≠ .bovine && decide (addMonths a.born 3 < a.today) &&
+    decide (a.today < addMonths a.born 12) && a.inRearingForReproduction
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 m) n) (vigor 1900-01-01). «Carneiro»/«Bode»: male > 12 months for breeding. -/
 def isSmallSire (a : Animal) : Bool :=
-  a.species ≠ .bovine && a.sex = .male && decide (a.ageMonths > 12) && a.purpose = .reproduction
+  a.species ≠ .bovine && a.sex = .male && decide (addMonths a.born 12 < a.today) &&
+    a.purpose = .reproduction
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 y) (vigor 1900-01-01). Sanitary barrier: outer fence at least 1,2 m high (mm). -/
 def barrierFenceOk (heightMm : Nat) : Bool := decide (1200 ≤ heightMm)
 
-/-- An uncalved bovine of exactly 24 months falls in no adult/young bovine category (vitelo, novilho, vaca,
-touro, boi), whatever its sex or purpose. -/
-theorem bovine_gap_at_24 (a : Animal) (hs : a.species = .bovine) (h : a.ageMonths = 24)
-    (hc : a.hasCalved = false) (hl : a.suckling = false) :
-    isVaca a = false ∧ isTouro a = false ∧ isNovilho a = false ∧ isBoi a = false ∧ isVitelo a = false := by
-  simp [isVaca, isTouro, isNovilho, isBoi, isVitelo, hs, h, hc, hl]
+/-- A longer period ends on a later day. -/
+theorem addMonths_lt (t : Date) {a b : Nat} (h : a < b) : addMonths t a < addMonths t b := by
+  have dim : ∀ y m, min t.d (Date.daysInMonth y m) ≤ 31 := by
+    intro y m
+    unfold Date.daysInMonth
+    (repeat' split) <;> omega
+  show Date.key _ < Date.key _
+  simp only [addMonths, Date.key]
+  have h1 := dim (t.y + (t.m - 1 + a) / 12) ((t.m - 1 + a) % 12 + 1)
+  generalize min t.d (Date.daysInMonth _ _) = x at h1 ⊢
+  generalize min t.d (Date.daysInMonth _ _) = z
+  omega
 
-/-- Same gap for an uncalved animal (ovine/caprine) of exactly 12 months (neither adult, young, rearing, nor sire). -/
-theorem ovine_gap_at_12 (a : Animal) (h : a.ageMonths = 12)
+/-- On the day it completes 24 months, an uncalved bovine falls in no adult/young bovine category
+(vitelo, novilho, vaca, touro, boi), whatever its sex or purpose. -/
+theorem bovine_gap_at_24 (a : Animal) (hs : a.species = .bovine) (h : a.today = addMonths a.born 24)
+    (hc : a.hasCalved = false) (hl : a.suckling = false) :
+    isVaca a = false ∧ isTouro a = false ∧ isNovilho a = false ∧ isBoi a = false ∧
+      isVitelo a = false := by
+  have irr : ¬ addMonths a.born 24 < addMonths a.born 24 := Nat.lt_irrefl _
+  have v : ¬ addMonths a.born 24 ≤ addMonths a.born 6 :=
+    Nat.not_le.mpr (addMonths_lt a.born (by omega : 6 < 24))
+  simp [isVaca, isTouro, isNovilho, isBoi, isVitelo, hs, h, hc, hl, irr, v]
+
+/-- Same gap for an uncalved animal (ovine/caprine) on the day it completes 12 months (neither
+adult, young, rearing, nor sire). -/
+theorem ovine_gap_at_12 (a : Animal) (h : a.today = addMonths a.born 12)
     (hc : a.hasCalved = false) (hl : a.suckling = false) :
     isAdultSmallFemale a = false ∧ isSmallYoung a = false ∧ isRearingSmall a = false ∧
       isSmallSire a = false := by
-  simp [isAdultSmallFemale, isSmallYoung, isRearingSmall, isSmallSire, h, hc, hl]
+  have irr : ¬ addMonths a.born 12 < addMonths a.born 12 := Nat.lt_irrefl _
+  have v : ¬ addMonths a.born 12 ≤ addMonths a.born 3 :=
+    Nat.not_le.mpr (addMonths_lt a.born (by omega : 3 < 12))
+  simp [isAdultSmallFemale, isSmallYoung, isRearingSmall, isSmallSire, h, hc, hl, irr, v]
+
+/-- Born on 10 January 2024: an uncalved female is a cow from 11 January 2026 on. -/
+example : [10, 11].map (fun d => isVaca
+    ⟨.bovine, .female, ⟨2024, 1, 10⟩, ⟨2026, 1, d⟩, false, false, .other, false⟩) =
+      [false, true] := by decide
 
 /-- Vitelo and novilho never overlap by age (≤ 6 vs > 6), except through the "em aleitamento" limb. -/
 theorem vitelo_novilho_disjoint_unless_suckling (a : Animal) (hl : a.suckling = false) :
     ¬ (isVitelo a = true ∧ isNovilho a = true) := by
-  simp [isVitelo, isNovilho, hl]
-  intros; omega
+  simp only [isVitelo, isNovilho, hl, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq]
+  rintro ⟨⟨_, h6⟩, ⟨⟨_, h7⟩, _⟩, _⟩
+  exact Nat.not_le.mpr h7 h6
 
 /-! ## Art. 3 — classification -/
 
-inductive System | intensive | intensiveOutdoor | extensive
+inductive SistemaProducao | intensive | intensiveOutdoor | extensive
   deriving DecidableEq, Repr
 
 /-- Source: Portaria 42/2015 [corpo] art. 3 n.º 2 c) (vigor 1900-01-01). Extensive stocking test: < 1,4 CN/ha, or ≤ 2,8 CN/ha
@@ -151,7 +191,7 @@ def classAllowed : Orientation → Nat → Bool
 
 /-- Source: Portaria 42/2015 [corpo] art. 3 n.os 8-9 (vigor 1900-01-01). System classification admissible:
 class 3 has none; NPCM (big game) only intensive-outdoor or extensive; others any system. -/
-def systemClassificationOk (cls : Nat) (bigGame : Bool) (sys : Option System) : Bool :=
+def systemClassificationOk (cls : Nat) (bigGame : Bool) (sys : Option SistemaProducao) : Bool :=
   if cls = 3 then sys.isNone
   else match sys with
     | none => false
@@ -235,7 +275,8 @@ def itinerantExtensiveOk (capacityMilliCN : Nat) (itinerantGrazing hasParkOrHous
 
 /-- Source: Portaria 42/2015 [corpo] art. 15 n.º 2 (vigor 2023-05-25). NPB / NPOC with installed capacity under 35 CN in
 extensive production may be placed under the class 3 regime. -/
-def mayUseClass3Regime (isNPBorNPOC : Bool) (installedMilliCN : Nat) (sys : System) : Bool :=
+def mayUseClass3Regime (isNPBorNPOC : Bool) (installedMilliCN : Nat)
+    (sys : SistemaProducao) : Bool :=
   isNPBorNPOC && decide (installedMilliCN < 35000) && sys = .extensive
 
 /-! ## Art. 21 and 23 — entrepostos -/

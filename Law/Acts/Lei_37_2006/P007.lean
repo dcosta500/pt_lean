@@ -33,6 +33,9 @@ import Law.Prazos.Counting
 * Judgments left to the authority or to other law ("motivos justificados/importantes", "a cargo", pension age, "razões
   graves/imperativas", "ameaça real, actual e suficientemente grave", "prazo razoável", "motivo de urgência",
   "supremo interesse da criança", the level of "recursos suficientes") are Boolean or numeric inputs.
+* Art. 11 n.º 1 a), b) "durante mais de três anos" and "mais de dois anos" of continuous residence
+  are counted from the day it began to the day the activity ceased, from date to date (DL 47344/1966
+  [anexo] art. 279 c)): from the day after the one on which the years end.
 * Art. 10 n.º 4 "ausências temporárias que não excedam 6 meses consecutivos por ano" is read per absence (each
   absence of at most six months is harmless); the reading that sums the absences of each year is not modelled.
   "Uma ausência de 12 meses" is read as allowing only one such longer absence in the period.
@@ -227,8 +230,10 @@ structure Art11Case where
   earlyRetirement : Bool
   /-- Worked in Portugal at least the last 12 months (with n.ºs 2-3 assimilations). -/
   workedLast12Months : Bool
-  /-- Months of continuous residence in Portugal (with the n.º 2 assimilation). -/
-  residenceMonths : Nat
+  /-- Continuous residence in Portugal since this day (with the n.º 2 assimilation). -/
+  residenceSince : Date
+  /-- The day the activity ceased. -/
+  cessation : Date
   permanentIncapacity : Bool
   /-- Incapacity from a work accident/occupational disease with a benefit borne by a national institution (n.º 6). -/
   workAccidentNationalBenefit : Bool
@@ -245,13 +250,19 @@ both waived if the spouse/partner is Portuguese. -/
 def art11a (c : Art11Case) : Bool :=
   let ageOk := if c.selfEmployedNoPensionRight then decide (60 ≤ c.ageAtCessation) else c.reachedPensionAge
   (ageOk || (c.subordinate && c.earlyRetirement)) &&
-  (c.spousePortuguese || (c.workedLast12Months && decide (36 < c.residenceMonths)))
+  (c.spousePortuguese ||
+    (c.workedLast12Months && decide (addMonths c.residenceSince 36 < c.cessation)))
 
 /-- Source: Lei 37/2006 [corpo] art. 11 n.º 1 b), n.ºs 4, 6 (vigor 1900-01-01). Permanent incapacity after more than
 two years of continuous residence; residence waived for a Portuguese spouse or a nationally covered work accident. -/
 def art11b (c : Art11Case) : Bool :=
   c.permanentIncapacity &&
-  (decide (24 < c.residenceMonths) || c.spousePortuguese || c.workAccidentNationalBenefit)
+  (decide (addMonths c.residenceSince 24 < c.cessation) || c.spousePortuguese ||
+    c.workAccidentNationalBenefit)
+
+/-- Resident since 10 January 2023: more than three years for a cessation of 11 January 2026. -/
+example : [10, 11].map (fun d => art11a ⟨true, true, false, 66, false, true, ⟨2023, 1, 10⟩,
+    ⟨2026, 1, d⟩, false, false, false, 0, false, false⟩) = [false, true] := by decide
 
 /-- Source: Lei 37/2006 [corpo] art. 11 n.º 1 c) (vigor 1900-01-01). Frontier worker after three consecutive years of
 activity and residence, keeping residence in Portugal and returning at least weekly. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 154/2013 (sistema de acompanhamento de projetos de investimento; CPAI; projetos PIN), batch 007
@@ -22,6 +23,8 @@ within 30 days), 33 (transitional rule: old PIN / PIN+ lapse after 90 days witho
 * Day counts are abstract day indices in the unit the statute uses. Only art. 8 n.º 2 says "dias úteis"; the other
   periods are written "dias" and no counting rule is applied here. The date of entry into force of the decree-law is
   not in the DB text (no article on it), so it is a parameter `eif`.
+* «Há mais de 12 meses» (arts. 3 n.º 3 h) and i), 5 n.º 3, 13 f)) is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the 12 months end.
 * Facts left to judgment (viability, sustainability, impact in a domain, idoneidade, "manifesto interesse
   ambiental", "circunstâncias excecionais", violation of law) are `Bool` inputs. The annex parameters of art. 5 n.º 2
   and 6 n.º 2 are not applied: their outcome is the `Bool` input.
@@ -94,19 +97,24 @@ def lapsedFor (s n : Nat) (act : Option Nat) (today : Nat) : Bool :=
 /-! ## Art. 3 and 13 f) — projects waiting more than 12 months -/
 
 /-- Source: DL 154/2013 [decreto] art. 3 n.º 3 h) (vigor 1900-01-01). Projects identified in the quarterly report and kept in the autonomous list of i): waiting for a decision of the Administration for more than 12 months. -/
-def art3Flagged (monthsWaiting : Nat) : Bool := monthsWaiting > 12
+def art3Flagged (waitingSince today : Date) : Bool :=
+  decide (Law.Prazos.addMonths waitingSince 12 < today)
+
+/-- Waiting since 10 January 2025: flagged from 11 January 2026 on. -/
+example : [10, 11].map (fun d => art3Flagged ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 154/2013 [decreto] art. 13 f) (vigor 1900-01-01). The Gestor de Processo signals projects waiting more than 12 months, when the delay is not imputable to the promoter. -/
-def art13Signalled (monthsWaiting : Nat) (imputableToPromoter : Bool) : Bool :=
-  monthsWaiting > 12 && !imputableToPromoter
+def art13Signalled (waitingSince today : Date) (imputableToPromoter : Bool) : Bool :=
+  art3Flagged waitingSince today && !imputableToPromoter
 
 theorem art13_signal_strict_subset :
-    (∀ m i, art13Signalled m i = true → art3Flagged m = true) ∧
-    (∃ m i, art3Flagged m = true ∧ art13Signalled m i = false) := by
-  refine ⟨?_, 13, true, rfl, rfl⟩
-  intro m i h
-  simp [art13Signalled, art3Flagged] at *
-  omega
+    (∀ s t i, art13Signalled s t i = true → art3Flagged s t = true) ∧
+    (∃ s t i, art3Flagged s t = true ∧ art13Signalled s t i = false) := by
+  refine ⟨?_, ⟨2025, 1, 10⟩, ⟨2026, 1, 11⟩, true, by decide, by decide⟩
+  intro s t i h
+  simp [art13Signalled] at h
+  exact h.1
 
 /-! ## Art. 4 — composition and functioning of the CPAI -/
 
@@ -166,7 +174,8 @@ structure Project where
   d5 : Bool  -- v) external economic balance
   d6 : Bool  -- vi) energy efficiency / renewables
   d7 : Bool  -- vii) spill-over effects, SMEs
-  monthsAwaitingDecision : Nat     -- 5 n.º 3
+  awaitingSince : Option Date      -- 5 n.º 3; `none`: no decision is awaited
+  today : Date
   delayImputableToPromoter : Bool  -- 5 n.º 3
   dependsOnTenderOrStateLitigation : Bool  -- 5 n.º 5
   investment : Cents               -- 6 n.º 1 a)
@@ -188,7 +197,8 @@ def art5Cumulative (p : Project) : Bool :=
 
 /-- Source: DL 154/2013 [decreto] art. 5 n.º 3 (vigor 1900-01-01). Alternative route: waiting for a decision of the Administration for more than 12 months, not imputable to the promoter. -/
 def art5Awaiting (p : Project) : Bool :=
-  decide (p.monthsAwaitingDecision > 12) && !p.delayImputableToPromoter
+  p.awaitingSince.any (fun d => decide (Law.Prazos.addMonths d 12 < p.today)) &&
+    !p.delayImputableToPromoter
 
 /-- Source: DL 154/2013 [decreto] art. 5 n.º 5 (vigor 1900-01-01). A follow-up request is admissible unless the project depends on a public tender or on litigation with the State; then n.º 1 or n.º 3 must hold. -/
 def followUpAdmissible (p : Project) : Bool :=
@@ -238,7 +248,7 @@ theorem pin_exceptional_no_floor :
     ∃ p : Project, p.investment = 0 ∧ p.directJobs = 0 ∧ pinAdmissible p = true :=
   ⟨{ createsOrKeepsJobs := true, viable := true, sustainable := true,
      d1 := true, d2 := true, d3 := true, d4 := false, d5 := false, d6 := false, d7 := false,
-     monthsAwaitingDecision := 0, delayImputableToPromoter := false,
+     awaitingSince := none, today := ⟨2026, 1, 1⟩, delayImputableToPromoter := false,
      dependsOnTenderOrStateLitigation := false, investment := 0, directJobs := 0,
      reputablePromoter := true, rdShare := 0, patentInnovation := true, environmentalInterest := true,
      exportShare := 0, tradableProduction := false }, rfl, rfl, by decide⟩

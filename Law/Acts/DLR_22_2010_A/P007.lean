@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 22/2010/A (Azores): termite control, certification and repair support (batch 007)
@@ -27,10 +28,16 @@ import Law.Common
 * 54: transitional dates (arts. 22 and 31 from 2011-01-01; Portaria 32/2006 art. 1 until 2010-12-31).
 
 ## Modelling choices and readings
-* Money in cents, percentages in milli-percent (`Rate`). Working days, whole months and hours are counted by the
+* Money in cents, percentages in milli-percent (`Rate`). Except in arts. 45 a), b) and 52, working
+  days, whole months and hours are counted by the
   caller and passed as `Nat` inputs. Matters of judgment (idoneidade of art. 34, "qualificações específicas",
   "justo impedimento", "local adequado") are `Bool` inputs.
 * "Ano(s)" are added on the calendar (`addYears`); a 29 February start is not normalised.
+* Art. 45 a) and b): the works start and end by the last day of the period, which passes from a
+  Sunday or holiday to the next working day (DL 47344/1966 [anexo] arts. 279 c), e) and 296). The
+  other reading: the last day does not move.
+* Art. 52 n.º 1: «há mais de cinco anos» is read from date to date up to the application: from the
+  day after the one on which the five years end.
 * 2 q): monthly income = annual / 14, truncated (the statute does not round). Art. 35 presumed income is read as
   RMMG for each of the 14 monthly payments, consistent with q).
 * 2 i), l): "volume de negócios anual ou balanço total anual não excede" is read as either criterion sufficing.
@@ -57,8 +64,8 @@ import Law.Common
 * Art. 6 n.º 6 gives 20 days, art. 51 n.º 3 gives 30 days before cost documents become executive titles
   (`art6_vs_art51`): different triggers, no conflict.
 
-## Triaged
-* 3 (organisational: Council resolution fixing infested areas and its contents).
+## Left out
+* Triaged: 3 (organisational: Council resolution fixing infested areas and its contents).
 -/
 
 namespace Law.Acts.DLR_22_2010_A.P007
@@ -423,8 +430,17 @@ theorem owner_never_restitutes (c s : Date) (x : Cents) : restitution44 .owner c
 
 /-- Source: DLR 22/2010/A [decreto] art. 45 a) b) (vigor 1900-01-01). Works must start within 6 months of the
 notification of approval and finish within 12 months of starting, unless prevented for reasons not imputable. -/
-def worksDeadlineBreached (monthsToStart monthsToFinish : Nat) (notImputable : Bool) : Bool × Bool :=
-  (decide (monthsToStart > 6) && !notImputable, decide (monthsToFinish > 12) && !notImputable)
+def worksDeadlineBreached (approvalNotified today : Date) (started finished : Option Date)
+    (notImputable : Bool) : Bool × Bool :=
+  let due (from_ : Date) (months : Nat) (done : Option Date) : Bool :=
+    Law.Prazos.emFalta (Law.Prazos.passaFim (Law.Prazos.addMonths from_ months)) today done
+  (!notImputable && due approvalNotified 6 started,
+    !notImputable && started.any (fun s => due s 12 finished))
+
+/-- Notified on 10 March 2025: on 10 September the works may still start, the next day not. -/
+example : [10, 11].map (fun d =>
+    (worksDeadlineBreached ⟨2025, 3, 10⟩ ⟨2025, 9, d⟩ none none false).1) = [false, true] := by
+  decide +kernel
 
 inductive Obligation where
   | a | b | c | d | e | f | g
@@ -497,12 +513,18 @@ def entryIntoForce : Date := Date.addDays ⟨2010, 6, 30⟩ 1
 /-- Source: DLR 22/2010/A [decreto] art. 52 n.º 1 n.º 2 n.º 3 (vigor 1900-01-01). For two years from entry into force,
 non-owners residing permanently for more than 5 years may apply, if they meet arts. 33 ff., attach the owner's
 declaration and the junta de freguesia residence certificate. -/
-def art52Eligible (application : Date) (nonOwner : Bool) (residenceYears : Nat)
+def art52Eligible (application : Date) (nonOwner : Bool) (residesSince : Date)
     (meetsArt33Adapted ownerDeclaration juntaCertificate : Bool) : Bool :=
-  decide (application < addYears entryIntoForce 2) && nonOwner && decide (residenceYears > 5) &&
+  decide (application < addYears entryIntoForce 2) && nonOwner &&
+    decide (Law.Prazos.addMonths residesSince 60 < application) &&
     meetsArt33Adapted && ownerDeclaration && juntaCertificate
 
-theorem art52_window_spent (n : Bool) (y : Nat) (a b c : Bool) :
+/-- Resident since 10 January 2006: more than five years from 11 January 2011 on. -/
+example : [10, 11].map (fun d =>
+    art52Eligible ⟨2011, 1, d⟩ true ⟨2006, 1, 10⟩ true true true) = [false, true] := by
+  decide +kernel
+
+theorem art52_window_spent (n : Bool) (y : Date) (a b c : Bool) :
     art52Eligible snapshot n y a b c = false := by
   have h : decide (snapshot < addYears entryIntoForce 2) = false := by decide +kernel
   simp [art52Eligible, h]

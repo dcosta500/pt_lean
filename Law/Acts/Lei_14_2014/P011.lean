@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 14/2014 (regime jurídico do ensino da condução), arts. 7 to 56: tutor, driving schools, instructors, directors
@@ -17,7 +18,10 @@ import Law.Common
 
 ## Modelling choices and readings
 * Time spans are naturals in the unit the statute uses (days, months, years); "dentro de N dias" is `≤ N`; "decorridos N anos"
-  is `≥ N`; "mais de três anos" is `> 3`; "pelo menos" is `≥`.
+  is `≥ N`; "mais de três anos" is `> 3`; "pelo menos" is `≥`. The one year of art. 38 is below.
+* Art. 38 n.os 3 and 8: the one year of training runs from the day it began, date to date (DL
+  47344/1966 [anexo] art. 279 c)). It is how long the training lasts, so its end does not move; in
+  the other reading it does, as for an act. Finished late or still unfinished, the course restarts.
 * Facts left to judgment or to other acts (a conviction, being an instructor, the medical aptitude of Group 2, a licence
   being issued by an EU State, the pedagogical certificate) are `Bool` inputs.
 * Art. 7 n.º 3 a): the licence is either issued in Portugal or the EU at least 10 years ago, or recognised in Portugal at least
@@ -336,7 +340,12 @@ def practicalTrainingWithinLimit (months : Nat) : Bool := decide (months ≤ 12)
 def supervisorQualified (consecutiveYears : Nat) : Bool := decide (5 ≤ consecutiveYears)
 
 /-- Source: Lei 14/2014 [corpo] art. 38 n.º 8 (vigor 1900-01-01). A candidate who does not finish the practical training within one year must restart the course. -/
-def mustRestartCourse (finished : Bool) (monthsElapsed : Nat) : Bool := !finished && decide (12 < monthsElapsed)
+def mustRestartCourse (started today : Date) (finished : Option Date) : Bool :=
+  Law.Prazos.emFalta (Law.Prazos.addMonths started 12) today finished
+
+/-- Training begun on 10 January 2025, unfinished: the course restarts from 11 January 2026. -/
+example : [10, 11].map (fun d => mustRestartCourse ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩ none) =
+    [false, true] := by decide
 
 /-- Source: Lei 14/2014 [corpo] art. 39 n.º 2 (vigor 1900-01-01). After the theory the candidate must request the theory test within 30 days. -/
 def theoryRequestInTime (daysSinceTheory : Nat) : Bool := decide (daysSinceTheory ≤ 30)

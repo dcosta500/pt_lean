@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DLR 11/2019/A — Azores "Casa Renovada, Casa Habitada" housing-rehabilitation support, batch 007
@@ -20,12 +21,14 @@ import Law.Common
 * Tabela II (limits of the support classes) is "ver documento original" in the DB: the class is an input.
 
 ## Modelling choices and readings
+* «Há mais de cinco anos» (art. 12 n.º 2 a)) is read from date to date (DL 47344/1966 [anexo]
+  art. 279 c)): from the day after the one on which the five years end. It is measured on `today`.
 * Money in integer cents; IAS, the arrendamento-apoiado effort-rate limit and every "valor a definir em diploma
   regulamentar" are parameters. Tabela I coefficients are kept in hundredths (2,98 = 298), so the VLRMB is
   compared exactly in units of 1/100 cent.
 * Rmb (art. 5 v)) = annual income / 14; we compare `annual ≤ 14 × ceiling` to avoid rounding.
-* Elapsed periods are Nat inputs (days or months, as the article states them), counted from the trigger the
-  article names.
+* Except art. 12 n.º 2 a), elapsed periods are Nat inputs (days or months, as the article states
+  them), counted from the trigger the article names.
 * Boundaries the text leaves open: art. 19 n.º 3 "antes do decurso de 50 %" / "após o decurso de 50 %" and
   art. 18 n.º 1 h) "nos primeiros cinco anos" / "após os cinco anos" do not say which side the exact midpoint
   falls on; we put the midpoint in the cheaper (+50 %) branch. Same for art. 28 n.º 4.
@@ -134,8 +137,8 @@ structure Applicant where
   monthsPermanentHome : Nat
   /-- applicant resides permanently in the house (n.º 2 opening) -/
   residesPermanently : Bool
-  /-- longest period (months) any household member has lived there permanently (n.º 2 a)) -/
-  monthsHouseholdResidence : Nat
+  householdResidesSince : Date -- n.º 2 a): a member lives there without a break since this day
+  today : Date
   /-- usufruct / use / habitation title: proven, months since constitution, lifelong (n.º 2 b)) -/
   titleProven : Bool
   monthsSinceTitle : Nat
@@ -177,7 +180,8 @@ def effectiveTenure (a : Applicant) : Tenure :=
 def tenureOk (a : Applicant) : Bool :=
   match effectiveTenure a with
   | .owner => decide (12 ≤ a.monthsPermanentHome)
-  | .coOwner => a.residesPermanently && decide (60 < a.monthsHouseholdResidence)
+  | .coOwner => a.residesPermanently
+      && decide (Law.Prazos.addMonths a.householdResidesSince 60 < a.today)
       && a.lowestClass && a.authorizationJoined
   | .usufruct => a.residesPermanently && a.titleProven && decide (60 ≤ a.monthsSinceTitle)
       && a.titleLifelong && a.lowestClass && a.authorizationJoined
@@ -198,6 +202,16 @@ theorem n4_assimilation_matters (a : Applicant) (hc : a.tenure = .coOwner)
     tenureOk { a with allCoOwnersInHousehold := true } = true ∧
     tenureOk { a with allCoOwnersInHousehold := false } = false := by
   simp [tenureOk, effectiveTenure, hc, hm, hl]
+
+/-- There since 10 January 2020: more than five years from 11 January 2025 on. -/
+example (a : Applicant) :
+    let b := { a with
+      tenure := .coOwner, allCoOwnersInHousehold := false, residesPermanently := true,
+      lowestClass := true, authorizationJoined := true, householdResidesSince := ⟨2020, 1, 10⟩ }
+    tenureOk { b with today := ⟨2025, 1, 10⟩ } = false ∧
+      tenureOk { b with today := ⟨2025, 1, 11⟩ } = true := by
+  simp [tenureOk, effectiveTenure]
+  decide
 
 /-! ## Art. 13 — eligible buildings (chapter II) -/
 

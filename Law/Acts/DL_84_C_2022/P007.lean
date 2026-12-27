@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 84-C/2022 (serviço eletrónico europeu e nacional de portagem, SEEP / SENP), batch 007
@@ -55,9 +55,10 @@ import Law.Prazos.Counting
   validity of the authorization (4 n.º 4) and the keeping of data (40, 41). The notices of 4 n.º 6
   (120 days), 15 and 30 (one month) are counted backwards, in consecutive days or months, and only
   have to have run.
-* The 36, 24 and 12 months of 10 and 11 come as a number of months elapsed since the registration or
-  the first contract. They are consecutive; whether the last day was moved because the IMT was
-  closed is left to the caller.
+* The 36, 24 and 12 months of 10 and 11 run from the date of the registration or of the first
+  contract, and are consecutive. «Demonstram, no prazo de» is read as an act before the IMT, which
+  registers the provider: an end on a day on which it is closed moves (`monthsDeadline`), and the
+  period has only passed the day after. In the other reading nothing moves.
 * Art. 56 (entry into force) fixes the day on which the act starts to bind: calendar days.
 * Periods in working days are modelled by the index of the working day on which the act happens (1 = first working
   day after the trigger); the holiday calendar is outside the text.
@@ -93,16 +94,9 @@ Art. 48 (reference-only: sends accessory sanctions to the RGCO).
 namespace Law.Acts.DL_84_C_2022.P007
 
 open Law
-open Law.Prazos (Cal roll roll_ge mesesAntes)
+open Law.Prazos (Cal addMonths calendario roll roll_ge mesesAntes)
 
 /-! ## Date helpers -/
-
-/-- `k` months after `t`, day clamped to the month length. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.m - 1 + k
-  let y := t.y + idx / 12
-  let m := idx % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- `k` years after `t` (same month and day). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -244,16 +238,29 @@ def seepDeadlineMonths : Nat := 36
 covered. -/
 def seepMinStates : Nat := 4
 
-/-- Source: DL 84-C/2022 [decreto] art. 10 n.º 1, 8 (vigor 1900-01-01). Loses the SEEP authorization: deadline
-passed with fewer than four Member States fully covered by contracts. -/
-def seepAuthLost (monthsSinceRegistration statesCovered : Nat) : Bool :=
-  decide (seepDeadlineMonths < monthsSinceRegistration) && decide (statesCovered < seepMinStates)
+/-- Last day of a period of `months` months after `event`, moved to the next day on which the IMT
+is open (`C.opn`), as a day number.
+Source: DL 84-C/2022 [decreto] art. 50 n.ºs 1 e 2; DL 4/2015 [anexo] art. 87 f). -/
+def monthsDeadline (C : Cal) (event : Date) (months : Nat) : Nat :=
+  roll C.opn (addMonths event months).toDays
 
-/-- Source: DL 84-C/2022 [decreto] art. 10 n.º 2, 5 (vigor 1900-01-01). Within 24 months of the first contract in
-a State, all its SEEP sectors are covered, except those whose toll charger breaches art. 15 n.º 6 (such refusal
-never costs the authorization). Sectors: (covered, tollChargerNonCompliant). -/
-def stateCoverageOk (monthsSinceFirstContract : Nat) (sectors : List (Bool × Bool)) : Bool :=
-  !decide (24 < monthsSinceFirstContract) || sectors.all (fun s => s.1 || s.2)
+/-- Source: DL 84-C/2022 [decreto] art. 10 n.º 1, 8 (vigor 1900-01-01). Loses the SEEP
+authorization: on `today` the deadline has passed and by its last day fewer than four Member States
+were fully covered by contracts. -/
+def seepAuthLost (C : Cal) (registration today : Date) (statesCovered : Nat) : Bool :=
+  decide (monthsDeadline C registration seepDeadlineMonths < today.toDays) &&
+    decide (statesCovered < seepMinStates)
+
+/-- Source: DL 84-C/2022 [decreto] art. 10 n.º 2, 5 (vigor 1900-01-01). After the 24 months from
+the first contract in a State, all its SEEP sectors are covered, except those whose toll charger
+breaches art. 15 n.º 6. Sectors: (covered by the last day, tollChargerNonCompliant). -/
+def stateCoverageOk (C : Cal) (firstContract today : Date) (sectors : List (Bool × Bool)) : Bool :=
+  !decide (monthsDeadline C firstContract 24 < today.toDays) || sectors.all (fun s => s.1 || s.2)
+
+/-- First contract on 10 March 2025: an uncovered sector counts from 11 March 2027 on. -/
+example : [10, 11].map (fun d =>
+    stateCoverageOk calendario ⟨2025, 3, 10⟩ ⟨2027, 3, d⟩ [(false, false)]) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 84-C/2022 [decreto] art. 10 n.º 6-7 (vigor 1900-01-01). Mediation before the AMT is available when a
 national toll charger has not contracted within 60 days of the request, or has terminated without ground. -/
@@ -278,10 +285,17 @@ def scopeAdmissible (s : SenpScope) (postPayment : Bool) : Bool :=
   | .allSectors => true
   | .electronicOnlyPostPayment => postPayment
 
-/-- Source: DL 84-C/2022 [decreto] art. 11 n.º 2, 4 (vigor 1900-01-01). Loses the SENP authorization if relevant
-sectors are not contracted within 12 months of registration. -/
-def senpAuthLost (monthsSinceRegistration : Nat) (relevantSectorsContracted : Bool) : Bool :=
-  decide (12 < monthsSinceRegistration) && !relevantSectorsContracted
+/-- Source: DL 84-C/2022 [decreto] art. 11 n.º 2, 4 (vigor 1900-01-01). Loses the SENP
+authorization if the relevant sectors were not contracted by the last day of the 12 months from
+registration. -/
+def senpAuthLost (C : Cal) (registration today : Date) (contractedInTime : Bool) : Bool :=
+  decide (monthsDeadline C registration 12 < today.toDays) && !contractedInTime
+
+/-- Registered on 10 January 2025: the twelve months end on Saturday, 10 January 2026, and the
+authorization is only lost from Tuesday, 13 January 2026. -/
+example : [12, 13].map (fun d =>
+    senpAuthLost calendario ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩ false) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 84-C/2022 [decreto] art. 11 n.º 5 (vigor 1900-01-01); art. 46 n.º 2 e) (vigor 1900-01-01). May
 start activity only once every sector of its scope is contracted; starting earlier is an offence. -/

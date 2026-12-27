@@ -41,6 +41,9 @@ Portaria 199/2010
   parameters.
 * Judgment facts («tradições locais ... como expressão de cultura popular», «não imputável ao promotor», «sempre que
   possível», «modifiquem substancialmente o pensamento legislativo») are `Bool` inputs.
+* DL 145/2019 art. 6 n.º 2 "tenham residência há mais de um ano" is counted from the day that
+  residence began to the day the post is taken, from date to date (DL 47344/1966 [anexo] art. 279
+  c)): from the day after the one on which the year ends.
 * Lei 92/95 art. 3 n.º 4 lifts the ban only for «espectáculo com touros de morte»; the «sorte de varas» of n.º 3 is
   kept prohibited without exception.
 * Lei 92/95 art. 12 n.º 3: the attempt uses the consummated frame; the special mitigation is not computed.
@@ -155,8 +158,14 @@ inductive Region | continente | acores | madeira
 conservador or oficial serving in the Azores who, when taking the post, had lived for more than one
 year outside the region or on another island; kept while the post remains in the Azores registry
 services. Read as limited to the Azores (see the finding). -/
-def insularitySubsidy (serviceRegion : Region) (residenceMonthsOutsideRegionOrIsland : Nat) : Bool :=
-  serviceRegion == .acores && decide (12 < residenceMonthsOutsideRegionOrIsland)
+def insularitySubsidy (serviceRegion : Region) (residentOutsideSince : Option Date)
+    (postTaken : Date) : Bool :=
+  serviceRegion == .acores &&
+    residentOutsideSince.any fun d => decide (Law.Prazos.addMonths d 12 < postTaken)
+
+/-- On another island since 10 January 2025: due for a post taken on 11 January 2026. -/
+example : [10, 11].map (fun d =>
+    insularitySubsidy .acores (some ⟨2025, 1, 10⟩) ⟨2026, 1, d⟩) = [false, true] := by decide
 
 /-- Source: DL 145/2019 [decreto] art. 6 n.º 4 (vigor 2026-10-28). The compensation and fixation subsidies of DL
 247/2003 art. 10 for Madeira registry staff are replaced by the subsidy of n.º 2: they are no longer due. -/
@@ -165,8 +174,9 @@ def madeiraCompensationSubsidiesDue (_serviceRegion : Region) : Bool := false
 /-- Finding (depends on the reading): if n.º 2 stays limited to the Azores, in Madeira the old
 subsidies are gone and the replacing subsidy is never due. If n.º 4 extends it to Madeira, there is
 no such gap. -/
-theorem madeira_replacement_unreachable (months : Nat) :
-    madeiraCompensationSubsidiesDue .madeira = false ∧ insularitySubsidy .madeira months = false := by
+theorem madeira_replacement_unreachable (since : Option Date) (postTaken : Date) :
+    madeiraCompensationSubsidiesDue .madeira = false ∧
+    insularitySubsidy .madeira since postTaken = false := by
   simp [madeiraCompensationSubsidiesDue, insularitySubsidy]
 
 inductive Career | conservador | oficial

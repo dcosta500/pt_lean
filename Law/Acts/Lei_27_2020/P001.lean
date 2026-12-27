@@ -19,6 +19,8 @@ import Law.Prazos.Counting
 * Periods "de X dias" and "de X meses" "a contar de" an event are read as: the act is on time when its date is at most
   `event + X days` (`Date.addDays`) or `event + X months` (`Law.Prazos.addMonths`). The rules on counting periods
   (`Law.Prazos.Counting`) are not applied, and days are calendar days.
+* Art. 91 n.º 1 b) "período ininterrupto superior a 12 meses" runs from the day the activity ceased
+  to the day of assessment or of resumption, date to date (DL 47344/1966 [anexo] art. 279 c)).
 * "Considera-se autorizada" after 90 days of silence (art. 23 n.º 3) is read as: the ASF may still decide on day 90 itself; the
   tacit authorisation exists on the following days. Same for the 30 days of art. 73 n.º 7.
 * Facts left to judgment ("por razões estruturais", "redução drástica", "equitativas", "prudencialmente justificadas",
@@ -793,7 +795,10 @@ theorem aumentoDeCapital_sem_autorizacao : carecedeAutorizacaoPrevia (.capital f
 /-- The grounds of art. 91 n.º 1 as facts. -/
 structure FundamentosRevogacao where
   obtidaPorFalsasDeclaracoes : Bool
-  mesesSemAtividade : Nat
+  /-- cessou a atividade, sem interrupção, neste dia; `none`, não a cessou -/
+  semAtividadeDesde : Option Date
+  /-- o dia da apreciação, ou aquele em que a atividade foi retomada -/
+  hoje : Date
   deixouDeCumprirFundosPropriosEPlanoInadequadoOuIncumprido : Bool
   comunicacaoOuDesignacaoOmitidaOuRecusada : Bool
   /-- n.º 2: the company did the communication or designated another accepted director in the ASF's deadline -/
@@ -807,23 +812,30 @@ structure FundamentosRevogacao where
 shortfall with an inadequate plan or a breach of the approved plan (c); no communication or refused designation of a board or supervisory member (d), which by n.º 2 is not a ground if the company regularised it within the ASF's deadline; programme of
 activities withdrawn or unauthorised change (e); serious irregularities (f); loss of access conditions (g); breaches of law risking the interests of participants or market functioning (h). -/
 def podeRevogar (f : FundamentosRevogacao) : Bool :=
-  f.obtidaPorFalsasDeclaracoes || decide (12 < f.mesesSemAtividade) ||
+  f.obtidaPorFalsasDeclaracoes ||
+  (f.semAtividadeDesde.any fun d => decide (addMonths d 12 < f.hoje)) ||
   f.deixouDeCumprirFundosPropriosEPlanoInadequadoOuIncumprido ||
   (f.comunicacaoOuDesignacaoOmitidaOuRecusada && !f.regularizadoNoPrazoDaASF) ||
   f.programaDeAtividadesSemAprovacaoOuAlteracaoNaoAutorizada || f.irregularidadesGraves ||
   f.condicoesDeAcessoPerdidas || f.violacaoDeLeisPondoEmRisco
 
-/-- Exactly twelve months of inactivity is not a ground: it takes "superior a 12 meses". -/
-theorem doze_meses_nao_bastam (f : FundamentosRevogacao) (h : f.mesesSemAtividade = 12)
+/-- Up to the last day of the twelve months, inactivity is not a ground: it takes "superior a 12
+meses". -/
+theorem doze_meses_nao_bastam (f : FundamentosRevogacao) (d : Date)
+    (h : f.semAtividadeDesde = some d) (h0 : ¬ addMonths d 12 < f.hoje)
     (h1 : f.obtidaPorFalsasDeclaracoes = false) (h2 : f.deixouDeCumprirFundosPropriosEPlanoInadequadoOuIncumprido = false)
     (h3 : f.comunicacaoOuDesignacaoOmitidaOuRecusada = false) (h4 : f.programaDeAtividadesSemAprovacaoOuAlteracaoNaoAutorizada = false)
     (h5 : f.irregularidadesGraves = false) (h6 : f.condicoesDeAcessoPerdidas = false) (h7 : f.violacaoDeLeisPondoEmRisco = false) :
     podeRevogar f = false := by
-  simp [podeRevogar, h, h1, h2, h3, h4, h5, h6, h7]
+  simp [podeRevogar, h, h0, h1, h2, h3, h4, h5, h6, h7]
+
+/-- Sem atividade desde 10 de janeiro de 2025: fundamento a partir de 11 de janeiro de 2026. -/
+example : [10, 11].map (fun d => podeRevogar ⟨false, some ⟨2025, 1, 10⟩, ⟨2026, 1, d⟩, false, false,
+    false, false, false, false, false⟩) = [false, true] := by decide
 
 /-- A regularised omission of communication (n.º 2) is no ground. -/
 theorem regularizacao_afasta_alinea_d (f : FundamentosRevogacao) (h : f.regularizadoNoPrazoDaASF = true)
-    (h0 : f.mesesSemAtividade = 0)
+    (h0 : f.semAtividadeDesde = none)
     (h1 : f.obtidaPorFalsasDeclaracoes = false) (h2 : f.deixouDeCumprirFundosPropriosEPlanoInadequadoOuIncumprido = false)
     (h4 : f.programaDeAtividadesSemAprovacaoOuAlteracaoNaoAutorizada = false)
     (h5 : f.irregularidadesGraves = false) (h6 : f.condicoesDeAcessoPerdidas = false) (h7 : f.violacaoDeLeisPondoEmRisco = false) :

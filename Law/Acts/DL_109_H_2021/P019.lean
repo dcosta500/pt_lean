@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 109-H/2021 (Regime das Empresas de Investimento, RGEI), batch 019
@@ -22,7 +22,12 @@ communication or 2 months), 24 (services without establishment: 1 month), 31 (in
 
 ## Modelling choices and readings
 * Money in cents (`Law.Common`), shares in milli-percent. Months are counted with `Law.Prazos.addMonths`
-  (CC 279 c)); days with `Date.addDays`; the CC 279 e) transfer of an end falling on a holiday is not applied.
+  (CC 279 c)); days with `Date.addDays`; the CC 279 e) transfer of an end falling on a holiday is
+  applied only to the lapse of annex art. 13 (`lapsesAt`).
+* Annex art. 13: the period to start activity is counted from date to date, the extension is added
+  first, and the authorisation lapses once the last day has passed; that day moves from a Sunday or
+  holiday to the next working day (DL 47344/1966 [anexo] arts. 279 c), e) and 296). The other
+  reading: it does not move.
   Judgments ("risco sistémico", "devidamente fundamentado", "o interesse dos investidores … o justificar") are `Bool`
   inputs.
 * Dates of the decree read from the DB: publication 2021-12-10 (DR header), entry into force 2022-02-01
@@ -475,14 +480,21 @@ def consultationReplyDeadline (requested : Date) : Date := addMonths requested 2
 grant, plus an extension of at most 6 months granted on a reasoned request. -/
 def startDeadline (grant : Date) (extensionMonths : Nat) : Date := addMonths grant (12 + min extensionMonths 6)
 
-/-- Source: DL 109-H/2021 [anexo] art. 13 n.º 1-2 (vigor 1900-01-01). Lapse, counted in whole months since the grant. -/
-def lapsesAt (monthsSinceGrant extensionMonths : Nat) (started : Bool) : Bool :=
-  !started && decide (monthsSinceGrant > 12 + min extensionMonths 6)
+/-- Source: DL 109-H/2021 [anexo] art. 13 n.º 1-2 (vigor 1900-01-01). Lapse: activity not started
+by the last day of the period, extension included, once that day has passed. -/
+def lapsesAt (grant today : Date) (extensionMonths : Nat) (started : Option Date) : Bool :=
+  Law.Prazos.emFalta (Law.Prazos.passaFim (startDeadline grant extensionMonths)) today started
 
-/-- Never lapsed within 12 months, always lapsed (if not started) after 18, whatever extension is asked. -/
-theorem art13_bounds (m e : Nat) :
-    (m ≤ 12 → lapsesAt m e false = false) ∧ (m > 18 → lapsesAt m e false = true) := by
-  constructor <;> intro h <;> simp [lapsesAt] <;> omega
+/-- Before any transfer of the last day, the period ends between 12 and 18 months after the grant,
+whatever extension is asked. -/
+theorem startDeadline_bounds (grant : Date) (e : Nat) :
+    addMonths grant 12 ≤ startDeadline grant e ∧ startDeadline grant e ≤ addMonths grant 18 :=
+  ⟨addMonths_mono grant (by omega), addMonths_mono grant (by omega)⟩
+
+/-- Granted on 10 March 2025: on 10 March 2026 it has not lapsed, the next day it has. -/
+example : [10, 11].map (fun d => lapsesAt ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ 0 none) =
+    [false, true] := by
+  decide +kernel
 
 structure RevocationFacts where
   expressRenunciation : Bool
@@ -511,12 +523,14 @@ def onlyIdle (m : Nat) : RevocationFacts :=
   ⟨false, false, m, false, false, false, false, false, false, false⟩
 
 /-- Finding that depends on the reading: if annex 14 n.º 1 b) covers the firm that never started,
-one that has not started `m` months after authorisation, 6 ≤ m ≤ 12, is inside its art. 13 period
-(even without extension) but the CMVM must revoke. No defect if it covers only the firm that started
-and stopped. -/
-theorem art13_art14_conflict (m : Nat) (h1 : 6 ≤ m) (h2 : m ≤ 12) :
-    lapsesAt m 0 false = false ∧ mustRevoke (onlyIdle m) = true := by
-  simp [lapsesAt, mustRevoke, onlyIdle]; omega
+one that has not started, idle for `m` ≥ 6 months and still inside its art. 13 period (even without
+extension), has not lapsed but the CMVM must revoke. No defect if it covers only the firm that
+started and stopped. -/
+theorem art13_art14_conflict (grant today : Date) (m : Nat) (h1 : 6 ≤ m)
+    (h2 : ¬ Law.Prazos.passaFim (startDeadline grant 0) < today) :
+    lapsesAt grant today 0 none = false ∧ mustRevoke (onlyIdle m) = true := by
+  simp [lapsesAt, Law.Prazos.emFalta, h2, mustRevoke, onlyIdle]
+  omega
 
 /-! ## Annex art. 15 — change of scope -/
 

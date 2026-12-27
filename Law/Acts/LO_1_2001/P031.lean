@@ -53,9 +53,11 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
   prazos em dias», and so not those of 24, 48 or 72 hours (batch 036).
 * Art. 2 n.º 1: "maiores de 18 anos" is read as 18 completed years or more (the voting age of CRP art. 49); the strict
   literal reading (more than 18 completed years) is `activeStrict` and differs exactly at age 18
-  (`activeStrict_differs_at_18`). Residence "há mais de dois/três/quatro/cinco anos" is measured in whole months and
-  is a strict bound (`> 24`, `> 36`, `> 48`, `> 60`). The condition "de igual direito gozem ... os cidadãos portugueses" is
-  the Boolean `reciprocal`. Art. 5 n.º 1 c) says "residência" without "legal"; the same field is used.
+  (`activeStrict_differs_at_18`). Residence "há mais de dois/três/quatro/cinco anos" is counted from
+  the day the legal residence began to the day of assessment, from date to date (DL 47344/1966
+  [anexo] art. 279 c)): from the day after the one on which the years end. The condition
+  "de igual direito gozem ... os cidadãos portugueses" is the Boolean `reciprocal`.
+  Art. 5 n.º 1 c) says "residência" without "legal"; the same field is used.
 * Art. 9 n.º 1: flagrante delito, intentional crime and maximum penalty above 3 years (36 months) are read as cumulative.
 * Art. 19 n.º 1/2: 3 % of the registered electors, rounded UP to a whole number of proponents (the statute does not say how
   to round; a whole number of citizens at least 3 % needs the ceiling). The brackets of n.º 2 c), d), e) are read as
@@ -224,13 +226,20 @@ inductive Origin where
 structure Citizen where
   origin : Origin
   ageYears : Nat
-  /-- Whole months of legal residence in Portugal. -/
-  residenceMonths : Nat
+  /-- Legally resident in Portugal since this day; `none`, no legal residence. -/
+  residentSince : Option Date
+  /-- The day on which the capacity is assessed. -/
+  today : Date
   /-- The state of origin grants Portuguese citizens equal (reciprocal) electoral rights. -/
   reciprocal : Bool
   /-- Is registered as an elector (art. 5 requires "eleitores"). -/
   isElector : Bool
   deriving Repr
+
+/-- Legal residence of more than `years` years on the day of assessment.
+Source: LO 1/2001 [anexo] art. 2 n.º 1 c), d); art. 5 n.º 1 c), d) (vigor 1900-01-01). -/
+def residentMoreThan (c : Citizen) (years : Nat) : Bool :=
+  c.residentSince.any fun d => decide (Law.Prazos.addMonths d (12 * years) < c.today)
 
 /-- Source: LO 1/2001 [anexo] art. 2 n.º 1 a) b) c) d) (vigor 1900-01-01). Active electoral capacity: adult (18+) and, by origin: Portuguese; EU with reciprocity; lusophone with legal residence > 2 years and reciprocity; others with residence > 3 years and reciprocity. -/
 def activeCapacity (c : Citizen) : Bool :=
@@ -238,16 +247,21 @@ def activeCapacity (c : Citizen) : Bool :=
   match c.origin with
   | .portuguese => true
   | .euMember => c.reciprocal
-  | .lusophone => c.residenceMonths > 24 && c.reciprocal
-  | .other => c.residenceMonths > 36 && c.reciprocal
+  | .lusophone => residentMoreThan c 2 && c.reciprocal
+  | .other => residentMoreThan c 3 && c.reciprocal
 
 /-- Source: LO 1/2001 [anexo] art. 2 n.º 1 (vigor 1900-01-01). The strict literal reading of "maiores de 18 anos": more than 18 completed years. -/
 def activeStrict (c : Citizen) : Bool :=
   activeCapacity { c with ageYears := c.ageYears - 1 } && c.ageYears > 18
 
-theorem activeStrict_differs_at_18 :
-    activeCapacity ⟨.portuguese, 18, 0, false, true⟩ = true ∧ activeStrict ⟨.portuguese, 18, 0, false, true⟩ = false := by
-  decide
+theorem activeStrict_differs_at_18 (today : Date) :
+    activeCapacity ⟨.portuguese, 18, none, today, false, true⟩ = true ∧
+    activeStrict ⟨.portuguese, 18, none, today, false, true⟩ = false := by
+  simp [activeStrict, activeCapacity]
+
+/-- Resident since 10 January 2024: a lusophone votes from 11 January 2026 on. -/
+example : [10, 11].map (fun d => activeCapacity
+    ⟨.lusophone, 30, some ⟨2024, 1, 10⟩, ⟨2026, 1, d⟩, true, true⟩) = [false, true] := by decide
 
 /-- Source: LO 1/2001 [anexo] art. 5 n.º 1 a) b) c) d) (vigor 1900-01-01). Eligibility to local bodies: elector and, by origin: Portuguese; EU with reciprocity; lusophone with residence > 4 years and reciprocity; others with legal residence > 5 years and reciprocity. -/
 def passiveCapacity (c : Citizen) : Bool :=
@@ -255,22 +269,22 @@ def passiveCapacity (c : Citizen) : Bool :=
   match c.origin with
   | .portuguese => true
   | .euMember => c.reciprocal
-  | .lusophone => c.residenceMonths > 48 && c.reciprocal
-  | .other => c.residenceMonths > 60 && c.reciprocal
+  | .lusophone => residentMoreThan c 4 && c.reciprocal
+  | .other => residentMoreThan c 5 && c.reciprocal
 
 /-- Between 2 and 4 years of residence a lusophone elector votes but is not eligible. -/
-theorem lusophone_gap (m : Nat) (h1 : 24 < m) (h2 : m ≤ 48) :
-    activeCapacity ⟨.lusophone, 18, m, true, true⟩ = true ∧ passiveCapacity ⟨.lusophone, 18, m, true, true⟩ = false := by
-  have a : (24 < m) = True := by simp [h1]
-  have b : (48 < m) = False := by simp; omega
-  simp [activeCapacity, passiveCapacity, a, b]
+theorem lusophone_gap (since today : Date) (h1 : Law.Prazos.addMonths since 24 < today)
+    (h2 : ¬ Law.Prazos.addMonths since 48 < today) :
+    activeCapacity ⟨.lusophone, 18, some since, today, true, true⟩ = true ∧
+    passiveCapacity ⟨.lusophone, 18, some since, today, true, true⟩ = false := by
+  simp [activeCapacity, passiveCapacity, residentMoreThan, h1, h2]
 
 /-- Between 3 and 5 years of residence the same holds for the other foreign nationals. -/
-theorem other_gap (m : Nat) (h1 : 36 < m) (h2 : m ≤ 60) :
-    activeCapacity ⟨.other, 18, m, true, true⟩ = true ∧ passiveCapacity ⟨.other, 18, m, true, true⟩ = false := by
-  have a : (36 < m) = True := by simp [h1]
-  have b : (60 < m) = False := by simp; omega
-  simp [activeCapacity, passiveCapacity, a, b]
+theorem other_gap (since today : Date) (h1 : Law.Prazos.addMonths since 36 < today)
+    (h2 : ¬ Law.Prazos.addMonths since 60 < today) :
+    activeCapacity ⟨.other, 18, some since, today, true, true⟩ = true ∧
+    passiveCapacity ⟨.other, 18, some since, today, true, true⟩ = false := by
+  simp [activeCapacity, passiveCapacity, residentMoreThan, h1, h2]
 
 /-! ## Immunities (art. 9) -/
 

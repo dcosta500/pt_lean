@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DLR 19/2010/A (Azores environmental participation, ONGA register, support, CRADS): batch 007
@@ -16,7 +17,10 @@ infrastructure cooperation, lifted for joint contracts), 23 (rejection of suppor
 ## Modelling choices and readings
 * Judgment facts ("razoável", "fortes indícios", "responder adequadamente", the facts of each refusal ground, the
   public-interest weighing of art. 5 n.º 6) are `Bool` inputs.
-* "Dias úteis" and elapsed days/months are `Nat` inputs; fixed calendar dates use `Law.Date`. Art. 13 n.º 2 "prazo superior
+* Art. 14 n.º 6 b) and c): «há mais de 12 meses» and «há mais de 18 meses» are read from date to
+  date (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the months end.
+* "Dias úteis" and elapsed days/months, except those of art. 14, are `Nat` inputs; fixed calendar
+  dates use `Law.Date`. Art. 13 n.º 2 "prazo superior
   a dois anos" is counted on the same calendar day two years later (a suspension starting on 29 February ends on
   29 February two years later, an invalid date compared by key; immaterial).
 * Art. 5 n.º 4: the 60-day extension requires both the justification (volume and complexity) and informing the applicant.
@@ -206,21 +210,28 @@ theorem art13_exactly_two_years_not_enough (s : Date) :
 structure AuditIndicators where
   executionReportsLate : Bool        -- reports on financed actions not presented in time
   failsRegistrationRequirements : Bool
-  monthsWithoutActivity : Nat
-  monthsWithoutGeneralAssembly : Nat
+  inactiveSince : Option Date        -- `none`: the organisation is active
+  noAssemblySince : Option Date      -- day of the last general assembly; `none`: not in question
   irregularUseOfSupport : Bool
+  today : Date
   deriving Repr
 
 /-- Source: DLR 19/2010/A [corpo] art. 14 n.º 6 (vigor 1900-01-01). Triggers: late reports, or strong indications of
 requirements not met, no activity for more than 12 months, no general assembly for more than 18 months, or irregularity. -/
 def extraordinaryAuditTriggered (i : AuditIndicators) : Bool :=
   i.executionReportsLate || i.failsRegistrationRequirements ||
-    decide (i.monthsWithoutActivity > 12) || decide (i.monthsWithoutGeneralAssembly > 18) || i.irregularUseOfSupport
+    i.inactiveSince.any (fun d => decide (Law.Prazos.addMonths d 12 < i.today)) ||
+    i.noAssemblySince.any (fun d => decide (Law.Prazos.addMonths d 18 < i.today)) ||
+    i.irregularUseOfSupport
 
+/-- On 10 January 2026 neither period has passed yet; the next day each one has. -/
 theorem art14_boundaries :
-    extraordinaryAuditTriggered ⟨false, false, 12, 18, false⟩ = false ∧
-    extraordinaryAuditTriggered ⟨false, false, 13, 0, false⟩ = true ∧
-    extraordinaryAuditTriggered ⟨false, false, 0, 19, false⟩ = true := by decide
+    let idle : Date := ⟨2025, 1, 10⟩
+    let unmet : Date := ⟨2024, 7, 10⟩
+    let f : Option Date → Option Date → Nat → Bool := fun a g d =>
+      extraordinaryAuditTriggered ⟨false, false, a, g, false, ⟨2026, 1, d⟩⟩
+    f (some idle) (some unmet) 10 = false ∧ f (some idle) none 11 = true ∧
+      f none (some unmet) 11 = true := by decide
 
 /-! ## Art. 18 — cooperation contracts -/
 
