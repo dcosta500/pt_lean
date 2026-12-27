@@ -20,7 +20,8 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
     120 n.ºs 2, 4 and 5, art. 121 n.º 1) are working days (`fimDiasUteis`, CPA art. 87 b), c),
     f)). The other reading, consecutive days, ends earlier.
   - A report or a claim outside it (art. 113 n.º 6, art. 129 n.º 4) runs in consecutive days or in
-    months, and the end passes from a Sunday or holiday (Código Civil, arts. 279 e) and 296).
+    months, and the end passes from a Sunday or holiday (Código Civil, arts. 279 e) and 296). For
+    art. 129 n.º 4 the other reading passes it also from a Saturday, as in arts. 132 to 134.
   - Art. 69 n.ºs 2 and 3 end in the same way, because the applicant avoids them by paying. In the
     other reading they measure elapsed time and do not pass.
   - Art. 71 n.º 3: the exceptional renewal is requested in an administrative procedure, so the end

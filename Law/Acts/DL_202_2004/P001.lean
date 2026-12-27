@@ -38,12 +38,13 @@ concessionaire), 52, 53 (non-hunting land, protection areas), 66 (hunting licenc
   prosseguir e vir a ser decidido sem o parecer", which reads like a copy of n.º 3 and does not say
   what happens to the plan. We follow art. 19 f); the other reading (approval still needed) is not
   encoded. Not reported as a finding because art. 19 f) settles it.
-* Art. 29 n.º 4 (and art. 117 n.º 4): each suspension is an input, with its first day and the day
-  of the answer (`Suspensao`). The days from the first to the eve of the answer are suspended, each
-  once, and a request with no answer keeps the period suspended. The text does not say when the
-  suspension for sending the plan to the ICN ends; under the reading that it ends with the 15 days
-  of n.º 3, the input is the day after them. The content of the opinion of the ICN (art. 117 n.º 3,
-  «parecer favorável») is not an input.
+* Art. 29 n.º 4 (and art. 117 n.º 4): each suspension is an input (`Suspensao`). The days from its
+  first day to the eve of its end are suspended, each once. A request for clarification ends with
+  the answer, and with no answer it keeps the period suspended. Sending the plan to the ICN ends
+  with the opinion or, without one in time, on the day after the ICN's 15 days, «findo o qual pode
+  o procedimento prosseguir» (n.º 3), counted from the day it was sent, taken as the day of
+  receipt. The text does not say when this suspension ends: in the other reading, only with the
+  opinion. The content of the opinion (art. 117 n.º 3, «parecer favorável») is not an input.
 * Art. 29 n.º 4: the five days of the DGRF are encoded for sending the plan to the ICN
   (`remessaAoICNATempo`); receiving the opinion and informing the interested party are not given
   their own bound.
@@ -314,17 +315,33 @@ theorem parecer_trinta_dias_uteis :
 DGRF until 15 July of each year (`ano`), or the next working day. -/
 def paeEntregueATempo (ano : Nat) (entrega : Date) : Bool := entrega ≤ passaFim ⟨ano, 7, 15⟩
 
-/-- Source: DL 202/2004 [decreto] art. 29 n.º 4 (vigor 2011-01-10). A suspension of the period to
-approve the PAE: the day the plan goes to the ICN or clarification is asked (`inicio`), and the day
-of the answer, if there is one. -/
-structure Suspensao where
-  inicio : Date
-  resposta : Option Date
+/-- Source: DL 202/2004 [decreto] art. 29 n.ºs 3 e 4 (vigor 2011-01-10). A suspension of the
+period to approve the PAE. -/
+inductive Suspensao
+  /-- the plan goes to the ICN, whose period ends on `limite` (later than the 15 days if it asked
+  for documents, art. 117 n.º 5) -/
+  | parecerICN (envio limite : Date) (parecer : Option Date)
+  /-- clarification is asked of the interested party -/
+  | esclarecimentos (pedido : Date) (resposta : Option Date)
+
+/-- The plan sent to the ICN on `envio`, which has 15 working days and asks for no documents. -/
+def envioAoICN (envio : Date) (parecer : Option Date) : Suspensao :=
+  .parecerICN envio (fimDiasUteis envio 15) parecer
+
+def Suspensao.inicio : Suspensao → Date
+  | .parecerICN envio _ _ => envio
+  | .esclarecimentos pedido _ => pedido
+
+/-- The first day that counts again, `none` while a request for clarification has no answer. -/
+def Suspensao.recomeco : Suspensao → Option Date
+  | .parecerICN _ limite parecer =>
+    some ((parecer.filter fun p => decide (p ≤ limite)).getD (limite.addDays 1))
+  | .esclarecimentos _ resposta => resposta
 
 /-- Day number `dia` falls in one of the suspensions. -/
 def estaSuspenso (suspensoes : List Suspensao) (dia : Nat) : Bool :=
   suspensoes.any fun s =>
-    decide (s.inicio.toDays ≤ dia) && s.resposta.all fun r => decide (dia < r.toDays)
+    decide (s.inicio.toDays ≤ dia) && s.recomeco.all fun r => decide (dia < r.toDays)
 
 /-- A working day outside every suspension. -/
 def diaContado (suspensoes : List Suspensao) (dia : Nat) : Bool :=
@@ -597,18 +614,20 @@ for at most six months. -/
 def cacaSuspensaZcmRenovacaoPendente (termo hoje : Date) (requeridaAtempo : Bool) (despachoPublicadoEm : Option Date) : Bool :=
   cacaSuspensaPorRenovacaoPendente termo hoje requeridaAtempo despachoPublicadoEm
 
-/-- A request with no answer, made while the period ran, keeps it from ever ending: the deemed
-approval of a PAE has no latest date. -/
+/-- A request for clarification with no answer, made while the period ran, keeps it from ever
+ending: the deemed approval of a PAE has no latest date. It is not so for the ICN's opinion. -/
 theorem pedido_sem_resposta_suspende (entrega pedido dia : Date)
     (h : prazoAprovacaoPaeFindo entrega pedido [] = false) :
-    prazoAprovacaoPaeFindo entrega dia [⟨pedido, none⟩] = false := by
-  have parado : ∀ b, uteisEntre (diaContado [⟨pedido, none⟩]) entrega.toDays b ≤
-      uteisEntre (diaContado [⟨pedido, none⟩]) entrega.toDays (pedido.toDays - 1) := by
+    prazoAprovacaoPaeFindo entrega dia [.esclarecimentos pedido none] = false := by
+  have parado : ∀ b, uteisEntre (diaContado [.esclarecimentos pedido none]) entrega.toDays b ≤
+      uteisEntre (diaContado [.esclarecimentos pedido none]) entrega.toDays
+        (pedido.toDays - 1) := by
     intro b
     refine uteisEntre_parado _ _ _ _ fun t ht => ?_
     have : pedido.toDays ≤ t := by omega
-    simp [diaContado, estaSuspenso, this]
-  have menos : uteisEntre (diaContado [⟨pedido, none⟩]) entrega.toDays (pedido.toDays - 1) ≤
+    simp [diaContado, estaSuspenso, Suspensao.inicio, Suspensao.recomeco, this]
+  have menos : uteisEntre (diaContado [.esclarecimentos pedido none]) entrega.toDays
+      (pedido.toDays - 1) ≤
       uteisEntre (diaContado []) entrega.toDays (pedido.toDays - 1) := by
     refine List.countP_mono_left fun i _ hi => ?_
     simp only [diaContado, Bool.and_eq_true] at hi ⊢
@@ -616,33 +635,42 @@ theorem pedido_sem_resposta_suspende (entrega pedido dia : Date)
   simp only [prazoAprovacaoPaeFindo, dentroDeUteis, Bool.not_eq_false', decide_eq_true_eq] at h ⊢
   exact Nat.lt_of_le_of_lt (Nat.le_trans (parado _) menos) h
 
-/-- A request made after the period is over suspends nothing. -/
-theorem pedido_tardio_nao_suspende (entrega pedido dia : Date) (resposta : Option Date)
+/-- A suspension that begins after the period is over changes nothing. -/
+theorem pedido_tardio_nao_suspende (entrega dia : Date) (nova : Suspensao)
     (suspensoes : List Suspensao)
-    (h : prazoAprovacaoPaeFindo entrega pedido suspensoes = true)
-    (hd : pedido.toDays ≤ dia.toDays) :
-    prazoAprovacaoPaeFindo entrega dia (⟨pedido, resposta⟩ :: suspensoes) = true := by
+    (h : prazoAprovacaoPaeFindo entrega nova.inicio suspensoes = true)
+    (hd : nova.inicio.toDays ≤ dia.toDays) :
+    prazoAprovacaoPaeFindo entrega dia (nova :: suspensoes) = true := by
   refine pae_findo_mono entrega _ hd ?_
   simp only [prazoAprovacaoPaeFindo, dentroDeUteis, Bool.not_eq_true', decide_eq_false_iff_not,
     Nat.not_lt] at h ⊢
   refine Nat.le_trans h (List.countP_mono_left fun i hi hc => ?_)
-  have antes : ¬ pedido.toDays ≤ entrega.toDays + 1 + i := by
+  have antes : ¬ nova.inicio.toDays ≤ entrega.toDays + 1 + i := by
     have := List.mem_range.mp hi
     omega
   simpa [diaContado, estaSuspenso, antes] using hc
 
-/-- Plan of 1 July 2026 sent to the ICN on 3 July, with no answer: not approved on 1 September. -/
-example : paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 9, 1⟩ [⟨⟨2026, 7, 3⟩, none⟩] none = false := by
+/-- Plan of 1 July 2026 sent to the ICN on 3 July, with no opinion: the ICN's period ends on 24
+July, and the plan is approved from 14 August. An opinion of 27 July comes too late to change it; a
+request for clarification with no answer would still stop it. -/
+example : [13, 14].map (fun d =>
+      paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 8, d⟩ [envioAoICN ⟨2026, 7, 3⟩ none] none) =
+      [false, true] ∧
+    paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 8, 14⟩
+      [envioAoICN ⟨2026, 7, 3⟩ (some ⟨2026, 7, 27⟩)] none = true ∧
+    paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 9, 1⟩ [.esclarecimentos ⟨2026, 7, 3⟩ none] none = false := by
   decide +kernel
 
 /-- Plan of 2 March 2026. With the plan at the ICN and clarification pending on the same days, 9 to
 15 March, those days count once: the period ends on 30 March. If the clarification runs two days
 longer, it ends on 1 April. -/
 example : [30, 31].map (fun d => prazoAprovacaoPaeFindo ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
-      [⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 16⟩⟩, ⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 16⟩⟩]) =
+      [envioAoICN ⟨2026, 3, 9⟩ (some ⟨2026, 3, 16⟩),
+        .esclarecimentos ⟨2026, 3, 9⟩ (some ⟨2026, 3, 16⟩)]) =
       [false, true] ∧
     [1, 2].map (fun d => prazoAprovacaoPaeFindo ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩
-      [⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 16⟩⟩, ⟨⟨2026, 3, 11⟩, some ⟨2026, 3, 18⟩⟩]) =
+      [envioAoICN ⟨2026, 3, 9⟩ (some ⟨2026, 3, 16⟩),
+        .esclarecimentos ⟨2026, 3, 11⟩ (some ⟨2026, 3, 18⟩)]) =
       [false, true] := by
   decide +kernel
 

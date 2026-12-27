@@ -31,10 +31,11 @@ for the exclusion of land from a ZCM), 168 n.º 2 (court clerks must send certif
   227-B/2000, whose text is not in this batch: the request is then not judged by n.º 1
   (`oldRegimeDL227B2000`).
 * Art. 168 n.º 2: the 15 consecutive days run from the trânsito em julgado, and an end on a Sunday
-  or holiday passes (Código Civil arts. 279 e) and 296). They are counted to the letter; read as two
-  weeks (art. 279 d)), they end one day earlier. The case is over and the certificate informs the
-  DGRF; the other reading takes it as an act of the court case, under the Código de Processo Civil,
-  with the judicial holidays.
+  or holiday passes (Código Civil arts. 279 e) and 296). They are counted to the letter; read as
+  two weeks (art. 279 d)), they end one day earlier, before the end passes: from Saturday, 16 May
+  2026, the two weeks end on Saturday, 30 May, and the 15 days on Monday, 1 June. The case is over
+  and the certificate informs the DGRF; the other reading takes it as an act of the court case,
+  under the Código de Processo Civil, with the judicial holidays.
 
 ## Findings
 None.
