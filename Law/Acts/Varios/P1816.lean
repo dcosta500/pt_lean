@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios, batch 1816 — PCB disposal (DL 277/1999), fishing wage-compensation fund (DL 311/1999),
@@ -40,12 +41,32 @@ Triaged: DL 53/2007 art. 4 (reference-only), Lei 31/2014 art. 72 (organisational
 * Art. 3 n.º 2 + art. 6 n.º 2: inventoried transformers in the 50–500 ppm band have no fixed date (end of useful
   life); every other inventoried item has 31 December 2010 (`derogation_bites`). Non-inventoried items only carry
   the "logo que possível" duty (art. 3 n.º 1), modelled as no fixed date.
-* Month arithmetic (18 months, 12 months, 6 months) keeps the day of month without normalisation.
-* Working days = Monday–Friday minus a holiday predicate (input).
-* DL 311/1999 art. 5 n.º 3: days are given as offsets (0 = date of immobilisation or of the ban decision); paid
-  days are those at offset ≥ 3 ("a partir do 4.º dia contado da data"). For ground a) with interpolated days the
-  text does not say whether "4.º dia" is the 4th calendar day or the 4th day of immobilisation;
-  `interpolated_readings_differ` gives a case where they part. Note, not a finding.
+* Months and years (18 months, 12 months, 6 months, 1 and 5 years) use `Law.Prazos.addMonths` (CC
+  art. 279 c)): the corresponding day, or the last one of the month.
+* Working days = Monday–Friday minus a holiday predicate (input), except in art. 11 n.º 2 of
+  DL 311/1999.
+* The last day of a period to do an act, or a fixed date for it, passes from a Sunday or holiday to
+  the next working day (CC arts. 279 e) and 296, `passaFim`, `fimDoPrazo`, national calendar):
+  DL 277/1999 art. 4 n.º 2, DL 311/1999 art. 4 n.º 3, DL 273/2000 art. 2 n.º 1, DL 53/2007 art. 6
+  n.º 1, DL 74/2014 art. 10, Lei 31/2014 arts. 78 n.º 2 and 81. The other reading, that the date
+  stays, is not modelled. The counting rule of DL 311/1999 arts. 4 n.º 4 and 5 n.º 5 covers only the
+  periods of arts. 4 n.º 1 and 5 n.º 3. Regional and municipal holidays are not in the calendar.
+* Not passed: the 18 months of storage (DL 277/1999 art. 5 n.º 5), the five years of Lei 31/2014
+  art. 18 n.º 2 (durations) and the entries into force. The plan deadline of art. 18 n.º 1 is an
+  input taken as the last day; the other reading passes it from a Sunday or holiday.
+* DL 311/1999 art. 11 n.º 2: the three days are working ones (CPA art. 87), as a step of the
+  procedure that awards the support; the decree says when Saturdays, Sundays and holidays count
+  (arts. 4 n.º 4 and 5 n.º 5) and does not say it here. The other reading, three consecutive days
+  because Docapesca is a company, is not modelled.
+* Lei 31/2014 art. 18: the exception for a delay due to the owner is written in n.º 1 only; it is
+  read as also covering the five years of n.º 2.
+* DL 311/1999 art. 5 n.º 3: days are given as offsets (0 = date of immobilisation or of the ban
+  decision); paid days are those at offset ≥ 3 ("a partir do 4.º dia contado da data"): the date
+  itself is the 1st day. The other reading, CC art. 279 b) (the day of the event is not counted),
+  starts at offset 4: a stoppage of four days then pays nothing, and a ban of eight days four days.
+  For ground a) with interpolated days the text does not say whether "4.º dia" is the 4th calendar
+  day or the 4th day of immobilisation; `interpolated_readings_differ` gives a case where they
+  part. Note, not a finding.
 * DL 311/1999 art. 5: the daily amount RMMG/30 is kept exact (`rmmg * days / 30` is floored only once, on the
   total; the statute does not say how to round). RMMG is a parameter.
 * DL 53/2007 art. 11 n.º 1 c) "acrescendo uma farmácia para cada mais 100 000 habitantes": reading A counts each
@@ -54,8 +75,9 @@ Triaged: DL 53/2007 art. 4 (reference-only), Lei 31/2014 art. 72 (organisational
   (`permanent_readings_differ_iff`). Note only.
 * DL 53/2007 art. 11: capitation "< 2 500 habitantes por farmácia" is cross-multiplied (inhabitants < 2 500 ×
   pharmacies), so a municipality with no pharmacy falls under b).
-* DL 273/2000, DL 74/2014 and Lei 31/2014: their entry-into-force dates are not in the DB text read here, so
-  they are parameters.
+* Entry into force of DL 273/2000, DL 74/2014 and Lei 31/2014 is a parameter. Lei 31/2014 art. 84
+  sets it 30 days after publication (29 June 2014); no such article of the other two was found in
+  the DB.
 * Judgment calls (attestation by the authority, "motivos devidamente justificados", "falta de iniciativa do
   proprietário", "de forma grave", corrective measures) are Bool inputs.
 
@@ -64,7 +86,7 @@ Triaged: DL 53/2007 art. 4 (reference-only), Lei 31/2014 art. 72 (organisational
   n.º 1 c) still makes the missing communication a contra-ordenação: deeming rule and sanction coexist.
 * DL 311/1999 art. 4 a) threshold "> 3 consecutive days" is aligned with payment from the 4th day: any qualifying
   consecutive stoppage yields at least one paid day (`consecutive_ground_pays`); a ≥ 8-day ban yields at least 5
-  (`ban_ground_pays`).
+  (`ban_ground_pays`). Both hold under the offset ≥ 3 reading only.
 * DL 273/2000 art. 2 n.º 5: for port institutes the approval is already a ministerial portaria (n.º 3), so the
   homologation route after an unfavourable CNMP opinion adds nothing for them.
 * DL 311/1999 art. 13 n.º 1 points to art. 6 n.º 2, which is outside the batch; only the coima frame is encoded.
@@ -79,13 +101,9 @@ regimes cited by reference (DL 85/2005, RPE, Portaria 335/97, art. 46 of Lei 31/
 
 namespace Law.Acts.Varios.P1816
 
-open Law
+open Law Law.Prazos
 
 /-! ### Shared helpers -/
-
-/-- Same day of month, `k` months later (no day normalisation). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  ⟨t.y + (t.m - 1 + k) / 12, (t.m - 1 + k) % 12 + 1, t.d⟩
 
 /-- Monday–Friday and not a holiday. -/
 def isBusinessDay (hol : Date → Bool) (t : Date) : Bool := t.weekday < 5 && !hol t
@@ -110,15 +128,28 @@ def maxDate (a b : Date) : Date := if a ≤ b then b else a
 of PCB; for capacitors the volumes of all elements of the set are summed. -/
 def subjectToInventory (elementVolumesCm3 : List Nat) : Bool := elementVolumesCm3.sum > 5000
 
-/-- Source: DL 277/1999 [decreto] art. 4 n.º 2 (vigor 2007-04-01). The annual inventory for year `y` is due by
-31 January of the following year. -/
-def inventoryReturnDue (y : Nat) : Date := ⟨y + 1, 1, 31⟩
+/-- Source: DL 277/1999 [decreto] art. 4 n.º 2 (vigor 2007-04-01). The annual inventory for year `y`
+is due by 31 January of the following year, passing from a Sunday or holiday. -/
+def inventoryReturnDue (y : Nat) : Date := passaFim ⟨y + 1, 1, 31⟩
 
 def inventoryReturnOnTime (y : Nat) (filed : Date) : Bool := decide (filed ≤ inventoryReturnDue y)
 
-/-- Source: DL 277/1999 [decreto] art. 4 n.º 3 (vigor 2007-04-01). Equipment whose fluid contains between
-0,005 % and 0,05 % PCB by weight (50–500 ppm, inclusive reading) is labelled 'PCB contaminados < 0,05%'. -/
-def contaminatedLabelRequired (ppm : Nat) : Bool := 50 ≤ ppm && ppm ≤ 500
+/-- The data of 2009 are due on Sunday, 31 January 2010, so on Monday, 1 February. -/
+example : inventoryReturnOnTime 2009 ⟨2010, 2, 1⟩ = true := by
+  decide +kernel
+
+/-- "entre 0,05% e 0,005%" read inclusively: 50–500 ppm. -/
+def bandInclusive (ppm : Nat) : Bool := 50 ≤ ppm && ppm ≤ 500
+
+/-- Source: DL 277/1999 [decreto] art. 4 n.º 3 (vigor 2007-04-01). Equipment of n.º 1 (more than
+5 dm³) whose fluid is in the 0,005–0,05 % band is labelled 'PCB contaminados < 0,05%'. -/
+def contaminatedLabelRequired (elementVolumesCm3 : List Nat) (ppm : Nat) : Bool :=
+  subjectToInventory elementVolumesCm3 && bandInclusive ppm
+
+/-- With 5 dm³ exactly the equipment is not one of n.º 1: no label. -/
+example : contaminatedLabelRequired [5000] 300 = false ∧
+    contaminatedLabelRequired [5001] 300 = true := by
+  decide +kernel
 
 /-- Source: DL 277/1999 [decreto] art. 4 n.º 4 (vigor 2007-04-01). Any change to the information sent must be
 communicated within 20 working days of the change. -/
@@ -142,7 +173,7 @@ Source: DL 277/1999 [decreto] art. 6 n.º 2 (vigor 1900-01-01). Derogation: tran
 may instead be decontaminated or eliminated at the end of their useful life (no fixed date). -/
 def disposalDeadline (it : PcbItem) : Option Date :=
   if subjectToInventory it.elementVolumesCm3 then
-    if it.kind = .transformer && 50 ≤ it.ppm && it.ppm ≤ 500 then none else some ⟨2010, 12, 31⟩
+    if it.kind = .transformer && bandInclusive it.ppm then none else some ⟨2010, 12, 31⟩
   else none
 
 /-- Source: DL 277/1999 [decreto] art. 3 n.º 3 (vigor 1900-01-01). Non-inventoried PCB equipment that is part of
@@ -177,8 +208,8 @@ def bandExclusive (ppm : Nat) : Bool := 50 < ppm && ppm < 500
 /-- Inclusive reading closes the gap between art. 6 n.º 1 and n.º 2: every transformer at or above 50 ppm falls
 in one of them. -/
 theorem inclusive_reading_covers (ppm : Nat) (h : 50 ≤ ppm) :
-    mustDecontaminate ppm = true ∨ contaminatedLabelRequired ppm = true := by
-  unfold mustDecontaminate contaminatedLabelRequired
+    mustDecontaminate ppm = true ∨ bandInclusive ppm = true := by
+  unfold mustDecontaminate bandInclusive
   by_cases h' : ppm ≤ 500
   · right; simp [h, h']
   · left; simp; omega
@@ -197,9 +228,11 @@ derogation band, so it may then stay in service until the end of its useful life
 theorem minimum_target_lands_in_band (v : List Nat) (after : Nat) (h1 : after < 500) (h2 : 50 ≤ after)
     (hv : subjectToInventory v = true) :
     disposalDeadline ⟨.transformer, v, after⟩ = none := by
+  have hb : bandInclusive after = true := by
+    simp [bandInclusive]
+    omega
   unfold disposalDeadline
-  simp [hv]
-  omega
+  simp [hv, hb]
 
 /-! ## DL 311/1999 — wage compensation fund for fishers -/
 
@@ -236,12 +269,20 @@ def proofIssuer : Claimant → ProofIssuer
   | .shipowner | .foot_fisher | .gatherer => .docapescaNoSales
   | .fisher | .otherWorker => .employerDeclaration
 
-/-- Source: DL 311/1999 [corpo] art. 4 n.º 3 (vigor 2017-05-27). Application within at most 12 months from the
-date the impossibility of fishing occurs. -/
-def applicationTimely (impossibility filed : Date) : Bool := decide (filed ≤ addMonths impossibility 12)
+/-- Source: DL 311/1999 [corpo] art. 4 n.º 3 (vigor 2017-05-27). Application within at most 12
+months from the date the impossibility of fishing occurs, the last day passing from a Sunday or
+holiday. -/
+def applicationTimely (impossibility filed : Date) : Bool :=
+  decide (filed ≤ passaFim (addMonths impossibility 12))
 
-/-- Source: DL 311/1999 [corpo] art. 5 n.º 3 (vigor 2014-04-24). Paid only from the 4th day counted from the
-immobilisation (or ban decision) date; calendar days (n.º 5). Days are offsets, 0 = that date. -/
+/-- Stopped on 3 May 2025, the twelve months end on Sunday, 3 May 2026: Monday is in time. -/
+example : applicationTimely ⟨2025, 5, 3⟩ ⟨2026, 5, 4⟩ = true := by
+  decide +kernel
+
+/-- Source: DL 311/1999 [corpo] art. 5 n.º 3 (vigor 2014-04-24). Paid only from the 4th day counted
+from the immobilisation (or ban decision) date; calendar days (n.º 5). Days are offsets, 0 = that
+date, read as the 1st day; under CC art. 279 b) it would not count and the offsets would start at 4.
+-/
 def paidDays (offsets : List Nat) : Nat := (offsets.filter (fun o => o ≥ 3)).length
 
 /-- Alternative reading for interpolated days: from the 4th day *of immobilisation*. -/
@@ -256,7 +297,8 @@ covered days, capped per year (n.º 2, n.º 4); nothing if the fund has no budge
 def compensation (rmmg : Cents) (daysThisYear : Nat) (extended budget : Bool) : Cents :=
   if budget then rmmg * (min daysThisYear (annualCapDays extended) : Nat) / 30 else 0
 
-/-- Every consecutive stoppage that qualifies under a) yields at least one paid day. -/
+/-- Every consecutive stoppage that qualifies under a) yields at least one paid day, under the
+reading of `paidDays`. -/
 theorem consecutive_ground_pays (n : Nat) (h : n > 3) :
     paidDays (List.range n) ≥ 1 := by
   unfold paidDays
@@ -309,10 +351,15 @@ def attendanceFees : BoardMember → Bool
   | .directorGeneral => false
   | .other => true
 
-/-- Source: DL 311/1999 [corpo] art. 11 n.º 2 (vigor 1900-01-01). Docapesca forwards applications to DGRM within
-three days of receiving the application and all required documents (the later of the two). -/
+/-- Source: DL 311/1999 [corpo] art. 11 n.º 2 (vigor 1900-01-01). Docapesca forwards applications to
+DGRM within three days, read as working days (see the header), of receiving the application and all
+required documents (the later of the two). -/
 def docapescaForwardDue (applicationReceived docsComplete : Date) : Date :=
-  (maxDate applicationReceived docsComplete).addDays 3
+  fimDiasUteis (maxDate applicationReceived docsComplete) 3
+
+/-- Complete on Thursday, 5 November 2026: the third working day is Tuesday the 10th. -/
+example : docapescaForwardDue ⟨2026, 11, 2⟩ ⟨2026, 11, 5⟩ = ⟨2026, 11, 10⟩ := by
+  decide +kernel
 
 /-- Source: DL 311/1999 [corpo] art. 12 (vigor 1900-01-01). Fund revenue, exact in 10⁻⁵ cent: 60 % of fines under
 the general fishing regime, 100 % of fines under this decree, of annual fishing licence fees, of gifts, state
@@ -342,9 +389,14 @@ theorem entryIntoForce311_eq : entryIntoForce311 = ⟨1999, 11, 8⟩ := by decid
 
 /-! ## DL 273/2000 — port tariff regulations -/
 
-/-- Source: DL 273/2000 [decreto] art. 2 n.º 1 (vigor 1900-01-01). Port authorities draw up tariff regulations
-within 120 days of the decree's entry into force (a parameter). -/
-def tariffRegulationDue (entryIntoForce : Date) : Date := entryIntoForce.addDays 120
+/-- Source: DL 273/2000 [decreto] art. 2 n.º 1 (vigor 1900-01-01). Port authorities draw up tariff
+regulations within 120 days of the decree's entry into force (a parameter), the last day passing
+from a Sunday or holiday. -/
+def tariffRegulationDue (entryIntoForce : Date) : Date := fimDoPrazo entryIntoForce 120
+
+/-- From 31 January 2026, the 120th day is Sunday, 31 May: it passes to 1 June. -/
+example : tariffRegulationDue ⟨2026, 1, 31⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 273/2000 [decreto] art. 2 n.º 6 (vigor 1900-01-01). Port authorities: port administrations (public
 limited companies) and port institutes (public institutes). -/
@@ -378,13 +430,18 @@ def quarterStart (y : Nat) : Quarter → Date
   | .q3 => ⟨y, 7, 1⟩
   | .q4 => ⟨y, 10, 1⟩
 
-/-- Source: DL 53/2007 [corpo] art. 6 n.º 1 (vigor 2025-12-22). Communication to INFARMED of the schedule for
-quarter `q` of year `y`: by 15 December of the previous year (Q1), 15 March (Q2), 15 June (Q3), 15 September (Q4). -/
+/-- Source: DL 53/2007 [corpo] art. 6 n.º 1 (vigor 2025-12-22). Communication to INFARMED of the
+schedule for quarter `q` of year `y`: by 15 December of the previous year (Q1), 15 March (Q2), 15
+June (Q3), 15 September (Q4), each passing from a Sunday or holiday. -/
 def communicationDue (y : Nat) : Quarter → Date
-  | .q1 => ⟨y - 1, 12, 15⟩
-  | .q2 => ⟨y, 3, 15⟩
-  | .q3 => ⟨y, 6, 15⟩
-  | .q4 => ⟨y, 9, 15⟩
+  | .q1 => passaFim ⟨y - 1, 12, 15⟩
+  | .q2 => passaFim ⟨y, 3, 15⟩
+  | .q3 => passaFim ⟨y, 6, 15⟩
+  | .q4 => passaFim ⟨y, 9, 15⟩
+
+/-- For the 2nd quarter of 2026, Sunday, 15 March, passes to Monday the 16th. -/
+example : communicationDue 2026 .q2 = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 53/2007 [corpo] art. 6 n.º 2 (vigor 2025-12-22). Without a timely communication, the schedule in
 force carries over to the next quarter. -/
@@ -395,11 +452,104 @@ def scheduleNextQuarter {S : Type} (current : S) (communicated : Option S) : S :
 for duly justified reasons. -/
 def midQuarterChangeAllowed (justified : Bool) : Bool := justified
 
+/-- The day numbers repeat every 400 years of the Gregorian calendar. -/
+theorem toDays_add_400_years (q r m d : Nat) (hm : 3 ≤ m) :
+    Date.toDays ⟨400 * q + r, m, d⟩ = 146097 * q + Date.toDays ⟨r, m, d⟩ := by
+  have h : ¬ m ≤ 2 := by omega
+  simp only [Date.toDays, if_neg h]
+  omega
+
+theorem ofDays_add_400_years (q n : Nat) :
+    Date.ofDays (146097 * q + n) =
+      ⟨400 * q + (Date.ofDays n).y, (Date.ofDays n).m, (Date.ofDays n).d⟩ := by
+  have h1 : (146097 * q + n) / 146097 = q + n / 146097 := by omega
+  have h2 : 146097 * q + n - (q + n / 146097) * 146097 = n - n / 146097 * 146097 := by omega
+  simp only [Date.ofDays, h1, h2, Date.mk.injEq, and_true]
+  omega
+
+/-- `ofDays` undoes `toDays` on the 15th to the 18th of the months of art. 6 n.º 1. -/
+theorem ofDays_toDays_mid_month (y m d : Nat) (hm : m ∈ [3, 6, 9, 12])
+    (hd : d ∈ [15, 16, 17, 18]) : Date.ofDays (Date.toDays ⟨y, m, d⟩) = ⟨y, m, d⟩ := by
+  have table : ∀ r ∈ List.range 400, ∀ m ∈ [3, 6, 9, 12], ∀ d ∈ [15, 16, 17, 18],
+      Date.ofDays (Date.toDays ⟨r, m, d⟩) = ⟨r, m, d⟩ := by
+    decide +kernel
+  have hm3 : 3 ≤ m := by
+    simp at hm
+    omega
+  have hy : 400 * (y / 400) + y % 400 = y := by omega
+  have hr : y % 400 ∈ List.range 400 := List.mem_range.mpr (by omega)
+  have h := toDays_add_400_years (y / 400) (y % 400) m d hm3
+  rw [hy] at h
+  rw [h, ofDays_add_400_years, table _ hr m hm d hd]
+  simp only [hy]
+
+theorem ofDays_mid_month (y m j : Nat) (hm : m ∈ [3, 6, 9, 12]) (hj : j ≤ 3) :
+    Date.ofDays (Date.toDays ⟨y, m, 15⟩ + j) = ⟨y, m, 15 + j⟩ := by
+  have h : Date.toDays ⟨y, m, 15 + j⟩ = Date.toDays ⟨y, m, 15⟩ + j := by
+    simp only [Date.toDays]
+    omega
+  rw [← h]
+  exact ofDays_toDays_mid_month y m _ hm (by simp; omega)
+
+/-- A day from the 15th to the 18th of those months that is not open is a Sunday or a movable
+holiday: no fixed holiday falls on those days. -/
+theorem closed_mid_month (y m j : Nat) (hm : m ∈ [3, 6, 9, 12]) (hj : j ≤ 3)
+    (hc : ¬ ccOpen calendario (Date.toDays ⟨y, m, 15⟩ + j) = true) :
+    (Date.toDays ⟨y, m, 15⟩ + j + 2) % 7 = 6 ∨ Date.toDays ⟨y, m, 15⟩ + j + 2 = easter y ∨
+      Date.toDays ⟨y, m, 15⟩ + j = easter y ∨ Date.toDays ⟨y, m, 15⟩ + j = easter y + 60 := by
+  have hfix : fixedHoliday m (15 + j) = false := by
+    have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
+    simp at hm
+    rcases hm with rfl | rfl | rfl | rfl <;> rcases this with rfl | rfl | rfl | rfl <;> rfl
+  apply Classical.byContradiction
+  intro h
+  simp only [not_or] at h
+  refine hc ?_
+  simp [ccOpen, calendario, pt, holiday, isSun, wd, ofDays_mid_month y m j hm hj, hfix, h]
+
+/-- A 15th of March, June, September or December passes at most three days: of four days, at most
+one is a Sunday and at most two are movable holidays. -/
+theorem passaFim_mid_month (y m : Nat) (hm : m ∈ [3, 6, 9, 12]) :
+    ∃ j ≤ 3, passaFim ⟨y, m, 15⟩ = ⟨y, m, 15 + j⟩ := by
+  have hopen : ∃ j ≤ 3, ccOpen calendario (Date.toDays ⟨y, m, 15⟩ + j) = true := by
+    apply Classical.byContradiction
+    intro hc
+    have closed := fun j hj => closed_mid_month y m j hm hj fun ho => hc ⟨j, hj, ho⟩
+    have := closed 0 (by omega)
+    have := closed 1 (by omega)
+    have := closed 2 (by omega)
+    have := closed 3 (by omega)
+    omega
+  obtain ⟨j, hj, ho⟩ := hopen
+  have lo := roll_ge (ccOpen calendario) (Date.toDays ⟨y, m, 15⟩)
+  have hi : roll (ccOpen calendario) (Date.toDays ⟨y, m, 15⟩) ≤ Date.toDays ⟨y, m, 15⟩ + j :=
+    firstFrom_le_of _ _ _ _ (by omega) ho
+  refine ⟨roll (ccOpen calendario) (Date.toDays ⟨y, m, 15⟩) - Date.toDays ⟨y, m, 15⟩, by omega, ?_⟩
+  rw [← ofDays_mid_month y m _ hm (by omega), passaFim]
+  congr 1
+  omega
+
 /-- Every communication deadline falls before the quarter it concerns. -/
 theorem communication_before_quarter (y : Nat) (hy : 1 ≤ y) (q : Quarter) :
     communicationDue y q < quarterStart y q := by
   show (communicationDue y q).key < (quarterStart y q).key
-  cases q <;> simp only [communicationDue, quarterStart, Date.key] <;> omega
+  cases q
+  case q1 =>
+    obtain ⟨j, hj, h⟩ := passaFim_mid_month (y - 1) 12 (by simp)
+    simp only [communicationDue, quarterStart, h, Date.key]
+    omega
+  case q2 =>
+    obtain ⟨j, hj, h⟩ := passaFim_mid_month y 3 (by simp)
+    simp only [communicationDue, quarterStart, h, Date.key]
+    omega
+  case q3 =>
+    obtain ⟨j, hj, h⟩ := passaFim_mid_month y 6 (by simp)
+    simp only [communicationDue, quarterStart, h, Date.key]
+    omega
+  case q4 =>
+    obtain ⟨j, hj, h⟩ := passaFim_mid_month y 9 (by simp)
+    simp only [communicationDue, quarterStart, h, Date.key]
+    omega
 
 structure RotaCtx where
   otherSameMunicipalityCovers : Bool
@@ -458,12 +608,18 @@ def minimumService (m : Municipality) : Minimum :=
   else if m.pharmacies ≤ 4 && m.inhabitants < 2500 * m.pharmacies then .eveningThenNearest
   else .oneUntilNine
 
-/-- Source: DL 53/2007 [corpo] art. 11 n.º 2 (vigor 2025-12-22). 24h pharmacies count as being on service for the
-minimum criteria. -/
-def permanentMinimumMet (m : Municipality) (onPermanentDuty open24h : Nat) : Bool :=
+/-- Source: DL 53/2007 [corpo] art. 11 n.º 2 (vigor 2025-12-22). 24h pharmacies count as being on
+service for the minimum criteria. `none` outside case c): the number of permanent pharmacies does
+not decide whether a) or b) is met. -/
+def permanentMinimumMet (m : Municipality) (onPermanentDuty open24h : Nat) : Option Bool :=
   match minimumService m with
-  | .permanent n => n ≤ onPermanentDuty + open24h
-  | _ => true
+  | .permanent n => some (n ≤ onPermanentDuty + open24h)
+  | _ => none
+
+/-- Three pharmacies, no urgency service and none on duty: case a) is not reported as met. -/
+example : permanentMinimumMet ⟨false, 3, 1000⟩ 0 0 = none ∧
+    permanentMinimumMet ⟨true, 3, 1000⟩ 0 0 = some false := by
+  decide +kernel
 
 /-- The two readings of c) differ exactly at multiples of 100 000 from 200 000 up. -/
 theorem permanent_readings_differ_iff (pop : Nat) :
@@ -508,24 +664,26 @@ def appealTimely (hol : Date → Bool) (received filed : Date) : Bool := decide 
 
 /-! ## DL 74/2014 — digital public services -/
 
-/-- Source: DL 74/2014 [corpo] art. 10 (vigor 1900-01-01). Within 120 days of entry into force (a parameter),
-central services must submit the legislative proposals (a), list non-digital services (b) and comply with art. 7
-n.º 2 (c). -/
+/-- Source: DL 74/2014 [corpo] art. 10 (vigor 1900-01-01). Within 120 days of entry into force (a
+parameter), central services must submit the legislative proposals (a), list non-digital services
+(b) and comply with art. 7 n.º 2 (c). The last day passes from a Sunday or holiday. -/
 def adaptationCompliant (entryIntoForce : Date) (done : Date) (a b c : Bool) : Bool :=
-  a && b && c && decide (done ≤ entryIntoForce.addDays 120)
+  a && b && c && decide (done ≤ fimDoPrazo entryIntoForce 120)
+
+/-- From 31 January 2026, work done on Monday, 1 June, is in time. -/
+example : adaptationCompliant ⟨2026, 1, 31⟩ ⟨2026, 6, 1⟩ true true true = true := by
+  decide +kernel
 
 /-! ## Lei 31/2014 — land-use framework law -/
 
-/-- Same day and month, `k` years later (no normalisation of 29 February). -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
-
-/-- Source: Lei 31/2014 [corpo] art. 18 n.º 1 (vigor 2024-03-04). A reservation of private land lapses when the
-acquisition deadline fixed in the plan expires without acquisition, unless the delay is due to the owner.
-Source: Lei 31/2014 [corpo] art. 18 n.º 2 (vigor 2024-03-04). Without a fixed deadline, after five years from the
-plan's entry into force. -/
+/-- Source: Lei 31/2014 [corpo] art. 18 n.º 1 (vigor 2024-03-04). A reservation of private land
+lapses when the acquisition deadline fixed in the plan expires without acquisition, unless the delay
+is due to the owner. Source: Lei 31/2014 [corpo] art. 18 n.º 2 (vigor 2024-03-04). Without a fixed
+deadline, after five years from the plan's entry into force. The owner-delay exception is read as
+covering both. -/
 def reservationLapsed (planEntry : Date) (planDeadline : Option Date) (acquired delayDueToOwner : Bool)
     (t : Date) : Bool :=
-  let limit := planDeadline.getD (addYears planEntry 5)
+  let limit := planDeadline.getD (addMonths planEntry 60)
   !acquired && !delayDueToOwner && decide (limit < t)
 
 /-- Source: Lei 31/2014 [corpo] art. 18 n.º 3 (vigor 2024-03-04). Municipalities must declare the lapse and
@@ -537,17 +695,25 @@ Source: Lei 31/2014 [corpo] art. 78 n.º 4 (vigor 2021-01-08). After that date t
 bind private parties directly. -/
 def specialPlanBindsPrivate (t : Date) : Bool := decide (t ≤ ⟨2021, 7, 13⟩)
 
-/-- Source: Lei 31/2014 [corpo] art. 78 n.º 2 (vigor 2021-01-08). CCDR identification of directly binding rules
-within one year of the law's entry into force (a parameter). -/
-def ccdrIdentificationDue (entryIntoForce : Date) : Date := addYears entryIntoForce 1
+/-- Source: Lei 31/2014 [corpo] art. 78 n.º 2 (vigor 2021-01-08). CCDR identification of directly
+binding rules within one year of the law's entry into force (a parameter), the last day passing from
+a Sunday or holiday. -/
+def ccdrIdentificationDue (entryIntoForce : Date) : Date := passaFim (addMonths entryIntoForce 12)
 
 /-- Source: Lei 31/2014 [corpo] art. 78 n.º 6 (vigor 2021-01-08). A special plan may not be altered after the
 transposition procedure, nor in a way that makes integration harder. -/
 def specialPlanAlterationAllowed (stillInForce transpositionDone hindersIntegration : Bool) : Bool :=
   stillInForce && !transpositionDone && !hindersIntegration
 
-/-- Source: Lei 31/2014 [corpo] art. 81 (vigor 1900-01-01). Complementary legislation within six months of entry
-into force (a parameter). -/
-def complementaryLegislationDue (entryIntoForce : Date) : Date := addMonths entryIntoForce 6
+/-- Source: Lei 31/2014 [corpo] art. 81 (vigor 1900-01-01). Complementary legislation within six
+months of entry into force (a parameter), the last day passing from a Sunday or holiday. -/
+def complementaryLegislationDue (entryIntoForce : Date) : Date :=
+  passaFim (addMonths entryIntoForce 6)
+
+/-- The year from 31 May 2025 ends on Sunday, 31 May 2026; the six months from 7 December 2025 on
+Sunday, 7 June 2026. Each passes to the Monday. -/
+example : ccdrIdentificationDue ⟨2025, 5, 31⟩ = ⟨2026, 6, 1⟩ ∧
+    complementaryLegislationDue ⟨2025, 12, 7⟩ = ⟨2026, 6, 8⟩ := by
+  decide +kernel
 
 end Law.Acts.Varios.P1816

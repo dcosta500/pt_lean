@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios — batch 1801
@@ -30,9 +30,22 @@ import Law.Prazos.Counting
 Nothing triaged (empty triage file).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; periods in months use `Law.Prazos.addMonths` (CC 279 c)); "no prazo de N dias" without
-  "úteis" ends on trigger + N (`Date.addDays`). Working-day periods ("dias úteis") are counted on day numbers with
-  `Law.Prazos.addC (Cal.biz C)` for an arbitrary calendar `C`; holidays are the calendar's.
+* Dates are `Law.Date`; periods in months use `Law.Prazos.addMonths` (CC 279 c)). Working-day
+  periods ("dias úteis") are counted on day numbers with `Law.Prazos.addC (Cal.biz C)` for an
+  arbitrary calendar `C`; holidays are the calendar's.
+* End of a period to do an act, with `Law.Prazos.calendario`. DL 340/2007 arts. 4 n.º 1 and 5
+  n.ºs 1, 7 are periods of an administrative procedure: an end on a Saturday, Sunday or holiday
+  passes to the next working day (CPA art. 87 f), `passaFimAdm`); the other reading, CC art. 279 e),
+  keeps a Saturday. The periods of DL 54/2018 arts. 32, 33, 37 and DLR 47/2008/A art. 34 pass from a
+  Sunday or holiday (CC arts. 279 e) and 296, `passaFim`, `fimDoPrazo`). The regional holidays of
+  the Azores and the municipal ones are not in the calendar.
+* Not passed: durations, mandates and advance notices (the provisional year of DL 340/2007 art. 5
+  n.º 10, the mandate of DLR 47/2008/A art. 28 n.º 7, the six months of DL 246/2007 art. 20, the
+  dates of DL 54/2018 art. 25). The 180 days of DL 340/2007 art. 4 n.º 3 are also kept as
+  consecutive days: they only test when a process was approved. The other reading, that they pass
+  too, is not modelled.
+* DL 54/2018 art. 33 n.º 6 "A cada cinco anos": read as five years from the last evaluation; the
+  text does not say from when the years run. It is a periodicity, so the date does not pass.
 * Entry-into-force dates of the acts are parameters (`entry`), as is the compulsory-schooling age limit of
   DL 54/2018 art. 25 and the annual amount of DLR 2/1999/A art. 9 n.º 4.
 * DL 340/2007 art. 5 n.º 7: the 6- and 12-month periods are read as running from the constitution of the working
@@ -90,17 +103,30 @@ namespace Law.Acts.Varios.P1801
 
 open Law Law.Date Law.Prazos
 
+/-- The end of a period of an administrative procedure, passed from a Saturday, Sunday or holiday to
+the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimAdm (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
+
 /-! ## DL 340/2007 art. 4 — adaptation of existing quarries -/
 
-/-- Source: DL 340/2007 [decreto] art. 4 n.º 1 a) (vigor 1900-01-01). The vistoria must be requested within
-six months of the entry into force. -/
+/-- Source: DL 340/2007 [decreto] art. 4 n.º 1 a) (vigor 1900-01-01). The vistoria must be requested
+within six months of the entry into force, the end passing as in `passaFimAdm`. -/
 def vistoriaRequestInTime (entry request : Date) : Bool :=
-  decide (request ≤ addMonths entry 6)
+  decide (request ≤ passaFimAdm (addMonths entry 6))
 
-/-- Source: DL 340/2007 [decreto] art. 4 n.º 1 b) (vigor 1900-01-01). Proposal of the technical officer and
-provision of the caução within six months of the approval of the quarry plan. -/
+/-- In force on 13 October 2007, the six months end on Sunday, 13 April 2008: Monday is in time. -/
+example : vistoriaRequestInTime ⟨2007, 10, 13⟩ ⟨2008, 4, 14⟩ = true := by
+  decide +kernel
+
+/-- Source: DL 340/2007 [decreto] art. 4 n.º 1 b) (vigor 1900-01-01). Proposal of the technical
+officer and provision of the caução within six months of the approval of the quarry plan, the end
+passing as in `passaFimAdm`. -/
 def officerAndCaucaoInTime (planApproval act : Date) : Bool :=
-  decide (act ≤ addMonths planApproval 6)
+  decide (act ≤ passaFimAdm (addMonths planApproval 6))
+
+/-- Approved on 2 May 2008, the six months end on Sunday, 2 November: Monday the 3rd is in time. -/
+example : officerAndCaucaoInTime ⟨2008, 5, 2⟩ ⟨2008, 11, 3⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 340/2007 [decreto] art. 4 n.º 2 (vigor 1900-01-01). Periods set after the vistoria "não podem
 exceder os 12 meses". -/
@@ -112,8 +138,10 @@ inductive QuarryTrack
   | regularisation  -- n.º 4 → art. 5
   deriving DecidableEq, Repr
 
-/-- Source: DL 340/2007 [decreto] art. 4 n.ºs 3–4 (vigor 1900-01-01). Processes approved before, or within
-180 days of, the entry into force are dispensed; quarries without a licence go to art. 5. -/
+/-- Source: DL 340/2007 [decreto] art. 4 n.ºs 3–4 (vigor 1900-01-01). Processes approved before, or
+within 180 days of, the entry into force are dispensed; quarries without a licence go to art. 5.
+With no approval the track is the one of n.ºs 1-4 at once, although the quarry may still be
+dispensed until the 180 days end. -/
 def quarryTrack (entry : Date) (approval : Option Date) (licensed : Bool) : QuarryTrack :=
   match approval with
   | some a => if a ≤ entry.addDays 180 then .dispensed
@@ -122,9 +150,14 @@ def quarryTrack (entry : Date) (approval : Option Date) (licensed : Bool) : Quar
 
 /-! ## DL 340/2007 art. 5 — unlicensed quarries -/
 
-/-- Source: DL 340/2007 [decreto] art. 5 n.º 1 (vigor 1900-01-01). Request for adaptation within six months. -/
+/-- Source: DL 340/2007 [decreto] art. 5 n.º 1 (vigor 1900-01-01). Request for adaptation within six
+months, the end passing as in `passaFimAdm`. -/
 def regularisationRequestInTime (entry request : Date) : Bool :=
-  decide (request ≤ addMonths entry 6)
+  decide (request ≤ passaFimAdm (addMonths entry 6))
+
+/-- In force on 13 October 2007, a request of Monday, 14 April 2008, is in time. -/
+example : regularisationRequestInTime ⟨2007, 10, 13⟩ ⟨2008, 4, 14⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 340/2007 [decreto] art. 5 n.º 3 (vigor 1900-01-01). Licensing entity notifies the members'
 entities within 8 working days of receipt (day numbers). -/
@@ -163,10 +196,17 @@ def decisionAdopted (d : RegDecision) (compatibilityNeeded : Bool) (v : GroupVot
   decide (2 ≤ v.inFavour) &&
     (!(d == .conditional && compatibilityNeeded) || (v.camara && v.ambiental))
 
-/-- Source: DL 340/2007 [decreto] art. 5 n.º 7 (vigor 1900-01-01). Six months for the site visit and twelve for
-the decision, from the constitution of the group (reading). -/
-def visitDeadline (constituted : Date) : Date := addMonths constituted 6
-def decisionDeadline (constituted : Date) : Date := addMonths constituted 12
+/-- Source: DL 340/2007 [decreto] art. 5 n.º 7 (vigor 1900-01-01). Six months for the site visit and
+twelve for the decision, from the constitution of the group (reading); both ends pass as in
+`passaFimAdm`. -/
+def visitDeadline (constituted : Date) : Date := passaFimAdm (addMonths constituted 6)
+def decisionDeadline (constituted : Date) : Date := passaFimAdm (addMonths constituted 12)
+
+/-- The visit of a group of 2 May 2008 and the decision of one of 18 January 2008 would end on a
+Sunday: each passes to the Monday. -/
+example : visitDeadline ⟨2008, 5, 2⟩ = ⟨2008, 11, 3⟩ ∧
+    decisionDeadline ⟨2008, 1, 18⟩ = ⟨2009, 1, 19⟩ := by
+  decide +kernel
 
 /-- Source: DL 340/2007 [decreto] art. 5 n.º 9 (vigor 1900-01-01). After a favourable or conditional decision,
 the period fixed for the licence application lies between six months and one year. -/
@@ -208,10 +248,15 @@ value and production cost of issues distributed at face value may be allocated. 
 def allocationLawful (distributedAtFace : Bool) (face cost allocation : Cents) : Bool :=
   distributedAtFace && decide (0 ≤ allocation) && decide (allocation ≤ face - cost)
 
-/-- Source: DL 246/2007 [corpo] art. 9 n.º 4 (vigor 1900-01-01). Premium to credit institutions "nunca superior
-a 5% do valor facial". -/
-def premiumLawful (face premium : Cents) : Bool :=
-  decide (0 ≤ premium) && decide (premium * 100000 ≤ face * 5000)
+/-- Source: DL 246/2007 [corpo] art. 9 n.º 4 (vigor 1900-01-01). Premium to credit institutions
+"nunca superior a 5% do valor facial", for collector coins distributed to the public at face value
+(`collectorAtFace`). -/
+def premiumLawful (collectorAtFace : Bool) (face premium : Cents) : Bool :=
+  collectorAtFace && decide (0 ≤ premium) && decide (premium * 100000 ≤ face * 5000)
+
+/-- A premium of 5 % for a coin that is not distributed at face value is not one of n.º 4. -/
+example : premiumLawful false 1000 50 = false ∧ premiumLawful true 1000 50 = true := by
+  decide +kernel
 
 theorem no_allocation_when_cost_exceeds_face (face cost a : Cents) (h : face ≤ cost)
     (hl : allocationLawful true face cost a = true) : a = 0 := by
@@ -334,21 +379,35 @@ def transitionCompliant (significantAdaptations : Bool) (limitAge : Nat) (birth 
     (decide (planStart ≤ addMonths birth (12 * (limitAge - 3)))
       && decide (commitments ≤ addMonths birth (12 * (limitAge - 1))))
 
-/-- Source: DL 54/2018 [corpo] art. 32 n.º 3 (vigor 2026-11-04). Manual within 30 days of entry into force. -/
-def manualDeadline (entry : Date) : Date := entry.addDays 30
+/-- Source: DL 54/2018 [corpo] art. 32 n.º 3 (vigor 2026-11-04). Manual within 30 days of entry into
+force, the last one passing from a Sunday or holiday. -/
+def manualDeadline (entry : Date) : Date := fimDoPrazo entry 30
 
-/-- Source: DL 54/2018 [corpo] art. 33 n.ºs 6–8 (vigor 2026-11-04). Evaluation every five years; first
-evaluation within two years of entry into force; indicators portaria within 90 days. -/
+/-- Source: DL 54/2018 [corpo] art. 33 n.ºs 6–8 (vigor 2026-11-04). Evaluation every five years,
+counted from the last one (a reading: the text says only "A cada cinco anos"); first evaluation
+within two years of entry into force; indicators portaria within 90 days. The last two ends pass
+from a Sunday or holiday. -/
 def nextPeriodicEvaluation (last : Date) : Date := addMonths last 60
-def firstEvaluationDeadline (entry : Date) : Date := addMonths entry 24
-def indicatorsPortariaDeadline (entry : Date) : Date := entry.addDays 90
+def firstEvaluationDeadline (entry : Date) : Date := passaFim (addMonths entry 24)
+def indicatorsPortariaDeadline (entry : Date) : Date := fimDoPrazo entry 90
+
+/-- Each of these would end on Sunday, 31 May 2026, and passes to Monday, 1 June. -/
+example : manualDeadline ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ ∧
+    firstEvaluationDeadline ⟨2024, 5, 31⟩ = ⟨2026, 6, 1⟩ ∧
+    indicatorsPortariaDeadline ⟨2026, 3, 2⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 inductive SpecialSchoolRegime | newPortaria | priorLegislation
   deriving DecidableEq, Repr
 
-/-- Source: DL 54/2018 [corpo] art. 37 n.ºs 1–2 (vigor 2019-09-14). Portaria within 30 days; until published,
-the applicable legislation stays in force. -/
-def specialSchoolPortariaDeadline (entry : Date) : Date := entry.addDays 30
+/-- Source: DL 54/2018 [corpo] art. 37 n.ºs 1–2 (vigor 2019-09-14). Portaria within 30 days; until
+published, the applicable legislation stays in force. The last day passes from a Sunday or
+holiday. -/
+def specialSchoolPortariaDeadline (entry : Date) : Date := fimDoPrazo entry 30
+
+/-- Thirty days from 1 May 2026 end on Sunday the 31st, so on 1 June. -/
+example : specialSchoolPortariaDeadline ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 def specialSchoolRegime (portariaPublished : Bool) : SpecialSchoolRegime :=
   if portariaPublished then .newPortaria else .priorLegislation
 
@@ -513,9 +572,14 @@ def extraordinaryMeeting (presidentInitiative : Bool) (requesting : Nat) : Bool 
 theorem consultive_one_third :
     extraordinaryMeeting false 5 = true ∧ extraordinaryMeeting false 4 = false := by decide
 
-/-- Source: DLR 47/2008/A [decreto] art. 34 (vigor 1900-01-01). The plan's elaboration must start within one
-year of the entry into force. -/
-def planStartInTime (entry start : Date) : Bool := decide (start ≤ addMonths entry 12)
+/-- Source: DLR 47/2008/A [decreto] art. 34 (vigor 1900-01-01). The plan's elaboration must start
+within one year of the entry into force, the end passing from a Sunday or holiday. -/
+def planStartInTime (entry start : Date) : Bool :=
+  decide (start ≤ passaFim (addMonths entry 12))
+
+/-- In force on 8 November 2008, the year ends on Sunday, 8 November 2009: Monday is in time. -/
+example : planStartInTime ⟨2008, 11, 8⟩ ⟨2009, 11, 9⟩ = true := by
+  decide +kernel
 
 /-! ## DL 79/2014 — teacher training -/
 
