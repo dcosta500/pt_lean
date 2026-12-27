@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.LGT.Deadlines
 
 /-!
@@ -28,10 +28,12 @@ Nothing is triaged: every article of the batch has at least one decidable condit
   promoter sets, read as a duration (in the other reading its end moves too); and the 30 days that
   must have passed without agreement or removal (arts. 19 n.º 7, 22 n.º 4 and 33 n.º 5; `passou`),
   which are elapsed time and are not moved. If art. 107 also covers them, they are working days.
-* Art. 25 n.º 6 says "dia útil" and takes a working-day predicate `c`.
+* Art. 25 n.º 6 says «dia útil»: the fifth one is counted in the same calendar.
 * Tacit decisions (`silencio`): within the period an express decision counts; if none was taken within it,
   the silence has the effect the article gives (approval, acceptance, favourable opinion, deferral). A decision
   taken after the period does not undo the tacit effect (the statute does not say otherwise).
+  Other reading, of the CPA (DL 4/2015 [anexo] art. 130 n.º 2): there is no tacit grant if the
+  notice of the decision is sent by the first working day after the end of the period.
 * Facts the statute leaves to judgment ("em condições justas e razoáveis", "tecnicamente viável",
   "não prejudique o bom funcionamento", orientation to costs, ...) are `Bool` inputs.
 * Art. 19 n.º 7: "decorridos 30 dias sobre a data da receção" is read as `receção + 30 < hoje`; art. 33 n.º 5
@@ -39,7 +41,13 @@ Nothing is triaged: every article of the batch has at least one decidable condit
 * Art. 20 n.º 4: the 120 days start at the deferral; the statute does not say when a tacit acceptance is
   "deferral", so the start day is an input.
 * Art. 22 n.º 4: "no prazo de 30 dias contados a partir da data do pedido de desocupação" has two readings,
-  `Leitura22`: the manager may act once the 30 days have run, or (literally) only inside them.
+  `Leitura22`: the manager may act once the 30 days have run, or (literally) only inside them. In
+  both it may only remove what the company had to remove under n.º 3 (`deveRemover22`).
+* Arts. 38 c), 43 n.º 1 e) and 50 n.º 2: the statement goes to every person the article names, each
+  with its own date; one that is missing breaches the duty.
+* Art. 50 n.º 2: «respectiva conclusão» is read as the end of the project for the designer and of
+  the installation for the installer. Other reading: the end of the alteration, for both.
+* Art. 49 f): «previamente» does not exclude a communication on the day of the action, before it.
 * Art. 32 n.ºs 3 and 4: n.º 3 says opposition is possible "só" in cases a) and b); n.º 4 then regulates
   opposition when a) failed. `Leitura32` keeps both: n.º 3 closed, or n.º 4 an extra ground.
 * Art. 42: n.º 3 applies "fora dos casos previstos no número anterior", so a recognition of foreign
@@ -53,17 +61,31 @@ None claimed. Observed readings: `leituras22_disjuntas`, `n4_vazio_na_leitura_ex
 `janela_aceitacao_tacita_ate_litigio` (not in every calendar:
 `litigio_antes_da_aceitacao_tacita`), `adesao_sem_limite_superior`.
 
+## Notes (not findings)
+* Art. 24 n.º 3 sends to «os prazos previstos nos n.os 3 a 5 do artigo 25.º», but n.º 3 of that
+  article has no period: they are in its n.ºs 4 to 6. The periods that apply are the same.
+* The Lei 5/2004, to which several articles refer, was revoked by the Lei 16/2022 [decreto] art. 11
+  a). Its art. 8 reads those references as made to the law it approves.
+
 ## Left out
 Principles and purely programmatic text: art. 6 n.º 2 "preferencialmente por meios eletrónicos", art. 9 n.º 7 and
 n.º 8, art. 11 n.º 2, art. 13 n.º 1 and 2 beyond the access duty itself, art. 16 n.º 6 (contraditório,
-proportionality), art. 20 n.º 7 and 8, art. 22 n.º 1, art. 23 n.ºs 4 to 6, art. 24 n.º 8, art. 25 n.ºs 1, 3 and 7,
-art. 33 n.º 1 and 6. References to other acts (Lei 5/2004, Lei 9/2009, CPA) are only inputs.
+proportionality), art. 20 n.º 7 and 8, art. 22 n.º 1, art. 23 n.ºs 4 to 6, art. 25 n.ºs 1, 3 and 7,
+art. 33 n.º 1 and 6.
+
+Rules with content: art. 24 n.º 8 (for a regulated holder, the opinion of its regulator, as in art.
+19 n.ºs 8 and 9); art. 24-A n.º 4 (ANACOM may list cases of dispensation) and n.º 5 (the opinions
+follow art. 92 of the CPA).
+
+Rules that only name a body: the hearing before the guidelines (art. 11 n.ºs 4 and 5), the approval
+of the model of the statement by ANACOM (art. 43 n.º 3) and ANACOM as the certifying body (art. 45
+n.º 1 a)). References to other acts (Lei 5/2004, Lei 9/2009, CPA) are only inputs.
 -/
 
 namespace Law.Acts.DL_123_2009.P001
 open Law Law.Date
 open Law.LGT.Deadlines (addYears)
-open Law.Prazos (addC_mono_k ccEnd cpaEnd pt roll roll_mono)
+open Law.Prazos (addC_mono_k calendario ccEnd cpaEnd roll roll_mono)
 
 /-! ## Common pieces -/
 
@@ -81,24 +103,26 @@ def passou (n inicio hoje : Nat) : Bool := decide (inicio + n < hoje)
 
 Source: DL 123/2009 [decreto] art. 107 (vigor 2017-08-01);
 DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
-def fimPrazo (inicio n : Nat) : Nat := cpaEnd pt false inicio n
+def fimPrazo (inicio n : Nat) : Nat := cpaEnd calendario false inicio n
 
 /-- Last day of a period of `n` continuous days that starts with an event on `inicio`.
 
 Source: DL 47344/1966 [anexo] art. 279 b) e e) (vigor 1900-01-01). -/
-def fimCorrido (inicio n : Nat) : Nat := ccEnd pt inicio n
+def fimCorrido (inicio n : Nat) : Nat := ccEnd calendario inicio n
 
 /-- A longer administrative period with the same start does not end earlier. -/
 theorem fimPrazo_mono (inicio : Nat) {a b : Nat} (h : a ≤ b) :
     fimPrazo inicio a ≤ fimPrazo inicio b := by
   simp only [fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
-  exact roll_mono pt.opn (addC_mono_k pt.biz inicio h)
+  exact roll_mono calendario.opn (addC_mono_k calendario.biz inicio h)
 
 /-- An act done on day `fim` is within an administrative period of `n` days from `inicio`. -/
 def dentroDe (n inicio fim : Nat) : Bool := decide (fim ≤ fimPrazo inicio n)
 
-/-- Every act (day numbers) is within an administrative period of `n` days from `inicio`. -/
-def todasDentroDe (n inicio : Nat) (fins : List Nat) : Bool := fins.all (dentroDe n inicio)
+/-- Every delivery was made, and within an administrative period of `n` days from `inicio`. A
+missing one is `none`. -/
+def todasDentroDe (n inicio : Nat) (entregas : List (Option Nat)) : Bool :=
+  entregas.all fun e => e.any (dentroDe n inicio)
 
 /-- Tacit rule: `fim` is the last day of the period and `decisao = some (d, fav)` an express
 decision on day `d` with the given sense. An express decision counts only if taken by `fim` and
@@ -242,9 +266,6 @@ def instrucaoVincula11 (publicada : Option Nat) (pedido : Nat) : Bool :=
   | some p => decide (p ≤ pedido)
   | none => false
 
-/-- Source: DL 123/2009 [decreto] art. 11 n.º 4 e 5 (vigor 2017-08-01). ICP-ANACOM guidelines on technical instructions require the prior hearing of the public entities with competence. -/
-def orientacaoRegular11 (ouviuEntidadesPublicas : Bool) : Bool := ouviuEntidadesPublicas
-
 /-- Publishing on time (within the five days) does not bind a company whose request came earlier. -/
 theorem publicacao_tempestiva_pode_nao_vincular (aprov pub pedido : Nat)
     (_h : publicacaoInstrucoes11 aprov pub = true) (hp : pedido < pub) :
@@ -278,17 +299,20 @@ structure Audicoes16 where
   ouviuDetentora : Bool
   existeReguladorSetorial : Bool
   ouviuReguladorSetorial : Bool
-  infraestruturaEletricaOuGas : Bool
+  infraestruturaEletricaGasOuPetroleo : Bool
   ouviuDGEG : Bool
   entidadePublicaIndicada : Bool
   ouviuEntidadePublicaIndicada : Bool
   pedidoPorTerceiro : Bool
   ouviuRequerente : Bool
 
-/-- Source: DL 123/2009 [decreto] art. 16 n.º 3 (vigor 2017-08-01). ANACOM must hear the holder, the sector regulator if any, the DGEG for electricity/gas, any public entity named by the holder, and the applicant when it is a third party. -/
+/-- ANACOM must hear the holder, the sector regulator if any, the DGEG for electricity, gas or oil,
+any public entity named by the holder, and the applicant when it is a third party.
+
+Source: DL 123/2009 [decreto] art. 16 n.º 3 (vigor 2017-08-01). -/
 def audicoesCompletas16 (a : Audicoes16) : Bool :=
   a.ouviuDetentora && (!a.existeReguladorSetorial || a.ouviuReguladorSetorial)
-    && (!a.infraestruturaEletricaOuGas || a.ouviuDGEG)
+    && (!a.infraestruturaEletricaGasOuPetroleo || a.ouviuDGEG)
     && (!a.entidadePublicaIndicada || a.ouviuEntidadePublicaIndicada)
     && (!a.pedidoPorTerceiro || a.ouviuRequerente)
 
@@ -312,12 +336,13 @@ def prazoDecisao16 (excecionais requerenteFacultouTudo : Bool) (pedido decisao :
   decisaoDentroDoPrazo 120 excecionais requerenteFacultouTudo pedido decisao
 
 /-- The request must be made within one year of the start of the dispute. The anniversary is inside
-and, if the service is closed on it, the end passes to the next working day.
+and, if the service is closed on it, the end passes to the next working day. The same limit applies
+to the disputes of arts. 22 n.º 6 and 24 n.º 7.
 
-Source: DL 123/2009 [decreto] art. 16 n.º 8 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
-(vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+Source: DL 123/2009 [decreto] arts. 16 n.º 8, 22 n.º 6, 24 n.º 7 and 107 (vigor 2017-08-01); DL
+4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
 def pedidoTempestivo16 (inicioLitigio pedido : Date) : Bool :=
-  decide (pedido.toDays ≤ roll pt.opn (addYears inicioLitigio 1).toDays)
+  decide (pedido.toDays ≤ roll calendario.opn (addYears inicioLitigio 1).toDays)
 
 /-- Dispute started on 7 March 2025: the anniversary is a Saturday, and a request on Monday, 9 March
 2026, is still in time. -/
@@ -535,9 +560,21 @@ theorem sem_novo_acordo_condicoes_originais_persistem (hoje : Nat) :
 def substituicaoPermitida22 (maisAvancadoEEficiente contratoNaoProibe : Bool) (capacidadeAntes capacidadeDepois : Nat) : Bool :=
   maisAvancadoEEficiente && contratoNaoProibe && decide (capacidadeDepois ≤ capacidadeAntes)
 
-/-- Source: DL 123/2009 [decreto] art. 22 n.º 3 (vigor 2017-08-01). A company must remove, at its cost, unused elements not planned for use in the next year when the infrastructure is needed by its holder or by another interested company. -/
-def deveRemover22 (emUso usoPrevistoNoAnoSeguinte necessariaAoDetentor necessariaAOutraEmpresaInteressada : Bool) : Bool :=
-  !emUso && !usoPrevistoNoAnoSeguinte && (necessariaAoDetentor || necessariaAOutraEmpresaInteressada)
+/-- Elements of a company's network in the infrastructure of another (n.º 3). -/
+structure Elementos22 where
+  emUso : Bool
+  usoPrevistoNoAnoSeguinte : Bool
+  /-- The holder or manager needs the infrastructure. -/
+  necessariaAoDetentor : Bool
+  /-- Another company has shown interest in placing its elements there. -/
+  necessariaAOutraEmpresa : Bool
+
+/-- A company must remove, at its cost, unused elements not planned for use in the next year when
+the infrastructure is needed by its holder or by another interested company.
+
+Source: DL 123/2009 [decreto] art. 22 n.º 3 (vigor 2017-08-01). -/
+def deveRemover22 (e : Elementos22) : Bool :=
+  !e.emUso && !e.usoPrevistoNoAnoSeguinte && (e.necessariaAoDetentor || e.necessariaAOutraEmpresa)
 
 /-- Readings of the 30 days of n.º 4. -/
 inductive Leitura22
@@ -545,17 +582,33 @@ inductive Leitura22
   | dentroDoPrazo
   deriving DecidableEq, Repr
 
-/-- Source: DL 123/2009 [decreto] art. 22 n.º 4 (vigor 2017-08-01). If the company did not remove the elements, the manager (or an interested company with its agreement) may remove them at the company's cost, within 30 days from the request to vacate; the reading decides whether that is after or inside the 30 days. -/
-def entidadePodeRemover22 (l : Leitura22) (pedido hoje : Nat) (empresaRemoveu : Bool) : Bool :=
-  !empresaRemoveu &&
+/-- If the company did not remove the elements it had to remove, the manager (or an interested
+company with its agreement) may do it at the company's cost, within 30 days from the request to
+vacate; the reading decides whether that is after or inside the 30 days.
+
+Source: DL 123/2009 [decreto] art. 22 n.ºs 3 e 4 (vigor 2017-08-01). -/
+def entidadePodeRemover22 (l : Leitura22) (e : Elementos22) (pedido hoje : Nat)
+    (empresaRemoveu : Bool) : Bool :=
+  deveRemover22 e && !empresaRemoveu &&
     match l with
     | .aposOPrazo => passou 30 pedido hoje
     | .dentroDoPrazo => decide (pedido ≤ hoje ∧ hoje ≤ pedido + 30)
 
 /-- The two readings never allow removal on the same day, so the choice is decisive. -/
-theorem leituras22_disjuntas (pedido hoje : Nat) (r : Bool) :
-    ¬ (entidadePodeRemover22 .aposOPrazo pedido hoje r = true ∧ entidadePodeRemover22 .dentroDoPrazo pedido hoje r = true) := by
-  simp [entidadePodeRemover22, passou]; omega
+theorem leituras22_disjuntas (e : Elementos22) (pedido hoje : Nat) (r : Bool) :
+    ¬ (entidadePodeRemover22 .aposOPrazo e pedido hoje r = true ∧
+      entidadePodeRemover22 .dentroDoPrazo e pedido hoje r = true) := by
+  simp only [entidadePodeRemover22, passou, Bool.and_eq_true, decide_eq_true_eq]
+  omega
+
+/-- Cables in use stay, in both readings and however long ago the request was made. -/
+theorem elementos_em_uso_ficam (l : Leitura22) (e : Elementos22) (pedido hoje : Nat) (r : Bool)
+    (h : e.emUso = true) : entidadePodeRemover22 l e pedido hoje r = false := by
+  simp [entidadePodeRemover22, deveRemover22, h]
+
+/-- Unused elements that the holder needs: on the 50th day the manager may remove them. -/
+example : entidadePodeRemover22 .aposOPrazo ⟨false, false, true, false⟩ 0 50 false = true := by
+  decide
 
 /-- Disputes under this article follow art. 16 n.ºs 6 and 8; barring exceptional circumstances
 ANACOM decides within 60 days of the complete request.
@@ -681,9 +734,11 @@ Source: DL 123/2009 [decreto] art. 25 n.º 5 (vigor 2017-08-01); DL 123/2009 [de
 (vigor 2017-08-01). -/
 def inclusaoCadastroEAcesso25 (posse inclusao : Nat) : Bool := dentroDe 30 posse inclusao
 
-/-- Source: DL 123/2009 [decreto] art. 25 n.º 6 (vigor 2017-08-01). Changes must be in the SIIA by the fifth working day after approval or occurrence; `c` says which days are working days. -/
-def alteracaoDisponibilizada25 (c : Nat → Bool) (aprovacao disponibilizacao : Nat) : Bool :=
-  decide (disponibilizacao ≤ Law.Prazos.addC c aprovacao 5)
+/-- Changes must be in the SIIA by the fifth working day after approval or occurrence.
+
+Source: DL 123/2009 [decreto] art. 25 n.º 6 (vigor 2017-08-01). -/
+def alteracaoDisponibilizada25 (aprovacao disponibilizacao : Nat) : Bool :=
+  decide (disponibilizacao ≤ Law.Prazos.addC calendario.biz aprovacao 5)
 
 /-- Source: DL 123/2009 [decreto] art. 25 n.º 2 (vigor 2017-08-01). Entities must keep the information in the SIIA reliable, timely and permanently updated, and give ANACOM what it asks. -/
 def informacaoSIIA25 (qualidade fiabilidade tempestividade atualizada prestouEsclarecimentos : Bool) : Bool :=
@@ -710,7 +765,7 @@ inductive Leitura32
 /-- Opposition is allowed if, after the communication, the owners installed within 60 days a
 collective infrastructure giving the same services and technology.
 
-Source: DL 123/2009 [decreto] art. 32 n.º 3 a) (vigor 2017-08-01); DL 47344/1966 [anexo] art. 279
+Source: DL 123/2009 [decreto] art. 32 n.º 3 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 b) e e) (vigor 1900-01-01). -/
 def instalouColetiva32a (comunicacao : Nat) (instalacao : Option Nat)
     (mesmosServicosETecnologia : Bool) : Bool :=
@@ -723,14 +778,25 @@ example :
       instalouColetiva32a (toDays ⟨2026, 3, 4⟩) (some (toDays ⟨2026, 5, 5⟩)) true = false := by
   decide +kernel
 
-/-- Source: DL 123/2009 [decreto] art. 32 n.º 4 (vigor 2017-08-01). Where the owners decided not to install, or the collective infrastructure is not available after the 60 days, and they do not bear the cost of the change, they may oppose only by a resolution of owners representing at least two thirds of the capital invested. -/
+/-- Where the owners decided not to install, or the collective infrastructure is not available after
+the 60 days, and they do not bear the cost of the change, they may oppose only by a resolution of
+owners representing at least two thirds of the capital invested.
+
+Source: DL 123/2009 [decreto] art. 32 n.º 4 (vigor 1900-01-01). -/
 def n4Aplica32 (decidiramNaoInstalar prazoDecorridoSemDisponibilidade encargoSobreOsProprietarios : Bool) : Bool :=
   (decidiramNaoInstalar || prazoDecorridoSemDisponibilidade) && !encargoSobreOsProprietarios
 
-/-- Source: DL 123/2009 [decreto] art. 32 n.º 4 (vigor 2017-08-01). The resolution reaches two thirds of the invested capital when 3 times the capital in favour is at least 2 times the total. -/
+/-- The resolution reaches two thirds of the invested capital when 3 times the capital in favour is
+at least 2 times the total.
+
+Source: DL 123/2009 [decreto] art. 32 n.º 4 (vigor 1900-01-01). -/
 def doisTercos32 (capitalAFavor capitalTotal : Nat) : Bool := decide (2 * capitalTotal ≤ 3 * capitalAFavor)
 
-/-- Source: DL 123/2009 [decreto] art. 32 n.º 3 e 4 (vigor 2017-08-01). The owners or administration may oppose an individual installation only in case a) or b) of n.º 3 (already a collective infrastructure with the same services and technology), or, if n.º 4 is an extra ground, by the two-thirds resolution. -/
+/-- The owners or administration may oppose an individual installation only in case a) or b) of
+n.º 3 (already a collective infrastructure with the same services and technology), or, if n.º 4 is
+an extra ground, by the two-thirds resolution.
+
+Source: DL 123/2009 [decreto] art. 32 n.ºs 3 e 4 (vigor 1900-01-01). -/
 def podemOporSe32 (l : Leitura32) (casoA casoB n4 : Bool) (capitalAFavor capitalTotal : Nat) : Bool :=
   casoA || casoB ||
     match l with
@@ -773,8 +839,12 @@ def efeitoExclusividade33 (clausulaDeExclusividade contratoAnteriorAoDecretoLei 
 def podeIniciarServicos33 (gestoraTambemPrestaServicos condicoesPublicadas : Bool) : Bool :=
   !gestoraTambemPrestaServicos || condicoesPublicadas
 
-/-- Source: DL 123/2009 [decreto] art. 33 n.º 5 (vigor 2017-08-01). If no agreement on public ITUR access is reached within 30 days of receiving the request, either party may ask ANACOM for a binding decision. -/
-def podeSolicitarAnacom33 (houveAcordo : Bool) (recepcao hoje : Nat) : Bool := !houveAcordo && passou 30 recepcao hoje
+/-- If no agreement on access to a public ITUR is reached within 30 days of receiving the request,
+either party may ask ANACOM for a binding decision.
+
+Source: DL 123/2009 [decreto] art. 33 n.º 5 (vigor 2017-08-01). -/
+def podeSolicitarAnacom33 (iturPublica houveAcordo : Bool) (recepcao hoje : Nat) : Bool :=
+  iturPublica && !houveAcordo && passou 30 recepcao hoje
 
 /-- Barring exceptional circumstances ANACOM decides within 60 days of the request, provided the
 applicant supplied all facts.
@@ -801,7 +871,8 @@ structure Projetista38 where
   projetoConformeAoArt39 : Bool
   termoEmitido : Bool
   assinaturaDoProjeto : Nat
-  submissoesDoTermo : List Nat
+  submissaoAAnacom : Option Nat
+  submissaoAoPromotor : Option Nat
   acompanhouAObra : Bool
   confirmouNoLivroDeObra : Bool
   horasDeFormacao : Nat
@@ -813,8 +884,18 @@ the site book, and trains 50 hours per five years.
 Source: DL 123/2009 [decreto] art. 38 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107 (vigor
 2017-08-01). -/
 def cumpre38 (p : Projetista38) : Bool :=
-  p.projetoConformeAoArt39 && p.termoEmitido && todasDentroDe 10 p.assinaturaDoProjeto p.submissoesDoTermo
+  p.projetoConformeAoArt39 && p.termoEmitido
+    && todasDentroDe 10 p.assinaturaDoProjeto [p.submissaoAAnacom, p.submissaoAoPromotor]
     && p.acompanhouAObra && p.confirmouNoLivroDeObra && formacaoContinua p.horasDeFormacao
+
+/-- Signed on 2 March 2026: with both submissions by the 16th the duty is met; with none, or only
+one of them, it is not. -/
+example :
+    let p (a b : Option Nat) : Projetista38 :=
+      ⟨true, true, toDays ⟨2026, 3, 2⟩, a, b, true, true, 50⟩
+    let d := some (toDays ⟨2026, 3, 16⟩)
+    cumpre38 (p d d) = true ∧ cumpre38 (p none none) = false ∧ cumpre38 (p d none) = false := by
+  decide +kernel
 
 /-- Categories of ITUR installer in art. 41 n.º 1 b). -/
 inductive Instalador41
@@ -864,6 +945,19 @@ def abrangidoPorReferencias42 (c : Instalador41) (regraExcluiTerceiraCategoria :
   | .cidadaoUEEEE => !regraExcluiTerceiraCategoria
   | _ => true
 
+/-- Days on which the execution statement reached each recipient of art. 43 n.º 1 e). -/
+structure Entregas43 where
+  anacom : Option Nat
+  promotor : Option Nat
+  diretorDaObra : Option Nat
+  diretorDeFiscalizacao : Option Nat
+  /-- The owner or, in a group of buildings, its administration. -/
+  proprietarioOuAdministracao : Option Nat
+
+/-- The five deliveries of art. 43 n.º 1 e). -/
+def Entregas43.todas (e : Entregas43) : List (Option Nat) :=
+  [e.anacom, e.promotor, e.diretorDaObra, e.diretorDeFiscalizacao, e.proprietarioOuAdministracao]
+
 /-- Duties of the ITUR installer (art. 43 n.º 1). -/
 structure Instalador43 where
   informacaoDoTituloAtualizada : Bool
@@ -871,7 +965,7 @@ structure Instalador43 where
   instalouConformeAoProjeto : Bool
   termoDeExecucaoEmitido : Bool
   conclusaoDaInstalacao : Nat
-  submissoesDoTermo : List Nat
+  submissoesDoTermo : Entregas43
   horasDeFormacao : Nat
 
 /-- The installer keeps the title information current (where it applies), uses conforming
@@ -882,11 +976,14 @@ Source: DL 123/2009 [decreto] art. 43 n.º 1 (vigor 2017-08-01); DL 123/2009 [de
 (vigor 2017-08-01). -/
 def cumpre43 (i : Instalador43) (temTituloAnacom : Bool) : Bool :=
   (!temTituloAnacom || i.informacaoDoTituloAtualizada) && i.materiaisConformes && i.instalouConformeAoProjeto
-    && i.termoDeExecucaoEmitido && todasDentroDe 10 i.conclusaoDaInstalacao i.submissoesDoTermo
+    && i.termoDeExecucaoEmitido
+    && todasDentroDe 10 i.conclusaoDaInstalacao i.submissoesDoTermo.todas
     && formacaoContinua i.horasDeFormacao
 
-/-- Source: DL 123/2009 [decreto] art. 43 n.º 3 (vigor 2017-08-01). ANACOM approves the model of the execution statement and the conditions of issuing it. -/
-def modeloAprovado43 (aprovadoPelaAnacom : Bool) : Bool := aprovadoPelaAnacom
+/-- An installer who submitted the statement to nobody breaches the duty of n.º 1 e). -/
+example :
+    cumpre43 ⟨true, true, true, true, 0, ⟨none, none, none, none, none⟩, 50⟩ true = false := by
+  decide
 
 /-- Source: DL 123/2009 [decreto] art. 43 n.º 4 (vigor 2017-08-01). Connecting ITUR to public networks and providing services is allowed only after the execution statement is issued and submitted to ANACOM. -/
 def ligacaoPermitida43 (termoEmitido submetidoAAnacom : Bool) : Bool := termoEmitido && submetidoAAnacom
@@ -895,23 +992,39 @@ def ligacaoPermitida43 (termoEmitido submetidoAAnacom : Bool) : Bool := termoEmi
 def alteracaoRegular50 (projetoSimplificado projetistaHabilitado instaladorHabilitado conformeAoManual : Bool) : Bool :=
   projetoSimplificado && projetistaHabilitado && instaladorHabilitado && conformeAoManual
 
+/-- Days on which a statement reached each recipient of art. 50 n.º 2. -/
+structure Entregas50 where
+  donoDaObraOuAdministracao : Option Nat
+  /-- The owners, tenants, condóminos or users who asked for the installation. -/
+  requerentes : Option Nat
+  anacom : Option Nat
+
+/-- The three deliveries of art. 50 n.º 2. -/
+def Entregas50.todas (e : Entregas50) : List (Option Nat) :=
+  [e.donoDaObraOuAdministracao, e.requerentes, e.anacom]
+
 /-- Designer and installer deliver their responsibility statements to the owner or administration,
-the requesting owners or users, and ICP-ANACOM within 10 days of completion.
+the requesting owners or users, and ICP-ANACOM within 10 days of the end of the project and of the
+installation.
 
 Source: DL 123/2009 [decreto] art. 50 n.º 2 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
 (vigor 2017-08-01). -/
-def termosEntregues50 (conclusao : Nat) (entregasDoProjetista entregasDoInstalador : List Nat) : Bool :=
-  todasDentroDe 10 conclusao entregasDoProjetista && todasDentroDe 10 conclusao entregasDoInstalador
+def termosEntregues50 (conclusaoDoProjeto conclusaoDaInstalacao : Nat)
+    (doProjetista doInstalador : Entregas50) : Bool :=
+  todasDentroDe 10 conclusaoDoProjeto doProjetista.todas &&
+    todasDentroDe 10 conclusaoDaInstalacao doInstalador.todas
 
-/-- Delivery to every recipient is within the period iff the latest delivery is. -/
-theorem todasDentroDe_iff (n i : Nat) (l : List Nat) :
-    todasDentroDe n i l = true ↔ ∀ x ∈ l, x ≤ fimPrazo i n := by
-  simp [todasDentroDe, dentroDe, List.all_eq_true]
+/-- The duty is met iff every recipient got the statement by the last day. -/
+theorem todasDentroDe_iff (n i : Nat) (l : List (Option Nat)) :
+    todasDentroDe n i l = true ↔ ∀ x ∈ l, ∃ d, x = some d ∧ d ≤ fimPrazo i n := by
+  simp [todasDentroDe, dentroDe, List.all_eq_true, Option.any_eq_true]
+
+/-- With no delivery at all the duty of art. 50 n.º 2 is not met. -/
+theorem sem_entregas_incumpre50 (a b : Nat) (i : Entregas50) :
+    termosEntregues50 a b ⟨none, none, none⟩ i = false := by
+  simp [termosEntregues50, todasDentroDe, Entregas50.todas]
 
 /-! ## Arts. 45 and 49 -/
-
-/-- Source: DL 123/2009 [decreto] art. 45 n.º 1 (vigor 2013-09-08). ICP-ANACOM certifies private ITUR training bodies, following the general certification rules with the listed adaptations. -/
-def certificadoraCompetente45 (entidade : Bool) : Bool := entidade
 
 /-- The certification, express or tacit, is reported electronically to the ministry's central
 service within 10 days.
@@ -945,7 +1058,7 @@ Source: DL 123/2009 [decreto] art. 49 (vigor 2017-08-01); DL 123/2009 [decreto] 
 def cumpre49 (f : Formadora49) : Bool :=
   f.ministraCursos && f.equipamentosConformes && f.formadoresHabilitados && f.planoDeCalibracao
     && dentroDe 15 f.fimDoCurso f.informacaoDeFormandos
-    && decide (f.comunicacaoPrevia < f.inicioDaAcao) && f.indicaLocalDataHora
+    && decide (f.comunicacaoPrevia ≤ f.inicioDaAcao) && f.indicaLocalDataHora
 
 /-! ## Art. 52 -/
 
