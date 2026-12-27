@@ -29,6 +29,9 @@ import Law.Profissoes.Ordens
   `Ordens.orocPreventiveOk`, `Ordens.osaeSanctionPrescription` and `Ordens.sumL` are reused for comparison.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a um ano» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than a year from the day after its last one, and not
+  only when a thirteenth month is complete. The same for the six months of art. 78 n.º 2.
 * Calendar days via `Law.Date.toDays`; "uma semana" = 7 days. Working days ("dias úteis") skip Saturdays,
   Sundays and a `holiday` predicate given as a parameter (`addWorkingDays`). Hours ("24 horas", "48 horas") are
   natural-number inputs. Disciplinary durations are in months, as in `Ordens` ("cinco anos" = 60, "um ano" = 12).
@@ -379,8 +382,8 @@ def equatedToProfessionalCompany (euEea commercialLaw hasCapital : Bool)
 /-- Source: Lei 126/2015 [anexo2] art. 78 n.º 2 (vigor 1900-01-01). More than six months of unpaid
 contributions, after prior notice, bar participation in the Ordem's institutional life and its services while
 the arrears last. -/
-def institutionalImpediment (monthsUnpaid : Nat) (priorNotice stillUnpaid : Bool) : Prop :=
-  monthsUnpaid > 6 ∧ priorNotice = true ∧ stillUnpaid = true
+def institutionalImpediment (unpaidSince today : Date) (priorNotice stillUnpaid : Bool) : Prop :=
+  Law.Prazos.addMonths unpaidSince 6 < today ∧ priorNotice = true ∧ stillUnpaid = true
 
 /-! ## Disciplinary sanctions (arts. 90, 92, 94, 97, 99) -/
 
@@ -409,14 +412,17 @@ structure Facts where
   withoutGravity : Bool
   reincidenceOfLight : Bool
   grave : Bool
-  culpableUnpaidQuotaMonths : Nat
+  /-- the quotas and fees are culpably unpaid since this day; `none`, no default -/
+  culpableUnpaidSince : Option Date
+  today : Date
   gravelyAffectsProfession : Bool
   veryGrave : Bool
   lifeIntegrityHonourProperty : Bool
 
 /-- Source: Lei 126/2015 [anexo2] art. 90 n.º 5 (vigor 1900-01-01). Suspension of rights for culpable
 non-payment of quotas and fees for more than one year. -/
-def quotaSuspension (culpable : Bool) (months : Nat) : Prop := culpable = true ∧ months > 12
+def quotaSuspension (culpable : Bool) (unpaidSince today : Date) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths unpaidSince 12 < today
 
 /-- Source: Lei 126/2015 [anexo2] art. 90 n.ºs 2–7 (vigor 1900-01-01). Which sanction (by rank) the facts
 make applicable. -/
@@ -424,20 +430,23 @@ def applicable (f : Facts) : Nat → Prop
   | 0 => f.culpaLeve = true ∧ f.seriousHarm = false
   | 1 => f.negligenciaGrave = true ∨ f.withoutGravity = true ∨ f.reincidenceOfLight = true
   | 2 => f.grave = true
-  | 3 => quotaSuspension true f.culpableUnpaidQuotaMonths
+  | 3 => ∃ d, f.culpableUnpaidSince = some d ∧ quotaSuspension true d f.today
   | 4 => f.gravelyAffectsProfession = true
   | 5 => f.veryGrave = true ∧ f.lifeIntegrityHonourProperty = true
   | _ => False
 
 /-- Art. 90 n.º 5 coincides with Lei 2/2013 art. 18 n.º 4 (`Ordens.lappQuotaSusp`). -/
-theorem quota_suspension_matches_framework (c : Bool) (m : Nat) :
-    quotaSuspension c m ↔ Ordens.lappQuotaSusp c m := Iff.rfl
+theorem quota_suspension_matches_framework (c : Bool) (s t : Date) :
+    quotaSuspension c s t ↔ Ordens.lappQuotaSusp c s t := Iff.rfl
 
-/-- Art. 78 n.º 2 bars institutional participation in months 7–12 of non-culpable arrears, when no sanction is
-available yet. -/
+/-- Unpaid since 10 January 2025: art. 78 n.º 2 bars institutional participation from 11 July on,
+when only six months are complete, and up to 10 January 2026 no sanction is available yet. -/
 theorem impediment_before_sanction :
-    institutionalImpediment 7 true true ∧ ¬ quotaSuspension false 7 ∧ ¬ quotaSuspension true 12 := by
-  unfold institutionalImpediment quotaSuspension; simp
+    ¬ institutionalImpediment ⟨2025, 1, 10⟩ ⟨2025, 7, 10⟩ true true ∧
+    institutionalImpediment ⟨2025, 1, 10⟩ ⟨2025, 7, 11⟩ true true ∧
+    ¬ quotaSuspension true ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ := by
+  unfold institutionalImpediment quotaSuspension
+  decide
 
 /-- Source: Lei 126/2015 [anexo2] art. 90 n.ºs 8–9 (vigor 1900-01-01). For providers in free provision of
 services, e) and f) take the form of temporary or definitive interdiction; serving a sanction for an omission

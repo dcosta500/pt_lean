@@ -508,11 +508,11 @@ theorem fine_readings_differ :
 
 /-- Source: Lei 131/2015 [anexo2] art. 100 n.ºs 6–7 (vigor 2024-03-01). Suspension for unpaid fees only if
 culpable, unpaid for more than 12 months, and not voluntarily paid. -/
-def quotaSuspension (culpable : Bool) (monthsUnpaid : Nat) (paidVoluntarily : Bool) : Prop :=
-  culpable = true ∧ monthsUnpaid > 12 ∧ paidVoluntarily = false
+def quotaSuspension (culpable : Bool) (unpaidSince today : Date) (paidVoluntarily : Bool) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths unpaidSince 12 < today ∧ paidVoluntarily = false
 
-theorem quota_matches_lapp (c : Bool) (m : Nat) (p : Bool) :
-    quotaSuspension c m p ↔ Ordens.lappQuotaSusp c m ∧ p = false := by
+theorem quota_matches_lapp (c : Bool) (s t : Date) (p : Bool) :
+    quotaSuspension c s t p ↔ Ordens.lappQuotaSusp c s t ∧ p = false := by
   unfold quotaSuspension Ordens.lappQuotaSusp; exact and_assoc.symm
 
 /-- Source: Lei 131/2015 [anexo2] art. 100 n.º 9 (vigor 2024-03-01). For free provision of services,

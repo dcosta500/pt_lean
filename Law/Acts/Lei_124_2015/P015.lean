@@ -11,6 +11,9 @@ import Law.Profissoes.Ordens
 Triaged: `anexo2` art. 48 (composition of the mesa of the conselho geral, organisational).
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a seis meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than six months from the day after the last one of
+  them, and not only when one more month is complete.
 * Periods in days are calendar days via `Law.Date.toDays`: `withinDays t a k` = `a` is on or after
   `t` and at most `k` days later. Years are compared with the key order of `Law.Date` (same day and
   month, `y + k`); durations of mandates and suspensions are in months (ℕ).
@@ -286,14 +289,18 @@ def equatedToSociety (euEea : Bool) (hasCapital : Bool) (qualifyingCapital votin
 
 /-- Source: Lei 124/2015 [anexo2] art. 23 n.º 2 (vigor 2024-03-01). Non-payment of the full quota for more
 than six months, after prior notice, bars participation and services while it lasts. -/
-def quotaImpediment (priorNotice : Bool) (monthsUnpaid : Nat) : Prop :=
-  priorNotice = true ∧ monthsUnpaid > 6
+def quotaImpediment (priorNotice : Bool) (unpaidSince today : Date) : Prop :=
+  priorNotice = true ∧ Law.Prazos.addMonths unpaidSince 6 < today
 
-/-- The impediment applies from month 7, without any culpability test, before the 12-month culpable
-default that Lei 2/2013 art. 18 n.º 4 requires for a suspension (`Ordens.lappQuotaSusp`). -/
+/-- Unpaid since 10 January 2026: the impediment applies from 11 July on, when only six months are
+complete, without any culpability test. The suspension of Lei 2/2013 art. 18 n.º 4
+(`Ordens.lappQuotaSusp`) needs a culpable default of more than 12 months. -/
 theorem impediment_before_suspension :
-    quotaImpediment true 7 ∧ ¬ Ordens.lappQuotaSusp false 7 := by
-  unfold quotaImpediment Ordens.lappQuotaSusp; decide
+    ¬ quotaImpediment true ⟨2026, 1, 10⟩ ⟨2026, 7, 10⟩ ∧
+    quotaImpediment true ⟨2026, 1, 10⟩ ⟨2026, 7, 11⟩ ∧
+    ¬ Ordens.lappQuotaSusp true ⟨2026, 1, 10⟩ ⟨2026, 7, 11⟩ := by
+  unfold quotaImpediment Ordens.lappQuotaSusp
+  decide
 
 /-! ## Art. 25-A — members of organs who are employees -/
 

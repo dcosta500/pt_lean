@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 157/2015 (Estatuto da Ordem dos Engenheiros Técnicos), arts. 72 to 119 — rights, discipline, report, revision
@@ -16,6 +17,9 @@ the members and public hearing), 102 (prescription of sanctions), 103 n.º 4 (el
 suspension), 118-A n.º 1 (annual report by 31 March), 119 n.º 1 (at least 30 days of consultation).
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Durations are whole months (`Nat`); "dois anos" = 24, "cinco anos" = 60, "15 anos" = 180, "três meses" = 3.
   "Até ao máximo de N" / "não pode exceder" / "período máximo" are `≤ N`; "superior a N" / "mais de N" are `> N`;
   "igual ou superior a dois dias" is `≥ 2`. Art. 72 h) is decided on calendar dates (strictly after the 15th
@@ -121,8 +125,15 @@ theorem literal_gaps (e : Bool) :
   constructor <;> intro s <;> cases s <;> simp [applicable]
 
 /-- Source: Lei 157/2015 [anexo] art. 93 n.º 6 (vigor 2024-03-01). Non-payment of quotas may lead to suspension only if culpable and lasting more than 12 months. -/
-def quotaSuspensionAllowed (culpable : Bool) (monthsUnpaid : Nat) : Prop :=
-  culpable = true ∧ monthsUnpaid > 12
+def quotaSuspensionAllowed (culpable : Bool) (unpaidSince today : Date) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths unpaidSince 12 < today
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example : ¬ quotaSuspensionAllowed true ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ ∧
+    quotaSuspensionAllowed true ⟨2025, 1, 10⟩ ⟨2026, 1, 11⟩ := by
+  unfold quotaSuspensionAllowed
+  decide
 
 /-- The paragraph that grounds a sanction. -/
 inductive Ground | n2 | n3 | n4 | n5 | n6

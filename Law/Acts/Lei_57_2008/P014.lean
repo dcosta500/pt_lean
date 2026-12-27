@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 57/2008, Anexo (Estatuto da Ordem dos Psicólogos Portugueses): traineeship, members, discipline (batch 014)
@@ -31,6 +32,10 @@ import Law.Common
 * 110 f) (duties to the Order): 30 days to report a change of professional domicile.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete. The same for the six months of
+  art. 75 n.º 3.
 * Judgment facts ("motivos atendíveis", "culpa leve", "boa conduta", "carência económica comprovada") are `Bool` inputs.
   RMMG is a parameter. Month-scale periods are counted in whole months, day-scale periods in counted days (whether
   working days, as in 59 n.º 4, are counted correctly is left to the caller).
@@ -197,7 +202,8 @@ def equatedToSociety (permanentRep euEea hasCapital : Bool) (votingCapitalShare 
 
 /-- Source: Lei 57/2008 [anexo] art. 75 n.º 3 (vigor 1900-01-01). Non-payment of contributions for more than six months,
 after prior notice, bars participation and services while it lasts. -/
-def quotaImpediment (monthsUnpaid : Nat) (priorNotice : Bool) : Bool := 6 < monthsUnpaid && priorNotice
+def quotaImpediment (unpaidSince today : Date) (priorNotice : Bool) : Bool :=
+  decide (Law.Prazos.addMonths unpaidSince 6 < today) && priorNotice
 
 /-- Source: Lei 57/2008 [anexo] art. 79 n.º 4 (vigor 1900-01-01). Quotas and fees are fixed by the assembleia de
 representantes by absolute majority (of `base`), on the direção's proposal. -/
@@ -270,7 +276,8 @@ structure Facts where
   reincideNasAnteriores : Bool
   afetaDignidade : Bool
   lesaTerceiros : Bool
-  monthsQuotasUnpaid : Nat
+  quotasUnpaidSince : Date
+  today : Date
   nonPaymentCulpable : Bool
   muitoGrave : Bool
   vidaIntegridadeHonraPatrimonio : Bool
@@ -281,7 +288,8 @@ def warranted (f : Facts) : Sanction → Bool
   | .advertencia => f.culpaLeve && !f.prejuizoGrave
   | .praticaSupervisionada => f.deficitFormacao
   | .repreensao => (f.negligenciaGrave && !f.consequenciaAssinalavel) || f.reincideNasAnteriores
-  | .suspensao => f.afetaDignidade || f.lesaTerceiros || (f.nonPaymentCulpable && 12 < f.monthsQuotasUnpaid)
+  | .suspensao => f.afetaDignidade || f.lesaTerceiros ||
+      (f.nonPaymentCulpable && decide (Law.Prazos.addMonths f.quotasUnpaidSince 12 < f.today))
   | .expulsao => f.muitoGrave && f.vidaIntegridadeHonraPatrimonio
 
 /-- Source: Lei 57/2008 [anexo] art. 92 n.º 7 (vigor 2015-10-07). A sanction more severe than repreensão registada
@@ -300,13 +308,22 @@ def freeProvisionForm : Sanction → Option Interdiction
   | .expulsao => some .definitive
   | _ => none
 
-/-- A member with 7 to 12 months of unpaid quotas (after notice) is impeded under 75 n.º 3 but not suspendable on the
-quota ground of 92 n.º 5. -/
-theorem quota_impediment_before_suspension (m : Nat) (h1 : 6 < m) (h2 : m ≤ 12) (cul : Bool) :
-    quotaImpediment m true = true ∧ ¬ (cul = true ∧ 12 < m) := by
-  unfold quotaImpediment; constructor
-  · simp; omega
-  · omega
+/-- After six months of unpaid quotas and up to the end of the twelfth (after notice) a member is
+impeded under 75 n.º 3 but not suspendable on the quota ground of 92 n.º 5. -/
+theorem quota_impediment_before_suspension (f : Facts) (h1 : f.afetaDignidade = false)
+    (h2 : f.lesaTerceiros = false) (h3 : Law.Prazos.addMonths f.quotasUnpaidSince 6 < f.today)
+    (h4 : ¬ Law.Prazos.addMonths f.quotasUnpaidSince 12 < f.today) :
+    quotaImpediment f.quotasUnpaidSince f.today true = true ∧ warranted f .suspensao = false := by
+  simp [quotaImpediment, warranted, h1, h2, h3, h4]
+
+/-- Unpaid since 10 January 2025: the impediment starts on 11 July 2025 and the suspension on 11
+January 2026, when only six and twelve months are complete. -/
+example :
+    let f : Date → Facts := fun t =>
+      ⟨false, false, false, false, false, false, false, false, ⟨2025, 1, 10⟩, t, true, false, false⟩
+    [10, 11].map (fun d => quotaImpediment ⟨2025, 1, 10⟩ ⟨2025, 7, d⟩ true) = [false, true] ∧
+    [10, 11].map (fun d => warranted (f ⟨2026, 1, d⟩) .suspensao) = [false, true] := by
+  decide
 
 /-- Source: Lei 57/2008 [anexo] art. 93 n.º 5 (vigor 2024-03-01). Premeditation: the design formed at least 24 hours
 before the infraction. -/

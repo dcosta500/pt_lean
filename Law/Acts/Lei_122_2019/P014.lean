@@ -35,6 +35,9 @@ import Law.Profissoes.Ordens
 * 102: rehabilitation after expulsion (more than five years after trânsito em julgado, good conduct, request).
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a um ano» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than a year from the day after its last one, and not
+  only when a thirteenth month is complete. The same for the six months of art. 71 n.º 2.
 * Disciplinary durations in months (ℕ); calendar deadlines with `Law.Date`. "Dias" are calendar days
   (`Date.addDays`); "dias úteis" are an input date computed by the caller (no holiday calendar); "48 horas" are
   taken as two calendar days from the day the triggering period ends.
@@ -275,8 +278,15 @@ theorem half_not_equiparada (c : Bool) : ¬ equiparada c 5000 5000 := by
 /-- Source: Lei 122/2019 [anexo] art. 71 n.º 2 (vigor 1900-01-01). Non-payment of contributions for more than
 six months, after prior notice, bars participation in the institutional life and use of the services while it
 lasts. -/
-def participationBarred (monthsUnpaid : Nat) (noticeGiven stillUnpaid : Bool) : Prop :=
-  monthsUnpaid > 6 ∧ noticeGiven = true ∧ stillUnpaid = true
+def participationBarred (unpaidSince today : Date) (noticeGiven stillUnpaid : Bool) : Prop :=
+  Law.Prazos.addMonths unpaidSince 6 < today ∧ noticeGiven = true ∧ stillUnpaid = true
+
+/-- Unpaid since 10 January 2026: more than six months from 11 July on, although only six are
+complete. -/
+example : ¬ participationBarred ⟨2026, 1, 10⟩ ⟨2026, 7, 10⟩ true true ∧
+    participationBarred ⟨2026, 1, 10⟩ ⟨2026, 7, 11⟩ true true := by
+  unfold participationBarred
+  decide
 
 /-! ## Arts. 77–78 — prescription of the procedure -/
 
@@ -357,7 +367,8 @@ structure Case where
   /-- grave infraction not deserving a more severe sanction -/
   graveNotMore : Bool
   culpableQuota : Bool
-  quotaMonths : Nat
+  quotaUnpaidSince : Date
+  today : Date
   /-- quotas in debt paid voluntarily (Lei 2/2013 art. 18 n.º 5) -/
   voluntarilyPaid : Bool
   /-- gravely affects the dignity and prestige of the profession, or harms relevant rights of others -/
@@ -372,18 +383,22 @@ def fits (k : Case) : Sanction → Prop
   | .adv => k.culpaLeve = true ∧ k.seriousHarm = false
   | .repreensao => k.negligenciaGrave = true ∨ k.semGravidade = true ∨ k.reincidAdv = true
   | .multa _ => k.graveNotMore = true
-  | .suspDireitos _ => k.culpableQuota = true ∧ k.quotaMonths > 12 ∧ k.voluntarilyPaid = false
+  | .suspDireitos _ => k.culpableQuota = true ∧
+      Law.Prazos.addMonths k.quotaUnpaidSince 12 < k.today ∧ k.voluntarilyPaid = false
   | .suspExercicio _ => k.gravelyAffects = true
   | .expulsao => k.muitoGrave = true ∧ k.lifeOrHonour = true
 
 /-- Art. 84 n.º 5 reproduces the exception of Lei 2/2013 art. 18 n.º 4. -/
-theorem quota_susp_matches_lapp (c : Bool) (m : Nat) :
-    (c = true ∧ m > 12) ↔ Law.Profissoes.Ordens.lappQuotaSusp c m := Iff.rfl
+theorem quota_susp_matches_lapp (k : Case) (m : Nat) (h : k.voluntarilyPaid = false) :
+    fits k (.suspDireitos m) ↔
+      Law.Profissoes.Ordens.lappQuotaSusp k.culpableQuota k.quotaUnpaidSince k.today := by
+  simp [fits, Law.Profissoes.Ordens.lappQuotaSusp, h]
 
-/-- Exactly one year of culpable non-payment never fits sanction d). -/
-theorem one_year_quota_not_enough (k : Case) (m : Nat) (h : k.quotaMonths ≤ 12) :
-    ¬ fits k (.suspDireitos m) := by
-  unfold fits; omega
+/-- On the last day of the first year of culpable non-payment, sanction d) does not fit yet. -/
+theorem one_year_quota_not_enough (k : Case) (m : Nat)
+    (h : ¬ Law.Prazos.addMonths k.quotaUnpaidSince 12 < k.today) :
+    ¬ fits k (.suspDireitos m) :=
+  fun hf => h hf.2.1
 
 /-! ## Art. 86 — accessory sanctions -/
 
@@ -436,7 +451,7 @@ def inscriptionSuspendedForFine (effects : Date) (paid : Option Date) (today : D
 the 12 months that unpaid quotas require. -/
 theorem fine_default_suspends_fast :
     inscriptionSuspendedForFine ⟨2026, 1, 1⟩ none ⟨2026, 2, 1⟩ ∧
-    ¬ Law.Profissoes.Ordens.lappQuotaSusp false 1 := by
+    ¬ Law.Profissoes.Ordens.lappQuotaSusp false ⟨2026, 1, 1⟩ ⟨2026, 2, 1⟩ := by
   unfold inscriptionSuspendedForFine fineDeadline Law.Profissoes.Ordens.lappQuotaSusp
   refine ⟨⟨by decide, trivial⟩, ?_⟩
   simp

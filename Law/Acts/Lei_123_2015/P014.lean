@@ -35,6 +35,9 @@ import Law.Profissoes.Ordens
   infractions, at most three months, deducted.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Periods of years are in months, short periods in days; the day numbers are inputs (how working days are
   counted is outside these articles). Judgment facts (culpa, gravity, "não possa ser convenientemente resolvida",
   "manifestamente inaplicável") are `Bool` inputs.
@@ -408,11 +411,18 @@ def Sanction.valid : Sanction → Bool
 /-- Source: Lei 123/2015 [anexo] art. 100 n.ºs 2–5 (vigor 1900-01-01). Which sanction applies: advertência for light
 infractions, repreensão for serious ones, suspension for serious ones endangering life, physical integrity or
 gravely harming honour or property, and for culpable non-payment of quotas for more than 12 months. -/
-def sanctionAvailable (light serious endangers : Bool) (quotaCulpable : Bool) (quotaMonths : Nat) :
-    Sanction → Bool
+def sanctionAvailable (light serious endangers : Bool) (quotaCulpable : Bool)
+    (quotaUnpaidSince today : Date) : Sanction → Bool
   | .advertencia => light
   | .repreensao => serious
-  | .suspensao m => (Sanction.suspensao m).valid && ((serious && endangers) || (quotaCulpable && quotaMonths > 12))
+  | .suspensao m => (Sanction.suspensao m).valid && ((serious && endangers) ||
+      (quotaCulpable && decide (Law.Prazos.addMonths quotaUnpaidSince 12 < today)))
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example : [10, 11].map (fun d => sanctionAvailable false false false true ⟨2025, 1, 10⟩
+    ⟨2026, 1, d⟩ (.suspensao 6)) = [false, true] := by
+  decide
 
 /-- Source: Lei 123/2015 [anexo] art. 100 n.º 7 (vigor 1900-01-01). Any sanction above advertência removes the
 member from office immediately (and makes the seat vacant under art. 67 n.º 1). -/

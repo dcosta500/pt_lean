@@ -25,6 +25,9 @@ import Law.Profissoes.Ordens
   referendum; dissolution by 2/3 of the cadernos).
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Electoral and procedural periods use `Nat` day numbers (e.g. `Date.toDays`); a period of `n` days after `e` is
   met on a day `≤ e + n`, "com a antecedência de n dias" before `E` on a day `≤ E - n` (i.e. `d + n ≤ E`).
   Periods in working days ("dias úteis") are taken as already-counted working-day numbers, since the calendar of
@@ -148,7 +151,7 @@ theorem exempt_iff_could_tutor (m y : Nat) (hm : m < 12) :
 /-- Grounds of art. 29. -/
 inductive Ground
   | requestsCancellation | expelled
-  | requestsSuspension | quotaArrears (months : Nat) (culpable : Bool)
+  | requestsSuspension | quotaArrears (since today : Date) (culpable : Bool)
   | disciplinarySuspension | preventiveSuspension
 
 inductive Status | loses | suspended | unaffected
@@ -161,18 +164,20 @@ def status : Ground → Status
   | .requestsCancellation => .loses
   | .expelled => .loses
   | .requestsSuspension => .suspended
-  | .quotaArrears m c => if 12 < m ∧ c = true then .suspended else .unaffected
+  | .quotaArrears s t c =>
+      if Law.Prazos.addMonths s 12 < t ∧ c = true then .suspended else .unaffected
   | .disciplinarySuspension => .suspended
   | .preventiveSuspension => .suspended
 
 /-- Source: Lei 2/2013 [corpo] art. 18 n.º 4 (vigor 2023-04-27). Suspension for unpaid fees only if culpable and
 longer than 12 months. -/
-def lapp18Allows (months : Nat) (culpable : Bool) : Prop := culpable = true ∧ 12 < months
+def lapp18Allows (since today : Date) (culpable : Bool) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths since 12 < today
 
-theorem art29_quota_matches_lapp18 (m : Nat) (c : Bool) :
-    status (.quotaArrears m c) = .suspended ↔ lapp18Allows m c := by
+theorem art29_quota_matches_lapp18 (s t : Date) (c : Bool) :
+    status (.quotaArrears s t c) = .suspended ↔ lapp18Allows s t c := by
   unfold status lapp18Allows
-  cases c <;> by_cases h : 12 < m <;> simp [h]
+  cases c <;> by_cases h : Law.Prazos.addMonths s 12 < t <;> simp [h]
 
 /-- Source: Lei 157/2015 [anexo] art. 30 n.º 2 (vigor 2024-03-01). Sénior: 15 years of engineering experience. -/
 def senior (years : Nat) : Prop := 15 ≤ years

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 124/2015, Anexo II (Estatuto da Ordem dos Médicos Dentistas): organs, discipline, revenue (batch 016)
@@ -35,6 +36,9 @@ import Law.Common
 * 119 (appeals, report): 8-day administrative appeal, annual report by 31 March.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a doze meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Judgment facts (culpa leve/grave, "afete gravemente a dignidade", "boa conduta", "escassez de prazo") are `Bool`
   inputs. Periods measured in months for year-scale periods and in days for day-scale periods; how days are counted
   (calendar or working days) is not stated in these articles, so the counted number of days is an input.
@@ -312,13 +316,23 @@ structure Facts where
   merelyAdvertenciaInsufficient : Bool
   afetaGravementeDignidade : Bool
   lesaDireitosRelevantes : Bool
-  quotasEmDividaMesesCulposos : Nat
+  /-- the quotas are culpably unpaid since this day; `none`, no default -/
+  quotasCulposasDesde : Option Date
+  hoje : Date
   vidaIntegridadeSaudePublicaHonraPatrimonio : Bool
   deriving DecidableEq, Repr
 
 /-- Source: Lei 124/2015 [anexo2] art. 83 n.º 5 (vigor 2024-03-01). The unpaid-quotas ground for suspension: culpable
 non-payment for more than twelve months. -/
-def quotaGround (f : Facts) : Bool := 12 < f.quotasEmDividaMesesCulposos
+def quotaGround (f : Facts) : Bool :=
+  f.quotasCulposasDesde.any fun d => decide (Law.Prazos.addMonths d 12 < f.hoje)
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example : [10, 11].map (fun d => quotaGround
+    ⟨false, false, false, false, false, false, false, some ⟨2025, 1, 10⟩, ⟨2026, 1, d⟩, false⟩) =
+      [false, true] := by
+  decide
 
 /-- Source: Lei 124/2015 [anexo2] art. 83 n.º 2, 3, 4, 5 e 7 (vigor 2024-03-01). Whether a kind of sanction is
 applicable on the facts. -/
@@ -337,13 +351,14 @@ def suspensionBarredA (f : Facts) (paidVoluntarily : Bool) : Bool :=
 /-- Source: Lei 124/2015 [anexo2] art. 83 n.º 6 (vigor 2024-03-01). Reading B (literal "nos casos previstos no número
 anterior"): payment bars suspension in any n.º 5 case where quotas were owed. -/
 def suspensionBarredB (f : Facts) (paidVoluntarily : Bool) : Bool :=
-  paidVoluntarily && 0 < f.quotasEmDividaMesesCulposos
+  paidVoluntarily && f.quotasCulposasDesde.any fun d => decide (d < f.hoje)
 
 /-- The readings differ for a member who seriously harmed the profession's dignity and also owed quotas. -/
 theorem n6_readings_differ :
     ∃ f, suspensionBarredA f true = false ∧ suspensionBarredB f true = true ∧
       applicable f (.suspensao 12) = true :=
-  ⟨⟨false, true, true, true, false, true, false, 3, false⟩, by decide⟩
+  ⟨⟨false, true, true, true, false, true, false, some ⟨2026, 1, 10⟩, ⟨2026, 4, 10⟩, false⟩,
+    by decide⟩
 
 /-- Source: Lei 124/2015 [anexo2] art. 83 n.º 9 (vigor 2024-03-01). A sanction more serious than censure removes an
 office-holder from office immediately. -/

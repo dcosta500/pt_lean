@@ -30,6 +30,9 @@ import Law.Common
 * 212 (other providers): registration duty, coima 2 500 to 25 000 euros.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Durations are in days (art. 146 n.º 1 sends counting to the CPP, not modelled); the three months of 143 b) use a
   calendar month addition with the day clamped to the end of the month (`addMonths`), a modelling choice.
 * Disciplinary sanctions are ranked in the order of art. 130 n.º 1 a)-f) (read from the DB): advertência < censura <
@@ -386,7 +389,14 @@ def rehabGranted (admissible dignityLast3Years recovery : Bool) : Bool := admiss
 
 /-- Source: Lei 145/2015 [anexo] art. 180 n.º 2 (vigor 2024-04-01). Arrears of more than 12 months must be reported for
 disciplinary proceedings. -/
-def quotaArrearsReported (monthsUnpaid : Nat) : Bool := monthsUnpaid > 12
+def quotaArrearsReported (unpaidSince today : Date) : Bool :=
+  decide (addMonths unpaidSince 12 < today)
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example : [10, 11].map (fun d => quotaArrearsReported ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩) =
+    [false, true] := by
+  decide
 
 inductive QuotaStage | none | pending | afterFinal deriving DecidableEq, Repr
 
@@ -396,8 +406,9 @@ inductive QuotaResult | noProceedings | extinguished | sanctionDispensable | san
 /-- Source: Lei 145/2015 [anexo] art. 180 n.ºs 2-4 (vigor 2024-04-01). Effect of arrears: voluntary payment extinguishes
 the procedure (pending) or the sanction (after the final decision); otherwise the sanction may be dispensed with an
 acceptable justification (e.g. abrupt fall in income, illness). -/
-def quotaResult (monthsUnpaid : Nat) (stage : QuotaStage) (paid justified : Bool) : QuotaResult :=
-  if !quotaArrearsReported monthsUnpaid then .noProceedings
+def quotaResult (unpaidSince today : Date) (stage : QuotaStage) (paid justified : Bool) :
+    QuotaResult :=
+  if !quotaArrearsReported unpaidSince today then .noProceedings
   else if paid && stage != .none then .extinguished
   else if justified then .sanctionDispensable
   else .sanctionable

@@ -23,6 +23,9 @@ efficacy, homologation deemed given after 90 days).
 Triaged: none.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Durations of sanctions are in months (5 years = 60, 2 years = 24). Money is `Cents`; the 10 % of art. 118 is kept
   exact with `Law.scaled` (10 % = 10 000 milli-percent).
 * Year periods add years to the date (`addYears`) and are compared by `Date.key`; a 29 February
@@ -221,11 +224,20 @@ structure Case76 where
   culpa : Culpa
   affectsDignity : Bool        -- n.º 4 judgment: grave infraction affecting dignity and prestige
   encobrimento : Bool          -- n.º 5: covering up illegal practice of nursing
-  culpableQuotaMonths : Nat    -- n.º 6: months of culpable non-payment of quotas (art. 97 n.º 1 m))
+  -- n.º 6: the quotas (art. 97 n.º 1 m)) are culpably unpaid since this day; `none`, no default
+  culpableQuotaSince : Option Date
+  today : Date
 
 /-- Source: DL 104/1998 [anexo] art. 76 n.º 6 (vigor 1900-01-01). Culpable quota default of more than 12 months
-also admits suspension. -/
-def quotaRule (c : Case76) : Bool := 12 < c.culpableQuotaMonths
+also admits suspension: it does from the day after the one on which the 12 months end. -/
+def quotaRule (c : Case76) : Bool :=
+  c.culpableQuotaSince.any fun d => decide (Law.Prazos.addMonths d 12 < c.today)
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example : [10, 11].map (fun d =>
+    quotaRule ⟨.leve, .dolo, false, false, some ⟨2025, 1, 10⟩, ⟨2026, 1, d⟩⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 104/1998 [anexo] art. 76 n.os 2-5, 8 (vigor 1900-01-01). Which sanction is applicable:
 advertência for negligent leves; censura for dolous leves and grave without suspension; suspension for grave
@@ -242,7 +254,7 @@ def allowed (c : Case76) : Sanction → Prop
 
 /-- Every case has at least one applicable sanction (no gap in n.os 2–8). -/
 theorem n76_no_gap (c : Case76) : ∃ s, allowed c s := by
-  rcases c with ⟨sev, culpa, dig, enc, q⟩
+  rcases c with ⟨sev, culpa, dig, enc, q, t⟩
   cases enc
   · cases sev
     · cases culpa
