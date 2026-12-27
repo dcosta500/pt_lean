@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 53/2004 (CIRE), batch 001: entry into force and procedural rules of the insolvency process
@@ -12,53 +13,73 @@ import Law.Prazos.Counting
 * CIRE [anexo] Título III, administrator and creditors: arts. 53, 59, 61, 62, 64, 67, 69, 75, 76, 77.
 
 ## Modelling choices
-* Days are `Date.toDays` numbers. A judicial period of `n` days is counted by a parameter `cnt : Counter`
-  (`cnt s n` is the last day of a period of `n` days that starts after day `s`): these articles do not
-  themselves say how days are counted, and the choice between the CC, CPA and CPC regimes is made elsewhere
-  (see `Law.Prazos.Counting`). `continuous` is the plain calendar count. "Dia útil" is `Cal.biz` of
-  `Law.Prazos`, and "n-th dia útil after s" is `addC C.biz s n`. Months use `Law.Prazos.addMonths`.
-* The day on which a period starts, when the article leaves it to other provisions (for example the citation
-  of the debtor in art. 30 n.º 1), is a parameter.
-* Facts left to judgment ("receio justificado", "manifestamente improcedente", "idoneidade ou aptidão",
-  "casos devidamente justificados") are `Bool` inputs. Money is `Cents`; the unit of account `UC` is a parameter.
-* Voting: heads (`votantes`) and amounts of credit (`votos emitidos`) are counted separately; abstentions are not
-  counted (they are simply left out of `Votes`).
+* Days are `Date.toDays` numbers. The insolvency process is urgent (art. 9 n.º 1) and follows the
+  Código de Processo Civil (art. 17 n.º 1): a period of days is continuous, also in the judicial
+  holidays, and an end on a day the court is closed passes to the next open one (CPC art. 138 n.ºs 1
+  e 2), which is `cpcEnd calendario true`. A dilation and the period that follows it are counted as
+  one (CPC art. 142). A notice given in advance is not moved. "Dia útil" is `calendario.biz`, and
+  "n-th dia útil after s" is `addC calendario.biz s n`. Months use `Law.Prazos.addMonths`. The
+  calendar is the national one: regional and municipal holidays and tolerância de ponto are not
+  in it.
+* The day on which a period starts, when the article leaves it to other provisions (for example the
+  citation of the debtor in art. 30 n.º 1), is a parameter.
+* Facts left to judgment ("receio justificado", "manifestamente improcedente", "idoneidade ou
+  aptidão", "casos devidamente justificados") are `Bool` inputs. Money is `Cents`; the unit of
+  account `UC` is a parameter.
+* Voting: heads (`votantes`) and amounts of credit (`votos emitidos`) are counted separately;
+  abstentions are not counted (they are simply left out of `Votes`).
 
 ## Readings
-* art. 13: "180 dias após a data da sua publicação" may enter into force on the 180th day or on the day after;
-  the DRE gives 2004-09-15 as the start of vigor of the text, which matches the second (`entry_readings`).
-* art. 10 n.º 1 b): "cinco dias, contados desde a data em que tenha ocorrido o óbito" is read with the day of
-  death as the first of the five days.
-* art. 30 n.º 2: the "sem prejuízo do disposto no número seguinte" is not given a decidable effect; the list of
-  the five largest creditors is simply required for the opposition to be received.
-* art. 53 n.º 1: "maioria dos votantes e dos votos emitidos" is read as a majority of the voters (heads) and a
-  majority of the votes (amounts), both. `majority53_implies_77`, `majority77_not_53`.
-* art. 62 n.º 1: each of the two events (notification of the conta de custas, end of functions) starts a period.
-* art. 64 n.º 1: the five days to pronounce run after the ten days of the éditos (`art64_readings_differ`).
-* art. 69 n.º 2: "maioria de votos dos membros presentes" is read as more votes for than against; the stricter
-  reading (more than half of those present) is `committeeCarriedAbsolute` (`committee_readings_differ`).
-* art. 37: for a creditor who is both the State and one of the five largest, n.º 5 is the specific rule.
+* art. 13: "180 dias após a data da sua publicação" may enter into force on the 180th day or on the
+  day after; the DRE gives 2004-09-15 as the start of vigor of the text, which matches the second
+  (`entry_readings`).
+* art. 10 n.º 1 b): "cinco dias, contados desde a data em que tenha ocorrido o óbito" is read with
+  the day of death as the first of the five days. The other reading follows Código Civil art.
+  279 b), by which the day of the event is not counted: the suspension would end a day later.
+* art. 30 n.º 2: the "sem prejuízo do disposto no número seguinte" is not given a decidable effect;
+  the list of the five largest creditors is simply required for the opposition to be received.
+* art. 37 n.º 2: "caso não tenha já sido citado pessoalmente" governs only the form in which the
+  debtor is notified (`debtorNotifiedAsForCitation`), and the sentence is always notified to him
+  (CPC art. 220 n.º 1 also has notified "todos os que possam causar prejuízo às partes"). The other
+  reading does not notify a debtor already cited in person.
+* art. 39 n.º 2 a): where the citation of the sentence carries a dilation (art. 39 n.º 2 b)), it is
+  counted with the five days as one period.
+* art. 40 n.º 1 c): the period for the embargos "que ao devedor fosse lícito deduzir, nos termos da
+  alínea a)" exists only if the debtor could oppose them (absolute default, not cited in person).
+  The other reading looks only at the date of death.
+* art. 53 n.º 1: "maioria dos votantes e dos votos emitidos" is read as a majority of the voters
+  (heads) and a majority of the votes (amounts), both. `majority53_implies_77`,
+  `majority77_not_53`.
+* art. 62 n.º 1: each of the two events (notification of the conta de custas, end of functions)
+  starts a period, and an extension lengthens that one period.
+* art. 64 n.º 1: the five days to pronounce run after the ten days of the éditos, as one period of
+  fifteen (`art64_readings_can_differ`).
+* art. 69 n.º 2: "maioria de votos dos membros presentes" is read as more votes for than against;
+  the stricter reading (more than half of those present) is `committeeCarriedAbsolute`
+  (`committee_readings_differ`). A chairman who is absent or abstained casts no vote, and the tie
+  stays; the other reading lets a chairman who abstained still break it.
+* art. 37: for a creditor who is both the State and one of the five largest, n.º 5 is the specific
+  rule.
 
 ## Findings
-None. `committee_readings_differ`, `art64_readings_differ` and `majority77_not_53` show readings that differ,
-not defects: the text can be read consistently either way.
+None. `committee_readings_differ`, `art64_readings_can_differ` and `majority77_not_53` show readings
+that differ, not defects: the text can be read consistently either way.
 
 ## Left out
-Art. 24 n.º 3 (a plan may accompany the petition: a permission without condition), art. 37 n.º 8 and 39 n.º 1
-(contents of the sentence, which belong to art. 36), art. 38 n.º 10 (choice of the most similar foreign
-registration) and n.º 12, art. 39 n.º 10 (a cross-reference), art. 61 n.º 2 only as a flag, art. 67 n.º 2 (no
-restriction on who may be elected, a negative permission).
+Art. 24 n.º 3 (a plan may accompany the petition: a permission without condition), art. 37 n.º 8
+and 39 n.º 1 (contents of the sentence, which belong to art. 36), art. 38 n.º 4 (what a provisional
+registration is based on), n.º 10 (choice of the most similar foreign registration) and n.º 12, art.
+39 n.º 1 (that payment of the costs and debts is not "por outra forma garantida"), art. 39 n.º 10 (a
+cross-reference), art. 61 n.º 2 only as a flag, art. 64 n.º 1 (the opinion of the creditors'
+committee on the accounts), art. 67 n.º 2 (members elected by the assembly need not be creditors and
+the criteria of art. 66 n.º 1 do not bind it, but the one of art. 66 n.º 3, a member representing
+the workers, must be respected). Also a dilation of the citation of the debtor (art. 30 n.º 1),
+which is set outside these articles.
 -/
 
 namespace Law.Acts.DL_53_2004.P001
 
 open Law Law.Prazos
-
-/-- A period counter: `cnt s n` is the last day of a period of `n` days counted from day `s`. -/
-abbrev Counter := Nat → Nat → Nat
-
-/-- Plain calendar days, the start day excluded. -/
-def continuous : Counter := fun s n => s + n
 
 /-! ## Votes -/
 
@@ -147,11 +168,15 @@ structure Debtor24 where
   boundByCMVMReporting : Bool
   /-- the debtor acts through administrators (n.º 2 a)) -/
   hasAdministrators : Bool
+  /-- "pessoa singular": the debtor is a natural person (alínea d)) -/
+  debtorNaturalPerson : Bool
   deriving Repr
 
-/-- Source: DL 53/2004 [anexo] art. 24 n.º 1 (vigor 2022-04-11). Which of the documents a) to j) the debtor must file with
-a petition it files itself. Alíneas f), g) and h) depend on the debtor; the others are always due. -/
+/-- Source: DL 53/2004 [anexo] art. 24 n.º 1 (vigor 2022-04-11). Which of the documents a) to j) the
+debtor must file with a petition it files itself. Alíneas d), f), g) and h) depend on the debtor:
+d) is not asked of a natural person; the others are always due. -/
 def required24 (d : Debtor24) : Doc → Bool
+  | .d => !d.debtorNaturalPerson
   | .f => d.hasOrganisedAccounts
   | .g => d.inConsolidation
   | .h => d.boundByCMVMReporting
@@ -165,6 +190,11 @@ def petition24Ok (d : Debtor24) (filed justified : Doc → Bool) (powersProofFil
   d.isRequester = true →
     (∀ x ∈ Doc.all, required24 d x = true → (filed x = true ∨ justified x = true)) ∧
     (d.hasAdministrators = true → powersProofFiled = true)
+
+/-- A natural person is not asked for alínea d). -/
+example : required24 ⟨true, false, false, false, false, true⟩ .d = false ∧
+    required24 ⟨true, false, false, false, false, false⟩ .d = true := by
+  decide
 
 /-! ## Art. 26: duplicates and copies -/
 
@@ -204,11 +234,12 @@ def administratorCopiesByCourt (hasAdministrators : Bool) : Bool := hasAdministr
 registration of the sentence. -/
 def publicityDays : Nat := 5
 
-/-- Source: DL 53/2004 [anexo] art. 27 n.º 1 (vigor 2017-07-01). The judge decides on the day of the distribution or, when
-that is not feasible, by the third business day after it. -/
-def prelimTimely (C : Cal) (distribution : Nat) (sameDayFeasible : Bool) (decisionDay : Nat) : Prop :=
+/-- Source: DL 53/2004 [anexo] art. 27 n.º 1 (vigor 2017-07-01). The judge decides on the day of the
+distribution or, when that is not feasible, by the third business day after it. -/
+def prelimTimely (distribution : Nat) (sameDayFeasible : Bool) (decisionDay : Nat) : Prop :=
   decisionDay = distribution ∨
-    (sameDayFeasible = false ∧ distribution < decisionDay ∧ decisionDay ≤ addC C.biz distribution 3)
+    (sameDayFeasible = false ∧ distribution < decisionDay ∧
+      decisionDay ≤ addC calendario.biz distribution 3)
 
 /-- The preliminary decisions. -/
 inductive Prelim
@@ -242,35 +273,42 @@ def mustPublishRejection (debtorFiled rejected basedOnMissing24n2a : Bool) : Boo
   debtorFiled && rejected && !basedOnMissing24n2a
 
 /-- Source: DL 53/2004 [anexo] art. 27 n.º 2 (vigor 2017-07-01). Last day for that publication. -/
-def rejectionPublicationLastDay (cnt : Counter) (rejectionDay : Nat) : Nat := cnt rejectionDay publicityDays
+def rejectionPublicationLastDay (rejectionDay : Nat) : Nat :=
+  cpcEnd calendario true rejectionDay publicityDays
 
 /-! ## Art. 28: immediate declaration -/
 
 /-- Source: DL 53/2004 [anexo] art. 28 (vigor 1900-01-01). When the debtor files for its own insolvency, insolvency is
 declared by the third business day after the distribution of the petition or, if there were curable defects, after
 they were corrected (`cureDay`). -/
-def declarationLastDay (C : Cal) (distribution : Nat) (cureDay : Option Nat) : Nat :=
-  addC C.biz (cureDay.getD distribution) 3
+def declarationLastDay (distribution : Nat) (cureDay : Option Nat) : Nat :=
+  addC calendario.biz (cureDay.getD distribution) 3
 
 /-- Source: DL 53/2004 [anexo] art. 28 (vigor 1900-01-01). Filing by the debtor is an acknowledgement of insolvency. -/
 def acknowledgesInsolvency (debtorFiled : Bool) : Bool := debtorFiled
 
 /-- Correcting defects can only push the declaration deadline later. -/
-theorem declaration_cure_later (C : Cal) (dist cure : Nat) (h : dist ≤ cure) :
-    declarationLastDay C dist none ≤ declarationLastDay C dist (some cure) := by
+theorem declaration_cure_later (dist cure : Nat) (h : dist ≤ cure) :
+    declarationLastDay dist none ≤ declarationLastDay dist (some cure) := by
   unfold declarationLastDay
-  exact addC_mono_s C.biz h 3
+  exact addC_mono_s calendario.biz h 3
 
 /-! ## Art. 30: opposition of the debtor -/
 
-/-- Source: DL 53/2004 [anexo] art. 30 n.º 1 (vigor 2004-09-15). Last day for the opposition: ten days from the day the period
-starts (`start`, set by the rules on citation, which are outside this article). -/
-def oppositionLastDay (cnt : Counter) (start : Nat) : Nat := cnt start 10
+/-- Source: DL 53/2004 [anexo] art. 30 n.º 1 (vigor 2004-09-15). Last day for the opposition: ten
+days from the day the period starts (`start`, set by the rules on citation, which are outside this
+article). -/
+def oppositionLastDay (start : Nat) : Nat := cpcEnd calendario true start 10
 
-/-- Source: DL 53/2004 [anexo] art. 30 n.º 2 (vigor 2004-09-15). The opposition is received only if filed in time and
-accompanied by the list of the five largest creditors, excluding the requester, with their addresses. -/
-def oppositionReceived (cnt : Counter) (start filedDay : Nat) (listOfFiveLargestCreditors : Bool) : Prop :=
-  filedDay ≤ oppositionLastDay cnt start ∧ listOfFiveLargestCreditors = true
+/-- From 5 March 2026 the ten days end on Sunday the 15th, and pass to Monday the 16th. -/
+example : oppositionLastDay (Date.toDays ⟨2026, 3, 5⟩) = Date.toDays ⟨2026, 3, 16⟩ := by
+  decide +kernel
+
+/-- Source: DL 53/2004 [anexo] art. 30 n.º 2 (vigor 2004-09-15). The opposition is received only if
+filed in time and accompanied by the list of the five largest creditors, excluding the requester,
+with their addresses. -/
+def oppositionReceived (start filedDay : Nat) (listOfFiveLargestCreditors : Bool) : Prop :=
+  filedDay ≤ oppositionLastDay start ∧ listOfFiveLargestCreditors = true
 
 /-- The two grounds of opposition named in n.º 3 ("pode basear-se na inexistência do facto ... ou na inexistência da situação de insolvência"). -/
 inductive Ground30 | factDoesNotExist | notInsolvent
@@ -289,8 +327,8 @@ def declaredByDefault (hearingDispensed opposed factsFitArt20 : Bool) : Bool :=
   !hearingDispensed && !opposed && factsFitArt20
 
 /-- Source: DL 53/2004 [anexo] art. 30 n.º 5 (vigor 2004-09-15). The day of that declaration. -/
-def defaultDeclarationDay (C : Cal) (cnt : Counter) (start : Nat) : Nat :=
-  next C.biz (oppositionLastDay cnt start)
+def defaultDeclarationDay (start : Nat) : Nat :=
+  next calendario.biz (oppositionLastDay start)
 
 /-! ## Art. 31: precautionary measures -/
 
@@ -305,14 +343,15 @@ def beforeCitationAllowed (indispensable : Bool) : Bool := indispensable
 
 /-- Source: DL 53/2004 [anexo] art. 31 n.º 3 (vigor 2012-05-20). Whatever measures were taken earlier, the citation may in
 no case be delayed by more than ten days beyond the day on which it would otherwise have taken place. -/
-def citationDelayOk (cnt : Counter) (normalDay actualDay : Nat) : Prop := actualDay ≤ cnt normalDay 10
+def citationDelayOk (normalDay actualDay : Nat) : Prop :=
+  actualDay ≤ cpcEnd calendario true normalDay 10
 
 /-! ## Art. 35: hearing and judgment -/
 
 /-- Source: DL 53/2004 [anexo] art. 35 n.º 1 (vigor 2017-07-01). When the debtor opposed, or was not to be heard, the hearing is
 set at once for one of the five following days. -/
-def hearingDayOk (cnt : Counter) (settingDay hearingDay : Nat) : Prop :=
-  settingDay < hearingDay ∧ hearingDay ≤ cnt settingDay 5
+def hearingDayOk (settingDay hearingDay : Nat) : Prop :=
+  settingDay < hearingDay ∧ hearingDay ≤ cpcEnd calendario true settingDay 5
 
 /-- What the court does at the hearing. -/
 inductive Outcome35
@@ -336,7 +375,7 @@ def hearingOutcome (debtorPresent requesterPresent hearingDispensed factsFitArt2
 
 /-- Source: DL 53/2004 [anexo] art. 35 n.º 8 (vigor 2017-07-01). If the sentence cannot be given at once, it is given within
 five days. -/
-def sentenceLastDay (cnt : Counter) (hearingDay : Nat) : Nat := cnt hearingDay 5
+def sentenceLastDay (hearingDay : Nat) : Nat := cpcEnd calendario true hearingDay 5
 
 /-! ## Art. 37: citation and notification of the sentence -/
 
@@ -372,9 +411,10 @@ def citationMethod (c : Creditor37) : Cit :=
   else if c.bigFiveNotRequester then (if c.inPortugal then .personal else .registeredLetter)
   else .edital
 
-/-- Source: DL 53/2004 [anexo] art. 37 n.º 7 e 8 (vigor 2024-11-10). The edital has a dilation of five days, counted from the
-publication of the announcement on Citius; the period for appeal, embargos and claims of credits starts only after it. -/
-def editalPeriodStart (cnt : Counter) (announcementDay : Nat) : Nat := cnt announcementDay 5
+/-- Source: DL 53/2004 [anexo] art. 37 n.º 7 e 8 (vigor 2024-11-10). The edital carries a dilation
+of five days, counted from the publication of the announcement on Citius; the period for appeal,
+embargos and claims of credits starts after it, and the two are counted as one (CPC art. 142). -/
+def editalDilation : Nat := 5
 
 /-- Who must be notified of the sentence. -/
 inductive Recipient
@@ -385,13 +425,21 @@ inductive Recipient
   | workersCommittee
   deriving DecidableEq, Repr
 
-/-- Source: DL 53/2004 [anexo] art. 37 n.º 2 (vigor 2024-11-10). The sentence is notified to the Ministério Público, the
-Instituto de Segurança Social, the requester, the debtor if not already personally cited, and the workers'
-committee if the debtor owns an enterprise (without prejudice to labour-law notifications). -/
-def notifiedOfSentence (debtorAlreadyCitedPersonally debtorOwnsEnterprise : Bool) : List Recipient :=
-  [.publicProsecutor, .socialSecurityInstitute, .requester] ++
-    (if debtorAlreadyCitedPersonally then [] else [.debtor]) ++
+/-- Source: DL 53/2004 [anexo] art. 37 n.º 2 (vigor 2024-11-10). The sentence is notified to the
+Ministério Público, the Instituto de Segurança Social, the requester, the debtor and, if the debtor
+owns an enterprise, the workers' committee (without prejudice to labour-law notifications). -/
+def notifiedOfSentence (debtorOwnsEnterprise : Bool) : List Recipient :=
+  [.publicProsecutor, .socialSecurityInstitute, .requester, .debtor] ++
     (if debtorOwnsEnterprise then [.workersCommittee] else [])
+
+/-- Source: DL 53/2004 [anexo] art. 37 n.º 2 (vigor 2024-11-10). The debtor is notified "nos termos
+previstos para a citação" when not yet cited in person for the process. -/
+def debtorNotifiedAsForCitation (alreadyCitedPersonally : Bool) : Bool := !alreadyCitedPersonally
+
+/-- A debtor already cited in person is still notified, though not as for a citation. -/
+example : Recipient.debtor ∈ notifiedOfSentence false ∧
+    debtorNotifiedAsForCitation true = false := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 37 n.º 1 (vigor 2024-11-10). The debtor's administrators for whom a residence was fixed
 are notified of the sentence personally, as for a citation, and sent copies of the petition. -/
@@ -438,13 +486,16 @@ def registrationStatesProfessionalAddress : Bool := true
 /-- Source: DL 53/2004 [anexo] art. 38 n.º 8 (vigor 2022-04-11). All the steps of publicity and
 registration are done within five days of the sentence, and not before it: they are «diligências
 destinadas à publicidade e registo da sentença». -/
-def publicityTimely (cnt : Counter) (sentenceDay doneDay : Nat) : Prop :=
-  sentenceDay ≤ doneDay ∧ doneDay ≤ cnt sentenceDay publicityDays
+def publicityTimely (sentenceDay doneDay : Nat) : Prop :=
+  sentenceDay ≤ doneDay ∧ doneDay ≤ cpcEnd calendario true sentenceDay publicityDays
 
-/-- Sentence on day 10, continuous count: day 10 is in time, day 9 is not. -/
-example : publicityTimely continuous 10 10 ∧ ¬ publicityTimely continuous 10 9 := by
+/-- Sentence on 2 March 2026: the five days end on Saturday the 7th and pass to Monday the 9th. The
+day before the sentence is not in time. -/
+example : publicityTimely (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 9⟩) ∧
+    ¬ publicityTimely (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 10⟩) ∧
+    ¬ publicityTimely (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 1⟩) := by
   unfold publicityTimely
-  decide
+  decide +kernel
 
 /-- Courts competent to publish a foreign proceeding. -/
 inductive Court | areaOfEstablishment | lisbonCommerceFirstSection
@@ -481,9 +532,11 @@ def limitedSentenceItems : List Char := ['a', 'b', 'c', 'd', 'h']
 judge has elements that justify it. -/
 def limitedQualificationOpened (elementsJustify : Bool) : Bool := elementsJustify
 
-/-- Source: DL 53/2004 [anexo] art. 39 n.º 2 a) (vigor 2022-04-11). Any interested party may ask within five days that the
-sentence be completed with the other items of art. 36 n.º 1. -/
-def complementRequestTimely (cnt : Counter) (start requestDay : Nat) : Prop := requestDay ≤ cnt start 5
+/-- Source: DL 53/2004 [anexo] art. 39 n.º 2 a) (vigor 2022-04-11). Any interested party may ask
+within five days that the sentence be completed with the other items of art. 36 n.º 1; `dilation` is
+0, or that of the citation, counted with the five days as one period. -/
+def complementRequestTimely (start dilation requestDay : Nat) : Prop :=
+  requestDay ≤ cpcEnd calendario true start (dilation + 5)
 
 /-- Source: DL 53/2004 [anexo] art. 39 n.º 3 (vigor 2022-04-11). The applicant deposits the amount the judge specifies, or
 secures it by bank guarantee. -/
@@ -494,9 +547,10 @@ def securityGiven (amountSpecified deposited guaranteed : Cents) : Prop :=
 with in full and the qualification incident proceeds with full character. -/
 def fullProceedings (complementRequestedAndSecured : Bool) : Bool := complementRequestedAndSecured
 
-/-- Source: DL 53/2004 [anexo] art. 39 n.º 5 e 6 (vigor 2022-04-11). Whoever requested the complement may demand
-reimbursement from the persons who, in breach of their duties as administrators, did not ask for the declaration of
-insolvency or delayed it; the right lapses after five years (`start` is not fixed by the article). -/
+/-- Source: DL 53/2004 [anexo] art. 39 n.º 5 e 6 (vigor 2022-04-11). Whoever requested the
+complement may demand reimbursement from the persons who, in breach of their duties as
+administrators, did not ask for the declaration of insolvency or delayed it; the right "prescreve"
+after five years (`start` is not fixed by the article). -/
 def reimbursementTimely (start claimDay : Date) : Prop :=
   claimDay.toDays ≤ (addMonths start 60).toDays
 
@@ -540,31 +594,45 @@ structure Facts40 where
   creditorLegitimated : Bool
   deriving Repr
 
-/-- Source: DL 53/2004 [anexo] art. 40 n.º 1 (vigor 1900-01-01). Standing to oppose by embargos: a) the debtor in absolute
-default if not personally cited; b) spouse, ascendants, descendants and in-laws of the first degree in the direct line,
-of a natural person, when the declaration rests on the debtor's flight related to lack of liquidity; c) spouse,
-heir, legatee or representative, when death occurred before the period a) would have ended; d) any creditor who
-shows that quality; e) those legally liable for the debts; f) partners, associates or members. -/
+/-- Source: DL 53/2004 [anexo] art. 40 n.º 1 (vigor 1900-01-01). Standing: a) debtor in absolute
+default not cited in person; b) close family of a natural person, when the declaration rests on
+flight; c) spouse, heir, legatee or representative, when the debtor could oppose under a) and died
+before that period ended; d) creditors who show that quality; e) those legally liable; f) partners
+or members. -/
 def hasStanding (e : Embargante) (f : Facts40) : Bool :=
   match e with
   | .debtorInAbsoluteDefault => f.absoluteDefault && f.notPersonallyCited
   | .closeRelative => f.debtorNaturalPerson && f.sentenceBasedOnFlight
-  | .heirOrRepresentativeOfDeceased => f.deathBeforeEndOfPeriodOfA
+  | .heirOrRepresentativeOfDeceased =>
+    f.absoluteDefault && f.notPersonallyCited && f.deathBeforeEndOfPeriodOfA
   | .creditor => f.creditorLegitimated
   | .legallyLiable => true
   | .partnerOrMember => true
 
-/-- Source: DL 53/2004 [anexo] art. 40 n.º 2 (vigor 1900-01-01). Last day for the embargos: five days after the notification of the
-sentence to the embargante or, where a dilation applies, after its end. -/
-def embargosLastDay (cnt : Counter) (notificationDay : Nat) (dilationEnd : Option Nat) : Nat :=
-  cnt (dilationEnd.getD notificationDay) 5
+/-- A debtor cited in person could not oppose, and so neither can the heir. -/
+example : hasStanding .heirOrRepresentativeOfDeceased
+    ⟨true, false, true, false, true, false⟩ = false := by
+  decide
 
-/-- Source: DL 53/2004 [anexo] art. 40 n.º 2 (vigor 1900-01-01). Embargos are admissible only if filed in time, by someone with
-standing, and alleging facts or requesting evidence not considered by the court and capable of defeating the grounds
-of the declaration. -/
-def embargosAdmissible (cnt : Counter) (e : Embargante) (f : Facts40) (notificationDay : Nat)
-    (dilationEnd : Option Nat) (filedDay : Nat) (newFactsOrEvidenceCapableOfDefeating : Bool) : Prop :=
-  filedDay ≤ embargosLastDay cnt notificationDay dilationEnd ∧ hasStanding e f = true ∧
+/-- Source: DL 53/2004 [anexo] art. 40 n.º 2 (vigor 1900-01-01). Last day for the embargos: five
+days after the notification to the embargante (`start`, `dilation` 0) or after the end of the
+dilation that applies, counted with it as one period from the day `start` it runs from (for the
+edital, the publication of the announcement). -/
+def embargosLastDay (start dilation : Nat) : Nat :=
+  cpcEnd calendario true start (dilation + 5)
+
+/-- Announcement published on 2 March 2026: five days of dilation and five for the embargos end on
+the 12th. -/
+example : embargosLastDay (Date.toDays ⟨2026, 3, 2⟩) editalDilation =
+    Date.toDays ⟨2026, 3, 12⟩ := by
+  decide +kernel
+
+/-- Source: DL 53/2004 [anexo] art. 40 n.º 2 (vigor 1900-01-01). Embargos are admissible only if
+filed in time, by someone with standing, and alleging facts or requesting evidence not considered by
+the court and capable of defeating the grounds of the declaration. -/
+def embargosAdmissible (e : Embargante) (f : Facts40) (start dilation filedDay : Nat)
+    (newFactsOrEvidenceCapableOfDefeating : Bool) : Prop :=
+  filedDay ≤ embargosLastDay start dilation ∧ hasStanding e f = true ∧
     newFactsOrEvidenceCapableOfDefeating = true
 
 /-- Source: DL 53/2004 [anexo] art. 40 n.º 3 (vigor 1900-01-01). Embargos, or an appeal against a decision maintaining the
@@ -575,20 +643,26 @@ def liquidationSuspended (embargosFiled appealPending art158n2Permits : Bool) : 
 
 /-! ## Art. 41: processing of the embargos -/
 
-/-- Source: DL 53/2004 [anexo] art. 41 n.º 1 (vigor 2004-09-15). The petition is filed at once as a separate record and the case
-goes to the judge for the preliminary order on the day after the period of art. 40 n.º 2 ended. -/
-def embargosConclusionDay (cnt : Counter) (notificationDay : Nat) (dilationEnd : Option Nat) : Nat :=
-  embargosLastDay cnt notificationDay dilationEnd + 1
+/-- Source: DL 53/2004 [anexo] art. 41 n.º 1 (vigor 2004-09-15). The petition is filed at once as a
+separate record and the case goes to the judge for the preliminary order on the day after the period
+of art. 40 n.º 2 ended, or on the next day the court is open. -/
+def embargosConclusionDay (start dilation : Nat) : Nat :=
+  roll calendario.opn (embargosLastDay start dilation + 1)
 
-/-- Source: DL 53/2004 [anexo] art. 41 n.º 2 (vigor 2004-09-15). Unless rejected at once, the administrator and the other party
-are notified to answer within five days. -/
-def answerLastDay (cnt : Counter) (notificationDay : Nat) : Nat := cnt notificationDay 5
+/-- Notification on 1 March 2026: the period ends on Friday the 6th, and the case goes to the judge
+on Monday the 9th. -/
+example : embargosConclusionDay (Date.toDays ⟨2026, 3, 1⟩) 0 = Date.toDays ⟨2026, 3, 9⟩ := by
+  decide +kernel
 
-/-- Source: DL 53/2004 [anexo] art. 41 n.º 4 (vigor 2004-09-15). After the answer and the evidence that must be produced
-beforehand (at most ten days), the trial takes place within the next five days. Latest day of the trial, counted from
-the notification to answer. -/
-def latestTrialDay (cnt : Counter) (notificationDay : Nat) : Nat :=
-  cnt (cnt (answerLastDay cnt notificationDay) 10) 5
+/-- Source: DL 53/2004 [anexo] art. 41 n.º 2 (vigor 2004-09-15). Unless rejected at once, the
+administrator and the other party are notified to answer within five days. -/
+def answerLastDay (notificationDay : Nat) : Nat := cpcEnd calendario true notificationDay 5
+
+/-- Source: DL 53/2004 [anexo] art. 41 n.º 4 (vigor 2004-09-15). After the answer and the evidence
+that must be produced beforehand (at most ten days), the trial takes place within the next five
+days. Latest day of the trial, counted from the notification to answer. -/
+def latestTrialDay (notificationDay : Nat) : Nat :=
+  cpcEnd calendario true (cpcEnd calendario true (answerLastDay notificationDay) 10) 5
 
 /-! ## Art. 53: another administrator chosen by the creditors -/
 
@@ -618,16 +692,26 @@ orderly administrator; only for acts or omissions after the appointment. -/
 def liableForBreach (breachOfDuty culpableByDiligentAdministratorStandard damage afterAppointment : Bool) : Bool :=
   breachOfDuty && culpableByDiligentAdministratorStandard && damage && afterAppointment
 
-/-- Source: DL 53/2004 [anexo] art. 59 n.º 2 (vigor 2012-05-20). Liability to the creditors of the estate when the estate is
-insufficient to satisfy them in full and their claims result from an act of the administrator, unless the
-insufficiency was unforeseeable given the circumstances he knew or should not have ignored. -/
-def liableToEstateCreditors (estateInsufficient claimResultsFromAdministratorAct insufficiencyUnforeseeable : Bool) : Bool :=
-  estateInsufficient && claimResultsFromAdministratorAct && !insufficiencyUnforeseeable
+/-- Source: DL 53/2004 [anexo] art. 59 n.º 2 e 4 (vigor 2012-05-20). Liability to the creditors of
+the estate when it is insufficient to satisfy them in full and their claims result from an act of
+the administrator after his appointment, unless the insufficiency was unforeseeable given what he
+knew or should not have ignored. -/
+def liableToEstateCreditors (estateInsufficient claimResultsFromAdministratorAct
+    insufficiencyUnforeseeable afterAppointment : Bool) : Bool :=
+  estateInsufficient && claimResultsFromAdministratorAct && !insufficiencyUnforeseeable &&
+    afterAppointment
 
-/-- Source: DL 53/2004 [anexo] art. 59 n.º 3 (vigor 2012-05-20). Joint liability with his auxiliaries for their acts and
-omissions, unless he proves he was not at fault or that the damage would have occurred even with due diligence. -/
-def liableForAuxiliaries (auxiliaryCausedDamage provedNoFault provedDamageUnavoidable : Bool) : Bool :=
-  auxiliaryCausedDamage && !(provedNoFault || provedDamageUnavoidable)
+/-- Source: DL 53/2004 [anexo] art. 59 n.º 3 e 4 (vigor 2012-05-20). Joint liability with his
+auxiliaries for their acts and omissions after his appointment, unless he proves he was not at fault
+or that the damage would have occurred even with due diligence. -/
+def liableForAuxiliaries (auxiliaryCausedDamage provedNoFault provedDamageUnavoidable
+    afterAppointment : Bool) : Bool :=
+  auxiliaryCausedDamage && !(provedNoFault || provedDamageUnavoidable) && afterAppointment
+
+/-- Nothing done before the appointment makes him liable. -/
+example : liableToEstateCreditors true true false false = false ∧
+    liableForAuxiliaries true false false false = false := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 59 n.º 5 (vigor 2012-05-20). Last day of the claim: two years from when the injured party
 learned of the right, and never after the same period from the end of the administrator's functions. -/
@@ -643,10 +727,17 @@ theorem prescription_cap_binds :
 
 /-! ## Art. 61: quarterly information and filing -/
 
-/-- Source: DL 53/2004 [anexo] art. 61 n.º 1 (vigor 1900-01-01). The `k`-th quarterly report (k ≥ 1) is due at the end of the
-`k`-th period of three months after the date of the assembly that appraised the report; it is countersigned by the
-creditors' committee if there is one. -/
-def quarterlyReportDue (assembly : Date) (k : Nat) : Date := addMonths assembly (3 * k)
+/-- Source: DL 53/2004 [anexo] art. 61 n.º 1 (vigor 1900-01-01). The `k`-th quarterly report (k ≥ 1)
+is due at the end of the `k`-th three months after `assembly`, the assembly that appraised the
+report or, when none is held, the 45th day after the sentence (art. 36 n.º 4). The creditors'
+committee, if any, countersigns it. -/
+def quarterlyReportDue (assembly : Date) (k : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths assembly (3 * k)).toDays)
+
+/-- Assembly on 1 February 2026: 1 May is a holiday, and the first report is due on Monday the
+4th. -/
+example : quarterlyReportDue ⟨2026, 2, 1⟩ 1 = ⟨2026, 5, 4⟩ := by
+  decide +kernel
 
 /-- Source: DL 53/2004 [anexo] art. 61 n.º 2 (vigor 1900-01-01). The administrator files every record of each liquidation step
 and states in the case file where the documents are kept. -/
@@ -654,10 +745,17 @@ def archiveDutyMet (filed locationStated : Bool) : Bool := filed && locationStat
 
 /-! ## Art. 62: accounts -/
 
-/-- Source: DL 53/2004 [anexo] art. 62 n.º 1 (vigor 2022-04-11). Last day to present accounts: ten days after the notification of
-the conta de custas or after the end of functions, whatever the reason (`event` is the day of either), extended by the
-judge's order by `extension` days. -/
-def accountsLastDay (cnt : Counter) (event extension : Nat) : Nat := cnt (cnt event 10) extension
+/-- Source: DL 53/2004 [anexo] art. 62 n.º 1 (vigor 2022-04-11). Last day to present accounts: ten
+days after the notification of the conta de custas or after the end of functions, whatever the
+reason (`event` is the day of either), extended by the judge's order by `extension` days. -/
+def accountsLastDay (event extension : Nat) : Nat :=
+  cpcEnd calendario true event (10 + extension)
+
+/-- From 5 March 2026 with ten more days the period ends on the 25th; without them on Monday the
+16th. -/
+example : accountsLastDay (Date.toDays ⟨2026, 3, 5⟩) 10 = Date.toDays ⟨2026, 3, 25⟩ ∧
+    accountsLastDay (Date.toDays ⟨2026, 3, 5⟩) 0 = Date.toDays ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 53/2004 [anexo] art. 62 n.º 2 (vigor 2022-04-11). Accounts may be demanded at any moment by the judge, on his
 own initiative or at the request of the committee or the assembly; the period he fixes may not be less than 15 days. -/
@@ -673,22 +771,31 @@ def accountsInProperForm (currentAccountForm summaryOfReceiptsAndExpenses partia
 
 /-! ## Art. 64: judgment of the accounts -/
 
-/-- Source: DL 53/2004 [anexo] art. 64 n.º 1 (vigor 2012-05-20). Reading 1: the creditors and the debtor are notified by éditos
-of ten days and then have five days to pronounce. Last day to pronounce, counted from the posting. -/
-def pronounceLastDay (cnt : Counter) (posting : Nat) : Nat := cnt (cnt posting 10) 5
+/-- Source: DL 53/2004 [anexo] art. 64 n.º 1 (vigor 2012-05-20). Reading 1: the creditors and the
+debtor are notified by éditos of ten days and then have five days to pronounce. Last day to
+pronounce, counted from the posting, the two periods as one. -/
+def pronounceLastDay (posting : Nat) : Nat := cpcEnd calendario true posting (10 + 5)
 
-/-- Source: DL 53/2004 [anexo] art. 64 n.º 1 (vigor 2012-05-20). Reading 2: the five days run at the same time as the ten
-days of the éditos, so the last day is that of the éditos. -/
-def pronounceLastDayConcurrent (cnt : Counter) (posting : Nat) : Nat := max (cnt posting 10) (cnt posting 5)
+/-- Source: DL 53/2004 [anexo] art. 64 n.º 1 (vigor 2012-05-20). Reading 2: the five days run at the
+same time as the ten days of the éditos, so the last day is that of the éditos. -/
+def pronounceLastDayConcurrent (posting : Nat) : Nat :=
+  max (cpcEnd calendario true posting 10) (cpcEnd calendario true posting 5)
 
 /-- Source: DL 53/2004 [anexo] art. 64 n.º 2 (vigor 2012-05-20). After the pronouncements the Ministério Público is given the
 case file, then the judge decides after any evidence needed. -/
 def prosecutorHeardBeforeDecision : Bool := true
 
-/-- The two readings differ by five days with plain calendar days. -/
-theorem art64_readings_differ (p : Nat) :
-    pronounceLastDay continuous p = pronounceLastDayConcurrent continuous p + 5 := by
-  simp [pronounceLastDay, pronounceLastDayConcurrent, continuous]
+/-- The concurrent reading never ends later. -/
+theorem art64_concurrent_not_later (p : Nat) :
+    pronounceLastDayConcurrent p ≤ pronounceLastDay p :=
+  Nat.max_le.mpr ⟨roll_mono _ (Nat.add_le_add_left (by decide : 10 ≤ 15) p),
+    roll_mono _ (Nat.add_le_add_left (by decide : 5 ≤ 15) p)⟩
+
+/-- Éditos posted on 5 March 2026: 20 March on the first reading, 16 March on the second. -/
+theorem art64_readings_can_differ :
+    pronounceLastDay (Date.toDays ⟨2026, 3, 5⟩) = Date.toDays ⟨2026, 3, 20⟩ ∧
+      pronounceLastDayConcurrent (Date.toDays ⟨2026, 3, 5⟩) = Date.toDays ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-! ## Art. 67: creditors' committee, assembly's powers -/
 
@@ -735,15 +842,23 @@ def mayConvene (isChairman : Bool) (otherMembersAsking : Nat) : Prop :=
 inductive Decision | carried | rejected | noQuorum | tie
   deriving DecidableEq, Repr
 
-/-- Source: DL 53/2004 [anexo] art. 69 n.º 2 (vigor 1900-01-01). No deliberation without the presence of the majority of the
-members. Decisions go by the majority of the votes of those present (reading: more for than against); on a tie the
-chairman has the casting vote. When the chairman is absent the tie stays (the text does not say). -/
-def committeeDecision (members present votesFor votesAgainst : Nat) (chairmanPresent chairmanVotesFor : Bool) : Decision :=
+/-- Source: DL 53/2004 [anexo] art. 69 n.º 2 (vigor 1900-01-01). No deliberation without the
+majority of the members. Decisions go by the majority of the votes of those present (read: more for
+than against); on a tie the chairman has the casting vote. `chairmanVote` is `none` when he is
+absent or abstained, and the tie stays (the text does not say). -/
+def committeeDecision (members present votesFor votesAgainst : Nat) (chairmanVote : Option Bool) :
+    Decision :=
   if present * 2 ≤ members then .noQuorum
   else if votesAgainst < votesFor then .carried
   else if votesFor < votesAgainst then .rejected
-  else if chairmanPresent then (if chairmanVotesFor then .carried else .rejected)
-  else .tie
+  else match chairmanVote with
+    | some inFavour => if inFavour then .carried else .rejected
+    | none => .tie
+
+/-- Two for, two against: the tie stays if the chairman abstained. -/
+example : committeeDecision 5 5 2 2 none = .tie ∧
+    committeeDecision 5 5 2 2 (some true) = .carried := by
+  decide
 
 /-- Source: DL 53/2004 [anexo] art. 69 n.º 2 (vigor 1900-01-01). Stricter reading of "maioria de votos dos membros presentes":
 more than half of those present vote in favour (abstentions count against). -/
@@ -755,7 +870,7 @@ theorem absolute_implies_relative (present votesFor votesAgainst : Nat) (h : pre
 
 /-- Five present, two for, one against, two abstaining: carried on the reading used, not on the strict reading. -/
 theorem committee_readings_differ :
-    committeeDecision 7 5 2 1 true true = .carried ∧ ¬ committeeCarriedAbsolute 5 2 := by
+    committeeDecision 7 5 2 1 (some true) = .carried ∧ ¬ committeeCarriedAbsolute 5 2 := by
   refine ⟨by decide, ?_⟩
   unfold committeeCarriedAbsolute; decide
 
@@ -781,9 +896,10 @@ def creditorsMayRequest (creditorsClaims totalNonSubordinated : Nat) : Prop :=
 
 instance (a b : Nat) : Decidable (creditorsMayRequest a b) := by unfold creditorsMayRequest; infer_instance
 
-/-- Source: DL 53/2004 [anexo] art. 75 n.º 2 (vigor 2012-05-20). Announcement on Citius and posting on the door of the debtor's
-seat or residence and establishments, with at least ten days' notice. -/
-def noticeTimely (cnt : Counter) (noticeDay meetingDay : Nat) : Prop := cnt noticeDay 10 ≤ meetingDay
+/-- Source: DL 53/2004 [anexo] art. 75 n.º 2 (vigor 2012-05-20). Announcement on Citius and posting
+on the door of the debtor's seat or residence and establishments, at least ten days before the
+meeting. It is a notice counted back from the meeting, and is not moved. -/
+def noticeTimely (noticeDay meetingDay : Nat) : Prop := noticeDay + 10 ≤ meetingDay
 
 /-- Recipients of the registered circulars. -/
 inductive Addressee
@@ -816,10 +932,11 @@ def noticeComplete (claimsPeriodRunning limitsSet : Bool) (n : Notice75) : Prop 
 
 /-! ## Art. 76: suspension of the assembly -/
 
-/-- Source: DL 53/2004 [anexo] art. 76 (vigor 2012-05-20). The judge may suspend the work of the assembly and resume it on one of
-the next 15 business days. -/
-def resumptionOk (C : Cal) (suspensionDay resumeDay : Nat) : Prop :=
-  C.biz resumeDay = true ∧ suspensionDay < resumeDay ∧ resumeDay ≤ addC C.biz suspensionDay 15
+/-- Source: DL 53/2004 [anexo] art. 76 (vigor 2012-05-20). The judge may suspend the work of the
+assembly and resume it on one of the next 15 business days. -/
+def resumptionOk (suspensionDay resumeDay : Nat) : Prop :=
+  calendario.biz resumeDay = true ∧ suspensionDay < resumeDay ∧
+    resumeDay ≤ addC calendario.biz suspensionDay 15
 
 /-! ## Art. 77: general majority, in use -/
 
