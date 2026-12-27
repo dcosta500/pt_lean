@@ -40,6 +40,7 @@ Triaged: none.
 * Art. 15 a) and j): to start within 180 days, to complete within one year and to deliver the report
   within one year are periods for an act, and pass from a Sunday or holiday (DL 47344/1966 [anexo]
   art. 279 e), `fimDoPrazo`, `passaFim`). The other reading: they end on the corresponding day.
+  30 June, for the fiscal returns (art. 15 l)), passes in the same way.
 * 7 n.º 2 a): "6 % das despesas elegíveis" is read as 6 % of the art. 7 n.º 1 expenses (the base), since including
   the general expenses themselves would be circular; guarantee costs share the same 6 % cap.
 * 12 n.º 4: "interrompido" is read as interruption in the technical sense (the 120 days restart from the reply);
@@ -460,6 +461,9 @@ example : [10, 11].map (fun d => obligationsOk ⟨⟨2025, 1, 2⟩, ⟨2025, 2, 
 /-- Source: Portaria 1071/2000 [decreto] art. 15 l) (vigor 1900-01-01). With repayable aid outstanding, the fiscal
 returns of year `y - 1` are due to IFADAP by 30 June of year `y`. -/
 def fiscalCopyDue (y : Nat) (repayableOutstanding : Bool) : Option Date :=
-  if repayableOutstanding then some ⟨y, 6, 30⟩ else none
+  if repayableOutstanding then some (passaFim ⟨y, 6, 30⟩) else none
+
+/-- 30 June 2024 is a Sunday. -/
+example : fiscalCopyDue 2024 true = some ⟨2024, 7, 1⟩ := by decide +kernel
 
 end Law.Acts.Portaria_1071_2000.P007

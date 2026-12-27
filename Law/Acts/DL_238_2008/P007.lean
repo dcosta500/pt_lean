@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 238/2008 — bases of the wave-energy pilot-zone concession (batch 007)
@@ -22,6 +22,9 @@ Triaged: Base XV (list of revenue heads, no decidable condition).
 
 ## Modelling choices and readings
 * Day periods are counted as calendar days with `Date.addDays`; the bases do not say how to count them.
+* The yearly inventory (Base V n.º 3) is an act: a 31 May on a Sunday or holiday passes to the next
+  working day (`Law.Prazos.passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does
+  not pass. The other reading: 31 May itself.
 * Year/month periods in Bases XXIII and XXV are counted in whole months elapsed since the trigger
   (a year = 12 months); "superior a um ano" is read as strictly more than 12 months.
 * Base XXIV n.º 5 is counted on dates: the sequestration must last «por seis meses» after normal
@@ -82,7 +85,10 @@ def termMonths : Nat := termYears * 12
 /-! ## Base V n.º 3 — yearly inventory -/
 
 /-- Source: DL 238/2008 [anexo] art. Base V n.º 3 (vigor 1900-01-01). Inventory for year `y` is due by 31 May of `y`. -/
-def inventoryDeadline (y : Nat) : Date := ⟨y, 5, 31⟩
+def inventoryDeadline (y : Nat) : Date := Law.Prazos.passaFim ⟨y, 5, 31⟩
+
+/-- 31 May 2026 is a Sunday. -/
+example : inventoryDeadline 2026 = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 238/2008 [anexo] art. Base V n.º 3 (vigor 1900-01-01). The inventory is referred to 31 December of `y - 1`. -/
 def inventoryReferenceDate (y : Nat) : Date := ⟨y - 1, 12, 31⟩
@@ -90,9 +96,9 @@ def inventoryReferenceDate (y : Nat) : Date := ⟨y - 1, 12, 31⟩
 /-- Source: DL 238/2008 [anexo] art. Base V n.º 3 (vigor 1900-01-01). Submission in year `y` is timely iff by 31 May. -/
 def inventoryTimely (y : Nat) (submitted : Date) : Bool := decide (submitted ≤ inventoryDeadline y)
 
-/-- The reference date always precedes the deadline (5 months gap). -/
-theorem inventory_reference_before_deadline (y : Nat) (h : 1 ≤ y) :
-    inventoryReferenceDate y < inventoryDeadline y := by
+/-- The reference date always precedes the day that the base names (5 months gap). -/
+theorem inventory_reference_before_named_day (y : Nat) (h : 1 ≤ y) :
+    inventoryReferenceDate y < ⟨y, 5, 31⟩ := by
   show (y - 1) * 10000 + 12 * 100 + 31 < y * 10000 + 5 * 100 + 31
   have : y = (y - 1) + 1 := by omega
   rw [this]; simp; omega

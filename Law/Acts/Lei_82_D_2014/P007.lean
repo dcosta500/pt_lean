@@ -38,8 +38,9 @@ Triaged: 50 (programmatic duties and working groups; see the triage file).
   national holiday passes to the next working day (DL 433/1999 [anexo] art. 20 n.º 1, through LGT
   art. 57 n.º 3). The other reading, Código Civil art. 279 e) alone, leaves a Saturday. A payment
   whose named day is in August runs to the 31st, working day or not (LGT art. 57-A n.º 1, applied
-  from 2022). Municipal holidays are not in the calendar, and the periods in days and months are not
-  moved.
+  from 2021, the year in which the article was added; the «vigor 2022-06-28» of the database is the
+  date of Lei 12/2022, which changed only n.º 2). Municipal holidays are not in the calendar, and
+  the periods in days and months are not moved.
 * 49-J n.º 2: the minimum of 0,20 EUR is the amount charged on top of the price of the packaging, and by n.º 3 c) it
   includes the contribution, so the final buyer pays at least twice the contribution
   (`passThrough_at_least_twice_contribution`). This is a deliberate policy choice, not a finding.
@@ -219,7 +220,7 @@ day 15 of the second month after the quarter of exigibility; an end in August ru
 Source: DL 398/1998 [anexo] art. 57-A n.º 1 (vigor 2022-06-28). -/
 def quarterPaymentDue (y q : Nat) : Date :=
   let named := quarterPaymentNamedDay y q
-  if named.m = 8 ∧ 2022 ≤ named.y then ⟨named.y, 8, 31⟩ else openDay named
+  if named.m = 8 ∧ 2021 ≤ named.y then ⟨named.y, 8, 31⟩ else openDay named
 
 /-- Source: Lei 82-D/2014 [corpo] art. 40 n.º 2 (vigor 1900-01-01). Payment on time. -/
 def bagPaidOnTime (exigibility paid : Date) : Bool :=
@@ -257,10 +258,10 @@ second month after the quarter of liquidation; on import with release for consum
 def packagingPaymentDue (importRelease : Bool) (customsDue : Date) (liquidation : Date) : Date :=
   if importRelease then customsDue else quarterPaymentDue liquidation.y (quarterOf liquidation.m)
 
-/-- 15 November 2026 is a Sunday and 15 May 2027 a Saturday; 15 August 2021 was a Sunday, and from
-2022 a payment of August runs to the 31st. 20 September 2026 is a Sunday. -/
+/-- 15 November 2026 is a Sunday and 15 May 2027 a Saturday. 15 August 2020 was a
+Saturday, and from 2021 a payment of August runs to the 31st. 20 September 2026 is a Sunday. -/
 example : quarterPaymentDue 2026 3 = ⟨2026, 11, 16⟩ ∧ quarterPaymentDue 2027 1 = ⟨2027, 5, 17⟩ ∧
-    quarterPaymentDue 2021 2 = ⟨2021, 8, 16⟩ ∧ quarterPaymentDue 2026 2 = ⟨2026, 8, 31⟩ ∧
+    quarterPaymentDue 2020 2 = ⟨2020, 8, 17⟩ ∧ quarterPaymentDue 2021 2 = ⟨2021, 8, 31⟩ ∧
     noticeDeadline false 2026 9 = ⟨2026, 9, 21⟩ := by
   decide +kernel
 

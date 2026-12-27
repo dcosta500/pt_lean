@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 62/2020 (Sistema Nacional de Gás) — batch 034
@@ -62,6 +62,9 @@ years), XLIV (rescue after 15 years with one year's notice; net book value).
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
   The year of the rescue notice (Base XLIV) runs from the notice instead, as its n.º 2 says:
   «decorrido o período de um ano sobre a notificação do resgate».
+* Fixed dates for an act (Bases XXIX n.º 3 and XXXI n.º 2) pass from a Sunday or holiday to the next
+  working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does not pass.
+  The other reading: the day the text names.
 
 ## Notes (not findings)
 * Art. 143 n.º 9 exempts "a forma de comunicação prevista na alínea e) do n.º 2"; communication / image is in
@@ -485,11 +488,16 @@ def interruptionLawful (publicInterest imperativeService alternativesExhausted u
 
 /-- Source: DL 62/2020 [anexo] art. Base XXIX n.º 3 (vigor 1900-01-01). RNTIAT characterisation and PDIRG proposal
 due by the end of the first quarter of each odd year; none due in even years. -/
-def planningSubmissionDue (y : Nat) : Option Date := if y % 2 = 1 then some ⟨y, 3, 31⟩ else none
+def planningSubmissionDue (y : Nat) : Option Date :=
+  if y % 2 = 1 then some (passaFim ⟨y, 3, 31⟩) else none
 
 /-- Source: DL 62/2020 [anexo] art. Base XXXI n.º 2 (vigor 1900-01-01). Report on reserves of month `m` of year `y`
 due on day 15 of the following month. -/
-def reservesReportDue (y m : Nat) : Date := if m = 12 then ⟨y + 1, 1, 15⟩ else ⟨y, m + 1, 15⟩
+def reservesReportDue (y m : Nat) : Date :=
+  passaFim (if m = 12 then ⟨y + 1, 1, 15⟩ else ⟨y, m + 1, 15⟩)
+
+/-- 15 November 2026 is a Sunday. -/
+example : reservesReportDue 2026 10 = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-! ## Base XXXII, XXXIX — caução and contractual sanctions -/
 
