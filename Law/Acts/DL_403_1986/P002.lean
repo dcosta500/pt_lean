@@ -19,7 +19,7 @@ on the registry), 112-A (legalization of merchants' books), 112-B (appointment o
   not in the calendar.
 * Art. 110 n.º 3: the 5, 2 and 30 days are consecutive (n.º 2 of art. 155). Other reading: n.º 5
   makes the Código do Procedimento Administrativo subsidiary, and they are working days (CPA, art.
-  87).
+  87). The same goes for the 30 days of the appeal of n.os 2 and 4.
 * Art. 110 n.º 2 and 4: the period of the hierarchical appeal against the refusal of a certificate
   is the 30 days of art. 101 n.º 2, counted from the communication of the order of refusal.
 * Art. 112-A n.º 3 does not say from when the 48 hours run; the start is a parameter (`inicio`).

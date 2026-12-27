@@ -20,8 +20,11 @@ Decreto art. 2 (transitional rules); Anexo (Código) arts. 15, 16, 18, 19, 29-A,
   days after `start`; the day of the trigger is not counted. The statute says "dias úteis" only in
   art. 54 n.º 2.
 * Arts. 80 n.º 1 and 93 n.º 1: the 10 days run before the judge, so they are read as procedural
-  (`fimProcessual false`: suspended in the judicial holidays, the end passed from a closed day).
-  Other reading: only the rule of the registry, without judicial holidays.
+  (`fimProcessual`: suspended in the judicial holidays, the end passed from a closed day). In art.
+  80 n.º 1 an arresto and a seizure in insolvency are urgent, with no suspension (CPC, arts. 138
+  n.º 1 and 363 n.º 1: «revestem sempre caráter urgente»; CIRE, art. 9 n.º 1: «tem carácter
+  urgente»). The three working days with a fine (CPC, art. 139 n.º 5) are left out of both. Other
+  reading: only the rule of the registry, without judicial holidays.
 * Art. 80 n.º 6: «no prazo de oito dias» is counted as eight days. Other reading (Código Civil,
   art. 279 d)): it is one week.
 * Month and year terms use `Law.Prazos.addMonths` (a year is twelve months). A registration governed
@@ -637,20 +640,39 @@ inductive HolderDeclaration
 def citationRequired (provisionalSeizureRegistration holderIsDebtor : Bool) : Bool :=
   provisionalSeizureRegistration && !holderIsDebtor
 
+/-- The provisional registrations of art. 80 n.º 1: arresto, penhora, or seizure in insolvency. -/
+inductive Apreensao
+  | arresto | penhora | insolvencia
+  deriving DecidableEq, Repr
+
+/-- Whether the seizure belongs to a process that the law makes urgent. -/
+def Apreensao.urgente (a : Apreensao) : Bool := a != .penhora
+
 /-- Source: DL 403/1986 [anexo] art. 80 n.os 1, 3 and 4 (vigor 1900-01-01). The holder declares
 within 10 days whether the shares are theirs; after them a late or absent declaration counts as
 silence. -/
-def effectiveDeclaration (cited today : Date) (declared : Option (Bool × Date)) :
+def effectiveDeclaration (a : Apreensao) (cited today : Date) (declared : Option (Bool × Date)) :
     HolderDeclaration :=
-  let fim := fimProcessual false cited 10
+  let fim := fimProcessual a.urgente cited 10
   match declared.filter fun x => decide (x.2 ≤ fim) && decide (x.2 ≤ today) with
   | some (owns, _) => if owns then .theirs else .notTheirs
   | none => if today ≤ fim then .pending else .silent
 
 /-- Cited on 4 March 2026, the holder may still declare on Monday the 16th. -/
-example : effectiveDeclaration ⟨2026, 3, 4⟩ ⟨2026, 3, 16⟩ (some (true, ⟨2026, 3, 16⟩)) = .theirs ∧
-    effectiveDeclaration ⟨2026, 3, 4⟩ ⟨2026, 3, 16⟩ none = .pending ∧
-    effectiveDeclaration ⟨2026, 3, 4⟩ ⟨2026, 3, 17⟩ none = .silent := by decide +kernel
+example : let declaration := effectiveDeclaration .penhora ⟨2026, 3, 4⟩
+    declaration ⟨2026, 3, 16⟩ (some (true, ⟨2026, 3, 16⟩)) = .theirs ∧
+    declaration ⟨2026, 3, 16⟩ none = .pending ∧
+    declaration ⟨2026, 3, 17⟩ none = .silent := by decide +kernel
+
+/-- Cited on 10 July 2026: in an arresto or an insolvency the 10 days end on 20 July; in a penhora
+they stop in the judicial holidays, and a declaration of 1 September still counts. -/
+example : [Apreensao.arresto, .insolvencia, .penhora].map (fun a =>
+      (effectiveDeclaration a ⟨2026, 7, 10⟩ ⟨2026, 7, 20⟩ none,
+        effectiveDeclaration a ⟨2026, 7, 10⟩ ⟨2026, 7, 21⟩ none,
+        effectiveDeclaration a ⟨2026, 7, 10⟩ ⟨2026, 9, 1⟩ (some (true, ⟨2026, 9, 1⟩)))) =
+    [(.pending, .silent, .silent), (.pending, .silent, .silent),
+      (.pending, .pending, .theirs)] := by
+  decide +kernel
 
 /-- Judge's consequence. -/
 inductive JudgeAction
