@@ -50,6 +50,11 @@ import Law.Prazos.Auxiliares
   set to business days (Código do Procedimento Administrativo, art. 87) is the reading. Other
   reading: consecutive days with the end passed. The 180 days of n.º 3 a) are "dias corridos", with
   the end passed. In both cases silence only counts after the last day.
+* DL 257/2009 art. 8, end of a period in consecutive days: it passes from a Sunday or holiday
+  (Código Civil, art. 279 e)), so a Saturday counts. Other reading: the application is before the
+  DGADR, and the end also passes from a day on which the service is not open, Saturdays included
+  (CPA, art. 87 f)). For an application of 18 May 2026, tacit approval exists on Sunday, 15
+  November, under the first, and only on Tuesday, the 17th, under the other.
 * Durations and elapsed times do not pass: DL 141/1988 art. 8 n.os 1 a) and 3 c) and art. 10
   n.os 1 and 3; DL 20/1990 arts. 2 n.º 2, 4 and 6 n.º 3 ("decorridos mais de 90 dias").
 * DL 257/2009 arts. 19 n.º 1 and 27 n.º 2 are duties to report: consecutive days, and a last day on
@@ -429,6 +434,12 @@ def tacitApproval (C : Cal) (business : Bool) (application : Nat) (opinion : Opt
 /-- The 180th day after 19 May 2026 is Sunday, 15 November: approval only from the 17th. -/
 example : ([⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩] : List Date).map (fun t =>
     tacitApproval calendario false (Date.toDays ⟨2026, 5, 19⟩) none false t.toDays) =
+    [false, true] := by
+  decide +kernel
+
+/-- The 180th day after 18 May 2026 is Saturday, 14 November, which counts: approval on the 15th. -/
+example : ([⟨2026, 11, 14⟩, ⟨2026, 11, 15⟩] : List Date).map (fun t =>
+    tacitApproval calendario false (Date.toDays ⟨2026, 5, 18⟩) none false t.toDays) =
     [false, true] := by
   decide +kernel
 

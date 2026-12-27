@@ -37,6 +37,8 @@ Triaged (results/triage/RAR_22_1985_006.jsonl): 258, 263, 266.
 * Art. 303: the seven years run from an `accession` date that this batch does not state; with 1 January 1986 they end
   on 31 December 1992, which is the end of the second reduced period named in the article (`sugar_period_end_1986`).
   The pro rata reduction counts both named days and divides by the length of the calendar year of the period.
+  For an accession on 29 February the seven years end on 28 February, the last day of that month
+  (Código Civil, art. 279 c)); taking the eve of that day would drop it from the period.
 * Art. 304 n.º 3 a): the aid is a Community amount adjusted for the difference of minimum prices; the adjustment
   itself is an input, only the ceiling (never above the Community aid) and the phases are computed.
 
@@ -394,17 +396,9 @@ def importFree (biz : Nat → Bool) (lodged : Date) (issuedOn : Option Date) (to
 def statisticalSystemAllowed (restrictedUnder269or280 : Bool) (t : Date) : Bool :=
   !restrictedUnder269or280 && decide (t ≤ ⟨1988, 12, 31⟩)
 
-/-- `t` minus `k` months, same day or the last day of the shorter month. -/
-def subMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.y * 12 + (t.m - 1)
-  let idx' := idx - k
-  let y := idx' / 12
-  let m := idx' % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Source: RAR 22/1985 [anexo] art. 270 n.º 3 (vigor 1900-01-01). The rules of the systems must be communicated to the Commission at the latest 3 months before the date of accession. -/
 def communicatedInTime (accession communicated : Date) : Bool :=
-  decide (communicated ≤ subMonths accession 3)
+  decide (communicated ≤ Law.Prazos.mesesAntes accession 3)
 
 /-- Source: RAR 22/1985 [anexo] art. 276 n.º 3 (vigor 1900-01-01). The committee's opinion is adopted with at least 54 votes. -/
 def committeeOpinionAdopted (votesFor : Nat) : Bool := decide (54 ≤ votesFor)
@@ -413,7 +407,8 @@ def committeeOpinionAdopted (votesFor : Nat) : Bool := decide (54 ≤ votesFor)
 def mayApplyFixing (biz : Nat → Bool) (opinion : Date) (negative conforms : Bool) (today : Date) : Bool :=
   !negative || conforms || decide (Law.Prazos.addC biz opinion.toDays 10 < today.toDays)
 
-theorem sub3_example : subMonths ⟨1986, 3, 1⟩ 3 = ⟨1985, 12, 1⟩ := by decide
+example : communicatedInTime ⟨1986, 3, 1⟩ ⟨1985, 12, 1⟩ = true ∧
+    communicatedInTime ⟨1986, 3, 1⟩ ⟨1985, 12, 2⟩ = false := by decide
 
 /-- The wait of art. 276 never lets a contrary fixing take effect on the day of the opinion or before. -/
 theorem contrary_fixing_waits (biz : Nat → Bool) (o t : Date) (h : t.toDays ≤ o.toDays) :
@@ -649,6 +644,9 @@ def extraQuantityMayBeAuthorised (accession t : Date) (balanceInsufficient excep
   inSugarPeriod accession t && (balanceInsufficient || exceptionalCircumstances)
 
 theorem sugar_period_end_1986 : sugarPeriodEnd ⟨1986, 1, 1⟩ = ⟨1992, 12, 31⟩ := by decide
+
+/-- A hypothetical accession on 29 February 1988: 1995 has no such day. -/
+example : sugarPeriodEnd ⟨1988, 2, 29⟩ = ⟨1995, 2, 28⟩ := by decide
 
 /-- The pro rata quantity of the 1992 period (184 days of 366) and of 1986 (123 days of 365). -/
 theorem sugar_pro_rata_values :

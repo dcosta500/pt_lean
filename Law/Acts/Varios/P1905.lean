@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1905: DL 140/2013, DL 146/2014, DL 26-A/2014, DL 121/2015, DL 246/2015, DL 19/2017
@@ -32,8 +33,10 @@ import Law.Common
 * Month-level rules (DL 26-A/2014 art. 8, 14, 15; DL 246/2015 art. 4) use month indices `y*12 + (m-1)`;
   "até ao final do segundo mês anterior ao do sorteio" = communication month + 2 ≤ draw month; "no prazo de um ano
   após o termo do mês da sua emissão" = communication month ≤ issue month + 12.
-* DL 146/2014 art. 16 n.º 1: 5 years = 10 semesters; the penultimate semester ends 54 months after issue. Adding
-  months keeps the day of month (no end-of-month clipping; harmless for the comparisons made).
+* DL 146/2014 art. 16 n.º 1: 5 years = 10 semesters; the penultimate semester ends 54 months
+  after issue.
+* Months and years are added with `Law.Prazos.addMonths`: where the target month has no
+  corresponding day, the period ends on its last day (Código Civil, art. 279 c)).
 * DL 146/2014 art. 21 and DL 121/2015 art. 23: "N dias após a publicação" = publication date + N calendar days
   (publication dates from the DR header shown by the DB: 2014-10-09 and 2015-06-30).
 * DL 121/2015 art. 8 n.º 3: an opinion issued after day 60 does not undo the tacit approval (literal).
@@ -59,23 +62,21 @@ None.
   always falls before the 150-day mark of art. 5 n.º 5, so the fallback never fires while transport is still open.
 * DL 26-A/2014 art. 14 n.º 3 deems archived invoices communicated in the archiving month and declares them
   eligible, which can be more than one year after the month of issue (art. 8 n.º 7); n.º 3 is the special rule.
-* Left out: DL 140/2013 art. 15-A n.º 2-3, 11 (competence, IP ownership); DL 146/2014 art. 4 n.º 2 publication
-  venues; DL 121/2015 art. 8 n.º 5-6, 8-9 (procedure, expenses).
+
+## Left out
+DL 140/2013 art. 15-A n.º 2-3, 11 (competence, IP ownership); DL 146/2014 art. 4 n.º 2 publication
+venues; DL 121/2015 art. 8 n.º 5-6, 8-9 (procedure, expenses).
 -/
 
 namespace Law.Acts.Varios.P1905
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Helpers -/
 
 /-- Month index `y*12 + (m-1)` of a date. -/
 def monthIdx (t : Date) : Nat := t.y * 12 + (t.m - 1)
-
-/-- Add `k` months to a date, keeping the day of month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let i := t.y * 12 + (t.m - 1) + k
-  ⟨i / 12, i % 12 + 1, t.d⟩
 
 /-! ## DL 140/2013 art. 15-A — consultants of the Agência, I. P. -/
 
@@ -97,7 +98,7 @@ def canDesignate (inOffice : Nat) (c : Candidate) : Bool :=
 /-- Source: DL 140/2013 [corpo] art. 15-A n.º 4 (vigor 2023-10-05). End of the commission after `renewals`
 renewals: three years per period, but never beyond the end of the MFF in force at designation (day numbers). -/
 def commissionEnd (designation : Date) (renewals : Nat) (mffEnd : Nat) : Nat :=
-  min (Date.toDays ⟨designation.y + 3 * (renewals + 1), designation.m, designation.d⟩) mffEnd
+  min (addMonths designation (12 * 3 * (renewals + 1))).toDays mffEnd
 
 theorem commissionEnd_le_mff (d : Date) (k mff : Nat) : commissionEnd d k mff ≤ mff := by
   unfold commissionEnd; omega
@@ -186,6 +187,12 @@ def renewalTimely (issue request : Date) : Bool := request.key ≤ (addMonths is
 theorem renewal_deadline_before_expiry :
     renewalTimely ⟨2024, 3, 15⟩ ⟨2028, 9, 15⟩ = true ∧ renewalTimely ⟨2024, 3, 15⟩ ⟨2028, 9, 16⟩ = false ∧
     cardExpiry ⟨2024, 3, 15⟩ = ⟨2029, 3, 15⟩ := by decide
+
+/-- From 29 February 2024 and from 31 August 2024: the absent day is the last of February. -/
+example : cardExpiry ⟨2024, 2, 29⟩ = ⟨2029, 2, 28⟩ ∧
+    commissionEnd ⟨2024, 2, 29⟩ 0 (Date.toDays ⟨2034, 1, 1⟩) = Date.toDays ⟨2027, 2, 28⟩ ∧
+    renewalTimely ⟨2024, 8, 31⟩ ⟨2029, 2, 28⟩ = true ∧
+    renewalTimely ⟨2024, 8, 31⟩ ⟨2029, 3, 1⟩ = false := by decide
 
 /-- Source: DL 146/2014 [corpo] art. 16 n.º 3 e 4 (vigor 1900-01-01). A card of a departing worker is overdue
 when not returned to ANSR within the 10 days of art. 5 n.º 2 (counted from `trigger`). -/
