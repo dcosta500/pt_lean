@@ -31,6 +31,9 @@ import Law.Profissoes.Ordens
 * 99: rehabilitation after expulsion (more than 15 years after trânsito em julgado, good conduct, request).
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Durations in months (ℕ) unless stated; dates use `Law.Date`. "Cinco/quinze anos após" is `plusYears`
   (same day and month); a 29 February start gives an invalid date (not resolved).
 * "30 dias" (arts. 62 n.º 3, 88 n.º 1) are calendar days (`Date.addDays`); the "10 dias úteis" of art. 93
@@ -184,9 +187,10 @@ structure Case where
   reincidentLight : Bool
   /-- gravely harmful to the honour or property of others or equivalent values (judgment) -/
   gravelyHarmful : Bool
-  /-- culpable non-payment of quotas, and its length in months -/
+  /-- culpable non-payment of quotas, and the day since which they are unpaid -/
   culpableQuota : Bool
-  quotaMonths : Nat
+  quotaUnpaidSince : Date
+  today : Date
   /-- quotas in debt paid voluntarily -/
   voluntarilyPaid : Bool
   /-- affects dignity and prestige so as to rule out participation definitively (judgment) -/
@@ -199,7 +203,17 @@ infractions in professional practice, except culpable non-payment of quotas over
 quotas were paid voluntarily. -/
 def lappSuspAllowedInfraction (k : Case) : Prop := k.gravity ≠ .leve ∧ k.inProfession = true
 def lappSuspAllowedQuota (k : Case) : Prop :=
-  k.culpableQuota = true ∧ k.quotaMonths > 12 ∧ k.voluntarilyPaid = false
+  k.culpableQuota = true ∧ Law.Prazos.addMonths k.quotaUnpaidSince 12 < k.today ∧
+    k.voluntarilyPaid = false
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example :
+    let k : Date → Case :=
+      fun t => ⟨.leve, true, false, false, true, ⟨2025, 1, 10⟩, t, false, false, false⟩
+    ¬ lappSuspAllowedQuota (k ⟨2026, 1, 10⟩) ∧ lappSuspAllowedQuota (k ⟨2026, 1, 11⟩) := by
+  unfold lappSuspAllowedQuota
+  decide
 
 /-- Source: Lei 101/2015 [anexo2] art. 80 n.º 4 (vigor 2024-03-01). Suspension, reading `conj`
 (reincidence *and* gravely harmful) or `disj` (either), plus the quota case; subject to Lei 2/2013. -/
@@ -229,7 +243,8 @@ theorem reincident_leve_never_suspended (conj : Bool) (k : Case) (m : Nat) (hl :
 /-- The two readings of n.º 4 differ exactly on a grave infraction that is gravely harmful but not
 reincident (or reincident but not gravely harmful). -/
 theorem readings_differ (m : Nat) :
-    let k : Case := ⟨.grave, true, false, true, false, 0, false, false, false⟩
+    let k : Case :=
+      ⟨.grave, true, false, true, false, ⟨2025, 1, 10⟩, ⟨2025, 1, 10⟩, false, false, false⟩
     applicable false k (.susp m) ∧ ¬ applicable true k (.susp m) := by
   simp [applicable, suspApplicable, lappSuspAllowedInfraction, lappSuspAllowedQuota]
 
@@ -365,7 +380,7 @@ theorem timely_payment_protects (e t d : Date) (b : Bool) (h : d ≤ fineDue e) 
 culpability or duration condition, whereas unpaid quotas require culpability and more than 12 months. -/
 theorem fine_default_suspends_fast :
     inscriptionSuspended ⟨2027, 1, 1⟩ ⟨2027, 2, 1⟩ none true ∧
-    ¬ Law.Profissoes.Ordens.lappQuotaSusp false 1 := by
+    ¬ Law.Profissoes.Ordens.lappQuotaSusp false ⟨2027, 1, 1⟩ ⟨2027, 2, 1⟩ := by
   unfold inscriptionSuspended fineDue Law.Profissoes.Ordens.lappQuotaSusp
   decide
 

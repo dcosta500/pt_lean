@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 2047: transitional regime of nuclear-medicine units (Portaria 93/2024), community mental-health
@@ -29,6 +30,9 @@ import Law.Common
   seed potato; registered producers also struck off the list).
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Money in cents (`Cents`); escudo coimas in centavos. Rates in milli-percent (`Rate`).
 * Day counts on `Date.addDays` (trigger day excluded). Working days skip Saturday, Sunday and a `holiday` predicate
   supplied by the caller (holidays are outside these texts).
@@ -420,13 +424,18 @@ def interestDue (newNotice d : Option Date) : Bool :=
 /-- Source: Regulamento 791/2018 [decreto] art. 6 (vigor 1900-01-01). More than 12 months unpaid must be reported for
 disciplinary proceedings (n.º 1); suspension is possible only if the default is culpable and lasts over 12 months
 (n.º 2); voluntary payment extinguishes the proceedings or the sanction (n.º 3). -/
-def mustReport (monthsUnpaid : Nat) : Bool := monthsUnpaid > 12
+def mustReport (unpaidSince today : Date) : Bool :=
+  decide (Law.Prazos.addMonths unpaidSince 12 < today)
 
-def suspensionAvailable (monthsUnpaid : Nat) (culpable paidVoluntarily : Bool) : Bool :=
-  monthsUnpaid > 12 && culpable && !paidVoluntarily
+def suspensionAvailable (unpaidSince today : Date) (culpable paidVoluntarily : Bool) : Bool :=
+  mustReport unpaidSince today && culpable && !paidVoluntarily
 
-theorem no_suspension_at_12 (c p : Bool) : suspensionAvailable 12 c p = false := by
-  cases c <;> cases p <;> decide
+/-- Unpaid since 10 January 2025: no suspension on 10 January 2026, the last day of the twelve
+months; from the 11th on there may be one, although only twelve are complete. -/
+theorem no_suspension_on_last_day_of_12 :
+    [10, 11].map (fun d => suspensionAvailable ⟨2025, 1, 10⟩ ⟨2026, 1, d⟩ true false) =
+      [false, true] := by
+  decide
 
 /-! ## Decreto 21/2006 art. 2 -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Associações públicas profissionais — OROC, OSAE, Ordem dos Advogados (and the Lei 2/2013 frame)
@@ -36,6 +37,7 @@ import Law.Common
 Units: durations in **months** (ℕ) unless stated (calendar days via `Law.Date.toDays`); money in
 cents (ℤ); the "alçadas" (LOSJ) of the comarca / Relação, the RMMG and the UC are parameters.
 OROC's "30 dias" minimum suspension is taken as 1 month.
+The default in the fees is the exception: it is counted between two dates (`lappQuotaSusp`).
 
 ## FINDINGS
 * `oroc_single_inclusive_iff`, `oroc_inclusive_spoiler_free`, `oroc_exclusive_spoiler`: in OROC art. 22.º
@@ -812,21 +814,36 @@ theorem record_divergence (m : Nat) : osaeRecord (.susp m) = none ∧ oaRecordSu
 /-! ### Unpaid fees -/
 
 /-- Source: Lei 2/2013 [corpo] art. 18 n.º 4 (vigor 2023-04-27) — suspension for unpaid fees only if
-culpable and lasting more than 12 months. Same text: Lei 145/2015 [anexo] art. 140 n.º 4
-(vigor 1900-01-01); Lei 154/2015 [anexo] art. 110 n.º 1 d) (vigor 1900-01-01). -/
-def lappQuotaSusp (culpable : Bool) (months : Nat) : Prop := culpable = true ∧ months > 12
-def oaQuotaSusp (culpable : Bool) (months : Nat) : Prop := culpable = true ∧ months > 12
-def osaeQuotaSusp (culpable : Bool) (months : Nat) : Prop := culpable = true ∧ months > 12
+culpable and lasting more than 12 months. The fees are unpaid since the day `since`, and the 12
+months end on the corresponding day: more than 12 from the next one on. Same text: Lei 145/2015
+[anexo] art. 140 n.º 4 (vigor 1900-01-01); Lei 154/2015 [anexo] art. 110 n.º 1 d) (vigor
+1900-01-01). -/
+def lappQuotaSusp (culpable : Bool) (since today : Date) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths since 12 < today
+def oaQuotaSusp (culpable : Bool) (since today : Date) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths since 12 < today
+def osaeQuotaSusp (culpable : Bool) (since today : Date) : Prop :=
+  culpable = true ∧ Law.Prazos.addMonths since 12 < today
+
+/-- Unpaid since 10 January 2025: more than twelve months from 11 January 2026 on, although only
+twelve are complete. -/
+example : ¬ lappQuotaSusp true ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ ∧
+    lappQuotaSusp true ⟨2025, 1, 10⟩ ⟨2026, 1, 11⟩ := by
+  unfold lappQuotaSusp
+  decide
+
 /-- Source: Lei 140/2015 [anexo] art. 93 n.º 3 (vigor 2024-03-01) — breach of art. 68 (fees): sanction
 not above a fine. -/
-def orocQuotaSusp (_culpable : Bool) (_months : Nat) : Prop := False
+def orocQuotaSusp (_culpable : Bool) (_since _today : Date) : Prop := False
 
-theorem oroc_quota_stricter (c : Bool) (m : Nat) :
-    (orocQuotaSusp c m → lappQuotaSusp c m) ∧ (lappQuotaSusp true 13 ∧ ¬ orocQuotaSusp true 13) :=
-  ⟨fun h => h.elim, by unfold lappQuotaSusp orocQuotaSusp; simp⟩
+theorem oroc_quota_stricter (c : Bool) (s t : Date) (h : Law.Prazos.addMonths s 12 < t) :
+    (orocQuotaSusp c s t → lappQuotaSusp c s t) ∧
+      (lappQuotaSusp true s t ∧ ¬ orocQuotaSusp true s t) :=
+  ⟨fun h => h.elim, ⟨rfl, h⟩, id⟩
 
-theorem oa_osae_quota_match (c : Bool) (m : Nat) :
-    (oaQuotaSusp c m ↔ lappQuotaSusp c m) ∧ (osaeQuotaSusp c m ↔ lappQuotaSusp c m) := ⟨Iff.rfl, Iff.rfl⟩
+theorem oa_osae_quota_match (c : Bool) (s t : Date) :
+    (oaQuotaSusp c s t ↔ lappQuotaSusp c s t) ∧ (osaeQuotaSusp c s t ↔ lappQuotaSusp c s t) :=
+  ⟨Iff.rfl, Iff.rfl⟩
 
 /-! ## 8. Professional stages (months) -/
 

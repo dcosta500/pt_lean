@@ -12,6 +12,9 @@ import Law.Profissoes.Ordens
 Triaged: none.
 
 ## Modelling choices and readings
+* The quotas are unpaid since a given day, and «superior a 12 meses» is read from date to date
+  (DL 47344/1966 [anexo] art. 279 c)): more than twelve months from the day after the last one of
+  them, and not only when one more month is complete.
 * Periods in days are calendar days via `Law.Date.toDays`: `withinDays t a k` = `a` on or after `t`
   and at most `k` days later; "com a antecedência de k dias" = at least `k` days before.
   Long periods (years, months) are in months (ℕ) on an abstract month clock.
@@ -517,13 +520,15 @@ structure Case where
   pecuniaryOrigin : Bool        -- n.º 7
   quotaOrigin : Bool            -- n.º 8: the pecuniary duty is the quota
   culpable : Bool
-  monthsUnpaid : Nat
+  unpaidSince : Date
+  today : Date
   paidVoluntarily : Bool        -- n.º 9
 
 /-- Source: Lei 125/2015 [anexo2] art. 80 n.ºs 7-9 (vigor 1900-01-01). Suspension for unpaid quotas:
 culpable, more than 12 months, and not paid voluntarily. -/
 def quotaSuspension (k : Case) : Prop :=
-  k.quotaOrigin = true ∧ k.culpable = true ∧ k.monthsUnpaid > 12 ∧ k.paidVoluntarily = false
+  k.quotaOrigin = true ∧ k.culpable = true ∧
+    Law.Prazos.addMonths k.unpaidSince 12 < k.today ∧ k.paidVoluntarily = false
 
 /-- Source: Lei 125/2015 [anexo2] art. 80 n.ºs 2-8 (vigor 1900-01-01). Applicable sanction kinds by rank:
 warning for minor, registered reprimand for minor when culpability excludes a mere warning, fine for
@@ -544,7 +549,7 @@ def removedFromOffice (holdsOffice : Bool) (s : Sanction) : Bool := holdsOffice 
 
 /-- Art. 80 n.ºs 8–9 coincide with Lei 2/2013 art. 18 n.ºs 4–5 for unpaid quotas (not paid). -/
 theorem omv_quota_eq_lapp (k : Case) (hq : k.quotaOrigin = true) (hp : k.paidVoluntarily = false) :
-    quotaSuspension k ↔ Ordens.lappQuotaSusp k.culpable k.monthsUnpaid := by
+    quotaSuspension k ↔ Ordens.lappQuotaSusp k.culpable k.unpaidSince k.today := by
   unfold quotaSuspension Ordens.lappQuotaSusp; simp [hq, hp]
 
 /-- Voluntary payment always excludes suspension for quotas. -/
