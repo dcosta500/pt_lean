@@ -17,26 +17,51 @@ Ctx `corpo`, text as consolidated in the DRE snapshot. Unqualified "art." is of 
   art. 75 (ACT declarations in 30 days), art. 77 (suspension of the time to apply).
 
 ## Modelling choices and readings
-* Money in cents. IAS is a parameter. Days are calendar days unless the article says "dias úteis"; working days are
-  decided by a caller-supplied calendar `isBD : Date → Bool` (the statute does not define it here).
-* `nthDayAfter` / `countDays` count days from the day after the trigger ("a contar de"), the trigger day not counted.
+* Money in cents. IAS is a parameter.
+* The act has no general counting rule, but says «dias consecutivos» where it wants consecutive days
+  (arts. 44 n.º 3, 49, 72 n.º 1 and 78 n.º 2). So the other periods of the procedure run in working
+  days, also without that word (`fimDiasUteis`; CPA art. 87 c)): arts. 17 n.º 2 a), 70 n.º 8 (the
+  second transmission) and 75. The other reading takes consecutive days.
+* Arts. 44 n.º 3 and 72 n.º 1: an act before a service, in consecutive days; an end on a Saturday,
+  Sunday or holiday passes to the next working day (`fimPeranteServico`; CPA art. 87 f)).
+* Art. 10-A n.ºs 2-3: the hire is not an act of a procedure. The 30 days are consecutive, and both
+  ends pass from a Sunday or holiday (CC arts. 279 e) and 296). In the other readings the 30 days
+  are working days, and the end of the month, to which the level of employment «tem de se
+  verificar», does not pass.
+* Art. 10-A n.º 2: a hire made before the termination also counts; the other reading of «novo
+  trabalhador» asks for one made after it.
+* Art. 10-A n.º 5: only a termination by agreement that aims at n.º 1 can violate n.ºs 1 to 3, by
+  not keeping the level of employment. The violation exists once the last day for the hire has
+  passed: the one of n.º 2 and, after a notification, the one of n.º 3. In the other reading it
+  exists only after the period of n.º 3.
+* The calendar is `Law.Prazos.calendario`; regional and municipal holidays are not in it.
 * Open-textured facts (adequacy, "motivo justificativo" under the Código do Trabalho, "posto de trabalho de
   complexidade técnica") are `Bool` inputs.
 * Art. 52 n.º 5 a) is read as lifting only the absence-from-territory suspension of n.º 4, not the suspension for
   working during the dispensation period.
-* Art. 56: the "five years from the date of the requerimento" and "three years" end on the corresponding anniversary.
-* Art. 70 n.º 3: the 3 working days' notice are counted from the sending to the appearance day.
+* Art. 56 c): the five years end at the end of the anniversary (CC art. 279 c)), and the right
+  ceases only after it; in the other reading it ceases on that day. The three years of a) are
+  reached on the anniversary («igual ou superior»).
+* Art. 70 n.º 3: the 3 working days' notice are counted from the sending to the appearance day. The
+  other reading counts them back from the appearance: for Wednesday, 11 March 2026, a letter sent on
+  Saturday the 7th would be late, and Friday the 6th the last day.
+* Art. 70 n.º 8: the second transmission is deemed notified on the 3rd day after it, a presumption
+  in calendar days. An access before that day notifies earlier, and a later one does not postpone
+  it.
 * Art. 70 n.º 5 says convocations and notifications are presumed made "nos termos do número anterior" (the 3rd working
   day of n.º 4); n.º 3 has its own presumption (3rd calendar day, or next working day). `art70_n4_never_before_n3`
   shows n.º 4's date is never earlier; `art70_n3_n4_differ` an exact case where they differ. We keep n.º 3 for
   summonses and n.º 4 for annulment notices, and n.º 5 as an effect rule, and do not call the overlap a defect.
-* Art. 42 n.º 1 e) refers illness to art. 45, whose 5 working days run from the start of the illness, whereas art. 42
-  n.º 3 counts from knowledge of the fact; `illness_deadline_reading` shows they differ. Art. 45, the specific rule,
-  is used for illness.
+* Art. 42 n.º 1 e) refers illness to art. 45, whose 5 working days run from the start of the
+  illness, whereas art. 42 n.º 3 counts from knowledge of the fact. Art. 45, the specific rule, is
+  used for illness (`illnessCommTimely`), so `commTimely` leaves it out.
+* Art. 77 n.ºs 1 a) and 3: an illness suspends the time to apply without confirmation, and one of
+  more than 30 days only if communicated and confirmed. In the other reading n.º 3 is the only
+  case, and an illness of up to 30 days never suspends.
 * Art. 32 n.º 2: the pension is compared on a monthly basis (the subsidy amount is for a 30 day month).
 
 ## Findings
-None. (Art. 52 and art. 56 a) are exact complements, `art52_art56_partition`.)
+None.
 
 ## Left out
 Art. 17 n.º 1 and n.º 2 b)-g) (contents of the programme), art. 52 n.º 3 (family protection is not affected), art. 44
@@ -47,7 +72,7 @@ art. 70 n.º 1, 2, 6, 9, art. 73 n.º 2 and 3 (online forms). Arts. 67, 71, 84 a
 namespace Law.Acts.DL_220_2006.P001
 
 open Law
-open Law.Prazos (dentroDeDiasUteis porData)
+open Law.Prazos (addMonths calendario emFalta fimDiasUteis fimDoPrazo passaFim roll uteisEntre)
 
 /-! ## Calendar helpers -/
 
@@ -61,20 +86,11 @@ def nthDayAfter (ok : Date → Bool) (fuel : Nat) (d : Date) : Nat → Date
   | 0 => d
   | n + 1 => nthDayAfter ok fuel (nextWhere ok fuel d) n
 
-/-- Number of days `t` with `from < t ≤ to` on which `ok` holds. -/
-def countDays (ok : Date → Bool) (fromD toD : Date) : Nat :=
-  ((List.range (toD.toDays - fromD.toDays)).filter (fun i => ok (fromD.addDays (i + 1)))).length
-
-/-- Within `n` working days after `fromD` (the day `toD` is at most the n-th working day after `fromD`). -/
-def withinDays (ok : Date → Bool) (n : Nat) (fromD toD : Date) : Bool :=
-  dentroDeDiasUteis (porData ok) fromD n toD
-
-/-- Add `k` months, clamping the day to the length of the target month. -/
-def addMonths (d : Date) (k : Nat) : Date :=
-  let t := d.y * 12 + (d.m - 1) + k
-  let y := t / 12
-  let m := t % 12 + 1
-  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
+/-- Last day of a period of `dias` consecutive days for an act before a service, passed from a
+Saturday, Sunday or holiday to the next working day.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def fimPeranteServico (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (inicio.addDays dias).toDays)
 
 def addYears (d : Date) (k : Nat) : Date := addMonths d (12 * k)
 
@@ -92,15 +108,32 @@ structure Hire where
   fullTime : Bool           -- "a tempo completo"
   qualifiedPost : Bool      -- "complexidade técnica, elevado grau de responsabilidade ou especial qualificação"
 
-/-- Source: DL 220/2006 [corpo] art. 10-A n.º 2 (vigor 2013-02-01). A hire keeps the level of employment if it is a
-permanent full-time contract for a qualified post made by the end of the month following the termination. -/
-def Hire.maintains (h : Hire) (cessation : Date) : Bool :=
-  h.permanent && h.fullTime && h.qualifiedPost && decide (h.date ≤ endOfNextMonth cessation)
+/-- "contrato sem termo a tempo completo" for a qualified post (art. 10-A n.º 2). -/
+def Hire.qualifies (h : Hire) : Bool := h.permanent && h.fullTime && h.qualifiedPost
 
-/-- Source: DL 220/2006 [corpo] art. 10-A n.º 3 (vigor 2013-02-01). A hire made within 30 days after the employer's
-notification (itself after the inspection service was informed) also assures the maintenance. -/
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 2 (vigor 2013-02-01). Last day for the hire: the end
+of the month following the termination, passed from a Sunday or holiday. -/
+def hireDeadline (cessation : Date) : Date := passaFim (endOfNextMonth cessation)
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 3 (vigor 2013-02-01). Last day for the hire after the
+employer's notification: 30 days, passed from a Sunday or holiday. -/
+def hireDeadlineAfterNotice (notified : Date) : Date := fimDoPrazo notified 30
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 2 (vigor 2013-02-01). A hire keeps the level of
+employment if it qualifies and is made by `hireDeadline`. -/
+def Hire.maintains (h : Hire) (cessation : Date) : Bool :=
+  h.qualifies && decide (h.date ≤ hireDeadline cessation)
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 3 (vigor 2013-02-01). A hire made within 30 days after
+the employer's notification also assures the maintenance. -/
 def Hire.maintainsAfterNotice (h : Hire) (notified : Date) : Bool :=
-  h.permanent && h.fullTime && h.qualifiedPost && decide (h.date ≤ notified.addDays 30)
+  h.qualifies && decide (h.date ≤ hireDeadlineAfterNotice notified)
+
+/-- A termination of 10 April 2026 and a notification of 30 January 2026: both ends fall on a Sunday
+and pass to Monday. -/
+example : hireDeadline ⟨2026, 4, 10⟩ = ⟨2026, 6, 1⟩ ∧
+    hireDeadlineAfterNotice ⟨2026, 1, 30⟩ = ⟨2026, 3, 2⟩ := by
+  decide +kernel
 
 /-- Source: DL 220/2006 [corpo] art. 10-A n.os 1 to 3 (vigor 2013-02-01). The agreement is "desemprego involuntário"
 (for art. 9 n.º 1 d)) when it aims at reinforcing qualification and the employment level is kept: by a hire in time
@@ -117,11 +150,33 @@ def involuntary (byAgreement aimsQualification : Bool) (cessation : Date) (hire 
 terminations under this article. -/
 def art10n4LimitsApply : Bool := false
 
-/-- Source: DL 220/2006 [corpo] art. 10-A n.º 5 (vigor 2013-02-01). A termination giving access to unemployment
-benefit that violates n.os 1 to 3 (not involuntary under this article) is a "contraordenação grave". -/
-def contraordenacaoGrave (givesAccessToBenefit : Bool) (byAgreement aimsQualification : Bool)
+/-- Last day for the hire, on the day `hoje`: that of n.º 2 or, if later, that of n.º 3 for a
+notification already made. Source: DL 220/2006 [corpo] art. 10-A n.ºs 2 e 3 (vigor 2013-02-01). -/
+def lastDayToHire (hoje cessation : Date) (notified : Option Date) : Date :=
+  match notified.filter fun n => decide (n ≤ hoje) with
+  | none => hireDeadline cessation
+  | some n =>
+    if hireDeadline cessation ≤ hireDeadlineAfterNotice n then hireDeadlineAfterNotice n
+    else hireDeadline cessation
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 5 (vigor 2013-02-01). On the day `hoje`, is there a
+"contraordenação grave"? For an agreement of n.º 1 with access to unemployment benefit, when the
+last day has passed without a hire that keeps the level of employment. -/
+def contraordenacaoGrave (hoje : Date) (givesAccessToBenefit byAgreement aimsQualification : Bool)
     (cessation : Date) (hire : Option Hire) (notified : Option Date) : Bool :=
-  givesAccessToBenefit && !involuntary byAgreement aimsQualification cessation hire notified
+  givesAccessToBenefit && byAgreement && aimsQualification &&
+    emFalta (lastDayToHire hoje cessation notified) hoje
+      ((hire.filter Hire.qualifies).map Hire.date)
+
+/-- Agreement of 2 March 2026 without a hire: nothing until 30 April, a violation from 1 May. After
+a notification of 4 May, the employer has until 3 June. A dismissal is not an agreement. -/
+example : [(3, 2), (4, 30), (5, 1)].map (fun (m, d) =>
+      contraordenacaoGrave ⟨2026, m, d⟩ true true true ⟨2026, 3, 2⟩ none none) =
+        [false, false, true] ∧
+    [3, 4].map (fun d => contraordenacaoGrave ⟨2026, 6, d⟩ true true true ⟨2026, 3, 2⟩ none
+      (some ⟨2026, 5, 4⟩)) = [false, true] ∧
+    contraordenacaoGrave ⟨2026, 5, 1⟩ true false false ⟨2026, 3, 2⟩ none none = false := by
+  decide +kernel
 
 /-- Source: DL 220/2006 [corpo] art. 10-A n.º 6 (vigor 2013-02-01). On a wilful violation the worker keeps the
 benefit and the employer owes Social Security the whole amount of the initial benefit period. -/
@@ -130,9 +185,13 @@ def employerRepayment (dolo violation : Bool) (initialBenefitTotal : Cents) : Ce
 
 /-! ## Art. 17 -/
 
-/-- Source: DL 220/2006 [corpo] art. 17 n.º 2 a) (vigor 2016-10-01). The PPE must be drawn up within 15 days after
-the registration at the employment centre (calendar days). -/
-def ppeInTime (registered done : Date) : Bool := decide (done ≤ registered.addDays 15)
+/-- Source: DL 220/2006 [corpo] art. 17 n.º 2 a) (vigor 2016-10-01). The PPE must be drawn up within
+15 working days after the registration at the employment centre. -/
+def ppeInTime (registered done : Date) : Bool := decide (done ≤ fimDiasUteis registered 15)
+
+/-- Registered on 2 March 2026: the last day is 23 March. -/
+example : [23, 24].map (fun d => ppeInTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 23 -/
 
@@ -185,32 +244,43 @@ def iasAt (table : List (Date × Cents)) (d : Date) : Option Cents :=
 
 /-! ## Art. 42, 44, 45 -/
 
+/-- What art. 42 orders to be communicated, except illness (n.º 1 e)), which follows art. 45. -/
 inductive Comm
-  | residenceChange | annualDispense | absenceFromTerritory | maternityProtection | illness
+  | residenceChange | annualDispense | absenceFromTerritory | maternityProtection
   | factAffectingBenefit   -- n.º 2 a), c): facts that suspend/end benefits, court decisions
   deriving DecidableEq
 
-/-- Source: DL 220/2006 [corpo] art. 42 n.os 1 to 3 (vigor 2026-08-14). The communication is timely when made within
-5 working days after knowledge of the fact; the annual dispensation (n.º 1 b)) has no such deadline. -/
-def commTimely (isBD : Date → Bool) (k : Comm) (knew told : Date) : Bool :=
+/-- Source: DL 220/2006 [corpo] art. 42 n.os 1 to 3 (vigor 2026-08-14). The communication is timely
+when made within 5 working days after knowledge of the fact. The annual dispensation (n.º 1 b)) is
+outside this deadline: art. 41 n.º 2 asks for it 30 days in advance, which is not checked here. -/
+def commTimely (k : Comm) (knew told : Date) : Bool :=
   match k with
   | Comm.annualDispense => true
-  | _ => withinDays isBD 5 knew told
+  | _ => decide (told ≤ fimDiasUteis knew 5)
 
-/-- Source: DL 220/2006 [corpo] art. 44 n.os 1, 3 and 5 (vigor 2010-07-01). An absence is justified only if justified
-under the Código do Trabalho regime (adapted) and proved within 5 consecutive days of the facts; otherwise it is
-unjustified. -/
+/-- Source: DL 220/2006 [corpo] art. 44 n.os 1, 3 and 5 (vigor 2010-07-01). An absence is justified
+only if justified under the Código do Trabalho regime (adapted) and proved within 5 consecutive days
+of the facts; otherwise it is unjustified. -/
 def absenceJustified (justifiedUnderCT : Bool) (facts proof : Date) : Bool :=
-  justifiedUnderCT && decide (proof ≤ facts.addDays 5)
+  justifiedUnderCT && decide (proof ≤ fimPeranteServico facts 5)
+
+/-- Facts of 3 March 2026: the five days end on Sunday the 8th, and Monday is still in time. -/
+example : [9, 10].map (fun d => absenceJustified true ⟨2026, 3, 3⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 inductive Verification | notDone | confirmed | notConfirmed
   deriving DecidableEq
 
-/-- Source: DL 220/2006 [corpo] art. 45 n.os 1, 3 and 5 (vigor 2013-02-01). Illness (or inescapable care of a child
-under 12 or a disabled child, n.º 3) excuses a non-compliance only if communicated within 5 working days of its
-start, certified, and not found unconfirmed by the incapacity verification. -/
-def illnessExcuses (isBD : Date → Bool) (start told : Date) (certified : Bool) (v : Verification) : Bool :=
-  withinDays isBD 5 start told && certified && v != Verification.notConfirmed
+/-- Source: DL 220/2006 [corpo] art. 45 n.º 1 (vigor 2013-02-01). Illness is communicated within 5
+working days of its start. -/
+def illnessCommTimely (start told : Date) : Bool := decide (told ≤ fimDiasUteis start 5)
+
+/-- Source: DL 220/2006 [corpo] art. 45 n.os 1, 3 and 5 (vigor 2013-02-01). Illness (or inescapable
+care of a child under 12 or a disabled child, n.º 3) excuses a non-compliance only if communicated
+in time, certified, and not found unconfirmed by the incapacity verification. -/
+def illnessExcuses (start told : Date) (certified : Bool) (v : Verification) : Bool :=
+  illnessCommTimely start told && certified && v != Verification.notConfirmed
 
 /-- Source: DL 220/2006 [corpo] art. 45 n.º 3 (vigor 2013-02-01). Care leave covers a child under 12, or a disabled
 child, step-child or adoptee. -/
@@ -247,8 +317,9 @@ def suspendedAmount (benefit : Cents) (f : Facts) : Cents :=
   if fullySuspended benefit f then benefit
   else if f.trainingWithCompensation then min f.compensation benefit else 0
 
-/-- Source: DL 220/2006 [corpo] art. 56 a) to c) (vigor 1900-01-01). A suspended right ceases after three years of
-work, absence longer than three months without proof of work, or five years from the request. -/
+/-- Source: DL 220/2006 [corpo] art. 56 a) to c) (vigor 1900-01-01). A suspended right ceases after
+three years of work, absence longer than three months without proof of work, or once five years from
+the request have passed. -/
 def rightCeases (suspended : Bool) (workStart : Option Date) (absenceStart : Option Date) (provedWorkAbroad : Bool)
     (requested asOf : Date) : Bool :=
   suspended &&
@@ -256,7 +327,12 @@ def rightCeases (suspended : Bool) (workStart : Option Date) (absenceStart : Opt
      || (match absenceStart with
          | none => false
          | some a => !provedWorkAbroad && decide (addMonths a 3 < asOf))
-     || decide (addYears requested 5 ≤ asOf))
+     || decide (addYears requested 5 < asOf))
+
+/-- Requested on 10 March 2021: the right still exists on 10 March 2026. -/
+example : [10, 11].map (fun d => rightCeases true none none false ⟨2021, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## Art. 60 -/
 
@@ -291,9 +367,9 @@ years from the final conviction) can be applied only for breach of the duty to r
 def accessorySanctionLatestEnd (breachReportStartOfWork grave : Bool) (finalDecision : Date) : Option Date :=
   if breachReportStartOfWork && grave then some (addYears finalDecision 2) else none
 
-/-- Source: DL 220/2006 [corpo] art. 66 n.os 2 to 4 (vigor 2010-07-01). Response to audiência prévia within 5 working
-days; no reclamação; appeal only against annulment of the registration. -/
-def hearingTimely (isBD : Date → Bool) (notified answered : Date) : Bool := withinDays isBD 5 notified answered
+/-- Source: DL 220/2006 [corpo] art. 66 n.os 2 to 4 (vigor 2010-07-01). Response to audiência prévia
+within 5 working days; no reclamação; appeal only against annulment of the registration. -/
+def hearingTimely (notified answered : Date) : Bool := decide (answered ≤ fimDiasUteis notified 5)
 
 def reclamacaoAllowed : Bool := false
 
@@ -301,35 +377,50 @@ def appealAllowed (annulmentOfRegistration : Bool) : Bool := annulmentOfRegistra
 
 /-! ## Art. 70 -/
 
-/-- Source: DL 220/2006 [corpo] art. 70 n.º 3 (vigor 2016-10-01). A summons posted to the domicile needs at least 3
-working days between sending and appearance. -/
-def summonsNoticeOk (isBD : Date → Bool) (sent appear : Date) : Bool := decide (3 ≤ countDays isBD sent appear)
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 3 (vigor 2016-10-01). A summons posted to the domicile
+needs at least 3 working days between sending and appearance. -/
+def summonsNoticeOk (sent appear : Date) : Bool :=
+  decide (3 ≤ uteisEntre calendario.biz sent.toDays appear.toDays)
 
-/-- Source: DL 220/2006 [corpo] art. 70 n.º 3 (vigor 2016-10-01). Postal notification is presumed made on the 3rd day
-after sending, or the first working day if that is not one. -/
-def presumedPostal (isBD : Date → Bool) (sent : Date) : Date :=
-  let d := sent.addDays 3
-  if isBD d then d else nextWhere isBD 400 d
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 3 (vigor 2016-10-01). Postal notification is presumed
+made on the 3rd day after sending, or the first working day if that is not one. -/
+def presumedPostal (sent : Date) : Date := fimPeranteServico sent 3
 
-/-- Source: DL 220/2006 [corpo] art. 70 n.º 4 (vigor 2016-10-01). Notice of annulment of the registration (registered
-simple mail) is presumed made on the 3rd working day after sending. -/
-def presumedAnnulment (isBD : Date → Bool) (sent : Date) : Date := nthDayAfter isBD 400 sent 3
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 4 (vigor 2016-10-01). Notice of annulment of the
+registration (registered simple mail) is presumed made on the 3rd working day after sending. -/
+def presumedAnnulment (sent : Date) : Date := fimDiasUteis sent 3
 
 /-- Source: DL 220/2006 [corpo] art. 70 n.º 5 (vigor 2016-10-01). A notice sent to the address given by the beneficiary
 takes effect even if returned. -/
 def noticeEffective (sentToDeclaredAddress : Bool) : Bool := sentToDeclaredAddress
 
-/-- Source: DL 220/2006 [corpo] art. 70 n.os 7 and 8 (vigor 2016-10-01). Electronic notification is made when the
-mailbox is accessed; if it is not, a second transmission within 3 days of the centre's knowledge is deemed made on the
-3rd day after it, unless the beneficiary proves he reported a change of address or that it was impossible. -/
-def electronicNotification (access : Option Date) (secondSent : Date) (proofOfChange : Bool) : Option Date :=
-  match access with
-  | some d => some d
-  | none => if proofOfChange then none else some (secondSent.addDays 3)
+/-- Source: DL 220/2006 [corpo] art. 70 n.os 7 and 8 (vigor 2016-10-01). Electronic notification is
+made when the mailbox is accessed or, if earlier, on the 3rd day after the second transmission,
+unless the beneficiary proves he reported a change of address or that it was impossible. -/
+def electronicNotification (access secondSent : Option Date) (proofOfChange : Bool) : Option Date :=
+  let presumed := if proofOfChange then none else secondSent.map (·.addDays 3)
+  match access, presumed with
+  | some a, some p => some (if a ≤ p then a else p)
+  | some a, none => some a
+  | none, p => p
 
-/-- Source: DL 220/2006 [corpo] art. 70 n.º 8 (vigor 2016-10-01). The second transmission must be within 3 days
-following the centre's knowledge. -/
-def secondSendingTimely (knew sent : Date) : Bool := decide (sent ≤ knew.addDays 3)
+/-- Second transmission on 10 March 2026: an access of the 30th does not postpone the notification
+of the 13th; one of the 11th comes first; with the proof of n.º 8 only the access counts. -/
+example : [30, 11].map (fun d =>
+      electronicNotification (some ⟨2026, 3, d⟩) (some ⟨2026, 3, 10⟩) false) =
+        [some ⟨2026, 3, 13⟩, some ⟨2026, 3, 11⟩] ∧
+    electronicNotification (some ⟨2026, 3, 30⟩) (some ⟨2026, 3, 10⟩) true =
+      some ⟨2026, 3, 30⟩ := by
+  decide +kernel
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 8 (vigor 2016-10-01). The second transmission must be
+within 3 working days following the centre's knowledge. -/
+def secondSendingTimely (knew sent : Date) : Bool := decide (sent ≤ fimDiasUteis knew 3)
+
+/-- Known on Thursday, 5 March 2026: the last day is Tuesday the 10th. -/
+example : [10, 11].map (fun d => secondSendingTimely ⟨2026, 3, 5⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 73, 75, 77 -/
 
@@ -343,41 +434,55 @@ def requestInstructed (employerInfo lastRemunerationDate : Bool) (art9n7 violenc
 (`start` is not fixed by the text) and shown on request. -/
 def retainUntil (start : Date) : Date := addYears start 5
 
-/-- Source: DL 220/2006 [corpo] art. 75 (vigor 2023-12-01). Where art. 43 is not complied with, the ACT issues the
-declarations at the worker's request within 30 days of the request. -/
-def actDeclarationTimely (requested issued : Date) : Bool := decide (issued ≤ requested.addDays 30)
+/-- Source: DL 220/2006 [corpo] art. 75 (vigor 2023-12-01). Where art. 43 is not complied with, the
+ACT issues the declarations at the worker's request within 30 working days of the request. -/
+def actDeclarationTimely (requested issued : Date) : Bool :=
+  decide (issued ≤ fimDiasUteis requested 30)
+
+/-- Asked on 2 March 2026: the last day is 14 April. -/
+example : [14, 15].map (fun d => actDeclarationTimely ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 structure Situation where
   kind : Nat   -- 0 illness, 1 maternity/paternity/adoption, 2 gravidez subsidy (espectáculos), 3 public interest, 4 prison
   confirmedPublicInterestLaw : Bool  -- n.º 4 for kind 3
   incapacityDaysIn90 : Nat           -- n.º 3 for kind 0
+  communicated : Bool                -- n.º 3 for kind 0, by the interested party
   confirmedByVerification : Bool
 
-/-- Source: DL 220/2006 [corpo] art. 77 n.os 1, 3 and 4 (vigor 1900-01-01). Whether a situation suspends the time to
-apply: illness only if it lasts over 30 days in the 90 days after unemployment and is confirmed; public-interest
-duties only where a law guarantees the rights from the earlier employment; the others always. -/
+/-- Source: DL 220/2006 [corpo] art. 77 n.os 1, 3 and 4 (vigor 1900-01-01). Whether a situation
+suspends the time to apply: an illness of more than 30 days in the 90 days after unemployment only
+if communicated and confirmed; public-interest duties only where a law guarantees the rights from
+the earlier employment; the others always. -/
 def Situation.suspends (s : Situation) : Bool :=
   match s.kind with
-  | 0 => decide (30 < s.incapacityDaysIn90) && s.confirmedByVerification
+  | 0 => decide (s.incapacityDaysIn90 ≤ 30) || (s.communicated && s.confirmedByVerification)
   | 3 => s.confirmedPublicInterestLaw
   | _ => true
 
-/-- Source: DL 220/2006 [corpo] art. 77 n.os 1 and 2 (vigor 1900-01-01). Last day to apply: the `period`-th day after
-`start` that is not a day of suspension (`susp` marks days of a suspending situation or between the request for the
-declaration and its issue). -/
+/-- Without confirmation, an illness of 30 days suspends the time to apply and one of 31 does not.
+-/
+example : [30, 31].map (fun n => (Situation.mk 0 false n true false).suspends) = [true, false] ∧
+    (Situation.mk 0 false 31 true true).suspends = true := by
+  decide
+
+/-- Source: DL 220/2006 [corpo] art. 77 n.os 1 and 2 (vigor 1900-01-01). Last day to apply: the
+`period`-th day after `start` that is not a day of suspension (`susp` marks days of a suspending
+situation or between the request for the declaration and its issue), passed from a Saturday, Sunday
+or holiday to the next working day. -/
 def applyDeadline (susp : Date → Bool) (period : Nat) (start : Date) : Date :=
-  nthDayAfter (fun d => !susp d) 5000 start period
+  fimPeranteServico (nthDayAfter (fun d => !susp d) 5000 start period) 0
+
+/-- Unemployed on 2 March 2026: the 90 days of art. 72 n.º 1 end on Sunday, 31 May. -/
+example : applyDeadline (fun _ => false) 90 ⟨2026, 3, 2⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-! ## Theorems -/
 
-/-- Art. 52 a) and art. 56 a) split the work duration exactly at three years: no gap, no overlap. -/
-theorem art52_art56_partition (start asOf : Date) :
-    (!threeYears start asOf) = true ↔ ¬ (threeYears start asOf = true) := by
-  cases h : threeYears start asOf <;> simp
-
 /-- Art. 56 b): absence not longer than three months never ends the right. -/
 theorem short_absence_no_cessation (a requested asOf : Date) (p : Bool)
-    (h : ¬ addMonths a 3 < asOf) (h5 : ¬ addYears requested 5 ≤ asOf) :
+    (h : ¬ addMonths a 3 < asOf) (h5 : ¬ addYears requested 5 < asOf) :
     rightCeases true none (some a) p requested asOf = false := by
   simp [rightCeases, h, h5]
 
@@ -431,7 +536,8 @@ theorem agri_le_other (ps : List RecordPeriod) : guaranteeDays true ps ≤ guara
 days of the notification. -/
 theorem cure_after_deadline :
     involuntary true true ⟨2024, 1, 15⟩ (some ⟨⟨2024, 3, 10⟩, true, true, true⟩) (some ⟨2024, 3, 1⟩) = true ∧
-    involuntary true true ⟨2024, 1, 15⟩ (some ⟨⟨2024, 3, 10⟩, true, true, true⟩) none = false := by decide
+    involuntary true true ⟨2024, 1, 15⟩ (some ⟨⟨2024, 3, 10⟩, true, true, true⟩) none = false := by
+  decide +kernel
 
 /-- Art. 10-A n.º 2: the deadline is after the termination date, in particular when the next month is January. -/
 theorem endOfNextMonth_dec : endOfNextMonth ⟨2024, 12, 31⟩ = ⟨2025, 1, 31⟩ := by decide
@@ -445,53 +551,49 @@ theorem endOfNextMonth_after (y m d : Nat) (hm : 1 ≤ m ∧ m ≤ 12) (hd : d �
     intro y m
     unfold Date.daysInMonth
     split <;> (try split) <;> omega
+  have := hdim (y + (m - 1 + 1) / 12) ((m - 1 + 1) % 12 + 1)
   by_cases h12 : m = 12
   · subst h12
-    have e1 : (y * 12 + (12 - 1) + 1) / 12 = y + 1 := by omega
-    have e2 : (y * 12 + (12 - 1) + 1) % 12 = 0 := by omega
-    rw [e1, e2]
-    have := hdim (y + 1) (0 + 1)
     omega
-  · have e1 : (y * 12 + (m - 1) + 1) / 12 = y := by omega
-    have e2 : (y * 12 + (m - 1) + 1) % 12 = m := by omega
-    rw [e1, e2]
-    have := hdim y (m + 1)
+  · have e1 : (m - 1 + 1) / 12 = 0 := by omega
+    have e2 : (m - 1 + 1) % 12 = m := by omega
+    rw [e1, e2] at this ⊢
     omega
 
-/-- Monday to Friday are working days (no holidays). -/
-def weekdays (d : Date) : Bool := decide (d.weekday < 5)
-
-/-- From Friday, 9 January 2026, the five working days end on Friday the 16th: Saturday is late. -/
-example :
-    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (hearingTimely weekdays ⟨2026, 1, 9⟩) = [true, false] ∧
-    [⟨2026, 1, 16⟩, ⟨2026, 1, 17⟩].map (commTimely weekdays Comm.illness ⟨2026, 1, 9⟩) =
-      [true, false] ∧
-    illnessExcuses weekdays ⟨2026, 1, 9⟩ ⟨2026, 1, 17⟩ true Verification.confirmed = false := by
+/-- From Friday, 9 January 2026, the five working days end on Friday the 16th: Saturday is late.
+From 30 March 2026, Good Friday does not count, and they end on 7 April. -/
+example : [16, 17].map (fun d => hearingTimely ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] ∧
+    [7, 8].map (fun d => hearingTimely ⟨2026, 3, 30⟩ ⟨2026, 4, d⟩) = [true, false] := by
   decide +kernel
 
-/-- Art. 70 n.os 3 and 4: for every day of a sample fortnight, the 3rd-working-day presumption is not earlier than
-the "3rd day or next working day" presumption. -/
+/-- Art. 70 n.os 3 and 4: for every day of a sample fortnight, with Good Friday in it, the
+3rd-working-day presumption is not earlier than the "3rd day or next working day" presumption. -/
 theorem art70_n4_never_before_n3 :
-    ∀ i : Fin 14, presumedPostal weekdays (Date.addDays ⟨2026, 3, 2⟩ i) ≤ presumedAnnulment weekdays (Date.addDays ⟨2026, 3, 2⟩ i) := by
-  decide
+    ∀ i : Fin 14, presumedPostal (Date.addDays ⟨2026, 3, 23⟩ i) ≤
+      presumedAnnulment (Date.addDays ⟨2026, 3, 23⟩ i) := by
+  decide +kernel
 
-/-- Art. 70 n.os 3 and 4: sent on a Monday, the two presumptions differ (Thursday against Thursday is equal; sent on
-a Thursday, the first is Monday and the second Tuesday). -/
+/-- Art. 70 n.os 3 and 4: sent on a Thursday, the two presumptions differ (Monday and Tuesday). -/
 theorem art70_n3_n4_differ :
-    presumedPostal weekdays ⟨2026, 3, 5⟩ ≠ presumedAnnulment weekdays ⟨2026, 3, 5⟩ := by decide
+    presumedPostal ⟨2026, 3, 5⟩ ≠ presumedAnnulment ⟨2026, 3, 5⟩ := by
+  decide +kernel
 
-/-- Art. 70 n.º 3: a summons with 3 working days' notice is presumed delivered by the day of appearance. -/
+/-- Art. 70 n.º 3: a summons with 3 working days' notice is presumed delivered by the day of
+appearance. -/
 theorem art70_notice_arrives_in_time :
     ∀ i : Fin 14, ∀ j : Fin 14,
-      summonsNoticeOk weekdays (Date.addDays ⟨2026, 3, 2⟩ i) (Date.addDays ⟨2026, 3, 2⟩ (i.val + j.val)) = true →
-      presumedPostal weekdays (Date.addDays ⟨2026, 3, 2⟩ i) ≤ Date.addDays ⟨2026, 3, 2⟩ (i.val + j.val) := by
-  decide
+      summonsNoticeOk (Date.addDays ⟨2026, 3, 23⟩ i) (Date.addDays ⟨2026, 3, 23⟩ (i.val + j.val)) =
+        true →
+      presumedPostal (Date.addDays ⟨2026, 3, 23⟩ i) ≤
+        Date.addDays ⟨2026, 3, 23⟩ (i.val + j.val) := by
+  decide +kernel
 
-/-- Arts. 42 n.º 3 and 45 n.º 1: an illness known later than it started has a later deadline under art. 42 than
-under art. 45 (illness started Monday 2026-03-02, known Thursday 2026-03-05, told Tuesday 2026-03-10). -/
+/-- Arts. 42 n.º 3 and 45 n.º 1: an illness started on 2 March 2026 and told on the 10th is late,
+although another fact known on the 5th would still be in time. -/
 theorem illness_deadline_reading :
-    illnessExcuses weekdays ⟨2026, 3, 2⟩ ⟨2026, 3, 10⟩ true Verification.confirmed = false ∧
-    commTimely weekdays Comm.illness ⟨2026, 3, 5⟩ ⟨2026, 3, 10⟩ = true := by decide
+    illnessCommTimely ⟨2026, 3, 2⟩ ⟨2026, 3, 10⟩ = false ∧
+    commTimely Comm.residenceChange ⟨2026, 3, 5⟩ ⟨2026, 3, 10⟩ = true := by
+  decide +kernel
 
 /-- Art. 65: the sanction never ends later than two years after the decision. -/
 theorem sanction_two_years (g : Bool) (d : Date) (e : Date)
@@ -502,13 +604,10 @@ theorem sanction_two_years (g : Bool) (d : Date) (e : Date)
 theorem sanction_needs_reporting_breach (g : Bool) (d : Date) :
     accessorySanctionLatestEnd false g d = none := by simp [accessorySanctionLatestEnd]
 
-/-- Art. 77 n.os 1 and 3: illness of 30 days or less in the 90 days never suspends the time to apply, even confirmed. -/
-theorem short_illness_no_suspension (n : Nat) (h : n ≤ 30) (c : Bool) (p : Bool) :
-    (Situation.suspends ⟨0, p, n, c⟩) = false := by
-  simp [Situation.suspends]; omega
-
-/-- Art. 77: with no suspended days the deadline is exactly `period` days after the start (period 30, 2026-03-01). -/
-theorem deadline_no_suspension : applyDeadline (fun _ => false) 30 ⟨2026, 3, 1⟩ = ⟨2026, 3, 31⟩ := by decide +kernel +kernel
+/-- Art. 77: with no suspended days the 30 days from 1 March 2026 end on the 31st. -/
+theorem deadline_no_suspension :
+    applyDeadline (fun _ => false) 30 ⟨2026, 3, 1⟩ = ⟨2026, 3, 31⟩ := by
+  decide +kernel
 
 /-- Art. 77: suspending 10 days postpones the deadline by exactly 10 days. -/
 theorem deadline_suspended_10 :
