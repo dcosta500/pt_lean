@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 127/2013 (emissões industriais): definitions, competences, registry, licence life-cycle (arts. 3, 4, 12, 18, 19, 19-A, 22, 28, 29, 30, 35, 37)
@@ -12,8 +12,9 @@ import Law.Common
 * art. 18: n.º 1 g) and h) (2 t/h split) and n.º 2 (what applies to chapter V installations).
 * art. 19: n.º 1 (what is an alteration), n.º 3 to 6 (APA deadlines, suspension, standardized LA), n.º 7 (duty to ask for
   an update), n.º 8, n.º 9, n.º 11.
-* art. 19-A: n.º 1, 2, 6, 7 (seven-year review, request six months before the end, suspension, lapse).
-* art. 22: n.º 1 to 5 (lapse of LA and LE, new licence).
+* art. 19-A: n.º 1, 2, 6, 7 (seven-year review, request six months before the end, suspension,
+  lapse), with the transitional rule of DL 89/2025 art. 6 n.º 1 to 3.
+* art. 22: n.º 1 to 5 (lapse of LA and LE, new licence); DL 11/2023 art. 36 e) (art. 21 revoked).
 * art. 28: n.º 3 (20 days, silence is a favourable opinion).
 * art. 29: n.º 2, 3, 4, 6, 8, 9, 10 (exclusion from the RPCIP).
 * art. 30: n.º 4 to 6, 8, 11, 12 (VLE, derogation, monitoring).
@@ -23,10 +24,50 @@ import Law.Common
 ## Modelling choices and readings
 * `batUpdateOnTime` (art. 19 n.º 7 a)) also refuses an act dated before the event that starts the
   period.
-* Deadlines in days are `Nat` counts of elapsed days; the statute does not say whether they are calendar or business days
-  (the CPA counts business days in administrative procedure), so the counting rule is left to whoever computes `elapsed`.
-  Suspension (art. 19 n.º 5, art. 29 n.º 4, art. 37 n.º 3) is a number of suspended days that is subtracted.
-* Deadlines in months and years use `addMonths` (calendar months, the day is cut back to the last day of a shorter month).
+* The act sets no rule for counting its periods in days. Those of arts. 12, 19, 28, 29, 35 and 37
+  belong to the administrative procedure and count in working days (Código do Procedimento
+  Administrativo, art. 87 b), c)). The other reading counts consecutive days, with the end passing
+  from a Sunday or holiday (Código Civil, art. 279 e)). The holidays are the national ones of
+  `Law.Prazos.calendario`; regional and municipal holidays are not in it. The other legal period of
+  art. 35 n.º 4 is counted the same way.
+* The last day counts. Silence (arts. 28 n.º 3, 29 n.º 6, 37 n.º 5) has effect only after it, an
+  act dated after `today` does not exist yet, and a later act does not undo the effect. For art. 37
+  n.º 4 this means that a rejection after the five days does not count; the other reading takes the
+  five days as indicative.
+* Suspensions (art. 19 n.º 5, art. 29 n.º 4, art. 37 n.º 3) stop the days from that of the request
+  to that of the answer, both included, as art. 73 n.º 5 says for the opinions: the period
+  «suspende-se na data em que é recebida» the request. So a request made on the last day leaves one
+  day to run, and one made after it changes nothing. The other reading counts the day of the
+  request.
+* Art. 29 n.º 6 sends to art. 23, by which the request is granted if the decision was not notified
+  within the period. The general rule of the Código do Procedimento Administrativo, art. 130 n.º 2,
+  looks at the dispatch of the notice, «até ao primeiro dia útil seguinte ao termo do prazo da
+  decisão»: `exclusionTacitlyGrantedCpa130` is that reading.
+* Art. 37 n.º 3 suspends the period to decide on the LA (art. 40), not the 15 days of n.º 1, at the
+  end of which that very request may be the decision. `decisionDaysRun` counts the days of the
+  period of art. 40, whose length is not formalized here.
+* Art. 37 n.º 2: the 45 days run from the day the rectification is asked of the operator (input);
+  without an answer the request is treated as rejected once they pass.
+* Ends for an act in months or on a fixed date pass from a Sunday or holiday to the next working
+  day (Código Civil, arts. 279 e) and 296): art. 4 n.º 2 c), art. 19 n.º 7 a), art. 22 n.º 3. The
+  twelve months of art. 22 n.º 4 are counted from the issue, not from the day the six months passed
+  to.
+* Deadlines in months and years use `Law.Prazos.addMonths` and `mesesAntes`.
+* Art. 19-A n.º 1 and 2: the seven years measure the life of the licence until review and the six
+  months are an advance, so neither end passes. The other reading passes both, the request being an
+  act of the operator. The period of n.º 7 ends at 24h of its last day (Código Civil, art. 279 c)),
+  so a request of that day is still made before the end.
+* DL 89/2025 art. 6 n.º 1: «No caso das licenças ambientais emitidas ou alteradas há mais de seis
+  anos, os respetivos titulares devem submeter o pedido de revisão [...] no prazo de seis meses a
+  contar da data da entrada em vigor»; n.º 3 gives lapse. Issue, alteration or review before 13
+  August 2019 is transitional, and the six months end on 13 February 2026. The `latestEvent` is the
+  one known today: an alteration or review after 13 August 2025 starts a new seven years.
+* Art. 19-A n.º 6 speaks of the request «nos termos previstos no n.º 2», so no suspension is given
+  for a transitional licence; the other reading allows it after 13 February 2026, when the licence
+  must be declared lapsed anyway.
+* Art. 19 n.º 7 a) and n.º 11: the APA may impose the update only after the four years
+  (`apaMayOrderUpdate`). The letter of n.º 11, which does not repeat the period, is
+  `apaMayOrderUpdateLiteral`.
 * Judgments left to the authority or the operator ("possa ter consequências no ambiente", "motivo atendível", "custos
   desproporcionadamente elevados", "poluição significativa") are `Bool` inputs.
 * Art. 3 qq): the "5 %" of interconnection is read on the same year (1996) as the 3 000 GWh; a network with zero consumption
@@ -44,9 +85,10 @@ import Law.Common
 * Art. 37 n.º 1 c) iii), v), vi), vii) depend on judgments or documents and are Bool inputs; iii) is not decided here
   (read literally it would cover every AIA project without a dispensation decision, which would make i) and ii) pointless).
 * Art. 19 n.º 6: only n.º 5 (suspension) is switched off for a standardized LA; n.º 3 and 4 are kept, as the text says.
-* Art. 22 n.º 2 e) and n.º 3 refer to "n.º 3 do artigo anterior", art. 21 n.º 3 (licence lapses if the operator does not answer
-  the APA's request for information after failing to send the update six months before expiry); that case is an input
-  (`art21n3`).
+* Art. 22 n.º 2 e) and n.º 3 refer to "n.º 3 do artigo anterior". Art. 21 was revoked by DL 11/2023
+  art. 36 e), with effects from 1 March 2023 (art. 38 n.º 1), so that ground only counts for a
+  failure before that day (`lapseByArt21n3`). The other reading ends it on 11 February 2023, when
+  that act came into force.
 
 ## Findings
 * `Art37.rpag_simultaneous_rejected_literal`: art. 37 n.º 1 c) iv) rejects liminarily a project
@@ -57,43 +99,71 @@ import Law.Common
   procedimento de LA decorrer em simultâneo». Only this defect of the text is claimed (it reads as
   if «com menção» stood for "sem menção"). That all those requests are rejected is not: the three
   rules presuppose that they go on. `liminarIV` encodes the words as printed.
+* `Art22.art21n3_without_target`: art. 22 n.º 2 e) («Nos casos previstos no n.º 3 do artigo
+  anterior») and n.º 3 («A LE caduca igualmente nos termos do disposto no n.º 3 do artigo
+  anterior») still send to art. 21 n.º 3, which DL 11/2023 art. 36 e) revoked. Two lapse grounds
+  in the letter of the law have no rule to send to. Only the reference is claimed.
 
 ## Left out
 Art. 3 alíneas that only define words or refer to other acts; art. 4 n.º 1, n.º 2 a) and b), n.º 3 (competences); art. 12 n.º 3
 and 4 (duties of the APA and the EC, no condition); art. 18 n.º 1 a) to f), i), j) as such (publication duties without
 condition, except the split of g)/h) and n.º 2); art. 19 n.º 2 and n.º 10; art. 19-A n.º 3, 4, 5, 8; art. 22 n.º 6;
-art. 28 n.º 1 and 2; art. 29 n.º 1, 5 and 7; art. 30 n.º 1, 2, 3, 7, 9, 10; art. 35 n.º 2, 3, 5.
+art. 28 n.º 1 and 2; art. 29 n.º 1, 5 and 7; art. 30 n.º 1, 2, 3, 7, 9, 10; art. 35 n.º 2, 3, 5;
+art. 37 n.º 6 (revoked); DL 89/2025 art. 6 n.º 4 (reasons for the declaration of lapse).
 -/
 
 namespace Law.Acts.DL_127_2013.P001
 
 open Law
+open Law.Prazos (addMonths mesesAntes passaFim fimDiasUteis emFalta dentroDeDiasUteis
+  dentroDeUteis uteisEntre calendario)
 
 /-! ## Shared helpers -/
 
-/-- Number of days that count against a deadline once the suspended days are removed. -/
-def netDays (elapsed suspended : Nat) : Nat := elapsed - suspended
+/-- A request for clarifications or elements: the day it is made and the day they arrive
+(`none`: not yet). -/
+structure Clarification where
+  asked : Date
+  received : Option Date
 
-/-- A deadline of `limit` days is met when the days elapsed minus the suspended days do not exceed it. -/
-def withinDays (limit elapsed suspended : Nat) : Bool := netDays elapsed suspended ≤ limit
+/-- The day number `d` is suspended: it is not before a request nor after its answer.
 
-/-- Add `n` calendar months, cutting the day back to the last day of the target month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+Source: DL 127/2013 [decreto] art. 19 n.º 5 (vigor 2023-02-11).
+Source: DL 127/2013 [decreto] art. 29 n.º 4 (vigor 1900-01-01). -/
+def suspendedOn (requests : List Clarification) (d : Nat) : Bool :=
+  requests.any fun c =>
+    decide (c.asked.toDays ≤ d) && c.received.all fun r => decide (d ≤ r.toDays)
 
-/-- Subtract `n` calendar months (never before year 0), cutting the day back to the last day of the target month. -/
-def subMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) - n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- An act of day `done` is within `days` working days of `start`, without the suspended ones.
 
-theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
-  unfold Date.daysInMonth
-  split <;> (try split) <;> omega
+Source: DL 4/2015 [anexo] art. 87 b), c) (vigor 1900-01-01). -/
+def withinClarified (days : Nat) (start : Date) (requests : List Clarification)
+    (done : Date) : Bool :=
+  dentroDeDiasUteis (fun d => calendario.biz d && !suspendedOn requests d) start days done
+
+/-- A suspension never turns an act in time into a late one. -/
+theorem suspension_only_extends (days : Nat) (start done : Date) (requests : List Clarification)
+    (h : dentroDeDiasUteis calendario.biz start days done = true) :
+    withinClarified days start requests done = true := by
+  simp only [withinClarified, dentroDeDiasUteis, dentroDeUteis, uteisEntre,
+    decide_eq_true_eq] at *
+  refine Nat.lt_of_le_of_lt (List.countP_mono_left fun i _ hi => ?_) h
+  simp only [Bool.and_eq_true] at hi
+  exact hi.1
+
+/-- A request made once the period has run does not reopen it. -/
+theorem late_request_does_not_reopen (days : Nat) (start done : Date) (c : Clarification)
+    (hover : dentroDeDiasUteis calendario.biz start days c.asked = false)
+    (hlater : c.asked.toDays ≤ done.toDays) :
+    withinClarified days start [c] done = false := by
+  simp only [withinClarified, dentroDeDiasUteis, dentroDeUteis, uteisEntre,
+    decide_eq_false_iff_not, Nat.not_lt] at *
+  have sub : (List.range (c.asked.toDays - 1 - start.toDays)).Sublist
+      (List.range (done.toDays - 1 - start.toDays)) := List.range_sublist.mpr (by omega)
+  refine Nat.le_trans hover (Nat.le_trans (List.countP_mono_left fun i hi h => ?_) sub.countP_le)
+  rw [List.mem_range] at hi
+  have : ¬ c.asked.toDays ≤ start.toDays + 1 + i := by omega
+  simp [suspendedOn, this, h]
 
 /-! ## Art. 3 -/
 
@@ -168,11 +238,17 @@ end Art3
 
 /-! ## Art. 4 -/
 
-/-- Source: DL 127/2013 [decreto] art. 4 n.º 2 c) (vigor 1900-01-01). The CCDR must send the APA, by 30 June of each year, the list of chapter V installations that reported their VOC self-control and the information of art. 98. -/
-def ccdrReportDeadline (year : Nat) : Date := ⟨year, 6, 30⟩
+/-- Source: DL 127/2013 [decreto] art. 4 n.º 2 c) (vigor 1900-01-01). The CCDR must send the APA, by
+30 June of each year (passed from a Sunday or holiday), the list of chapter V installations that
+reported their VOC self-control and the information of art. 98. -/
+def ccdrReportDeadline (year : Nat) : Date := passaFim ⟨year, 6, 30⟩
 
-/-- Source: DL 127/2013 [decreto] art. 4 n.º 2 c) (vigor 1900-01-01). The report is on time when sent no later than 30 June of the year (the year in which it is sent). -/
-def ccdrReportOnTime (year : Nat) (sent : Date) : Bool := sent.y = year && sent ≤ ccdrReportDeadline year
+/-- Source: DL 127/2013 [decreto] art. 4 n.º 2 c) (vigor 1900-01-01). The report of the year is on
+time when sent no later than that day; an earlier send is not excluded. -/
+def ccdrReportOnTime (year : Nat) (sent : Date) : Bool := decide (sent ≤ ccdrReportDeadline year)
+
+/-- 30 June 2024 is a Sunday: the list may still be sent on 1 July. -/
+example : ccdrReportDeadline 2024 = ⟨2024, 7, 1⟩ := by decide +kernel
 
 /-! ## Art. 12 -/
 
@@ -183,8 +259,10 @@ def mustRegister (annexI wasteIncineration wasteCoIncineration : Bool) : Bool :=
 /-- Source: DL 127/2013 [decreto] art. 12 n.º 2 (vigor 1900-01-01). The registration is made on the date of the licence application (not after it). -/
 def registeredInTime (registration application : Date) : Bool := registration ≤ application
 
-/-- Source: DL 127/2013 [decreto] art. 12 n.º 2 (vigor 1900-01-01). When the responsável técnico ambiental changes, the operator updates the registry within five days (elapsed days counted from the change). -/
-def registryUpdateOnTime (daysSinceChange : Nat) : Bool := daysSinceChange ≤ 5
+/-- Source: DL 127/2013 [decreto] art. 12 n.º 2 (vigor 1900-01-01). When the responsável técnico
+ambiental changes, the operator updates the registry within five working days. -/
+def registryUpdateOnTime (change updated : Date) : Bool :=
+  decide (updated ≤ fimDiasUteis change 5)
 
 /-! ## Art. 18 -/
 
@@ -237,19 +315,27 @@ structure Change where
 def isExploitationChange (c : Change) : Bool :=
   c.mayAffectEnvironment || c.substantialAtAnnexIThreshold || c.partialTransfer || c.updateUnderN7
 
-/-- Source: DL 127/2013 [decreto] art. 19 n.º 3 (vigor 2023-02-11). For a substantial change the APA tells the EC within 15 days of receiving the request whether the operator must apply for an LA (days suspended under n.º 5 do not count unless n.º 6 applies). -/
-def apaN3OnTime (standardizedLA : Bool) (elapsed suspended : Nat) : Bool :=
-  withinDays 15 elapsed (if standardizedLA then 0 else suspended)
+/-- Source: DL 127/2013 [decreto] art. 19 n.º 3 (vigor 2023-02-11). For a substantial change the
+APA tells the EC within 15 working days of receiving the request whether the operator must apply for
+an LA (the suspension of n.º 5 does not apply under n.º 6). -/
+def apaN3OnTime (standardizedLA : Bool) (received done : Date)
+    (requests : List Clarification) : Bool :=
+  withinClarified 15 received (if standardizedLA then [] else requests) done
 
-/-- Source: DL 127/2013 [decreto] art. 19 n.º 4 (vigor 2023-02-11). Without the n.º 3 communication, the APA issues (if needed) an addendum to the LA and informs the EC within 30 days of receiving the proposal. -/
-def apaN4OnTime (standardizedLA : Bool) (elapsed suspended : Nat) : Bool :=
-  withinDays 30 elapsed (if standardizedLA then 0 else suspended)
+/-- Source: DL 127/2013 [decreto] art. 19 n.º 4 (vigor 2023-02-11). Without the n.º 3 communication,
+the APA issues (if needed) an addendum to the LA and informs the EC within 30 working days of
+receiving the proposal. -/
+def apaN4OnTime (standardizedLA : Bool) (received done : Date)
+    (requests : List Clarification) : Bool :=
+  withinClarified 30 received (if standardizedLA then [] else requests) done
 
 /-- Source: DL 127/2013 [decreto] art. 19 n.º 6 (vigor 2023-02-11). The suspension of n.º 5 does not apply to changes of installations under a standardized LA, whose operator must comply with art. 35. -/
 def suspensionApplies (standardizedLA : Bool) : Bool := !standardizedLA
 
-/-- Source: DL 127/2013 [decreto] art. 19 n.º 7 a) (vigor 2023-02-11). Deadline to request the LA update after the publication of BAT conclusions for the main activity: at most 4 years after publication. -/
-def batUpdateDeadline (publication : Date) : Date := addMonths publication 48
+/-- Source: DL 127/2013 [decreto] art. 19 n.º 7 a) (vigor 2023-02-11). Last day to request the LA
+update after the publication of BAT conclusions for the main activity: 4 years after it, passed from
+a Sunday or holiday. -/
+def batUpdateDeadline (publication : Date) : Date := passaFim (addMonths publication 48)
 
 /-- Grounds of n.º 7 b) to f). -/
 structure UpdateGrounds where
@@ -281,32 +367,85 @@ def mustSendConstructionInfo (newOrSubstantial constructionStartsAfterLA : Bool)
 def leMayBeAltered (apaReasonedDecisionForUnforeseeableEffects operatorRequestsProjectChange : Bool) : Bool :=
   apaReasonedDecisionForUnforeseeableEffects || operatorRequestsProjectChange
 
-/-- Source: DL 127/2013 [decreto] art. 19 n.º 11 (vigor 2023-02-11). If a n.º 7 ground exists and the operator has not asked for the update, the APA may by reasoned decision require it, on pain of suspension of the LA. -/
-def apaMayOrderUpdate (updateRequiredNow operatorRequested apaDecisionReasoned : Bool) : Bool :=
-  updateRequiredNow && !operatorRequested && apaDecisionReasoned
+/-- Source: DL 127/2013 [decreto] art. 19 n.º 11 (vigor 2023-02-11). Without a request from the
+operator, the APA may by reasoned decision require the update, on pain of suspension of the LA: for
+n.º 7 a) once the four years have passed, for b) to f) while the ground exists. -/
+def apaMayOrderUpdate (publication : Option Date) (g : UpdateGrounds) (requested : Option Date)
+    (apaDecisionReasoned : Bool) (today : Date) : Bool :=
+  (publication.any (fun p => decide (batUpdateDeadline p < today)) || updateRequired false g) &&
+    !(requested.any fun r => decide (r ≤ today)) && apaDecisionReasoned
+
+/-- The other reading, the letter of n.º 11: the situation of n.º 7 a) exists from the publication.
+
+Source: DL 127/2013 [decreto] art. 19 n.º 11 (vigor 2023-02-11). -/
+def apaMayOrderUpdateLiteral (publication : Option Date) (g : UpdateGrounds)
+    (requested : Option Date) (apaDecisionReasoned : Bool) (today : Date) : Bool :=
+  updateRequired (publication.any fun p => decide (p ≤ today)) g &&
+    !(requested.any fun r => decide (r ≤ today)) && apaDecisionReasoned
 
 namespace Art19
 
-/-- For a standardized LA the suspension of n.º 5 never stops the clock of n.º 3: late days count in full. -/
-theorem standardized_clock_not_suspended (elapsed suspended : Nat) :
-    apaN3OnTime true elapsed suspended = decide (elapsed ≤ 15) := by
-  simp [apaN3OnTime, withinDays, netDays]
+/-- For a standardized LA the suspension of n.º 5 never stops the clock of n.º 3. -/
+theorem standardized_clock_not_suspended (received done : Date)
+    (requests : List Clarification) :
+    apaN3OnTime true received done requests =
+      dentroDeDiasUteis calendario.biz received 15 done := by
+  simp [apaN3OnTime, withinClarified, suspendedOn]
 
-/-- Suspension can only help the APA: a request that is on time without suspension stays on time with it. -/
-theorem suspension_helps_apa (elapsed s : Nat) :
-    apaN3OnTime false elapsed 0 = true → apaN3OnTime false elapsed s = true := by
-  simp only [apaN3OnTime, withinDays, netDays, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq]
-  omega
+/-- A communication on time without suspension stays on time with it. -/
+theorem suspension_helps_apa (received done : Date) (requests : List Clarification)
+    (h : apaN3OnTime false received done [] = true) :
+    apaN3OnTime false received done requests = true :=
+  suspension_only_extends 15 received done requests
+    (by simpa [apaN3OnTime, withinClarified, suspendedOn] using h)
+
+/-- Received on 2 March 2026, the 15 working days end on the 23rd. Clarifications pending from the
+9th to the 13th move the end to the 30th. -/
+example : [23, 24].map (fun d => apaN3OnTime false ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ []) =
+      [true, false] ∧
+    [30, 31].map (fun d => apaN3OnTime false ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+      [⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 13⟩⟩]) = [true, false] := by
+  decide +kernel
+
+/-- Conclusions published on 21 December 2021: the four years end on Sunday, 21 December 2025, so
+on the 22nd. Only afterwards may the APA impose the update; by the letter of n.º 11 it already could
+the day after the publication. -/
+example : batUpdateDeadline ⟨2021, 12, 21⟩ = ⟨2025, 12, 22⟩ ∧
+    [(2021, 12, 22), (2025, 12, 22), (2025, 12, 23)].map (fun (y, m, d) =>
+      apaMayOrderUpdate (some ⟨2021, 12, 21⟩) ⟨false, false, false, false, false⟩ none true
+        ⟨y, m, d⟩) = [false, false, true] ∧
+    apaMayOrderUpdateLiteral (some ⟨2021, 12, 21⟩) ⟨false, false, false, false, false⟩ none true
+      ⟨2021, 12, 22⟩ = true := by
+  decide +kernel
 
 end Art19
 
 /-! ## Art. 19-A -/
 
-/-- Source: DL 127/2013 [decreto] art. 19-A n.º 1 (vigor 1900-01-01). The LA is reviewed within seven years from the latest of its issue, its last alteration and its last review. -/
-def reviewTerm (latestEvent : Date) : Date := addMonths latestEvent 84
+/-- The LA was issued or altered more than six years before 13 August 2025, the entry into force of
+DL 89/2025.
 
-/-- Source: DL 127/2013 [decreto] art. 19-A n.º 2 (vigor 1900-01-01). The review request must be submitted at least six months before the end of the seven-year period. -/
-def reviewRequestDeadline (latestEvent : Date) : Date := subMonths (reviewTerm latestEvent) 6
+Source: DL 89/2025 [decreto] art. 6 n.º 1 e 2 (vigor 1900-01-01). -/
+def transitionalLicence (latestEvent : Date) : Bool :=
+  decide (latestEvent < mesesAntes ⟨2025, 8, 13⟩ 72)
+
+/-- End of the period before which the review must be requested: seven years from the latest of
+issue, alteration and review; six months from 13 August 2025 for a transitional licence.
+
+Source: DL 127/2013 [decreto] art. 19-A n.º 1 (vigor 1900-01-01).
+Source: DL 89/2025 [decreto] art. 6 n.º 1 (vigor 1900-01-01). -/
+def reviewTerm (latestEvent : Date) : Date :=
+  if transitionalLicence latestEvent then addMonths ⟨2025, 8, 13⟩ 6
+  else addMonths latestEvent 84
+
+/-- Last day for the request: six months before the end of the seven years; the end of the six
+months of the transitional period.
+
+Source: DL 127/2013 [decreto] art. 19-A n.º 2 (vigor 1900-01-01).
+Source: DL 89/2025 [decreto] art. 6 n.º 1 (vigor 1900-01-01). -/
+def reviewRequestDeadline (latestEvent : Date) : Date :=
+  if transitionalLicence latestEvent then reviewTerm latestEvent
+  else mesesAntes (reviewTerm latestEvent) 6
 
 /-- Source: DL 127/2013 [decreto] art. 19-A n.º 2 (vigor 1900-01-01). The request was submitted in
 time (on or before the deadline). A request made before the latest event is that of an earlier
@@ -316,22 +455,30 @@ def reviewRequestInTime (latestEvent : Date) (request : Option Date) : Bool :=
   | some r => decide (latestEvent ≤ r) && decide (r ≤ reviewRequestDeadline latestEvent)
   | none => false
 
-/-- Source: DL 127/2013 [decreto] art. 19-A n.º 6 (vigor 1900-01-01). Without a request in time (n.º 2), the APA may (with reasons, n.º 8) suspend the LA, once the deadline has passed. -/
+/-- Source: DL 127/2013 [decreto] art. 19-A n.º 6 (vigor 1900-01-01). Without a request in time
+(n.º 2), the APA may (with reasons, n.º 8) suspend the LA, once the deadline has passed. It is not
+applied to a transitional licence, whose period is not that of n.º 2. -/
 def apaMaySuspend (latestEvent : Date) (request : Option Date) (today : Date) : Bool :=
-  !reviewRequestInTime latestEvent request && reviewRequestDeadline latestEvent < today
+  !transitionalLicence latestEvent && !reviewRequestInTime latestEvent request &&
+    reviewRequestDeadline latestEvent < today
 
-/-- Source: DL 127/2013 [decreto] art. 19-A n.º 7 (vigor 1900-01-01). If the operator did not submit the request before the end of the seven-year period (a request on the last day is not "antes do termo"), the APA declares the LA lapsed (with reasons, n.º 8). -/
+/-- The APA declares the LA lapsed (with reasons, n.º 8) once the period has ended without a
+request; one made on the last day is still before its end.
+
+Source: DL 127/2013 [decreto] art. 19-A n.º 7 (vigor 1900-01-01).
+Source: DL 89/2025 [decreto] art. 6 n.º 3 (vigor 1900-01-01). -/
 def apaMustDeclareLapse (latestEvent : Date) (request : Option Date) (today : Date) : Bool :=
   let beforeTerm := match request with
-    | some r => decide (latestEvent ≤ r) && decide (r < reviewTerm latestEvent)
+    | some r => decide (latestEvent ≤ r) && decide (r ≤ reviewTerm latestEvent)
     | none => false
-  !beforeTerm && reviewTerm latestEvent ≤ today
+  !beforeTerm && reviewTerm latestEvent < today
 
 namespace Art19A
 
-/-- A request submitted after the n.º 2 deadline but before the end of the period is late (suspension possible) yet never leads to lapse. -/
+/-- A request submitted after the n.º 2 deadline but within the period is late (suspension possible)
+yet never leads to lapse. -/
 theorem late_request_avoids_lapse (e r today : Date) (h0 : e ≤ r)
-    (h1 : reviewRequestDeadline e < r) (h2 : r < reviewTerm e) :
+    (h1 : reviewRequestDeadline e < r) (h2 : r ≤ reviewTerm e) :
     apaMustDeclareLapse e (some r) today = false ∧
       (reviewRequestInTime e (some r) = false) := by
   have a : ¬ (r ≤ reviewRequestDeadline e) := fun h => by
@@ -343,21 +490,32 @@ theorem late_request_avoids_lapse (e r today : Date) (h0 : e ≤ r)
   · simp [reviewRequestInTime, a]
 
 /-- Licence reviewed on 1 March 2020: the request of 2019 was for that review, so the APA may
-suspend it after 1 September 2026, and declares it lapsed at the end of the seven years. -/
+suspend it after 1 September 2026, and declares it lapsed after 1 March 2027, unless a request comes
+by that day. -/
 example :
     apaMaySuspend ⟨2020, 3, 1⟩ (some ⟨2019, 6, 3⟩) ⟨2026, 10, 1⟩ = true ∧
-    apaMustDeclareLapse ⟨2020, 3, 1⟩ (some ⟨2019, 6, 3⟩) ⟨2027, 3, 1⟩ = true ∧
+    apaMustDeclareLapse ⟨2020, 3, 1⟩ (some ⟨2019, 6, 3⟩) ⟨2027, 3, 1⟩ = false ∧
+    apaMustDeclareLapse ⟨2020, 3, 1⟩ (some ⟨2019, 6, 3⟩) ⟨2027, 3, 2⟩ = true ∧
+    apaMustDeclareLapse ⟨2020, 3, 1⟩ (some ⟨2027, 3, 1⟩) ⟨2027, 3, 2⟩ = false ∧
     apaMaySuspend ⟨2020, 3, 1⟩ (some ⟨2026, 6, 3⟩) ⟨2026, 10, 1⟩ = false := by decide
 
-/-- Once the lapse window is open, the suspension window is open too (the request deadline lies six months before the end of the term). -/
-theorem lapse_implies_suspend (e today : Date) (h : (reviewRequestDeadline e).key < (reviewTerm e).key) :
+/-- Licence of 1 January 2015: the operator has until 13 February 2026 to ask for the review. -/
+example :
+    apaMustDeclareLapse ⟨2015, 1, 1⟩ none ⟨2025, 9, 1⟩ = false ∧
+    apaMustDeclareLapse ⟨2015, 1, 1⟩ none ⟨2026, 2, 13⟩ = false ∧
+    apaMustDeclareLapse ⟨2015, 1, 1⟩ none ⟨2026, 2, 14⟩ = true ∧
+    apaMustDeclareLapse ⟨2015, 1, 1⟩ (some ⟨2026, 2, 13⟩) ⟨2026, 3, 1⟩ = false := by decide
+
+/-- Outside the transitional regime, once the lapse window is open the suspension window is open too
+(the request deadline lies six months before the end of the term). -/
+theorem lapse_implies_suspend (e today : Date) (ht : transitionalLicence e = false)
+    (h : (reviewRequestDeadline e).key < (reviewTerm e).key) :
     apaMustDeclareLapse e none today = true → apaMaySuspend e none today = true := by
   intro hl
   simp only [apaMustDeclareLapse, Bool.and_eq_true, decide_eq_true_eq] at hl
-  have h2 : reviewTerm e ≤ today := hl.2
-  have h3 : (reviewTerm e).key ≤ today.key := h2
-  simp only [apaMaySuspend, reviewRequestInTime, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq]
-  refine ⟨trivial, ?_⟩
+  have h3 : (reviewTerm e).key < today.key := hl.2
+  simp only [apaMaySuspend, ht, reviewRequestInTime, Bool.not_false, Bool.true_and,
+    decide_eq_true_eq]
   show (reviewRequestDeadline e).key < today.key
   omega
 
@@ -387,27 +545,48 @@ structure LALapseFacts where
   exclusionObtained : Bool
   /-- d) part of an annex I installation was transferred without complying with art. 20 n.º 1 c). -/
   transferWithoutArt20n1c : Bool
-  /-- e) the cases of art. 21 n.º 3: the operator did not give the information the APA asked for. -/
-  art21n3 : Bool
+  /-- e) the cases of art. 21 n.º 3: the day the operator failed to give the information the APA
+  asked for (`none`: no such failure). -/
+  art21n3 : Option Date
 
-/-- Source: DL 127/2013 [decreto] art. 22 n.º 2 (vigor 1900-01-01). The LA also lapses in any of the cases a) to e). -/
+/-- Art. 21 is revoked, with effects from 1 March 2023 (art. 38 n.º 1 of the same act).
+
+Source: DL 11/2023 [decreto] art. 36 e) (vigor 1900-01-01). -/
+def revogacaoArt21 : Date := ⟨2023, 3, 1⟩
+
+/-- The remission to art. 21 n.º 3 only reaches a failure of a day when that article was in force.
+
+Source: DL 127/2013 [decreto] art. 22 n.º 2 e) e n.º 3 (vigor 1900-01-01). -/
+def lapseByArt21n3 (failed : Option Date) : Bool :=
+  failed.any fun d => decide (d < revogacaoArt21)
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 2 (vigor 1900-01-01). The LA also lapses in any of the
+cases a) to e). -/
 def laLapsesOtherwise (f : LALapseFacts) : Bool :=
-  f.exploitationTitleLapsed || f.belowAnnexIThresholds || f.exclusionObtained || f.transferWithoutArt20n1c || f.art21n3
+  f.exploitationTitleLapsed || f.belowAnnexIThresholds || f.exclusionObtained ||
+    f.transferWithoutArt20n1c || lapseByArt21n3 f.art21n3
 
-/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 e 4 (vigor 1900-01-01). Last day to start exploiting a waste (co)incineration installation: six months from the issue of the LE, or twelve if the single extension of n.º 4 was granted (it requires a "motivo atendível", a judgment given as input). -/
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 e 4 (vigor 1900-01-01). Last day to start
+exploiting a waste (co)incineration installation: six months from the issue of the LE, or twelve
+with the single extension of n.º 4 ("motivo atendível" is an input); it passes from a Sunday or
+holiday. -/
 def leStartDeadline (issued : Date) (extensionGranted motivoAtendivel : Bool) : Date :=
-  if extensionGranted && motivoAtendivel then addMonths issued 12 else addMonths issued 6
+  passaFim (if extensionGranted && motivoAtendivel then addMonths issued 12
+    else addMonths issued 6)
 
-/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). The LE lapses (besides art. 21 n.º 3) when exploitation did not start within the deadline; `start = none` means it has not started by `today`. -/
-def leLapsesForNotStarting (issued : Date) (extensionGranted motivoAtendivel : Bool) (start : Option Date) (today : Date) : Bool :=
-  match start with
-  | some d => leStartDeadline issued extensionGranted motivoAtendivel < d
-  | none => leStartDeadline issued extensionGranted motivoAtendivel < today
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). The LE lapses (besides art. 21
+n.º 3) when the deadline has passed on `today` and exploitation had not started within it. -/
+def leLapsesForNotStarting (issued : Date) (extensionGranted motivoAtendivel : Bool)
+    (start : Option Date) (today : Date) : Bool :=
+  emFalta (leStartDeadline issued extensionGranted motivoAtendivel) today start
 
-/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). The LE also lapses in the cases of art. 21 n.º 3 (input `art21n3`). -/
-def leLapses (issued : Date) (extensionGranted motivoAtendivel art21n3 : Bool) (start : Option Date) (today : Date)
-    (inactiveAttributable : Bool) (monthsInactive : Nat) : Bool :=
-  art21n3 || leLapsesForNotStarting issued extensionGranted motivoAtendivel start today ||
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). The LE also lapses in the cases
+of art. 21 n.º 3 (day of the failure, `art21n3`), and for inactivity (n.º 1 b)). -/
+def leLapses (issued : Date) (extensionGranted motivoAtendivel : Bool) (art21n3 : Option Date)
+    (start : Option Date) (today : Date) (inactiveAttributable : Bool)
+    (monthsInactive : Nat) : Bool :=
+  lapseByArt21n3 art21n3 ||
+    leLapsesForNotStarting issued extensionGranted motivoAtendivel start today ||
     lapsesForInactivity .LE inactiveAttributable monthsInactive
 
 /-- Source: DL 127/2013 [decreto] art. 22 n.º 5 (vigor 1900-01-01). After lapse, any further exploitation needs a new licence, under the regime for new installations. -/
@@ -426,14 +605,29 @@ theorem la_lapse_implies_le_lapse (b : Bool) (m : Nat) :
     lapsesForInactivity .LA b m = true → lapsesForInactivity .LE b m = true := by
   cases b <;> simp [lapsesForInactivity] <;> omega
 
-/-- The extension of n.º 4 never brings the deadline forward. -/
-theorem extension_never_earlier (issued : Date) (h : issued.d ≤ 31) :
-    leStartDeadline issued false true ≤ leStartDeadline issued true true := by
-  have h1 := daysInMonth_le ((issued.y * 12 + (issued.m - 1) + 6) / 12) ((issued.y * 12 + (issued.m - 1) + 6) % 12 + 1)
-  have h2 := daysInMonth_le ((issued.y * 12 + (issued.m - 1) + 12) / 12) ((issued.y * 12 + (issued.m - 1) + 12) % 12 + 1)
-  show (addMonths issued 6).key ≤ (addMonths issued 12).key
-  simp only [addMonths, Date.key]
-  omega
+/-- **Finding.** Art. 22 n.os 2 e) and 3 still send to art. 21 n.º 3, revoked by DL 11/2023: a
+failure from the day the revocation took effect lapses neither the LA nor the LE. -/
+theorem art21n3_without_target (d : Date) (h : revogacaoArt21 ≤ d) :
+    laLapsesOtherwise ⟨false, false, false, false, some d⟩ = false ∧
+      ∀ issued extended motivo start today inactive months,
+        leLapses issued extended motivo (some d) start today inactive months =
+          leLapses issued extended motivo none start today inactive months := by
+  have h' : revogacaoArt21.key ≤ d.key := h
+  have : ¬ d < revogacaoArt21 := fun hd => by
+    have : d.key < revogacaoArt21.key := hd
+    omega
+  have gone : lapseByArt21n3 (some d) = false := by simp [lapseByArt21n3, this]
+  refine ⟨by simp [laLapsesOtherwise, gone], fun _ _ _ _ _ _ _ => ?_⟩
+  unfold leLapses
+  rw [gone]
+  rfl
+
+/-- LE of 8 September 2025: six months end on Sunday, 8 March 2026, so on the 9th. An LE of 5
+January 2026 with a start foreseen for 1 September has not lapsed in February. -/
+example : leStartDeadline ⟨2025, 9, 8⟩ false false = ⟨2026, 3, 9⟩ ∧
+    leLapsesForNotStarting ⟨2026, 1, 5⟩ false false (some ⟨2026, 9, 1⟩) ⟨2026, 2, 1⟩ = false ∧
+    leLapsesForNotStarting ⟨2026, 1, 5⟩ false false (some ⟨2026, 9, 1⟩) ⟨2026, 9, 1⟩ = true := by
+  decide +kernel
 
 /-- Without the "motivo atendível" the extension is ineffective, whatever the APA granted. -/
 theorem no_reason_no_extension (issued : Date) :
@@ -448,30 +642,41 @@ end Art22
 inductive OpinionState | favourable | unfavourable | pending
   deriving DecidableEq, Repr
 
-/-- Source: DL 127/2013 [decreto] art. 28 n.º 3 (vigor 1900-01-01). The opinion is due within 20 days of the request; silence within that period equals a favourable opinion. `issued = some (day, favourable)` is an opinion given `day` days after the request; `today` counts days since the request. An opinion given after day 20 does not count (silence has already produced a favourable opinion). -/
-def opinionState (issued : Option (Nat × Bool)) (today : Nat) : OpinionState :=
-  match issued with
-  | some (day, fav) =>
-      if day ≤ 20 ∧ day ≤ today then (if fav then .favourable else .unfavourable)
-      else if 20 < today then .favourable else .pending
-  | none => if 20 < today then .favourable else .pending
+/-- Source: DL 127/2013 [decreto] art. 28 n.º 3 (vigor 1900-01-01). The opinion is due within 20
+working days of the request; silence equals a favourable opinion once they have passed.
+`issued = some (day, favourable)`; one dated after `today` or after the period does not count. -/
+def opinionState (requested today : Date) (issued : Option (Date × Bool)) : OpinionState :=
+  let deadline := fimDiasUteis requested 20
+  match issued.filter fun p => decide (p.1 ≤ deadline) && decide (p.1 ≤ today) with
+  | some (_, fav) => if fav then .favourable else .unfavourable
+  | none => if deadline < today then .favourable else .pending
 
 namespace Art28
 
-/-- After the 20 days an opinion can only be unfavourable if it was issued within them. -/
-theorem unfavourable_only_if_in_time (issued : Option (Nat × Bool)) (today : Nat)
-    (h : opinionState issued today = .unfavourable) : ∃ d, issued = some (d, false) ∧ d ≤ 20 := by
+/-- An opinion can only be unfavourable if it was issued within the period. -/
+theorem unfavourable_only_if_in_time (requested today : Date) (issued : Option (Date × Bool))
+    (h : opinionState requested today issued = .unfavourable) :
+    ∃ d, issued = some (d, false) ∧ d ≤ fimDiasUteis requested 20 := by
   cases issued with
-  | none => simp [opinionState] at h; split at h <;> simp at h
+  | none =>
+    simp [opinionState, Option.filter] at h
+    split at h <;> simp at h
   | some p =>
     obtain ⟨d, f⟩ := p
-    simp only [opinionState] at h
-    split at h
-    · rename_i hc
-      cases f
+    by_cases hc : d ≤ fimDiasUteis requested 20 ∧ d ≤ today
+    · cases f
       · exact ⟨d, rfl, hc.1⟩
-      · simp at h
-    · split at h <;> simp at h
+      · simp [opinionState, Option.filter, hc.1, hc.2] at h
+    · have : (decide (d ≤ fimDiasUteis requested 20) && decide (d ≤ today)) = false := by
+        simpa using hc
+      simp [opinionState, Option.filter, this] at h
+      split at h <;> simp at h
+
+/-- Requested on 2 March 2026, the 20 working days end on the 30th: an unfavourable opinion of the
+31st does not count. -/
+example : [30, 31].map (fun d => opinionState ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+      (some (⟨2026, 3, 31⟩, false))) = [.pending, .favourable] := by
+  decide +kernel
 
 end Art28
 
@@ -480,15 +685,38 @@ end Art28
 /-- Source: DL 127/2013 [decreto] art. 29 n.º 2 (vigor 1900-01-01). An LA of an installation for which exclusion was requested lapses when the EC issues a favourable decision on the exclusion. -/
 def laLapsesOnExclusion (hasLA favourableDecisionIssued : Bool) : Bool := hasLA && favourableDecisionIssued
 
-/-- Source: DL 127/2013 [decreto] art. 29 n.º 3 e 4 (vigor 1900-01-01). The APA gives its binding opinion on the exclusion within 15 days of receiving the file from the EC; the period is suspended while clarifications asked of the operator are pending (`suspended` days). -/
-def exclusionOpinionOnTime (elapsed suspended : Nat) : Bool := withinDays 15 elapsed suspended
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 3 e 4 (vigor 1900-01-01). The APA gives its binding
+opinion on the exclusion within 15 working days of receiving the file from the EC, not counting the
+days on which clarifications asked of the operator are pending. -/
+def exclusionOpinionOnTime (received done : Date) (requests : List Clarification) : Bool :=
+  withinClarified 15 received requests done
 
-/-- Source: DL 127/2013 [decreto] art. 29 n.º 6 (vigor 1900-01-01). If the opinion of n.º 3 is not communicated within the period, the request is tacitly granted under art. 23 (which preserves the duties listed there). -/
-def exclusionTacitlyGranted (opinionCommunicated : Bool) (elapsed suspended : Nat) : Bool :=
-  !opinionCommunicated && !(exclusionOpinionOnTime elapsed suspended)
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 6 (vigor 1900-01-01). If the opinion of n.º 3 is not
+communicated within the period, the request is tacitly granted under art. 23, once the period has
+passed on `today`; a later communication does not undo it. -/
+def exclusionTacitlyGranted (received today : Date) (requests : List Clarification)
+    (communicated : Option Date) : Bool :=
+  !exclusionOpinionOnTime received today requests &&
+    !(communicated.any fun c => exclusionOpinionOnTime received c requests)
 
-/-- Source: DL 127/2013 [decreto] art. 29 n.º 8 (vigor 1900-01-01). The EC reports the result of the annual verification of an excluded installation's nominal capacity to the APA within 10 days. -/
-def annualVerificationReportOnTime (daysSinceVerification : Nat) : Bool := daysSinceVerification ≤ 10
+/-- Before day `day` there was a working day on which the 15 days of art. 29 n.º 3 had already
+passed. -/
+def exclusionNoticeDayRun (received day : Date) (requests : List Clarification) : Bool :=
+  decide (0 < uteisEntre (fun d => calendario.biz d &&
+    !exclusionOpinionOnTime received (Date.ofDays d) requests) received.toDays (day.toDays - 1))
+
+/-- Source: DL 4/2015 [anexo] art. 130 n.º 2 (vigor 2023-02-11). The tacit grant by the general
+rule: no notice dispatched up to the first working day after the end of the period. -/
+def exclusionTacitlyGrantedCpa130 (received today : Date) (requests : List Clarification)
+    (dispatched : Option Date) : Bool :=
+  exclusionNoticeDayRun received today requests &&
+    dispatched.all fun c => exclusionNoticeDayRun received c requests
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 8 (vigor 1900-01-01). The EC reports the result of the
+annual verification of an excluded installation's nominal capacity to the APA within 10 working
+days. -/
+def annualVerificationReportOnTime (verification sent : Date) : Bool :=
+  decide (sent ≤ fimDiasUteis verification 10)
 
 /-- Source: DL 127/2013 [decreto] art. 29 n.º 9 (vigor 1900-01-01). The EC revokes the exclusion when the installation exceeds the capacity for which the operator was authorised (and informs the APA, IGAMAOT and ASAE). -/
 def mustRevokeExclusion (actualCapacity authorisedCapacity : Nat) : Bool := authorisedCapacity < actualCapacity
@@ -498,10 +726,42 @@ def mustApplyForLA (exclusionRevoked changeBringsUnderRegime : Bool) : Bool := e
 
 namespace Art29
 
-/-- Tacit grant needs the APA to be late: within the 15 days (net of suspension) it never happens. -/
-theorem no_tacit_grant_in_time (c : Bool) (e s : Nat) (h : e - s ≤ 15) :
-    exclusionTacitlyGranted c e s = false := by
-  simp [exclusionTacitlyGranted, exclusionOpinionOnTime, withinDays, netDays, h]
+/-- An opinion communicated within the period excludes the tacit grant, whenever one looks. -/
+theorem no_tacit_grant_in_time (received today c : Date) (requests : List Clarification)
+    (h : exclusionOpinionOnTime received c requests = true) :
+    exclusionTacitlyGranted received today requests (some c) = false := by
+  simp [exclusionTacitlyGranted, h]
+
+/-- A late opinion does not undo the tacit grant. -/
+theorem late_opinion_keeps_tacit_grant (received today c : Date)
+    (requests : List Clarification)
+    (h : exclusionOpinionOnTime received c requests = false) :
+    exclusionTacitlyGranted received today requests (some c) =
+      exclusionTacitlyGranted received today requests none := by
+  simp [exclusionTacitlyGranted, h]
+
+/-- File received on 2 March 2026: tacit grant from the 24th. Clarifications asked on the 24th and
+awaited until 7 April do not reopen the period, and an opinion of 27 April changes nothing. -/
+example : [23, 24].map (fun d => exclusionTacitlyGranted ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ [] none) =
+      [false, true] ∧
+    exclusionTacitlyGranted ⟨2026, 3, 2⟩ ⟨2026, 4, 8⟩
+      [⟨⟨2026, 3, 24⟩, some ⟨2026, 4, 7⟩⟩] none = true ∧
+    exclusionTacitlyGranted ⟨2026, 3, 2⟩ ⟨2026, 4, 28⟩ [] (some ⟨2026, 4, 27⟩) = true := by
+  decide +kernel
+
+/-- The two rules on the notice differ: for a file received on 2 March 2026, one of 24 March is late
+for art. 23 and in time under CPA art. 130 n.º 2. -/
+theorem notice_readings_differ :
+    exclusionTacitlyGranted ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ [] (some ⟨2026, 3, 24⟩) = true ∧
+    [24, 25].map (fun d => exclusionTacitlyGrantedCpa130 ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ []
+      (some ⟨2026, 3, d⟩)) = [false, true] := by
+  decide +kernel
+
+/-- Verification on 31 March 2026: with Good Friday, 3 April, the ten working days end on the
+15th. -/
+example : [15, 16].map (fun d =>
+    annualVerificationReportOnTime ⟨2026, 3, 31⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- An installation using exactly its authorised capacity does not lose the exclusion. -/
 theorem at_limit_not_revoked (c : Nat) : mustRevokeExclusion c c = false := by
@@ -511,8 +771,12 @@ end Art29
 
 /-! ## Art. 30 -/
 
-/-- Source: DL 127/2013 [decreto] art. 30 n.º 4 (vigor 1900-01-01). A VLE in an LA, in normal operation, must not exceed the BAT-associated emission level of the BAT conclusions, for the same period (or shorter periods) and the same reference conditions. -/
-def vleRespectsBatAel (vle batAel : Nat) (samePeriodOrShorter sameReferenceConditions : Bool) : Bool :=
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 4 (vigor 1900-01-01). A VLE in an LA, in normal
+operation, must not exceed the BAT-associated emission level of the BAT conclusions, for the same
+period (or shorter periods) and the same reference conditions. The derogation of n.º 6 is
+`derogationAllowed`, not part of this test. -/
+def vleRespectsBatAel (vle batAel : Nat) (samePeriodOrShorter sameReferenceConditions : Bool) :
+    Bool :=
   samePeriodOrShorter && sameReferenceConditions && vle ≤ batAel
 
 /-- Source: DL 127/2013 [decreto] art. 30 n.º 5 (vigor 1900-01-01). Without BAT-associated levels in the conclusions, the VLE must guarantee the best environmental performance the installation can reach in normal operation (a judgment, input). -/
@@ -549,12 +813,15 @@ def detectionLimitOk (possible : Bool) (detectionLimit vle : Nat) : Bool :=
 inductive Medium | groundwater | soil
   deriving DecidableEq, Repr
 
-/-- Source: DL 127/2013 [decreto] art. 30 n.º 12 (vigor 1900-01-01). Monitoring of groundwater and soil must recur at least every 5 and 10 years respectively (read as a maximum interval), unless the periodicity rests on a systematic analysis of contamination risks, then set under n.º 10 (not decided here, `true`). -/
-def monitoringIntervalOk (m : Medium) (basedOnRiskAnalysis : Bool) (yearsBetween : Nat) : Bool :=
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 12 (vigor 1900-01-01). The next monitoring of
+groundwater or soil comes at the latest 5 or 10 years after the previous one (read as a maximum
+interval), unless the periodicity rests on a systematic analysis of contamination risks, then set
+under n.º 10 (not decided here, `true`). -/
+def monitoringIntervalOk (m : Medium) (basedOnRiskAnalysis : Bool) (previous next : Date) : Bool :=
   basedOnRiskAnalysis ||
     match m with
-    | .groundwater => yearsBetween ≤ 5
-    | .soil => yearsBetween ≤ 10
+    | .groundwater => decide (next ≤ addMonths previous 60)
+    | .soil => decide (next ≤ addMonths previous 120)
 
 namespace Art30
 
@@ -567,11 +834,22 @@ theorem ground_alone_not_enough (d : Derogation) (h : d.disproportionateCostsSho
 theorem derogation_capped (v a : Nat) (h : derogatedVleWithinAnnex v (some a) = true) : v ≤ a := by
   simpa [derogatedVleWithinAnnex] using h
 
-/-- Soil may go twice as long as groundwater between monitorings: an interval of 6 to 10 years passes for soil only. -/
-theorem soil_longer_than_groundwater (y : Nat) (h1 : 5 < y) (h2 : y ≤ 10) :
-    monitoringIntervalOk .soil false y = true ∧ monitoringIntervalOk .groundwater false y = false := by
+/-- Past five years and up to ten, a monitoring is in time for soil only. -/
+theorem soil_longer_than_groundwater (previous next : Date)
+    (h1 : addMonths previous 60 < next) (h2 : next ≤ addMonths previous 120) :
+    monitoringIntervalOk .soil false previous next = true ∧
+      monitoringIntervalOk .groundwater false previous next = false := by
   simp only [monitoringIntervalOk, Bool.false_or, decide_eq_true_eq, decide_eq_false_iff_not]
+  refine ⟨h2, fun h => ?_⟩
+  have : next.key ≤ (addMonths previous 60).key := h
+  have : (addMonths previous 60).key < next.key := h1
   omega
+
+/-- Groundwater monitored on 10 January 2020: 10 January 2025 completes the five years; 10 October
+2025 is too late. -/
+example : monitoringIntervalOk .groundwater false ⟨2020, 1, 10⟩ ⟨2025, 1, 10⟩ = true ∧
+    monitoringIntervalOk .groundwater false ⟨2020, 1, 10⟩ ⟨2025, 10, 10⟩ = false := by
+  decide
 
 end Art30
 
@@ -583,8 +861,10 @@ structure LARequest where
   b_technicalOfficer : Bool
   c_rawMaterials : Bool
   d_emissionSources : Bool
-  /-- e) site description and, when applicable, the base report (art. 42 n.º 2). -/
+  /-- e) site description. -/
   e_siteState : Bool
+  /-- e) and, when applicable, the base report (art. 42 n.º 2). -/
+  e_baseReport : Bool
   f_drawingsDigital : Bool
   g_emissionsAndValues : Bool
   h_technologyAndBat : Bool
@@ -615,14 +895,15 @@ def requestComplete (r : LARequest) (c : LARequestCase) : Bool :=
   r.a_description && r.b_technicalOfficer && r.c_rawMaterials && r.d_emissionSources && r.e_siteState &&
   r.f_drawingsDigital && r.g_emissionsAndValues && r.h_technologyAndBat && r.i_wasteMeasures && r.j_art7Measures &&
   r.k_monitoring && r.l_alternatives && r.n_nonTechnicalSummary &&
+  (!c.baseReportApplicable || r.e_baseReport) &&
   (!c.livestockApplicable || r.m_livestock) && (!c.tegeeSimultaneous || r.o_tegee) &&
   (!c.ogrWaterSimultaneous || r.p_ogrWater) && (!c.aiaOrRpagSimultaneous || r.q_aiaRpagMention)
 
-/-- Source: DL 127/2013 [decreto] art. 35 n.º 4 (vigor 1900-01-01). The EC sends the request to the APA within three days of receiving the form, unless another law sets a different period (`otherLegalPeriod`). -/
-def ecSendsOnTime (otherLegalPeriod : Option Nat) (daysSinceForm : Nat) : Bool :=
-  match otherLegalPeriod with
-  | some n => daysSinceForm ≤ n
-  | none => daysSinceForm ≤ 3
+/-- Source: DL 127/2013 [decreto] art. 35 n.º 4 (vigor 1900-01-01). The EC sends the request to the
+APA within three working days of receiving the form, unless another law sets a different period
+(`otherLegalPeriod`, counted the same way). -/
+def ecSendsOnTime (otherLegalPeriod : Option Nat) (received sent : Date) : Bool :=
+  decide (sent ≤ fimDiasUteis received (otherLegalPeriod.getD 3))
 
 /-- Source: DL 127/2013 [decreto] art. 35 n.º 6 (vigor 1900-01-01). Any alteration under art. 19 to an installation holding a standardized LA obliges the operator to send the information of n.º 1. -/
 def mustSendN1Info (standardizedLA alterationUnderArt19 : Bool) : Bool := standardizedLA && alterationUnderArt19
@@ -633,8 +914,10 @@ def mustSendN1Info (standardizedLA alterationUnderArt19 : Bool) : Bool := standa
 inductive FirstLook | conferenceCall | askForRectification | rejectLiminarly
   deriving DecidableEq, Repr
 
-/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 (vigor 2023-02-11). The APA checks the instruction and decides within 15 days of the request (the suspension of n.º 3 is subtracted). -/
-def firstLookOnTime (elapsed suspended : Nat) : Bool := withinDays 15 elapsed suspended
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 (vigor 2023-02-11). The APA checks the instruction
+and decides within 15 working days of the request; n.º 3 does not suspend them. -/
+def firstLookOnTime (requested decided : Date) : Bool :=
+  decide (decided ≤ fimDiasUteis requested 15)
 
 /-- Facts for art. 37 n.º 1 c). -/
 structure LiminarFacts where
@@ -680,17 +963,44 @@ def liminarRejection (f : LiminarFacts) : Bool :=
   liminarI f || liminarII f || f.aiaWithoutDispensation || liminarIV f || f.vleDissonantWithoutAnalysis ||
     f.nonBatWithoutJustification || f.irremediableDeficiency
 
-/-- Source: DL 127/2013 [decreto] art. 37 n.º 2 e 4 (vigor 2023-02-11). After a request for rectification (b) the operator has 45 days to answer, on pain of liminar rejection; if non-conformity remains after the additional elements, the APA rejects within five days of their filing. `answerDay = none` means no answer by `today` (days since the request for rectification). -/
-def rejectedAfterRectification (answerDay : Option Nat) (today : Nat) (nonConformityRemains : Bool) (daysSinceAnswer : Nat) : Bool :=
-  match answerDay with
-  | none => 45 < today
-  | some d => 45 < d || (nonConformityRemains && daysSinceAnswer > 5)
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 3 (vigor 2023-02-11). Working days of the period to
+decide on the LA (art. 40) run after `start` and up to `upTo`: it is suspended from a request for
+elements until the APA receives them all. -/
+def decisionDaysRun (start upTo : Date) (requests : List Clarification) : Nat :=
+  uteisEntre (fun d => calendario.biz d && !suspendedOn requests d) start.toDays upTo.toDays
 
-/-- Source: DL 127/2013 [decreto] art. 37 n.º 4 (vigor 2023-02-11). The APA must reject within five days of the filing of the additional elements when non-conformity remains. -/
-def apaRejectionOnTime (daysSinceAnswer : Nat) : Bool := daysSinceAnswer ≤ 5
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 2 (vigor 2023-02-11). The operator had 45 working days
+after the request for rectification to answer, and on `today` they have passed without it. -/
+def rectificationMissed (asked today : Date) (answered : Option Date) : Bool :=
+  emFalta (fimDiasUteis asked 45) today answered
 
-/-- Source: DL 127/2013 [decreto] art. 37 n.º 5 (vigor 2023-02-11). If there is no liminar rejection the request goes to technical evaluation and public consultation. -/
-def goesToTechnicalEvaluation (rejected : Bool) : Bool := !rejected
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 4 (vigor 2023-02-11). The APA rejects within five
+working days of the filing of the additional elements. -/
+def apaRejectionOnTime (filed rejected : Date) : Bool :=
+  decide (rejected ≤ fimDiasUteis filed 5)
+
+/-- Where the request stands after the request for rectification. -/
+inductive AfterRectification | pending | rejected | technicalEvaluation
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 4 e 5 (vigor 2023-02-11). Elements filed on `filed`:
+rejected if non-conformity remains and the APA rejected within the five days; without such a
+rejection the request goes to technical evaluation and public consultation once they pass. -/
+def afterAdditionalElements (filed today : Date) (rejection : Option Date)
+    (nonConformityRemains : Bool) : AfterRectification :=
+  if nonConformityRemains && rejection.any (fun r =>
+      decide (filed ≤ r) && decide (r ≤ today) && apaRejectionOnTime filed r) then .rejected
+  else if fimDiasUteis filed 5 < today then .technicalEvaluation
+  else .pending
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 2 e 5 (vigor 2023-02-11). No answer within the 45 days
+leads to liminar rejection; an answer in time opens the five days of n.º 4. -/
+def afterRectification (asked today : Date) (answered rejection : Option Date)
+    (nonConformityRemains : Bool) : AfterRectification :=
+  if rectificationMissed asked today answered then .rejected
+  else match answered.filter fun f => decide (f ≤ today) with
+    | some f => afterAdditionalElements f today rejection nonConformityRemains
+    | none => .pending
 
 namespace Art37
 
@@ -717,10 +1027,29 @@ theorem aia_simultaneous_not_rejected_by_i (f : LiminarFacts) (h : f.aiaProcedur
     liminarI f = false := by
   simp [liminarI, h]
 
-/-- The first look within 15 days is net of suspension: any number of suspended days only helps the APA. -/
-theorem suspension_only_helps (e s : Nat) : firstLookOnTime e 0 = true → firstLookOnTime e s = true := by
-  simp only [firstLookOnTime, withinDays, netDays, decide_eq_true_eq]
-  omega
+/-- A rejection after the five days does not undo the passage to technical evaluation. -/
+theorem late_rejection_ignored (filed today r : Date) (nonConformityRemains : Bool)
+    (h : apaRejectionOnTime filed r = false) :
+    afterAdditionalElements filed today (some r) nonConformityRemains =
+      afterAdditionalElements filed today none nonConformityRemains := by
+  simp [afterAdditionalElements, h]
+
+/-- Rectification asked on 2 March 2026 and answered on the 16th: with no decision, the request is
+pending on the 19th and has moved on by the 24th; a rejection of the 23rd is in time. -/
+example : [19, 24].map (fun d => afterRectification ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+      (some ⟨2026, 3, 16⟩) none true) = [.pending, .technicalEvaluation] ∧
+    [23, 24].map (fun d => afterRectification ⟨2026, 3, 2⟩ ⟨2026, 3, 25⟩
+      (some ⟨2026, 3, 16⟩) (some ⟨2026, 3, d⟩) true) = [.rejected, .technicalEvaluation] := by
+  decide +kernel
+
+/-- With no answer, the 45 working days end on 6 May. The 15 days of the first look end on 23
+March; of the period of art. 40, eleven working days of March are suspended by n.º 3. -/
+example : [6, 7].map (fun d =>
+      afterRectification ⟨2026, 3, 2⟩ ⟨2026, 5, d⟩ none none true) = [.pending, .rejected] ∧
+    [23, 24].map (fun d => firstLookOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    decisionDaysRun ⟨2026, 3, 2⟩ ⟨2026, 3, 31⟩
+      [⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 23⟩⟩] = 10 := by
+  decide +kernel
 
 /-- A complete (no ground) request is never rejected liminarly. -/
 theorem clean_request_not_rejected (f : LiminarFacts)
