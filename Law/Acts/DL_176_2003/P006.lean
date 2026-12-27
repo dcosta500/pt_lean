@@ -65,8 +65,9 @@ Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spen
   other reading: a prescription is a duration, and its end does not pass.
 * Arts. 40 n.º 1 and 44 n.º 1: «no mês de Outubro» and «no mês de julho» fix the last day, so an
   earlier proof of the same year is accepted. The other reading takes only that month.
-  `suspensionFirstMonth` counts from October even when the end passes into November; the other
-  reading starts in January.
+* Art. 41 n.º 1: «segundo mês seguinte ao termo do prazo» counts from the month in which the period
+  really ends (`suspensionFirstMonth`): with an end passed into November, from January. The other
+  reading counts from October and starts in December.
 * Art. 45 n.º 2: 31 December is the end of a period for an act and passes. The other reading: n.º 3
   itself fixes 1 January as the day from which the instalments are lost.
 * Art. 42 n.º 3: «o procedimento referido no número anterior» is read as the notice and the 10
@@ -490,8 +491,15 @@ def declarationRequired (managedByISS officialProofPossible doubts exchangeInPla
 /-- Source: DL 176/2003 [corpo] art. 40 n.º 4 (vigor 2009-01-01). With an official income proof, the annual proof of household composition is waived (changes must still be declared in 10 working days). -/
 def householdProofRequired (officialIncomeProof : Bool) : Bool := !officialIncomeProof
 
-/-- Source: DL 176/2003 [corpo] art. 41 n.º 1 (vigor 2009-01-01). Payment is suspended from the second month after the end of the October period of the year `y`. -/
-def suspensionFirstMonth (y : Nat) : Date := addMonths ⟨y, 10, 1⟩ 2
+/-- Payment is suspended from the second month after the one in which the period of art. 40 n.º 1
+ends, once passed to a working day. Source: DL 176/2003 [corpo] art. 41 n.º 1 (vigor 2009-01-01). -/
+def suspensionFirstMonth (y : Nat) : Date :=
+  let fim := passToWorkingDay ⟨y, 10, 31⟩
+  addMonths ⟨fim.y, fim.m, 1⟩ 2
+
+/-- 31 October was a Friday in 2025 and is a Saturday in 2026, when the end passes to 2 November. -/
+example : suspensionFirstMonth 2025 = ⟨2025, 12, 1⟩ ∧
+    suspensionFirstMonth 2026 = ⟨2027, 1, 1⟩ := by decide +kernel
 
 /-- The right is lost when, without valid justification, the 10 working days after notification
 have passed without the proof. Source: DL 176/2003 [corpo] art. 41 n.º 2 (vigor 2009-01-01). -/

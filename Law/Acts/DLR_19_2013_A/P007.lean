@@ -72,16 +72,7 @@ amounts; art. 14 n.º 3 criminal liability (penal law).
 namespace Law.Acts.DLR_19_2013_A.P007
 
 open Law
-open Law.Prazos (passaFim fimDiasUteis)
-
-/-! ## Date helpers -/
-
-/-- Add `k` calendar months, clamping the day to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.m - 1 + k
-  let y := t.y + idx / 12
-  let m := idx % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (addMonths passaFim fimDiasUteis)
 
 /-! ## Art. 5 — grounds -/
 

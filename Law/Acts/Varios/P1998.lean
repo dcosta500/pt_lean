@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1998: assorted portarias (trainee evaluation, doctoral medical interns, court fees for
@@ -27,6 +28,20 @@ import Law.Common
 * Portaria 277/2012 art. 2 (pharmacy opening hours: 44 h minimum, mandatory weekday windows, 40 h regimes).
 
 ## Modelling choices and readings
+* None of these portarias says how to count. The end of a period for an act or a payment, and a date
+  named for one, pass from a Sunday or holiday to the next working day (Código Civil, arts. 279 e)
+  and 296); in the other reading they stay where they fall. Something is missing only after that.
+  - Two dates do not pass. 200/2011 art. 1 n.º 5 fixes the day of the publication («no dia 15 de
+    fevereiro»), and not a last day for it. 54/2011 art. 5 n.º 2 has the renewal by the end
+    of the validity, which is a duration. In the other reading both pass.
+  - 200/2011 art. 1 n.º 2 (complaint to the DGAJ) and 172/2008 art. 4 n.º 3 (notice by ACSS) belong
+    to an administrative procedure and count working days (CPA, art. 87). The other reading counts
+    consecutive days.
+  - 200/2011 art. 4 n.º 2: the court office gives the notice, so the 10 days are those of the civil
+    procedure (`fimProcessual`), which stop in the judicial holidays unless the case is urgent.
+  - 224/2011 arts. 5 n.º 3 and 7 n.º 1 and 306-A/2011 art. 4 n.º 4 are payments: consecutive days.
+    The 15 days are counted to the letter; in the other reading they are two weeks (Código Civil,
+    art. 279 d)).
 * 1211/2006: averages are compared exactly by cross-multiplication: final ≥ 2,5 ⟺ avgObj + avgComp ≥ 5 ⟺
   sumObj·nComp + sumComp·nObj ≥ 5·nObj·nComp. Lists outside 3..5 objectives or with competence grades outside 1..5
   are invalid evaluations (not approved).
@@ -37,8 +52,8 @@ import Law.Common
   before counting (n.º 4). During a pending complaint the prior-year regime applies (n.º 3).
 * 224/2011: amounts in cents; the per-agency top-up comes from the quadro único of DL 17/2018 (not in this batch) and
   is an input. Art. 9 (own revenues first) is read as qualifying art. 5 n.º 2.
-* 54/2011 art. 5: one year from `issue` ends on the same day and month of the next year; each renewal adds one year
-  to the current expiry.
+* 54/2011 art. 5: one year from `issue` ends on the same day and month of the next year, or on 28
+  February; each renewal adds one year.
 * 110/2011: entry into force the day after publication (2011-03-16), i.e. 2011-03-17; the transition ends on
   2014-03-17 (anniversary reading); from then on, items not in the regulation are allowed only if created by despacho
   or if the period was altered by despacho (n.º 3).
@@ -78,6 +93,7 @@ n.º 1 other competences; 54/2011 art. 7 n.º 1 (protocols); 306-A/2011 art. 4 n
 namespace Law.Acts.Varios.P1998
 
 open Law
+open Law.Prazos (addMonths emFalta fimDiasUteis fimDoPrazo fimProcessual passaFim)
 
 /-! ## Portaria 1211/2006 art. 14 — trainee final evaluation -/
 
@@ -137,9 +153,10 @@ def DoctoralRequest.mayApply (r : DoctoralRequest) : Bool :=
 /-- Source: Portaria 172/2008 [anexo] art. 4 n.º 2 (vigor 1900-01-01). Recognition is automatic once ACSS accepts the documents. -/
 def recognised (r : DoctoralRequest) (documentsAccepted : Bool) : Bool := r.mayApply && documentsAccepted
 
-/-- Source: Portaria 172/2008 [anexo] art. 4 n.º 3 (vigor 1900-01-01). The intern and the establishment are informed of the recognition within 30 days. -/
+/-- Source: Portaria 172/2008 [anexo] art. 4 n.º 3 (vigor 1900-01-01). The intern and the
+establishment are informed of the recognition within 30 working days. -/
 def recognitionNoticeInTime (recognition notice : Date) : Bool :=
-  decide (recognition ≤ notice) && decide (notice ≤ recognition.addDays 30)
+  decide (recognition ≤ notice) && decide (notice ≤ fimDiasUteis recognition 30)
 
 /-- Source: Portaria 172/2008 [anexo] art. 5 n.os 1–3 (vigor 1900-01-01). The supplementary period is at most three years (36 months), approved by ACSS, and at its end total medical hours equal the specialty's total. -/
 def supplementaryPeriodOk (months : Nat) (approvedByACSS : Bool) (hoursDone specialtyHours : Nat) : Bool :=
@@ -206,14 +223,24 @@ theorem same_notice_different_complaint_right :
     noticeBand 250 = noticeBand 400 ∧ mayComplainPurposive 250 = true ∧ mayComplainPurposive 400 = false := by
   decide
 
-/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 1 a), b), n.º 5 (vigor 2018-09-30). List by 15 January, notices by 25 January, publication on 15 February of year `y`. -/
-def listDeadline (y : Nat) : Date := ⟨y, 1, 15⟩
-def noticeDeadline (y : Nat) : Date := ⟨y, 1, 25⟩
+/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 1 a), b), n.º 5 (vigor 2018-09-30). List by 15
+January and notices by 25 January, or the next working day; publication on 15 February of `y`. -/
+def listDeadline (y : Nat) : Date := passaFim ⟨y, 1, 15⟩
+def noticeDeadline (y : Nat) : Date := passaFim ⟨y, 1, 25⟩
 def publicationDate (y : Nat) : Date := ⟨y, 2, 15⟩
 
-/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). The complaint is filed within 10 days of the notice. -/
+/-- 25 January 2026 was a Sunday. -/
+example : listDeadline 2026 = ⟨2026, 1, 15⟩ ∧ noticeDeadline 2026 = ⟨2026, 1, 26⟩ := by
+  decide +kernel
+
+/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). The complaint is filed within
+10 working days of the notice. -/
 def complaintInTime (notice filed : Date) : Bool :=
-  decide (notice ≤ filed) && decide (filed ≤ notice.addDays 10)
+  decide (notice ≤ filed) && decide (filed ≤ fimDiasUteis notice 10)
+
+/-- Notified on Friday, 23 January 2026: the ten working days end on 6 February. -/
+example : [6, 7].map (fun d => complaintInTime ⟨2026, 1, 23⟩ ⟨2026, 2, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 200/2011 [corpo] art. 1 n.º 3 (vigor 2018-09-30). Whether tables I-C / II-B apply: a pending complaint suspends them and the prior-year regime applies; after the decision they apply unless it upheld the complaint. -/
 def tablesICApply (count : Nat) (complained decisionNotified decisionUpheld priorYearIC : Bool) : Bool :=
@@ -226,12 +253,18 @@ def tablesICApply (count : Nat) (complained decisionNotified decisionUpheld prio
 def mustSelfLiquidate (onList : Bool) (y : Nat) (filed : Date) : Bool :=
   onList && decide (publicationDate y ≤ filed) && decide (filed ≤ (⟨y + 1, 2, 15⟩ : Date))
 
-/-- Source: Portaria 200/2011 [corpo] art. 4 n.º 2 (vigor 1900-01-01). When self-liquidation was short, the remainder must be paid within 10 days of notice, otherwise the fee is deemed unpaid. -/
-def feeDeemedPaid (correctlyLiquidated : Bool) (notice : Date) (remainderPaid : Option Date) : Bool :=
-  correctlyLiquidated ||
-  match remainderPaid with
-  | some d => decide (d ≤ notice.addDays 10)
-  | none => false
+/-- Source: Portaria 200/2011 [corpo] art. 4 n.º 2 (vigor 1900-01-01). When self-liquidation was
+short and the remainder was not paid within 10 days of the notice, the fee is deemed unpaid. -/
+def feeDeemedUnpaid (correctlyLiquidated urgente : Bool) (notice hoje : Date)
+    (remainderPaid : Option Date) : Bool :=
+  !correctlyLiquidated && emFalta (fimProcessual urgente notice 10) hoje remainderPaid
+
+/-- Notified on Thursday, 5 March 2026: the ten days end on Sunday the 15th and pass to the 16th.
+Nothing is missing before the 17th, and a payment of the 16th is in time. -/
+example : [16, 17].map (fun d => feeDeemedUnpaid false false ⟨2026, 3, 5⟩ ⟨2026, 3, d⟩ none) =
+      [false, true] ∧
+    feeDeemedUnpaid false false ⟨2026, 3, 5⟩ ⟨2026, 4, 1⟩ (some ⟨2026, 3, 16⟩) = false := by
+  decide +kernel
 
 /-- Source: DL 34/2008 [anexo3] art. 13 n.º 3 (vigor 2011-05-13). RCP: tabela I-C applies to a company with «200 ou mais» actions in the previous year. -/
 def rcpTableIC (count : Nat) : Bool := decide (200 ≤ count)
@@ -260,9 +293,15 @@ theorem agenciesNotified_implies_art5 (f r : Cents) : agenciesNotified f r = tru
 theorem own_revenues_spare_agencies :
     art5Triggered 290000000 = true ∧ agenciesNotified 290000000 110000000 = false := by decide
 
-/-- Source: Portaria 224/2011 [anexo] art. 5 n.º 3 (vigor 2019-09-20). The top-up (amount per DL 17/2018 tier, an input) is paid within 30 days of the notice, with access to the IES. -/
+/-- Source: Portaria 224/2011 [anexo] art. 5 n.º 3 (vigor 2019-09-20). The top-up (amount per DL
+17/2018 tier, an input) is paid within 30 days of the notice, with access to the IES. -/
 def topUpInTime (notice paid : Date) (iesGiven : Bool) : Bool :=
-  decide (notice ≤ paid) && decide (paid ≤ notice.addDays 30) && iesGiven
+  decide (notice ≤ paid) && decide (paid ≤ fimDoPrazo notice 30) && iesGiven
+
+/-- Notified on 13 February 2026: the 30 days end on Sunday, 15 March. -/
+example : [16, 17].map (fun d => topUpInTime ⟨2026, 2, 13⟩ ⟨2026, 3, d⟩ true) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 224/2011 [anexo] art. 6 n.º 1 (vigor 2019-09-20). Three alternative bases for a claim. -/
 inductive ClaimBasis | finalJudgment | apavtOmbudsman (onRALList : Bool) | arbitralCommission
@@ -280,25 +319,34 @@ def fgvtPays (agencyContributed : Bool) (basis : ClaimBasis) (agencyPaidWithin10
   | .apavtOmbudsman onList => onList
   | .arbitralCommission => filedInTime && arbitralUpheld
 
-/-- Source: Portaria 224/2011 [anexo] art. 7 n.os 1, 2 (vigor 2019-09-20). The agency repays within 15 days of the FGVT payment; otherwise the FGVT is subrogated and default interest runs from the end of that period. -/
-def repaymentDeadline (fgvtPayment : Date) : Date := fgvtPayment.addDays 15
+/-- Source: Portaria 224/2011 [anexo] art. 7 n.º 1 (vigor 2019-09-20). The agency repays within 15
+days of the FGVT payment. -/
+def repaymentDeadline (fgvtPayment : Date) : Date := passaFim (fgvtPayment.addDays 15)
 
-def subrogated (fgvtPayment : Date) (repaid : Option Date) : Bool :=
-  match repaid with
-  | some d => decide (repaymentDeadline fgvtPayment < d)
-  | none => true
+/-- Source: Portaria 224/2011 [anexo] art. 7 n.º 2 (vigor 2019-09-20). Without repayment in time the
+FGVT is subrogated, and default interest runs from the end of that period. -/
+def subrogated (fgvtPayment hoje : Date) (repaid : Option Date) : Bool :=
+  emFalta (repaymentDeadline fgvtPayment) hoje repaid
+
+/-- Paid on 28 February 2026: the 15 days end on Sunday, 15 March, and the FGVT is subrogated only
+from the 17th. -/
+example : [16, 17].map (fun d => subrogated ⟨2026, 2, 28⟩ ⟨2026, 3, d⟩ none) = [false, true] := by
+  decide +kernel
 
 /-- Source: Portaria 224/2011 [anexo] art. 12 n.º 2 (vigor 1900-01-01). The FGVT is bound by the signatures of the president and another member of the general council. -/
 def fgvtBound (presidentSigned : Bool) (otherMemberSignatures : Nat) : Bool :=
   presidentSigned && decide (1 ≤ otherMemberSignatures)
 
 /-- Source: Portaria 224/2011 [anexo] art. 12 n.º 1 c) (vigor 1900-01-01). The technical and financial plan is prepared by 30 January of each year. -/
-def planInTime (y : Nat) (d : Date) : Bool := decide (d ≤ (⟨y, 1, 30⟩ : Date))
+def planInTime (y : Nat) (d : Date) : Bool := decide (d ≤ passaFim ⟨y, 1, 30⟩)
 
 /-! ## Portaria 54/2011 — simplified land information -/
 
 /-- Source: Portaria 54/2011 [corpo] art. 5 n.º 1 (vigor 1900-01-01). Available for one year, renewable by equal periods. -/
-def ipsExpiry (issue : Date) (renewals : Nat) : Date := ⟨issue.y + 1 + renewals, issue.m, issue.d⟩
+def ipsExpiry (issue : Date) (renewals : Nat) : Date := addMonths issue (12 * (renewals + 1))
+
+/-- One issued on 29 February 2024 lasts until 28 February 2025. -/
+example : ipsExpiry ⟨2024, 2, 29⟩ 0 = ⟨2025, 2, 28⟩ := by decide
 
 /-- Source: Portaria 54/2011 [corpo] art. 5 n.º 2 (vigor 1900-01-01). A renewal must occur by the end of the current period. -/
 def renewalAllowed (issue : Date) (renewalsSoFar : Nat) (d : Date) : Bool := decide (d ≤ ipsExpiry issue renewalsSoFar)
@@ -315,7 +363,7 @@ theorem surcharge_cap (s : Bool) (c f : Cents) : protocolSurcharge s c f ≤ f /
 /-! ## Portaria 306-A/2011 art. 4 — collection of user charges -/
 
 /-- Source: Portaria 306-A/2011 [decreto] art. 4 n.º 4 (vigor 1900-01-01). When not collected at the act, the user is notified at once and must pay within 10 days. -/
-def userChargePaidInTime (due : Date) (paid : Date) : Bool := decide (paid ≤ due.addDays 10)
+def userChargePaidInTime (due : Date) (paid : Date) : Bool := decide (paid ≤ fimDoPrazo due 10)
 
 /-- Source: Portaria 306-A/2011 [decreto] art. 4 n.º 6 (vigor 1900-01-01). On a no-show after payment, refund only if the absence is justified by reasons not attributable to the user. -/
 def refundOnNoShow (justified notAttributable : Bool) : Bool := justified && notAttributable

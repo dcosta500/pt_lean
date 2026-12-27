@@ -39,6 +39,9 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
   and "findo o qual" as from the day after it.
 * Art. 113 n.º 3: silence counts only after the last day. In the reading of CPA art. 130 n.º 2 a
   notification sent up to the next working day is still in time.
+* Art. 113 n.º 4: in a classified area the authorization needs a favourable opinion of the ICN
+  (arts. 120 n.º 5 and 121 n.º 1), so an unfavourable one given in time also bars the tacit grant
+  (`deferidoTacitamente`). In the other reading silence grants it in any case.
 * Arts. 117 n.º 3, 120 and 121 n.º 1 ask for a "parecer favorável": the matter may be authorised
   with one, or once the period ends with no opinion given within it (`podeAutorizarComParecer`). An
   unfavourable opinion given in time bars it; a late one does not, although in another reading it
@@ -645,12 +648,26 @@ theorem periodo_mais_cinco_dias :
 Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01). -/
 def prazoDecisaoCorrecao (areaClassificada : Bool) : Nat := if areaClassificada then 10 else 5
 
-/-- Deemed granted once the period ends with no decision, `decisao` being its date; a later
-decision does not undo it.
-Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01). -/
+/-- An opinion of the ICN: the day it was given and whether it is favourable. -/
+structure Parecer where
+  data : Date
+  favoravel : Bool
+
+/-- Source: DL 202/2004 [decreto] art. 120 n.º 5 e art. 121 n.º 1 (vigor 2005-11-29). Working days
+for the ICN opinion on the authorizations of art. 113 n.º 2. -/
+def prazoParecerCorrecao : Nat := 5
+
+/-- Deemed granted once the period ends with no decision, `decisao` being its date; a later decision
+does not undo it. In a classified area `icn` holds the day the ICN received the request and its
+opinion: an unfavourable one, given in its period and in that of the DGRF, bars the grant.
+Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01), art. 121 n.º 1 (vigor
+2005-11-29). -/
 def deferidoTacitamente (pedido hoje : Date) (areaClassificada : Bool)
-    (decisao : Option Date) : Bool :=
-  emFalta (fimDiasUteis pedido (prazoDecisaoCorrecao areaClassificada)) hoje decisao
+    (decisao : Option Date) (icn : Option (Date × Parecer)) : Bool :=
+  let fim := fimDiasUteis pedido (prazoDecisaoCorrecao areaClassificada)
+  emFalta fim hoje decisao && !(areaClassificada && icn.any fun (recebido, parecer) =>
+    !parecer.favoravel && decide (parecer.data ≤ fim) &&
+      decide (parecer.data ≤ fimDiasUteis recebido prazoParecerCorrecao))
 
 /-- Source: DL 202/2004 [decreto] art. 113 n.º 1 e n.º 2 (vigor 1900-01-01). A correction action needs a legitimate aim (damage or public health and safety) and the DGRF's authorization (express or tacit). -/
 def correcaoPermitida (finalidadeLegitima autorizada : Bool) : Bool := finalidadeLegitima && autorizada
@@ -665,11 +682,19 @@ theorem classificada_dobra : prazoDecisaoCorrecao true = 2 * prazoDecisaoCorreca
 /-- A request of Monday, 2 March 2026: the grant exists on the 10th (the 17th in a classified
 area), and a refusal of 1 June does not undo it. -/
 theorem tacito_apos_prazo_em_dias_uteis :
-    [9, 10].map (fun d => deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ false none) =
+    [9, 10].map (fun d => deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ false none none) =
       [false, true]
-    ∧ [16, 17].map (fun d => deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ true none) =
+    ∧ [16, 17].map (fun d => deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ true none none) =
       [false, true]
-    ∧ deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 6, 1⟩ false (some ⟨2026, 6, 1⟩) = true := by
+    ∧ deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 6, 1⟩ false (some ⟨2026, 6, 1⟩) none = true := by
+  decide +kernel
+
+/-- The same request in a classified area, received by the ICN on 3 March: an unfavourable opinion
+of the 10th, the fifth working day, bars the grant; one of the 11th comes too late, and a favourable
+one does not bar it. -/
+example : [(10, false), (11, false), (10, true)].map (fun (d, favoravel) =>
+      deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ true none
+        (some (⟨2026, 3, 3⟩, ⟨⟨2026, 3, d⟩, favoravel⟩))) = [false, true, true] := by
   decide +kernel
 
 /-- An action ended on 1-5-2026: the 30th day is a Sunday, so 1 June is in time. -/
@@ -748,19 +773,10 @@ def prazoParecerCoelhoFurao : Nat := 5
 opinion on the editais listed. -/
 def prazoParecerEditais : Nat := 10
 
-/-- Source: DL 202/2004 [decreto] art. 120 n.º 5 e art. 121 n.º 1 (vigor 2005-11-29). Working days
-for the ICN opinion on the authorizations of art. 113 n.º 2. -/
-def prazoParecerCorrecao : Nat := 5
-
 /-- After `prazo` working days with no opinion (`parecer` is its date) the procedure goes on
 without it. Source: DL 202/2004 [decreto] art. 120 n.º 2 (vigor 2005-11-29). -/
 def podeProsseguirSemParecer (pedido hoje : Date) (prazo : Nat) (parecer : Option Date) : Bool :=
   emFalta (fimDiasUteis pedido prazo) hoje parecer
-
-/-- An opinion of the ICN: the day it was given and whether it is favourable. -/
-structure Parecer where
-  data : Date
-  favoravel : Bool
 
 /-- May be authorised: with a favourable opinion, or once the period ended with none given within
 it. `fim` is the last day of the period, `none` while suspended.

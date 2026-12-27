@@ -106,16 +106,9 @@ Numbers that no definition cites: forms, contents of documents and exchange of i
 namespace Law.Acts.Varios.P1900
 
 open Law
-open Law.Prazos (mesesAntes passaFim calendario cpaEnd cpa_weekend_floor)
+open Law.Prazos (addMonths mesesAntes passaFim calendario cpaEnd cpa_weekend_floor)
 
 /-! ## Calendar helpers -/
-
-/-- Same day `k` months later, clamped to the last day of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Same day `k` years later, clamped (29 February → 28 February). -/
 def addYears (t : Date) (k : Nat) : Date :=

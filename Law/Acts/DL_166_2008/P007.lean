@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Ambiente
+import Law.Fiscal.CPPT
 import Law.Prazos.Auxiliares
 
 /-!
@@ -105,9 +106,10 @@ namespace Law.Acts.DL_166_2008.P007
 
 open Law
 open Law.Coimas.Ambiente (Grav Who Cul Frame t15)
-open Law.Prazos (Adequate Cal addC addC_add addC_lt addC_mono_k addC_mono_s addMonths calendario
-  cpaEnd cpa_transfer_idle emFalta fimDiasUteis fimDoPrazo firstFrom_mono pt roll roll_ge roll_mono
-  uteisEntre)
+open Law.Fiscal.CPPT (open_within_ten)
+open Law.Prazos (Adequate Cal W addC addC_add addC_lt addC_mono_k addC_mono_s addMonths calendario
+  cpaEnd cpa_transfer_idle emFalta fimDiasUteis fimDoPrazo firstFrom_mono opn_sub_biz pt roll
+  roll_ge roll_mono uteisEntre)
 
 /-! ## Art. 11 — delimitation at municipal level -/
 
@@ -440,10 +442,14 @@ theorem ordinary_no_overlap (suspends : Bool) (comunicacao : Nat) :
     fimRejeicao comunicacao none < fimEspera false suspends comunicacao none := by
   cases suspends <;> exact fim_uteis_lt _ (by simp)
 
+/-- The calendar always has a working day ahead. -/
+theorem calendario_adequate : Adequate calendario.biz := fun dia => by
+  obtain ⟨aberto, h1, h2, h3⟩ := open_within_ten (dia + 1)
+  exact ⟨aberto, by omega, by simp only [W]; omega, opn_sub_biz _ _ h3⟩
+
 /-- Ordinary actions with corrections asked within the check: the start precedes the end of the
-window iff the suspension does not extend the start period. `hA`: the calendar always has a working
-day ahead. -/
-theorem ordinary_overlap_iff_no_suspension (hA : Adequate calendario.biz) (suspends : Bool)
+window iff the suspension does not extend the start period. -/
+theorem ordinary_overlap_iff_no_suspension (suspends : Bool)
     {comunicacao pedido : Nat} (h : comunicacao ≤ pedido)
     (hr : pedido ≤ cpaEnd calendario false comunicacao 5) :
     fimEspera false suspends comunicacao (some pedido) < fimRejeicao comunicacao (some pedido) ↔
@@ -453,7 +459,7 @@ theorem ordinary_overlap_iff_no_suspension (hA : Adequate calendario.biz) (suspe
     exact iff_of_true (Nat.lt_of_lt_of_le (fim_uteis_lt _ (by simp)) (fimRejeicao_ge h)) rfl
   | true =>
     have htol : ∀ dia, calendario.tol dia = false := fun _ => rfl
-    have hfim := fun inicio n => cpa_transfer_idle calendario htol hA inicio n
+    have hfim := fun inicio n => cpa_transfer_idle calendario htol calendario_adequate inicio n
     refine iff_of_false (Nat.not_lt.mpr ?_) (by decide)
     show cpaEnd calendario false (cpaEnd calendario false pedido 15) 20 ≤
       cpaEnd calendario false comunicacao 40
