@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 040: arts. 166 to 246
@@ -82,13 +81,7 @@ art. 230 n.º 7–9 procedure; art. 232 n.º 1, 2, 5–7 (naming and mandates).
 namespace Law.Acts.Lei_12_2022.P040
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd passaFim)
-
-/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
-next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
+open Law.Prazos (calendario cpaEnd fimDoPrazo passaFim)
 
 /-! ## Art. 166 -/
 

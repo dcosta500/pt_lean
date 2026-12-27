@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 24-D/2022 (Orçamento do Estado para 2023), batch 033: arts. 103 to 164
@@ -77,13 +76,7 @@ reporting; n.º 9 counts under a limit set elsewhere); 111 n.º 2; 117 n.os 1 to
 namespace Law.Acts.Lei_24_D_2022.P033
 
 open Law
-open Law.Prazos (calendario ccEnd)
-
-/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
-next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
+open Law.Prazos (fimDoPrazo)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100

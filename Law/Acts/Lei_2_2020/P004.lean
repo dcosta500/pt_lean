@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 205 to 257-A: forestry, justice, public administration, higher education, health
@@ -67,13 +66,7 @@ Art. 225-A is triaged (open-textured).
 
 namespace Law.Acts.Lei_2_2020.P004
 open Law
-open Law.Prazos (calendario ccEnd passaFim)
-
-/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
-next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
+open Law.Prazos (fimDoPrazo passaFim)
 
 /-- A deadline of `days` days after `start` is met by `d` when `d` is not after its last day. -/
 def onTime (start : Date) (days : Nat) (d : Date) : Bool := decide (d ≤ fimDoPrazo start days)

@@ -90,12 +90,7 @@ art. 53 n.º 2; art. 55 n.os 1–3.
 namespace Law.Acts.Lei_12_2022.P037
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd emFalta)
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+open Law.Prazos (calendario ccEnd emFalta fimDiasUteis)
 
 /-- 100 % in milli-percent. -/
 def cem : Rate := 100000

@@ -90,18 +90,7 @@ input), art. 75 n.º 1 (only the date), art. 76 n.º 3.
 namespace Law.Acts.Lei_2_2020.P001
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd emFalta)
-
-/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
-passes to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+open Law.Prazos (emFalta fimDiasUteis fimDoPrazo)
 
 /-- Reference date arithmetic: n-th business day counting `start` itself as day 1; `fuel` bounds the search. -/
 def nthBusinessDayAux (biz : Date → Bool) (d : Date) (n : Nat) : Nat → Date

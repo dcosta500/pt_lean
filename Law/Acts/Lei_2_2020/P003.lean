@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 139 to 203: capitalisation, treasury, guarantees, public debt, housing, security
@@ -91,18 +91,7 @@ to 6 (publication of lists and data cooperation without a decidable condition).
 
 namespace Law.Acts.Lei_2_2020.P003
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd passaFim)
-
-/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
-passes to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+open Law.Prazos (fimDiasUteis fimDoPrazo passaFim)
 
 /-- EUR amount in cents. -/
 def eur (n : Int) : Cents := n * 100

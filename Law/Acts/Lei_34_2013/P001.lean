@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 34/2013 (private security) — batch 001
@@ -85,11 +84,6 @@ open Law Law.Date Law.Prazos
 
 /-- Euros to cents. -/
 def eur (x : Int) : Cents := 100 * x
-
-/-- The last of `dias` working days after `inicio`.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- The last of `dias` «dias seguidos» after `inicio`, or the next working day. `cpaEnd` has the
 option `true` for the periods of more than six months of art. 87 d); here it is the statute itself

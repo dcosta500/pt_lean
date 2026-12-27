@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1790: DL 55/2018 art. 33, DL 82/2021 arts. 68, 69, 74, 78, 79, Lei 113/2019 art. 5,
@@ -96,15 +96,9 @@ n.ºs 1 to 5 beyond the classification and n.º 7 (consolidation of the mobility
 namespace Law.Acts.Varios.P1790
 
 open Law
-open Law.Prazos (addMonths calendario ccEnd passaFim)
+open Law.Prazos (addMonths fimDoPrazo passaFim)
 
 /-! ## Helpers -/
-
-/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
-passes to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-- First day of the `k`-th month after the month of `t`. -/
 def firstDayOfMonthAfter (t : Date) (k : Nat) : Date :=

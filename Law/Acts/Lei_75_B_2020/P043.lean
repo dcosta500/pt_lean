@@ -93,12 +93,7 @@ Arts. 32, 39, 47 are triaged (one-off 2021 mandates).
 namespace Law.Acts.Lei_75_B_2020.P043
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd emFalta)
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+open Law.Prazos (calendario ccEnd emFalta fimDiasUteis)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩

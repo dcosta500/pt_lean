@@ -16,6 +16,8 @@ sets the period; here are only the rules on how it ends.
   (`ateFimEmJuizo`), and the end of a period in months of the registry (`fimNoRegisto`).
 * The last day itself, once passed: in court (`passaFimEmJuizo`) and in the registry
   (`passaFimNoRegisto`).
+* The last day of a period in days: consecutive (`fimDoPrazo`) or working ones, in an
+  administrative procedure (`fimDiasUteis`).
 
 ## Interpretations
 * A period in working days ends on its last working day, and not on the weekend or holiday that
@@ -49,6 +51,17 @@ def emFalta (limite hoje : Date) (ato : Option Date) : Bool :=
 theorem nada_em_falta_no_prazo (limite hoje : Date) (ato : Option Date) (h : ¬ limite < hoje) :
     emFalta limite hoje ato = false := by
   simp [emFalta, h]
+
+/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
+passes to the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (ccEnd calendario inicio.toDays dias)
+
+/-- The last of `dias` working days after `inicio`, in an administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- `x` is within the `n` months that follow the event of day `d`, for an act: the end passes from a
 Sunday or holiday to the next working day. Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor

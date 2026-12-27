@@ -86,13 +86,7 @@ conditions); DLR 5/2023/A art. 3 a)-p), r) (definitions). Triaged: DLR 12/2009/M
 namespace Law.Acts.Varios.P1882
 
 open Law
-open Law.Prazos (addMonths calendario ccEnd emFalta passaFim)
-
-/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
-passes to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
+open Law.Prazos (addMonths emFalta fimDoPrazo passaFim)
 
 /-- Month index `year * 12 + (month - 1)`. -/
 abbrev MonthIdx := Nat
