@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 152-D/2017 (specific waste streams: packaging, oils, tyres, EEE, batteries, vehicles, furniture, self-care)
@@ -41,7 +42,19 @@ import Law.Common
   n.º 3 covers packers using reusable packaging. `requiredMechanisms` returns [] for a supplier of REUSABLE service packaging,
   which neither paragraph mentions (`reusable_service_supplier_unregulated`); no other provision of the batch fills it, and
   this is reported as a note, not as a finding, since the diploma may regulate it elsewhere.
-* Art. 8 n.º 5: "há menos de seis meses" at 31 March is read as: the start date plus six calendar months is after 31 March.
+* Periods: the act has no general rule. It says «dias úteis» (arts. 11, 12, 85 and 97-A), «dias
+  consecutivos» (arts. 9, 16 n.º 7 and 30-G) or «dias seguidos» (art. 30-F). A period of the
+  administrative procedure without those words runs in working days, unless it is longer than six
+  months (DL 4/2015 [anexo] art. 87 c) and d)). «Consecutivos» says how the days are counted, and
+  not what happens to the last one.
+* The end of the opinion and of the decision (art. 9 n.ºs 15 to 17) passes to the next day on which
+  the service is open, also from a Saturday (DL 4/2015 [anexo] art. 87 f)). The proof of 31 March
+  (art. 8 n.º 5) and the guarantee (art. 9 n.º 4) pass from a Sunday or holiday (Código Civil, arts.
+  279 e) and 296).
+* Art. 9 n.º 4: the 30 days for the guarantee are consecutive: the authorisation has been given, and
+  the guarantee is a condition of it. Other reading: a period of the procedure, in working days.
+* Art. 8 n.º 5: "há menos de seis meses" at 31 March is read as: the start date plus six calendar
+  months is after 31 March («nessa data»), even when the last day for the proof is later.
 * Art. 9 n.º 5: the guarantee may be revised when the reference value changes by MORE than 10 % (strict), measured against
   the old value.
 * Art. 9 n.º 11: "não superior a 10 anos, excecionalmente prorrogável por um ano" gives a maximum of 11 years in total.
@@ -63,18 +76,20 @@ None.
 Art. 2 n.º 1 a)-d), f)-i) and n.º 2 (plain scope listings and cross-reference to annex I); most definitions of art. 3
 (pure vocabulary or cross-references to other acts); art. 7 n.º 4 (study); art. 8 n.ºs 1-3 (APA competence and publicity);
 art. 9 n.ºs 1, 3, 6, 9, 13, 14, 18, 19 and the content lists of n.ºs 11 and 15 (organisational); art. 10 n.º 1.
+Arts. 9 n.º 10 and 10 n.º 7: the responsibility only ends with the declaration that another assumes
+it (RGGR), which is a fact and not a test.
 -/
 
 namespace Law.Acts.DL_152_D_2017.P001
 
 open Law
+open Law.Prazos (addMonths calendario cpaEnd emFalta fimDoPrazo passaFim)
 
-/-- `t` plus `k` calendar months, day clamped to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- Last of `n` consecutive days of a period of the administrative procedure. If the service is
+closed on it, it passes to the next working day.
+Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
+def fimConsecutivos (inicio : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true inicio.toDays n)
 
 /-! ## Art. 3: definitions with a decidable content -/
 
@@ -409,43 +424,59 @@ SIR, unless the installation is a waste treatment installation extrinsic to the 
 def qualificationRequired (treatsWasteInSpecificStreams insideSirIndustrialEstablishment extrinsicToIndustrialActivity : Bool) : Bool :=
   treatsWasteInSpecificStreams && (!insideSirIndustrialEstablishment || extrinsicToIndustrialActivity)
 
-/-- The proof deadline of year `y`: 31 March. -/
+/-- The day the law names for the proof of year `y`: 31 March. -/
 def proofDeadline (y : Nat) : Date := ⟨y, 3, 31⟩
+
+/-- Source: DL 152-D/2017 [decreto] art. 8 n.º 5 (vigor 2024-03-27). Last day for the proof of year
+`y`: 31 March, passed from a Sunday or holiday. -/
+def lastProofDay (y : Nat) : Date := passaFim (proofDeadline y)
 
 /-- Source: DL 152-D/2017 [decreto] art. 8 n.º 5 (vigor 2024-03-27). The operator must prove, by 31 March each year, compliance
 for the previous year, unless it has been operating for less than six months on that date (start + 6 months after 31 March). -/
 def proofDueExempt (activityStart : Date) (y : Nat) : Bool := decide (proofDeadline y < addMonths activityStart 6)
 
-/-- Source: DL 152-D/2017 [decreto] art. 8 n.º 5 (vigor 2024-03-27). Licence may be totally or partially suspended (RGGR) when a
-qualified operator has not proved compliance by 31 March of year `y` and is not within the six-month exception. `proofDate` is
-the date the proof was made, if ever. -/
-def licenceSuspendable (required : Bool) (activityStart : Date) (y : Nat) (proofDate : Option Date) : Bool :=
-  required && !proofDueExempt activityStart y &&
-    (match proofDate with
-     | none => true
-     | some d => decide (proofDeadline y < d))
+/-- Source: DL 152-D/2017 [decreto] art. 8 n.º 5 (vigor 2024-03-27). On day `hoje`, the licence may
+be totally or partially suspended (RGGR): the last day has passed, a qualified operator did not
+prove compliance by it (`proofDate`) and is not within the six-month exception. -/
+def licenceSuspendable (required : Bool) (activityStart : Date) (y : Nat) (hoje : Date)
+    (proofDate : Option Date) : Bool :=
+  required && !proofDueExempt activityStart y && emFalta (lastProofDay y) hoje proofDate
 
 theorem exempt_boundary :
     proofDueExempt ⟨2023, 10, 1⟩ 2024 = true ∧ proofDueExempt ⟨2023, 9, 30⟩ 2024 = false ∧
     proofDueExempt ⟨2023, 8, 31⟩ 2024 = false := by
   decide
 
-/-- Proof made on 31 March itself is in time; on 1 April it is late. -/
-theorem proof_deadline_inclusive :
-    licenceSuspendable true ⟨2020, 1, 1⟩ 2024 (some ⟨2024, 3, 31⟩) = false ∧
-    licenceSuspendable true ⟨2020, 1, 1⟩ 2024 (some ⟨2024, 4, 1⟩) = true := by
-  decide
+/-- 31 March 2024 was Easter Sunday: the proof of 1 April is in time, and that of the 2nd is late.
+In 2025 it was a Monday, and the proof of 1 April is late. -/
+theorem proof_last_day :
+    [1, 2].map (fun d => licenceSuspendable true ⟨2020, 1, 1⟩ 2024 ⟨2024, 6, 1⟩
+      (some ⟨2024, 4, d⟩)) = [false, true] ∧
+    licenceSuspendable true ⟨2020, 1, 1⟩ 2025 ⟨2025, 6, 1⟩ (some ⟨2025, 4, 1⟩) = true := by
+  decide +kernel
+
+/-- Nothing is missing before the last day has passed. -/
+theorem not_suspendable_before_last_day (r : Bool) (a hoje : Date) (y : Nat) (p : Option Date)
+    (h : ¬ lastProofDay y < hoje) : licenceSuspendable r a y hoje p = false := by
+  simp [licenceSuspendable, Law.Prazos.nada_em_falta_no_prazo _ hoje p h]
+
+/-- The proof of 2030 is not missing in 2026. -/
+example : licenceSuspendable true ⟨2020, 1, 1⟩ 2030 ⟨2026, 12, 27⟩ none = false := by
+  decide +kernel
 
 /-- An operator not subject to the qualification duty is never suspended for lack of proof. -/
-theorem not_required_never_suspendable (a : Date) (y : Nat) (p : Option Date) :
-    licenceSuspendable false a y p = false := by
+theorem not_required_never_suspendable (a hoje : Date) (y : Nat) (p : Option Date) :
+    licenceSuspendable false a y hoje p = false := by
   simp [licenceSuspendable]
 
 /-! ## Art. 9: individual system -/
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.º 4 (vigor 2024-03-27). The guarantee for the first year of the authorisation is
 due within 30 days of its grant. -/
-def firstGuaranteeDeadline (granted : Date) : Date := Date.addDays granted 30
+def firstGuaranteeDeadline (granted : Date) : Date := fimDoPrazo granted 30
+
+/-- Granted on 6 February 2026: the 30th day is Sunday, 8 March. -/
+example : firstGuaranteeDeadline ⟨2026, 2, 6⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.º 4 (vigor 2024-03-27). The first-year guarantee is on time if provided by the deadline. -/
 def firstGuaranteeOnTime (granted provided : Date) : Bool := decide (provided ≤ firstGuaranteeDeadline granted)
@@ -468,8 +499,9 @@ structure GuaranteeOutcome where
   mustRevokeAuthorisation : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 7, 8 (vigor 2024-03-27). Outcome given a breach of the authorisation
-obligations and a failure to present or keep the guarantee. -/
+/-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 7, 8 (vigor 2024-03-27). Outcome given a breach of
+the authorisation obligations and a failure to present or keep the guarantee. The first guarantee is
+only missing after `firstGuaranteeDeadline`. -/
 def guaranteeOutcome (breachedAuthorisation guaranteeMissing : Bool) : GuaranteeOutcome :=
   ⟨breachedAuthorisation, guaranteeMissing⟩
 
@@ -491,7 +523,7 @@ def mustGrantAuthorisation (technicalCapacity financialCapacity : Bool) : Bool :
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.º 15 (vigor 2024-03-27). Latest date of the joint opinion of APA and DGAE: 120
 consecutive days from the application (second paragraph numbered 15 in the text). -/
-def opinionLatest (applied : Date) : Date := Date.addDays applied 120
+def opinionLatest (applied : Date) : Date := fimConsecutivos applied 120
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 16, 17 (vigor 2024-03-27). Decision period in days: 120 consecutive days, 90 for a
 renewal. -/
@@ -499,23 +531,27 @@ def decisionDays (renewal : Bool) : Nat := if renewal then 90 else 120
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 16, 17 (vigor 2024-03-27). Decision deadline if the period runs from the
 application (parallel reading). -/
-def decisionLatestParallel (applied : Date) (renewal : Bool) : Date := Date.addDays applied (decisionDays renewal)
+def decisionLatestParallel (applied : Date) (renewal : Bool) : Date :=
+  fimConsecutivos applied (decisionDays renewal)
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 15, 16, 17 (vigor 2024-03-27). Decision deadline if the period runs from the
 joint opinion, issued at the latest deadline (sequential reading). -/
 def decisionLatestSequential (applied : Date) (renewal : Bool) : Date :=
-  Date.addDays (opinionLatest applied) (decisionDays renewal)
+  fimConsecutivos (opinionLatest applied) (decisionDays renewal)
 
 theorem decision_readings_differ :
     decisionLatestParallel ⟨2024, 1, 1⟩ false ≠ decisionLatestSequential ⟨2024, 1, 1⟩ false := by
-  decide
+  decide +kernel
+
+/-- Applied on 14 November 2025: the 120th day is Saturday, 14 March. A renewal applied for on 15
+December: the 90th day is Sunday, 15 March. Both end on Monday the 16th. -/
+example : opinionLatest ⟨2025, 11, 14⟩ = ⟨2026, 3, 16⟩ ∧
+    decisionLatestParallel ⟨2025, 11, 14⟩ false = ⟨2026, 3, 16⟩ ∧
+    decisionLatestParallel ⟨2025, 12, 15⟩ true = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Renewals are decided in strictly fewer days than first authorisations. -/
 theorem renewal_shorter : decisionDays true < decisionDays false := by decide
-
-/-- Source: DL 152-D/2017 [decreto] art. 9 n.º 10 (vigor 2024-03-27). Responsibility for the destination of the waste ends only
-upon the declaration of assumption of responsibility. -/
-def responsibilityCeased (declarationOfAssumption : Bool) : Bool := declarationOfAssumption
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.º 20 (vigor 2024-03-27). The individual-system rules do not apply to the deposit and
 refund system for non-reusable beverage packaging. -/
@@ -580,24 +616,24 @@ theorem termination_readings_differ :
     ∃ start notice : Date, terminationAllowedA start notice = false ∧ terminationAllowedB start notice = true :=
   ⟨⟨2023, 6, 15⟩, ⟨2024, 3, 1⟩, by decide, by decide⟩
 
-/-- Source: DL 152-D/2017 [decreto] art. 10 n.º 5 (vigor 2020-12-15). The managing entity may not conclude or renew the contract
-if the producer, packer or supplier has not complied with the registration duty; it must check with APA. -/
-def mustNotConclude (registrationDefault : Bool) : Bool := registrationDefault
+/-- What the managing entity does when asked for a contract (art. 10 n.ºs 5 and 6). -/
+inductive ContractAnswer
+  | mustRefuse
+  | mayRefuse
+  | noGroundToRefuse
+  deriving DecidableEq, Repr
 
-/-- Source: DL 152-D/2017 [decreto] art. 10 n.º 6 (vigor 2020-12-15). The managing entity may refuse the contract if the producer
-is in default of financial contributions for the previous year to another managing entity of the same stream. -/
-def mayRefuse (registrationDefault paymentDefaultToOtherEntity : Bool) : Bool :=
-  mustNotConclude registrationDefault || paymentDefaultToOtherEntity
+/-- Source: DL 152-D/2017 [decreto] art. 10 n.ºs 5, 6 (vigor 2020-12-15). A producer, packer or
+supplier in default of the registration duty gets no contract, new or renewed. One in default of the
+contributions of the previous year to another managing entity of the stream may be refused. -/
+def contractAnswer (registrationDefault paymentDefaultToOtherEntity : Bool) : ContractAnswer :=
+  if registrationDefault then .mustRefuse
+  else if paymentDefaultToOtherEntity then .mayRefuse
+  else .noGroundToRefuse
 
-/-- Registration default both forbids concluding the contract and permits refusal; payment default only permits refusal. -/
-theorem registration_default_forbids (b : Bool) : mayRefuse true b = true ∧ mustNotConclude true = true := by
-  simp [mayRefuse, mustNotConclude]
+/-- The registration default prevails: the entity has no choice, whatever the payments. -/
+theorem registration_default_forbids (b : Bool) : contractAnswer true b = .mustRefuse := rfl
 
-theorem payment_default_alone_not_forbidden : mustNotConclude false = false ∧ mayRefuse false true = true := by
-  decide
-
-/-- Source: DL 152-D/2017 [decreto] art. 10 n.º 7 (vigor 2020-12-15). The managing entity's responsibility ends only upon the
-declaration of assumption of responsibility. -/
-def integratedResponsibilityCeased (declarationOfAssumption : Bool) : Bool := declarationOfAssumption
+theorem payment_default_alone_not_forbidden : contractAnswer false true = .mayRefuse := rfl
 
 end Law.Acts.DL_152_D_2017.P001
