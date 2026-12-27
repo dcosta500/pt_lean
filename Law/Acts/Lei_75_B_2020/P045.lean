@@ -20,8 +20,9 @@ Triaged: art. 188 (`superseded`, legislative authorisation limited to the 2021 e
 
 ## Modelling choices and readings
 * Money is `Cents`. The statute never says how to round; where a fraction of a cent may arise, 1,15 IAS (art. 155) and
-  the 25 % supplement (art. 158) are kept exact in hundredths of a cent, while the 2/3 and 1/2 shares of art. 156 are
-  rounded down to the cent (stated on each definition). Thresholds ("inferior a 1,5 IAS", "superior a 40 %") are always
+  the 25 % supplement (art. 158) are kept exact in hundredths of a cent, while the 2/3 shares of
+  art. 156 are rounded down to the cent, and the halves of n.º 9, which is a minimum, up
+  (stated on each definition). Thresholds ("inferior a 1,5 IAS", "superior a 40 %") are always
   compared exactly by cross-multiplication.
 * IAS, RMMG/salário mínimo, the DL 220/2006 benefit limits, the per-capita income of DL 220/2006 art. 24 and the IRS
   filing deadline are inputs. The cap of art. 156 n.º 8 ("valor a que se refere o n.º 3 do artigo 305.º da Lei n.º
@@ -35,7 +36,16 @@ Triaged: art. 188 (`superseded`, legislative authorisation limited to the 2021 e
 * Art. 151 n.º 3: initial sending within 60 days of the IRS filing deadline (input); after an alteration, by the last
   day of the second month after the month of the alteration. In n.os 2 and 3 the end passes from a
   Sunday or holiday to the next working day (Código Civil, art. 279 e), `passaFim`).
+* The other dates for an act (arts. 148 n.º 5, 174 and 175) pass the same way; they all fall on
+  working days. The ends of the budget year of art. 171 n.os 1, 7 and 11 close an accounting period
+  and do not pass. 31 December 2022 is a Saturday, so the other reading gives the same day.
 * Art. 154: "prorrogados por seis meses" adds six calendar months to the end date, clamping the day to the month length.
+* Art. 156 n.º 5: after the 6th month the support goes on, with the means test, up to the maximum
+  of n.º 12; `apoio156n5` answers only for n.º 5.
+* Art. 156 n.º 2 e) ii): a fall of 40 % needs billing in the reference period; with none there is
+  no fall.
+* Art. 160 n.º 2: the income of the two months is added. The other reading: their monthly mean,
+  which is what compares with a monthly per-capita income.
 * Art. 156 n.º 9 floor is applied on top of the amount of n.os 3 to 8 (`apoioComPiso156`): "tem um limite mínimo" for
   "o apoio previsto no presente artigo", i.e. every case.
 * Art. 171 n.º 3 (compensation between the n.º 2 caps when authorised) is a joint ceiling equal to the sum of the four.
@@ -76,14 +86,16 @@ Triaged: art. 188 (`superseded`, legislative authorisation limited to the 2021 e
 Art. 148 n.os 1, 3 (transfers to FEFSS, public-procurement principles); art. 151 n.os 1, 4 to 7 (lists, information
 exchange, concerted positions); art. 156 n.os 1, 10, 11, 16 to 18 (purpose, means-test method of DL 220/2006, duties,
 abono supplement, financing, regulation); art. 158 n.º 4 (definition by reference); art. 160 n.º 3 (means of proof);
-art. 171 n.os 5, 8, 9, 12; art. 172 n.os 2, 6, 7, 9, 10; art. 173 n.º 7; art. 177 n.os 2, 3 (definition of the
-aggregate, an input); art. 180 n.º 2 (definition of exposure, an input); art. 183 n.os 1 to 3 (types of operations).
+art. 171 n.os 5, 8, 9, 12; art. 172 n.os 2, 6, 7, 9, 10, and the third sanction of n.º 8 c) (no
+use of the temporary increase of available funds: no limit or condition of its own); art. 173 n.º 7;
+art. 177 n.os 2, 3 (definition of the aggregate, an input); art. 180 n.º 2 (definition of exposure,
+an input); art. 183 n.os 1 to 3 (types of operations).
 -/
 
 namespace Law.Acts.Lei_75_B_2020.P045
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (addMonths passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -93,13 +105,6 @@ def entradaEmVigor : Date := ⟨2021, 1, 1⟩
 
 /-- Last day of month `m` of year `y`. -/
 def fimDoMes (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
-
-/-- Add `k` calendar months, clamping the day to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := (t.m - 1) + k
-  let y := t.y + n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-! ## Art. 146 -/
 
@@ -151,7 +156,7 @@ def aplicaOnerosidade148 (ocupadoPorEntidadePublica temContratoArrendamento : Bo
 /-- Source: Lei 75-B/2020 [decreto] art. 148 n.º 5 (vigor 1900-01-01). Unpaid 2019 onerosity consideration for IGFSS
 buildings may be paid without late-payment interest if paid by 30 June 2021; otherwise interest is due. -/
 def jurosMoraDevidos148 (anoContrapartida : Nat) (pagamento : Date) : Bool :=
-  !(anoContrapartida == 2019 && decide (pagamento ≤ ⟨2021, 6, 30⟩))
+  !(anoContrapartida == 2019 && decide (pagamento ≤ passaFim ⟨2021, 6, 30⟩))
 
 /-! ## Art. 151 -/
 
@@ -242,15 +247,17 @@ and registered as self-employed during the support and the 30 following months. 
 def elegivel156d (semProtecao naoAbrangidoAC vinculaIndependente : Bool) (mesesVinculacaoApos : Nat) : Bool :=
   semProtecao && naoAbrangidoAC && vinculaIndependente && decide (30 ≤ mesesVinculacaoApos)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 156 n.º 2 e) (vigor 1900-01-01). Managers of micro/small firms and equivalent,
-exclusively covered as such, with three consecutive or six interpolated months of contributions in the previous 12
-months, and either a proven total stop or (with own declaration and accountant's certificate) a turnover fall of at
-least 40 % against the chosen reference. -/
+/-- Managers of micro/small firms and equivalent, exclusively covered as such, with three
+consecutive or six interpolated months of contributions in the previous 12 months, and either a
+proven total stop or (with own declaration and accountant's certificate) a turnover fall of at
+least 40 % against the chosen reference, which must be above zero.
+
+Source: Lei 75-B/2020 [decreto] art. 156 n.º 2 e) (vigor 1900-01-01). -/
 def elegivel156e (exclusivamenteAbrangido : Bool) (mesesSeguidos mesesInterpolados : Nat)
     (paragemTotal declaracaoECertidao : Bool) (faturacaoReferencia faturacao30Dias : Cents) : Bool :=
   exclusivamenteAbrangido && (decide (3 ≤ mesesSeguidos) || decide (6 ≤ mesesInterpolados)) &&
     (paragemTotal ||
-      (declaracaoECertidao &&
+      (declaracaoECertidao && decide (0 < faturacaoReferencia) &&
         decide (40 * faturacaoReferencia ≤ 100 * (faturacaoReferencia - faturacao30Dias))))
 
 /-- The reference monthly value of n.os 3 to 5: 501,16 €. -/
@@ -269,9 +276,12 @@ def apoio156n4 (doisTercos : Bool) (rendimento2019 rendimentoUltimaTrimestral : 
   let v := if doisTercos then 2 * quebra / 3 else quebra
   min (min v valorReferencia156) rendimento2019
 
-/-- Source: Lei 75-B/2020 [decreto] art. 156 n.º 5, n.º 6 (vigor 1900-01-01). Group a) and workers whose activity was closed
-by government order: in the first 6 months, without means test, the unemployment benefit received or due, up to
-501,16 €; a) workers may instead ask for a six-month extension of the benefit. -/
+/-- Group a) and workers whose activity was closed by government order: in the first 6 months,
+without means test, the unemployment benefit received or due, up to 501,16 €; a) workers may
+instead ask for a six-month extension. `none` after the 6th month says only that n.º 5 no longer
+applies: the support goes on, with the means test, up to the maximum of n.º 12 (12 months for a)).
+
+Source: Lei 75-B/2020 [decreto] art. 156 n.º 5, n.º 6 (vigor 1900-01-01). -/
 def apoio156n5 (mesDoApoio : Nat) (subsidio : Cents) : Option Cents :=
   if 1 ≤ mesDoApoio ∧ mesDoApoio ≤ 6 then some (min subsidio valorReferencia156) else none
 
@@ -281,12 +291,18 @@ below 1,5 IAS, otherwise 2/3 of it (rounded down to the cent), capped by the val
 def apoio156n8 (ias teto305 base : Cents) : Cents :=
   min teto305 (if 2 * base < 3 * ias then base else 2 * base / 3)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 156 n.º 9 (vigor 1900-01-01). Floor: 0,5 IAS if the loss of work income exceeds
-1 IAS; 50 % of the loss if it is between 0,5 and 1 IAS; 50 € otherwise. Halves rounded down to the cent. -/
+/-- Floor: 0,5 IAS if the loss of work income exceeds 1 IAS; 50 % of the loss if it is between 0,5
+and 1 IAS; 50 € otherwise. Halves are rounded up to the cent: a minimum rounded down would fall
+below that of the law.
+
+Source: Lei 75-B/2020 [decreto] art. 156 n.º 9 (vigor 1900-01-01). -/
 def piso156 (ias perda : Cents) : Cents :=
-  if ias < perda then ias / 2
-  else if ias ≤ 2 * perda then perda / 2
+  if ias < perda then (ias + 1) / 2
+  else if ias ≤ 2 * perda then (perda + 1) / 2
   else 50 * euro
+
+/-- IAS of 438,81 € and a loss of 500 €: half the IAS is 219,405 €, and the floor 219,41 €. -/
+example : piso156 43881 50000 = 21941 := by decide
 
 /-- Source: Lei 75-B/2020 [decreto] art. 156 n.º 9 (vigor 1900-01-01). The amount of n.os 3 to 8 lifted to the floor. -/
 def apoioComPiso156 (ias perda montante : Cents) : Cents := max montante (piso156 ias perda)
@@ -337,7 +353,7 @@ theorem n8_inversao (ias teto b b' : Int) (hb : 2 * b < 3 * ias) (hb' : 3 * ias 
   simp only [hb, h1, if_true, if_false]
   omega
 
-/-- n.º 9 step at 0,5 IAS: just under it the floor is 50 €, at it the floor is 0,25 IAS (rounded down). -/
+/-- n.º 9 step at 0,5 IAS: just under it the floor is 50 €, at it the floor is 0,25 IAS. -/
 theorem n9_degrau (k : Int) (hk : 0 < k) :
     piso156 (4 * k) (2 * k - 1) = 50 * euro ∧ piso156 (4 * k) (2 * k) = k := by
   unfold piso156 euro
@@ -397,8 +413,10 @@ at home on health-authority recommendation. -/
 def revisaoDevida160 (requerimento atividadeSuspensaOuReduzida criancaEmCasaPorRecomendacao : Bool) : Bool :=
   requerimento && (atividadeSuspensaOuReduzida || criancaEmCasaPorRecomendacao)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 160 n.º 2 (vigor 1900-01-01). The per-capita income of the revision uses the
-household income of the last two months. -/
+/-- The per-capita income of the revision uses the household income of the last two months, here
+their sum. The other reading is their monthly mean, to compare with a monthly per-capita income.
+
+Source: Lei 75-B/2020 [decreto] art. 160 n.º 2 (vigor 1900-01-01). -/
 def rendimentoRevisao160 (mesAnterior mesPenultimo : Cents) : Cents := mesAnterior + mesPenultimo
 
 /-! ## Art. 170 -/
@@ -479,7 +497,7 @@ def sujeitoUnidade172 (e : Entidade172) (dispensado : Bool) : Bool :=
 
 /-- Source: Lei 75-B/2020 [decreto] art. 172 n.º 8 a), b) (vigor 1900-01-01). Sanctions on non-compliance: additional
 cativação of up to 5 % of the goods-and-services appropriation, and retention of up to one twelfth of the appropriation
-or transfer (staff costs excluded). -/
+or transfer (staff costs excluded). The sanction of c) has no limit to check. -/
 def sancoesLicitas172 (cativacao dotacaoBensServicos retencao dotacaoSemPessoal : Cents) : Bool :=
   decide (100 * cativacao ≤ 5 * dotacaoBensServicos) && decide (12 * retencao ≤ dotacaoSemPessoal)
 
@@ -532,18 +550,20 @@ theorem garantias_2020_2021 :
 by 15 February 2022 for obligations constituted by 31 December 2021 whose amount was then known or estimable; the special
 account closes by 22 February 2022. -/
 def utilizavel174 (pagamento constituicao : Date) (quantiaConhecida : Bool) : Bool :=
-  decide (pagamento ≤ ⟨2022, 2, 15⟩) && decide (constituicao ≤ ⟨2021, 12, 31⟩) && quantiaConhecida
+  decide (pagamento ≤ passaFim ⟨2022, 2, 15⟩) && decide (constituicao ≤ ⟨2021, 12, 31⟩) &&
+    quantiaConhecida
 
 /-- Source: Lei 75-B/2020 [decreto] art. 174 n.º 2 (vigor 1900-01-01). Closing date of the chapter 60 special account. -/
-def encerramento174 : Date := ⟨2022, 2, 22⟩
+def encerramento174 : Date := passaFim ⟨2022, 2, 22⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 175 n.º 1, n.º 2 (vigor 1900-01-01). Chapter 70 balances (current transfers): same
 rule with payment by 14 February 2022; the special account closes by 21 February 2022. -/
 def utilizavel175 (pagamento constituicao : Date) (quantiaConhecida : Bool) : Bool :=
-  decide (pagamento ≤ ⟨2022, 2, 14⟩) && decide (constituicao ≤ ⟨2021, 12, 31⟩) && quantiaConhecida
+  decide (pagamento ≤ passaFim ⟨2022, 2, 14⟩) && decide (constituicao ≤ ⟨2021, 12, 31⟩) &&
+    quantiaConhecida
 
 /-- Source: Lei 75-B/2020 [decreto] art. 175 n.º 2 (vigor 1900-01-01). Closing date of the chapter 70 special account. -/
-def encerramento175 : Date := ⟨2022, 2, 21⟩
+def encerramento175 : Date := passaFim ⟨2022, 2, 21⟩
 
 /-- Arts. 174 and 175 differ by one day: a payment on 15 February 2022 is covered for chapter 60 only; both leave seven
 days between the payment deadline and the account closing. -/
@@ -551,7 +571,7 @@ theorem saldos_174_175_diferem :
     utilizavel174 ⟨2022, 2, 15⟩ ⟨2021, 12, 31⟩ true = true ∧
     utilizavel175 ⟨2022, 2, 15⟩ ⟨2021, 12, 31⟩ true = false ∧
     Date.addDays ⟨2022, 2, 15⟩ 7 = encerramento174 ∧ Date.addDays ⟨2022, 2, 14⟩ 7 = encerramento175 := by
-  decide
+  decide +kernel
 
 /-! ## Arts. 177, 178, 179, 183 -/
 

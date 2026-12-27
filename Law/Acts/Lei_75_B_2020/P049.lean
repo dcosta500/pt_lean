@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 75-B/2020 (Orçamento do Estado para 2021), batch 049
@@ -18,9 +19,13 @@ Art. 444 (the start of effects of art. 13 n.º 2 of DL 137/2014, set by its art.
   once) are encoded locally. The art. 190 n.º 2 requirements (indispensable for economic viability, one of the
   situations a)-d)) and n.º 4 (individual cannot pay at once) are inputs that the n.º 3 route ignores
   (`art420_route_ignores_art190_n2_n4`).
-* Art. 420 n.os 4-5: the response period is 30 days from the request. The article does not say how the days are
-  counted (calendar or business days); `elapsedDays` is supplied by the caller under the applicable counting rule.
-  A response given on day 30 is in time; no response by then means tacit approval.
+* Art. 420 n.os 4-5: the article does not say how the 30 days are counted. Lei 110/2009 art. 3
+  applies «a) Quanto à relação jurídica contributiva, a Lei Geral Tributária» and «c) Quanto à
+  matéria procedimental, o Código do Procedimento Administrativo». Answering a request is read as
+  procedure: working days (CPA art. 87, `fimDiasUteis`), in the national calendar. The other
+  reading: consecutive days, by the Lei Geral Tributária, as for the AT debts of art. 419.
+  A response on the last day is in time. Until that day has passed the request is pending; then,
+  with no answer, it is approved, and a later answer does not undo it.
 * The approval decision itself (granted or refused) when answered in time is an input: the article does not state
   grounds for refusal (left to the portaria of n.º 7).
 * Note (not a finding): art. 190 n.º 7 a) requires the debt not to have been participated for execução fiscal, while
@@ -41,6 +46,7 @@ None.
 
 namespace Law.Acts.Lei_75_B_2020.P049
 open Law (Date)
+open Law.Prazos (fimDiasUteis)
 
 /-- Source: Lei 110/2009 [anexo] art. 190 n.º 7 (vigor 2019-10-01). Cases in which the ISS may conclude a voluntary
 debt-regularisation agreement. -/
@@ -77,6 +83,8 @@ structure Request where
   requestedByContributor : Bool
   /-- n.º 2: debt is in processo de execução fiscal (irrelevant to admissibility) -/
   inEnforcement : Bool
+  /-- n.º 4: the date of the request -/
+  requested : Date
   deriving DecidableEq, Repr
 
 /-- Source: Lei 75-B/2020 [decreto] art. 420 n.º 1 (vigor 1900-01-01). Instalment request is admissible: overdue
@@ -91,25 +99,45 @@ CRCSPSS, dispensed from n.os 2, 3 and 4: only admissibility and an n.º 7 case a
 def art190Route (r : Request) (c : Art190N7Case) (_req : Art190N2N4) : Bool :=
   admissible r && art190N7Applies c
 
-/-- Source: Lei 75-B/2020 [decreto] art. 420 n.º 4 (vigor 1900-01-01). Response period of social security, days. -/
+/-- Source: Lei 75-B/2020 [decreto] art. 420 n.º 4 (vigor 1900-01-01). Response period of social
+security, days. -/
 def responseDays : Nat := 30
+
+/-- Last day to answer: the 30th working day after the request, the answer being a matter of
+procedure (Lei 110/2009 art. 3 c): Código do Procedimento Administrativo).
+
+Source: Lei 75-B/2020 [decreto] art. 420 n.º 4 (vigor 1900-01-01). -/
+def responseDeadline (requested : Date) : Date := fimDiasUteis requested responseDays
 
 /-- Outcome of an instalment request. -/
 inductive Outcome where
   | inadmissible
+  | pending
   | granted
   | refused
   | tacitlyGranted
   deriving DecidableEq, Repr
 
-/-- Source: Lei 75-B/2020 [decreto] art. 420 n.º 4 (vigor 1900-01-01). Response must come within 30 days.
-Source: Lei 75-B/2020 [decreto] art. 420 n.º 5 (vigor 1900-01-01). No response within 30 days means tacit approval.
-`answer = some (granted?, elapsedDays)` is the express answer and the days elapsed since the request. -/
-def outcome (r : Request) (answer : Option (Bool × Nat)) : Outcome :=
+/-- The outcome on `today`. `answer = some (granted?, date)` is the express answer. Only an answer
+of a date up to `today` and within the period counts; tacit approval arises after the last day, and
+a later answer does not undo it.
+
+Source: Lei 75-B/2020 [decreto] art. 420 n.º 4, n.º 5 (vigor 1900-01-01). -/
+def outcome (r : Request) (answer : Option (Bool × Date)) (today : Date) : Outcome :=
   if !admissible r then .inadmissible
-  else match answer with
-    | some (g, days) => if days ≤ responseDays then (if g then .granted else .refused) else .tacitlyGranted
-    | none => .tacitlyGranted
+  else match answer.filter (fun a =>
+      decide (a.2 ≤ responseDeadline r.requested) && decide (a.2 ≤ today)) with
+    | some (g, _) => if g then .granted else .refused
+    | none => if responseDeadline r.requested < today then .tacitlyGranted else .pending
+
+/-- Request of 1 March 2021: the last day is 13 April (2 April is Good Friday). -/
+example :
+    let r : Request := ⟨true, true, false, ⟨2021, 3, 1⟩⟩
+    [⟨2021, 3, 1⟩, ⟨2021, 4, 13⟩, ⟨2021, 4, 14⟩].map (outcome r none) =
+      [.pending, .pending, .tacitlyGranted] ∧
+    outcome r (some (false, ⟨2021, 4, 13⟩)) ⟨2021, 4, 20⟩ = .refused ∧
+    outcome r (some (false, ⟨2021, 4, 14⟩)) ⟨2021, 4, 20⟩ = .tacitlyGranted := by
+  decide +kernel
 
 /-- Admissibility never depends on whether the debt is in execução fiscal (n.º 2). -/
 theorem art420_enforcement_irrelevant (r : Request) (b : Bool) :
@@ -126,25 +154,50 @@ theorem art190Route_participated_needs_case_b (r : Request) (c : Art190N7Case) (
     c.annualAssessment = true ∧ c.cannotPayAtOnce = true := by
   cases r; cases c; simp_all [art190Route, art190N7Applies, admissible]
 
-/-- A late refusal (after day 30) has no effect: the request counts as tacitly granted. -/
-theorem late_refusal_is_tacit_grant (r : Request) (days : Nat) (ha : admissible r = true) (hd : 30 < days) :
-    outcome r (some (false, days)) = .tacitlyGranted := by
-  have : ¬ days ≤ responseDays := by simp [responseDays]; omega
-  simp [outcome, ha, this]
-
-/-- An admissible request is never refused unless social security answers within 30 days. -/
-theorem refused_only_in_time (r : Request) (a : Option (Bool × Nat)) (h : outcome r a = .refused) :
-    ∃ days, days ≤ responseDays ∧ a = some (false, days) := by
+/-- Tacit approval exists only after the last day of the period. -/
+theorem tacit_only_after_deadline (r : Request) (a : Option (Bool × Date)) (today : Date)
+    (h : outcome r a today = .tacitlyGranted) : responseDeadline r.requested < today := by
   unfold outcome at h
   split at h
   · cases h
-  · match a, h with
-    | some (g, days), h =>
-      simp only at h
-      by_cases hd : days ≤ responseDays
-      · cases g <;> simp_all
-      · simp [hd] at h
-    | none, h => cases h
+  · split at h
+    · split at h <;> cases h
+    · split at h
+      · assumption
+      · cases h
+
+/-- A refusal after the last day has no effect once that day has passed. -/
+theorem late_refusal_is_tacit_grant (r : Request) (answered today : Date)
+    (ha : admissible r = true) (hl : responseDeadline r.requested < answered)
+    (ht : responseDeadline r.requested < today) :
+    outcome r (some (false, answered)) today = .tacitlyGranted := by
+  have : ¬ answered ≤ responseDeadline r.requested := by
+    intro h
+    have h1 : answered.key ≤ (responseDeadline r.requested).key := h
+    have h2 : (responseDeadline r.requested).key < answered.key := hl
+    omega
+  simp [outcome, ha, Option.filter, this, ht]
+
+/-- A request is refused only by an answer of a date within the period. -/
+theorem refused_only_in_time (r : Request) (a : Option (Bool × Date)) (today : Date)
+    (h : outcome r a today = .refused) :
+    ∃ d, d ≤ responseDeadline r.requested ∧ d ≤ today ∧ a = some (false, d) := by
+  unfold outcome at h
+  split at h
+  · cases h
+  cases a with
+  | none =>
+    simp only [Option.filter] at h
+    split at h <;> cases h
+  | some p =>
+    obtain ⟨g, d⟩ := p
+    by_cases hd : d ≤ responseDeadline r.requested ∧ d ≤ today
+    · refine ⟨d, hd.1, hd.2, ?_⟩
+      cases g
+      · rfl
+      · simp [Option.filter, hd.1, hd.2] at h
+    · simp [Option.filter, hd] at h
+      split at h <;> cases h
 
 /-! ### Art. 444 -/
 

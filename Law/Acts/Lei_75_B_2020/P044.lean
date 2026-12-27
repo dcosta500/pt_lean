@@ -47,29 +47,43 @@ Triaged: art. 131 (legislative authorisation limited by its own n.º 5 to the 20
   (reduction = old PV − new PV); when n.º 1 b) fails that reduction is ≤ 0, so the exception needs the debt service to
   fall by more than the PV rises (`excecao110_exige_queda_servico`). N.º 4 refers to "n.º 2" for the PV computation,
   which in substance lives in n.º 1 b): a cross-reference slip with no effect.
+* Art. 110 n.º 3: the part of the new loan that pays the early-repayment penalty is out of the
+  total-debt test of n.º 1 a), when the present value of the charges falls; otherwise the
+  authorisation would have no effect. The strict reading counts it (`penalizacao := 0`). With a
+  present value that does not fall, the amount counts like any other; n.º 3 may also be read as
+  then barring it, which is not modelled.
 * Art. 111 n.º 7 restricts only the n.º 6 exclusion; an autarquia already excluded in 2020 keeps the exclusion under
   n.º 5 even if its arrears grew (`exclusao111_n5_ignora_n7`). Read as the deliberate continuity of n.º 5, not a finding.
 * Art. 112 n.º 3: "diferencial entre o objetivo ... e o montante registado, acrescido do aumento verificado" read
   literally (`emFalta112`, increase counted again) or with the increase counted once (`emFalta112Simples`);
   they differ exactly when arrears rose (`leituras112_diferem`). Retention is capped by the art. 39 ceiling (input),
   which art. 128 puts at 20 % of the transfer base. The text is identical to Lei 2/2020 art. 108 with dates moved a year.
+  Nothing is retained from a municipality in an adjustment programme (n.º 2) or that met n.º 1.
 * Art. 124: same reading as earlier batches: the 36-month average is compared as an annual figure (sum/3). Identical
-  to Lei 2/2020 art. 121 apart from the year (2022 instead of 2021).
+  to Lei 2/2020 art. 121 apart from the year (2022 instead of 2021). The other reading: the average
+  is monthly, the sum of the 36 months divided by 36.
 * Art. 129 n.º 13: the 180 days are read as the window for the 30 % interest benefit; agreements remain possible in
-  2021 under n.º 1 without the benefit.
+  2021 under n.º 1 without the benefit. This is a choice. The other reading: after the 180 days no
+  agreement may be concluded, although n.º 1 says «Em 2021».
 * Art. 142 n.º 1: "pagamento integral ... até a um valor igual ao triplo da RMMG" = min(normal pay, 3 × RMMG).
 * Arts. 105 n.º 2 (the 15th), 144 n.º 2 (the 10th), 134 n.º 5 (the decree-law) and 139 (31 January
   2021, a Sunday): a last day on a Sunday or a holiday passes to the next working day (Código Civil,
-  art. 279 e), `passaFim`). The ends of arts. 78 n.º 2, 80 n.º 4, 129 n.º 13 and 132 n.º 2 fall on
-  working days. The 25 April 2024 of arts. 81 n.º 2 c) and 125 n.º 2, a holiday, does not pass: it
-  is read as the limit of the investment financed, not as the last day of an act.
+  art. 279 e), `passaFim`). So do the ends of arts. 78 n.º 2, 129 n.º 13 and 132 n.º 2, which fall
+  on working days, as does that of art. 80 n.º 4. The 25 April 2024 of arts. 81 n.º 2 c) and
+  125 n.º 2, a holiday, does not pass: it is read as the limit of the investment financed, not as
+  the last day of an act.
 * Art. 113: n.º 5 extends n.os 1 to 4 («os números anteriores») to the agreements. The term of
   n.º 6 is for the «empréstimo previsto no n.º 1», and is applied to them too, as their loan is
   contracted under n.º 1. The other reading: n.º 6 comes after n.º 5, and does not reach them.
   The loan of n.º 8 has neither those conditions nor the 35 years.
 
 ## Findings
-None.
+* Art. 105 n.º 1 b): the reference has no destination. The IVA share to transfer is that «nos
+  termos da alínea d) do n.º 1 do artigo 71.º», but art. 71 of this law is on «Estudos, pareceres,
+  projetos e serviços de consultoria», and its n.º 1 has no alíneas. The IVA share is in art. 104
+  n.º 1 d): «Uma participação de 7,5 % na receita do imposto sobre o valor acrescentado (IVA)»
+  (`participacaoIVA104`). The same rule in Lei 12/2022 art. 79 n.º 1 b) says «do artigo anterior».
+  No theorem: it is a wrong cross-reference.
 
 ## Left out
 Art. 78 n.º 1 (creation of the regime); art. 104 n.os 2, 3, 5 (transfer channel, FSM earmarking, map 13); art. 110
@@ -108,9 +122,9 @@ def tempoServico78 (diasInscricao : Nat) (descargasPorMes : List Nat) (pensaoAtr
 
 /-- Source: Lei 75-B/2020 [decreto] art. 78 n.º 2 (vigor 1900-01-01). Deadline for the Government's legislation:
 90 days after entry into force. -/
-def prazoLegislar78 : Date := entradaEmVigor.addDays 90
+def prazoLegislar78 : Date := passaFim (entradaEmVigor.addDays 90)
 
-example : prazoLegislar78 = ⟨2021, 4, 1⟩ := by unfold prazoLegislar78 entradaEmVigor; decide
+example : prazoLegislar78 = ⟨2021, 4, 1⟩ := by decide +kernel
 
 theorem regraAntiga_max30 (d : Nat) : diasMesRegraAntiga d ≤ 30 := by
   unfold diasMesRegraAntiga; omega
@@ -313,32 +327,46 @@ theorem variavel105_dentro_participacao :
 
 /-! ## Art. 106 — FAM extraordinary loan -/
 
-/-- Source: Lei 75-B/2020 [decreto] art. 106 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). 2021 FAM loan for current
-expenditure: debt limit met on 2020-12-31, current revenue (net of earmarked and decentralisation revenue) fell by at
-least 5 % against the mean of the two homologous periods, loan ≤ the fall, maturity ≤ 10 years, despacho. -/
+/-- 2021 FAM loan for current expenditure: debt limit met on 2020-12-31, current revenue (net of
+earmarked and decentralisation revenue) fell by at least 5 % against the mean of the two homologous
+periods (with no earlier revenue there is no fall), loan ≤ the fall, maturity ≤ 10 years, despacho.
+
+Source: Lei 75-B/2020 [decreto] art. 106 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). -/
 def emprestimoFAM106 (cumpreLimite31Dez2020 : Bool) (receita homologa1 homologa2 montante : Cents)
     (maturidadeAnos : Nat) (despacho : Bool) : Bool :=
   let soma := homologa1 + homologa2
   let quedaX2 := soma - 2 * receita        -- twice the fall against the mean
-  cumpreLimite31Dez2020 && decide (20 * quedaX2 ≥ soma) && decide (2 * montante ≤ quedaX2) &&
-  decide (maturidadeAnos ≤ 10) && despacho
+  cumpreLimite31Dez2020 && decide (0 < soma) && decide (20 * quedaX2 ≥ soma) &&
+  decide (2 * montante ≤ quedaX2) && decide (maturidadeAnos ≤ 10) && despacho
 
 example : emprestimoFAM106 true (eur 95) (eur 100) (eur 100) (eur 5) 10 true = true := by decide
 example : emprestimoFAM106 true (eur 96) (eur 100) (eur 100) (eur 4) 10 true = false := by decide
 
 /-! ## Art. 110 — decentralisation-debt loans -/
 
-/-- Source: Lei 75-B/2020 [decreto] art. 110 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). New loan to pay decentralisation
-debt: term ≤ 20 years, total debt not increased; when refinancing, PV of new charges < PV of the old (penalty included,
-n.º 3), unless the PV reduction exceeds the variation in debt service (n.º 2). -/
-def emprestimo110 (prazoAnos : Nat) (aumentaDividaTotal refinancia : Bool)
-    (pvNovo pvAntigo variacaoServicoDivida : Cents) : Bool :=
-  decide (prazoAnos ≤ 20) && !aumentaDividaTotal &&
+/-- New loan to pay decentralisation debt: term ≤ 20 years, total debt not increased; when
+refinancing, PV of new charges (penalty included) < PV of the old, unless the PV reduction exceeds
+the variation in debt service (n.º 2). `penalizacao` is the part of the loan that pays the
+early-repayment penalty (n.º 3): out of the total-debt test when the PV falls.
+
+Source: Lei 75-B/2020 [decreto] art. 110 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). -/
+def emprestimo110 (prazoAnos : Nat) (dividaAntes dividaDepois penalizacao : Cents)
+    (refinancia : Bool) (pvNovo pvAntigo variacaoServicoDivida : Cents) : Bool :=
+  let descontada := if refinancia && decide (pvNovo < pvAntigo) then penalizacao else 0
+  decide (prazoAnos ≤ 20) && decide (dividaDepois - descontada ≤ dividaAntes) &&
   (!refinancia || decide (pvNovo < pvAntigo) || decide (pvAntigo - pvNovo > variacaoServicoDivida))
 
-theorem excecao110_exige_queda_servico (p : Nat) (pn pa v : Int) (hb : pa ≤ pn)
-    (h : emprestimo110 p false true pn pa v = true) : v < 0 := by
-  simp only [emprestimo110, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.not_eq_true', Cents, Bool.true_eq_false, false_or, and_true] at h
+/-- A debt of 100 000 € repaid with a loan of 102 000 €, 2 000 € of them for the penalty, with a
+present value down from 120 to 110. In the strict reading the loan is refused. -/
+example : [eur 2000, 0].map (fun p =>
+    emprestimo110 20 (eur 100000) (eur 102000) p true 110 120 0) = [true, false] := by
+  decide
+
+theorem excecao110_exige_queda_servico (p : Nat) (antes depois pen pn pa v : Int) (hb : pa ≤ pn)
+    (h : emprestimo110 p antes depois pen true pn pa v = true) : v < 0 := by
+  simp only [emprestimo110, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.not_true,
+    Bool.false_eq_true, false_or, Cents] at h
+  have h2 := h.2
   omega
 
 /-! ## Art. 111 — available funds -/
@@ -381,10 +409,21 @@ def emFalta112Simples (atrasosSet2020 reducaoPAEL atrasosFim : Cents) : Int :=
 FSM (variable IRS and IVA shares included), up to 20 % of their total. -/
 def deducaoMaxima128 (transferenciasSemFSM : Cents) : Cents := transferenciasSemFSM / 5
 
-/-- Source: Lei 75-B/2020 [decreto] art. 112 n.º 3, art. 128 (vigor 1900-01-01). Retention (in cents) capped by the
-art. 39 ceiling as set by art. 128. -/
-def retencao112 (atrasosSet2020 reducaoPAEL atrasosFim transferenciasSemFSM : Cents) : Cents :=
-  min (deducaoMaxima128 transferenciasSemFSM) (emFalta112 atrasosSet2020 reducaoPAEL atrasosFim / 10)
+/-- Retention (in cents) capped by the art. 39 ceiling as set by art. 128. Nothing when n.º 1 is met
+or does not apply (n.º 2).
+
+Source: Lei 75-B/2020 [decreto] art. 112 n.º 2, n.º 3, art. 128 (vigor 1900-01-01). -/
+def retencao112 (programaAjustamento : Bool)
+    (atrasosSet2020 reducaoPAEL atrasosFim transferenciasSemFSM : Cents) : Cents :=
+  if cumpre112 programaAjustamento atrasosSet2020 reducaoPAEL atrasosFim then 0
+  else min (deducaoMaxima128 transferenciasSemFSM)
+    (emFalta112 atrasosSet2020 reducaoPAEL atrasosFim / 10)
+
+/-- 1 000 € in arrears in September 2020 and at the end of 2021, transfers of 10 000 €: nothing is
+retained from a municipality in an adjustment programme, and 100 € from another. -/
+example : [true, false].map (retencao112 · (eur 1000) 0 (eur 1000) (eur 10000)) =
+    [0, eur 100] := by
+  decide
 
 theorem leituras112_diferem (b r f : Int) :
     emFalta112 b r f ≠ emFalta112Simples b r f ↔ b < f := by
@@ -393,11 +432,12 @@ theorem leituras112_diferem (b r f : Int) :
   · intro h; omega
   · intro h; omega
 
-theorem retencao112_limitada (b r f t : Int) (ht : 0 ≤ t) :
-    0 ≤ retencao112 b r f t ∧ 5 * retencao112 b r f t ≤ t := by
+theorem retencao112_limitada (p : Bool) (b r f t : Int) (ht : 0 ≤ t) :
+    0 ≤ retencao112 p b r f t ∧ 5 * retencao112 p b r f t ≤ t := by
   have h0 : 0 ≤ emFalta112 b r f := by
     simp only [emFalta112, Cents]; omega
-  simp only [retencao112, deducaoMaxima128, Cents] at *; omega
+  simp only [retencao112, deducaoMaxima128, Cents] at *
+  split <;> omega
 
 /-! ## Art. 113 — concession judgments and buy-outs -/
 
@@ -509,12 +549,12 @@ def dataReferencia129 : Date := ⟨2020, 12, 31⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 129 n.º 13 (vigor 1900-01-01). 30 % reduction of interest due on 2020-12-31 for
 agreements concluded within 180 days of entry into force; returns the interest owed in 10⁻⁵ cent. -/
-def prazoBeneficio129 : Date := entradaEmVigor.addDays 180
+def prazoBeneficio129 : Date := passaFim (entradaEmVigor.addDays 180)
 
 def jurosDevidos129 (celebracao : Date) (jurosVencidos : Cents) : Int :=
   if celebracao ≤ prazoBeneficio129 then scaled jurosVencidos 70000 else scaled jurosVencidos 100000
 
-example : prazoBeneficio129 = ⟨2021, 6, 30⟩ := by unfold prazoBeneficio129 entradaEmVigor; decide
+example : prazoBeneficio129 = ⟨2021, 6, 30⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 129 n.º 6, n.º 7 (vigor 1900-01-01). Early amortisation on an instalment date,
 at least one instalment. -/
@@ -528,7 +568,8 @@ not mandatory for local administration in 2021 and 2022. -/
 def previsionaisObrigatorias132 (ano : Nat) : Bool := !(ano == 2021 || ano == 2022)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 132 n.º 2 (vigor 1900-01-01). 2020 accounts may be rendered until 2021-05-31. -/
-def contas2020Tempestivas132 (entrega : Date) : Bool := decide (entrega ≤ ⟨2021, 5, 31⟩)
+def contas2020Tempestivas132 (entrega : Date) : Bool :=
+  decide (entrega ≤ passaFim ⟨2021, 5, 31⟩)
 
 /-! ## Art. 134 — dam-concession fund -/
 

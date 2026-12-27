@@ -40,7 +40,13 @@ Triaged: 343 (one-year mandate to ICNF limited to 2021).
 * Money in cents, rates in milli-percent; `Cents × Rate` kept exact (units of 10⁻⁵ cent). IAS, the SNS per-capita
   cost, the Lei 73/2013 art. 39 retention cap and the CIEC tax rates are parameters (not read here).
 * Entry into force: art. 445 (2021-01-01). Periods "no prazo de N dias após a entrada em vigor" are counted as
-  calendar days from 2021-01-01 (`Date.addDays`); the statute does not fix the counting rule.
+  calendar days from 2021-01-01 (`Date.addDays`), and an end on a Sunday or holiday passes to the
+  next working day (`passaFim`); the statute does not fix the counting rule.
+* 291 n.º 2: «bimestralmente» sets no months; the even months are a choice (`isPaymentMonth291`).
+* 291 n.º 3: the proration applies to the monthly subsidy after the cap (`accrued291`). The other
+  reading: the 20 % are prorated and the cap applies to the result (`accrued291CapLast`).
+* 308 n.º 3: the building must be one of those of n.º 1: public or private domain of the State, or
+  property of a public institute or State public enterprise (an input).
 * 291 n.º 1 "pago até 12 meses por ano" is redundant (a year has 12 months); not encoded. n.º 3 proration is the
   share of days worked in the month, floored (the text does not say how to round). n.º 4 "10 % da retribuição base
   relativamente aos dias em que prestem efetivamente funções" is read as 10 % of the base pay attributable to the
@@ -68,8 +74,8 @@ Triaged: 343 (one-year mandate to ICNF limited to 2021).
 * 299 (the opening of the competition) and 308 n.º 4 (the decision of the managing committee) run in
   an administrative procedure: working days (Código do Procedimento Administrativo, art. 87,
   `cpaEnd`). The other reading: consecutive days.
-* The end of art. 352 (2 March 2021) and the fixed dates of arts. 297, 300, 321 n.º 1 and 350 fall
-  on working days.
+* The end of art. 352 (2 March 2021) and the fixed dates of arts. 297, 300, 321 n.º 1 and 350 pass
+  the same way (`passaFim`); all of them fall on working days.
 
 ## Findings
 None.
@@ -115,8 +121,22 @@ def accrued291 (base ias : Cents) (daysWorked monthDays : Nat) : Int :=
   if daysWorked ≥ monthDays then monthly291 base ias
   else monthly291 base ias * daysWorked / monthDays
 
-/-- Source: Lei 75-B/2020 [decreto] art. 291 n.º 2 (vigor 1900-01-01). Payment is bimonthly: payment months are the
-even months. -/
+/-- The other reading of n.º 3: the 20 % are prorated, and the cap applies to the result.
+
+Source: Lei 75-B/2020 [decreto] art. 291 n.º 2, n.º 3 (vigor 1900-01-01). -/
+def accrued291CapLast (base ias : Cents) (daysWorked monthDays : Nat) : Int :=
+  if daysWorked ≥ monthDays then monthly291 base ias
+  else min (scaled base 20000 * daysWorked / monthDays) (scaled ias 50000)
+
+/-- Base pay of 3 000 €, IAS of 438,81 € and half a month: 109,70 € or 219,41 € (units of 10⁻⁵
+cent). -/
+example : accrued291 300000 43881 15 30 = 1097025000 ∧
+    accrued291CapLast 300000 43881 15 30 = 2194050000 := by
+  decide
+
+/-- The text only says «bimestralmente»; the even months are a choice of this module.
+
+Source: Lei 75-B/2020 [decreto] art. 291 n.º 2 (vigor 1900-01-01). -/
 def isPaymentMonth291 (m : Nat) : Bool := m % 2 == 0
 
 /-- Source: Lei 75-B/2020 [decreto] art. 291 n.º 4 (vigor 1900-01-01). 2021 extension to other essential-service
@@ -142,7 +162,7 @@ theorem n4_eq_n2_when_cap_binds (b i : Cents) (h : 5 * i ≤ b) (hi : 0 ≤ i) :
 /-- Source: Lei 75-B/2020 [decreto] art. 297 n.º 2 (vigor 1900-01-01). Vacancy filled in time: CTFP por tempo
 indeterminado concluded by 31-03-2021. -/
 def filled297 (contractDate : Date) (ctfpIndeterminate : Bool) : Bool :=
-  ctfpIndeterminate && decide (contractDate ≤ ⟨2021, 3, 31⟩)
+  ctfpIndeterminate && decide (contractDate ≤ passaFim ⟨2021, 3, 31⟩)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 297 n.º 3 (vigor 1900-01-01). Recruitment reserves from earlier final lists
 are always available; a new competition only when it proves necessary. -/
@@ -160,7 +180,8 @@ def inWindow299 : Season → Date → Bool
   | .special, d => d.y == 2021 && (d.m == 10 || d.m == 11)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 299 (vigor 1900-01-01). Last day to open the competition:
-the 30th working day after the homologation of the final list. -/
+the 30th working day after `homologation`, the day of the homologation and posting of the final
+list («sobre a homologação e afixação»): if the list is posted later, the day of the posting. -/
 def fimPrazo299 (homologation : Date) : Date :=
   Date.ofDays (cpaEnd calendario false homologation.toDays 30)
 
@@ -210,7 +231,7 @@ def eligible300 (yearWithoutAccess : Nat) (lackOfCapacity : Bool) : Bool :=
   lackOfCapacity && 2015 ≤ yearWithoutAccess
 
 /-- Source: Lei 75-B/2020 [decreto] art. 300 n.º 1 (vigor 1900-01-01). Deadline of the exceptional competition. -/
-def competitionTimely300 (d : Date) : Bool := decide (d ≤ ⟨2021, 6, 30⟩)
+def competitionTimely300 (d : Date) : Bool := decide (d ≤ passaFim ⟨2021, 6, 30⟩)
 
 inductive Specialty | mgf | anestesiologia | obstetriciaGinecologia | pediatria | other
   deriving DecidableEq, Repr
@@ -327,11 +348,17 @@ theorem partAdditional_le (b c : Cents) : partAdditional b c ≤ 13000000000 := 
 inductive Priority | p1 | p2 | p3
   deriving DecidableEq, Repr
 
-/-- Source: Lei 75-B/2020 [decreto] art. 308 n.º 3 (vigor 1900-01-01). Eligible beneficiary: public entity managing
-the building, building currently occupied, intervention for asbestos removal (amount, FRCP contribution and other
-funds irrelevant). n.º 2: the whole asbestos-containing material must be eradicated. -/
-def eligible308 (publicManager occupied removalPurpose totalEradication : Bool) : Bool :=
-  publicManager && occupied && removalPurpose && totalEradication
+/-- Eligible beneficiary: public entity managing a building of n.º 1 (`propertyOfN1`: domain of
+the State, or property of a public institute or State public enterprise), currently occupied, for
+asbestos removal (amount, FRCP contribution and other funds irrelevant), with total eradication.
+
+Source: Lei 75-B/2020 [decreto] art. 308 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). -/
+def eligible308 (publicManager propertyOfN1 occupied removalPurpose totalEradication : Bool) :
+    Bool :=
+  publicManager && propertyOfN1 && occupied && removalPurpose && totalEradication
+
+/-- A municipality with asbestos in an occupied municipal building is not a beneficiary. -/
+example : eligible308 true false true true true = false := by decide
 
 /-- Source: Lei 75-B/2020 [decreto] art. 308 n.º 6 (vigor 1900-01-01). Cap on the non-repayable share by priority. -/
 def grantCap308 : Priority → Rate
@@ -398,7 +425,7 @@ def banned321 (p : Product321) (hasPlasticMicrobeads : Bool) (particleMicrons : 
   p != .other && hasPlasticMicrobeads && particleMicrons < 5000
 
 /-- Source: Lei 75-B/2020 [decreto] art. 321 n.º 1 (vigor 1900-01-01). Ban determined by 1 July 2021. -/
-def banTimely321 (d : Date) : Bool := decide (d ≤ ⟨2021, 7, 1⟩)
+def banTimely321 (d : Date) : Bool := decide (d ≤ passaFim ⟨2021, 7, 1⟩)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 321 n.º 2 (vigor 1900-01-01). Regulation within 90 days after the ban norms
 enter into force. -/
@@ -489,17 +516,17 @@ regime used for the 2019 accounts (n.º 1: DL 192/2015 art. 10 n.º 2 dispensati
 def may2019Regime350 (accountsYear : Nat) (sncApSubject : Bool) : Bool := accountsYear == 2020 && sncApSubject
 
 /-- Source: Lei 75-B/2020 [decreto] art. 350 n.º 3 (vigor 1900-01-01). CGA 2020 accounts by 31 May 2021. -/
-def cgaTimely350 (filed : Date) : Bool := decide (filed ≤ ⟨2021, 5, 31⟩)
+def cgaTimely350 (filed : Date) : Bool := decide (filed ≤ passaFim ⟨2021, 5, 31⟩)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 352 n.º 1 (vigor 1900-01-01). Installations (and, n.º 2, designation of
 members by the Tribunal Constitucional) within 60 days of entry into force. -/
-def deadline352 : Date := entryIntoForce.addDays 60
+def deadline352 : Date := passaFim (entryIntoForce.addDays 60)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 352 n.º 4 (vigor 1900-01-01). The initial mandate runs from the start date
 set by the Tribunal Constitucional (n.º 3), not from designation. -/
 def mandateStart352 (_designation startDetermined : Date) : Date := startDetermined
 
-theorem deadline352_val : deadline352 = ⟨2021, 3, 2⟩ := by unfold deadline352 entryIntoForce; decide
+theorem deadline352_val : deadline352 = ⟨2021, 3, 2⟩ := by decide +kernel
 
 /-! ## Art. 353 — prior control by the Tribunal de Contas -/
 

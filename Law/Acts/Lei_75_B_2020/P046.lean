@@ -11,8 +11,9 @@ import Law.Prazos.Auxiliares
 * 207: ANEPC transfers to AHB: 2021 reference budget, per-AHB floor (previous year) and ceiling (+5,43 %),
   agrupamentos at 125 % of the formula.
 * 212: Mata Nacional de Leiria: budget changes of at least 5 000 000 €, wood-sale proceeds wholly earmarked.
-* 215: fuel-management networks in 2021: deadlines (15 March / 31 May), municipal substitution after five days
-  without answer, PMDFCI by 31 March, 20 % FEF duodécimo retention, 5 000 000 € credit line.
+* 215: fuel-management networks in 2021: deadlines (15 March / 31 May), municipal substitution of
+  owners in default and the notice posted after five days without answer, PMDFCI by 31 March, 20 %
+  FEF duodécimo retention, 5 000 000 € credit line.
 * 223: family-farming instruments: amounts, interest-subsidy plafond 5 000 €/year, insurance top-up 70 %.
 * 231: deposits at CGD: immediate transfer of pre-2004 deposits, 30-day transfer after notice, forfeiture.
 * 232: 2021 freeze of the procedural unit of account at its 2020 value.
@@ -44,6 +45,16 @@ import Law.Prazos.Auxiliares
 * The periods of art. 252 n.º 8, to pay an applicant, and the five days of art. 215 n.º 3, for the
   owner to answer the municipality, run in an administrative procedure: working days, by the Código
   do Procedimento Administrativo, art. 87 c) (`fimDiasUteis`). The other reading: consecutive days.
+* 215 n.º 3: the substitution depends on the default, once the municipality has communicated; an
+  answer does not stop it (`maySubstitute`). The five days without answer only open the notice
+  posted on site (`noticeToPost`). The other reading: the municipality waits the five days, and an
+  owner who answers cannot be substituted by this way.
+* 215 n.º 8: the municipality is in breach only after the last day of each deadline has passed.
+* 223 n.º 1 c): the 5 000 € are read as the ceiling of the interest subsidy per year. The other
+  reading: «plafond» is the ceiling of the credit per year, and the subsidy has no limit of its own.
+* 277 n.º 1 a): on weekdays the article sets only the closing hour; the opening hour is an input.
+* The fixed dates for an act (arts. 215, 234, 236, 250, 252, 276, 278, 279) pass from a Sunday or
+  holiday to the next working day (`passaFim`). Only 31 January 2021 (art. 276) is one.
 * The five days of art. 190 n.º 4 are an advance notice to a private landlord: consecutive days,
   counted back from the day the rent falls due, and they do not pass.
 * Entry into force of Lei 75-B/2020 is 1 January 2021 (art. 445, read from the DB); it starts the periods of
@@ -83,7 +94,7 @@ None.
 namespace Law.Acts.Lei_75_B_2020.P046
 
 open Law
-open Law.Prazos (fimDiasUteis fimDoPrazo)
+open Law.Prazos (emFalta fimDiasUteis fimDoPrazo passaFim)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force of the law: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -176,32 +187,51 @@ inductive FuelWork | n1 | n2 | n10 | n13
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 1 (vigor 2021-07-24). 2021 deadline, whether or not a PMDFCI
 is approved: 15 March for the works of art. 15 n.ºs 2, 10 and 13, 31 May for those of n.º 1. -/
 def fuelWorkDeadline : FuelWork → Date
-  | .n1 => ⟨2021, 5, 31⟩
-  | _ => ⟨2021, 3, 15⟩
+  | .n1 => passaFim ⟨2021, 5, 31⟩
+  | _ => passaFim ⟨2021, 3, 15⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 3 (vigor 2021-07-24). Municipal deadline to guarantee all
 fuel-management works: 31 May 2021. -/
-def municipalDeadline : Date := ⟨2021, 5, 31⟩
+def municipalDeadline : Date := passaFim ⟨2021, 5, 31⟩
 
-/-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 3 (vigor 2021-07-24). The municipality may enter
-and carry out the works in place of a defaulting owner once it has communicated and the five days
-have passed without answer (after which a notice is posted on site); an answer stops the
-shortcut. -/
-def maySubstitute (ownerInDefault answered : Bool) (communication today : Date) : Bool :=
-  ownerInDefault && !answered && decide (fimDiasUteis communication 5 < today)
+/-- The municipality carries out the works in place of an owner in default once it has
+communicated. An answer does not stop it.
+
+Source: Lei 75-B/2020 [decreto] art. 215 n.º 3 (vigor 2021-07-24). -/
+def maySubstitute (ownerInDefault : Bool) (communication today : Date) : Bool :=
+  ownerInDefault && decide (communication ≤ today)
+
+/-- With no answer within five days, the notice is posted on the site of the works.
+
+Source: Lei 75-B/2020 [decreto] art. 215 n.º 3 (vigor 2021-07-24). -/
+def noticeToPost (ownerInDefault : Bool) (communication today : Date)
+    (answer : Option Date) : Bool :=
+  ownerInDefault && emFalta (fimDiasUteis communication 5) today answer
 
 /-- Communicated on Monday, 12 April 2021: the owner may still answer on Monday, the 19th. -/
-example : maySubstitute true false ⟨2021, 4, 12⟩ ⟨2021, 4, 19⟩ = false ∧
-    maySubstitute true false ⟨2021, 4, 12⟩ ⟨2021, 4, 20⟩ = true := by decide +kernel
+example : [19, 20].map (fun d => noticeToPost true ⟨2021, 4, 12⟩ ⟨2021, 4, d⟩ none) =
+    [false, true] := by
+  decide +kernel
+
+/-- An owner who answers on the 14th and does not clear may be substituted, with no notice. -/
+example : maySubstitute true ⟨2021, 4, 12⟩ ⟨2021, 4, 20⟩ = true ∧
+    noticeToPost true ⟨2021, 4, 12⟩ ⟨2021, 4, 20⟩ (some ⟨2021, 4, 14⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 7 (vigor 2021-07-24). PMDFCI approved or updated by 31 March 2021. -/
-def pmdfciDeadline : Date := ⟨2021, 3, 31⟩
+def pmdfciDeadline : Date := passaFim ⟨2021, 3, 31⟩
 
-/-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 3, 7 e 8 (vigor 2021-07-24). Municipality in breach: works not
-all done by 31 May 2021, or PMDFCI not approved/updated by 31 March 2021. -/
-def municipalBreach (worksDone : Option Date) (pmdfciApproved : Option Date) : Bool :=
-  (match worksDone with | some d => !onOrBefore d municipalDeadline | none => true) ||
-  (match pmdfciApproved with | some d => !onOrBefore d pmdfciDeadline | none => true)
+/-- On `today`, the municipality is in breach: the last day has passed without all the works done
+by 31 May 2021, or without the PMDFCI approved or updated by 31 March 2021.
+
+Source: Lei 75-B/2020 [decreto] art. 215 n.º 3, 7 e 8 (vigor 2021-07-24). -/
+def municipalBreach (today : Date) (worksDone pmdfciApproved : Option Date) : Bool :=
+  emFalta municipalDeadline today worksDone || emFalta pmdfciDeadline today pmdfciApproved
+
+/-- With the plan approved in time and the works still to do, there is no breach on 31 May. -/
+example : [⟨2021, 5, 31⟩, ⟨2021, 6, 1⟩].map
+    (municipalBreach · none (some ⟨2021, 3, 1⟩)) = [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 8 (vigor 2021-07-24). Retention in the following month of 20 %
 of the duodécimo of the FEF current transfers, in 10⁻⁵ cent, on breach. -/
@@ -215,15 +245,15 @@ def creditLineTotal : Cents := 500000000
 /-- Source: Lei 75-B/2020 [decreto] art. 215 n.º 12 (vigor 2021-07-24). New grant fits within the credit line. -/
 def grantFits (alreadyGranted request : Cents) : Bool := decide (alreadyGranted + request ≤ creditLineTotal)
 
-/-- An owner in default on 15 March and told on the next day may be substituted before the municipal
-deadline: the five working days are over by then. -/
-theorem owner_substitution_window :
+/-- For an owner in default on 15 March and told on the next day, the notice can be posted before
+the municipal deadline: the five working days are over by then. -/
+theorem owner_notice_window :
     fimDiasUteis (Date.addDays (fuelWorkDeadline .n2) 1) 5 < municipalDeadline := by
   decide +kernel
 
 /-- A default on the n.º 1 b) works exists only from 1 June, after the municipal deadline. -/
 theorem infra_default_after_municipal_deadline :
-    municipalDeadline < Date.addDays (fuelWorkDeadline .n1) 1 := by decide
+    municipalDeadline < Date.addDays (fuelWorkDeadline .n1) 1 := by decide +kernel
 
 /-! ## Article 223 -/
 
@@ -233,8 +263,11 @@ def producerOrgSupport : Cents := 50000000
 /-- Source: Lei 75-B/2020 [decreto] art. 223 n.º 1 b) (vigor 1900-01-01). Small-farm investment: 3 000 000 €. -/
 def smallFarmSupport : Cents := 300000000
 
-/-- Source: Lei 75-B/2020 [decreto] art. 223 n.º 1 c) (vigor 1900-01-01). Extra interest subsidy on the
-DL 298/98 short-term credit line for a holder of the Estatuto de Agricultura Familiar, capped at 5 000 € per year. -/
+/-- Extra interest subsidy on the DL 298/98 short-term credit line for a holder of the Estatuto de
+Agricultura Familiar, capped at 5 000 € per year. The other reading: the 5 000 € are the ceiling of
+the credit per year, not of the subsidy.
+
+Source: Lei 75-B/2020 [decreto] art. 223 n.º 1 c) (vigor 1900-01-01). -/
 def interestBonusCapped (claimedThisYear : Cents) (holdsStatute : Bool) : Cents :=
   if holdsStatute then max 0 (min claimedThisYear 500000) else 0
 
@@ -274,7 +307,8 @@ def unitOfAccount (schedule : Nat → Cents) (year : Nat) : Cents :=
 tenders of at least 10 000 000 € launched by the end of Q3 2021, plus at least 10 000 000 € of EU funds for new
 projects. -/
 def securityHousingCompliant (tenderValue : Cents) (launched : Date) (euFundsAllocated : Cents) : Bool :=
-  decide (1000000000 ≤ tenderValue) && onOrBefore launched ⟨2021, 9, 30⟩ && decide (1000000000 ≤ euFundsAllocated)
+  decide (1000000000 ≤ tenderValue) && onOrBefore launched (passaFim ⟨2021, 9, 30⟩) &&
+    decide (1000000000 ≤ euFundsAllocated)
 
 /-! ## Article 236 -/
 
@@ -292,7 +326,7 @@ def remittanceOrderDeadline : Date := fimDoPrazo entryIntoForce 30
 example : remittanceOrderDeadline = ⟨2021, 2, 1⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 236 n.º 7 (vigor 1900-01-01). IGFEJ report on 2021 due by 15 December 2021. -/
-def igfejReportDeadline : Date := ⟨2021, 12, 15⟩
+def igfejReportDeadline : Date := passaFim ⟨2021, 12, 15⟩
 
 /-! ## Article 240 -/
 
@@ -331,7 +365,7 @@ def dglabRegulationDeadline : Date := fimDoPrazo entryIntoForce 90
 /-- Source: Lei 75-B/2020 [decreto] art. 250 (vigor 2021-01-01). The programmes are created during the first
 half of 2021. -/
 def publishersProgrammeTimely (created : Date) : Bool :=
-  onOrBefore entryIntoForce created && onOrBefore created ⟨2021, 6, 30⟩
+  onOrBefore entryIntoForce created && onOrBefore created (passaFim ⟨2021, 6, 30⟩)
 
 theorem regulation_within_semester :
     publishersProgrammeTimely dglabRegulationDeadline = true := by decide +kernel
@@ -356,7 +390,8 @@ def artsEligible (a : Applicant) (activeInArea : Bool) : Bool :=
 
 /-- Source: Lei 75-B/2020 [decreto] art. 252 n.º 9 (vigor 1900-01-01). Applications from 1 January to
 31 December 2021. -/
-def artsApplicationOpen (d : Date) : Bool := onOrBefore ⟨2021, 1, 1⟩ d && onOrBefore d ⟨2021, 12, 31⟩
+def artsApplicationOpen (d : Date) : Bool :=
+  onOrBefore ⟨2021, 1, 1⟩ d && onOrBefore d (passaFim ⟨2021, 12, 31⟩)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 252 n.º 8 a) (vigor 1900-01-01). Advance: 50 % of estimated expenses
 (n.º 6 i)), in 10⁻⁵ cent, due within 45 days of validation of the application. -/
@@ -415,7 +450,10 @@ theorem no_minimum_above_26 (n : Nat) (h : 26 < n) :
 /-! ## Article 276 -/
 
 /-- Source: Lei 75-B/2020 [decreto] art. 276 n.º 1 (vigor 1900-01-01). ARS plans due by 31 January 2021. -/
-def arsPlanDeadline : Date := ⟨2021, 1, 31⟩
+def arsPlanDeadline : Date := passaFim ⟨2021, 1, 31⟩
+
+/-- 31 January 2021 is a Sunday. -/
+example : arsPlanDeadline = ⟨2021, 2, 1⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 276 n.º 3 (vigor 1900-01-01). ACSS transfer for a requested investment in
 the plans, limited by what remains of the 150 000 000 € overall ceiling. -/
@@ -427,10 +465,14 @@ def radiologyTechnicians : Nat := 165
 
 /-! ## Article 277 -/
 
-/-- Source: Lei 75-B/2020 [decreto] art. 277 n.º 1 a) (vigor 1900-01-01). Extended opening of primary care:
-weekdays (0 = Monday … 4 = Friday) until 22 h, Saturday between 10 h and 14 h; `hour` is the hour started. -/
-def extendedHoursOpen (weekday hour : Nat) : Bool :=
-  if weekday ≤ 4 then hour < 22 else if weekday = 5 then 10 ≤ hour && hour < 14 else false
+/-- Extended opening of primary care: weekdays (0 = Monday … 4 = Friday) until 22 h, Saturday
+between 10 h and 14 h; `hour` is the hour started. The article sets no opening hour on weekdays:
+`weekdayOpening` is an input.
+
+Source: Lei 75-B/2020 [decreto] art. 277 n.º 1 a) (vigor 1900-01-01). -/
+def extendedHoursOpen (weekdayOpening weekday hour : Nat) : Bool :=
+  if weekday ≤ 4 then weekdayOpening ≤ hour && hour < 22
+  else if weekday = 5 then 10 ≤ hour && hour < 14 else false
 
 /-- Source: Lei 75-B/2020 [decreto] art. 277 n.º 2 (vigor 1900-01-01). Dispensation of authorisation: telecoms
 modernisation until the end of Q1 2021, IT equipment until the end of the first half of 2021. -/
@@ -455,7 +497,7 @@ def mgfRecruitment2021 : Nat := 935
 at least 630 nurses, 465 technical assistants and 110 operational assistants, open-ended contracts. -/
 def primaryCareHiringMet (nurses techAssistants opAssistants : Nat) (openEnded : Bool) (d : Date) : Bool :=
   decide (630 ≤ nurses) && decide (465 ≤ techAssistants) && decide (110 ≤ opAssistants) && openEnded &&
-    onOrBefore d ⟨2021, 4, 30⟩
+    onOrBefore d (passaFim ⟨2021, 4, 30⟩)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 278 n.º 9 (vigor 1900-01-01). A family-medicine specialist who reaches the
 normal pension age (DL 187/2007 art. 20, date `reachesAge` a parameter) in 2021 and stays in service gets, on
@@ -471,9 +513,16 @@ def icuNewBeds : Nat := 409
 /-- Source: Lei 75-B/2020 [decreto] art. 279 n.º 1 a) (vigor 1900-01-01). Total ICU beds after reinforcement. -/
 def icuTotalBeds : Nat := 914
 
-/-- Source: Lei 75-B/2020 [decreto] art. 279 n.º 1 b) (vigor 1900-01-01). Hiring target met by 31 March 2021. -/
-def icuHiringMet (doctors nurses opAssistants : Nat) (d : Date) : Bool :=
-  decide (47 ≤ doctors) && decide (626 ≤ nurses) && decide (198 ≤ opAssistants) && onOrBefore d ⟨2021, 3, 31⟩
+/-- Hiring target met by 31 March 2021, with open-ended contracts.
+
+Source: Lei 75-B/2020 [decreto] art. 279 n.º 1 b) (vigor 1900-01-01). -/
+def icuHiringMet (doctors nurses opAssistants : Nat) (openEnded : Bool) (d : Date) : Bool :=
+  decide (47 ≤ doctors) && decide (626 ≤ nurses) && decide (198 ≤ opAssistants) && openEnded &&
+    onOrBefore d (passaFim ⟨2021, 3, 31⟩)
+
+/-- The full numbers hired by 31 March, on fixed-term contracts, do not meet the target. -/
+example : [true, false].map (icuHiringMet 47 626 198 · ⟨2021, 3, 31⟩) = [true, false] := by
+  decide +kernel
 
 /-- The two figures imply a starting network of 505 ICU beds. -/
 theorem icu_baseline : icuTotalBeds - icuNewBeds = 505 := by decide

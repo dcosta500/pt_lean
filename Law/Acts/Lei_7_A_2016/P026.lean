@@ -19,8 +19,9 @@ All 24 articles of the batch are formalized; none is triaged.
 
 ## Modelling choices and readings
 * Money is `Cents`, rates are milli-percent (`Law.Common`). Values taken from other laws (debt limit and maximum loan
-  term of Lei 73/2013 arts. 51 and 52, the art. 39 retention ceiling, the art. 99 and art. 100 amounts of this law, the
-  IRS-declaration deadline) are inputs, never filled in. Present values of loan charges are computed outside.
+  term of Lei 73/2013 arts. 51 and 52, the art. 39 retention ceiling, the art. 99 amount of this
+  law, the IRS-declaration deadline) are inputs, never filled in. Present values of loan charges are
+  computed outside.
 * Judgment and administrative acts ("situações excecionais e devidamente fundamentadas", despachos, pareceres,
   autorizações, audição) are `Bool` inputs.
 * Percentages are kept exact (`scaled`, units of 10⁻⁵ cent) where the text does not round; the arrears reductions of
@@ -31,19 +32,31 @@ All 24 articles of the batch are formalized; none is triaged.
 * Art. 63: unlike the later Budget laws, the 2016 text has no exception to condition b) (debt service must fall);
   `substituicao63_exige_reducao_servico` shows that a loan which lowers the present value but raises debt service is
   refused.
+* Art. 63 n.º 2: the part of the new loan that pays the early-repayment penalty is out of the
+  total-debt test of n.º 1 a), when condition c) holds; otherwise the authorisation of n.º 2 would
+  have no effect. The strict reading counts it (`penalizacao := 0`).
 * Art. 64 n.º 1: "média aritmética simples das receitas arrecadadas ... nos últimos 36 meses" is compared, as an annual
   figure, with the sum of the 36 months divided by three (`mediaAnual64`); once a contract is shown (n.º 2) no ceiling
-  remains (`sem_teto_com_contrato64`).
+  remains (`sem_teto_com_contrato64`). The other reading of n.º 2: only the value of the contract
+  may go above the mean (`orcamentacaoLicita64Contrato`).
 * Art. 72 n.º 3: initial sending within 60 days of the IRS-filing deadline; on any alteration, by the end of the second
   month after the month of the alteration.
 * Art. 80: Lei 7-A/2016 enters into force the day after publication (art. 218; published 2016-03-30), i.e. 2016-03-31.
-  The 360 days of n.º 3 a) run from the day after cessation; the 90 days of n.º 4 run from the following day, so the
-  request is timely from day 360 to day 450 after cessation (inclusive). N.º 7 is read as the coverage rule for those
-  already unsubsidised at entry into force; `n7_exclui_dentro_do_prazo` shows a person whose 90-day window is still open
-  at entry into force but who is excluded because the 360 days had already elapsed. Reported as a reading, not a finding.
+  The 360 days of n.º 3 a) run from the day after cessation and have elapsed only on the day after
+  the 360th; the 90 days of n.º 4 run from that day. So the request is timely from day 361 to day
+  450 after cessation (inclusive).
+  N.º 7 is read as the coverage rule for those already unsubsidised at entry into force;
+  `n7_exclui_dentro_do_prazo` shows a person whose 90-day window is still open at entry into force
+  but who is excluded because the 360 days had already elapsed. Reported as a reading, not a
+  finding.
+* Art. 80, later law: Lei 114/2017 art. 125 extends the measure during 2018 and cuts the 360 days
+  to 180. The extension is not modelled here.
 * Art. 85 n.º 3: compensation between the two caps of n.º 2 is modelled as a joint ceiling of their sum.
 * Art. 87 n.º 5 (IGFSS, 52 000 000 €): IGFSS is a public legal person, so its guarantees may fall inside the 110 000 000 €
   of n.º 4 (`limites87`) or be separate (`limites87Separado`); `leituras87_diferem`.
+* Art. 87 n.º 1 is «sem prejuízo do disposto no artigo 100.º»: the guarantees of art. 100, up to
+  24 670 000 000 €, add to the n.º 1 limit. Art. 100 is outside this batch and `Garantias87` has no
+  field for them.
 * Art. 94 n.º 2: IHRU borrowing counts toward the art. 93 ceiling (`endividamento93_94Licito`).
 * Art. 57 n.º 2 (the 15th) and art. 80 n.º 4 (the 90 days, consecutive by DL 220/2006 art. 72 n.º 1,
   through n.º 11): an end on a Sunday or a holiday passes to the next working day
@@ -53,7 +66,9 @@ All 24 articles of the batch are formalized; none is triaged.
 * Art. 85 n.os 1 and 7: "até ao final do exercício orçamental de 2017" is the close of an accounting
   period and stays at 31 December 2017, a Sunday. The other reading: the regularisation may be made
   on 2 January 2018.
-* The other fixed dates of the module fall on working days or on a Saturday.
+* The 30 days of art. 77 and the 15 February 2017 of art. 88 also pass (`passaFim`); they end on a
+  Saturday and on a Wednesday, so neither moves. The other cut-off dates of the module say which
+  facts count, and do not pass.
 
 ## Findings
 None.
@@ -210,15 +225,26 @@ structure Substituicao63 where
   vaNovo : Cents
   vaVelho : Cents
   reforcoGarantias : Bool
+  /-- The part of the new loan that pays the early-repayment penalty that the loan or agreement
+  repaid provides for and the law permits (n.º 2). -/
+  penalizacao : Cents
 
-/-- Source: Lei 7-A/2016 [corpo] art. 63 n.º 1 a), b), c), d), n.º 2 (vigor 1900-01-01). In 2016 an eligible municipality
-may borrow to repay early loans in force at 31 December 2015 if, cumulatively, total debt does not rise, debt service
-falls, the present value of the new loan's charges (including any early-repayment penalty financed) is below that of
-the loan repaid, and no guarantee is reinforced. -/
+/-- The cumulative conditions of a substitution loan in 2016. The part that pays the penalty of
+n.º 2 is out of the total-debt test; condition c) is always required.
+
+Source: Lei 7-A/2016 [corpo] art. 63 n.º 1 a), b), c), d), n.º 2 (vigor 1900-01-01). -/
 def substituicaoLicita63 (s : Substituicao63) : Bool :=
   decide (s.ano = 2016) && qualifica63 s.dividaTotal s.somaReceita3Anos && s.aplicacaoExclusivaEmVigor2015 &&
-    decide (s.dividaDepois ≤ s.dividaAntes) && decide (s.servicoDepois < s.servicoAntes) &&
-    decide (s.vaNovo < s.vaVelho) && !s.reforcoGarantias
+    decide (s.dividaDepois - s.penalizacao ≤ s.dividaAntes) &&
+    decide (s.servicoDepois < s.servicoAntes) && decide (s.vaNovo < s.vaVelho) &&
+    !s.reforcoGarantias
+
+/-- A debt of 100 000 € repaid with a loan of 102 000 €, 2 000 € of them for the penalty, with a
+lower debt service and present value. In the strict reading the loan is refused. -/
+example : [2000, 0].map (fun p => substituicaoLicita63
+    ⟨2016, 100000 * euro, 300000 * euro, true, 100000 * euro, 102000 * euro, 10, 9, 110, 120, false,
+      p * euro⟩) = [true, false] := by
+  decide
 
 /-- Source: Lei 7-A/2016 [corpo] art. 63 n.º 3 (vigor 1900-01-01). A municipality over the total-debt limit that does not
 meet art. 58 n.º 3 of Lei 73/2013 may resort to FAM assistance if the n.º 1 operation is insufficient. -/
@@ -243,6 +269,17 @@ def mediaAnual64 (receitas36Meses : List Cents) : Cents := receitas36Meses.foldl
 exceed the mean, unless a contract already concluded for the sale is shown. -/
 def orcamentacaoLicita64 (orcamentada media : Cents) (contratoDemonstrado : Bool) : Bool :=
   decide (orcamentada ≤ media) || contratoDemonstrado
+
+/-- The other reading of n.º 2: only the value of the contract may go above the mean.
+
+Source: Lei 7-A/2016 [corpo] art. 64 n.º 1, n.º 2 (vigor 1900-01-01). -/
+def orcamentacaoLicita64Contrato (orcamentada media valorContrato : Cents) : Bool :=
+  decide (orcamentada ≤ media + valorContrato)
+
+/-- A mean of 100 €, a contract of 50 € and 200 € budgeted: lawful only in the first reading. -/
+example : orcamentacaoLicita64 (200 * euro) (100 * euro) true = true ∧
+    orcamentacaoLicita64Contrato (200 * euro) (100 * euro) (50 * euro) = false := by
+  decide
 
 /-- Source: Lei 7-A/2016 [corpo] art. 64 n.º 3 (vigor 1900-01-01). If the contract is not concluded in the year foreseen,
 budgeted revenue (and the resulting expenditure) is reduced by the unrealised amount. -/
@@ -317,7 +354,7 @@ def taxaAtualizacao77 (escalao : Nat) : Rate :=
   if escalao = 2 ∨ escalao = 3 then 500 else 0
 
 /-- Source: Lei 7-A/2016 [corpo] art. 77 (vigor 1900-01-01). The portaria is due within 30 days (from entry into force). -/
-def prazoPortaria77 : Date := entradaEmVigor.addDays 30
+def prazoPortaria77 : Date := passaFim (entradaEmVigor.addDays 30)
 
 /-- Source: Lei 7-A/2016 [corpo] art. 77 a), b) (vigor 1900-01-01). Updated monthly amount, exact (10⁻⁵ cent). -/
 def abonoAtualizado77 (escalao : Nat) (montante : Cents) : Int :=
@@ -330,9 +367,16 @@ def bonificacaoAtualizada78 (montante : Cents) : Int := scaled montante 103000
 
 /-- Source: Lei 7-A/2016 [corpo] art. 80 n.º 3 a), b), c), d) (vigor 1900-01-01). Conditions at the date of the request:
 360 days elapsed since the cessation of social unemployment benefit, involuntary unemployment, capacity and availability
-with active registration, and the means test. -/
+with active registration, and the means test. The 360th day after the cessation is the last of the
+period, so the days have elapsed from the 361st. -/
 def condicoes80 (cessacao requerimento : Date) (involuntario disponivelInscrito condicaoRecursos : Bool) : Bool :=
-  decide (cessacao.addDays 360 ≤ requerimento) && involuntario && disponivelInscrito && condicaoRecursos
+  decide (cessacao.addDays 360 < requerimento) && involuntario && disponivelInscrito &&
+    condicaoRecursos
+
+/-- Cessation on 6 April 2015: the 360th day is 31 March 2016. -/
+example : [⟨2016, 3, 31⟩, ⟨2016, 4, 1⟩].map (condicoes80 ⟨2015, 4, 6⟩ · true true true) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2016 [corpo] art. 80 n.º 4, n.º 6 (vigor 1900-01-01). The request must be filed within 90 days from
 the day after the end of the 360-day period; otherwise the right is lost. -/
@@ -367,7 +411,8 @@ def devida80 (requerimento t : Date) (incumprimentoInjustificado condicoesBCDMan
     condicoesBCDMantidas
 
 /-- A person whose benefit ended on 2015-03-15 is, at entry into force, still inside the 90-day window of n.º 4 (it
-closes 2016-06-07), yet excluded by n.º 7 because the 360 days had elapsed on 2016-03-09. -/
+closes 2016-06-07), yet excluded by n.º 7 because the 360th day was 2016-03-09, before entry into
+force. -/
 theorem n7_exclui_dentro_do_prazo :
     tempestivo80 ⟨2015, 3, 15⟩ entradaEmVigor = true ∧
     condicoes80 ⟨2015, 3, 15⟩ entradaEmVigor true true true = true ∧
@@ -471,9 +516,13 @@ def limites87Separado (g : Garantias87) : Bool :=
     decide (g.estadoFCGM ≤ 127000000 * euro) && decide (g.estadoPessoasColetivasPublicas ≤ 2000000000 * euro) &&
     decide (g.outrasPessoasColetivas ≤ 110000000 * euro) && decide (g.igfss ≤ 52000000 * euro)
 
-/-- Under the main reading, the State may in total grant at most 6 127 000 000 € of net guarantees. -/
+/-- Under the main reading, the art. 87 guarantees of the State are at most 6 127 000 000 € of net
+flows. Those of art. 100, up to 24 670 000 000 €, add to the n.º 1 limit and are not counted
+here. -/
 theorem estado87_teto_total (g : Garantias87) (h : limites87 g = true) :
-    g.estadoGeral + g.estadoSeguroCredito + g.estadoFCGM + g.estadoPessoasColetivasPublicas ≤ 6127000000 * euro := by
+    g.estadoGeral + g.estadoSeguroCredito + g.estadoFCGM +
+      g.estadoPessoasColetivasPublicas ≤
+      6127000000 * euro := by
   simp [limites87, euro] at h
   simp only [euro, Cents] at *
   omega
@@ -495,7 +544,7 @@ then known or estimable; the special account closes by 15 February 2017. -/
 def saldoUtilizavel88 (r : Rubrica88) (capitulo60 : Bool) (constituicao pagamento : Date) (quantiaConhecida : Bool) :
     Bool :=
   decide (r ≠ .outra) && capitulo60 && decide (constituicao ≤ ⟨2016, 12, 31⟩) &&
-    decide (pagamento ≤ ⟨2017, 2, 15⟩) && quantiaConhecida
+    decide (pagamento ≤ passaFim ⟨2017, 2, 15⟩) && quantiaConhecida
 
 /-! ## Arts. 90 and 91 -/
 
