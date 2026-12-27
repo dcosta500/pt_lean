@@ -31,8 +31,11 @@ import Law.Prazos.Auxiliares
     art. 90 n.º 4, 31 March, passes in the same way (`passaFim`). A Saturday can receive the end:
     30 days from 1 April 2026 end on 2 May, and on 4 May if a Saturday moves it too. The other
     reading of arts. 72 n.º 4 and 104 n.º 4 counts working days under the CPA.
-  - A deadline fixed by an authority or a court (art. 111 n.º 11, art. 168 n.º 3) is a given date
-    and does not pass. The failure to meet it exists only after that day (`emFalta`).
+  - A deadline fixed by an authority or a court (art. 53 n.º 2 a) and b), art. 111 n.º 11, art. 168
+    n.º 3) also passes from a Sunday or holiday: art. 296 of the Código Civil applies art. 279 to
+    the periods fixed "por lei, pelos tribunais ou por qualquer outra autoridade" (`fimFixado`). The
+    other reading is that the authority named the very day, which does not move. The failure to meet
+    the deadline exists only after its last day (`emFalta`).
   - Durations and look-backs do not pass: the year of art. 19 n.º 5 (`addMonths`), the 30 days of
     art. 191, and the 12 months of art. 2 and the seven years of art. 53 n.º 2 a), both counted back
     from the day of the question (`mesesAntes`). The other reading counts both forward, from the
@@ -72,6 +75,10 @@ namespace Law.Acts.Lei_83_2017.P001
 open Law
 open Law.Prazos (addMonths mesesAntes passaFim emFalta fimDoPrazo fimDiasUteis
   nada_em_falta_no_prazo)
+
+/-- The last day of a deadline that an authority or a court fixed on the day `deadline`.
+Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
+def fimFixado (deadline : Date) : Date := passaFim deadline
 
 /-! ## Article 2 -/
 
@@ -290,9 +297,13 @@ def relationInLookback (ended : Option Date) (request : Date) : Bool :=
   | none => true
   | some e => decide (mesesAntes request 84 ≤ e)
 
-/-- Source: Lei 83/2017 [decreto] art. 53 n.º 2 a) and b) (vigor 2020-09-01). The answer is in time if it is given no
-later than the deadline fixed by the authority (the law gives no default). -/
-def answerInTime (deadline answered : Date) : Bool := decide (answered ≤ deadline)
+/-- Source: Lei 83/2017 [decreto] art. 53 n.º 2 a) and b) (vigor 2020-09-01). The answer is in time
+if it is given no later than the deadline fixed by the authority (the law gives no default). -/
+def answerInTime (deadline answered : Date) : Bool := decide (answered ≤ fimFixado deadline)
+
+/-- A deadline fixed on 1 May 2026, a holiday: the answer of the 2nd is in time. -/
+example : [2, 3].map (fun d => answerInTime ⟨2026, 5, 1⟩ ⟨2026, 5, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- A relation ended seven years and a day ago is outside the question. -/
 theorem lookback_edge :
@@ -456,7 +467,7 @@ the authority may fix a deadline, suspend, or fix a deadline for changing the bo
 only after the deadline fixed (by a) or c)) has passed without the measures having been taken. -/
 def measureAllowed (m : Measure) (deadline measuresOn : Option Date) (today : Date) : Bool :=
   match m with
-  | .revoke => deadline.any fun limit => emFalta limit today measuresOn
+  | .revoke => deadline.any fun limit => emFalta (fimFixado limit) today measuresOn
   | _ => true
 
 /-- Revocation cannot be the first measure. -/
@@ -464,15 +475,21 @@ theorem revoke_needs_prior_deadline (measuresOn : Option Date) (today : Date) :
     measureAllowed .revoke none measuresOn today = false := by
   rfl
 
-/-- While the deadline fixed has not passed, there is no ground to revoke. -/
-theorem no_revoke_within_deadline {limit today : Date} (h : ¬ limit < today)
+/-- While the last day of the deadline has not passed, there is no ground to revoke. -/
+theorem no_revoke_within_deadline {limit today : Date} (h : ¬ fimFixado limit < today)
     (measuresOn : Option Date) :
-    measureAllowed .revoke (some limit) measuresOn today = false :=
-  nada_em_falta_no_prazo limit today measuresOn h
+    measureAllowed .revoke (some limit) measuresOn today = false := by
+  rw [measureAllowed, Option.any_some]
+  exact nada_em_falta_no_prazo _ _ _ h
 
 /-- A deadline of 31 December 2026 with nothing done: revocation is open on 1 January 2027. -/
 example : measureAllowed .revoke (some ⟨2026, 12, 31⟩) none ⟨2026, 12, 31⟩ = false ∧
     measureAllowed .revoke (some ⟨2026, 12, 31⟩) none ⟨2027, 1, 1⟩ = true := by
+  decide +kernel
+
+/-- A deadline of 1 May 2026, a holiday, runs to the 2nd: no revocation before the 3rd. -/
+example : [2, 3].map (fun d => measureAllowed .revoke (some ⟨2026, 5, 1⟩) none ⟨2026, 5, d⟩) =
+    [false, true] := by
   decide +kernel
 
 /-- Source: Lei 83/2017 [decreto] art. 111 n.º 8 and 12 (vigor 2020-09-01). Votes and other rights of a beneficial owner
@@ -492,18 +509,28 @@ def dutyStillOwed (infringementIsViolationOfDuty stillPossible : Bool) : Bool :=
 arises if the injunction is not complied with by the deadline fixed, once that day has passed
 (`none` = not complied with). -/
 def injunctionBreached (deadline today : Date) (compliedOn : Option Date) : Bool :=
-  emFalta deadline today compliedOn
+  emFalta (fimFixado deadline) today compliedOn
 
-/-- Compliance on the deadline day avoids the sanction, and on that day nothing is yet breached. -/
+/-- Compliance on the last day of the deadline avoids the sanction, and on that day nothing is yet
+breached. -/
 theorem injunction_edge (d today : Date) :
-    injunctionBreached d today (some d) = false ∧ injunctionBreached d d none = false := by
-  have le_self : d ≤ d := Nat.le_refl _
-  refine ⟨?_, nada_em_falta_no_prazo d d none (Nat.lt_irrefl _)⟩
-  simp [injunctionBreached, emFalta, le_self]
+    injunctionBreached d today (some (fimFixado d)) = false ∧
+    injunctionBreached d (fimFixado d) none = false := by
+  rw [injunctionBreached, injunctionBreached]
+  have done_on_last_day (lastDay : Date) : emFalta lastDay today (some lastDay) = false := by
+    have le_self : lastDay ≤ lastDay := Nat.le_refl _
+    simp [emFalta, le_self]
+  exact ⟨done_on_last_day _, nada_em_falta_no_prazo _ _ _ (Nat.lt_irrefl _)⟩
 
 /-- A deadline of 31 December 2026 with no compliance is breached from 1 January 2027. -/
 example : injunctionBreached ⟨2026, 12, 31⟩ ⟨2026, 12, 31⟩ none = false ∧
     injunctionBreached ⟨2026, 12, 31⟩ ⟨2027, 1, 1⟩ none = true := by
+  decide +kernel
+
+/-- A deadline of 1 May 2026, a holiday: compliance on the 2nd is in time, and on the 3rd it is
+not. -/
+example : [2, 3].map (fun d => injunctionBreached ⟨2026, 5, 1⟩ ⟨2026, 5, 10⟩ (some ⟨2026, 5, d⟩)) =
+    [false, true] := by
   decide +kernel
 
 /-! ## Article 176 -/
