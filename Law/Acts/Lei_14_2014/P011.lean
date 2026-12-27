@@ -18,7 +18,14 @@ import Law.Prazos.Auxiliares
 
 ## Modelling choices and readings
 * Time spans are naturals in the unit the statute uses (days, months, years); "dentro de N dias" is `≤ N`; "decorridos N anos"
-  is `≥ N`; "mais de três anos" is `> 3`; "pelo menos" is `≥`. The one year of art. 38 is below.
+  is `≥ N`; "pelo menos" is `≥`. The periods read from date to date are below.
+* Art. 44 n.º 3: «há mais de três anos» is read from date to date (DL 47344/1966 [anexo] art. 279
+  c)): from the day after the one on which the three years end.
+* Arts. 28 n.º 5, 39 n.º 5, 47 n.º 5 and 49: the last day of the six months or two years counts.
+  The heirs' transfer is a private act: its end passes from a Sunday or holiday to the next working
+  day (art. 279 e)). The exam, the revalidation and the request of the monitor are before the IMT:
+  the end passes from a Saturday too (DL 4/2015 [anexo] art. 87 f)). The other reading of the last
+  three: it passes only from a Sunday or holiday.
 * Art. 38 n.os 3 and 8: the one year of training runs from the day it began, date to date (DL
   47344/1966 [anexo] art. 279 c)). It is how long the training lasts, so its end does not move; in
   the other reading it does, as for an act. Finished late or still unfinished, the course restarts.
@@ -31,10 +38,11 @@ import Law.Prazos.Auxiliares
 * Art. 14 n.º 4: tacit approval needs more than 60 days without decision and the fees paid.
 * Art. 15 n.º 2: lapses when five years have passed, unless the decision fixes another period (then that period governs).
 * Art. 32 n.º 1 c): the cure period of art. 19 n.º 2 (60 days) is not repeated there; `ceasedConditions` is the input.
-* Art. 39 n.º 5: "no prazo máximo de dois anos" is read as two years (24 months) from the exclusion.
+* Art. 39 n.º 5: "no prazo máximo de dois anos" is read as two years from the exclusion.
 * Art. 47 n.º 2: the limit is the next milestone age strictly above the holder's age; after 60 it follows the driving licence
   revalidation period, given as a parameter.
-* Art. 47 n.º 5: two years (24 months) of impediment are allowed; at the 25th month the title lapses.
+* Art. 47 n.º 5: two years of impediment are allowed, counted from the end of the validity; the
+  title lapses after their last day.
 * Art. 37 and 49 start with "sem prejuízo" of recognition of foreign qualifications (art. 48, not in this batch); only the national route is encoded.
 * Art. 37 n.º 1 f): idoneidade is judged only on art. 15 n.º 1 a) and c).
 
@@ -228,9 +236,18 @@ def deathCommunicatedInTime (daysSinceDeath : Nat) : Bool := decide (daysSinceDe
 /-- Source: Lei 14/2014 [corpo] art. 28 n.º 4 (vigor 1900-01-01). Until partition the requirements of arts. 15 to 18 are ensured by the head of the estate or, if he does not meet them, by a manager he appoints. -/
 def estateRequirementsEnsured (headMeets managerAppointedMeets : Bool) : Bool := headMeets || managerAppointedMeets
 
-/-- Source: Lei 14/2014 [corpo] art. 28 n.º 5 (vigor 1900-01-01). Heirs who do not meet the requirements have six months to transfer the school. -/
-def heirsTransferredInTime (heirsMeetRequirements : Bool) (monthsSinceDeath : Nat) (transferred : Bool) : Bool :=
-  heirsMeetRequirements || transferred || decide (monthsSinceDeath ≤ 6)
+/-- Source: Lei 14/2014 [corpo] art. 28 n.º 5 (vigor 1900-01-01). Heirs who do not meet the
+requirements have six months to transfer the school. -/
+def heirsTransferredInTime (heirsMeetRequirements : Bool) (death today : Date)
+    (transferred : Option Date) : Bool :=
+  heirsMeetRequirements ||
+    !Law.Prazos.emFalta (Law.Prazos.passaFim (Law.Prazos.addMonths death 6)) today transferred
+
+/-- Death on 12 October 2025: the six months end on Sunday, 12 April 2026. A transfer of Monday the
+13th is in time, one of the 30th is not. -/
+example : heirsTransferredInTime false ⟨2025, 10, 12⟩ ⟨2026, 5, 2⟩ (some ⟨2026, 4, 13⟩) = true ∧
+    heirsTransferredInTime false ⟨2025, 10, 12⟩ ⟨2026, 5, 2⟩ (some ⟨2026, 4, 30⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 14/2014 [corpo] art. 28 n.º 7 (vigor 1900-01-01). A transfer of shares must be communicated within 60 days, with proof that the new partners meet arts. 15 and 16. -/
 def shareTransferCommunicatedOk (daysSinceTransfer : Nat) (newPartnersMeetArts15and16 : Bool) : Bool :=
@@ -333,8 +350,14 @@ def instructorAccess (c : InstructorCandidate) : Bool :=
 def instructorAccessWithSimultaneousCourse (c : InstructorCandidate) : Bool :=
   instructorAccess { c with hasPedagogicalCertificate := c.hasPedagogicalCertificate || c.pedagogicalCourseFinishedBeforeExam }
 
-/-- Source: Lei 14/2014 [corpo] art. 38 n.º 3 (vigor 1900-01-01). The practical training in real teaching context lasts at most one year (months). -/
-def practicalTrainingWithinLimit (months : Nat) : Bool := decide (months ≤ 12)
+/-- Source: Lei 14/2014 [corpo] art. 38 n.º 3 (vigor 1900-01-01). The practical training in real
+teaching context lasts at most one year. -/
+def practicalTrainingWithinLimit (started ended : Date) : Bool :=
+  decide (ended ≤ Law.Prazos.addMonths started 12)
+
+/-- Begun on 10 January 2025: a year and twenty days are more than a year. -/
+example : practicalTrainingWithinLimit ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ = true ∧
+    practicalTrainingWithinLimit ⟨2025, 1, 10⟩ ⟨2026, 1, 30⟩ = false := by decide
 
 /-- Source: Lei 14/2014 [corpo] art. 38 n.º 4 (vigor 1900-01-01). Practical training is supervised by an instructor with at least five consecutive years of experience. -/
 def supervisorQualified (consecutiveYears : Nat) : Bool := decide (5 ≤ consecutiveYears)
@@ -353,9 +376,21 @@ def theoryRequestInTime (daysSinceTheory : Nat) : Bool := decide (daysSinceTheor
 /-- Source: Lei 14/2014 [corpo] art. 39 n.º 4 (vigor 1900-01-01). After the practical training the candidate must request the practical test within 30 days. -/
 def practicalRequestInTime (daysSincePractical : Nat) : Bool := decide (daysSincePractical ≤ 30)
 
-/-- Source: Lei 14/2014 [corpo] art. 39 n.º 5 (vigor 1900-01-01). After failure or absence the exam may be restarted, exempt from the course, once only and within two years. -/
-def examRestartAllowed (previousRestarts monthsSinceExclusion : Nat) : Bool :=
-  decide (previousRestarts = 0) && decide (monthsSinceExclusion ≤ 24)
+/-- The end of a period of an administrative procedure, passed from a Saturday, Sunday or holiday
+to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimAdm (fim : Date) : Date :=
+  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn fim.toDays)
+
+/-- Source: Lei 14/2014 [corpo] art. 39 n.º 5 (vigor 1900-01-01). After failure or absence the exam
+may be restarted, exempt from the course, once only and within two years. -/
+def examRestartAllowed (previousRestarts : Nat) (excluded restarted : Date) : Bool :=
+  decide (previousRestarts = 0) &&
+    decide (restarted ≤ passaFimAdm (Law.Prazos.addMonths excluded 24))
+
+/-- Excluded on 12 April 2024: the two years end on Sunday, 12 April 2026. -/
+example : examRestartAllowed 0 ⟨2024, 4, 12⟩ ⟨2026, 4, 13⟩ = true ∧
+    examRestartAllowed 0 ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 14/2014 [corpo] art. 40 n.º 2 (vigor 1900-01-01). The theory result is communicated to the training entity within 10 days; the practical training must start within the 30 days after that. -/
 def theoryResultFlowOk (daysToCommunicate daysToStartPractice : Nat) : Bool :=
@@ -423,8 +458,15 @@ def mayTeachEAfterActivity (target : Categoria) (activeInstructorC activeInstruc
 def categoryETrainingRequired (firstQualification : Bool) : Bool := firstQualification
 
 /-- Source: Lei 14/2014 [corpo] art. 44 n.º 3 (vigor 1900-01-01). Instructors holding the category BE licence for more than three years may teach BE without the specific course and exams. -/
-def mayTeachBE (yearsWithBE : Nat) (attendedSpecificCourse passedSpecificExams : Bool) : Bool :=
-  decide (3 < yearsWithBE) || (attendedSpecificCourse && passedSpecificExams)
+def mayTeachBE (beSince : Option Date) (today : Date)
+    (attendedSpecificCourse passedSpecificExams : Bool) : Bool :=
+  beSince.any (fun d => decide (Law.Prazos.addMonths d 36 < today)) ||
+    (attendedSpecificCourse && passedSpecificExams)
+
+/-- BE licence since 10 January 2023: three years to the day are not enough; three years and twenty
+days are. -/
+example : mayTeachBE (some ⟨2023, 1, 10⟩) ⟨2026, 1, 10⟩ false false = false ∧
+    mayTeachBE (some ⟨2023, 1, 10⟩) ⟨2026, 1, 30⟩ false false = true := by decide
 
 /-- Source: Lei 14/2014 [corpo] art. 47 n.º 2 (vigor 1900-01-01). The title is valid until the holder turns 30, 35, 40, 45, 50, 55 and 60 and afterwards by the licence revalidation period (parameter `afterSixty`). Returns the age at which the title expires. -/
 def titleExpiryAge (age afterSixty : Nat) : Nat :=
@@ -449,23 +491,44 @@ inductive TitleStatus
   | lapsed
   deriving DecidableEq, Repr
 
-/-- Source: Lei 14/2014 [corpo] art. 47 n.º 5 (vigor 1900-01-01). After expiry without revalidation the instructor is barred from practising and has two years to revalidate, after which the title lapses and cannot be revalidated. -/
-def titleStatus (expired revalidated : Bool) (monthsSinceExpiry : Nat) : TitleStatus :=
-  if !expired || revalidated then .valid
-  else if monthsSinceExpiry ≤ 24 then .impeded else .lapsed
+/-- Source: Lei 14/2014 [corpo] art. 47 n.º 5 (vigor 1900-01-01). After expiry without revalidation
+the instructor is barred from practising and has two years to revalidate, after which the title
+lapses and cannot be revalidated.
+
+`expiry`: the last day of validity. -/
+def titleStatus (revalidated : Bool) (expiry today : Date) : TitleStatus :=
+  if revalidated || decide (today ≤ expiry) then .valid
+  else if today ≤ passaFimAdm (Law.Prazos.addMonths expiry 24) then .impeded else .lapsed
+
+/-- Expired on 12 April 2024: impeded up to Monday, 13 April 2026, lapsed after it. -/
+example : titleStatus false ⟨2024, 4, 12⟩ ⟨2026, 4, 13⟩ = .impeded ∧
+    titleStatus false ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ = .lapsed := by
+  decide +kernel
 
 /-- Source: Lei 14/2014 [corpo] art. 47 n.º 1 (vigor 1900-01-01). Idoneidade (art. 37 n.º 1 f)) and medical/psychological aptitude (g)) are verified permanently. -/
 def mayPractise (status : TitleStatus) (fitArt37f aptitudeArt37g : Bool) : Bool :=
   decide (status = .valid) && fitArt37f && aptitudeArt37g
 
 /-- An instructor whose title has expired and is not revalidated may never practise. -/
-theorem expired_not_practising (m : Nat) (f g : Bool) : mayPractise (titleStatus true false m) f g = false := by
-  by_cases h : m ≤ 24 <;> simp [mayPractise, titleStatus, h]
+theorem expired_not_practising (expiry today : Date) (h : expiry < today) (f g : Bool) :
+    mayPractise (titleStatus false expiry today) f g = false := by
+  have hn : ¬ today ≤ expiry := Nat.not_le.mpr h
+  by_cases h2 : today ≤ passaFimAdm (Law.Prazos.addMonths expiry 24) <;>
+    simp [mayPractise, titleStatus, hn, h2]
 
-/-- Source: Lei 14/2014 [corpo] art. 49 (vigor 1900-01-01). Armed-forces and security-force driving monitors may obtain an instructor title within two years, if they meet art. 37 n.º 1 a), b) and f). -/
-def monitorMayGetTitle (inQualifyingSituation : Bool) (yearsSinceSituation : Nat) (has12thGrade : Bool) (yearsWithFullB : Nat)
-    (fitArt37f : Bool) : Bool :=
-  inQualifyingSituation && decide (yearsSinceSituation ≤ 2) && has12thGrade && decide (2 ≤ yearsWithFullB) && fitArt37f
+/-- Source: Lei 14/2014 [corpo] art. 49 (vigor 1900-01-01). Armed-forces and security-force driving
+monitors may obtain an instructor title within two years, if they meet art. 37 n.º 1 a), b) and f).
+
+`since`: the day the qualifying situation began; `requested`: the day of the request to the IMT. -/
+def monitorMayGetTitle (inQualifyingSituation : Bool) (since requested : Date)
+    (has12thGrade : Bool) (yearsWithFullB : Nat) (fitArt37f : Bool) : Bool :=
+  inQualifyingSituation && decide (requested ≤ passaFimAdm (Law.Prazos.addMonths since 24)) &&
+    has12thGrade && decide (2 ≤ yearsWithFullB) && fitArt37f
+
+/-- In the reserve since 12 April 2024: a request of 30 April 2026 is late. -/
+example : monitorMayGetTitle true ⟨2024, 4, 12⟩ ⟨2026, 4, 13⟩ true 2 true = true ∧
+    monitorMayGetTitle true ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ true 2 true = false := by
+  decide +kernel
 
 /-- Source: Lei 14/2014 [corpo] art. 50 n.º 1 (vigor 1900-01-01). The IMT revokes the title of an instructor who taught in unlicensed premises or in non-compliant vehicles, or was finally convicted of a crime in the exercise of the profession. -/
 def instructorTitleRevoked (taughtUnlawfully convictedInProfession : Bool) : Bool := taughtUnlawfully || convictedInProfession

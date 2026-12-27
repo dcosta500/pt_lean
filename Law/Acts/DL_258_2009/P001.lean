@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 258/2009 (ITUR / ITED regime, "anexo"), part 1: transitional deadline, rights of passage, access to
@@ -15,6 +15,10 @@ for infrastructure works), 9 (announcement of works), 13 (right of access), 16 (
 64 (alteration of ITED infrastructure), 67 and 68 (ITED designers), 79 (ITED training entities).
 
 ## Modelling choices and readings
+* Art. 46 n.º 3: starting an activity is not an act before a service, so the end of the six months
+  passes from a Sunday or holiday to the next working day (DL 47344/1966 [anexo] art. 279 e)), and
+  not from a Saturday. The other reading applies art. 107 and the Código do Procedimento
+  Administrativo to it, and passes a Saturday too.
 * Art. 47 b): «cessar a actividade por período superior a 12 meses» is read from date to date
   (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the 12 months end.
 * Periods in days are natural numbers counted from the stated trigger (`elapsed`, `daysAfter...`);
@@ -584,9 +588,16 @@ theorem art42_cliff :
 receiving the complete request. -/
 def art46RegistrationOnTime (daysAfterRequest : Nat) : Bool := daysAfterRequest ≤ 90
 
-/-- Source: DL 258/2009 [anexo] art. 46 n.º 3 (vigor 1900-01-01). The registered entity must start activity within six
-months of the registration. -/
-def art46StartedInTime (registered started : Date) : Bool := started ≤ addMonths registered 6
+/-- Source: DL 258/2009 [anexo] art. 46 n.º 3 (vigor 1900-01-01). The registered entity must start
+activity within six months of the registration. -/
+def art46StartedInTime (registered started : Date) : Bool :=
+  decide (started ≤ Law.Prazos.passaFim (Law.Prazos.addMonths registered 6))
+
+/-- Registered on 12 October 2025: the six months end on Sunday, 12 April 2026, so a start on Monday
+the 13th is in time. -/
+example : art46StartedInTime ⟨2025, 10, 12⟩ ⟨2026, 4, 13⟩ = true ∧
+    art46StartedInTime ⟨2025, 10, 12⟩ ⟨2026, 4, 14⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 258/2009 [anexo] art. 46 n.º 4 (vigor 1900-01-01). The registration lasts three years, then ICP-ANACOM
 reassesses the conditions: the reassessment date. -/
@@ -595,7 +606,7 @@ def art46ReassessmentDate (registered : Date) : Date := addMonths registered 36
 /-- Source: DL 258/2009 [anexo] art. 47 (vigor 1900-01-01). Facts on an ITUR training entity relevant for revocation. -/
 structure TrainerFacts where
   art45RequirementsHold : Bool
-  startedWithinSixMonths : Bool
+  startedWithinSixMonths : Bool     -- `art46StartedInTime`; `true` while the six months run
   activityCeasedSince : Option Date -- `none`: active
   today : Date                      -- the day the cessation ended, or the current day
   violated49a : Bool

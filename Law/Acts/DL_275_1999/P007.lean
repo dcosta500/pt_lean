@@ -18,9 +18,17 @@ self-handling, 5 days, notice content), 35 (accessory sanctions: which alíneas,
 regime: 4 years, 30 days, 1 year).
 
 ## Modelling choices and readings
-* Traffic is in passengers and tonnes; thresholds are ">=" as written ("igual ou superior"). Periods are whole
-  months or days elapsed; "no prazo de N" is satisfied by an elapsed count <= N, and expired once it is > N.
-* Art. 39 n.º 2 is the exception: the year is counted from the date of publication, and the
+* Traffic is in passengers and tonnes; thresholds are ">=" as written ("igual ou superior"). Where a
+  definition takes a count of months or days elapsed, "no prazo de N" is satisfied by a count <= N.
+* Periods for an act are read from date to date, the last day included. Arts. 4 n.ºs 4 and 8, 20
+  n.ºs 3 and 5, 23 n.º 3 and 30-A n.º 3: the end passes from a Sunday or holiday to the next working
+  day (DL 47344/1966 [anexo] art. 279 e)). Arts. 12 n.ºs 1 and 3 c) and 39 n.º 1 are periods of the
+  administrative procedure before INAC: the end passes from a Saturday too (DL 4/2015 [anexo] art.
+  87 f)). The two lists of art. 23 n.ºs 1 and 2 had working days as their last ones.
+* Art. 14 n.º 2: «caso o seu titular não obtenha, nesse prazo»: the licence lapses from the day
+  after the year ends, unless the public-domain licence was obtained by then; a later one does not
+  save it. The end of the year does not move: it is a term of validity.
+* Art. 39 n.º 2: the year is counted from the date of publication, and the
   authorisations lapse only after its last day, which passes from a Sunday or holiday to the next
   working day (DL 47344/1966 [anexo] arts. 279 c), e) and 296). A late licence does not undo the
   lapse. The other reading: the last day does not move.
@@ -28,7 +36,9 @@ regime: 4 years, 30 days, 1 year).
   one user moved more than half of the traffic (`proporcional_e_teto_incompativeis`), so the cap must override
   proportionality; with a single voting user the cap can never be met (`teto_impossivel_um_utilizador`). Kept as a
   note: the committee exists only at large aerodromes (n.º 1) where many users are expected.
-* 16 n.º 2 c) is read as automatic ("são canceladas") and as referring to the duration of the suspension imposed.
+* 16 n.º 2 c) is read as automatic ("são canceladas") and as referring to the duration of the
+  suspension imposed, from its first day to the day it ends: «superior a três meses» is measured
+  date to date.
 * 22 n.º 5 b): "mais de 25 %" is strict, in milli-percent.
 * 23 n.º 3: a list change is published by 30 June of the year after the threshold year Y and applies "a partir do ano
   seguinte ao da publicação", so a timely change applies from Y + 2 at the latest and never before Y + 2 if published
@@ -198,8 +208,16 @@ def independenceRuleMet (today start : Date) (providers : List ProviderControl) 
 /-- Source: DL 275/1999 [decreto] art. 4 n.º 1 (vigor 1900-01-01). A committee is required at the aerodromes of 22 n.ºs 1 and 7. -/
 def committeeRequired (today : Date) (t : Traffic) : Bool := thirdPartyOpen today t
 
-/-- Source: DL 275/1999 [decreto] art. 4 n.º 4 (vigor 1900-01-01). The first meeting is convened within three months of inclusion in the art. 23 list. -/
-def firstMeetingTimely (monthsSinceListing : Nat) : Bool := monthsSinceListing ≤ 3
+/-- Source: DL 275/1999 [decreto] art. 4 n.º 4 (vigor 1900-01-01). The first meeting is convened
+within three months of inclusion in the art. 23 list. -/
+def firstMeetingTimely (listed meeting : Date) : Bool :=
+  decide (meeting ≤ Law.Prazos.passaFim (Law.Prazos.addMonths listed 3))
+
+/-- Listed on 12 January 2026: the three months end on Sunday, 12 April, so the meeting is in time
+on Monday the 13th, and no longer on the 30th. -/
+example : firstMeetingTimely ⟨2026, 1, 12⟩ ⟨2026, 4, 13⟩ = true ∧
+    firstMeetingTimely ⟨2026, 1, 12⟩ ⟨2026, 4, 30⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 275/1999 [decreto] art. 4 n.º 6 (vigor 1900-01-01). At least one ordinary meeting a year. -/
 def yearlyMeetingOk (ordinaryMeetingsInYear : Nat) : Bool := ordinaryMeetingsInYear ≥ 1
@@ -236,9 +254,21 @@ theorem proporcional_e_teto_incompativeis (t1 t2 v1 v2 : Nat) (hp : proportional
 inductive Opinion where | given | pending | deemedNoObjection
   deriving DecidableEq, Repr
 
-/-- Source: DL 275/1999 [decreto] art. 4 n.º 8 (vigor 1900-01-01). No opinion within 30 days of consultation counts as no objection. -/
-def committeeOpinion (given : Bool) (daysSinceConsultation : Nat) : Opinion :=
-  if given then .given else if daysSinceConsultation > 30 then .deemedNoObjection else .pending
+/-- Source: DL 275/1999 [decreto] art. 4 n.º 8 (vigor 1900-01-01). No opinion within 30 days of
+consultation counts as no objection; one given later does not undo it.
+
+`given`: the day of the opinion; `none`: not given. -/
+def committeeOpinion (consulted today : Date) (given : Option Date) : Opinion :=
+  let fim := Law.Prazos.fimDoPrazo consulted 30
+  if given.any (fun d => decide (d ≤ fim) && decide (d ≤ today)) then .given
+  else if fim < today then .deemedNoObjection else .pending
+
+/-- Consulted on 13 March 2026: the 30 days end on Sunday, 12 April, and pass to the 13th. -/
+example : committeeOpinion ⟨2026, 3, 13⟩ ⟨2026, 4, 13⟩ none = .pending ∧
+    committeeOpinion ⟨2026, 3, 13⟩ ⟨2026, 4, 14⟩ none = .deemedNoObjection ∧
+    committeeOpinion ⟨2026, 3, 13⟩ ⟨2026, 4, 14⟩ (some ⟨2026, 4, 13⟩) = .given ∧
+    committeeOpinion ⟨2026, 3, 13⟩ ⟨2026, 4, 14⟩ (some ⟨2026, 4, 14⟩) = .deemedNoObjection := by
+  decide +kernel
 
 /-! ## Arts. 7, 9 — good standing and financial capacity -/
 
@@ -267,13 +297,36 @@ def financialCapacity (f : Forecast) (portariaRequirementsMet : Bool := true) : 
 
 /-! ## Arts. 12, 14, 16, 20 — licensing -/
 
-/-- Source: DL 275/1999 [decreto] art. 12 n.º 1 (vigor 1900-01-01). The board decides within three months of complete instruction. -/
-def decisionTimely (monthsSinceCompleteFile : Nat) : Bool := monthsSinceCompleteFile ≤ 3
+/-- The end of a period of an administrative procedure, passed from a Saturday, Sunday or holiday
+to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimAdm (fim : Date) : Date :=
+  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn fim.toDays)
 
-/-- Source: DL 275/1999 [decreto] art. 12 n.º 3 (vigor 1900-01-01). Grounds for refusal: a requirement fails, market limitation under arts. 21, 22, 24 or 29, or missing elements more than three months after notice. -/
-def refusalGround (requirementFails marketLimited : Bool) (missingElements : Bool)
-    (monthsSinceNotice : Nat) : Bool :=
-  requirementFails || marketLimited || (missingElements && monthsSinceNotice > 3)
+/-- Source: DL 275/1999 [decreto] art. 12 n.º 1 (vigor 1900-01-01). The board decides within three
+months of complete instruction. -/
+def decisionTimely (completeFile decided : Date) : Bool :=
+  decide (decided ≤ passaFimAdm (Law.Prazos.addMonths completeFile 3))
+
+/-- Source: DL 275/1999 [decreto] art. 12 n.º 3 (vigor 1900-01-01). Grounds for refusal: a
+requirement fails, market limitation under arts. 21, 22, 24 or 29, or elements still missing after
+the three months that follow the notice of them.
+
+`notified`: the day the applicant was notified of missing elements; `none`: nothing missing. -/
+def refusalGround (requirementFails marketLimited : Bool) (notified filed : Option Date)
+    (today : Date) : Bool :=
+  requirementFails || marketLimited ||
+    notified.any fun d =>
+      Law.Prazos.emFalta (passaFimAdm (Law.Prazos.addMonths d 3)) today filed
+
+/-- Complete file, or notice of missing elements, on 12 January 2026: the three months end on
+Sunday, 12 April. A decision of the 13th is in time, one of 2 May is not. Elements still missing are
+a ground from the 14th on, also when they arrive on 30 April. -/
+example : decisionTimely ⟨2026, 1, 12⟩ ⟨2026, 4, 13⟩ = true ∧
+    decisionTimely ⟨2026, 1, 12⟩ ⟨2026, 5, 2⟩ = false ∧
+    refusalGround false false (some ⟨2026, 1, 12⟩) none ⟨2026, 4, 13⟩ = false ∧
+    refusalGround false false (some ⟨2026, 1, 12⟩) none ⟨2026, 4, 14⟩ = true ∧
+    refusalGround false false (some ⟨2026, 1, 12⟩) (some ⟨2026, 4, 30⟩) ⟨2026, 5, 2⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 275/1999 [decreto] art. 12 n.º 5 (vigor 1900-01-01). Separate licences for different services or aerodromes: one per (service, aerodrome) pair. -/
 def licencesNeeded (services aerodromes : Nat) : Nat := services * aerodromes
@@ -281,23 +334,56 @@ def licencesNeeded (services aerodromes : Nat) : Nat := services * aerodromes
 /-- Source: DL 275/1999 [decreto] art. 14 n.º 1 (vigor 1900-01-01). INAC's periodic revalidation intervals may not be shorter than one year. -/
 def revalidationIntervalOk (months : Nat) : Bool := months ≥ 12
 
-/-- Source: DL 275/1999 [decreto] art. 14 n.º 2 (vigor 1900-01-01). An access licence lapses one year after issue if no public-domain licence was obtained. -/
-def accessLicenceLapsed (monthsSinceIssue : Nat) (hasDomainLicence : Bool) : Bool :=
-  !hasDomainLicence && monthsSinceIssue ≥ 12
+/-- Source: DL 275/1999 [decreto] art. 14 n.º 2 (vigor 1900-01-01). An access licence lapses one
+year after issue if no public-domain licence was obtained within that year.
 
-/-- Source: DL 275/1999 [decreto] art. 14 n.º 3 (vigor 1900-01-01). Valid while arts. 6-10 are met, the public-domain term has not ended (n.º 1) and it has not lapsed (n.º 2). -/
-def licenceValid (requirementsMet domainTermEnded : Bool) (monthsSinceIssue : Nat) (hasDomainLicence : Bool) : Bool :=
-  requirementsMet && !domainTermEnded && !accessLicenceLapsed monthsSinceIssue hasDomainLicence
+`domain`: the day the public-domain licence was obtained; `none`: not obtained. -/
+def accessLicenceLapsed (issued today : Date) (domain : Option Date) : Bool :=
+  Law.Prazos.emFalta (Law.Prazos.addMonths issued 12) today domain
 
-/-- Source: DL 275/1999 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Cancellation: a requirement no longer met, legal ban, suspension longer than three months, or holder's request. -/
-def cancelled (requirementLost legallyBanned : Bool) (suspensionMonths : Nat) (holderRequest : Bool) : Bool :=
-  requirementLost || legallyBanned || suspensionMonths > 3 || holderRequest
+/-- Source: DL 275/1999 [decreto] art. 14 n.º 3 (vigor 1900-01-01). Valid while arts. 6-10 are met,
+the public-domain term has not ended (n.º 1) and it has not lapsed (n.º 2). -/
+def licenceValid (requirementsMet domainTermEnded : Bool) (issued today : Date)
+    (domain : Option Date) : Bool :=
+  requirementsMet && !domainTermEnded && !accessLicenceLapsed issued today domain
 
-/-- Source: DL 275/1999 [decreto] art. 20 n.º 3 (vigor 1900-01-01). Holders notify a supervening fact affecting the licence within 60 days. -/
-def holderNoticeTimely (days : Nat) : Bool := days ≤ 60
+/-- Issued on 10 January 2025: still valid on 10 January 2026 and lapsed from the 11th, also if the
+public-domain licence comes on the 30th. -/
+example : accessLicenceLapsed ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ none = false ∧
+    accessLicenceLapsed ⟨2025, 1, 10⟩ ⟨2026, 1, 11⟩ none = true ∧
+    accessLicenceLapsed ⟨2025, 1, 10⟩ ⟨2026, 2, 1⟩ (some ⟨2026, 1, 30⟩) = true := by
+  decide
 
-/-- Source: DL 275/1999 [decreto] art. 20 n.º 5 (vigor 1900-01-01). Managers notify INAC of public-domain licences issued (and supervening facts) within 30 days. -/
-def managerNoticeTimely (days : Nat) : Bool := days ≤ 30
+/-- Source: DL 275/1999 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Cancellation: a requirement no
+longer met, legal ban, suspension longer than three months, or holder's request.
+
+`suspension`: the first day of the suspension and the day it ends. -/
+def cancelled (requirementLost legallyBanned : Bool) (suspension : Option (Date × Date))
+    (holderRequest : Bool) : Bool :=
+  requirementLost || legallyBanned ||
+    suspension.any (fun s => decide (Law.Prazos.addMonths s.1 3 < s.2)) || holderRequest
+
+/-- A suspension of three months and twenty days cancels; one of three months does not. -/
+example : cancelled false false (some (⟨2026, 1, 10⟩, ⟨2026, 4, 30⟩)) false = true ∧
+    cancelled false false (some (⟨2026, 1, 10⟩, ⟨2026, 4, 10⟩)) false = false := by
+  decide
+
+/-- Source: DL 275/1999 [decreto] art. 20 n.º 3 (vigor 1900-01-01). Holders notify a supervening
+fact affecting the licence within 60 days. -/
+def holderNoticeTimely (fact notified : Date) : Bool :=
+  decide (notified ≤ Law.Prazos.fimDoPrazo fact 60)
+
+/-- Source: DL 275/1999 [decreto] art. 20 n.º 5 (vigor 1900-01-01). Managers notify INAC of
+public-domain licences issued (and supervening facts) within 30 days. -/
+def managerNoticeTimely (event notified : Date) : Bool :=
+  decide (notified ≤ Law.Prazos.fimDoPrazo event 30)
+
+/-- Both periods end on Sunday, 12 April 2026: the notice of Monday the 13th is in time. -/
+example : holderNoticeTimely ⟨2026, 2, 11⟩ ⟨2026, 4, 13⟩ = true ∧
+    holderNoticeTimely ⟨2026, 2, 11⟩ ⟨2026, 4, 14⟩ = false ∧
+    managerNoticeTimely ⟨2026, 3, 13⟩ ⟨2026, 4, 13⟩ = true ∧
+    managerNoticeTimely ⟨2026, 3, 13⟩ ⟨2026, 4, 14⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 35 — accessory sanctions -/
 
@@ -316,16 +402,30 @@ def equipmentForfeited (al : Char) (ceasedWithinHours : Option Nat) : Bool :=
     | some h => h > 48
     | none => true
 
+/-- A later month is a later date. -/
+theorem addMonths_lt_of_lt (d : Date) {j k : Nat} (h : j < k) :
+    Law.Prazos.addMonths d j < Law.Prazos.addMonths d k := by
+  have hd : ∀ y m, Date.daysInMonth y m ≤ 31 := fun y m => by
+    unfold Date.daysInMonth
+    repeat' split
+    all_goals omega
+  have hj := hd (d.y + (d.m - 1 + j) / 12) ((d.m - 1 + j) % 12 + 1)
+  have hk := hd (d.y + (d.m - 1 + k) / 12) ((d.m - 1 + k) % 12 + 1)
+  show Date.key _ < Date.key _
+  simp only [Law.Prazos.addMonths, Date.key]
+  omega
+
 /-- Finding that depends on the reading: if 16 n.º 2 c) is automatic and about the length of the
 suspension imposed, any suspension allowed by 35 n.º 2 that exceeds three months cancels the
 licence. -/
 theorem suspensao_longa_cancela (n : Nat) (al : Char) (m : Nat)
-    (_ : suspensionAllowed n al m = true) (h3 : m > 3) (rl lb hr : Bool) :
-    cancelled rl lb m hr = true := by
-  simp [cancelled, h3]
+    (_ : suspensionAllowed n al m = true) (h3 : m > 3) (start : Date) (rl lb hr : Bool) :
+    cancelled rl lb (some (start, Law.Prazos.addMonths start m)) hr = true := by
+  simp [cancelled, addMonths_lt_of_lt start h3]
 
 theorem suspensao_4_meses_cancela :
-    suspensionAllowed 1 'c' 4 = true ∧ cancelled false false 4 false = true := by decide
+    suspensionAllowed 1 'c' 4 = true ∧
+      cancelled false false (some (⟨2026, 1, 10⟩, ⟨2026, 5, 10⟩)) false = true := by decide
 
 /-! ## Art. 23 — traffic lists -/
 
@@ -335,21 +435,32 @@ def firstListTimely (daysSincePublication : Nat) : Bool := daysSincePublication 
 /-- Source: DL 275/1999 [decreto] art. 23 n.º 2 (vigor 1900-01-01). The list for the 22 n.º 7 thresholds (1999 traffic) is published by 2000-03-30. -/
 def secondListTimely (pub : Date) : Bool := decide (pub ≤ Date.mk 2000 3 30)
 
-/-- Source: DL 275/1999 [decreto] art. 23 n.º 3 (vigor 1900-01-01). A change for threshold year Y is published by 30 June of Y + 1. -/
+/-- Source: DL 275/1999 [decreto] art. 23 n.º 3 (vigor 1900-01-01). A change for threshold year Y is
+published by 30 June of Y + 1, passed from a Sunday or holiday. -/
 def changeTimely (thresholdYear : Nat) (pub : Date) : Bool :=
-  decide (pub ≤ Date.mk (thresholdYear + 1) 6 30)
+  decide (pub ≤ Law.Prazos.passaFim ⟨thresholdYear + 1, 6, 30⟩)
+
+/-- 30 June 2024 is a Sunday: a change published on 1 July is in time. -/
+example : [1, 2].map (fun d => changeTimely 2023 ⟨2024, 7, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 275/1999 [decreto] art. 23 n.º 3 (vigor 1900-01-01). The resulting rules apply from the year after publication. -/
 def appliesFromYear (pub : Date) : Nat := pub.y + 1
 
-/-- A timely change published after the threshold year applies from Y + 2. -/
+/-- A timely change published after the threshold year applies from Y + 2. `hfim`: 30 June passes to
+a day of the same year. -/
 theorem alteracao_tempestiva_aplica_Y2 (Y : Nat) (pub : Date)
+    (hfim : Law.Prazos.passaFim ⟨Y + 1, 6, 30⟩ ≤ ⟨Y + 1, 12, 31⟩)
     (ht : changeTimely Y pub = true) (hafter : pub.y > Y) : appliesFromYear pub = Y + 2 := by
-  unfold changeTimely at ht
-  simp only [decide_eq_true_eq] at ht
-  change pub.y * 10000 + pub.m * 100 + pub.d ≤ (Y + 1) * 10000 + 6 * 100 + 30 at ht
+  have h : pub.key ≤ (Law.Prazos.passaFim ⟨Y + 1, 6, 30⟩).key := of_decide_eq_true ht
+  have h2 : pub.key ≤ (Y + 1) * 10000 + 12 * 100 + 31 := Nat.le_trans h hfim
+  simp only [Date.key] at h2
   unfold appliesFromYear
   omega
+
+/-- `hfim` holds for every threshold year from 1999 to 2050. -/
+example : ∀ Y ∈ List.range' 1999 52,
+    Law.Prazos.passaFim ⟨Y + 1, 6, 30⟩ ≤ ⟨Y + 1, 12, 31⟩ := by decide +kernel
 
 /-! ## Art. 24 — derogations -/
 
@@ -427,9 +538,17 @@ structure OccasionalNotice where
   accessCards : Bool
   deriving Repr
 
-/-- Source: DL 275/1999 [decreto] art. 30-A n.º 3 (vigor 2012-02-01). INAC is notified within five calendar days after the operation, with the content of n.º 4 a) to e). -/
-def occasionalNoticeOk (daysAfter : Nat) (n : OccasionalNotice) : Bool :=
-  daysAfter ≤ 5 && n.userId && n.occurrenceId && n.dates && n.reasons && n.accessCards
+/-- Source: DL 275/1999 [decreto] art. 30-A n.º 3 (vigor 2012-02-01). INAC is notified within five
+calendar days after the operation, with the content of n.º 4 a) to e). -/
+def occasionalNoticeOk (operation notified : Date) (n : OccasionalNotice) : Bool :=
+  decide (notified ≤ Law.Prazos.fimDoPrazo operation 5) && n.userId && n.occurrenceId && n.dates &&
+    n.reasons && n.accessCards
+
+/-- Operation on Tuesday, 7 April 2026: the fifth day is Sunday the 12th, and Monday the 13th is
+still in time. -/
+example : occasionalNoticeOk ⟨2026, 4, 7⟩ ⟨2026, 4, 13⟩ ⟨true, true, true, true, true⟩ = true ∧
+    occasionalNoticeOk ⟨2026, 4, 7⟩ ⟨2026, 4, 14⟩ ⟨true, true, true, true, true⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 39 — transitional regime -/
 
@@ -439,8 +558,15 @@ def transitionalLicenceMonths (remainingTermMonths : Option Nat) : Nat :=
   | some m => min m 48
   | none => 48
 
-/-- Source: DL 275/1999 [decreto] art. 39 n.º 1 (vigor 1900-01-01). The licence title is requested within 30 days of entry into force. -/
-def titleRequestTimely (days : Nat) : Bool := days ≤ 30
+/-- Source: DL 275/1999 [decreto] art. 39 n.º 1 (vigor 1900-01-01). The licence title is requested
+within 30 days of entry into force. -/
+def titleRequestTimely (entryIntoForce requested : Date) : Bool :=
+  decide (requested ≤ passaFimAdm (entryIntoForce.addDays 30))
+
+/-- With an entry into force supposed on 29 July 1999, the 30 days end on Saturday, 28 August. -/
+example : [30, 31].map (fun d => titleRequestTimely ⟨1999, 7, 29⟩ ⟨1999, 8, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 275/1999 [decreto] art. 39 n.º 2 (vigor 1900-01-01). Without an activity licence within one year of publication, the existing authorisations lapse. -/
 def transitionalLapsed (publication today : Date) (licenceObtained : Option Date) : Bool :=

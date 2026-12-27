@@ -27,7 +27,13 @@ evaluations), 204 (licença registada), 206 (licença ilimitada), 213 n.º 2 (se
 * Facts the text leaves to judgment ("eficiência comprovada", "boas informações", "reconhecida competência", "interesse
   para o serviço", "conveniência excepcional") are `Bool` inputs. Conditions stated in other articles (art. 218 time in
   rank, art. 56 general conditions, art. 153 age limits, art. 84 n.º 3) are inputs, not re-encoded.
-* Durations are whole `Nat` units (years, months, days); the statute states no rounding.
+* Durations are `Nat` units (years, months, days); the statute states no rounding.
+* Summed time with a ceiling is strict to the day (`maisDeMeses`): the input has the whole months
+  and the days left over, and the caller adds up the periods «seguidos ou interpolados». It is so
+  in art. 170 n.º 1 e), art. 204 n.º 1 and art. 206 n.º 7.
+* 206 n.º 7 «pelo período máximo de 10 anos, seguidos ou interpolados, após o que transita»: ten
+  years to the day are still within the maximum, as under «Exceda o período de 10 anos» (art. 170
+  n.º 1 e)). In the other reading the militar moves as soon as the ten years are complete.
 * Exceptions, read from date to date (DL 47344/1966 [anexo] art. 279 c)): «ausência superior a
   dois anos» (art. 170 n.º 1 f)) and «concedida há mais de um ano» (art. 206 n.º 5) hold from the
   day after the one on which the years end. No last day moves from a Sunday or holiday.
@@ -41,8 +47,8 @@ evaluations), 204 (licença registada), 206 (licença ilimitada), 213 n.º 2 (se
   no n.º 3 in the DB text.
 * 184 n.º 3: homologation by 15 December and publication by 31 December of the year before the year the list is for.
   184 n.º 1: the conditions must be met by 31 December of the year of elaboration.
-* 204: "por cada período de cinco anos" is read as: the input is the months already taken in the relevant five-year
-  period; months are whole.
+* 204: "por cada período de cinco anos" is read as: the input is the time already taken in the
+  relevant five-year period. The licence asked for is counted in whole months.
 * 206 n.º 5: the 90 days run from the date of the declaration (the declaration day is day 0).
 * 213 n.º 2: "tantos anos quantos os que ... exceder" is read as complete years of excess (course plus stage in months).
 * 220: "antes do termo deste prazo" is read strictly: a nomination on day 120 itself comes too late.
@@ -239,13 +245,21 @@ structure Abate170 where
   requereu : Bool
   autorizadoComIndemnizacao : Bool
   anosServicoEfectivoNaCategoria : Nat
-  anosLicencaIlimitada : Nat
+  /-- whole months of the summed periods in licença ilimitada -/
+  mesesLicencaIlimitada : Nat
+  /-- the days left over beyond those months -/
+  diasLicencaIlimitada : Nat
   reuneCondicoesReserva : Bool
   /-- absent without news since this day; `none`: not absent -/
   ausenteSemNoticiaDesde : Option Date
   penaExpulsivaDefinitiva : Bool
   /-- the day it is measured: the day the absence ended, or the current day -/
   hoje : Date
+
+/-- Summed time of more than `limit` months. `months` are all the whole months in the sum, and
+`days` what is left over, less than a month. -/
+def maisDeMeses (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
 
 /-- Source: DL 236/1999 [anexo] art. 170 n.º 1 a) to g) and n.º 2 (vigor 2007-09-16). Removal from
 the QP: incapable without reform conditions; separated; request before the minimum service with
@@ -257,7 +271,7 @@ def abatido170 (a : Abate170) : Bool :=
   || a.separadoDoServico
   || (a.anosServicoEfectivoNaCategoria < min && a.requereu && a.autorizadoComIndemnizacao)
   || (min ≤ a.anosServicoEfectivoNaCategoria && a.requereu)
-  || (10 < a.anosLicencaIlimitada && !a.reuneCondicoesReserva)
+  || (maisDeMeses 120 a.mesesLicencaIlimitada a.diasLicencaIlimitada && !a.reuneCondicoesReserva)
   || a.ausenteSemNoticiaDesde.any (fun d => decide (Law.Prazos.addMonths d 24 < a.hoje))
   || a.penaExpulsivaDefinitiva
 
@@ -278,16 +292,17 @@ theorem pedido_depois_do_minimo_basta (a : Abate170) (h1 : a.requereu = true)
   unfold abatido170
   simp [h1, h2]
 
-/-- Exactly 10 years in licença ilimitada does not yet exceed the period of e); 11 does. -/
+/-- Ten years to the day in licença ilimitada do not yet exceed the period of e); ten years and
+one day do. -/
 theorem licenca170_10_anos :
-    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 10, false, none, false,
+    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 120, 0, false, none, false,
       ⟨2027, 1, 1⟩⟩ = false ∧
-    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 11, false, none, false,
+    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 120, 1, false, none, false,
       ⟨2027, 1, 1⟩⟩ = true := by decide
 
 /-- Without news since 10 January 2025: removed from 11 January 2027 on. -/
 example : [10, 11].map (fun d => abatido170 ⟨.oficiais, false, false, false, false, false, false, 0,
-    0, false, some ⟨2025, 1, 10⟩, false, ⟨2027, 1, d⟩⟩) = [false, true] := by
+    0, 0, false, some ⟨2025, 1, 10⟩, false, ⟨2027, 1, d⟩⟩) = [false, true] := by
   decide
 
 theorem minimo_pilotos_12 : tempoMinimo170 .oficiais true = 12 ∧ tempoMinimo170 .sargentos true = 12 := by decide
@@ -456,17 +471,27 @@ theorem transferencia202_6_meses : avaliacaoExtraordinaria202 true 6 false false
 
 /-! ## Art. 204 -/
 
-/-- Source: DL 236/1999 [anexo] art. 204 n.º 1 and n.º 2 (vigor 1900-01-01). Licença registada only on the militar's request, at most six months per five-year period, never for less than one month at a time (whole months). -/
-def licencaRegistadaConcedivel204 (requerida : Bool) (mesesJaGozadosNoPeriodo mesesPedidos : Nat) : Bool :=
-  requerida && 1 ≤ mesesPedidos && mesesJaGozadosNoPeriodo + mesesPedidos ≤ 6
+/-- Source: DL 236/1999 [anexo] art. 204 n.º 1 and n.º 2 (vigor 1900-01-01). Licença registada
+only on the militar's request, never for less than one month at a time, and at most six months,
+summed, per five-year period.
 
-/-- Once more than five months were taken in the period, no licença can be granted: the remainder is below the one-month minimum. -/
-theorem licenca204_resto_inutil (g m : Nat) (h : 5 < g) : licencaRegistadaConcedivel204 true g m = false := by
-  unfold licencaRegistadaConcedivel204
-  simp
+`diasJaGozados`: the days already taken beyond the whole months. -/
+def licencaRegistadaConcedivel204 (requerida : Bool)
+    (mesesJaGozados diasJaGozados mesesPedidos : Nat) : Bool :=
+  requerida && 1 ≤ mesesPedidos && !maisDeMeses 6 (mesesJaGozados + mesesPedidos) diasJaGozados
+
+/-- Once more than five months were taken in the period, no licença can be granted: the remainder
+is below the one-month minimum. -/
+theorem licenca204_resto_inutil (g d m : Nat) (h : maisDeMeses 5 g d = true) :
+    licencaRegistadaConcedivel204 true g d m = false := by
+  simp [licencaRegistadaConcedivel204, maisDeMeses] at *
   omega
 
-theorem licenca204_imposta_nunca : licencaRegistadaConcedivel204 false 0 1 = false := by decide
+/-- With five months and twenty days taken, one more month would pass the six. -/
+example : licencaRegistadaConcedivel204 true 5 20 1 = false ∧
+    licencaRegistadaConcedivel204 true 5 0 1 = true := by decide
+
+theorem licenca204_imposta_nunca : licencaRegistadaConcedivel204 false 0 0 1 = false := by decide
 
 /-! ## Art. 206 -/
 
@@ -493,8 +518,10 @@ def regresso206n5 (declaracao concessao : Date) (pedidoAntecipacaoAutorizado : B
 inductive Destino206 | mantem | reserva | abatido
   deriving DecidableEq, Repr
 
-def destino206n7 (anosEmLicenca : Nat) (temDireitoReserva : Bool) : Destino206 :=
-  if 10 < anosEmLicenca then (if temDireitoReserva then .reserva else .abatido) else .mantem
+def destino206n7 (mesesEmLicenca diasEmLicenca : Nat) (temDireitoReserva : Bool) : Destino206 :=
+  if maisDeMeses 120 mesesEmLicenca diasEmLicenca then
+    (if temDireitoReserva then .reserva else .abatido)
+  else .mantem
 
 /-- Source: DL 236/1999 [anexo] art. 206 n.º 8 (vigor 2006-01-01). A militar in licença ilimitada has no right to remuneration and cannot be promoted. -/
 def direitoRemuneracaoOuPromocao206 (_emLicencaIlimitada : Bool) : Bool := !_emLicencaIlimitada
@@ -514,13 +541,20 @@ theorem interrupcao206_90_dias :
     regresso206n5 ⟨2027, 1, 1⟩ ⟨2025, 12, 31⟩ false 0 = some ⟨2027, 4, 1⟩ := by decide
 
 theorem licenca206_dez_anos_ainda_mantem :
-    destino206n7 10 true = .mantem ∧ destino206n7 11 true = .reserva ∧ destino206n7 11 false = .abatido := by decide
+    destino206n7 120 0 true = .mantem ∧ destino206n7 120 1 true = .reserva ∧
+      destino206n7 120 1 false = .abatido := by decide
+
+/-- Ten years and twenty days in licença ilimitada exceed ten years: the militar no longer stays
+(206 n.º 7) and, without the right to the reserve, is removed (170 n.º 1 e)). -/
+example : destino206n7 120 20 false = .abatido ∧
+    abatido170 ⟨.oficiais, false, false, false, false, false, false, 0, 120, 20, false, none, false,
+      ⟨2027, 1, 1⟩⟩ = true := by decide
 
 /-- Art. 170 n.º 1 e) and art. 206 n.º 7 agree on the 10-year limit: one who exceeds it without reserve rights is removed in both. -/
-theorem abate170_e_206n7_coincidem (anos : Nat) :
-    (destino206n7 anos false = .abatido) ↔ (10 < anos) := by
+theorem abate170_e_206n7_coincidem (meses dias : Nat) :
+    (destino206n7 meses dias false = .abatido) ↔ (maisDeMeses 120 meses dias = true) := by
   unfold destino206n7
-  by_cases h : 10 < anos <;> simp [h]
+  by_cases h : maisDeMeses 120 meses dias = true <;> simp [h]
 
 /-! ## Art. 213 -/
 
