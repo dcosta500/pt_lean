@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 66-B/2007 (SIADAP): quotas, scores, bands, prizes, deadlines
@@ -70,7 +69,7 @@ distribution is "em regra"); art. 81 n.os 2.
 namespace Law.Acts.Lei_66_B_2007.P001
 
 open Law
-open Law.Prazos (calendario cpaEnd passaFim roll)
+open Law.Prazos (calendario fimDiasUteis passaFim roll)
 
 /-- `omega` after unfolding the `Cents`/`Rate` abbreviations. -/
 local macro "omega'" : tactic => `(tactic| (first | omega | (simp only [Cents, Rate] at *; omega)))
@@ -79,11 +78,6 @@ local macro "omega'" : tactic => `(tactic| (first | omega | (simp only [Cents, R
 def ceilDiv (a b : Nat) : Nat := (a + b - 1) / b
 
 /-! ### Counting of the periods -/
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- A fixed date of the procedure, passed to the first working day when the service is closed.
 Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/

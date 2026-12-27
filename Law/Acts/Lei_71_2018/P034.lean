@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 71/2018 (Orçamento do Estado para 2019), batch 034: arts. 181 to 251
@@ -62,16 +61,10 @@ Art. 181 none; 185 n.os 3 to 7 (content of communications, platform use, protoco
 namespace Law.Acts.Lei_71_2018.P034
 
 open Law
-open Law.Prazos (calendario ccEnd passaFim)
+open Law.Prazos (fimDoPrazo passaFim)
 
 /-- Source: Lei 71/2018 [corpo] art. 351 (vigor 1900-01-01). The law enters into force on 1 January 2019. -/
 def entradaEmVigor : Date := ⟨2019, 1, 1⟩
-
-/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
-next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-! ## Art. 181 -/
 

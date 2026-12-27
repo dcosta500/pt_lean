@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 27/2009/M (SIADAP-RAM, Madeira): definitions, distinctions, dirigentes, workers, procedure
@@ -78,14 +77,9 @@ Arts. 29 and 35 (who evaluates whom) are triaged as organisational.
 namespace Law.Acts.DLR_27_2009_M.P007
 
 open Law
-open Law.Prazos (calendario cpaEnd passaFim roll)
+open Law.Prazos (calendario fimDiasUteis passaFim roll)
 
 /-! ### Counting of the periods -/
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- A fixed date of the procedure, passed to the first working day when the service is closed.
 Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/

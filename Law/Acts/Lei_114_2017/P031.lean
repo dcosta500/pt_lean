@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 114/2017 (Orçamento do Estado para 2018), batch 031: arts. 165 to 283
@@ -83,19 +83,13 @@ art. 283 n.º 2 (the surcharge is part of the art. 92 unit rates).
 namespace Law.Acts.Lei_114_2017.P031
 
 open Law
-open Law.Prazos (addMonths calendario ccEnd passaFim)
+open Law.Prazos (addMonths fimDoPrazo passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
 
 /-- Source: Lei 114/2017 [corpo] art. 333 (vigor 1900-01-01). Entry into force of the law: 1 January 2018. -/
 def entradaEmVigor : Date := ⟨2018, 1, 1⟩
-
-/-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
-next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
 
 /-! ## Art. 165 -/
 

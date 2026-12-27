@@ -98,14 +98,9 @@ Arts. 84 and 85 are in the triage file.
 namespace Law.Acts.DL_37_2018.P002
 
 open Law
-open Law.Prazos (addMonths calendario cpaEnd dentroDeDiasUteis passaFim)
+open Law.Prazos (addMonths calendario dentroDeDiasUteis fimDiasUteis passaFim)
 
 /-! ## Calendar helpers -/
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- `t` plus `n` calendar years. -/
 def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)

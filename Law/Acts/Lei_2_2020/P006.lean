@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 2/2020 (Orçamento do Estado para 2020), arts. 314 to 429: budget execution, COVID supports, tax and authorisation rules
@@ -87,13 +86,7 @@ cross-references, and the judgments named in the text ("urgência imperiosa", ad
 
 namespace Law.Acts.Lei_2_2020.P006
 open Law
-open Law.Prazos (addMonths calendario ccEnd passaFim)
-
-/-- The last of `dias` consecutive days after `inicio`, for an act; an end on a Sunday or holiday
-passes to the next working day.
-Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
-def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (ccEnd calendario inicio.toDays dias)
+open Law.Prazos (addMonths fimDoPrazo passaFim)
 
 /-- Percentage of an amount, rounded down to the cent. -/
 def pct (x : Cents) (p : Nat) : Cents := x * p / 100

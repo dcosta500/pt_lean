@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1977: Portaria 295/2026 arts. 2, 3, 9, 12, 13, 14; Portaria 330/2026 arts. 3 to 6;
@@ -120,14 +119,9 @@ Triaged: DLR 1/2011/M art. 1 (reference-only), art. 5 (organisational).
 namespace Law.Acts.Varios.P1977
 
 open Law
-open Law.Prazos (calendario cpaEnd passaFim roll)
+open Law.Prazos (calendario fimDiasUteis passaFim roll)
 
 /-! ## Helpers -/
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
 /-- A fixed date of the procedure, passed to the first working day when the service is closed.
 Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/

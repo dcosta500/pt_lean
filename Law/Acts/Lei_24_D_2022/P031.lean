@@ -113,12 +113,7 @@ art. 25 n.os 3, 6; art. 26 n.os 5, 6, 9, 10; art. 31 n.os 3, 4, 9; art. 35 n.º 
 namespace Law.Acts.Lei_24_D_2022.P031
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd emFalta passaFim)
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+open Law.Prazos (calendario ccEnd emFalta fimDiasUteis passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100

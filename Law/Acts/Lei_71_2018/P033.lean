@@ -77,12 +77,7 @@ contents.
 namespace Law.Acts.Lei_71_2018.P033
 
 open Law
-open Law.Prazos (calendario cpaEnd passaFim)
-
-/-- The last of `dias` working days after `inicio`, in an administrative procedure.
-Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
-def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+open Law.Prazos (fimDiasUteis passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
