@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 24/2014 (contratos celebrados à distância e fora do estabelecimento comercial), batch 007
@@ -27,9 +28,21 @@ import Law.Prazos.Counting
   widespread infringements.
 
 ## Modelling choices and readings
-* Days are day numbers (`Date.toDays`). A period of `k` days counted from day `s` (start day excluded) ends on
-  `s + k`. The transfer of an end falling on a Sunday / holiday (CC art. 279 e)) is not modelled. The 12 months of
-  art. 10 n.º 2 use `Law.Prazos.addMonths`. Working-day periods (15 dias úteis) take a calendar `isWorkday`.
+* Days are day numbers (`Date.toDays`). A period of `k` days counted from day `s` (start day
+  excluded) has `s + k` as its last day. The DL has no counting rule of its own. When the period is
+  one to do an act (arts. 6 n.º 1, 10, 12 n.º 1, 13 n.º 1, 18 n.º 3, 19 n.ºs 1-2), a last day on a
+  Sunday or holiday passes to the next working day (CC arts. 279 e) and 296, `passaFimDia`, with
+  `Law.Prazos.calendario`). The preamble calls the withdrawal period «de 14 dias seguidos»: read as
+  days counted one after the other, which does not stop the last one from passing. The other
+  reading, that the end stays on `s + k`, is not modelled. Municipal holidays are not in the
+  calendar.
+* Not passed: the six months of art. 4-B (a duration), the eight days before the sales of art. 26
+  (an advance notice) and the delivery or start that limits art. 6 n.º 1 (an event).
+* An agreed period of art. 10 n.º 4 is a number of days, and its end passes too. A period of 15 days
+  stays 15 (CC art. 279 d) would read two weeks). The agreed day of art. 19 n.º 1 is taken as given.
+* The 12 months of art. 10 n.º 2 (`Law.Prazos.addMonths`) run from the end of the initial period as
+  passed, and their end passes too. The other reading, from the day `s + k` before passing, is not
+  modelled. The working days of arts. 12 n.º 6 and 19 n.º 3 are only given as a number.
 * 10 n.º 1: the 30-day cases are those of art. 3.º i) ii) and v); whether a contract falls there is a `Bool`
   input (`thirtyDayCase`). The cross-referenced information duty (art. 4.º n.º 1 m)) is a `Bool` input.
 * 10 n.º 3 covers late information received "no decurso do prazo previsto no número anterior", i.e. in the
@@ -76,6 +89,10 @@ namespace Law.Acts.DL_24_2014.P007
 
 open Law
 
+/-- The last day `n` of a period to do an act, passed from a Sunday or holiday to the next working
+day. Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def passaFimDia (n : Nat) : Nat := Law.Prazos.roll (Law.Prazos.ccOpen Law.Prazos.calendario) n
+
 /-! ## Article 4.º-B -/
 
 /-- Facts about an online marketplace's review system. -/
@@ -120,15 +137,21 @@ theorem unequal_retention_noncompliant (r : ReviewSystem) (h : r.offersReviews =
 
 /-! ## Article 6.º -/
 
-/-- Source: DL 24/2014 [decreto] art. 6 n.º 1 (vigor 1900-01-01). Confirmation on a durable medium within five days
-of conclusion and at the latest at delivery (goods, `≤`) or before the service starts (services, `<`). -/
+/-- Source: DL 24/2014 [decreto] art. 6 n.º 1 (vigor 1900-01-01). Confirmation on a durable medium
+within five days of conclusion, the fifth passing from a Sunday or holiday, and at the latest at
+delivery (goods, `≤`) or before the service starts (services, `<`). -/
 def confirmationTimely (concluded confirmed : Nat) (isService : Bool) (deliveryOrStart : Nat) : Bool :=
-  confirmed ≤ concluded + 5 &&
+  confirmed ≤ passaFimDia (concluded + 5) &&
   (if isService then confirmed < deliveryOrStart else confirmed ≤ deliveryOrStart)
 
 /-- Source: DL 24/2014 [decreto] art. 6 n.º 2 (vigor 1900-01-01). The confirmation must carry the art. 4.º n.º 1
 information unless it was already given on a durable medium before conclusion. -/
 def confirmationMustCarryInfo (alreadyGivenDurable : Bool) : Bool := !alreadyGivenDurable
+
+/-- Concluded on 26 May 2026, the five days end on Sunday the 31st: 1 June is still in time. -/
+example : confirmationTimely (Date.toDays ⟨2026, 5, 26⟩) (Date.toDays ⟨2026, 6, 1⟩) false
+    (Date.toDays ⟨2026, 6, 10⟩) = true := by
+  decide +kernel
 
 /-- Delivering goods on the day of conclusion forces confirmation that same day. -/
 theorem same_day_delivery (c d : Nat) (h : confirmationTimely c d false c = true) : d ≤ c := by
@@ -154,24 +177,29 @@ def startDay (k : Kind) (concluded firstPossession lastPossession : Nat) : Nat :
 the off-premises contracts of art. 3.º i) ii) and v). -/
 def basePeriod (thirtyDayCase : Bool) : Nat := if thirtyDayCase then 30 else 14
 
-/-- Source: DL 24/2014 [decreto] art. 10 n.º 1 and n.º 4 (vigor 2023-04-03). End of the initial period; the parties
-may agree a longer period (n.º 4), never a shorter one. -/
+/-- Source: DL 24/2014 [decreto] art. 10 n.º 1 and n.º 4 (vigor 2023-04-03). Last day of the initial
+period, passed from a Sunday or holiday; the parties may agree a longer period (n.º 4), never a
+shorter one. -/
 def initialEnd (start : Nat) (thirtyDayCase : Bool) (agreedDays : Nat := 0) : Nat :=
-  start + max (basePeriod thirtyDayCase) agreedDays
+  passaFimDia (start + max (basePeriod thirtyDayCase) agreedDays)
+
+/-- Fourteen days from 17 May 2026 end on Sunday the 31st, so on Monday, 1 June. -/
+example : Date.ofDays (initialEnd (Date.toDays ⟨2026, 5, 17⟩) false) = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Twelve months after a day number (CC 279 c) via `Law.Prazos.addMonths`). -/
 def plus12Months (n : Nat) : Nat := (Law.Prazos.addMonths (Date.ofDays n) 12).toDays
 
-/-- Source: DL 24/2014 [decreto] art. 10 n.ºs 2-3 (vigor 2023-04-03). Last day to withdraw. If the art. 4.º n.º 1 m)
-information was not given pre-contractually, the period is 12 months from the end of the initial period
-(n.º 2); if the information is received during those 12 months, 14/30 days from receipt (n.º 3). Information
-received before the initial end does not fall under n.º 3 (literal reading). -/
+/-- Source: DL 24/2014 [decreto] art. 10 n.ºs 2-3 (vigor 2023-04-03). Last day to withdraw. Without
+the art. 4.º n.º 1 m) information before the contract, 12 months from `iEnd`, the end of the initial
+period as given by `initialEnd` (n.º 2); if it is received during those 12 months, 14/30 days from
+receipt (n.º 3). Both ends pass from a Sunday or holiday. Receipt before `iEnd` is not n.º 3. -/
 def extendedEnd (iEnd : Nat) (thirtyDayCase infoGivenPrecontract : Bool) (lateInfoDay : Option Nat) : Nat :=
   if infoGivenPrecontract then iEnd
   else
-    let ext := plus12Months iEnd
+    let ext := passaFimDia (plus12Months iEnd)
     match lateInfoDay with
-    | some r => if iEnd < r ∧ r ≤ ext then r + basePeriod thirtyDayCase else ext
+    | some r => if iEnd < r ∧ r ≤ ext then passaFimDia (r + basePeriod thirtyDayCase) else ext
     | none => ext
 
 /-- Alternative reading: late information received inside the initial period means n.º 2 is not triggered. -/
@@ -183,16 +211,36 @@ def extendedEndAlt (iEnd : Nat) (thirtyDayCase infoGivenPrecontract : Bool) (lat
 /-- n.º 3 never shortens the period below the initial one. -/
 theorem late_info_not_shorter (iEnd : Nat) (t : Bool) (r : Option Nat) (h : iEnd ≤ plus12Months iEnd) :
     iEnd ≤ extendedEnd iEnd t false r := by
+  have hext : iEnd ≤ passaFimDia (plus12Months iEnd) := Nat.le_trans h (Law.Prazos.roll_ge _ _)
   cases r with
-  | none => simpa [extendedEnd] using h
+  | none => simpa [extendedEnd] using hext
   | some r =>
     simp only [extendedEnd, Bool.false_eq_true, if_false]
-    split <;> omega
+    split
+    · have : r + basePeriod t ≤ passaFimDia (r + basePeriod t) := Law.Prazos.roll_ge _ _
+      omega
+    · exact hext
 
 /-- Information received on the last day of the 12 months restarts a full period beyond them. -/
 theorem extra_window_beyond_twelve_months (iEnd : Nat) (t : Bool) (h : iEnd < plus12Months iEnd) :
-    extendedEnd iEnd t false (some (plus12Months iEnd)) = plus12Months iEnd + basePeriod t := by
-  simp [extendedEnd, h]
+    extendedEnd iEnd t false (some (passaFimDia (plus12Months iEnd))) =
+      passaFimDia (passaFimDia (plus12Months iEnd) + basePeriod t) := by
+  have hext : iEnd < passaFimDia (plus12Months iEnd) :=
+    Nat.lt_of_lt_of_le h (Law.Prazos.roll_ge _ _)
+  simp [extendedEnd, hext]
+
+/-- With the initial period ended on 1 June 2026 (passed from 31 May), the 12 months end on 1 June
+2027. Information received on 7 June 2026 gives 14 days, to Sunday the 21st, so to the 22nd. -/
+example : let iEnd := initialEnd (Date.toDays ⟨2026, 5, 17⟩) false
+    Date.ofDays (extendedEnd iEnd false false none) = ⟨2027, 6, 1⟩ ∧
+    Date.ofDays (extendedEnd iEnd false false (some (Date.toDays ⟨2026, 6, 7⟩))) =
+      ⟨2026, 6, 22⟩ := by
+  decide +kernel
+
+/-- The end of the 12 months passes too: from 13 June 2026 they end on Sunday, 13 June 2027. -/
+example : Date.ofDays (extendedEnd (Date.toDays ⟨2026, 6, 13⟩) false false none) =
+    ⟨2027, 6, 14⟩ := by
+  decide +kernel
 
 /-- The two readings differ for information received late but inside the initial period (example: a 14-day
 period ending on 2025-01-15, information received on 2025-01-10): 12 months vs the initial end. -/
@@ -223,8 +271,9 @@ theorem sent_last_day_timely (e arrival : Nat) (_ : e < arrival) : withdrawalTim
 
 /-! ## Article 12.º -/
 
-/-- Source: DL 24/2014 [decreto] art. 12 n.º 1 (vigor 2023-04-03). Refund deadline: 14 days from being informed. -/
-def refundDeadline (informed : Nat) : Nat := informed + 14
+/-- Source: DL 24/2014 [decreto] art. 12 n.º 1 (vigor 2023-04-03). Refund deadline: 14 days from
+being informed, the last one passing from a Sunday or holiday. -/
+def refundDeadline (informed : Nat) : Nat := passaFimDia (informed + 14)
 
 /-- Source: DL 24/2014 [decreto] art. 12 n.ºs 1 and 3 (vigor 2023-04-03). Amount refunded (cents): all payments
 including delivery, minus the extra cost of a costlier delivery mode expressly chosen by the consumer. -/
@@ -247,24 +296,35 @@ deducted here: a lawful one is no breach. -/
 def amountOwed (paid : Cents) (informed refundDay : Nat) : Cents :=
   if refundDay ≤ refundDeadline informed then paid else 2 * paid
 
+/-- Informed on 17 May 2026, a refund on Monday, 1 June, is not late: no double. -/
+example : amountOwed 100 (Date.toDays ⟨2026, 5, 17⟩) (Date.toDays ⟨2026, 6, 1⟩) = 100 := by
+  decide +kernel
+
 /-- Source: DL 24/2014 [decreto] art. 12 n.º 6 (vigor 2023-04-03). Working days allowed to pay the double. -/
 def doubleRefundWorkdays : Nat := 15
 
 /-- Source: DL 24/2014 [decreto] art. 13 n.º 1 (vigor 2022-05-28). Return deadline: 14 days from the
-communication of the withdrawal, unless the supplier offered to collect. -/
+communication of the withdrawal, the last one passing from a Sunday or holiday, unless the supplier
+offered to collect. -/
 def returnDeadline (communicated : Nat) (supplierCollects : Bool) : Option Nat :=
-  if supplierCollects then none else some (communicated + 14)
+  if supplierCollects then none else some (passaFimDia (communicated + 14))
+
+/-- Communicated on 17 May 2026, the good may be returned on Monday, 1 June. -/
+example : (returnDeadline (Date.toDays ⟨2026, 5, 17⟩) false).map Date.ofDays =
+    some ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Not a finding, because n.º 6 needs a breach and n.º 4 allows the retention. The theorem only
 shows that `amountOwed` does not deduct it: the consumer returns on the last day of art. 13 n.º 1,
 the goods arrive three days later, the supplier refunds on receipt, and the function gives the
 double. -/
 theorem amountOwed_double_ignores_retention (paid : Cents) (hp : 0 < paid) (day : Nat) :
-    returnDeadline day false = some (day + 14) ∧
+    returnDeadline day false = some (passaFimDia (day + 14)) ∧
     retentionAllowed false false false = true ∧
-    amountOwed paid day (day + 14 + 3) = 2 * paid ∧ 2 * paid ≠ paid := by
+    amountOwed paid day (passaFimDia (day + 14) + 3) = 2 * paid ∧ 2 * paid ≠ paid := by
+  have late : ¬ passaFimDia (day + 14) + 3 ≤ passaFimDia (day + 14) := by omega
   refine ⟨rfl, rfl, ?_, ?_⟩
-  · simp [amountOwed, refundDeadline]
+  · simp [amountOwed, refundDeadline, late]
   · simp only [Cents] at *; omega
 
 /-! ## Article 13.º -/
@@ -351,9 +411,14 @@ theorem agreement_restores (f : ExceptionFacts) : withdrawalExcluded f true = fa
 
 /-! ## Article 18.º -/
 
-/-- Source: DL 24/2014 [decreto] art. 18 n.ºs 2-3 and 5 (vigor 1900-01-01). On fraudulent card use the issuer
-restores the amounts within 60 days of the reasoned request; contrary clauses are void. -/
-def cardRestitutionDeadline (reasonedRequest : Nat) : Nat := reasonedRequest + 60
+/-- Source: DL 24/2014 [decreto] art. 18 n.ºs 2-3 and 5 (vigor 1900-01-01). On fraudulent card use
+the issuer restores the amounts within 60 days of the reasoned request, the last one passing from a
+Sunday or holiday; contrary clauses are void. -/
+def cardRestitutionDeadline (reasonedRequest : Nat) : Nat := passaFimDia (reasonedRequest + 60)
+
+/-- Asked on 1 April 2026, the sixtieth day is Sunday, 31 May: the issuer has until 1 June. -/
+example : Date.ofDays (cardRestitutionDeadline (Date.toDays ⟨2026, 4, 1⟩)) = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 24/2014 [decreto] art. 18 n.º 4 (vigor 1900-01-01). The issuer has recourse against the supplier only
 if the supplier knew or should have known of the fraud (recourse against the fraudsters always). -/
@@ -361,17 +426,27 @@ def recourseAgainstSupplier (knewOrShouldHaveKnown : Bool) : Bool := knewOrShoul
 
 /-! ## Article 19.º -/
 
-/-- Source: DL 24/2014 [decreto] art. 19 n.º 1 (vigor 1900-01-01). Performance within 30 days counted from the day
-after conclusion (last day: conclusion + 30), unless agreed otherwise. -/
+/-- Source: DL 24/2014 [decreto] art. 19 n.º 1 (vigor 1900-01-01). Performance within 30 days
+counted from the day after conclusion (last day: conclusion + 30, passing from a Sunday or holiday),
+unless agreed otherwise. -/
 def performanceDeadline (concluded : Nat) (agreed : Option Nat) : Nat :=
   match agreed with
   | some d => d
-  | none => concluded + 30
+  | none => passaFimDia (concluded + 30)
 
-/-- Source: DL 24/2014 [decreto] art. 19 n.ºs 2-3 (vigor 1900-01-01). On unavailability: refund within 30 days of
-knowing; afterwards double, within 15 working days. -/
+/-- Concluded on 1 May 2026, the thirtieth day is Sunday, 31 May: performance on 1 June is due. -/
+example : Date.ofDays (performanceDeadline (Date.toDays ⟨2026, 5, 1⟩) none) = ⟨2026, 6, 1⟩ := by
+  decide +kernel
+
+/-- Source: DL 24/2014 [decreto] art. 19 n.ºs 2-3 (vigor 1900-01-01). On unavailability: refund
+within 30 days of knowing, the last one passing from a Sunday or holiday; afterwards double, within
+15 working days. -/
 def unavailabilityOwed (paid : Cents) (knew refundDay : Nat) : Cents :=
-  if refundDay ≤ knew + 30 then paid else 2 * paid
+  if refundDay ≤ passaFimDia (knew + 30) then paid else 2 * paid
+
+/-- Unavailability known on 1 May 2026: a refund on 1 June is still the plain one. -/
+example : unavailabilityOwed 100 (Date.toDays ⟨2026, 5, 1⟩) (Date.toDays ⟨2026, 6, 1⟩) = 100 := by
+  decide +kernel
 
 /-- Source: DL 24/2014 [decreto] art. 19 n.ºs 4-5 (vigor 1900-01-01). Substitution by an equivalent good or service
 is allowed only if foreseen before or in the contract, expressly consented, and the consumer is informed in writing
