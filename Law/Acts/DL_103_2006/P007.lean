@@ -35,8 +35,9 @@ import Law.Prazos.Counting
 * Art. 11: n.º 3 (halving on settlement) and n.º 4 (discretionary reduction) are not said to exclude each
   other; we let them stack (`encargo_reduction_floor`: n.º 4 alone leaves ≥ 50 %; with the n.º 3 halving the burden may reach 25 %). Rounding of the
   equal split is not stated; we keep exact values (share × 2·parties = amount).
-* Arts. 18/19: periods counted on calendar dates (`yearsAfter`); a 29 February start rolls to 1 March in
-  a non-leap target year. Art. 19 n.º 3 read as: after a qualifying stoppage, the time before the
+* Arts. 18, 19 and 23 n.º 2 b): years counted on calendar dates (`Law.Prazos.addMonths`); a period
+  started on 29 February ends on 28 February in a non-leap target year (Código Civil, art. 279 c)).
+  Art. 19 n.º 3 read as: after a qualifying stoppage, the time before the
   "autuação" plus the time after the first year of stoppage counts (reading A; the alternative "after the
   whole stoppage" would never resume counting during an endless stoppage).
 * Periods: art. 26 n.º 1 says «Os prazos referidos no presente Regime de Taxas são contados nos
@@ -69,7 +70,7 @@ Triaged: decreto art. 4 (2006-only transitional rule), decreto art. 5 (Governmen
 
 namespace Law.Acts.DL_103_2006.P007
 open Law
-open Law.Prazos (Cal cpaEnd)
+open Law.Prazos (Cal addMonths cpaEnd)
 
 /-! ## Art. 6 — subcategories -/
 
@@ -235,14 +236,11 @@ theorem no_concession_for_national (rf ins : Bool) (r : Int) (n : Nat)
 
 /-! ## Arts. 18–19 — caducidade and prescription -/
 
-/-- Calendar date `n` years after `t` (same day and month). -/
-def yearsAfter (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
-
 /-- Source: DL 103/2006 [anexo] art. 18 n.º 1-2 (vigor 1900-01-01). The assessment is validly notified iff
 notified within four years of the facto tributário, extended by the days of suspension (litigation on which
 the assessment depends, or reclamação/impugnação pending). -/
 def liquidacaoTempestiva (facto notificacao : Date) (diasSuspensao : Nat) : Bool :=
-  notificacao.toDays ≤ (yearsAfter facto 4).toDays + diasSuspensao
+  notificacao.toDays ≤ (addMonths facto (12 * 4)).toDays + diasSuspensao
 
 /-- Source: DL 103/2006 [anexo] art. 19 n.º 1-3 (vigor 1900-01-01). Days of the prescription period counted
 so far: all days if no suspending act; only the days before the autuação while suspended; and, after a
@@ -261,7 +259,7 @@ days exceed eight years from the facto tributário.
 Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
 24:00 of the corresponding day. -/
 def prescrita (facto : Date) (contados : Nat) : Bool :=
-  (yearsAfter facto 8).toDays - facto.toDays < contados
+  (addMonths facto (12 * 8)).toDays - facto.toDays < contados
 
 /-- Facto tributário on 10 March 2016, without suspension: 10 March 2024 is still inside the eight
 years. -/
@@ -273,8 +271,21 @@ example :
 
 /-- The four-year caducidade horizon never exceeds the eight-year prescription horizon. -/
 theorem caducidade_before_prescricao (t : Date) :
-    (yearsAfter t 4).toDays ≤ (yearsAfter t 8).toDays := by
-  unfold yearsAfter Date.toDays
+    (addMonths t (12 * 4)).toDays ≤ (addMonths t (12 * 8)).toDays := by
+  have hm : (t.m - 1 + 12 * 8) % 12 = (t.m - 1 + 12 * 4) % 12 := by omega
+  have hy : t.y + (t.m - 1 + 12 * 8) / 12 = t.y + (t.m - 1 + 12 * 4) / 12 + 4 := by omega
+  simp only [addMonths, hm, hy]
+  generalize t.y + (t.m - 1 + 12 * 4) / 12 = y
+  generalize (t.m - 1 + 12 * 4) % 12 + 1 = m
+  have hd : Date.daysInMonth y m ≤ Date.daysInMonth (y + 4) m + 1 := by
+    unfold Date.daysInMonth
+    split
+    · split
+      all_goals
+        split
+        all_goals omega
+    all_goals omega
+  unfold Date.toDays
   simp only
   split <;> omega
 
@@ -315,7 +326,12 @@ def jurosAnulacaoOficiosa (diasAposDecisao : Nat) (notaCreditoProcessada : Bool)
 /-- Source: DL 103/2006 [anexo] art. 23 n.º 2 b) (vigor 1900-01-01). Interest when a revision requested by
 the taxpayer is made more than one year after the request, unless the delay is not imputable to the ERC. -/
 def jurosRevisaoTardia (pedido revisao : Date) (atrasoNaoImputavelERC : Bool) : Bool :=
-  (yearsAfter pedido 1).toDays < revisao.toDays && !atrasoNaoImputavelERC
+  (addMonths pedido 12).toDays < revisao.toDays && !atrasoNaoImputavelERC
+
+/-- A request of 29 February 2024: the year ends on 28 February 2025. -/
+example : jurosRevisaoTardia ⟨2024, 2, 29⟩ ⟨2025, 2, 28⟩ false = false ∧
+    jurosRevisaoTardia ⟨2024, 2, 29⟩ ⟨2025, 3, 1⟩ false = true := by
+  decide
 
 /-- Kind of interest running on a given day (art. 23 n.º 3-4). -/
 inductive TipoJuro | indemnizatorio | mora | nenhum

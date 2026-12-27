@@ -43,7 +43,9 @@ import Law.Coimas.Frames
   an administrative procedure: working days (Código do Procedimento Administrativo, art. 87). Other
   reading: calendar days, the end passed from a Sunday or holiday.
 * Art. 13 n.º 3: the three months end in an act, and pass from a Sunday or holiday to the next
-  working day (Código Civil, art. 279 e), `passaFim`).
+  working day (Código Civil, art. 279 e), `passaFim`). Other reading: the request is presented to
+  the regional services, and the end also passes from a day on which they are not open, Saturdays
+  included (CPA, art. 87 f)).
 * Judgments ("tecnicamente não seja aconselhável", "causas não imputáveis", rescission grounds of art. 12, superior
   public interest) are `Bool` inputs.
 * A notice due some months or years before an act is counted back from the act
