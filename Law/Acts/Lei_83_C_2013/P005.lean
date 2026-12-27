@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 83-C/2013 (Orçamento do Estado para 2014) — batch 005
@@ -34,11 +35,17 @@ Context `decreto`, arts. 207, 225, 228, 230, 234, 236, 238, 239, 241, 244, 251, 
 * Regime 3.º n.º 14 to 17: the excluded amount is the qualifying investment expenditure (new, built or enlarged
   tangible fixed assets, in tax periods starting in 2024 or 2025 for n.º 14, and on or after 2026-01-01 for n.º 16).
   An expenditure that qualifies under both is excluded once. The exclusions are applied to the n.º 1 base; the
-  regulated-asset value of n.º 4 is an input that the caller already nets of the n.º 16 exclusion.
+  regulated-asset value of n.º 4 is an input that the caller already nets of the exclusions of
+  n.º 14 ("Para efeitos dos números anteriores") and n.º 16 ("dos n.os 1 a 13").
 * Regime 3.º n.º 5: the reference date is 2014-01-01, or the first day of the economic year if later.
 * Regime 6.º n.º 3: the number of equivalent hours of 1 January to 15 December 2014 is scaled by 365/349; the
   thresholds are tested by cross-multiplication, so no rounding of the quotient is needed.
-* Regime 7.º, 8.º: "dias" are counted as calendar days (`Date.addDays`); the statute does not say otherwise.
+* Regime 7.º n.os 5 and 6 and art. 230 n.º 2: "dias" are calendar days, the statute does not say
+  otherwise, and an end on a Sunday or holiday passes to the next working day (DL 47344/1966
+  [anexo] arts. 279 e) and 296; `Law.Prazos.fimDoPrazo`). Regional and municipal holidays are not
+  in the calendar. The dates fixed by regime 7.º and 8.º are kept as printed.
+* Art. 241 n.º 2 a) iii): "e ou" lets the fixed percentage be left out when the IRC on 1 % of the
+  net result is used (`oicDentroDaAutorizacao`).
 * Regime 11.º n.º 7: the 3 % is retained on each part of the product (the gas part of n.º 4 and the rest).
 * Regime 12.º: the contribution, if booked as an expense, is added back to the accounting result.
 * Art. 207: "após a aprovação" is read as from the date of approval on.
@@ -54,6 +61,20 @@ Context `decreto`, arts. 207, 225, 228, 230, 234, 236, 238, 239, 241, 244, 251, 
 None.
 
 ## Observations (not findings)
+* The dates of regime 3.º, 7.º and 8.º are those of the text. The note of the database on art. 228
+  says that Lei n.º 73-A/2025 art. 92 keeps the contribution in 2026 and that "Todas as referências
+  ao ano de 2015 consideram-se feitas ao ano de 2026, com exceção das que constam do n.º 1 do anexo
+  i" and "A referência ao ano de 2017 constante do n.º 4 do artigo 7.º do regime considera-se feita
+  ao ano de 2026". `prazoDeclaracao`, `datasPagamento` and `dataReferenciaAtivosRegulados` do not
+  apply it. 30 May and 31 October 2026 are Saturdays and would not pass either.
+* Regime 3.º n.os 9 and 10 speak of the "obrigação prevista" in n.º 8 and n.º 7 of art. 7.º and of
+  "informação ali mencionada", but those numbers are about the assessment and its correction by the
+  Autoridade Tributária; the duty to give information is in 7.º n.º 10. To the letter the payment
+  on account of `acertoPagamentoPorConta` never arises. Likewise 3.º n.º 13 and 7.º n.º 5 cite
+  n.º 3 of art. 3.º in rules on the regulated assets of n.º 4, with no effect on the result. Not a
+  finding: the DB text mixes wordings.
+* Annex II n.º 6 says "um barril de petróleo corresponde a 7,55 t". The relation is inverted: it is
+  a tonne that has about 7,55 barrels. The conversion is not modelled.
 * `refinaria_declaracao_antes_do_periodo`, `cicloCombinado_declaracao_depois_do_periodo`: not a
   finding, because the DB text mixes two wordings. Regime 7.º n.º 2 is printed with the date of 2014
   («até 20 de dezembro de 2014») and 6.º n.º 5 already with the period of 2015 («entre 1 de janeiro
@@ -76,12 +97,16 @@ and duties of the authorities, portarias); regime 11.º n.º 1 to 3, 5, 6 (purpo
 namespace Law.Acts.Lei_83_C_2013.P005
 
 open Law
+open Law.Prazos (fimDoPrazo)
 
 /-! ## Art. 207 -/
 
-/-- Source: Lei 83-C/2013 [decreto] art. 207 (vigor 1900-01-01). The prorrogação of the EBF art. 36 benefit until
-2014-06-30 only produces effects once the European Commission has approved it (`aprovacao` is the date of approval,
-`none` if not yet approved). -/
+/-- The extension of the EBF art. 36 benefit only produces effects once the European Commission has
+approved it (`aprovacao` is the date of approval, `none` if not yet approved). The 30 June 2014 ends
+the extended benefit, and is not a limit on the approval: whether `d` is within the benefit is for
+the caller.
+
+Source: Lei 83-C/2013 [decreto] art. 207 (vigor 1900-01-01). -/
 def prorrogacaoEBF36ProduzEfeitos (aprovacao : Option Date) (d : Date) : Bool :=
   match aprovacao with
   | some a => decide (a ≤ d)
@@ -383,9 +408,14 @@ def prazoDeclaracao : Caso → Date
   | .contratos => ⟨2015, 5, 30⟩
   | .excedente => ⟨2017, 5, 30⟩
 
-/-- Source: Lei 83-C/2013 [decreto] art. 228 (regime 7.º n.º 5 e 6) (vigor 2026-01-01). Last day for the replacement
-declaration: 30 days after the ERSE publishes the documents with the asset value used in the final adjustments. -/
-def prazoDeclaracaoSubstituicao (publicacaoERSE : Date) : Date := publicacaoERSE.addDays 30
+/-- Last day for the replacement declaration: 30 days after the ERSE publishes the documents with
+the asset value used in the final adjustments, or the next working day.
+
+Source: Lei 83-C/2013 [decreto] art. 228 (regime 7.º n.º 5 e 6) (vigor 2026-01-01). -/
+def prazoDeclaracaoSubstituicao (publicacaoERSE : Date) : Date := fimDoPrazo publicacaoERSE 30
+
+/-- Published on 1 May 2015, the 30th day is Sunday, 31 May. -/
+example : prazoDeclaracaoSubstituicao ⟨2015, 5, 1⟩ = ⟨2015, 6, 1⟩ := by decide +kernel
 
 /-- Who assesses (liquida) the contribution. -/
 inductive Liquidador where
@@ -442,22 +472,36 @@ def direitoAjustamentosTarifarios (casoN2OuN3 contribuicaoPagaIntegralmente : Bo
 
 /-! ## Art. 230 -/
 
-/-- Source: Lei 83-C/2013 [decreto] art. 230 n.º 1 (vigor 1900-01-01). Interest of Schuldscheindarlehen loans of the
-IGCP is exempt from IRS/IRC if the creditor is a non-resident with no permanent establishment in Portugal to which the
-loan is attributed. -/
-def isencaoJurosSchuldschein (credorNaoResidente imputadoAEstabelecimentoEmPortugal : Bool) : Bool :=
-  credorNaoResidente && !imputadoAEstabelecimentoEmPortugal
+/-- Interest of a Schuldscheindarlehen loan that the IGCP concluded in the name and on behalf of
+the Republic (`contratoDoIgcp`) is exempt from IRS/IRC if the creditor is a non-resident with no
+permanent establishment in Portugal to which the loan is attributed.
 
-/-- Source: Lei 83-C/2013 [decreto] art. 230 n.º 2 (vigor 1900-01-01). Deadline for the IGCP to check non-residence and
-absence of a permanent establishment: the payment date, or, if the beneficial owner was not known to it on that date,
-60 days after it learns who it is. -/
-def prazoVerificacaoIGCP (pagamento : Date) (beneficiarioConhecidoNaData : Bool) (conhecimento : Date) : Date :=
-  if beneficiarioConhecidoNaData then pagamento else conhecimento.addDays 60
+Source: Lei 83-C/2013 [decreto] art. 230 n.º 1 (vigor 1900-01-01). -/
+def isencaoJurosSchuldschein
+    (contratoDoIgcp credorNaoResidente imputadoAEstabelecimentoEmPortugal : Bool) : Bool :=
+  contratoDoIgcp && credorNaoResidente && !imputadoAEstabelecimentoEmPortugal
+
+/-- Deadline for the IGCP to check non-residence and absence of a permanent establishment: the
+payment date, or, if the beneficial owner was not known to it on that date, 60 days after it learns
+who it is, or the next working day.
+
+Source: Lei 83-C/2013 [decreto] art. 230 n.º 2 (vigor 1900-01-01). -/
+def prazoVerificacaoIGCP (pagamento : Date) (beneficiarioConhecidoNaData : Bool)
+    (conhecimento : Date) : Date :=
+  if beneficiarioConhecidoNaData then pagamento else fimDoPrazo conhecimento 60
+
+/-- Owner learnt of on 2 April 2014: the 60th day is Sunday, 1 June. With a known owner the end is
+the day of payment. -/
+example : prazoVerificacaoIGCP ⟨2014, 3, 3⟩ false ⟨2014, 4, 2⟩ = ⟨2014, 6, 2⟩ ∧
+    prazoVerificacaoIGCP ⟨2014, 6, 1⟩ true ⟨2014, 4, 2⟩ = ⟨2014, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 230 n.º 1 e 2 (vigor 1900-01-01). The exemption holds if the n.º 1 conditions
 hold and the IGCP made the check within the n.º 2 deadline. -/
-def isencaoSchuldscheinEfetiva (credorNaoResidente imputado : Bool) (verificacaoFeitaEm prazo : Date) : Bool :=
-  isencaoJurosSchuldschein credorNaoResidente imputado && decide (verificacaoFeitaEm ≤ prazo)
+def isencaoSchuldscheinEfetiva (contratoDoIgcp credorNaoResidente imputado : Bool)
+    (verificacaoFeitaEm prazo : Date) : Bool :=
+  isencaoJurosSchuldschein contratoDoIgcp credorNaoResidente imputado &&
+    decide (verificacaoFeitaEm ≤ prazo)
 
 /-! ## Art. 234 and 236 -/
 
@@ -546,12 +590,23 @@ def taxaTransacaoAutorizada (tipo : Nat) (taxa : Rate) : Bool :=
   | 2 => decide (0 ≤ taxa ∧ taxa ≤ d)
   | _ => false
 
-/-- Source: Lei 83-C/2013 [decreto] art. 241 n.º 2 a) ii) e iii) (vigor 1900-01-01). Limits of the authorised regime for
-collective investment undertakings: minimum annual distribution up to 90 % of the results, and a fixed percentage of
-the net asset value (stamp-duty item or IRC autonomous taxation) between 0,01 % and 0,2 %. -/
-def oicDentroDaAutorizacao (distribuicaoMinima percentagemSobreAtivoLiquido : Rate) : Bool :=
+/-- Limits of the authorised regime for collective investment undertakings: minimum annual
+distribution up to 90 % of the results; a fixed percentage of the net asset value (stamp-duty item
+or IRC autonomous taxation) between 0,01 % and 0,2 %, and or IRC on 1 % of the net result
+(`irc1PorCento`). Without a percentage (`none`) the latter must be used.
+
+Source: Lei 83-C/2013 [decreto] art. 241 n.º 2 a) ii) e iii) (vigor 1900-01-01). -/
+def oicDentroDaAutorizacao (distribuicaoMinima : Rate) (percentagemSobreAtivoLiquido : Option Rate)
+    (irc1PorCento : Bool) : Bool :=
   decide (0 ≤ distribuicaoMinima ∧ distribuicaoMinima ≤ 90000) &&
-  decide (10 ≤ percentagemSobreAtivoLiquido ∧ percentagemSobreAtivoLiquido ≤ 200)
+    match percentagemSobreAtivoLiquido with
+    | some p => decide (10 ≤ p ∧ p ≤ 200)
+    | none => irc1PorCento
+
+/-- IRC on the net result alone is within the authorisation; neither taxation is not. -/
+example : oicDentroDaAutorizacao 0 none true = true ∧
+    oicDentroDaAutorizacao 0 none false = false := by
+  decide
 
 /-- Source: Lei 83-C/2013 [decreto] art. 241 n.º 2 a) iii) (vigor 1900-01-01). The alternative IRC taxation at the legal rate
 applies to 1 % of the net result of the undertaking (units of 10⁻⁵ cent, given the IRC rate in milli-percent). -/
@@ -559,9 +614,17 @@ def baseIRCOIC (resultadoLiquido : Cents) : Int := scaled resultadoLiquido 1000
 
 /-! ## Art. 244 -/
 
-/-- Source: Lei 83-C/2013 [decreto] art. 244 n.º 4 (vigor 1900-01-01). The authorisation lasts 180 days from the day in
-which it starts to run (`inicio`, not fixed in the article). -/
-def autorizacaoSegurancaSocialVigente (inicio d : Date) : Bool := decide (d ≤ inicio.addDays 180)
+/-- The authorisation lasts 180 days from the day in which it starts to run (`inicio`, not fixed in
+the article), and does not exist before it.
+
+Source: Lei 83-C/2013 [decreto] art. 244 n.º 4 (vigor 1900-01-01). -/
+def autorizacaoSegurancaSocialVigente (inicio d : Date) : Bool :=
+  decide (inicio ≤ d) && decide (d ≤ inicio.addDays 180)
+
+/-- Not in force on the eve of its start. -/
+example : autorizacaoSegurancaSocialVigente ⟨2014, 1, 1⟩ ⟨2013, 12, 31⟩ = false ∧
+    autorizacaoSegurancaSocialVigente ⟨2014, 1, 1⟩ ⟨2014, 1, 1⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 251 -/
 

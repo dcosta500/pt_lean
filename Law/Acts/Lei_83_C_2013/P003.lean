@@ -1,6 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 83-C/2013 (Orçamento do Estado para 2014), Capítulo III secções V-VI and Capítulos IV-V
@@ -51,7 +50,9 @@ import Law.Prazos.Suspensos
 * Art. 77: n.º 2 b) "restantes situações" with income equal to 2000 € gives a limit of 0, as does a). N.º 7 "não tiver
   outro rendimento mensal" is income equal to zero; the CGA reduction is a parameter function. Suspension for lack of
   the IRS declaration (n.º 4) starts after the deadline of n.º 3 and ends on the first day of the
-  month after delivery.
+  month after delivery, also in a later year. A subsidy of the Lei 26/84 with no other income
+  follows n.º 6 and is not reduced; the other reading applies the reduction of n.º 7 to it, as the
+  exception of n.º 6 speaks only of "os números anteriores".
 * Art. 79: "mais favorável" is the higher factor.
 * Fixed dates and reporting periods (art. 76 n.os 8 and 10, art. 77 n.º 3, art. 82 n.os 2 and 5,
   art. 86 n.º 1 and art. 96 n.º 2): counted from the day after the start, and an end on a Sunday or
@@ -65,6 +66,11 @@ import Law.Prazos.Suspensos
   times the deliberated percentage over 5 %. The database only has the title of map XIX. The words
   "indicada na col. 7" can go with "percentagem" or with "participação"; with the second, the amount
   to use is the one in column 7, and the calculation is the same.
+* Art. 84 n.º 3 speaks of the participation in the IRS "referido no número anterior", but n.º 2 does
+  not deal with it: it is that of n.º 1 c). The result does not change.
+* Art. 114: a pension of a regime outside the Portaria n.º 432-A/2012 is outside the article. The
+  exceptions of n.º 3, among them the non-contributory pensions, are of pensions of the portaria,
+  which are updated by portaria.
 * Art. 84 n.º 2: "inferior 1,25 vezes àquela média durante aquele ano" is read as the capitação of the last of the three
   years; a municipality in neither class gets no limit from this paragraph.
 * Art. 85: "um quarto do valor global" is a floor division; n.º 5 is read as applying to parishes whose act was
@@ -101,14 +107,14 @@ import Law.Prazos.Suspensos
 Art. 73 n.º 10 (application of other provisions), n.º 12 (Assembleia da República); art. 75 n.º 7, art. 76 n.º 12, art. 82
 n.º 10, art. 83 n.º 3 (imperative nature); art. 76 n.º 3 b) list of paying entities (kept only as the destination of
 n.º 8); art. 77 n.º 1 (the means test of the DL 70/2010, replaced by the income parameter); art. 84 n.º 3, 4, 7 (transfer
-mechanics and the maps); art. 85 n.º 3 (transfer between AT and DGAL); art. 92 n.º 1 (the amount only); art. 94 n.º 6, 7;
-art. 115 n.º 5 (destination of the revenue).
+mechanics and the maps); art. 85 n.º 3 (transfer between AT and DGAL); art. 92 n.º 1 (the amount
+only); art. 94 n.º 6; art. 115 n.º 5 (destination of the revenue).
 -/
 
 namespace Law.Acts.Lei_83_C_2013.P003
 
 open Law
-open Law.Prazos (calendario ccEnd passaFim)
+open Law.Prazos (calendario ccEnd emFalta passaFim)
 
 /-! ## Helpers -/
 
@@ -508,12 +514,17 @@ example : prazoEntregaCES ⟨2014, 5, 1⟩ = ⟨2014, 6, 16⟩ ∧
     prazoComunicacaoCGA ⟨2014, 4, 1⟩ = ⟨2014, 4, 21⟩ := by
   decide +kernel
 
-/-- Source: Lei 83-C/2013 [decreto] art. 76 n.º 11 (vigor 1900-01-01). The head of the entity is jointly liable with the
-beneficiary (for the CES not received and the amounts wrongly paid) when the report was not made in time. -/
-def dirigenteSolidariamenteResponsavel (comunicacao : Option Date) (mes : Date) : Bool :=
-  match comunicacao with
-  | none => true
-  | some c => decide (prazoComunicacaoCGA mes < c)
+/-- The head of the entity is jointly liable with the beneficiary (for the CES not received and the
+amounts wrongly paid) once the last day to report has passed, on `hoje`, without the report.
+
+Source: Lei 83-C/2013 [decreto] art. 76 n.º 11 (vigor 1900-01-01). -/
+def dirigenteSolidariamenteResponsavel (comunicacao : Option Date) (mes hoje : Date) : Bool :=
+  emFalta (prazoComunicacaoCGA mes) hoje comunicacao
+
+/-- The report of April 2014 is due on Monday the 21st: nothing is missing on that day. -/
+example : [21, 22].map (fun d =>
+      dirigenteSolidariamenteResponsavel none ⟨2014, 4, 1⟩ ⟨2014, 4, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 76 n.º 9 (vigor 1900-01-01). The CES accumulates with the CGA convergence
 reduction only in the part by which the CES exceeds the reduction (both in 10⁻⁵ cent): the total deducted is the larger
@@ -609,12 +620,13 @@ def subvencaoDevida (reducaoCGA : Cents → Cents) (s : Subvencao) : Cents :=
 declaration (or certificate) in the year `ano`: 31 May, or the next working day. -/
 def prazoDeclaracaoIRS (ano : Nat) : Date := passaFim ⟨ano, 5, 31⟩
 
-/-- Source: Lei 83-C/2013 [decreto] art. 77 n.º 3 e 4 (vigor 1900-01-01). Payment on date `d` is suspended when the IRS
-declaration (or certificate) of the previous year was not delivered in time: it is suspended after
-the deadline until the first day of the month after delivery (`entrega` is the delivery date in the
-year of `d`). -/
-def pagamentoSuspenso (entrega : Option Date) (d : Date) : Bool :=
-  let prazo := prazoDeclaracaoIRS d.y
+/-- Payment on date `d` is suspended when the declaration (or certificate) due in the year `ano` was
+not delivered in time: from the day after the deadline until the first day of the month after
+delivery (`entrega`), in whatever year that falls.
+
+Source: Lei 83-C/2013 [decreto] art. 77 n.º 3 e 4 (vigor 1900-01-01). -/
+def pagamentoSuspenso (ano : Nat) (entrega : Option Date) (d : Date) : Bool :=
+  let prazo := prazoDeclaracaoIRS ano
   decide (prazo < d) &&
     match entrega with
     | none => true
@@ -658,17 +670,25 @@ theorem escarpa_sem_rendimento (reducaoCGA : Cents → Cents) (v : Cents) (h : 1
 example : prazoDeclaracaoIRS 2014 = ⟨2014, 5, 31⟩ := by decide +kernel
 
 /-- Delivering the declaration by the deadline avoids any suspension in the year. -/
-theorem entrega_em_prazo_sem_suspensao (d e : Date) (h : e ≤ prazoDeclaracaoIRS d.y) :
-    pagamentoSuspenso (some e) d = false := by
-  have h1 : ¬ (prazoDeclaracaoIRS d.y < e) := by
+theorem entrega_em_prazo_sem_suspensao (ano : Nat) (d e : Date)
+    (h : e ≤ prazoDeclaracaoIRS ano) : pagamentoSuspenso ano (some e) d = false := by
+  have h1 : ¬ (prazoDeclaracaoIRS ano < e) := by
     intro hh
     exact absurd (Nat.lt_of_lt_of_le hh h) (Nat.lt_irrefl _)
   simp [pagamentoSuspenso, h1]
 
 /-- Without delivery, a payment after the deadline is suspended and one up to it is not. -/
-theorem sem_entrega_suspensao (d : Date) :
-    pagamentoSuspenso none d = decide (prazoDeclaracaoIRS d.y < d) := by
+theorem sem_entrega_suspensao (ano : Nat) (d : Date) :
+    pagamentoSuspenso ano none d = decide (prazoDeclaracaoIRS ano < d) := by
   simp [pagamentoSuspenso]
+
+/-- A declaration due in 2014 and never delivered keeps the payment suspended in January 2015; one
+delivered on 15 January 2015 gives it back from 1 February. -/
+example : pagamentoSuspenso 2014 none ⟨2014, 12, 20⟩ = true ∧
+    pagamentoSuspenso 2014 none ⟨2015, 1, 20⟩ = true ∧
+    pagamentoSuspenso 2014 (some ⟨2015, 1, 15⟩) ⟨2015, 1, 31⟩ = true ∧
+    pagamentoSuspenso 2014 (some ⟨2015, 1, 15⟩) ⟨2015, 2, 1⟩ = false := by
+  decide +kernel
 
 /-! ## Article 79 -/
 
@@ -971,9 +991,11 @@ inductive DestinoPrestacao
   | municipioLisboa
   deriving DecidableEq, Repr
 
-/-- Source: Lei 83-C/2013 [decreto] art. 85 n.º 4 b) e c) (vigor 1900-01-01). The 1st instalment goes to the parish; the 2nd to
-4th go to the parish after the DGAL receives the act of effective transfer of competences signed by the city council and
-the parish board, and to the municipality of Lisbon if the DGAL has not received it by 30 October 2014. -/
+/-- The 1st instalment goes to the parish; the 2nd to 4th go to the parish once the DGAL receives
+the act of transfer of competences, and to the municipality of Lisbon if it has not by 30 October
+2014. With `autoRecebido = none` the answer is the municipality, which holds only after that day.
+
+Source: Lei 83-C/2013 [decreto] art. 85 n.º 4 b) e c) (vigor 1900-01-01). -/
 def destinoPrestacao (k : Nat) (autoRecebido : Option Date) : DestinoPrestacao :=
   if k ≤ 1 then .freguesia
   else match autoRecebido with
@@ -1189,6 +1211,10 @@ theorem duodecimos_sobra :
 inductive RegimePensao
   | segurancaSocialGeral
   | cga
+  /-- another pension, subsidy or complement of the Portaria n.º 432-A/2012, such as those of the
+  non-contributory regime -/
+  | outroDaPortaria432A
+  /-- outside that portaria -/
   | outro
   deriving DecidableEq, Repr
 
@@ -1223,10 +1249,12 @@ inductive Tratamento2014
   | foraDoArtigo
   deriving DecidableEq, Repr
 
-/-- Source: Lei 83-C/2013 [decreto] art. 114 n.º 1, 2 e 3 (vigor 1900-01-01). Treatment in 2014: the pensions indexed to the pay
-of workers in service follow that pay's reduction (n.º 2), except those of the DL 43/76 which are outside the article; the
-pensions of the general regime and of the CGA (and the supplements of the cited portaria) attributed before 1 January 2013
-are frozen (n.º 1), except the categories of n.º 3, updated by portaria; the others are outside the article. -/
+/-- Treatment in 2014: the pensions indexed to the pay of workers in service follow that pay's
+reduction (n.º 2), except those of the DL 43/76, outside the article; those of the general regime,
+of the CGA and the others of the portaria attributed before 2013 are frozen (n.º 1), except the
+categories of n.º 3, updated by portaria; the rest are outside the article.
+
+Source: Lei 83-C/2013 [decreto] art. 114 n.º 1, 2 e 3 (vigor 1900-01-01). -/
 def tratamento2014 (p : Pensao) : Tratamento2014 :=
   if p.indexadaARemuneracaoAtivos then
     (if p.atualizadaPeloDL43_76 then .foraDoArtigo else .reducaoRemuneratoria)
@@ -1236,17 +1264,27 @@ def tratamento2014 (p : Pensao) : Tratamento2014 :=
 
 /-- A frozen pension is of the general regime or the CGA, attributed before 2013 and not indexed. -/
 theorem congelada_condicoes (p : Pensao) (h : tratamento2014 p = .congelada) :
-    p.indexadaARemuneracaoAtivos = false ∧ p.regime ≠ .outro ∧ p.atribuicao < (⟨2013, 1, 1⟩ : Date) := by
+    p.indexadaARemuneracaoAtivos = false ∧ p.regime ≠ .outro ∧
+      p.atribuicao < (⟨2013, 1, 1⟩ : Date) := by
   unfold tratamento2014 at h
-  cases hi : p.indexadaARemuneracaoAtivos <;> cases hr : p.regime <;> simp_all
-  all_goals first | (split at h <;> simp_all <;> done) | skip
-  all_goals (by_cases hd : p.atribuicao < (⟨2013, 1, 1⟩ : Date) <;> simp_all)
+  split at h
+  · split at h <;> contradiction
+  · split at h
+    · contradiction
+    · split at h
+      · contradiction
+      · simp_all
 
 /-- A pension attributed on or after 1 January 2013 is never frozen. -/
 theorem atribuida_depois_nao_congelada (p : Pensao) (h : ¬ p.atribuicao < (⟨2013, 1, 1⟩ : Date)) :
     tratamento2014 p ≠ .congelada := by
   intro hc
   exact h (congelada_condicoes p hc).2.2
+
+/-- A non-contributory pension of 2010 is updated by portaria. -/
+example : tratamento2014 ⟨.outroDaPortaria432A, ⟨2010, 5, 1⟩, false, false,
+    some .naoContributivoEEquiparados⟩ = .atualizadaPorPortaria := by
+  decide
 
 /-! ## Article 115 -/
 
@@ -1314,10 +1352,11 @@ structure AgregadoDesemprego where
   /-- n.º 5: request and proof of the conditions -/
   requerimentoComProva : Bool
 
-/-- Source: Lei 83-C/2013 [decreto] art. 116 n.º 1, 2, 3 e 5 (vigor 1900-01-01). The increase (milli-percent) of the daily
-unemployment subsidy of one holder: 10 % when both partners are holders with children, or when the sole parent of a single-parent
-household is holder and gets no maintenance allowance, or (n.º 3) when the other partner has ceased to be a holder as described and
-there are children; only 10 % for each holder (n.º 2), never added; nothing without the request and proof (n.º 5). -/
+/-- The increase (milli-percent) of one holder's daily unemployment subsidy: 10 %, never added
+(n.º 2), in the cases of n.os 1 and 3; nothing without the request and proof (n.º 5). Whether the
+beneficiary is one of those of n.º 6 (`abrangidoN6`) is for the caller.
+
+Source: Lei 83-C/2013 [decreto] art. 116 n.º 1, 2, 3 e 5 (vigor 1900-01-01). -/
 def majoracaoDesemprego (a : AgregadoDesemprego) : Rate :=
   if a.requerimentoComProva
       && ((a.ambosTitulares && a.temFilhosOuEquiparadosACargo)

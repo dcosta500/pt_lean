@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 83-C/2013 (Orçamento do Estado para 2014), Capítulo III: staff measures (arts. 39 to 69)
@@ -23,25 +24,52 @@ import Law.Common
 ## Modelling choices and readings
 * Facts the statute leaves to judgment ("relevante interesse público", "imprescindível", "situações excecionais") are
   `Bool` fields. The date of entry into force of the law, which is not in these articles, is a parameter.
-* "n meses" is the same day of the month n months later, cut to the last day of a shorter month (`addMonths`).
+* "n meses" is the same day of the month n months later, cut to the last day of a shorter month
+  (`Law.Prazos.addMonths`).
 * "Durante o ano de 2014" is read as: the act or period falls in the calendar year 2014 (`in2014`).
+  Windows in years, such as this one and the requests of art. 53, have no passing of the end.
+* Counting: the law gives no rule. A date for a report (arts. 64 n.º 7 and 69 n.º 2) that falls on a
+  Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] arts. 279 e) and 296;
+  `Law.Prazos.passaFim`), also when a despacho of art. 69 n.º 3 sets it; the other reading keeps
+  the day set. Regional and municipal holidays and tolerância de ponto are not in the calendar.
 * Art. 39 n.º 7: "devessem obrigatoriamente ter ocorrido em data anterior a esta última" ("esta última" = 31 December
   2010) is read as strictly before 2010-12-31.
-* Art. 39 n.º 8 and n.º 4 b): "não podem produzir efeitos em data anterior" is read as: effects start no earlier than
-  the date on which the alteration occurs.
+* Art. 39 n.os 4 b) and 8: "não podem produzir efeitos em data anterior" is read as: not before the
+  day the ban ends (1 January 2015 for n.º 4 b)). The other reading forbids any effect before the
+  alteration itself.
+* Art. 39 n.os 11 and 12 cite the wrong numbers. N.º 11 speaks of the changes "ao abrigo do disposto
+  nos n.os 8 e 9", but they are in n.os 9 and 10 (n.º 8 is about the effects of promotions), and
+  n.º 12 says "n.os 8 a 10" where 9 to 11 is meant. To the letter the changes of n.º 10 need no
+  prior dispatch, if n.º 10 is read on its own; if it is read as part of n.º 9, which it says it
+  covers ("O disposto no número anterior abrange"), nothing changes. An observation and not a
+  finding, as the result differs in one reading only; `dispatchIssuer` follows the second.
 * Art. 45: "remuneração" in the percentages is the hourly remuneration; hours are whole hours already rounded up
   ("horas ou frações"). Results are `Law.scaled` values (10⁻⁵ cent). Both n.º 1 and n.º 2 are limited to employees whose
   normal working time does not exceed 7 h a day and 35 h a week, and to work done in 2014.
 * Art. 46: the reduction is either a fixed number of hours per working day (at least 2) or a block of consecutive hours
   in the week (at least 8); pay is reduced in the proportion of the weekly hours, rounded down to the cent.
-* Art. 48 n.º 3: the six months are elapsed on the day after `addMonths authorization 6`.
+* Arts. 48 n.º 3 and 64 n.º 3: the six months are counted in months, and as the homologation is an
+  act of an administrative procedure their end passes also from a Saturday (CPA of 1991, DL
+  442/1991 [anexo] art. 72 n.º 1 c); the CPA of 2015, art. 87 f), says the same). They are elapsed
+  on the day after that end. The other reading takes art. 72 n.º 1 b) of the CPA of 1991: the
+  period is suspended on Saturdays, Sundays and holidays, which n.º 2 counts only in periods of
+  more than six months, so it would end later.
+* Art. 64 n.º 3: the "respetiva renovação" is read as a new authorisation, which opens six months
+  from its day; it counts only for a homologation not earlier than it. The text does not give the
+  length of the renewed period.
 * Art. 55 n.º 11 (teaching and research staff) only sets reduction objectives and is not an exemption.
+* Art. 61 n.º 1 a): "EBITDA) nulo" is read to the letter, so a budget with a positive EBITDA does
+  not meet `deficitCompanyOk`. The other reading asks for an EBITDA of at least zero.
 * Art. 61 n.º 1 b): the statute does not say with respect to which year the weight of operating costs must fall;
   the comparison base is a parameter. Art. 61 n.º 5: the cap is read as 4 % on a positive net financing; with a non
   positive base no growth is allowed.
 * Art. 62 n.º 7 b): "1,5 vezes a média da receita corrente líquida dos três exercícios" is compared with the sum of the
-  three revenues, so `2 * debt ≤ sum`. Art. 63: `4 * debt > 3 * sum` (2,25 times the average).
-* Art. 69: failure to report on time is permanent: a late delivery does not cure the default.
+  three revenues, so `2 * debt ≤ sum`. Art. 63: `4 * debt > 3 * sum` (2,25 times the average), for
+  municipalities only. For a parish, art. 62 n.º 7 b) is applied to its own debt.
+* Art. 62 n.º 3: an exempt authority has no reduction to make, so its cut is zero even when it
+  raises its staff (n.º 8) or fails to inform.
+* Art. 69 n.º 4: the processes stop once the due date has passed and are processed again from the
+  day of delivery. The other reading keeps the default once and for all.
 
 ## Findings
 None.
@@ -57,15 +85,9 @@ art. 65 n.º 4, 5, 8, art. 69 n.º 1, 5 (the content of the information and the 
 namespace Law.Acts.Lei_83_C_2013.P002
 
 open Law
+open Law.Prazos (addMonths calendario passaFim roll)
 
 /-! ## Helpers -/
-
-/-- The same day `n` months later; a day past the end of the target month is moved to its last day. -/
-def addMonths (d : Date) (n : Nat) : Date :=
-  let t := d.y * 12 + (d.m - 1) + n
-  let y := t / 12
-  let m := t % 12 + 1
-  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
 
 /-- The date falls in the calendar year 2014. -/
 def in2014 (d : Date) : Bool := d.y == 2014
@@ -102,14 +124,25 @@ def promotionAllowed (dueDate : Option Date) : Prop :=
   | none => False
   | some d => d < ⟨2010, 12, 31⟩
 
-/-- Source: Lei 83-C/2013 [decreto] art. 39 n.º 8 (vigor 1900-01-01). Alterations of pay position, progressions and
-promotions occurring after the article's vigência cannot take effect before the date on which they occur. -/
-def effectsNotRetroactive (occurs effects : Date) : Prop := occurs ≤ effects
+/-- An alteration, progression or promotion made after the article ceases may not take effect
+before it ceased. `cessacao` is the first day on which the article is no longer in force; an
+alteration made before it is not reached here.
 
-/-- Source: Lei 83-C/2013 [decreto] art. 39 n.º 4 b) (vigor 1900-01-01). Pay-position alterations that occur after
-31 December 2014 (once the article has ceased) cannot take effect before they occur. -/
-def effectsNotRetroactiveAfter2014 (occurs effects : Date) : Prop :=
-  (⟨2014, 12, 31⟩ : Date) < occurs → occurs ≤ effects
+Source: Lei 83-C/2013 [decreto] art. 39 n.º 8 (vigor 1900-01-01). -/
+def effectDateLawful (cessacao dataAlteracao dataEfeitos : Date) : Bool :=
+  decide (dataAlteracao < cessacao) || decide (cessacao ≤ dataEfeitos)
+
+/-- The same rule for the pay-position alterations after 31 December 2014.
+
+Source: Lei 83-C/2013 [decreto] art. 39 n.º 4 b) (vigor 1900-01-01). -/
+def effectDateLawfulAfter2014 (dataAlteracao dataEfeitos : Date) : Bool :=
+  effectDateLawful ⟨2015, 1, 1⟩ dataAlteracao dataEfeitos
+
+/-- An alteration of 2 March 2015 may take effect from 1 January 2015, and not from 31 December
+2014. -/
+example : effectDateLawfulAfter2014 ⟨2015, 3, 2⟩ ⟨2015, 1, 1⟩ = true ∧
+    effectDateLawfulAfter2014 ⟨2015, 3, 2⟩ ⟨2014, 12, 31⟩ = false := by
+  decide
 
 /-- The four cumulative requirements of art. 39 n.º 9. -/
 structure Art39n9 where
@@ -143,9 +176,11 @@ def change2014Allowed (needJustified : Bool) (dispatchYear : Nat) (published : O
   needJustified = true ∧ dispatchYear = 2014 ∧ earliestEffectOfChange published dispatch ≤ effects ∧
     spendIncreases = false
 
-/-- Source: Lei 83-C/2013 [decreto] art. 39 n.º 11 (vigor 1900-01-01). The change of category or rank under n.º 8 and 9
-needs the prior favourable dispatch of the Government members for finance and for the sector, except in the regional
-and local administrations, where the own government bodies issue it (and the issuer is then not the Government). -/
+/-- Who decides: the members of the Government or the body's own organs. In art. 39 n.º 11 the
+dispatch is for the changes it calls those of "n.os 8 e 9", which are in n.os 9 and 10 (see the
+header).
+
+Source: Lei 83-C/2013 [decreto] art. 39 n.º 11 (vigor 1900-01-01). -/
 inductive DispatchIssuer
   | government
   | ownBody
@@ -336,11 +371,19 @@ opened unless authorised under n.º 2 (which also bounds the number of workers t
 def art48ProcedureLawful (aimedAtOutsiders : Bool) (authorised : Bool) (reqs : Art48Reqs) (maxWorkers recruited : Nat) : Prop :=
   aimedAtOutsiders = false ∨ (authorised = true ∧ art48Authorisable reqs = true ∧ recruited ≤ maxWorkers)
 
+/-- The last day of the six months to homologate the final classification list, counted from the
+authorisation and passed from a Saturday, Sunday or holiday.
+
+Source: Lei 83-C/2013 [decreto] art. 48 n.º 3, art. 64 n.º 3 (vigor 1900-01-01); DL 442/1991
+[anexo] art. 72 n.º 1 c) (vigor 2015-04-07). -/
+def homologationDeadline (autorizacao : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths autorizacao 6).toDays)
+
 /-- Source: Lei 83-C/2013 [decreto] art. 48 n.º 3 (vigor 1900-01-01). When six months have passed since the
 authorisation without the final classification list being approved, the service, after the selection methods phase, must
 ask the Government members for authorisation to proceed. -/
 def mustRequestContinuation (authorisedOn today : Date) (selectionPhaseDone homologated : Bool) : Bool :=
-  selectionPhaseDone && !homologated && decide (addMonths authorisedOn 6 < today)
+  selectionPhaseDone && !homologated && decide (homologationDeadline authorisedOn < today)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 48 n.º 5 e 6 (vigor 1900-01-01). Contracts and appointments that follow a
 procedure held in violation are null but keep full effect while they were in execution; their authors are liable
@@ -361,8 +404,15 @@ theorem art48_missing_requirement (r : Art48Reqs) (h : r.budgetCoverage = false)
 
 /-- After an authorisation, the continuation request of n.º 3 is not required on the last day of the six months. -/
 theorem continuation_not_due_on_last_day (a : Date) (s h : Bool) :
-    mustRequestContinuation a (addMonths a 6) s h = false := by
+    mustRequestContinuation a (homologationDeadline a) s h = false := by
   simp [mustRequestContinuation, date_lt_irrefl]
+
+/-- Authorised on 3 February 2014, the six months end on Sunday, 3 August: nothing is asked on
+Monday the 4th, only from the 5th. -/
+example : homologationDeadline ⟨2014, 2, 3⟩ = ⟨2014, 8, 4⟩ ∧
+    [4, 5].map (fun d => mustRequestContinuation ⟨2014, 2, 3⟩ ⟨2014, 8, d⟩ true false) =
+      [false, true] := by
+  decide +kernel
 
 /-! ## Article 52 -/
 
@@ -641,6 +691,8 @@ def Headcount.counted (h : Headcount) : Nat := h.own + h.localCompanies + h.mobi
 
 /-- Data of a local authority for arts. 62 and 63. -/
 structure LocalAuthority where
+  /-- a município, the only kind of authority that art. 63 reaches -/
+  isMunicipality : Bool
   staff2010 : Nat
   staff2011 : Nat
   staff2012 : Nat
@@ -668,7 +720,8 @@ def exempt (a : LocalAuthority) : Prop := priorReductionOk a ∧ debtLowEnough a
 
 /-- Source: Lei 83-C/2013 [decreto] art. 63 (vigor 1900-01-01). A municipality whose total debt at 31 December 2013 is more
 than 2,25 times the average net current revenue of the three previous years (`4 * debt > 3 * sum`). -/
-def veryIndebted (a : LocalAuthority) : Prop := 3 * a.revenueSum3 < 4 * a.debt
+def veryIndebted (a : LocalAuthority) : Prop :=
+  a.isMunicipality = true ∧ 3 * a.revenueSum3 < 4 * a.debt
 
 open Classical in
 /-- Source: Lei 83-C/2013 [decreto] art. 62 n.º 1 e art. 63 (vigor 1900-01-01). Minimum percentage of staff reduction
@@ -684,25 +737,47 @@ noncomputable def staffRuleMet (a : LocalAuthority) : Prop :=
   if exempt a ∧ ¬ veryIndebted a then a.staffNow ≤ a.staff2013 else reducedByAtLeast (requiredReductionPct a) a.staff2013 a.staffNow
 
 open Classical in
-/-- Source: Lei 83-C/2013 [decreto] art. 62 n.º 3 e 4 (vigor 1900-01-01). When the staff rule is not met, or when the
-quarterly information was not given by the end of the 3rd quarter (equated to non-compliance), the State transfer to the
-authority is cut by the saving that the required reduction would have produced. -/
-noncomputable def transferCut (a : LocalAuthority) (infoGivenByQ3 : Bool) (savings : Cents) : Cents :=
-  if ¬ staffRuleMet a ∨ infoGivenByQ3 = false then savings else 0
+/-- When the reduction of n.º 1 is not met, or the quarterly information was not given by the end of
+the 3rd quarter, the State transfer is cut by the saving the required reduction would have
+produced. An exempt authority has no reduction to make and loses nothing.
+
+Source: Lei 83-C/2013 [decreto] art. 62 n.º 3, 4 e 7 (vigor 1900-01-01). -/
+noncomputable def transferCut (a : LocalAuthority) (infoGivenByQ3 : Bool) (savings : Cents) :
+    Cents :=
+  if exempt a ∧ ¬ veryIndebted a then 0
+  else if ¬ staffRuleMet a ∨ infoGivenByQ3 = false then savings else 0
+
+/-- An exempt authority that goes from 100 to 101 workers breaks n.º 8 and loses nothing under
+n.º 3. -/
+example (s : Cents) :
+    let a : LocalAuthority := ⟨true, 200, 100, 100, 100, 101, 0, 0, false⟩
+    ¬ staffRuleMet a ∧ transferCut a true s = 0 := by
+  intro a
+  have he : exempt a ∧ ¬ veryIndebted a := by
+    simp [a, exempt, priorReductionOk, debtLowEnough, veryIndebted]
+  constructor
+  · unfold staffRuleMet
+    rw [if_pos he]
+    simp [a]
+  · unfold transferCut
+    rw [if_pos he]
 
 /-- A municipality above 2,25 times the average revenue can never be exempt (because 2,25 > 1,5): art. 63 never
 conflicts with the exemption of art. 62 n.º 7 as long as revenue is not negative. -/
 theorem very_indebted_not_exempt (a : LocalAuthority) (hr : 0 ≤ a.revenueSum3) (h : veryIndebted a) : ¬ exempt a := by
   intro he
   have := he.2.1
-  unfold veryIndebted at h
-  unfold debtLowEnough at this
+  have := h.2
+  unfold debtLowEnough at *
   omega
 
 /-- Debts between 1,5 and 2,25 times the average revenue get the ordinary 2 % rule with no exemption. -/
 theorem middle_debt_two_percent (a : LocalAuthority) (h1 : a.revenueSum3 < 2 * a.debt)
     (h2 : 4 * a.debt ≤ 3 * a.revenueSum3) : requiredReductionPct a = 2 := by
-  have h3 : ¬ veryIndebted a := by unfold veryIndebted; omega
+  have h3 : ¬ veryIndebted a := by
+    intro hv
+    have := hv.2
+    omega
   have h4 : ¬ exempt a := by
     intro he
     have := he.2.1
@@ -738,10 +813,23 @@ def localProcedureLawful (aimedAtOutsiders authorisedByDeliberative : Bool) (r :
     (maxWorkers recruited : Nat) : Prop :=
   aimedAtOutsiders = false ∨ (authorisedByDeliberative = true ∧ localRecruitReqsMet r = true ∧ recruited ≤ maxWorkers)
 
-/-- Source: Lei 83-C/2013 [decreto] art. 64 n.º 3 (vigor 1900-01-01). The final classification list must be approved
-within six months of the authorisation, renewable if duly justified. -/
-def localHomologationOnTime (authorisedOn homologatedOn : Date) (renewalJustified : Bool) : Prop :=
-  homologatedOn ≤ addMonths authorisedOn 6 ∨ renewalJustified = true
+/-- The final list is homologated within six months of the authorising deliberation, or of its
+grounded renewal (`renovacao` is the day of the renewal).
+
+Source: Lei 83-C/2013 [decreto] art. 64 n.º 3 (vigor 1900-01-01). -/
+def localHomologationOnTime (deliberacao homologacao : Date) (renovacao : Option Date) : Bool :=
+  decide (homologacao ≤ homologationDeadline deliberacao) ||
+    renovacao.any (fun r =>
+      decide (r ≤ homologacao) && decide (homologacao ≤ homologationDeadline r))
+
+/-- A deliberation of 3 February 2014 gives until 4 August. A renewal of 1 August gives until
+Monday, 2 February 2015, and no longer. -/
+example :
+    [4, 5].map (fun d => localHomologationOnTime ⟨2014, 2, 3⟩ ⟨2014, 8, d⟩ none) =
+      [true, false] ∧
+    [2, 3].map (fun d =>
+      localHomologationOnTime ⟨2014, 2, 3⟩ ⟨2015, 2, d⟩ (some ⟨2014, 8, 1⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 64 n.º 4 (vigor 1900-01-01). Contracts and appointments made in violation are
 null (art. 48 n.º 4 to 6 applies) and the State transfer to the authority is cut by the amount spent on them. -/
@@ -749,10 +837,10 @@ def localViolationTransferCut (violated : Bool) (spent : Cents) : Cents := if vi
 
 /-- Source: Lei 83-C/2013 [decreto] art. 64 n.º 7 (vigor 1900-01-01). Until the end of the month after each quarter, the
 local authority informs the DGAL of the workers recruited. The last day is the last day of the month following the
-quarter's end: `year`, quarter `q` (1 to 4). -/
+quarter's end, or the next working day: `year`, quarter `q` (1 to 4). -/
 def dgalReportDeadline (year q : Nat) : Date :=
   let m := 3 * q + 1
-  if 12 < m then ⟨year + 1, 1, 31⟩ else ⟨year, m, Date.daysInMonth year m⟩
+  passaFim (if 12 < m then ⟨year + 1, 1, 31⟩ else ⟨year, m, Date.daysInMonth year m⟩)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 65 n.º 1 e 2 (vigor 1900-01-01). The ban of art. 64 n.º 1 applies to
 municipalities in saneamento or rutura (art. 57 Lei 73/2013) and to local authorities above the debt limit of art. 52 of
@@ -778,43 +866,56 @@ theorem art65_education_relaxes_b :
     ¬ art65ProcedureLawful true true true false ⟨false, true, true, true, true⟩ 5 3 := by
   constructor <;> simp [art65ProcedureLawful]
 
-/-- The last day of the quarter report deadline of the fourth quarter is in January of the next year. -/
-theorem dgal_q4_next_year (y : Nat) : dgalReportDeadline y 4 = ⟨y + 1, 1, 31⟩ := by
-  simp [dgalReportDeadline]
+/-- The 4th quarter is reported in January: Saturday, 31 January 2015, stays; Sunday, 31 January
+2016, passes to 1 February. -/
+example : dgalReportDeadline 2014 4 = ⟨2015, 1, 31⟩ ∧
+    dgalReportDeadline 2015 4 = ⟨2016, 2, 1⟩ := by
+  decide +kernel
 
 /-! ## Article 69 -/
 
 /-- Source: Lei 83-C/2013 [decreto] art. 69 n.º 2 (vigor 1900-01-01). The quarterly military staff information is due
-by the 15th day of the month after the end of the quarter `q` (1 to 4) of `year`. -/
+by the 15th day of the month after the end of the quarter `q` (1 to 4) of `year`, or the next
+working day. -/
 def militaryReportDue (year q : Nat) : Date :=
-  if q = 4 then ⟨year + 1, 1, 15⟩ else ⟨year, 3 * q + 1, 15⟩
+  passaFim (if q = 4 then ⟨year + 1, 1, 15⟩ else ⟨year, 3 * q + 1, 15⟩)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 69 n.º 2 e 3 (vigor 1900-01-01). Due date, possibly changed by a despacho of the
 Government members for finance and defence (`changed`). -/
 def militaryReportDeadline (year q : Nat) (changed : Option Date) : Date :=
   match changed with
-  | some d => d
+  | some d => passaFim d
   | none => militaryReportDue year q
 
-/-- Source: Lei 83-C/2013 [decreto] art. 69 n.º 2, 4 e 6 (vigor 1900-01-01). A branch of the Armed Forces (or the GNR)
-that did not deliver on time is in default for good: from the day after the due date no process on military personnel
-depending on the opinion of the Government members for finance and defence sent by it is processed. -/
-def mustNotProcess (due today : Date) (delivered : Option Date) : Bool :=
-  decide (due < today) && (match delivered with | some d => decide (due < d) | none => true)
+/-- Whether, on the day `hoje`, the processes on military personnel sent by the branch of the Armed
+Forces (or the GNR) that need the finance and defence opinion are processed: they are not once the
+due date has passed and until the data are delivered (`entrega`).
 
-/-- The due dates of quarters 1 to 4 follow each other in time. -/
-theorem due_dates_increase (y : Nat) :
-    (militaryReportDue y 1).key < (militaryReportDue y 2).key ∧
-    (militaryReportDue y 2).key < (militaryReportDue y 3).key ∧
-    (militaryReportDue y 3).key < (militaryReportDue y 4).key := by
-  refine ⟨?_, ?_, ?_⟩ <;> simp [militaryReportDue, Date.key] <;> omega
+Source: Lei 83-C/2013 [decreto] art. 69 n.º 2, 4 e 6 (vigor 1900-01-01). -/
+def personnelFilesProcessed (due : Date) (entrega : Option Date) (hoje : Date) : Bool :=
+  decide (hoje ≤ due) || entrega.any (fun d => decide (d ≤ hoje))
 
-/-- A report delivered on the due date is on time and does not block processing. -/
-theorem on_time_not_blocked (due today : Date) : mustNotProcess due today (some due) = false := by
-  simp [mustNotProcess, date_lt_irrefl]
+/-- A report delivered on the due date never blocks processing. -/
+theorem on_time_not_blocked (due today : Date) :
+    personnelFilesProcessed due (some due) today = true := by
+  have h : today ≤ due ∨ due ≤ today := Nat.le_total today.key due.key
+  simp [personnelFilesProcessed, h]
 
 /-- A report not delivered, once the due date has passed, blocks processing. -/
-theorem missing_report_blocks (due today : Date) (h : due < today) : mustNotProcess due today none = true := by
-  simp [mustNotProcess, h]
+theorem missing_report_blocks (due today : Date) (h : due < today) :
+    personnelFilesProcessed due none today = false := by
+  have : ¬ today ≤ due := Nat.not_le.mpr h
+  simp [personnelFilesProcessed, this]
+
+/-- Data for the 1st quarter of 2014, due on 15 April: undelivered, the files stop from the 16th;
+delivered on the 16th, a day late, they are processed again from that day. -/
+example : personnelFilesProcessed (militaryReportDue 2014 1) none ⟨2014, 4, 15⟩ = true ∧
+    personnelFilesProcessed (militaryReportDue 2014 1) none ⟨2014, 4, 20⟩ = false ∧
+    personnelFilesProcessed (militaryReportDue 2014 1) (some ⟨2014, 4, 16⟩) ⟨2014, 4, 20⟩ =
+      true := by
+  decide +kernel
+
+/-- Sunday, 15 January 2017, passes to Monday. -/
+example : militaryReportDue 2016 4 = ⟨2017, 1, 16⟩ := by decide +kernel
 
 end Law.Acts.Lei_83_C_2013.P002

@@ -30,7 +30,9 @@ import Law.Prazos.Suspensos
   N.º 15 is read as an additional condition of application (holding at least one n.º 7 benefit other than
   survivors' pensions). N.º 6 reduces the pension in the proportion between the old and the new percentage.
   N.º 11 floor: after the change the global monthly value is not below 2000 EUR, so the survivor's pension is raised
-  to `2000 EUR - other payments` when needed.
+  to `2000 EUR - other payments` when needed. That floor is applied to the pensions of n.º 6 too,
+  which take the rates of n.os 1, 2 and 4. To the letter n.º 11 lists only n.os 1, 3, 4 and 10 b),
+  and in the other reading those of n.º 6 have no floor.
   Left out: n.º 5 (same rule as n.º 1 for pensions in payment), n.º 9, n.º 12, n.º 14 (accumulation with other cuts).
 * Art. 122: the limits are "em cada momento" and include advances made up to 2013 (n.º 4), so the inputs are
   outstanding stocks. N.º 3 compensation is read as: with the authorization, only the sum of the two limits binds.
@@ -43,12 +45,15 @@ import Law.Prazos.Suspensos
 * Art. 154 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
   are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
   four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
-* Art. 157: the five years run from notification; they are elapsed on the day after `addMonths notified 60`.
+* Art. 157 n.º 1: the period runs from notification, five years unless a special rule sets another,
+  read as another number of years. It ends on the corresponding day (`Law.Prazos.addMonths`), also
+  when that is a Sunday or holiday. The other reading passes such an end to the next working day
+  (DL 47344/1966 [anexo] arts. 279 e) and 296), which do not except prescription.
 * Fixed dates and reporting periods (arts. 126, 152 and 156 n.º 2): an end on a Sunday or holiday
   passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). 15 February 2015 (art. 126) is
   a Sunday, so the payments and the closing of the account can be made on the 16th. In the other
   reading, 15 February in n.º 1 is a condition of the expense, not a period for an act, and does not
-  move. The five years of art. 157 extinguish a right, and do not move.
+  move.
 * Art. 176: `annualRmmg` and `rmmg` are parameters. The deduction of n.º 2 a) is taken from the coleta of the
   surcharge and cannot make it negative; the surcharge is due when positive, and a negative balance is a refund.
 * Art. 196: unit hundredths of a cent per litre (0,005 EUR/l = 50). The 3 % retained by the AT comes off the
@@ -66,20 +71,13 @@ procedure); art. 163 n.º 1 (authorization itself); art. 176 n.º 3, 4, 6, 8 (re
 namespace Law.Acts.Lei_83_C_2013.P004
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd passaFim)
+open Law.Prazos (addMonths calendario ccEnd cpaEnd passaFim)
 
 /-- Whole euros as cents. -/
 def eur (n : Int) : Cents := n * 100
 
 /-- The last day of a month. -/
 def lastDay (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
-
-/-- The same day `n` months later; a day past the end of the target month is moved to its last day. -/
-def addMonths (d : Date) (n : Nat) : Date :=
-  let t := d.y * 12 + (d.m - 1) + n
-  let y := t / 12
-  let m := t % 12 + 1
-  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
 
 /-- Percentage of an amount in milli-percent, rounded down. -/
 def pct (x : Cents) (r : Rate) : Cents := x * r / 100000
@@ -169,8 +167,10 @@ survivors' rates and the pension under the table is not distributed among the ot
 def undistributedDifference (underOldRates underTable : Cents) : Cents :=
   max 0 (underOldRates - underTable)
 
-/-- Source: Lei 83-C/2013 [decreto] art. 117 n.º 1, 6 e 11 (vigor 1900-01-01). New global monthly value of a survivor
-whose pension is changed to `newPension` (before the floor) with the `others` payments. -/
+/-- New global monthly value of a survivor whose pension is changed to `newPension` (before the
+floor) with the `others` payments. For n.º 6 the floor is a reading (see the header).
+
+Source: Lei 83-C/2013 [decreto] art. 117 n.º 1, 6 e 11 (vigor 1900-01-01). -/
 def newGlobal (newPension others : Cents) : Cents := withFloor newPension others + others
 
 /-- The floor of n.º 11: whenever the other payments are non-negative, the new global monthly value is at least 2000 EUR. -/
@@ -450,23 +450,39 @@ def laterTransferDeadline (notified : Date) : Date :=
 /-- Notified on 21 March 2014, the 30th day is Easter Sunday, 20 April. -/
 example : laterTransferDeadline ⟨2014, 3, 21⟩ = ⟨2014, 4, 21⟩ := by decide +kernel
 
-/-- Source: Lei 83-C/2013 [decreto] art. 157 n.º 1 (vigor 1900-01-01). The right to the return of money deposited in judicial
-proceedings prescribes five years after the holder is notified of the right to apply for it (unless a special rule
-says otherwise): prescribed on the day after the fifth anniversary. -/
-def depositPrescribed (notified : Option Date) (specialRuleOtherwise : Bool) (today : Date) : Prop :=
-  match notified with
-  | none => False
-  | some n => specialRuleOtherwise = false ∧ addMonths n 60 < today
+/-- Prescription period in years: five, unless a special rule sets another.
 
-instance (n : Option Date) (s : Bool) (t : Date) : Decidable (depositPrescribed n s t) := by
-  unfold depositPrescribed; cases n <;> infer_instance
+Source: Lei 83-C/2013 [decreto] art. 157 n.º 1 (vigor 1900-01-01). -/
+def prescriptionYears (specialLawYears : Option Nat) : Nat := specialLawYears.getD 5
+
+/-- Whether the right to the return of a court deposit can still be exercised on the day `pedido`,
+the period running from the notification of the right to apply for it (`notificacao`, `none` if the
+holder was never notified).
+
+Source: Lei 83-C/2013 [decreto] art. 157 n.º 1 (vigor 1900-01-01). -/
+def depositRecoverable (specialLawYears : Option Nat) (notificacao : Option Date)
+    (pedido : Date) : Bool :=
+  notificacao.all (fun n =>
+    decide (pedido ≤ addMonths n (12 * prescriptionYears specialLawYears)))
 
 /-- Source: Lei 83-C/2013 [decreto] art. 157 n.º 2 (vigor 1900-01-01). Prescribed sums are lost to the IGFEJ. -/
 def prescribedSumsBelongToIgfej : Bool := true
 
 /-- Without notification, no deposit prescribes. -/
-theorem no_prescription_without_notification (s : Bool) (t : Date) : ¬ depositPrescribed none s t := by
-  simp [depositPrescribed]
+theorem no_prescription_without_notification (s : Option Nat) (t : Date) :
+    depositRecoverable s none t = true := by
+  simp [depositRecoverable]
+
+/-- Notified on 3 March 2014: the five years end on Sunday, 3 March 2019, and do not move. -/
+example : depositRecoverable none (some ⟨2014, 3, 3⟩) ⟨2019, 3, 3⟩ = true ∧
+    depositRecoverable none (some ⟨2014, 3, 3⟩) ⟨2019, 3, 4⟩ = false := by
+  decide
+
+/-- A special period of three years also ends: nothing is left to ask for in 2040. -/
+example : depositRecoverable (some 3) (some ⟨2014, 3, 3⟩) ⟨2017, 3, 3⟩ = true ∧
+    depositRecoverable (some 3) (some ⟨2014, 3, 3⟩) ⟨2017, 3, 4⟩ = false ∧
+    depositRecoverable (some 3) (some ⟨2014, 3, 3⟩) ⟨2040, 1, 1⟩ = false := by
+  decide
 
 /-- Source: Lei 83-C/2013 [decreto] art. 163 n.º 2 d) e f) (vigor 1900-01-01). Content of the authorized decree: the
 guarantee mechanism applies only to municipalities with overdue debts to multimunicipal systems, after prior validation
