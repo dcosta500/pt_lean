@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 81/2013 (novo regime do exercício da atividade pecuária, NREAP) — batch 013
@@ -8,9 +9,23 @@ import Law.Common
 Nothing triaged.
 
 ## Modelling choices and readings
-* Periods in "dias" are modelled on abstract day indices (`Nat`): "no prazo de k dias contados de t" = the act is
-  timely iff done on a day `≤ t + k`. The act's counting rule (business vs calendar days) is not in this batch and is
-  left to the caller, who supplies the day indices. Suspensions add the suspended days.
+* The act has no rule for counting its periods. The periods of the licensing procedure (arts. 14,
+  20 to 25, 27 and 32) are therefore counted in working days (CPA art. 87 c)), with
+  `Law.Prazos.fimDiasUteis`, and a suspension (art. 20 n.º 6) adds the working days it lasts.
+  Other reading: consecutive days (CC art. 279), with an end on a Sunday or holiday passed to the
+  next working day; those ends are never later.
+* Advance notices (arts. 21 n.º 2, 30 n.ºs 3–4) and the week of art. 21 n.º 3 b) are in
+  consecutive days and do not move.
+* The communication of the start (arts. 35 n.º 4, 36 n.º 3) is a duty of the holder, with the farm
+  already authorised: consecutive days, the end passed from a Sunday or holiday (CC art. 279 e),
+  `fimDoPrazo`). Other reading: working days. A communication dated before the start does not count,
+  since the period is «até 5 dias após esse facto»; the other reading accepts it.
+* The lack of an act has its effect only after the last day, seen from the day `hoje`
+  (`emFalta`); an act dated after `hoje` does not exist yet, and a late cure, opinion or decision
+  does not undo the effect.
+* CPA art. 130 n.º 2 gives tacit approval only if the notification of the decision is not sent by
+  the first working day after the end of the period, so that under it a notification sent on that
+  day is still in time (art. 32 n.º 3); the reading used is the act's own period.
 * "Um ano" (art. 9 n.º 3) runs from the issue date to the same calendar date one year later, compared on
   `Date.key` (a 29 February issue then expires at the end of 28 February).
 * Livestock quantities are in hundredths of a cabeça normal (centi-CN), areas in hundredths of a hectare, so that
@@ -39,9 +54,12 @@ Nothing triaged.
 * Art. 27 n.º 2 ("é recusado se") read as a closed list.
 * Art. 29 n.º 2 a) "aumento de 30 % da capacidade instalada" read as an increase of at least 30 %.
 * Art. 32 n.º 1 counts from "a data da notificação prevista no n.º 3": art. 32 n.º 3 has no notification; read as
-  the art. 30 n.º 3 notification (note only, the meaning is plain). `decision_window_within_notice` shows the
-  decision window always closes no later than the planned execution date when the minimum notice is respected
-  (for class 3 exactly on it).
+  the art. 30 n.º 3 notification (note only, the meaning is plain).
+* Art. 32 n.º 3 and art. 30 n.ºs 3–4 are two separate conditions: `mayExecuteAlteration` answers
+  only the first, and the planned execution date must also respect the notice (`alterNoticeOk`).
+  The window of art. 32 is in working days and the notice in consecutive ones: for class 3 the
+  window never closes before the earliest date the notice allows
+  (`class3_window_covers_notice`); for classes 1 and 2 it can close before or after it.
 * Art. 35 n.º 2 / 36 n.º 1 refer to "a certidão prevista no artigo 28.º" (tacit approval certificate, art. 28
   read in this session): an input `Bool`.
 * Art. 38: n.º 2 b) applies to explorations of class 1 or 2 with some NP above 75 CN, and always to entrepostos and
@@ -58,13 +76,13 @@ Nothing triaged.
   art. 3 assigns it; "igual ou inferior" in b) would close the gap. The DB does not transcribe
   Annex I.
 * Art. 20 n.º 7: a consulted entity is deemed to have pronounced favourably when no express opinion
-  reaches the coordinator «no prazo previsto no n.º 3». The n.º 3 period (20 days from submission)
-  is the coordinator's own, for its preparatory opinion; the entity's period is that of n.º 2 (40
-  days from receipt of the file). Only the wrong reference, to n.º 3 instead of n.º 2, is claimed.
-  Two effects of the words as written are not claimed, because only the period of n.º 2 belongs to
-  the entity: that an opinion given within the 40 days is replaced by a deemed favourable one
-  (`tacit_literal_differs_from_n2`), and that no tacit favourable opinion ever arises where n.º 3
-  does not apply (`tacit_literal_false_without_coord_opinion`).
+  reaches the coordinator «no prazo previsto no n.º 3». The n.º 3 period (20 working days from
+  submission) is the coordinator's own, for its preparatory opinion; the entity's period is that of
+  n.º 2 (40 working days from receipt of the file). Only the wrong reference, to n.º 3 instead of
+  n.º 2, is claimed. Two effects of the words as written are not claimed, because only the period of
+  n.º 2 belongs to the entity: that an opinion given within the 40 working days is replaced by a
+  deemed favourable one (`tacit_literal_differs_from_n2`), and that no tacit favourable opinion ever
+  arises where n.º 3 does not apply (`tacit_literal_false_without_coord_opinion`).
 
 ## Left out
 Art. 1 n.º 1, 2, 5–8 (object, delegations to portarias); art. 2 definitions other than b), y), z); art. 3 n.º 2,
@@ -77,6 +95,7 @@ art. 32 n.º 2, 4; art. 35 n.º 5 / 36 n.º 4 (compliance of tacitly approved pr
 namespace Law.Acts.DL_81_2013.P013
 
 open Law
+open Law.Prazos (calendario cpaEnd cpa_ge_cont emFalta fimDiasUteis fimDoPrazo)
 
 /-- Livestock activity class (art. 3). -/
 inductive LClass | c1 | c2 | c3
@@ -222,12 +241,19 @@ def priorOpinionReusable (issued submitted : Date) (assumptionsUnchanged : Bool)
 elements and after payment of the fee. -/
 def requestAdmissible (elementsComplete feePaid : Bool) : Bool := elementsComplete && feePaid
 
-/-- Source: DL 81/2013 [decreto] art. 14 n.º 2 (vigor 1900-01-01). After notice of the intention not to admit
-(day `notice`), the request fails unless the gaps are cured within 30 days. -/
-def notAdmittedAfterNotice (notice : Nat) (cured : Option Nat) : Bool :=
-  match cured with
-  | none => true
-  | some c => notice + 30 < c
+/-- Source: DL 81/2013 [decreto] art. 14 n.º 2 (vigor 1900-01-01). After notice of the intention not
+to admit (day `notice`), the request fails once 30 working days pass without the gaps cured. -/
+def notAdmittedAfterNotice (notice hoje : Date) (cured : Option Date) : Bool :=
+  emFalta (fimDiasUteis notice 30) hoje cured
+
+/-- Cured on 14 April, the 30th working day after 2 March, is in time; nothing is decided before
+that day has passed. -/
+example :
+    notAdmittedAfterNotice ⟨2026, 3, 2⟩ ⟨2026, 5, 1⟩ (some ⟨2026, 4, 14⟩) = false ∧
+    notAdmittedAfterNotice ⟨2026, 3, 2⟩ ⟨2026, 5, 1⟩ (some ⟨2026, 4, 15⟩) = true ∧
+    [14, 15].map (fun d => notAdmittedAfterNotice ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩ none) =
+      [false, true] := by
+  decide +kernel
 
 /-! ## Art. 20 — opinions in the procedure -/
 
@@ -240,93 +266,138 @@ declaração prévia, except for the CCDR decision. -/
 def halved (p : Proc) (ccdr : Bool) (k : Nat) : Nat :=
   if p = .declaracaoPrevia && !ccdr then k / 2 else k
 
-/-- Source: DL 81/2013 [decreto] art. 20 n.º 1 (vigor 1900-01-01). Coordinator forwards the request to the
-consulted entities within 5 days of admission. -/
-def forwardDeadline (admission : Nat) : Nat := admission + 5
+/-- Source: DL 81/2013 [decreto] art. 20 n.º 1 (vigor 1900-01-01). Coordinator forwards the request
+to the consulted entities within 5 working days of admission. -/
+def forwardDeadline (admission : Date) : Date := fimDiasUteis admission 5
 
-/-- Source: DL 81/2013 [decreto] art. 20 n.º 2 (vigor 1900-01-01). Consulted entity's period: 40 days from
-receipt of the file plus any suspension (n.º 6); `none` for the regimes with their own periods (CCDR under art.
-56 n.º 2, environmental licence, safety report, AIA, water title). Not halved by n.º 8. -/
-def entityDeadline (specialRegime : Bool) (receipt suspended : Nat) : Option Nat :=
-  if specialRegime then none else some (receipt + 40 + suspended)
+/-- Source: DL 81/2013 [decreto] art. 20 n.º 2 (vigor 1900-01-01). Consulted entity's period: 40
+working days from receipt of the file plus those of a suspension (n.º 6); `none` for the regimes
+with their own periods (CCDR under art. 56 n.º 2, environmental licence, safety report, AIA, water
+title). Not halved by n.º 8. -/
+def entityDeadline (specialRegime : Bool) (receipt : Date) (suspended : Nat) : Option Date :=
+  if specialRegime then none else some (fimDiasUteis receipt (40 + suspended))
 
-/-- Source: DL 81/2013 [decreto] art. 20 n.º 3 (vigor 1900-01-01). Coordinator's period for an opinion on which
-the consulted entity depends: 20 days from submission (10 for declaração prévia, n.º 8). -/
-def coordOpinionDeadline (p : Proc) (ccdr : Bool) (submission : Nat) : Nat :=
-  submission + halved p ccdr 20
-
-/-- Source: DL 81/2013 [decreto] art. 20 n.º 4 (vigor 1900-01-01). A consulted entity's request to invite the
-applicant to cure omissions must reach the coordinator by the 10th day of the n.º 2 period (5th for declaração
+/-- Source: DL 81/2013 [decreto] art. 20 n.º 3 (vigor 1900-01-01). Coordinator's period for an
+opinion on which the consulted entity depends: 20 working days from submission (10 for declaração
 prévia, n.º 8). -/
-def cureRequestTimely (p : Proc) (ccdr : Bool) (receipt requestDay : Nat) : Bool :=
-  decide (requestDay ≤ receipt + halved p ccdr 10)
+def coordOpinionDeadline (p : Proc) (ccdr : Bool) (submission : Date) : Date :=
+  fimDiasUteis submission (halved p ccdr 20)
 
-/-- Source: DL 81/2013 [decreto] art. 20 n.º 5 (vigor 1900-01-01). Applicant's period to add the elements: 20
-days from the coordinator's order (10 for declaração prévia). -/
-def applicantSupplyDeadline (p : Proc) (ccdr : Bool) (order : Nat) : Nat := order + halved p ccdr 20
+/-- Source: DL 81/2013 [decreto] art. 20 n.º 4 (vigor 1900-01-01). A consulted entity's request to
+invite the applicant to cure omissions must reach the coordinator by the 10th working day of the
+n.º 2 period (5th for declaração prévia, n.º 8). -/
+def cureRequestTimely (p : Proc) (ccdr : Bool) (receipt requestDay : Date) : Bool :=
+  decide (requestDay ≤ fimDiasUteis receipt (halved p ccdr 10))
 
-/-- Source: DL 81/2013 [decreto] art. 20 n.º 7 (vigor 1900-01-01). Tacit favourable opinion, literal reading:
-no express opinion reached the coordinator within "o prazo previsto no n.º 3". When n.º 3 does not apply
-(`dependsOnCoord = false`) there is no such period. -/
-def tacitFavourableLiteral (dependsOnCoord : Bool) (p : Proc) (ccdr : Bool) (submission : Nat)
-    (delivered : Option Nat) : Bool :=
-  if dependsOnCoord then
-    match delivered with
-    | none => true
-    | some d => coordOpinionDeadline p ccdr submission < d
-  else false
+/-- Source: DL 81/2013 [decreto] art. 20 n.º 5 (vigor 1900-01-01). Applicant's period to add the
+elements: 20 working days from the coordinator's order (10 for declaração prévia). -/
+def applicantSupplyDeadline (p : Proc) (ccdr : Bool) (order : Date) : Date :=
+  fimDiasUteis order (halved p ccdr 20)
 
-/-- Alternative reading of art. 20 n.º 7 with the entity's own n.º 2 period. -/
-def tacitFavourableN2 (receipt suspended : Nat) (delivered : Option Nat) : Bool :=
-  match delivered with
-  | none => true
-  | some d => receipt + 40 + suspended < d
+/-- Source: DL 81/2013 [decreto] art. 20 n.º 7 (vigor 1900-01-01). Tacit favourable opinion, literal
+reading: no express opinion reached the coordinator within "o prazo previsto no n.º 3". When n.º 3
+does not apply (`dependsOnCoord = false`) there is no such period. -/
+def tacitFavourableLiteral (dependsOnCoord : Bool) (p : Proc) (ccdr : Bool) (submission hoje : Date)
+    (delivered : Option Date) : Bool :=
+  dependsOnCoord && emFalta (coordOpinionDeadline p ccdr submission) hoje delivered
+
+/-- Alternative reading of art. 20 n.º 7 with the entity's own n.º 2 period; the regimes that
+`entityDeadline` leaves out have no tacit opinion here. -/
+def tacitFavourableN2 (specialRegime : Bool) (receipt : Date) (suspended : Nat) (hoje : Date)
+    (delivered : Option Date) : Bool :=
+  match entityDeadline specialRegime receipt suspended with
+  | some limit => emFalta limit hoje delivered
+  | none => false
+
+/-- The periods of art. 20 from Monday, 2 March 2026. -/
+example :
+    forwardDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 9⟩ ∧
+    entityDeadline false ⟨2026, 3, 2⟩ 0 = some ⟨2026, 4, 28⟩ ∧
+    coordOpinionDeadline .autorizacao false ⟨2026, 3, 2⟩ = ⟨2026, 3, 30⟩ ∧
+    applicantSupplyDeadline .autorizacao false ⟨2026, 3, 2⟩ = ⟨2026, 3, 30⟩ ∧
+    cureRequestTimely .autorizacao false ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ = true ∧
+    cureRequestTimely .autorizacao false ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ = false := by
+  decide +kernel
+
+/-- Under n.º 2 an opinion of 27 April stands; silence counts only after 28 April, a later opinion
+does not undo it, and the special regimes have no such silence. -/
+example :
+    tacitFavourableN2 false ⟨2026, 3, 2⟩ 0 ⟨2026, 5, 5⟩ (some ⟨2026, 4, 27⟩) = false ∧
+    [28, 29].map (fun d => tacitFavourableN2 false ⟨2026, 3, 2⟩ 0 ⟨2026, 4, d⟩ none) =
+      [false, true] ∧
+    tacitFavourableN2 false ⟨2026, 3, 2⟩ 0 ⟨2026, 5, 5⟩ (some ⟨2026, 4, 29⟩) = true ∧
+    tacitFavourableN2 true ⟨2026, 3, 2⟩ 0 ⟨2026, 5, 5⟩ none = false := by
+  decide +kernel
 
 /-- Finding: art. 20 n.º 7 cites the period of n.º 3, the coordinator's own, where it means that of
-n.º 2. With the number as written, an opinion delivered on day `submission + 21` would be timely
-under n.º 2 and yet replaced by a deemed favourable one. Only the wrong reference is claimed, not
-that effect. -/
-theorem tacit_literal_differs_from_n2 (s r susp : Nat) (h : s ≤ r) :
-    entityDeadline false r susp = some (r + 40 + susp) ∧ s + 21 ≤ r + 40 + susp ∧
-    tacitFavourableLiteral true .autorizacao false s (some (s + 21)) = true ∧
-    tacitFavourableN2 r susp (some (s + 21)) = false := by
-  refine ⟨rfl, by omega, ?_, ?_⟩
-  · simp [tacitFavourableLiteral, coordOpinionDeadline, halved]
-  · simp [tacitFavourableN2]; omega
+n.º 2. With the number as written, an opinion delivered after the n.º 3 period and within that of
+n.º 2 is timely and yet replaced by a deemed favourable one. Only the wrong reference is claimed,
+not that effect. -/
+theorem tacit_literal_differs_from_n2 (s r d hoje : Date) (susp : Nat)
+    (h1 : coordOpinionDeadline .autorizacao false s < d)
+    (h2 : d ≤ fimDiasUteis r (40 + susp))
+    (h3 : coordOpinionDeadline .autorizacao false s < hoje) :
+    tacitFavourableLiteral true .autorizacao false s hoje (some d) = true ∧
+    tacitFavourableN2 false r susp hoje (some d) = false := by
+  have hlate : ¬ d ≤ coordOpinionDeadline .autorizacao false s := Nat.not_le.mpr h1
+  constructor
+  · simp [tacitFavourableLiteral, emFalta, h3, hlate]
+  · simp [tacitFavourableN2, entityDeadline, emFalta, h2]
+
+/-- Such an opinion exists: submission and receipt on 2 March 2026, opinion on 27 April. -/
+example :
+    tacitFavourableLiteral true .autorizacao false ⟨2026, 3, 2⟩ ⟨2026, 5, 5⟩
+      (some ⟨2026, 4, 27⟩) = true ∧
+    tacitFavourableN2 false ⟨2026, 3, 2⟩ 0 ⟨2026, 5, 5⟩ (some ⟨2026, 4, 27⟩) = false := by
+  decide +kernel
 
 /-- Not claimed as a finding: with the wrong number of n.º 7 as written, no tacit favourable opinion
 would arise where the entity's opinion does not depend on a coordinator opinion, even if the entity
 never answers. The period meant is that of n.º 2. -/
-theorem tacit_literal_false_without_coord_opinion (p : Proc) (ccdr : Bool) (s : Nat)
-    (d : Option Nat) :
-    tacitFavourableLiteral false p ccdr s d = false := rfl
+theorem tacit_literal_false_without_coord_opinion (p : Proc) (ccdr : Bool) (s hoje : Date)
+    (d : Option Date) :
+    tacitFavourableLiteral false p ccdr s hoje d = false := rfl
 
 /-! ## Art. 21 — vistoria -/
 
-/-- Source: DL 81/2013 [decreto] art. 21 n.º 1 (vigor 1900-01-01). Vistoria within 30 days of admission of the
-operating-licence request. -/
-def vistoriaTimely (admission day : Nat) : Bool := decide (day ≤ admission + 30)
+/-- Source: DL 81/2013 [decreto] art. 21 n.º 1 (vigor 1900-01-01). Vistoria within 30 working days
+of admission of the operating-licence request. -/
+def vistoriaTimely (admission day : Date) : Bool :=
+  decide (day.toDays ≤ (fimDiasUteis admission 30).toDays)
 
-/-- Source: DL 81/2013 [decreto] art. 21 n.º 2 (vigor 1900-01-01). Notice of the vistoria at least 10 days ahead. -/
-def vistoriaNoticeOk (notice firstDay : Nat) : Bool := decide (notice + 10 ≤ firstDay)
+/-- Source: DL 81/2013 [decreto] art. 21 n.º 2 (vigor 1900-01-01). Notice of the vistoria at least
+10 consecutive days ahead. -/
+def vistoriaNoticeOk (notice firstDay : Date) : Bool :=
+  decide (notice.toDays + 10 ≤ firstDay.toDays)
 
-/-- Source: DL 81/2013 [decreto] art. 21 n.º 3 (vigor 1900-01-01). A fixed-day vistoria is one day with joint
-presence; a period vistoria may not exceed one week (7 days counting both ends). -/
-def vistoriaWindowOk (fixedDay : Bool) (firstDay lastDay : Nat) : Bool :=
-  if fixedDay then firstDay == lastDay else decide (firstDay ≤ lastDay && lastDay ≤ firstDay + 6)
+/-- Source: DL 81/2013 [decreto] art. 21 n.º 3 (vigor 1900-01-01). A fixed-day vistoria is one day
+with joint presence; a period vistoria may not exceed one week (7 days counting both ends). -/
+def vistoriaWindowOk (fixedDay : Bool) (firstDay lastDay : Date) : Bool :=
+  if fixedDay then firstDay == lastDay
+  else decide (firstDay.toDays ≤ lastDay.toDays ∧ lastDay.toDays ≤ firstDay.toDays + 6)
 
-/-- Source: DL 81/2013 [decreto] art. 21 n.º 4 (vigor 1900-01-01). The coordinator's share of the fee is refunded
-when the 30-day period lapses without vistoria for reasons not attributable to the applicant. -/
-def feeRefundDue (admission : Nat) (held : Option Nat) (attributableToApplicant : Bool) : Bool :=
-  !attributableToApplicant &&
-    match held with
-    | none => true
-    | some v => admission + 30 < v
+/-- Source: DL 81/2013 [decreto] art. 21 n.º 4 (vigor 1900-01-01). The coordinator's share of the
+fee is refunded when the 30 working days lapse without vistoria for reasons not attributable to the
+applicant. -/
+def feeRefundDue (admission hoje : Date) (held : Option Date) (attributableToApplicant : Bool) :
+    Bool :=
+  !attributableToApplicant && emFalta (fimDiasUteis admission 30) hoje held
 
-/-- To hold a timely vistoria the notice must go out by day 20 after admission. -/
-theorem latest_notice (adm notice v : Nat) (h1 : vistoriaTimely adm v = true)
-    (h2 : vistoriaNoticeOk notice v = true) : notice ≤ adm + 20 := by
-  simp [vistoriaTimely, vistoriaNoticeOk] at *; omega
+/-- To hold a timely vistoria the notice must go out at least 10 consecutive days before the end of
+the 30 working days. -/
+theorem latest_notice (adm notice v : Date) (h1 : vistoriaTimely adm v = true)
+    (h2 : vistoriaNoticeOk notice v = true) :
+    notice.toDays + 10 ≤ (fimDiasUteis adm 30).toDays := by
+  simp only [vistoriaTimely, vistoriaNoticeOk, decide_eq_true_eq] at h1 h2
+  exact Nat.le_trans h2 h1
+
+/-- Admission on 2 March 2026: the vistoria is timely on 14 April, and the refund is due only from
+the 15th. -/
+example :
+    vistoriaTimely ⟨2026, 3, 2⟩ ⟨2026, 4, 14⟩ = true ∧
+    vistoriaTimely ⟨2026, 3, 2⟩ ⟨2026, 4, 15⟩ = false ∧
+    [14, 15].map (fun d => feeRefundDue ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩ none false) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 22 — auto de vistoria -/
 
@@ -337,9 +408,16 @@ def autoValid (conformity corrections complaints proposal refusalForNonconformit
     Bool :=
   conformity && corrections && complaints && proposal && (!refusalForNonconformity || statesRelevance)
 
-/-- Source: DL 81/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). Copies of the auto to the applicant on the
-last vistoria day or within the next 10 days. -/
-def autoCopiesTimely (lastDay delivered : Nat) : Bool := decide (lastDay ≤ delivered && delivered ≤ lastDay + 10)
+/-- Source: DL 81/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). Copies of the auto to the
+applicant on the last vistoria day or within the next 10 working days. -/
+def autoCopiesTimely (lastDay delivered : Date) : Bool :=
+  decide (lastDay ≤ delivered ∧ delivered ≤ fimDiasUteis lastDay 10)
+
+/-- A vistoria ending on 2 March 2026: copies until 16 March. -/
+example :
+    autoCopiesTimely ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ = true ∧
+    autoCopiesTimely ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ = false := by
+  decide +kernel
 
 /-! ## Decisions (arts. 23–27) -/
 
@@ -347,10 +425,11 @@ def autoCopiesTimely (lastDay delivered : Nat) : Bool := decide (lastDay ≤ del
 inductive Outcome | favourable | conditioned | unfavourable
   deriving DecidableEq, Repr
 
-/-- Source: DL 81/2013 [decreto] art. 23 n.º 3 (vigor 1900-01-01). Decision on the installation authorisation
-within 15 days of the last opinion received or, if some entity is silent, of the end of its period. -/
-def installDecisionDeadline (allPronounced : Bool) (lastReceipt periodEnd : Nat) : Nat :=
-  (if allPronounced then lastReceipt else periodEnd) + 15
+/-- Source: DL 81/2013 [decreto] art. 23 n.º 3 (vigor 1900-01-01). Decision on the installation
+authorisation within 15 working days of the last opinion received or, if some entity is silent, of
+the end of its period. -/
+def installDecisionDeadline (allPronounced : Bool) (lastReceipt periodEnd : Date) : Date :=
+  fimDiasUteis (if allPronounced then lastReceipt else periodEnd) 15
 
 /-- Refusal grounds of art. 23 n.º 4 a)–h). -/
 structure InstallGrounds where
@@ -369,21 +448,29 @@ def installRefused (g : InstallGrounds) : Bool :=
   g.diaUnfavourable || g.envLicenceRefused || g.urbanRefused || g.safetyReportRefused ||
   g.wasteLicenceRefused || g.gheTitleRefused || g.waterTitleRefused || g.locationUnfavourable
 
-/-- Source: DL 81/2013 [decreto] art. 23 n.º 6 (vigor 1900-01-01). Communication of the decision within 5 days. -/
-def installCommunicationDeadline (decision : Nat) : Nat := decision + 5
+/-- Source: DL 81/2013 [decreto] art. 23 n.º 6 (vigor 1900-01-01). Communication of the decision
+within 5 working days. -/
+def installCommunicationDeadline (decision : Date) : Date := fimDiasUteis decision 5
 
-/-- Source: DL 81/2013 [decreto] art. 24 n.º 1 (vigor 1900-01-01). Licence decision 10 days from the vistoria, or
-from knowledge of the environmental licence decision when that comes after the end of the first period (the
-RJUE periods when alteration works are imposed are outside this model). -/
-def licenceDecisionDeadline (vistoria : Nat) (envKnowledge : Option Nat) : Nat :=
+/-- Source: DL 81/2013 [decreto] art. 24 n.º 1 (vigor 1900-01-01). Licence decision 10 working days
+from the vistoria, or from knowledge of the environmental licence decision when that comes after the
+end of the first period (the RJUE periods when alteration works are imposed are outside this
+model). -/
+def licenceDecisionDeadline (vistoria : Date) (envKnowledge : Option Date) : Date :=
+  let first := fimDiasUteis vistoria 10
   match envKnowledge with
-  | some k => if vistoria + 10 < k then k + 10 else vistoria + 10
-  | none => vistoria + 10
+  | some k => if first < k then fimDiasUteis k 10 else first
+  | none => first
 
-theorem licenceDeadline_ge (v : Nat) (k : Option Nat) : v + 10 ≤ licenceDecisionDeadline v k := by
-  cases k with
-  | none => simp [licenceDecisionDeadline]
-  | some k => simp only [licenceDecisionDeadline]; split <;> omega
+/-- From 2 March 2026: installation by 23 March, its communication (from a decision of 2 March) by
+9 March, licence by 16 March, or by 6 April if the environmental licence is only known on 20
+March. -/
+example :
+    installDecisionDeadline true ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ = ⟨2026, 3, 23⟩ ∧
+    installCommunicationDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 9⟩ ∧
+    licenceDecisionDeadline ⟨2026, 3, 2⟩ none = ⟨2026, 3, 16⟩ ∧
+    licenceDecisionDeadline ⟨2026, 3, 2⟩ (some ⟨2026, 3, 20⟩) = ⟨2026, 4, 6⟩ := by
+  decide +kernel
 
 /-- Facts relevant to the operating licence (art. 24 n.º 2–6). -/
 structure LicenceFacts where
@@ -441,11 +528,14 @@ theorem earlyStart_readings_differ :
     earlyStartFavourableNeither true true true true true = false ∧
     earlyStartFavourableLiteralOr true true true true true = true := by decide
 
-/-- Source: DL 81/2013 [decreto] art. 25 n.º 5 (vigor 1900-01-01). Decision on the declaração prévia: 10 days from
-the last opinion (or end of the consultation period if an entity is silent), or 20 days from presentation when
-there are no mandatory consultations. No prior vistoria is needed (n.º 1). -/
-def declDecisionDeadline (consultations allPronounced : Bool) (lastReceipt periodEnd presentation : Nat) : Nat :=
-  if consultations then (if allPronounced then lastReceipt else periodEnd) + 10 else presentation + 20
+/-- Source: DL 81/2013 [decreto] art. 25 n.º 5 (vigor 1900-01-01). Decision on the declaração
+prévia: 10 working days from the last opinion (or end of the consultation period if an entity is
+silent), or 20 from presentation when there are no mandatory consultations. No prior vistoria is
+needed (n.º 1). -/
+def declDecisionDeadline (consultations allPronounced : Bool)
+    (lastReceipt periodEnd presentation : Date) : Date :=
+  if consultations then fimDiasUteis (if allPronounced then lastReceipt else periodEnd) 10
+  else fimDiasUteis presentation 20
 
 /-- Facts relevant to the declaração prévia decision (art. 25 n.º 6–7). -/
 structure DeclFacts where
@@ -465,16 +555,25 @@ def declDecision (f : DeclFacts) : Outcome :=
   else if f.nonconformRelevant then .unfavourable
   else .favourable
 
-/-- Source: DL 81/2013 [decreto] art. 25 n.º 8 (vigor 1900-01-01). Communication of the final decision within 5 days. -/
-def declCommunicationDeadline (decision : Nat) : Nat := decision + 5
+/-- Source: DL 81/2013 [decreto] art. 25 n.º 8 (vigor 1900-01-01). Communication of the final
+decision within 5 working days. -/
+def declCommunicationDeadline (decision : Date) : Date := fimDiasUteis decision 5
 
 theorem declUnfavourable_has_ground (f : DeclFacts) (h : declDecision f = .unfavourable) :
     (f.nonconformRelevant || f.titlesRefused || f.ccdrUnfavourable || f.urbanRefused) = true := by
   cases f with
   | mk a b c d e => cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> simp_all [declDecision]
 
-/-- Source: DL 81/2013 [decreto] art. 27 n.º 1 (vigor 1900-01-01). Registration decided within 5 days. -/
-def registrationDeadline (submission : Nat) : Nat := submission + 5
+/-- Source: DL 81/2013 [decreto] art. 27 n.º 1 (vigor 1900-01-01). Registration decided within 5
+working days. -/
+def registrationDeadline (submission : Date) : Date := fimDiasUteis submission 5
+
+/-- From 2 March 2026. -/
+example :
+    declDecisionDeadline false true ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ = ⟨2026, 3, 30⟩ ∧
+    declCommunicationDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 9⟩ ∧
+    registrationDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 9⟩ := by
+  decide +kernel
 
 /-- Source: DL 81/2013 [decreto] art. 27 n.º 2 (vigor 1900-01-01). Registration refused if the form is wrongly
 filled, the activity belongs to a higher class, or mandatory documents are missing. -/
@@ -517,28 +616,52 @@ def alterNoticeDays : LClass → Nat
   | .c3 => 5
   | _ => 30
 
-/-- Source: DL 81/2013 [decreto] art. 30 n.º 4 (vigor 1900-01-01). The notice is timely iff given at least the
-class-dependent minimum before execution. -/
-def alterNoticeOk (cls : LClass) (notice execution : Nat) : Bool := decide (notice + alterNoticeDays cls ≤ execution)
+/-- Source: DL 81/2013 [decreto] art. 30 n.º 4 (vigor 1900-01-01). The notice is timely iff given at
+least the class-dependent minimum of consecutive days before execution. -/
+def alterNoticeOk (cls : LClass) (notice execution : Date) : Bool :=
+  decide (notice.toDays + alterNoticeDays cls ≤ execution.toDays)
 
-/-- Source: DL 81/2013 [decreto] art. 32 n.º 1 (vigor 1900-01-01). Window for the coordinator to subject the
-alteration to prior authorisation / declaração prévia: 20 days from the notice, 5 days for class 3. -/
+/-- Source: DL 81/2013 [decreto] art. 32 n.º 1 (vigor 1900-01-01). Window for the coordinator to
+subject the alteration to prior authorisation / declaração prévia: 20 working days from the notice,
+5 for class 3. -/
 def alterDecisionWindow : LClass → Nat
   | .c3 => 5
   | _ => 20
 
-/-- Source: DL 81/2013 [decreto] art. 32 n.º 3 (vigor 1900-01-01). With no decision communicated by the end of the
-window, the applicant may execute the alteration. -/
-def mayExecuteAlteration (cls : LClass) (notice : Nat) (decision : Option Nat) (day : Nat) : Bool :=
-  notice + alterDecisionWindow cls < day &&
-    match decision with
-    | none => true
-    | some d => notice + alterDecisionWindow cls < d
+/-- The last day of the art. 32 n.º 1 window. -/
+def alterWindowEnd (cls : LClass) (notice : Date) : Date :=
+  fimDiasUteis notice (alterDecisionWindow cls)
 
-/-- When the minimum notice is respected, the art. 32 window closes no later than the planned execution date. -/
-theorem decision_window_within_notice (cls : LClass) (n e : Nat) (h : alterNoticeOk cls n e = true) :
-    n + alterDecisionWindow cls ≤ e := by
-  cases cls <;> simp [alterNoticeOk, alterNoticeDays, alterDecisionWindow] at * <;> omega
+/-- Source: DL 81/2013 [decreto] art. 32 n.º 3 (vigor 1900-01-01). With no decision communicated by
+the end of the window, the applicant may execute the alteration. -/
+def mayExecuteAlteration (cls : LClass) (notice hoje : Date) (decision : Option Date) : Bool :=
+  emFalta (alterWindowEnd cls notice) hoje decision
+
+/-- The class 3 window never closes before the earliest execution date of its notice: on that day a
+decision may still be communicated. `cpaEnd` gives the day number of `alterWindowEnd`. -/
+theorem class3_window_covers_notice (n : Date) :
+    n.toDays + alterNoticeDays .c3 ≤
+      cpaEnd calendario false n.toDays (alterDecisionWindow .c3) :=
+  cpa_ge_cont _ _ _
+
+/-- A notice of 2 March 2026: a decision of 25 March is in time, and without one the alteration may
+be executed only from 31 March. -/
+example :
+    mayExecuteAlteration .c2 ⟨2026, 3, 2⟩ ⟨2026, 3, 26⟩ (some ⟨2026, 3, 25⟩) = false ∧
+    mayExecuteAlteration .c2 ⟨2026, 3, 2⟩ ⟨2026, 4, 30⟩ (some ⟨2026, 3, 25⟩) = false ∧
+    [30, 31].map (fun d => mayExecuteAlteration .c2 ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none) =
+      [false, true] := by
+  decide +kernel
+
+/-- For classes 1 and 2 the window may close before the 30 days of notice (30 March against 1 April
+2026) or after them (12 January 2027 against 10 January). -/
+example :
+    alterWindowEnd .c2 ⟨2026, 3, 2⟩ = ⟨2026, 3, 30⟩ ∧
+    alterNoticeOk .c2 ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ = true ∧
+    alterNoticeOk .c2 ⟨2026, 3, 2⟩ ⟨2026, 3, 31⟩ = false ∧
+    alterWindowEnd .c2 ⟨2026, 12, 11⟩ = ⟨2027, 1, 12⟩ ∧
+    alterNoticeOk .c2 ⟨2026, 12, 11⟩ ⟨2027, 1, 10⟩ = true := by
+  decide +kernel
 
 /-- A capacity increase under 30 % with no other trigger only needs the prior notice. -/
 theorem small_increase_notification (a : Alteration)
@@ -551,9 +674,10 @@ theorem small_increase_notification (a : Alteration)
 
 /-! ## Arts. 35–36 — start of activity -/
 
-/-- Source: DL 81/2013 [decreto] art. 35 n.º 1 (vigor 1900-01-01). Start of activity: the earlier of first use of
-the installations and first transfer of animals. -/
-def startDay (firstUse firstTransfer : Nat) : Nat := min firstUse firstTransfer
+/-- Source: DL 81/2013 [decreto] art. 35 n.º 1 (vigor 1900-01-01). Start of activity: the earlier of
+first use of the installations and first transfer of animals. -/
+def startDay (firstUse firstTransfer : Date) : Date :=
+  if firstTransfer < firstUse then firstTransfer else firstUse
 
 /-- Source: DL 81/2013 [decreto] art. 35 n.º 2 (vigor 1900-01-01). Class 1: may start with the favourable (or
 conditioned) licence decision or the art. 28 certificate; n.º 3: if an urban operation under prior control is
@@ -566,12 +690,22 @@ conditioned) decision on the declaração prévia or the art. 28 certificate; n.
 def mayStartClass2 (favourableDecl art28Certificate urbanOperation useTitle : Bool) : Bool :=
   (favourableDecl || art28Certificate) && (!urbanOperation || useTitle)
 
-/-- Source: DL 81/2013 [decreto] art. 35 n.º 4 (vigor 1900-01-01). The start date must be communicated within 5
-days after it. -/
-def startCommunicationTimely (start comm : Nat) : Bool := decide (start ≤ comm && comm ≤ start + 5)
+/-- Source: DL 81/2013 [decreto] art. 35 n.º 4 (vigor 1900-01-01). The start date must be
+communicated within 5 days after it. -/
+def startCommunicationTimely (start comm : Date) : Bool :=
+  decide (start ≤ comm ∧ comm ≤ fimDoPrazo start 5)
 
-/-- Source: DL 81/2013 [decreto] art. 36 n.º 3 (vigor 1900-01-01). Same 5-day communication duty for class 2. -/
-def startCommunicationTimelyClass2 (start comm : Nat) : Bool := startCommunicationTimely start comm
+/-- Source: DL 81/2013 [decreto] art. 36 n.º 3 (vigor 1900-01-01). Same 5-day communication duty
+for class 2. -/
+def startCommunicationTimelyClass2 (start comm : Date) : Bool := startCommunicationTimely start comm
+
+/-- A start on 3 March 2026: the 5th day is Sunday the 8th, so Monday the 9th is in time. -/
+example :
+    startCommunicationTimely ⟨2026, 3, 3⟩ ⟨2026, 3, 9⟩ = true ∧
+    startCommunicationTimely ⟨2026, 3, 3⟩ ⟨2026, 3, 10⟩ = false ∧
+    startCommunicationTimelyClass2 ⟨2026, 3, 3⟩ ⟨2026, 3, 9⟩ = true ∧
+    startCommunicationTimely ⟨2026, 3, 3⟩ ⟨2026, 3, 2⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 38 — conditions of exercise -/
 

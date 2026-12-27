@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Estatuto do Medicamento (DL 176/2006): AIM, mutual recognition, manufacturing, distribution, classification, labelling
@@ -17,24 +18,38 @@ import Law.Prazos.Counting
   decreto-lei são fixados em dias consecutivos, obedecendo o seu cômputo ao disposto no artigo
   279.º do Código Civil» (art. 196 n.º 1). The periods for an act end on `actEnd`: an
   end on a Sunday or a holiday moves to the first working day (CC art. 279 e)), and a Saturday
-  counts as one. The calendar is the national one. The notices in advance (arts. 72-A n.º 3 and 103
-  n.º 4) are counted from the notice and do not move. Where the statute says "dias úteis", a
-  caller-supplied calendar `isBD : Date → Bool` is used.
+  counts as one. The calendar is the national one, without the four holidays suspended from 2013 to
+  2015 (`Law.Prazos.calendario`). The notices in advance (arts. 72-A n.º 3 and 103 n.º 4) are
+  counted from the notice and do not move. Where the statute says "dias úteis", a caller-supplied
+  calendar `isBD : Date → Bool` is used.
 * Art. 196 n.º 2: in the authorisation procedures, the periods of INFARMED are suspended while the
   applicant is asked for further elements, «até à data da recepção». Only `tacitlyAuthorised` takes
-  the days of suspension, because there they decide the result; the other dates of arts. 37, 42, 43,
-  49 and 50 are those of a procedure without suspension.
+  the suspensions, because there they decide the result; the other dates of arts. 37, 42, 43, 49
+  and 50 are those of a procedure without suspension. A request counts only if made by the last day
+  then running, so a later one does not undo a tacit authorisation; days shared by two requests
+  count once; and the period does not end before the day the elements are received.
+* Art. 31 n.º 4: silence counts only after the last day of the period. Under CPA art. 130 n.º 2 a
+  notification sent on the first working day after it («se a notificação do ato não for expedida
+  até ao primeiro dia útil seguinte ao termo do prazo da decisão») would still be in time.
 * Facts left to judgment ("uso clínico bem estabelecido" being demonstrated, "eficácia reconhecida", "nível de segurança
   aceitável", "dúvidas quanto aos riscos", "interesse comunitário", "razões de saúde pública") are `Bool` inputs.
-* Periods in years use `addYears`, which clamps 29 February to the last day of February.
+* Periods in years are counted in months with `Law.Prazos.addMonths` (CC art. 279 c)), which takes
+  29 February to the last day of February.
 * Art. 61 n.º 1 e) "durante um prazo que não pode ser inferior a cinco anos" does not say from when the five years run; it is
   read as running from the date of the record (here: the certification of the lot), which is the same reading art. 68 n.º 2
   makes explicit (`retention_61e_eq_68_2`).
 * Art. 63 n.º 4 lets the retention period of raw-material samples be reduced "designadamente" if their stability period is
-  shorter; the only reduction modelled is to the end of that stability period.
+  shorter; the only reduction modelled is to the end of that stability period. «Pode ser reduzido»
+  does not say who decides: it is read as the holder's option, so `rawMaterialSampleKeptUntil` is
+  the earliest day allowed, and keeping the samples the full two years is also lawful.
 * Art. 72-A n.º 5: "até 31 de janeiro de cada ano" is read as the 31 January after the year in which the change happened.
 * Art. 108 n.º 2: suspension lasts "até que" the labelling is in conformity; modelled through the date compliance was restored.
-* Art. 113 n.º 6: the one-year bar is read as lasting while `asOf < first change + 1 year`.
+* Art. 85 n.º 5: «até ao final do segundo ano após a cessação da autorização» is counted from date
+  to date (two years from the cessation, CC art. 279 c)). The other reading is 31 December of the
+  second calendar year after that of the cessation.
+* Art. 113 n.º 6: «durante o período de um ano após a primeira alteração» ends at 24:00 of the
+  corresponding day of the next year (CC art. 279 c)): the bar lasts while
+  `asOf ≤ first change + 12 months`.
 * Arts. 45 n.º 1 b) / 52 n.º 1 b): "o INFARMED se proponha" is an input; the requesters of n.º 3 are an enumeration.
 * Art. 130 n.º 2: the "quando for caso disso" activity data is required only if the case calls for it (`activityDataApplies`).
 
@@ -42,8 +57,9 @@ import Law.Prazos.Counting
 None.
 
 ## Left out
-Art. 29 n.º 1 a)-d), f)-h), k)-m), o), n.os 2, 3, 5, 8, 9, 11 (general duties without a decidable condition); art. 31 n.os 1, 2, 5;
-art. 42 n.º 3, art. 43 n.º 1 "salvo nos casos previstos no artigo seguinte" (the exceptions are in other articles);
+Art. 29 n.º 1 a)-d), f)-m), o), n.os 2, 3, 5, 6, 8, 9, 11 (general duties without a decidable
+condition); art. 31 n.os 1, 2, 5; art. 42 n.º 3, art. 49 n.º 3, art. 43 n.º 1 "salvo nos casos
+previstos no artigo seguinte" (the exceptions are in other articles);
 art. 45 n.os 4-8 and art. 52 n.os 4-7 (procedure of the CHMP/PRAC, defined by EU law); art. 63 n.os 5-7; art. 68 n.os 1, 4, 5;
 art. 76 n.os 2, 3, 5; art. 85 n.os 1-4, 6; art. 94 n.os 1, 3; art. 95-A n.º 4; art. 103 n.os 1, 3; art. 113 n.os 3, 4.
 -/
@@ -51,13 +67,9 @@ art. 76 n.os 2, 3, 5; art. 85 n.os 1-4, 6; art. 94 n.os 1, 3; art. 95-A n.º 4; 
 namespace Law.Acts.DL_176_2006.P001
 
 open Law
-open Law.Prazos (ccEnd ccOpen pt roll)
+open Law.Prazos (addMonths fimDoPrazo passaFim)
 
 /-! ## Helpers -/
-
-/-- Date `k` years later; 29 February is clamped to the last day of the target February. -/
-def addYears (t : Date) (k : Nat) : Date :=
-  ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
 
 /-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
 holiday moves to the first working day.
@@ -65,7 +77,7 @@ holiday moves to the first working day.
 Source: DL 176/2006 [decreto] art. 196 n.º 1 (vigor 1900-01-01).
 
 Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
-def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
+def actEnd (trigger : Date) (n : Nat) : Date := fimDoPrazo trigger n
 
 /-- Later of two dates. -/
 def dmax (a b : Date) : Date := if a ≤ b then b else a
@@ -85,11 +97,11 @@ theorem le_dmax_right (a b : Date) : b ≤ dmax a b := by
     show b.key ≤ a.key
     omega
 
-theorem le_addYears (t : Date) (k : Nat) (hd : t.d ≤ 99) : t ≤ addYears t (k + 1) := by
-  show t.key ≤ (addYears t (k + 1)).key
-  unfold addYears Date.key
-  simp only []
-  have := Nat.zero_le (min t.d (Date.daysInMonth (t.y + (k + 1)) t.m))
+theorem le_addMonths_years (t : Date) (k : Nat) (hm : t.m ≤ 12) (hd : t.d ≤ 99) :
+    t ≤ addMonths t (12 * (k + 1)) := by
+  show t.key ≤ (addMonths t (12 * (k + 1))).key
+  have hy : t.y + 1 ≤ t.y + (t.m - 1 + 12 * (k + 1)) / 12 := by omega
+  simp only [addMonths, Date.key]
   omega
 
 /-- First business day strictly after `d`, for a calendar `isBD` (search bounded at 366 days). -/
@@ -175,6 +187,11 @@ example :
     ¬ hearingRequestInTime ⟨2026, 5, 1⟩ ⟨2026, 6, 2⟩ := by
   decide +kernel
 
+/-- 1 December 2014 was not a holiday: the 30 days from 1 November end on it. -/
+example : hearingRequestInTime ⟨2014, 11, 1⟩ ⟨2014, 12, 1⟩ ∧
+    ¬ hearingRequestInTime ⟨2014, 11, 1⟩ ⟨2014, 12, 2⟩ := by
+  decide +kernel
+
 /-! ## Art. 29 — obrigações do titular -/
 
 /-- Source: DL 176/2006 [decreto] art. 29 n.º 1 n) (vigor 2019-08-17). On request, the
@@ -202,37 +219,112 @@ def mayRequestShortagePlan (notifiedUnderE potentialPublicHealthRisk : Bool) : P
 
 /-! ## Art. 31 — alterações -/
 
+/-- A request of INFARMED for further elements: the day it was made and the day they were received
+(`none` while they are missing).
+
+Source: DL 176/2006 [decreto] art. 196 n.º 2 (vigor 1900-01-01). -/
+structure Suspensao where
+  pedido : Date
+  recepcao : Option Date
+
+/-- Last day of the period of art. 31 n.º 4, or `none` while it is suspended. `dias` and `ate` are
+the days already suspended and the day number up to which they were counted. The requests are
+listed in the order in which they were made.
+
+Source: DL 176/2006 [decreto] art. 196 n.º 2 (vigor 1900-01-01). -/
+def fimComSuspensoes (submitted : Date) (dias ate : Nat) : List Suspensao → Option Date
+  | [] => some (dmax (actEnd submitted (90 + dias)) (Date.ofDays ate))
+  | x :: resto =>
+    if x.pedido ≤ dmax (actEnd submitted (90 + dias)) (Date.ofDays ate) then
+      x.recepcao.bind fun r =>
+        fimComSuspensoes submitted (dias + (r.toDays - max x.pedido.toDays ate))
+          (max ate r.toDays) resto
+    else fimComSuspensoes submitted dias ate resto
+
+/-- `fimComSuspensoes` from the day of submission. -/
+def fimDaDecisao (submitted : Date) (suspensoes : List Suspensao) : Option Date :=
+  fimComSuspensoes submitted 0 submitted.toDays suspensoes
+
 /-- Source: DL 176/2006 [decreto] art. 31 n.º 4 (vigor 2013-09-06). A request to change a label or
 leaflet element not related to the SmPC is decided within 90 days; after that without a decision
 it is tacitly authorised.
 
-Source: DL 176/2006 [decreto] art. 196 n.º 2 (vigor 1900-01-01). `suspendedDays`: days from each
-request for further elements until they were received, which do not count. -/
-def tacitlyAuthorised (unrelatedToSmPC : Bool) (submitted : Date) (suspendedDays : Nat)
+Source: DL 176/2006 [decreto] art. 196 n.º 2 (vigor 1900-01-01). The suspensions lengthen the 90
+days. -/
+def tacitlyAuthorised (unrelatedToSmPC : Bool) (submitted : Date) (suspensoes : List Suspensao)
     (decided : Option Date) (asOf : Date) : Prop :=
   unrelatedToSmPC = true ∧
-  (match decided with
-   | none => True
-   | some d => actEnd submitted (90 + suspendedDays) < d) ∧
-  actEnd submitted (90 + suspendedDays) < asOf
+  (fimDaDecisao submitted suspensoes).any (fun fim =>
+    decide (fim < asOf) && decided.all fun d => decide (fim < d)) = true
+
+instance (u : Bool) (s : Date) (l : List Suspensao) (d : Option Date) (a : Date) :
+    Decidable (tacitlyAuthorised u s l d a) := by
+  unfold tacitlyAuthorised; infer_instance
 
 /-- Submitted on 2 March 2026: the 90 days end on Sunday, 31 May, and pass to 1 June. With 10 days
-of suspension they end on 10 June, a holiday, and pass to the 11th. -/
+of suspension they end on 10 June, a holiday, and pass to the 11th. A request with no answer yet
+keeps the period open. -/
 example :
-    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ 0 none ⟨2026, 6, 1⟩ ∧
-    tacitlyAuthorised true ⟨2026, 3, 2⟩ 0 none ⟨2026, 6, 2⟩ ∧
-    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ 10 none ⟨2026, 6, 11⟩ := by
-  refine ⟨fun h => absurd h.2.2 ?_, ⟨rfl, trivial, ?_⟩, fun h => absurd h.2.2 ?_⟩ <;> decide +kernel
+    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ [] none ⟨2026, 6, 1⟩ ∧
+    tacitlyAuthorised true ⟨2026, 3, 2⟩ [] none ⟨2026, 6, 2⟩ ∧
+    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ [⟨⟨2026, 4, 1⟩, some ⟨2026, 4, 11⟩⟩] none
+      ⟨2026, 6, 11⟩ ∧
+    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ [⟨⟨2026, 4, 1⟩, none⟩] none ⟨2027, 1, 4⟩ := by
+  decide +kernel
+
+/-- A request of 8 June, after the last day, does not undo the authorisation; one made on 1 June,
+the last day, suspends the period. -/
+example :
+    tacitlyAuthorised true ⟨2026, 3, 2⟩ [⟨⟨2026, 6, 8⟩, some ⟨2026, 6, 18⟩⟩] none
+      ⟨2026, 6, 11⟩ ∧
+    ¬ tacitlyAuthorised true ⟨2026, 3, 2⟩ [⟨⟨2026, 6, 1⟩, some ⟨2026, 6, 11⟩⟩] none
+      ⟨2026, 6, 11⟩ ∧
+    tacitlyAuthorised true ⟨2026, 3, 2⟩ [⟨⟨2026, 6, 1⟩, some ⟨2026, 6, 11⟩⟩] none
+      ⟨2026, 6, 12⟩ := by
+  decide +kernel
+
+/-- Two requests that overlap, from 1 to 11 April and from 6 to 16 April, suspend 15 days, not
+20: the period ends on 15 June. -/
+example :
+    fimDaDecisao ⟨2026, 3, 2⟩ [⟨⟨2026, 4, 1⟩, some ⟨2026, 4, 11⟩⟩,
+      ⟨⟨2026, 4, 6⟩, some ⟨2026, 4, 16⟩⟩] = some ⟨2026, 6, 15⟩ := by
+  decide +kernel
 
 /-- Source: DL 176/2006 [decreto] art. 31 n.º 3 (vigor 2013-09-06). A request to become a generic follows the procedure of type II alterations. -/
 def conversionToGenericIsTypeII (_requestedGeneric : Bool) : Bool := true
 
-theorem not_tacit_if_decided_in_time (u : Bool) (s d asOf : Date) (k : Nat)
-    (h : d ≤ actEnd s (90 + k)) : ¬ tacitlyAuthorised u s k (some d) asOf := by
-  intro ⟨_, h2, _⟩
-  have h2' : (actEnd s (90 + k)).key < d.key := h2
-  have h' : d.key ≤ (actEnd s (90 + k)).key := h
+theorem not_tacit_if_decided_in_time (u : Bool) (s d asOf fim : Date) (l : List Suspensao)
+    (hf : fimDaDecisao s l = some fim) (h : d ≤ fim) :
+    ¬ tacitlyAuthorised u s l (some d) asOf := by
+  intro ⟨_, h2⟩
+  simp only [hf, Option.any_some, Option.all_some, Bool.and_eq_true, decide_eq_true_eq] at h2
+  have h3 : fim.key < d.key := h2.2
+  have h4 : d.key ≤ fim.key := h
   omega
+
+/-- A request for elements made after the last day leaves that day where it was, so it does not
+undo a tacit authorisation. -/
+theorem late_request_keeps_end (s fim : Date) (x : Suspensao) (l : List Suspensao)
+    (dias ate : Nat) (hf : fimComSuspensoes s dias ate l = some fim) (h : fim < x.pedido) :
+    fimComSuspensoes s dias ate (l ++ [x]) = some fim := by
+  induction l generalizing dias ate with
+  | nil =>
+    simp only [fimComSuspensoes, Option.some.injEq] at hf
+    have hx : ¬ x.pedido ≤ dmax (actEnd s (90 + dias)) (Date.ofDays ate) := by
+      rw [hf]; exact Nat.not_le.mpr h
+    rw [List.nil_append, fimComSuspensoes, if_neg hx, fimComSuspensoes, hf]
+  | cons y l ih =>
+    rw [fimComSuspensoes] at hf
+    rw [List.cons_append, fimComSuspensoes]
+    split at hf
+    · rename_i hy
+      rw [if_pos hy]
+      cases hr : y.recepcao with
+      | none => rw [hr] at hf; cases hf
+      | some r => rw [hr] at hf; exact ih _ _ hf
+    · rename_i hy
+      rw [if_neg hy]
+      exact ih _ _ hf
 
 /-! ## Art. 37 — transferência -/
 
@@ -415,7 +507,7 @@ def mustAnalyseLot (l : LotImport) : Prop :=
 
 /-- Source: DL 176/2006 [decreto] art. 61 n.º 1 e) (vigor 2013-09-06). Records and reports must be kept at least until one year after the lot's expiry and for not less than five years (read as from the certification of the lot). -/
 def retention61e (certification lotExpiry : Date) : Date :=
-  dmax (addYears lotExpiry 1) (addYears certification 5)
+  dmax (addMonths lotExpiry 12) (addMonths certification 60)
 
 /-- Source: DL 176/2006 [decreto] art. 61 n.º 5 (vigor 2013-09-06). On the director's non-compliance INFARMED may suspend, or ask the professional body to suspend, his functions until the end of the criminal, contra-ordenacional or disciplinary proceedings. -/
 def mayRequestSuspensionOfDirector (nonCompliance proceedingsInstitutedOrToBe : Bool) : Prop :=
@@ -424,39 +516,42 @@ def mayRequestSuspensionOfDirector (nonCompliance proceedingsInstitutedOrToBe : 
 /-! ## Art. 63 — conservação de amostras -/
 
 /-- Source: DL 176/2006 [decreto] art. 63 n.º 1 (vigor 2018-05-01). Samples of finished lots are kept at least until one year after the lot's expiry. -/
-def finishedLotSampleKeptUntil (expiry : Date) : Date := addYears expiry 1
+def finishedLotSampleKeptUntil (expiry : Date) : Date := addMonths expiry 12
 
 /-- Source: DL 176/2006 [decreto] art. 63 n.º 2 (vigor 2018-05-01). Samples of bulk investigational lots and main packaging components are kept at least two years after the later of conclusion or formal cessation of the last trial using the lots. -/
 def experimentalSampleKeptUntil (conclusion formalCessation : Date) : Date :=
-  addYears (dmax conclusion formalCessation) 2
+  addMonths (dmax conclusion formalCessation) 24
 
-/-- Source: DL 176/2006 [decreto] art. 63 n.os 3 and 4 (vigor 2018-05-01). Raw-material samples (except solvents, gases, water) are kept at least two years after release of the medicinal product, reduced to the end of the materials' stability period if that is shorter. -/
+/-- Source: DL 176/2006 [decreto] art. 63 n.os 3 and 4 (vigor 2018-05-01). Raw-material samples
+(except solvents, gases, water): the shortest retention allowed, two years after release of the
+medicinal product, or to the end of the materials' stability period if that is shorter. -/
 def rawMaterialSampleKeptUntil (release : Date) (stabilityEnd : Option Date) : Date :=
   match stabilityEnd with
-  | none => addYears release 2
-  | some s => if s ≤ addYears release 2 then s else addYears release 2
+  | none => addMonths release 24
+  | some s => if s ≤ addMonths release 24 then s else addMonths release 24
 
 /-! ## Art. 68 — certificação e conservação dos documentos -/
 
 /-- Source: DL 176/2006 [decreto] art. 68 n.º 2 (vigor 2018-05-01). Batch documentation is kept at least one year after expiry or five years after certification, whichever is longer. -/
 def batchDocsKeptUntil (expiry certification : Date) : Date :=
-  dmax (addYears expiry 1) (addYears certification 5)
+  dmax (addMonths expiry 12) (addMonths certification 60)
 
 /-- Source: DL 176/2006 [decreto] art. 68 n.º 3 (vigor 2018-05-01). Documentation of investigational batches is kept at least five years from the conclusion or formal cessation of the last trial using them (read: the later of the two, as in art. 63 n.º 2). -/
 def investigationalDocsKeptUntil (conclusion formalCessation : Date) : Date :=
-  addYears (dmax conclusion formalCessation) 5
+  addMonths (dmax conclusion formalCessation) 60
 
 /-- Art. 61 n.º 1 e) (read from certification) and art. 68 n.º 2 prescribe the same date. -/
 theorem retention_61e_eq_68_2 (c e : Date) : retention61e c e = batchDocsKeptUntil e c := rfl
 
 /-- The art. 68 n.º 2 date never falls before either of its two bounds. -/
 theorem batch_docs_bounds (e c : Date) :
-    addYears e 1 ≤ batchDocsKeptUntil e c ∧ addYears c 5 ≤ batchDocsKeptUntil e c :=
+    addMonths e 12 ≤ batchDocsKeptUntil e c ∧ addMonths c 60 ≤ batchDocsKeptUntil e c :=
   ⟨le_dmax_left _ _, le_dmax_right _ _⟩
 
 /-- The retention date is after certification (five years at least). -/
-theorem batch_docs_after_certification (e c : Date) (hc : c.d ≤ 99) : c ≤ batchDocsKeptUntil e c :=
-  Nat.le_trans (le_addYears c 4 hc) (le_dmax_right _ _)
+theorem batch_docs_after_certification (e c : Date) (hm : c.m ≤ 12) (hc : c.d ≤ 99) :
+    c ≤ batchDocsKeptUntil e c :=
+  Nat.le_trans (le_addMonths_years c 4 hm hc) (le_dmax_right _ _)
 
 /-! ## Art. 72-A — registo do circuito de substâncias ativas -/
 
@@ -476,7 +571,7 @@ def mayStartActivity72A (receipt : Date) (inspectionAnnounced : Option Date) (ex
 /-- Source: DL 176/2006 [decreto] art. 72-A n.º 5 (vigor 2013-09-06). The registered data are updated by 31 January of each year, but immediately when a change may affect the quality or safety of the substances. -/
 def registrationUpdateDue (changeDate : Date) (impactOnQualityOrSafety : Bool) : Date :=
   if impactOnQualityOrSafety then changeDate
-  else Date.ofDays (roll (ccOpen pt) (Date.toDays ⟨changeDate.y + 1, 1, 31⟩))
+  else passaFim ⟨changeDate.y + 1, 1, 31⟩
 
 /-- 31 January 2027 is a Sunday: the changes of 2026 are due by Monday, 1 February. -/
 example : registrationUpdateDue ⟨2026, 5, 4⟩ false = ⟨2027, 2, 1⟩ := by decide +kernel
@@ -504,7 +599,7 @@ theorem certificate_example :
 
 /-- Source: DL 176/2006 [decreto] art. 85 n.º 5 (vigor 1900-01-01). Lot data are kept until the end of the second year after cessation of the parallel-import authorisation and in any case at least two years after the lot's expiry. -/
 def parallelImporterKeepsLotDataUntil (cessation lotExpiry : Date) : Date :=
-  dmax (addYears cessation 2) (addYears lotExpiry 2)
+  dmax (addMonths cessation 24) (addMonths lotExpiry 24)
 
 /-! ## Art. 94 and 95-A — distribuição por grosso -/
 
@@ -611,7 +706,15 @@ def homeopathicOrHerbalClass (art114Requirement : Bool) : Bool := art114Requirem
 
 /-- Source: DL 176/2006 [decreto] art. 113 n.º 6 (vigor 1900-01-01). After a reclassification based on significant pre-clinical or clinical trials, INFARMED may not use their results for another applicant's reclassification request for one year after the first change. -/
 def mayRefToResults (basedOnSignificantTrials : Bool) (firstChange asOf : Date) : Prop :=
-  basedOnSignificantTrials = false ∨ addYears firstChange 1 ≤ asOf
+  basedOnSignificantTrials = false ∨ addMonths firstChange 12 < asOf
+
+instance (b : Bool) (c a : Date) : Decidable (mayRefToResults b c a) := by
+  unfold mayRefToResults; infer_instance
+
+/-- First change on 10 March 2025: the year still runs on 10 March 2026. -/
+example : ¬ mayRefToResults true ⟨2025, 3, 10⟩ ⟨2026, 3, 10⟩ ∧
+    mayRefToResults true ⟨2025, 3, 10⟩ ⟨2026, 3, 11⟩ := by
+  decide +kernel
 
 /-! ## Art. 130 — rotulagem de radiofármacos -/
 

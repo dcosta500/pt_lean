@@ -1,6 +1,6 @@
 import Law.Common
 import Law.Coimas.Ambiente
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 81/2013 (NREAP — regime do exercício da atividade pecuária), batch 014
@@ -16,9 +16,20 @@ import Law.Prazos.Counting
 Triaged: 48 (competence).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; "anos" are calendar anniversaries (`addYears`, keys compared; a 29 February
-  landing on a common year is not normalised — immaterial for comparisons). Day periods
-  use `Date.toDays`. Calendar vs working days is not stated in arts. 41, 43, 44, 53: continuous days.
+* Dates are `Law.Date`; "anos" are calendar anniversaries, computed with `Law.Prazos.addMonths`
+  (CC art. 279 c)): the anniversary of 29 February in a common year is 28 February.
+* Arts. 43 n.º 1, 44 n.º 3 and 53 n.º 1: consecutive days, and an end on a Sunday or holiday
+  passes to the next working day (CC art. 279 e), `fimDoPrazo`). The transfer date of art. 53
+  n.º 8 passes too (`passaFim`). A deadline of 8 or 15 days set under art. 44 n.º 3 is read as one
+  or two weeks (CC art. 279 d)); the other reading counts the days to the letter.
+* Art. 44 n.º 3: the seizure is only possible once the last day of the deadline has passed without
+  compliance, seen from the day `hoje`; a compliance dated after `hoje` does not exist yet.
+* Art. 41 n.º 4: the 60 days are a step of the reexame procedure and are counted in working days
+  (CPA art. 87 c), `fimDiasUteis`). Other reading: consecutive days, with the end passed from a
+  Sunday or holiday (for a communication of 14 January 2026, Monday 16 March instead of 9 April).
+* Art. 41 n.º 3: the 90 days are an advance notice, in consecutive days that do not move.
+* Art. 41 n.º 2: a reexame on the last day of validity of the licence is read as not preceding its
+  end; the other reading, that the period ends at the close of that day, accepts it.
 * Art. 41 n.º 1: the 7 years run from the latest of issue / last update of the licence or title (input).
   Art. 41 n.º 5 applies art. 21 "com as devidas adaptações": art. 21 n.º 2's 10-day notice is displaced by
   the special 90 days of n.º 3 (not modelled separately). Art. 41 n.º 4 says "o requerente"; read as the titular.
@@ -61,11 +72,8 @@ Art. 43 n.º 5, art. 44 n.ºs 1 and 5, art. 47 n.º 1 criteria, art. 53 n.ºs 2�
 namespace Law.Acts.DL_81_2013.P014
 
 open Law
-open Law.Prazos (mesesAntes)
-
-/-! ## Calendar helpers -/
-
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
+open Law.Prazos (addMonths calendario cpaEnd cpa_weekend_floor emFalta fimDiasUteis fimDoPrazo
+    mesesAntes passaFim)
 
 /-- Livestock activity classes (art. 3, not restated beyond the label). -/
 inductive Cls | c1 | c2 | c3 deriving DecidableEq, Repr
@@ -75,7 +83,7 @@ inductive Cls | c1 | c2 | c3 deriving DecidableEq, Repr
 /-- Source: DL 81/2013 [decreto] art. 41 n.º 1 (vigor 1900-01-01). Classes 1 and 2 are due for global
 reexame once 7 years have elapsed since the issue or last update of the licence/title (`base`). -/
 def reexameDue (cls : Cls) (base today : Date) : Bool :=
-  (cls == .c1 || cls == .c2) && decide (addYears base 7 ≤ today)
+  (cls == .c1 || cls == .c2) && decide (addMonths base 84 ≤ today)
 
 /-- Source: DL 81/2013 [decreto] art. 41 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 c) (vigor 1900-01-01), counted back. PCIP activities: the reexame must take place within the 6
@@ -88,18 +96,28 @@ example :
     pcipWindowOk ⟨2026, 8, 31⟩ ⟨2026, 2, 28⟩ = true ∧
     pcipWindowOk ⟨2026, 8, 31⟩ ⟨2026, 2, 27⟩ = false := by decide
 
-/-- Source: DL 81/2013 [decreto] art. 41 n.º 3 (vigor 1900-01-01). The vistoria agenda is communicated at
-least 90 days before the planned vistoria (day numbers). -/
-def vistoriaNoticeOk (commDay vistoriaDay : Nat) : Bool := decide (commDay + 90 ≤ vistoriaDay)
+/-- Source: DL 81/2013 [decreto] art. 41 n.º 3 (vigor 1900-01-01). The vistoria agenda is
+communicated at least 90 consecutive days before the planned vistoria. -/
+def vistoriaNoticeOk (commDay vistoriaDay : Date) : Bool :=
+  decide (commDay.toDays + 90 ≤ vistoriaDay.toDays)
 
-/-- Source: DL 81/2013 [decreto] art. 41 n.º 4 (vigor 1900-01-01). Last day for the holder's report on
-modifications: 60 days from the communication of n.º 3. -/
-def reexameReportDeadline (commDay : Nat) : Nat := commDay + 60
+/-- Source: DL 81/2013 [decreto] art. 41 n.º 4 (vigor 1900-01-01). Last day for the holder's report
+on modifications: 60 working days from the communication of n.º 3. -/
+def reexameReportDeadline (commDay : Date) : Date := fimDiasUteis commDay 60
 
-/-- With a lawful notice (n.º 3), the report is always due at least 30 days before the vistoria. -/
-theorem report_before_vistoria (c v : Nat) (h : vistoriaNoticeOk c v = true) :
-    reexameReportDeadline c + 30 ≤ v := by
-  simp [vistoriaNoticeOk, reexameReportDeadline] at *; omega
+/-- The 60 working days of n.º 4 take at least 82 consecutive days, so they leave at most 8 of the
+90 days of the minimum notice. `cpaEnd` gives the day number of `reexameReportDeadline`. -/
+theorem report_takes_82_days (c : Date) :
+    c.toDays + 82 ≤ cpaEnd calendario false c.toDays 60 := by
+  have := cpa_weekend_floor calendario c.toDays 60 (by decide)
+  omega
+
+/-- A communication of 14 January 2026 for a vistoria 90 days later, on 14 April: the report is due
+on 9 April, five days before it. -/
+example :
+    vistoriaNoticeOk ⟨2026, 1, 14⟩ ⟨2026, 4, 14⟩ = true ∧
+    reexameReportDeadline ⟨2026, 1, 14⟩ = ⟨2026, 4, 9⟩ := by
+  decide +kernel
 
 /-- Class 3 activities are never subject to the periodic reexame of n.º 1. -/
 theorem reexame_never_c3 (b t : Date) : reexameDue .c3 b t = false := rfl
@@ -107,8 +125,15 @@ theorem reexame_never_c3 (b t : Date) : reexameDue .c3 b t = false := rfl
 /-! ## Art. 43 — Suspension, cessation, caducidade -/
 
 /-- Source: DL 81/2013 [decreto] art. 43 n.º 1 (vigor 1900-01-01). Suspension/cessation must be
-communicated by the holder within 30 days after the end of activity (day numbers). -/
-def suspensionCommOk (endDay commDay : Nat) : Bool := decide (commDay ≤ endDay + 30)
+communicated by the holder within 30 days after the end of activity. -/
+def suspensionCommOk (endDay commDay : Date) : Bool := decide (commDay ≤ fimDoPrazo endDay 30)
+
+/-- An activity that ends on 6 February 2026: the 30th day is Sunday, 8 March, so Monday the 9th is
+in time. -/
+example :
+    suspensionCommOk ⟨2026, 2, 6⟩ ⟨2026, 3, 9⟩ = true ∧
+    suspensionCommOk ⟨2026, 2, 6⟩ ⟨2026, 3, 10⟩ = false := by
+  decide +kernel
 
 inductive Restart | free | request | newInstallation deriving DecidableEq, Repr
 
@@ -116,18 +141,24 @@ inductive Restart | free | request | newInstallation deriving DecidableEq, Repr
 lapses and restart follows the regime for new installations (n.ºs 2–3); classes 1/2 inactive more than one
 and less than three years: a restart request under chapter II (n.º 4); otherwise nothing. -/
 def restartRegime (cls : Cls) (inactiveSince today : Date) : Restart :=
-  if addYears inactiveSince 3 ≤ today then .newInstallation
-  else if (cls == .c1 || cls == .c2) && decide (addYears inactiveSince 1 < today) then .request
+  if addMonths inactiveSince 36 ≤ today then .newInstallation
+  else if (cls == .c1 || cls == .c2) && decide (addMonths inactiveSince 12 < today) then .request
   else .free
 
 /-- Caducidade is monotone in time: once lapsed, a later date is lapsed too. -/
 theorem caducidade_mono (cls : Cls) (s t t' : Date) (h : t ≤ t')
     (hc : restartRegime cls s t = .newInstallation) : restartRegime cls s t' = .newInstallation := by
   unfold restartRegime at *
-  by_cases h1 : addYears s 3 ≤ t
-  · have : addYears s 3 ≤ t' := Nat.le_trans h1 h
+  by_cases h1 : addMonths s 36 ≤ t
+  · have : addMonths s 36 ≤ t' := Nat.le_trans h1 h
     simp [this]
   · simp only [h1, if_false] at hc; split at hc <;> cases hc
+
+/-- Inactive since 29 February 2024: the three years are complete on 28 February 2027. -/
+example :
+    restartRegime .c1 ⟨2024, 2, 29⟩ ⟨2027, 2, 27⟩ = .request ∧
+    restartRegime .c1 ⟨2024, 2, 29⟩ ⟨2027, 2, 28⟩ = .newInstallation := by
+  decide
 
 /-- Class 3 never needs a restart request: before 3 years nothing, after 3 years a new procedure. -/
 theorem c3_no_request (s t : Date) : restartRegime .c3 s t ≠ .request := by
@@ -146,12 +177,23 @@ cannot exceed 30 days after notification; seizure of the animals and sealing may
 fails to comply within the deadline set. -/
 def correctiveDeadlineOk (days : Nat) : Bool := decide (days ≤ 30)
 
-def seizureAllowed (deadlineDays : Nat) (notifDay complianceDay : Option Nat) : Bool :=
+/-- Source: DL 81/2013 [decreto] art. 44 n.º 3 (vigor 1900-01-01). Seizure once the deadline set,
+of at most 30 days from the notification, has passed without the measures being complied with. -/
+def seizureAllowed (deadlineDays : Nat) (hoje : Date) (notifDay complianceDay : Option Date) :
+    Bool :=
   correctiveDeadlineOk deadlineDays &&
-    match notifDay, complianceDay with
-    | some n, some c => decide (n + deadlineDays < c)
-    | some _, none => true
-    | none, _ => false
+    match notifDay with
+    | some n => emFalta (fimDoPrazo n deadlineDays) hoje complianceDay
+    | none => false
+
+/-- Notified on 6 February 2026 with 30 days: compliance on Monday, 9 March, is in time, and without
+it the animals may only be seized from the 10th. -/
+example :
+    seizureAllowed 30 ⟨2026, 3, 20⟩ (some ⟨2026, 2, 6⟩) (some ⟨2026, 3, 9⟩) = false ∧
+    seizureAllowed 30 ⟨2026, 2, 6⟩ (some ⟨2026, 2, 6⟩) none = false ∧
+    [9, 10].map (fun d => seizureAllowed 30 ⟨2026, 3, d⟩ (some ⟨2026, 2, 6⟩) none) =
+      [false, true] := by
+  decide +kernel
 
 inductive AnimalFate | keep | slaughter | destroy deriving DecidableEq, Repr
 
@@ -256,14 +298,23 @@ theorem pub51_readings_differ :
 
 /-! ## Art. 53 — Payment and distribution of fees -/
 
-/-- Source: DL 81/2013 [decreto] art. 53 n.º 1 (vigor 1900-01-01). Fees and chargeable expenses are paid
-within 30 days, by guia issued by the coordinating entity (day of issue → last day). -/
-def feePaymentDeadline (guiaDay : Nat) : Nat := guiaDay + 30
+/-- Source: DL 81/2013 [decreto] art. 53 n.º 1 (vigor 1900-01-01). Fees and chargeable expenses are
+paid within 30 days, by guia issued by the coordinating entity (date of issue → last day). -/
+def feePaymentDeadline (guiaDay : Date) : Date := fimDoPrazo guiaDay 30
 
-/-- Source: DL 81/2013 [decreto] art. 53 n.º 8 (vigor 1900-01-01). Transfers of the other entities' shares
-are due by day 10 of the month following collection. -/
+/-- Source: DL 81/2013 [decreto] art. 53 n.º 8 (vigor 1900-01-01). Transfers of the other entities'
+shares are due by day 10 of the month following collection. -/
 def transferDeadline (collected : Date) : Date :=
-  if collected.m = 12 then ⟨collected.y + 1, 1, 10⟩ else ⟨collected.y, collected.m + 1, 10⟩
+  passaFim (if collected.m = 12 then ⟨collected.y + 1, 1, 10⟩
+    else ⟨collected.y, collected.m + 1, 10⟩)
+
+/-- A guia of 6 February 2026 is payable until 9 March; the shares collected in April and May 2026
+are due on 11 May and 11 June (10 May is a Sunday, 10 June a holiday). -/
+example :
+    feePaymentDeadline ⟨2026, 2, 6⟩ = ⟨2026, 3, 9⟩ ∧
+    transferDeadline ⟨2026, 4, 15⟩ = ⟨2026, 5, 11⟩ ∧
+    transferDeadline ⟨2026, 5, 15⟩ = ⟨2026, 6, 11⟩ := by
+  decide +kernel
 
 /-- Distribution in milli-percent (100 % = 100000). `othersPool` is split equally among `othersCount`. -/
 structure Split where
