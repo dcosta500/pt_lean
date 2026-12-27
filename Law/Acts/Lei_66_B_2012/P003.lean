@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 66-B/2012 (Orçamento do Estado para 2013), batch 003: arts. 75, 77, 78, 81, 83 to 88, 95, 96, 98, 114, 115,
@@ -23,8 +24,16 @@ import Law.Common
 * art. 118 (10 % unemployment-benefit increase).  art. 122 (leasing ceiling).  art. 123 (EU-funds advances).
 
 ## Modelling choices and readings
-* Money is `Cents`, rates `Rate` in milli-percent, products are `Law.scaled` (units of 10⁻⁵ cent) where a rate is
-  applied. The text never says how to round, so nothing is rounded.
+* Money is `Cents`, rates `Rate` in milli-percent, products are `Law.scaled` (units of 10⁻⁵ cent)
+  where a rate is applied. The text never says how to round, so nothing is rounded, except the share
+  of art. 98 n.º 3, which is rounded down to the cent.
+* Counting: the law gives no rule for its periods and dates. Those for an act or a report (arts. 78
+  n.ºs 8 and 9, 83 n.ºs 2 and 6, 86 n.º 1, 88 n.º 1, 96 n.º 6, 98 n.ºs 4 and 7) run in consecutive
+  days, and an end on a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo]
+  arts. 279 e) and 296; `Law.Prazos.passaFim`). For art. 83 n.º 2 the other reading is a period of
+  an administrative procedure, in working days. Dates that measure a state are not moved (arts. 88
+  n.º 2, 96 n.ºs 1, 3 and 4, 115), nor is the end of the 2014 budget year (art. 123, a Wednesday).
+  Regional and municipal holidays and tolerância de ponto are not in the calendar.
 * Facts the text leaves to someone's judgment or to another act (scope of "Lei 12-A/2008", "serviço essencial",
   "cabimento orçamental", "situações de saúde devidamente atestadas", ...) are `Bool` inputs.
 * Art. 75 n.º 1 "idêntico objeto e, ou contraparte": read as "and/or", so one of the two is enough.
@@ -35,15 +44,20 @@ import Law.Common
   the dispensation does not operate for tarefa/avença contracts (n.º 4 a)).
 * Art. 75 n.º 6 d) is for renewals only (the text says "renovações"); n.º 7 for renewals, n.º 8 for first
   conclusions ("celebração").
-* Art. 77 n.º 4: the formula `1188 - 0,98 x pensão` is the amount paid, literally, whatever the subsidy would have
-  been. Only for a subsidy equal to the monthly pension (the usual 14.º mês) is the scale continuous; that case is
-  what the theorems quantify over. N.º 5 (subvenções vitalícias, "percentagem que resultar ... às pensões de idêntico
-  valor anual") is not encoded: it needs an annual-value convention the text does not give.
+* Art. 77 n.º 4: the amount paid is the lesser of the subsidy and `1188 - 0,98 x pensão`: the text
+  imposes a "redução", which cannot raise the subsidy. The other reading takes the formula as the
+  amount paid whatever the subsidy, and pays more than a small subsidy. Only for a subsidy equal to
+  the monthly pension (the usual 14.º mês) is the scale continuous; the theorems quantify over that
+  case. N.º 5 (subvenções vitalícias, "percentagem que resultar ... às pensões de idêntico valor
+  anual") is not encoded: it needs an annual-value convention the text does not give.
 * Art. 78 n.º 6: the floor is applied to the total contribution: the contribution never takes the net below 1350 €.
   Art. 78 n.º 7: every payment (including the 14.º mês and the Christmas subsidy) is a separate "mensalidade" for the
   bracket (`cesOverPayments`).
-* Art. 83 n.º 4: "sem que tenha sido manifestada a opção a que se refere o n.º 2": read literally, an option
-  declared late is still an option; the 10 days are exposed separately as `optionInTime`.
+* Art. 83 n.º 4: "sem que tenha sido manifestada a opção a que se refere o n.º 2": the pension is
+  suspended only once the 10 days of n.º 2 have passed with no option; an option declared late is
+  still an option, and one dated after `hoje` does not exist yet. The other reading suspends the
+  pension from the start of functions until an option is manifested. The 10 days are also exposed
+  as `optionInTime`.
 * Art. 88 n.º 2 "vencidas desde o dia 1 de janeiro de 2012": two readings (debts that fell due on or after that day,
   or debts already overdue on it). Both are defined, with the theorem that shows where they differ; the first is the
   one used in `creditPrivilege`.
@@ -53,14 +67,24 @@ import Law.Common
   replacement covers only the IMI-linked reduction of n.º 4 or any shortfall is not settled; the caller says whether
   it covers the obligation (`substitutionCovers`).
 * Art. 96: n.º 1 (10 % by the end of 2013) and n.º 3 (5 % by mid-2013, "em acumulação com os já previstos no PAEL")
-  are two obligations, each with its own shortfall; the 20 % of n.º 7 is applied to the sum of the shortfalls. Whether
-  the 5 % counts towards the 10 % is not said.
-* Art. 98 n.º 4 "corrigido ... pelo valor das amortizações efetuadas no ano de 2012": replaced or increased by the
-  2012 amortizations; both readings are defined (`CorrectionReading`).
+  are two obligations, each with its own shortfall. The 20 % of n.º 7 is applied to the sum of the
+  shortfalls of all the obligations of the article (n.ºs 1, 3 and 4). Whether the 5 % counts towards
+  the 10 % is not said.
+* Art. 98 n.º 4 "corrigido ... pelo valor das amortizações efetuadas no ano de 2012": replaced or
+  increased by the 2012 amortizations; both readings are defined (`CorrectionReading`). The
+  correction counts from the day it is made, and before it the pool is that of 2011. It is due "até
+  30 de junho", a Sunday in 2013, so by 1 July; a late correction still counts.
 * Art. 115: the two regimes have different cut-off dates of grant (1 Jan 2012, general regime; 1 Jan 2013, CGA), as
   the text says.
 * Art. 123 n.º 3: the compensation between the two ceilings is read as moving room from one to the other, so with
   the authorisation only the sum is limited.
+
+## Notes (not findings)
+* The DB notes record Acórdão do Tribunal Constitucional n.º 187/2013 (Diário da República n.º 78,
+  Série I, of 2013-04-22). It declares unconstitutional, with general binding force, art. 77
+  (principle of equality) and art. 117 n.º 1 (principle of proportionality). The DB text of art. 117
+  is the one in force from 2013-07-25, later than the ruling. Both articles are encoded as the DB
+  has them.
 
 ## Findings
 None.
@@ -77,12 +101,10 @@ privilege condition. Art. 96 n.º 2 (revoked) and n.º 4 beyond its allowed use.
 namespace Law.Acts.Lei_66_B_2012.P003
 
 open Law
+open Law.Prazos (addMonths emFalta passaFim)
 
 /-- Euros to cents. -/
 def eur (n : Nat) : Int := (n : Int) * 100
-
-/-- The day `d` of the month after `(y, m)`. -/
-def dayOfNextMonth (y m d : Nat) : Date := if m = 12 then ⟨y + 1, 1, d⟩ else ⟨y, m + 1, d⟩
 
 /-! ## Article 75 -/
 
@@ -237,10 +259,12 @@ def natureTotal (ps : List Benefit) (byDeath : Bool) : Cents :=
 
 /-- Source: Lei 66-B/2012 [corpo] art. 77 n.º 1, n.º 4 (vigor 1900-01-01). The part of the subsídio de férias (14.º
 mês) of a pension that is paid, in units of 10⁻⁵ cent, with no exception: more than 1100 € pays 10 % (90 % is
-suspended), 600 € to 1100 € pays `1188 - 0,98 x pension` euros, less than 600 € pays all. -/
+suspended), 600 € to 1100 € pays the lesser of the subsidy and `1188 - 0,98 x pension` euros, less
+than 600 € pays all. -/
 def payableCore (pension subsidy : Int) : Int :=
   if 110000 < pension then scaled subsidy 10000
-  else if 60000 ≤ pension then (118800 : Int) * 100000 - scaled pension 98000
+  else if 60000 ≤ pension then
+    min (scaled subsidy 100000) ((118800 : Int) * 100000 - scaled pension 98000)
   else scaled subsidy 100000
 
 /-- Source: Lei 66-B/2012 [corpo] art. 77 n.º 1, n.º 8 (vigor 1900-01-01). The paid part, with the suspension only
@@ -257,6 +281,12 @@ def suspendedSubsidy (paefInForce excludedByN8 : Bool) (pension subsidy : Cents)
 payments of `p` when the subsídio de férias equals the pension: 13 payments in full and the part of n.º 1 / n.º 4. -/
 def annualReceiptsWith14 (p : Cents) : Int := 13 * scaled p 100000 + payableCore p p
 
+/-- A pension of 700 € with a subsidy of 300 €, below the 502 € of the formula: all of it is paid
+and nothing is suspended. -/
+example : payableCore 70000 30000 = scaled 30000 100000 ∧
+    suspendedSubsidy true false 70000 30000 = 0 := by
+  decide +kernel
+
 /-- A function that never falls from one cent to the next never falls. -/
 theorem mono_of_step (f : Int → Int) (h : ∀ p, 0 ≤ p → f p ≤ f (p + 1)) (p : Int) (hp : 0 ≤ p) (n : Nat) :
     f p ≤ f (p + n) := by
@@ -269,7 +299,7 @@ theorem mono_of_step (f : Int → Int) (h : ∀ p, 0 ≤ p → f p ≤ f (p + 1)
 
 /-- The two branches meet at 1100 €: no cliff there when the subsidy equals the pension. -/
 theorem payable_continuous_at_1100 : payableCore 110000 110000 = payableCore 110001 110001 - 10000 := by
-  simp [payableCore, scaled]
+  decide
 
 /-- And at 600 €: the formula starts from the full amount. -/
 theorem payable_continuous_at_600 : payableCore 60000 60000 = scaled 60000 100000 := by
@@ -346,13 +376,20 @@ def cesRecipient : PensionPayer → CesRecipient
   | .cpas => .igfss
   | .other => .cga
 
-/-- Source: Lei 66-B/2012 [corpo] art. 78 n.º 8 (vigor 1900-01-01). The paying entity hands the CES over by the 15th
-of the month after the one in which the benefit is due. -/
-def cesRemittanceDeadline (due : Date) : Date := dayOfNextMonth due.y due.m 15
+/-- The last day to hand the CES over, passed from a Sunday or holiday.
 
-/-- Source: Lei 66-B/2012 [corpo] art. 78 n.º 9 (vigor 1900-01-01). The entities report to the CGA, by the 20th of each
-month, the amounts paid per beneficiary in that month. -/
-def cesReportDeadline (y m : Nat) : Date := ⟨y, m, 20⟩
+Source: Lei 66-B/2012 [corpo] art. 78 n.º 8 (vigor 1900-01-01). -/
+def cesRemittanceDeadline (due : Date) : Date := passaFim (addMonths ⟨due.y, due.m, 15⟩ 1)
+
+/-- The last day to report to the CGA what was paid in month `m`, passed from a Sunday or holiday.
+
+Source: Lei 66-B/2012 [corpo] art. 78 n.º 9 (vigor 1900-01-01). -/
+def cesReportDeadline (y m : Nat) : Date := passaFim ⟨y, m, 20⟩
+
+/-- 15 December and 20 January 2013 are Sundays. -/
+example : cesRemittanceDeadline ⟨2013, 11, 30⟩ = ⟨2013, 12, 16⟩ ∧
+    cesReportDeadline 2013 1 = ⟨2013, 1, 21⟩ := by
+  decide +kernel
 
 /-! ## Article 114 (IAS) -/
 
@@ -424,20 +461,24 @@ theorem brackets_cliff_removed_by_floor :
 
 /-! ## Article 81 -/
 
-/-- Source: Lei 66-B/2012 [corpo] art. 81 n.º 1, n.º 7, n.º 8 (vigor 1900-01-01). The age (65) and service time (15) of
-art. 37 n.º 1 of the Estatuto da Aposentação, which do not apply to the corps with their own statute (GNR, PSP, PJ,
-prison guards, court clerks, and the SEF investigation staff) nor to the armed forces, Polícia Marítima and other
-militarised staff. -/
-def retirementThresholdApplies (ownStatute : Bool) : Bool := !ownStatute
+/-- Whether the 65 years and 15 years of art. 37 n.º 1 of the Estatuto da Aposentação apply.
+`excepted`: the statute of the GNR military, the PSP police staff, the PJ, the prison guards or the
+court clerks provides otherwise (n.º 1), or the person is in the armed forces, the Polícia Marítima
+or militarised staff (n.º 7). The SEF investigation staff are not in either list: n.º 8 applies the
+article to them "sem prejuízo do respetivo regime estatutário", so `excepted` holds for them only
+where that statute provides otherwise.
+
+Source: Lei 66-B/2012 [corpo] art. 81 n.º 1, n.º 7, n.º 8 (vigor 1900-01-01). -/
+def retirementThresholdApplies (excepted : Bool) : Bool := !excepted
 
 /-- Source: Lei 66-B/2012 [corpo] art. 81 n.º 1 (vigor 1900-01-01). The general retirement threshold: 65 years of age
 and 15 years of service. -/
 def meetsGeneralThreshold (age serviceYears : Nat) : Bool := decide (65 ≤ age) && decide (15 ≤ serviceYears)
 
 /-- Source: Lei 66-B/2012 [corpo] art. 81 n.º 1, n.º 7, n.º 8 (vigor 1900-01-01). Retirement under this article for a
-subscriber of the CGA: the threshold governs only when the person's corps has no statute of its own. -/
-def mayRetireUnderArt81 (ownStatute : Bool) (age serviceYears : Nat) : Bool :=
-  retirementThresholdApplies ownStatute && meetsGeneralThreshold age serviceYears
+subscriber of the CGA: the threshold governs only a person who is not excepted from it. -/
+def mayRetireUnderArt81 (excepted : Bool) (age serviceYears : Nat) : Bool :=
+  retirementThresholdApplies excepted && meetsGeneralThreshold age serviceYears
 
 /-- Source: Lei 66-B/2012 [corpo] art. 81 n.º 5 (vigor 1900-01-01). The article applies only to retirement requests
 entered after the entry into force of the law. -/
@@ -455,9 +496,10 @@ inductive Suspension
   | remuneration
   deriving DecidableEq, Repr
 
-/-- Source: Lei 66-B/2012 [corpo] art. 83 n.º 2 (vigor 1900-01-01). The option must be communicated within 10 days of
-the start of functions. -/
-def optionDeadline (start : Date) : Date := start.addDays 10
+/-- The last of the 10 days for the option, passed from a Sunday or holiday.
+
+Source: Lei 66-B/2012 [corpo] art. 83 n.º 2 (vigor 1900-01-01). -/
+def optionDeadline (start : Date) : Date := passaFim (start.addDays 10)
 
 /-- Source: Lei 66-B/2012 [corpo] art. 83 n.º 2 (vigor 1900-01-01). The option was communicated in time. -/
 def optionInTime (start communicated : Date) : Bool := decide (communicated ≤ optionDeadline start)
@@ -467,25 +509,40 @@ total pension is under one and a half IAS are outside the article (`2 x pension 
 def exemptByInvalidity (invalidityPension : Bool) (totalPension ias : Cents) : Bool :=
   invalidityPension && decide (2 * totalPension < 3 * ias)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 83 n.º 2, n.º 3, n.º 4, n.º 5 (vigor 1900-01-01). What is suspended for a person who
-cumulates: nothing if exempt or not cumulating; what the person opted for; if no option was manifested, the pension,
-to be suspended by the pension service. -/
-def suspendedPayment (cumulating exempt : Bool) (option : Option Suspension) : Option Suspension :=
-  if !cumulating || exempt then none
-  else match option with
-    | some s => some s
-    | none => some .pension
+/-- What is suspended on the day `hoje` for a person who cumulates and started on `start`; `option`
+is the choice and the day it was communicated. With no option the pension service suspends the
+pension, but only after the 10 days of n.º 2.
 
-/-- Source: Lei 66-B/2012 [corpo] art. 83 n.º 6 (vigor 1900-01-01). Entities that pay pensions must report to the CGA by
-the 20th of each month the amounts paid that month per beneficiary. -/
-def pensionReportDeadline (y m : Nat) : Date := ⟨y, m, 20⟩
+Source: Lei 66-B/2012 [corpo] art. 83 n.º 2, n.º 3, n.º 4, n.º 5 (vigor 1900-01-01). -/
+def suspendedPayment (cumulating exempt : Bool) (start hoje : Date)
+    (option : Option (Suspension × Date)) : Option Suspension :=
+  if !cumulating || exempt then none
+  else match option.filter (fun o => decide (o.2 ≤ hoje)) with
+    | some o => some o.1
+    | none => if emFalta (optionDeadline start) hoje none then some .pension else none
+
+/-- Functions started on 7 March 2013: the 10th day is Sunday the 17th, so nothing is suspended up
+to Monday the 18th, and the pension from the 19th. An option for the remuneration, communicated on
+the 25th, then applies. -/
+example : optionDeadline ⟨2013, 3, 7⟩ = ⟨2013, 3, 18⟩ ∧
+    [7, 18, 19].map (fun d => suspendedPayment true false ⟨2013, 3, 7⟩ ⟨2013, 3, d⟩ none) =
+      [none, none, some .pension] ∧
+    suspendedPayment true false ⟨2013, 3, 7⟩ ⟨2013, 3, 25⟩
+      (some (.remuneration, ⟨2013, 3, 25⟩)) = some .remuneration := by
+  decide +kernel
+
+/-- The last day for the entities that pay pensions to report to the CGA what they paid in month
+`m`, passed from a Sunday or holiday.
+
+Source: Lei 66-B/2012 [corpo] art. 83 n.º 6 (vigor 1900-01-01). -/
+def pensionReportDeadline (y m : Nat) : Date := passaFim ⟨y, m, 20⟩
+
+/-- 20 January 2013 is a Sunday. -/
+example : pensionReportDeadline 2013 1 = ⟨2013, 1, 21⟩ := by decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 83 n.º 7 (vigor 1900-01-01). A missed report makes the head of the entity jointly
 liable with the beneficiary for the sums the CGA wrongly pays. -/
 def headLiable (reportedInTime : Bool) : Bool := !reportedInTime
-
-/-- Without an option the pension is suspended, whoever the person is, if cumulating and not exempt. -/
-theorem no_option_suspends_pension : suspendedPayment true false none = some .pension := rfl
 
 /-! ## Article 84 -/
 
@@ -565,7 +622,12 @@ def freguesiaPresidentsAmount : Cents := eur 7394370
 art. 27 n.ºs 1 and 2 of Lei 169/99, its president opted for the permanent (full or half time) regime, and the request
 reached the DGAL through the electronic form by the end of the first quarter of 2013. -/
 def freguesiaEligible (inScope optedPermanent : Bool) (requestDate : Date) : Bool :=
-  inScope && optedPermanent && decide (requestDate ≤ ⟨2013, 3, 31⟩)
+  inScope && optedPermanent && decide (requestDate ≤ passaFim ⟨2013, 3, 31⟩)
+
+/-- 31 March 2013 is Easter Sunday: a request of 1 April is in time. -/
+example : freguesiaEligible true true ⟨2013, 4, 1⟩ = true ∧
+    freguesiaEligible true true ⟨2013, 4, 2⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 86 n.º 1 (vigor 1900-01-01). The amount requested by a freguesia: the
 remuneration and charges of its president, less the monthly compensation he would have in the non-permanent regime. -/
@@ -611,9 +673,14 @@ multimunicipal water, sanitation or waste systems (or the State-municipality par
 the PAEL must present a regularisation plan. -/
 def mustPresentPlan (overdueDebt includedInPAEL : Bool) : Bool := overdueDebt && !includedInPAEL
 
-/-- Source: Lei 66-B/2012 [corpo] art. 88 n.º 1 (vigor 1900-01-01). The plan is due 60 days after the start
-(not said by the text, an input). -/
-def planDeadline (start : Date) : Date := start.addDays 60
+/-- The last of the 60 days for the plan, passed from a Sunday or holiday. The text does not say
+from when they run, so `start` is an input.
+
+Source: Lei 66-B/2012 [corpo] art. 88 n.º 1 (vigor 1900-01-01). -/
+def planDeadline (start : Date) : Date := passaFim (start.addDays 60)
+
+/-- From 30 January 2013 the 60th day is Easter Sunday, 31 March. -/
+example : planDeadline ⟨2013, 1, 30⟩ = ⟨2013, 4, 1⟩ := by decide +kernel
 
 /-- Reading of "vencidas desde o dia 1 de janeiro de 2012". -/
 inductive SinceReading
@@ -679,23 +746,37 @@ def imiIncreaseUseAllowed : ImiUse → Bool
 /-- Source: Lei 66-B/2012 [corpo] art. 96 n.º 5, n.º 6 (vigor 2013-07-25). A municipality within the net-debt limits
 of Lei 2/2007 may replace the missing reduction by a deposit with the IGCP of the same amount, made by 15 December 2013.
 The amount that counts is the lesser of the deposit and the shortfall (`substitutionCovers`: see header). -/
-def depositCounts (withinNetDebtLimit substitutionCovers : Bool) (depositDate : Date) (deposit shortfall : Int) : Int :=
-  if withinNetDebtLimit && substitutionCovers && decide (depositDate ≤ ⟨2013, 12, 15⟩) then min deposit shortfall else 0
+def depositCounts (withinNetDebtLimit substitutionCovers : Bool) (depositDate : Date)
+    (deposit shortfall : Int) : Int :=
+  if withinNetDebtLimit && substitutionCovers &&
+      decide (depositDate ≤ passaFim ⟨2013, 12, 15⟩) then
+    min deposit shortfall
+  else 0
+
+/-- 15 December 2013 is a Sunday: a deposit of the 16th counts. -/
+example : depositCounts true true ⟨2013, 12, 16⟩ 5 7 = 5 ∧
+    depositCounts true true ⟨2013, 12, 17⟩ 5 7 = 0 := by
+  decide +kernel
 
 /-- The shortfall of an obligation: what was required less what was achieved, with no negative shortfall. -/
 def shortfall (required achieved : Int) : Int := max 0 (required - achieved)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 96 n.º 7 (vigor 2013-07-25). The State-budget transfers are cut by 20 % of the
-reduction missing (units of 10⁻⁵ cent of the amounts, times 20 %). -/
-def transferCut (missing : Int) : Int := missing * 20000 / 100000
+/-- The cut of the State-budget transfers: 20 % of the reduction missing, which is in units of 10⁻⁵
+cent; the result is exact, in units of 10⁻¹⁰ cent.
 
-/-- Source: Lei 66-B/2012 [corpo] art. 96 n.º 7 (vigor 2013-07-25). The cut for an entity that failed both reductions: 20 %
-of the sum of the two shortfalls. -/
-def transferCutTotal (missingN1 missingN3 : Int) : Int := transferCut (missingN1 + missingN3)
+Source: Lei 66-B/2012 [corpo] art. 96 n.º 7 (vigor 2013-07-25). -/
+def transferCut (missing : Int) : Int := scaled missing 20000
+
+/-- The cut for all the obligations of the article that were not met: `missing` has the shortfall of
+each one (n.ºs 1, 3 and 4).
+
+Source: Lei 66-B/2012 [corpo] art. 96 n.º 1, n.º 3, n.º 4, n.º 7 (vigor 2013-07-25). -/
+def transferCutTotal (missing : List Int) : Int := transferCut (missing.foldl (· + ·) 0)
 
 /-- The cut is never more than the missing amount, and is zero when nothing is missing. -/
-theorem transfer_cut_le (m : Int) (h : 0 ≤ m) : transferCut m ≤ m ∧ (m = 0 → transferCut m = 0) := by
-  simp only [transferCut]
+theorem transfer_cut_le (m : Int) (h : 0 ≤ m) :
+    transferCut m ≤ scaled m 100000 ∧ (m = 0 → transferCut m = 0) := by
+  simp only [transferCut, scaled]
   constructor <;> omega
 
 /-- A deposit that covers the whole shortfall removes the cut. -/
@@ -703,7 +784,8 @@ theorem full_deposit_no_cut (arrears achieved : Cents) :
     transferCut (shortfall (requiredReductionEntities arrears) achieved
       - depositCounts true true ⟨2013, 12, 15⟩ (shortfall (requiredReductionEntities arrears) achieved)
         (shortfall (requiredReductionEntities arrears) achieved)) = 0 := by
-  simp [depositCounts, transferCut, Date.instLE, Date.key]
+  have h : decide ((⟨2013, 12, 15⟩ : Date) ≤ passaFim ⟨2013, 12, 15⟩) = true := by decide +kernel
+  simp [depositCounts, h, transferCut, scaled]
 
 /-! ## Article 98 -/
 
@@ -721,40 +803,70 @@ inductive CorrectionReading
   | addTo2011
   deriving DecidableEq, Repr
 
-/-- Source: Lei 66-B/2012 [corpo] art. 98 n.º 3, n.º 4, n.º 8 (vigor 1900-01-01). The overall amount to share for new
-medium and long-term loans: the 2011 amortisations corrected, by 30 June, by those of 2012, less 150 million euros. -/
-def rateioPool (r : CorrectionReading) (amort2011 amort2012 : Int) : Int :=
-  (match r with
+/-- The last day for the correction of n.º 4: 30 June 2013 is a Sunday.
+
+Source: Lei 66-B/2012 [corpo] art. 98 n.º 4 (vigor 1900-01-01). -/
+def correctionDeadline : Date := passaFim ⟨2013, 6, 30⟩
+
+/-- On the day `hoje`, the correction is overdue.
+
+Source: Lei 66-B/2012 [corpo] art. 98 n.º 4 (vigor 1900-01-01). -/
+def correctionMissing (hoje : Date) (correction : Option Date) : Bool :=
+  emFalta correctionDeadline hoje correction
+
+/-- The overall amount to share for new medium and long-term loans on the day `hoje`: the 2011
+amortisations, corrected by those of 2012 once the correction is made (`correction` is its day),
+less 150 million euros.
+
+Source: Lei 66-B/2012 [corpo] art. 98 n.º 3, n.º 4, n.º 8 (vigor 1900-01-01). -/
+def rateioPool (r : CorrectionReading) (amort2011 amort2012 : Int) (correction : Option Date)
+    (hoje : Date) : Int :=
+  (if correction.any (fun c => decide (c ≤ hoje)) then
+    match r with
     | .replaceBy2012 => amort2012
-    | .addTo2011 => amort2011 + amort2012) - eur 150000000
+    | .addTo2011 => amort2011 + amort2012
+  else amort2011) - eur 150000000
+
+/-- Before the correction both readings share the 2011 amortisations. A correction is not overdue on
+1 July 2013 and is on the 2nd. -/
+example : rateioPool .replaceBy2012 (eur 500000000) (eur 400000000) none ⟨2013, 7, 2⟩ =
+      eur 350000000 ∧
+    rateioPool .replaceBy2012 (eur 500000000) (eur 400000000) (some ⟨2013, 7, 2⟩) ⟨2013, 7, 2⟩ =
+      eur 250000000 ∧
+    correctionMissing ⟨2013, 7, 1⟩ none = false ∧ correctionMissing ⟨2013, 7, 2⟩ none = true := by
+  decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 98 n.º 3 (vigor 1900-01-01). New medium and long-term loans of a municipality
 are limited to its share of the pool, proportional to its available borrowing capacity; the exception of n.º 6 (loans
-authorised by dispatch of the finance member) is outside the limit. -/
+authorised by dispatch of the finance member) is outside the limit. A municipality with no available
+capacity gets no share; the share is rounded down to the cent. -/
 def newLoanCeiling (pool capacity totalCapacity : Int) : Cents :=
-  if pool ≤ 0 ∨ totalCapacity ≤ 0 then 0 else pool * capacity / totalCapacity
+  if pool ≤ 0 ∨ capacity ≤ 0 ∨ totalCapacity ≤ 0 then 0 else pool * capacity / totalCapacity
 
 /-- Source: Lei 66-B/2012 [corpo] art. 98 n.º 3, n.º 6 (vigor 1900-01-01). A planned loan respects the rule if it is
 within the ceiling or authorised under the exception of n.º 6. -/
 def loanAllowed (ceiling alreadyContracted loan : Cents) (authorisedByDispatch : Bool) : Bool :=
   authorisedByDispatch || decide (alreadyContracted + loan ≤ ceiling)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 98 n.º 7 (vigor 1900-01-01). Municipalities report to the DGAL by the 15th of the
-month after each quarter: the date for quarter `q` (1 to 4) of `year`. -/
-def quarterlyReportDeadline (year q : Nat) : Date := dayOfNextMonth year (3 * q) 15
+/-- The last day of the municipalities' report to the DGAL for quarter `q` (1 to 4) of `year`,
+passed from a Sunday or holiday.
 
-/-- With a pool of the 2011 amortisations, the two readings of n.º 4 differ by exactly the 2011 amortisations. -/
-theorem correction_readings_differ (a b : Int) :
-    rateioPool .addTo2011 a b - rateioPool .replaceBy2012 a b = a := by
-  simp only [rateioPool]
+Source: Lei 66-B/2012 [corpo] art. 98 n.º 7 (vigor 1900-01-01). -/
+def quarterlyReportDeadline (year q : Nat) : Date := passaFim (addMonths ⟨year, 3 * q, 15⟩ 1)
+
+/-- Once the correction is made, the two readings of n.º 4 differ by the 2011 amortisations. -/
+theorem correction_readings_differ (a b : Int) (c hoje : Date) (h : c ≤ hoje) :
+    rateioPool .addTo2011 a b (some c) hoje - rateioPool .replaceBy2012 a b (some c) hoje = a := by
+  simp only [rateioPool, Option.any_some, h, decide_true, if_true]
   omega
 
-/-- The ceilings of the municipalities add up to at most the pool when the capacities are all counted. -/
+/-- No municipality's ceiling exceeds the pool when its capacity is part of the total. -/
 theorem single_municipality_ceiling_le_pool (pool cap tot : Int) (hp : 0 < pool) (hct : cap ≤ tot) (ht : 0 < tot) :
     newLoanCeiling pool cap tot ≤ pool := by
   simp only [newLoanCeiling]
-  rw [if_neg (by omega)]
-  exact Int.ediv_le_of_le_mul ht (Int.mul_le_mul_of_nonneg_left hct (by omega))
+  split
+  · exact Int.le_of_lt hp
+  · exact Int.ediv_le_of_le_mul ht (Int.mul_le_mul_of_nonneg_left hct (by omega))
 
 /-! ## Article 115 -/
 
