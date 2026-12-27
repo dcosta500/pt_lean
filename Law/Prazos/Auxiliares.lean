@@ -18,6 +18,7 @@ sets the period; here are only the rules on how it ends.
   (`passaFimNoRegisto`).
 * The last day of a period in days: consecutive (`fimDoPrazo`) or working ones, in an
   administrative procedure (`fimDiasUteis`).
+* The last day of a period of the civil procedure, in days (`fimProcessual`).
 
 ## Interpretations
 * A period in working days ends on its last working day, and not on the weekend or holiday that
@@ -62,6 +63,12 @@ def fimDoPrazo (inicio : Date) (dias : Nat) : Date :=
 Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
 def fimDiasUteis (inicio : Date) (dias : Nat) : Date :=
   Date.ofDays (cpaEnd calendario false inicio.toDays dias)
+
+/-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Last day of a period of
+`dias` days after `inicio`, without the three days with a fine of CPC art. 139 n.º 5, which RCP art.
+40 keeps out of payments. -/
+def fimProcessual (urgente : Bool) (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpcEnd calendario urgente inicio.toDays dias)
 
 /-- `x` is within the `n` months that follow the event of day `d`, for an act: the end passes from a
 Sunday or holiday to the next working day. Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor
