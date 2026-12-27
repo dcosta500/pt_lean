@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 81/2014 — Regime do arrendamento apoiado para habitação, batch 007
@@ -9,7 +9,7 @@ import Law.Prazos.Counting
 30-day duty to report), 18 (mandatory content, declaration periodicity ≤ 3 years, art. 14 register),
 19 (10-year term, cap and automatic renewal), 21 (effort rate T = 0,067 × RMC/IAS rounded to the
 thousandth), 21-A (T ≤ 23 %), 22 (rent floor 1 % IAS, ceiling = renda condicionada), 23 (revision
-grounds and deadlines, due month, 1,25 × surcharge, landlord fault, freeze for bad conservation,
+grounds and deadlines, due day, 1,25 × surcharge, landlord fault, freeze for bad conservation,
 phased increase in debt settlements), 24 (permanent use, 6-month / 2-year absence rule), 24-A (works at
 least once every 8 years), 25 (resolution grounds, > 1 month stay of outsiders), 26 (renúncia by
 non-use: attempts, notice, cessation and 60-day abandonment), 28 (60-day abandonment of chattels,
@@ -19,7 +19,8 @@ return the contract, ≥ 90 days to vacate, edital receipt), 35 (unlawful occupa
 37 (transitional 10-year term, phased rent increase in thirds).
 Triaged: 11 (preference criteria left to the landlord).
 
-Also used, outside the batch (own `Source:` lines): art. 40 (entry into force, for art. 37 n.º 1).
+Also used, outside the batch (cited in `Source:` lines): art. 14 n.º 1 (urgent regime, for art. 6),
+art. 20 n.º 1 (rent falls due, for art. 23 n.º 6), art. 40 (entry into force, for art. 37 n.º 1).
 
 ## Modelling choices and readings
 * Money in cents. RMC is kept exact in units of 10⁻⁵ cent (`Law.scaled`: cents × milli-percent);
@@ -40,8 +41,40 @@ Also used, outside the batch (own `Source:` lines): art. 40 (entry into force, f
 * Art. 23.º n.º 10 / 37.º n.º 2 "um aumento superior ao dobro da renda anterior": literal reading
   (the increase new − old exceeds 2 × old, i.e. new > 3 × old) is the main one; the reading "new rent
   above double the old" is encoded too and `phasing_readings_differ` gives the cases where they part.
-* Periods in days are calendar days (`Date.addDays`); months / years use `Law.Prazos.addMonths`
-  (CC 279 c)). Art. 34 n.º 4 sends communications to the CPA; that counting is not modelled.
+* Deadlines for an act in days (arts. 6 n.º 4, 23 n.º 1 a) and n.º 4, 26 n.º 4, 28 n.º 5, 31 n.º 1,
+  34 n.º 3): consecutive days, and an end on a Sunday or holiday passes to the next working day
+  (`Law.Prazos.fimDoPrazo`, CC arts. 279 e) and 296). The act has no counting rule; the contract is
+  governed by it, its regulations and the Código Civil (art. 17 n.º 1). Other reading: working days
+  of the CPA, which arts. 5 n.º 3 and 34 n.º 4 call for access and for notifications. A fact of
+  2026-03-02 is then reported by 2026-04-14, against 2026-04-01 here.
+* The three-yearly reassessment (art. 23 n.º 3) and the eight-yearly works (art. 24-A c)) are
+  periodicities, so their last day does not pass; other reading: deadlines for an act, which do.
+* Durations do not pass: the term (arts. 19, 37), the absence (art. 24), the six months of art. 26,
+  the ban (art. 29), the certificate (art. 32 n.º 2). Their last day counts. Months and years use
+  `Law.Prazos.addMonths` (CC 279 c)).
+* Art. 35 n.º 2 (at least three working days): `Law.Prazos.fimDiasUteis`, with the national
+  holidays. Regional and municipal holidays are not in the calendar.
+* Art. 34 n.º 4: the notification rules of the CPA are not modelled.
+* Art. 6 n.º 2: each situation, a) and b), lapses with the proof of its own cessation. «podem não
+  constituir impedimento» is read as automatic; other reading: the landlord decides.
+* Art. 6 n.º 1 b) «sem prejuízo do disposto no artigo 14.º»: in the urgent or temporary regime of
+  art. 14, b) does not impede. Other reading: only when b) is incompatible with the situation in
+  the concrete case (`urgentArt14` is then that judgment). Art. 14 n.º 1 sets aside any
+  incompatible provision; whether a) is one in a given case is not modelled.
+* Art. 23 n.º 6: the revised rent falls due on the first working day of the second month (art. 20
+  n.º 1); a different contractual stipulation is not modelled.
+* Art. 23 n.ºs 1 and 4: the elements count only when the landlord asked for them.
+* Art. 26 n.º 2: an attempt on the last day of the six months is within them.
+* Art. 28 n.º 5 lets an agreement keep the chattels from being abandoned «após qualquer forma de
+  cessação do contrato», renúncia included. Other reading: art. 26 n.º 4, which has no such
+  exception, is the special rule for renúncia.
+* Art. 32 n.º 1: «de que são proprietárias ou superficiárias» is read as covering both the mainly
+  residential buildings and the dwellings. Other reading: it covers only the dwellings, and such
+  buildings are exempt whoever owns them.
+* Art. 34 n.º 3: the 30 days run from the day the copies are sent; other reading: from receipt.
+* Art. 37 n.º 1 «salvo se tiver sido estabelecido contratualmente prazo inferior»: a shorter agreed
+  term (under 10 years) is counted from the entry into force. Other reading: the contract keeps its
+  own term, counted from its own start.
 * Art. 29: the start of the 2-year ban is not stated; it is an input date.
 * Judgment calls (adequacy of a dwelling, "falsas declarações", "carência habitacional", landlord
   evaluation under art. 6 n.º 3) are Bool inputs.
@@ -82,18 +115,6 @@ open Law
 
 /-- Calendar years as 12-month steps (CC 279 c) via `Law.Prazos.addMonths`). -/
 def addYears (t : Date) (k : Nat) : Date := Law.Prazos.addMonths t (12 * k)
-
-/-- Monday–Friday and not a holiday. -/
-def isWorkingDay (hol : Date → Bool) (t : Date) : Bool := t.weekday < 5 && !hol t
-
-/-- The `k`-th working day after `t` (bounded search, `fuel` days). -/
-def addWorkingDays (hol : Date → Bool) (t : Date) : Nat → Date
-  | 0 => t
-  | k + 1 =>
-    let rec go (u : Date) : Nat → Date
-      | 0 => u.addDays 1
-      | f + 1 => let v := u.addDays 1; if isWorkingDay hol v then v else go v f
-    go (addWorkingDays hol t k) 14
 
 /-! ### Art. 3 — definitions -/
 
@@ -270,18 +291,32 @@ theorem phasing_readings_differ (old new : Int) :
 
 /-! ### Art. 23 — update and revision -/
 
-/-- Source: Lei 81/2014 [decreto] art. 23 n.º 1 a) and n.º 4 (vigor 2023-05-30). The tenant's
-communications are timely: change reported within 30 days of the occurrence, requested elements
-delivered within 30 days of the notification. -/
-def tenantTimely (occurrence reported notified delivered : Date) : Bool :=
-  reported ≤ occurrence.addDays 30 && delivered ≤ notified.addDays 30
+/-- The change is reported within 30 days of the occurrence and, when the landlord asked for
+elements (`elements`: dates of the notification and of the delivery), these are delivered within 30
+days of the notification.
+Source: Lei 81/2014 [decreto] art. 23 n.º 1 a) and n.º 4 (vigor 2023-05-30). -/
+def tenantTimely (occurrence reported : Date) (elements : Option (Date × Date)) : Bool :=
+  decide (reported ≤ Law.Prazos.fimDoPrazo occurrence 30) &&
+    elements.all fun (notified, delivered) =>
+      decide (delivered ≤ Law.Prazos.fimDoPrazo notified 30)
 
-/-- Source: Lei 81/2014 [decreto] art. 23 n.º 6 (vigor 2023-05-30). The updated / revised rent is due
-from the second month after the month in which the tenant receives the landlord's communication
-(first day of that month). -/
+/-- A fact of 2026-01-09: the 30th day is Sunday, 8 February, so Monday the 9th is in time. -/
+example : [9, 10].map (fun d => tenantTimely ⟨2026, 1, 9⟩ ⟨2026, 2, d⟩ none) = [true, false] ∧
+    tenantTimely ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ (some (⟨2026, 1, 9⟩, ⟨2026, 2, 9⟩)) = true ∧
+    tenantTimely ⟨2026, 3, 2⟩ ⟨2026, 4, 2⟩ none = false := by
+  decide +kernel
+
+/-- The day from which the updated or revised rent is due: the first working day of the second month
+after the one in which the tenant receives the landlord's communication.
+Source: Lei 81/2014 [decreto] art. 23 n.º 6 (vigor 2023-05-30); art. 20 n.º 1 (vigor
+2016-09-01). -/
 def revisedRentDueFrom (received : Date) : Date :=
   let m0 := received.m - 1 + 2
-  ⟨received.y + m0 / 12, m0 % 12 + 1, 1⟩
+  let first : Date := ⟨received.y + m0 / 12, m0 % 12 + 1, 1⟩
+  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.biz first.toDays)
+
+/-- Received in March 2026: 1 May is a holiday and 2-3 May a weekend, so it is due on the 4th. -/
+example : revisedRentDueFrom ⟨2026, 3, 10⟩ = ⟨2026, 5, 4⟩ := by decide +kernel
 
 /-- Source: Lei 81/2014 [decreto] art. 23 n.º 7-8 (vigor 2023-05-30). Back amount the landlord may claim
 (×4, exact): 1,25 × the accumulated difference when the revision raises the rent and the tenant was
@@ -294,8 +329,8 @@ an inspection finds bad / very bad conservation not imputable to the tenant. -/
 def updateIncreaseAllowed (badConservation imputableToTenant : Bool) : Bool :=
   !(badConservation && !imputableToTenant)
 
-/-- Source: Lei 81/2014 [decreto] art. 23 n.º 3 (vigor 2023-05-30). The landlord reassesses at least
-every three years. -/
+/-- Last day for the landlord's next reassessment, at least every three years.
+Source: Lei 81/2014 [decreto] art. 23 n.º 3 (vigor 2023-05-30). -/
 def reassessmentDue (last : Date) : Date := addYears last 3
 
 /-- Source: Lei 81/2014 [decreto] art. 23 n.º 1 b) (vigor 2023-05-30). Revision ground: supervening
@@ -308,7 +343,12 @@ def revisionGroundSupervening (newIncapacityPct newAge : Nat) : Bool :=
 /-- Source: Lei 81/2014 [decreto] art. 29 n.º 1 a)-b) (vigor 2016-09-01). Two-year ban on access for
 fraud / false declarations / wilful omission, or for handing the dwelling to third parties. -/
 def banActive (fraud cession : Bool) (banStart t : Date) : Bool :=
-  (fraud || cession) && banStart ≤ t && t < addYears banStart 2
+  (fraud || cession) && banStart ≤ t && t ≤ addYears banStart 2
+
+/-- A ban that starts on 2024-03-10 still holds on 2026-03-10. -/
+example : [10, 11].map (fun d => banActive true false ⟨2024, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Inputs of art. 6 n.º 1 a). -/
 structure OtherDwelling where
@@ -317,19 +357,37 @@ structure OtherDwelling where
   adequate : Bool
   thirdPartyResidence : Bool -- permanent residence of third parties with rights over it
 
-/-- Source: Lei 81/2014 [decreto] art. 6 n.º 1-3 (vigor 2021-11-04). Impediment to take or keep the
-lease: a) another suitable dwelling, b) public housing support or public dwelling, d) art. 29 ban.
-a) and b) lapse if cessation is proved by the contract date; in case a) the landlord decides when
-unsuitability or only partial holding is proved (`landlordAdmits`). -/
-def impeded (o : OtherDwelling) (housingSupport : Bool) (ceasedByContract : Bool)
-    (unsuitableOrPartialProved landlordAdmits : Bool) (banned : Bool) : Bool :=
+/-- Impediment to take or keep the lease: a) another suitable dwelling, b) public housing support or
+public dwelling, d) art. 29 ban. a) and b) each lapse with the proof of its own cessation by the
+contract date (`ceasedA`, `ceasedB`), and b) does not apply under art. 14. In case a) the landlord
+decides when unsuitability or a partial holding is proved (`landlordAdmits`).
+Source: Lei 81/2014 [decreto] art. 6 n.º 1-3 (vigor 2021-11-04); art. 14 n.º 1 (vigor
+1900-01-01). -/
+def impeded (o : OtherDwelling) (housingSupport urgentArt14 ceasedA ceasedB : Bool)
+    (unsuitableOrPartialProved landlordAdmits banned : Bool) : Bool :=
   let a := o.holdsRight && o.sameOrBorderingMunicipality && o.adequate && !o.thirdPartyResidence
-  let a' := a && !(unsuitableOrPartialProved && landlordAdmits)
-  ((a' || housingSupport) && !ceasedByContract) || banned
+  let a' := a && !ceasedA && !(unsuitableOrPartialProved && landlordAdmits)
+  let b := housingSupport && !ceasedB && !urgentArt14
+  a' || b || banned
 
-/-- Source: Lei 81/2014 [decreto] art. 6 n.º 4 (vigor 2021-11-04). The tenant reports an impediment
-within 30 days of its occurrence. -/
-def impedimentReportDeadline (occurrence : Date) : Date := occurrence.addDays 30
+/-- The support ceased but an adequate home is still owned in the municipality: still impeded. -/
+example : impeded ⟨true, true, true, false⟩ true false false true false false false = true := by
+  decide
+
+/-- A victim of domestic violence, partner of the holder of a public dwelling, is not impeded under
+art. 14, and is impeded outside it. -/
+example : impeded ⟨false, false, false, false⟩ true true false false false false false = false ∧
+    impeded ⟨false, false, false, false⟩ true false false false false false false = true := by
+  decide
+
+/-- The last day for the tenant to report an impediment.
+Source: Lei 81/2014 [decreto] art. 6 n.º 4 (vigor 2021-11-04). -/
+def impedimentReportDeadline (occurrence : Date) : Date := Law.Prazos.fimDoPrazo occurrence 30
+
+/-- A fact of 2026-01-09 is reported by Monday, 9 February, and one of 2026-03-02 by 1 April. -/
+example : impedimentReportDeadline ⟨2026, 1, 9⟩ = ⟨2026, 2, 9⟩ ∧
+    impedimentReportDeadline ⟨2026, 3, 2⟩ = ⟨2026, 4, 1⟩ := by
+  decide +kernel
 
 /-! ### Art. 18 — contract -/
 
@@ -343,19 +401,50 @@ def contractCompliant (urgentArt14 registerEntry written allMentions informative
 
 /-! ### Art. 24 and 24-A — obligations -/
 
-/-- Source: Lei 81/2014 [decreto] art. 24 n.º 1 b) and n.º 2 (vigor 2016-09-01). Breach of permanent
-use: continuous absence over 6 months, unless motivated by a listed ground (illness, work abroad or
-public mission for a fixed time, detention, care of a person ≥ 60 % disabled), communicated and proved
-in writing, and not longer than 2 years. Months of absence as an input. -/
-def absenceBreach (monthsAbsent : Nat) (listedGround writtenProof : Bool) : Bool :=
-  6 < monthsAbsent && !(listedGround && writtenProof && monthsAbsent ≤ 24)
+/-- Breach of permanent use: a continuous absence of more than six months, unless it has a listed
+ground (illness, work abroad or public mission for a fixed time, detention, care of a person with a
+disability of 60 % or more), is communicated and proved in writing, and lasts at most two years.
+Source: Lei 81/2014 [decreto] art. 24 n.º 1 b) and n.º 2 (vigor 2016-09-01). -/
+def absenceBreach (absentFrom absentUntil : Date) (listedGround writtenProof : Bool) : Bool :=
+  decide (Law.Prazos.addMonths absentFrom 6 < absentUntil) &&
+    !(listedGround && writtenProof && decide (absentUntil ≤ Law.Prazos.addMonths absentFrom 24))
 
-theorem absence_excused_band (m : Nat) :
-    absenceBreach m true true = true ↔ 24 < m := by
-  unfold absenceBreach; simp; omega
+theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth
+  split
+  · split <;> omega
+  all_goals omega
 
-/-- Source: Lei 81/2014 [decreto] art. 24-A c) (vigor 2016-09-01). Conservation works at least once in
-every eight-year period: the next works are due before `last + 8 years`. -/
+theorem six_months_le_two_years (t : Date) :
+    Law.Prazos.addMonths t 6 ≤ Law.Prazos.addMonths t 24 := by
+  have h6 := daysInMonth_le (t.y + (t.m - 1 + 6) / 12) ((t.m - 1 + 6) % 12 + 1)
+  change Date.key _ ≤ Date.key _
+  simp only [Law.Prazos.addMonths, Date.key]
+  omega
+
+/-- A proved listed ground excuses every absence of up to two years, and none that is longer. -/
+theorem absence_excused_band (absentFrom absentUntil : Date) :
+    absenceBreach absentFrom absentUntil true true = true ↔
+      Law.Prazos.addMonths absentFrom 24 < absentUntil := by
+  have h : (Law.Prazos.addMonths absentFrom 6).key ≤ (Law.Prazos.addMonths absentFrom 24).key :=
+    six_months_le_two_years absentFrom
+  change _ ↔ (Law.Prazos.addMonths absentFrom 24).key < absentUntil.key
+  unfold absenceBreach
+  simp only [Bool.and_true, Bool.true_and, Bool.and_eq_true, Bool.not_eq_true',
+    decide_eq_true_eq, decide_eq_false_iff_not]
+  change (_ < absentUntil.key ∧ ¬ absentUntil.key ≤ _) ↔ _
+  omega
+
+/-- Absent from 2026-01-10: six months and ten days is a breach, six months is not. With a proved
+ground, two years are excused and ten days more are not. -/
+example : absenceBreach ⟨2026, 1, 10⟩ ⟨2026, 7, 20⟩ false false = true ∧
+    absenceBreach ⟨2026, 1, 10⟩ ⟨2026, 7, 10⟩ false false = false ∧
+    absenceBreach ⟨2026, 1, 10⟩ ⟨2028, 1, 10⟩ true true = false ∧
+    absenceBreach ⟨2026, 1, 10⟩ ⟨2028, 1, 20⟩ true true = true := by
+  decide +kernel
+
+/-- Last day for the next conservation works, at least once in every eight years.
+Source: Lei 81/2014 [decreto] art. 24-A c) (vigor 2016-09-01). -/
 def worksDueBy (lastWorks : Date) : Date := addYears lastWorks 8
 
 /-! ### Art. 25 — resolution -/
@@ -368,6 +457,8 @@ def resolutionGround (breach24 impedimentKnown falseDecl : Bool) (outsiderFrom o
   breach24 || impedimentKnown || falseDecl ||
     (!authorised && Law.Prazos.addMonths outsiderFrom 1 < outsiderUntil)
 
+/-- The resolution operates by a reasoned communication, after the tenant is heard.
+Source: Lei 81/2014 [decreto] art. 25 n.º 2 (vigor 2016-09-01). -/
 def resolutionEffective (ground heard reasoned : Bool) : Bool := ground && heard && reasoned
 
 /-! ### Art. 26 — renúncia -/
@@ -385,8 +476,14 @@ def nonUseProven (attempts : List Date) (noticeDays : Nat) (noUtilities : Bool) 
   | [] => false
   | first :: _ =>
     3 ≤ attempts.length && gapsOk attempts &&
-      attempts.all (fun a => a < Law.Prazos.addMonths first 6) &&
+      attempts.all (fun a => a ≤ Law.Prazos.addMonths first 6) &&
       30 ≤ noticeDays && noUtilities
+
+/-- First attempt on 2026-01-10: a third one on 10 July is within the six months, one on the 11th
+is not. -/
+example : [10, 11].map (fun d =>
+    nonUseProven [⟨2026, 1, 10⟩, ⟨2026, 1, 24⟩, ⟨2026, 7, d⟩] 30 true) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 81/2014 [decreto] art. 26 n.º 1 and 4 (vigor 2016-09-01). Cessation for renúncia
 operates at the end of six months from the first attempt, if non-use is proven and lasted that long. -/
@@ -402,11 +499,21 @@ def renunciaCessation (attempts : List Date) (noticeDays : Nat) (noUtilities sti
 the communication is at least 30 days after the six months. -/
 def vacatePeriodOk (days : Nat) : Bool := 30 ≤ days
 
-/-- Source: Lei 81/2014 [decreto] art. 26 n.º 4 (vigor 2016-09-01); art. 28 n.º 5 (vigor 2016-09-01).
-Chattels left are deemed abandoned to the landlord if unclaimed 60 days after taking possession
-(art. 28: unless otherwise agreed). -/
-def chattelsAbandoned (agreedOtherwise claimed : Bool) (possession t : Date) : Bool :=
-  !agreedOtherwise && !claimed && possession.addDays 60 < t
+/-- Chattels left in the dwelling are abandoned to the landlord once the 60 days after taking
+possession have passed with no claim (`claimed`: its date), unless otherwise agreed.
+Source: Lei 81/2014 [decreto] art. 26 n.º 4 (vigor 2016-09-01); art. 28 n.º 5 (vigor
+2016-09-01). -/
+def chattelsAbandoned (agreedOtherwise : Bool) (claimed : Option Date) (possession t : Date) :
+    Bool :=
+  !agreedOtherwise && Law.Prazos.emFalta (Law.Prazos.fimDoPrazo possession 60) t claimed
+
+/-- Possession on 2026-01-07: the 60th day is Sunday, 8 March, so the claim may be made on the 9th
+and the chattels are abandoned only on the 10th. A claim on the 10th is late. -/
+example : [9, 10].map (fun d => chattelsAbandoned false none ⟨2026, 1, 7⟩ ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    [9, 10].map (fun d =>
+      chattelsAbandoned false (some ⟨2026, 3, d⟩) ⟨2026, 1, 7⟩ ⟨2026, 4, 1⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 81/2014 [decreto] art. 28 n.º 3 (vigor 2016-09-01). When eviction is for unpaid rent,
 charges or expenses, the decision to enforce must be taken together with the eviction decision. -/
@@ -415,15 +522,24 @@ def evictionDecisionValid (forArrears : Bool) (evictionDay enforcementDay : Opti
 
 /-! ### Art. 31, 32 -/
 
-/-- Source: Lei 81/2014 [decreto] art. 31 n.º 1 (vigor 2016-09-01). AT / IRN must reply to the
-landlord's request within 30 days. -/
-def infoReplyDeadline (request : Date) : Date := request.addDays 30
+/-- Last day for AT / IRN to reply to the landlord's request.
+Source: Lei 81/2014 [decreto] art. 31 n.º 1 (vigor 2016-09-01). -/
+def infoReplyDeadline (request : Date) : Date := Law.Prazos.fimDoPrazo request 30
 
-/-- Source: Lei 81/2014 [decreto] art. 32 n.º 1 (vigor 2016-09-01). Exemption from municipal property
-taxes and fees: an art. 2 n.º 1 entity, for buildings mainly residential or dwellings it owns or holds
-in surface right, let under arrendamento apoiado. -/
-def municipalExemption (art2Entity mainlyResidential ownerOrSurface letApoiado : Bool) : Bool :=
-  art2Entity && (mainlyResidential || ownerOrSurface) && letApoiado
+example : infoReplyDeadline ⟨2026, 1, 9⟩ = ⟨2026, 2, 9⟩ := by decide +kernel
+
+/-- Exemption from municipal property taxes and fees: an art. 2 n.º 1 entity that owns, or holds in
+surface right, what is let in arrendamento apoiado, be it a mainly residential building or a
+dwelling.
+Source: Lei 81/2014 [decreto] art. 32 n.º 1 (vigor 2016-09-01). -/
+def municipalExemption (art2Entity mainlyResidential dwelling ownerOrSurface letApoiado : Bool) :
+    Bool :=
+  art2Entity && ownerOrSurface && (mainlyResidential || dwelling) && letApoiado
+
+/-- A municipality that rents from a private owner and sublets has no exemption. -/
+example : municipalExemption true true true false true = false ∧
+    municipalExemption true false true true true = true := by
+  decide
 
 /-- Source: Lei 81/2014 [decreto] art. 32 n.º 2 (vigor 2016-09-01). Energy certificate valid 10 years. -/
 def certificateValidUntil (issued : Date) : Date := addYears issued 10
@@ -436,7 +552,11 @@ at least 90 days to vacate after resolution / cessation. -/
 def communicationPeriodsOk (elementsDays vacateDays : Nat) : Bool :=
   30 ≤ elementsDays && 90 ≤ vacateDays
 
-def contractReturnDeadline (sent : Date) : Date := sent.addDays 30
+/-- Last day to return the signed copy of the contract.
+Source: Lei 81/2014 [decreto] art. 34 n.º 3 (vigor 2016-09-01). -/
+def contractReturnDeadline (sent : Date) : Date := Law.Prazos.fimDoPrazo sent 30
+
+example : contractReturnDeadline ⟨2026, 1, 9⟩ = ⟨2026, 2, 9⟩ := by decide +kernel
 
 /-- Source: Lei 81/2014 [decreto] art. 34 n.º 4 f) and n.º 5 (vigor 2016-09-01). A communication refused
 in hand is received on the day the edital is posted; failing or insufficient reply in time, or
@@ -444,12 +564,19 @@ refusal to sign, grounds resolution / cessation. -/
 def receivedOn (handRefused : Bool) (handed editalPosted : Date) : Date :=
   if handRefused then editalPosted else handed
 
+/-- Ground for resolution or cessation: no reply in time, an insufficient one, or refusal to sign.
+Source: Lei 81/2014 [decreto] art. 34 n.º 5 (vigor 2016-09-01). -/
 def art34Ground (repliedInTime replySufficient refusedToSign : Bool) : Bool :=
   !repliedInTime || !replySufficient || refusedToSign
 
 /-- Source: Lei 81/2014 [decreto] art. 35 n.º 1-3 (vigor 2016-09-01). Occupation without title must end
 by the period fixed in the communication, not less than 3 working days; otherwise eviction (art. 28). -/
-def occupationPeriodOk (hol : Date → Bool) (notified deadline : Date) : Bool :=
-  addWorkingDays hol notified 3 ≤ deadline
+def occupationPeriodOk (notified deadline : Date) : Bool :=
+  decide (Law.Prazos.fimDiasUteis notified 3 ≤ deadline)
+
+/-- Notified on Wednesday, 2026-04-01: with Good Friday and the weekend, the third working day is
+Tuesday the 7th. -/
+example : [6, 7].map (fun d => occupationPeriodOk ⟨2026, 4, 1⟩ ⟨2026, 4, d⟩) = [false, true] := by
+  decide +kernel
 
 end Law.Acts.Lei_81_2014.P007
