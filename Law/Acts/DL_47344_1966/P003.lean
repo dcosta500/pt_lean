@@ -16,14 +16,17 @@ Article 1276 is in the triage file.
 
 ## Modelling choices and readings
 * Dates are `Law.Date`. Periods in months and years end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)) and
-  an act on the last day is in time. Periods in days are nominal (trigger + n). The causes that
-  prevent lapse (CC 331) are not applied here.
+  an act on the last day is in time. Periods in days end on the n-th day after the trigger. The
+  causes that prevent lapse (CC 331) are not applied here.
 * The end of the period to sue (CC 1282 and 1379 n.º 4) passes from a Sunday, a holiday or the
   judicial holidays (CC 279 e) and 296, `ateFimEmJuizo`). The other reading: the application may be
-  filed during the judicial holidays, so they are not equated to Sundays. The other periods are
-  nominal. CC 1220, 1224 and 1225 do not say that the right is exercised in court, which only sets
-  the judicial holidays aside: an end on a Sunday or holiday would still pass, and this is not
-  applied here.
+  filed during the judicial holidays, so they are not equated to Sundays.
+* The ends of CC 1220, 1224, 1225 n.ºs 2-3 and 1226 are for an act, and pass from a Sunday or
+  holiday (CC 279 e) and 296). The report of a defect, its communication to a subcontractor, and a
+  right claimed from the other party, are not
+  acts in court, so the judicial holidays do not move them; an action in court passes from them too
+  (`emJuizo`, `fimDoExercicio`). The other reading: these ends do not move. The five years and the
+  agreed guarantee of CC 1225 n.º 1 are durations and do not pass. The other periods are nominal.
 * CC 1224: the two-year limit counted from delivery ("em nenhum caso") is applied to n.º 1 as well as to n.º 2. A thing
   accepted without reserve with knowledge of the defects gives no right (CC 1219), so no period starts.
 * CC 1225 n.º 1: the five years and the agreed guarantee are joined by "ou", so either one is enough.
@@ -71,7 +74,7 @@ that CC 1366 n.º 2, 1239 and 1419 n.º 1 preserve (inputs).
 
 namespace Law.Acts.DL_47344_1966.P003
 
-open Law.Prazos (addMonths ateFimEmJuizo ccEndJuizo roll_mono)
+open Law.Prazos (addMonths ateFimEmJuizo ccEndJuizo passaFim passaFimEmJuizo roll_mono)
 
 /-! ## Dates -/
 
@@ -227,9 +230,22 @@ theorem ateFimEmJuizo_mono (a b x : Date) (ha : a.valid = true) (hb : b.valid = 
 
 /-! ## CC 1220, 1224 — lapse of the rights of the owner of the works -/
 
-/-- Source: DL 47344/1966 [anexo] art. 1220 n.ºs 1-2 (vigor 1900-01-01). Defects reported to the contractor within
-thirty days of their discovery; `denuncia` is the date of the report or of the contractor's recognition of the defect. -/
-def denunciaAtempada1220 (descoberta : Date) (denuncia : Option Date) : Bool := ate denuncia (descoberta.addDays 30)
+/-- Source: DL 47344/1966 [anexo] art. 1220 n.ºs 1-2 (vigor 1900-01-01); art. 279 e) (vigor
+1900-01-01). Defects reported to the contractor within thirty days of their discovery; `denuncia`
+is the date of the report or of the contractor's recognition of the defect. -/
+def denunciaAtempada1220 (descoberta : Date) (denuncia : Option Date) : Bool :=
+  ate denuncia (passaFim (descoberta.addDays 30))
+
+/-- Thirty days from 6 March 2026 end on Easter Sunday, 5 April: a report of Monday is in time. -/
+example : [6, 7].map (fun d => denunciaAtempada1220 ⟨2026, 3, 6⟩ (some ⟨2026, 4, d⟩)) =
+    [true, false] := by
+  decide +kernel
+
+/-- Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). The last day to use a right whose
+period ends on `fim`: passed from a Sunday or holiday and, in court (`emJuizo`), also from the
+judicial holidays. -/
+def fimDoExercicio (emJuizo : Bool) (fim : Date) : Date :=
+  if emJuizo then passaFimEmJuizo fim else passaFim fim
 
 /-- What the owner did with the works (the date is that of the refusal or acceptance). -/
 inductive Desfecho
@@ -237,41 +253,60 @@ inductive Desfecho
   | aceitacaoComReserva (em : Date)
   | aceitacaoSemReserva (em : Date)
 
-/-- Source: DL 47344/1966 [anexo] art. 1224 n.ºs 1-2 (vigor 1900-01-01). Start of the one-year period: the refusal or the
-acceptance with reserve; if the defect was unknown and the works were accepted, the denúncia. `none`: known defect accepted
-without reserve, or no denúncia of an unknown one. -/
-def inicio1224 (desfecho : Desfecho) (defeitoDesconhecido : Bool) (denuncia : Option Date) : Option Date :=
+/-- Source: DL 47344/1966 [anexo] art. 1224 n.ºs 1-2 (vigor 1900-01-01). Start of the one-year
+period: the refusal or the acceptance with reserve; if the defect was unknown and the works were
+accepted, the denúncia. `none`: known defect accepted without reserve, or no denúncia of an unknown
+one. -/
+def inicio1224 (desfecho : Desfecho) (defeitoDesconhecido : Bool)
+    (denuncia : Option Date) : Option Date :=
   match desfecho with
   | .recusa d => some d
   | .aceitacaoComReserva d => if defeitoDesconhecido then denuncia else some d
   | .aceitacaoSemReserva _ => if defeitoDesconhecido then denuncia else none
 
-/-- Source: DL 47344/1966 [anexo] art. 1224 n.ºs 1-2 (vigor 1900-01-01). Whether elimination of defects, price reduction,
-termination or compensation can still be exercised on `exercicio`: within one year of the start, never more than two years
-after delivery (`entrega`, if there was one), and with a timely denúncia ("sem prejuízo" of CC 1220). -/
-def emTempo1224 (desfecho : Desfecho) (defeitoDesconhecido : Bool) (entrega : Option Date) (descoberta : Date)
-    (denuncia : Option Date) (exercicio : Date) : Bool :=
+/-- Source: DL 47344/1966 [anexo] art. 1224 n.ºs 1-2 (vigor 1900-01-01). Whether elimination of
+defects, price reduction, termination or compensation can still be exercised on `exercicio`: within
+one year of the start, never more than two years after delivery (`entrega`, if there was one), and
+with a timely denúncia ("sem prejuízo" of CC 1220). -/
+def emTempo1224 (emJuizo : Bool) (desfecho : Desfecho) (defeitoDesconhecido : Bool)
+    (entrega : Option Date) (descoberta : Date) (denuncia : Option Date)
+    (exercicio : Date) : Bool :=
   denunciaAtempada1220 descoberta denuncia &&
   (match inicio1224 desfecho defeitoDesconhecido denuncia with
-    | some i => decide (exercicio ≤ anos i 1)
+    | some i => decide (exercicio ≤ fimDoExercicio emJuizo (anos i 1))
     | none => false) &&
   (match entrega with
-    | some en => decide (exercicio ≤ anos en 2)
+    | some en => decide (exercicio ≤ fimDoExercicio emJuizo (anos en 2))
     | none => true)
 
-/-- More than two years after delivery nothing can be exercised, whatever the outcome, the defect or the denúncia. -/
-theorem teto_dois_anos (o : Desfecho) (desc : Bool) (en descoberta e : Date) (den : Option Date)
-    (h : anos en 2 < e) : emTempo1224 o desc (some en) descoberta den e = false := by
-  have : ¬ e ≤ anos en 2 := by rw [le_iff]; rw [lt_iff] at h; omega
+/-- The year from a refusal of 9 August 2025 ends on Sunday, 9 August 2026, in the judicial
+holidays: a claim passes to 10 August, an action to 1 September. -/
+example : let r : Date := ⟨2025, 8, 9⟩
+    [(false, 8, 10), (false, 8, 11), (true, 9, 1), (true, 9, 2)].map (fun x =>
+      emTempo1224 x.1 (.recusa r) false none r (some r) ⟨2026, x.2.1, x.2.2⟩) =
+    [true, false, true, false] := by
+  decide +kernel
+
+/-- Once the two years from delivery have ended nothing can be exercised, whatever the outcome, the
+defect or the denúncia. -/
+theorem teto_dois_anos (j : Bool) (o : Desfecho) (desc : Bool) (en descoberta e : Date)
+    (den : Option Date) (h : fimDoExercicio j (anos en 2) < e) :
+    emTempo1224 j o desc (some en) descoberta den e = false := by
+  have : ¬ e ≤ fimDoExercicio j (anos en 2) := by
+    rw [le_iff]
+    rw [lt_iff] at h
+    omega
   simp [emTempo1224, this]
 
-/-- So a hidden defect discovered more than two years after delivery never gives a right under CC 1224, even if it is
-reported at once. -/
-theorem defeito_tardio_sem_direito (o : Desfecho) (en descoberta e : Date) (den : Option Date)
-    (h : anos en 2 < descoberta) (he : descoberta ≤ e) :
-    emTempo1224 o true (some en) descoberta den e = false := by
+/-- So a hidden defect discovered after those two years never gives a right under CC 1224, even if
+it is reported at once. -/
+theorem defeito_tardio_sem_direito (j : Bool) (o : Desfecho) (en descoberta e : Date)
+    (den : Option Date) (h : fimDoExercicio j (anos en 2) < descoberta) (he : descoberta ≤ e) :
+    emTempo1224 j o true (some en) descoberta den e = false := by
   apply teto_dois_anos
-  rw [lt_iff] at h ⊢; rw [le_iff] at he; omega
+  rw [lt_iff] at h ⊢
+  rw [le_iff] at he
+  omega
 
 /-! ## CC 1225 — buildings and other long-lasting immovables -/
 
@@ -329,22 +364,30 @@ inductive Direito
   | eliminacao | reducaoDoPreco | resolucao | indemnizacao
   deriving DecidableEq
 
-/-- Source: DL 47344/1966 [anexo] art. 1225 n.ºs 2-3 (vigor 1995-01-01). The right was used in time: denúncia within one
-year (of knowledge of the defect) and claim within the year after the denúncia. Only compensation (n.º 2) and elimination
-of defects (n.º 3) have these periods. -/
-def emTempo1225 (direito : Direito) (conhecimento denuncia pedido : Date) : Bool :=
+/-- Source: DL 47344/1966 [anexo] art. 1225 n.ºs 2-3 (vigor 1995-01-01); art. 279 e) (vigor
+1900-01-01). The right was used in time: denúncia within one year (of knowledge of the defect) and
+claim within the year after the denúncia. Only compensation (n.º 2) and elimination of defects
+(n.º 3) have these periods. -/
+def emTempo1225 (emJuizo : Bool) (direito : Direito) (conhecimento denuncia pedido : Date) : Bool :=
   (direito == .indemnizacao || direito == .eliminacao) &&
-  decide (denuncia ≤ anos conhecimento 1) && decide (pedido ≤ anos denuncia 1)
+  decide (denuncia ≤ passaFim (anos conhecimento 1)) &&
+  decide (pedido ≤ fimDoExercicio emJuizo (anos denuncia 1))
 
-/-- Without a longer agreed guarantee, and with the defect known on the day it appears, the last possible day to claim is
-seven years after delivery. -/
-theorem sete_anos (d : Direito) (en oc den ped : Date) (h1 : en.valid = true) (h2 : oc.valid = true)
-    (h3 : den.valid = true) (hg : dentroDaGarantia en none oc = true) (ht : emTempo1225 d oc den ped = true) :
-    ped ≤ anos en 7 := by
+/-- Delivery on 10 January 2020, defect on 10 January 2025, reported a year later: the year to claim
+ends on Sunday, 10 January 2027, so a claim of Monday, more than seven years after delivery, is in
+time. -/
+example : [11, 12].map (fun d =>
+    emTempo1225 false .eliminacao ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ ⟨2027, 1, d⟩) = [true, false] ∧
+    anos ⟨2020, 1, 10⟩ 7 = ⟨2027, 1, 10⟩ := by
+  decide +kernel
+
+/-- Without a longer agreed guarantee, with the defect known on the day it appears and no end
+moved by a Sunday or holiday, the last possible day to claim is seven years after delivery. -/
+theorem sete_anos_sem_passagem (en oc den ped : Date) (h1 : en.valid = true)
+    (h2 : oc.valid = true) (h3 : den.valid = true) (hg : dentroDaGarantia en none oc = true)
+    (hd : den ≤ anos oc 1) (hp : ped ≤ anos den 1) : ped ≤ anos en 7 := by
   simp [dentroDaGarantia] at hg
-  simp [emTempo1225] at ht
-  obtain ⟨⟨_, hd⟩, hp⟩ := ht
-  obtain ⟨o1, o2, _⟩ := valid_bounds oc h2
+  obtain ⟨o1, o2, o3⟩ := valid_bounds oc h2
   obtain ⟨e1, e2, e3⟩ := valid_bounds en h1
   obtain ⟨n1, n2, n3⟩ := valid_bounds den h3
   rw [anos_eq en 5 e1 e2] at hg
@@ -356,7 +399,6 @@ theorem sete_anos (d : Direito) (en oc den ped : Date) (h1 : en.valid = true) (h
   have k1 := daysInMonth_le (den.y + 1) den.m
   have k2 := daysInMonth_le (oc.y + 1) oc.m
   have k3 := daysInMonth_le (en.y + 5) en.m
-  obtain ⟨_, _, o3⟩ := valid_bounds oc h2
   have hy : den.y ≤ oc.y + 1 := by omega
   have hy2 : oc.y ≤ en.y + 5 := by omega
   by_cases q : den.y + 1 = en.y + 7
@@ -369,33 +411,43 @@ theorem sete_anos (d : Direito) (en oc den ped : Date) (h1 : en.valid = true) (h
     · omega
   · omega
 
-/-- Finding: after two years from delivery, price reduction and termination are out of time under both articles, for every
-date of knowledge, denúncia and claim. -/
-theorem reducao_resolucao_caducam (d : Direito) (hd : d = .reducaoDoPreco ∨ d = .resolucao) (o : Desfecho) (desc : Bool)
-    (en conhecimento denuncia pedido : Date) (h : anos en 2 < pedido) :
-    emTempo1224 o desc (some en) conhecimento (some denuncia) pedido = false ∧
-    emTempo1225 d conhecimento denuncia pedido = false := by
-  refine ⟨teto_dois_anos o desc en conhecimento pedido _ h, ?_⟩
+/-- Finding: once the two years from delivery have ended, price reduction and termination are out of
+time under both articles, for every date of knowledge, denúncia and claim. -/
+theorem reducao_resolucao_caducam (j : Bool) (d : Direito)
+    (hd : d = .reducaoDoPreco ∨ d = .resolucao) (o : Desfecho) (desc : Bool)
+    (en conhecimento denuncia pedido : Date) (h : fimDoExercicio j (anos en 2) < pedido) :
+    emTempo1224 j o desc (some en) conhecimento (some denuncia) pedido = false ∧
+    emTempo1225 j d conhecimento denuncia pedido = false := by
+  refine ⟨teto_dois_anos j o desc en conhecimento pedido _ h, ?_⟩
   rcases hd with h | h <;> subst h <;> simp [emTempo1225]
 
-/-- Finding, concrete case: building delivered on 2020-01-10, defect found on 2023-03-01 and reported on 2023-03-10. On
-2023-06-01 the owner can claim elimination and compensation, but not the remedies for a failed elimination. -/
-theorem imovel_lacuna :
+/-- Finding, concrete case: building delivered on 2020-01-10, defect found on 2023-03-01 and
+reported on 2023-03-10. On 2023-06-01 the owner can claim elimination and compensation, but not the
+remedies for a failed elimination. -/
+theorem imovel_lacuna (j : Bool) :
     let en : Date := ⟨2020, 1, 10⟩
     let co : Date := ⟨2023, 3, 1⟩
     let de : Date := ⟨2023, 3, 10⟩
     let pe : Date := ⟨2023, 6, 1⟩
     responde1225 .empreiteiro true false true .erroNaExecucao en none co = true ∧
-    emTempo1225 .eliminacao co de pe = true ∧ emTempo1225 .indemnizacao co de pe = true ∧
-    emTempo1225 .reducaoDoPreco co de pe = false ∧ emTempo1225 .resolucao co de pe = false ∧
-    emTempo1224 (.aceitacaoSemReserva en) true (some en) co (some de) pe = false := by decide
+    emTempo1225 j .eliminacao co de pe = true ∧ emTempo1225 j .indemnizacao co de pe = true ∧
+    emTempo1225 j .reducaoDoPreco co de pe = false ∧ emTempo1225 j .resolucao co de pe = false ∧
+    emTempo1224 j (.aceitacaoSemReserva en) true (some en) co (some de) pe = false := by
+  cases j <;> decide +kernel
 
 /-! ## CC 1226 — subcontractors -/
 
-/-- Source: DL 47344/1966 [anexo] art. 1226 (vigor 1900-01-01). The contractor keeps his recourse against the subcontractors
-only if the denúncia was communicated to them within thirty days of his receiving it. -/
-def mantemRegresso1226 (recepcaoDaDenuncia : Date) (comunicacaoAoSubempreiteiro : Option Date) : Bool :=
-  ate comunicacaoAoSubempreiteiro (recepcaoDaDenuncia.addDays 30)
+/-- Source: DL 47344/1966 [anexo] art. 1226 (vigor 1900-01-01); art. 279 e) (vigor 1900-01-01).
+The contractor keeps his recourse against the subcontractors only if the denúncia was communicated
+to them within thirty days of his receiving it. -/
+def mantemRegresso1226 (recepcaoDaDenuncia : Date)
+    (comunicacaoAoSubempreiteiro : Option Date) : Bool :=
+  ate comunicacaoAoSubempreiteiro (passaFim (recepcaoDaDenuncia.addDays 30))
+
+/-- Received on 6 March 2026: the thirtieth day is Easter Sunday, and Monday is in time. -/
+example : [6, 7].map (fun d => mantemRegresso1226 ⟨2026, 3, 6⟩ (some ⟨2026, 4, d⟩)) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## CC 1235, 1236, 1239 — annuities -/
 

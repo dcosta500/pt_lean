@@ -18,12 +18,14 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
 ## Modelling choices and readings
 * Periods in months and years end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)); periods in days are
   nominal (trigger + n). The transfer of an end falling on a closed day (CC 279 e) and 296) is
-  applied only to the actions of CC 1595 and 1687: it passes from a Sunday, a holiday or the
-  judicial holidays (`emMesesEmJuizo`). The other reading: the application may be filed during the
-  judicial holidays, so they are not equated to Sundays.
-  The year of CC 1709 is nominal: the text says «invocada», which can also be done as a defence,
-  outside an action. The other reading: it is a period to sue, as in CC 287, and its end passes too.
+  applied only to the actions of CC 1595 and 1687 and to the year of CC 1709: for an action it
+  passes from a Sunday, a holiday or the judicial holidays (`emMesesEmJuizo`). The other reading:
+  the application may be filed during the judicial holidays, so they are not equated to Sundays.
   An act is in time up to and including the last day; a period "has run" from the day after.
+* CC 1709: the text says «invocada», which can be done against the other party, outside an action.
+  Then the end of the year passes from a Sunday or holiday and not from the judicial holidays; in an
+  action it passes from them too (`emJuizo`). The other reading: it is only a period to sue, as in
+  CC 287.
 * CC 1422-A n.º 2: the text does not say whether all the units joined must be storage rooms or garages, or only the
   one that is not contiguous. Both readings are given; `juncao_leituras` has the exact cases that separate them.
 * CC 1422-A n.º 5 and 1422-B n.º 3 do not say when the 10 days start; we count from the deed or document.
@@ -70,7 +72,7 @@ of the marriage process (Código do Registo Civil, art. 145) and the content of 
 
 namespace Law.Acts.DL_47344_1966.P004
 
-open Law.Prazos (addMonths ateFimEmJuizo)
+open Law.Prazos (addMonths ateFimEmJuizo passaFim)
 
 /-! ## Periods -/
 
@@ -812,15 +814,26 @@ inductive QuemInvoca
   | oIncapaz | herdeiroDoIncapaz | quemDeviaAutorizar | outro
   deriving DecidableEq
 
-/-- Source: DL 47344/1966 [anexo] art. 1709 (vigor 1900-01-01). Whether the voidability of a prenuptial agreement for want of
-authorisation can be raised on day `t`: only by the incapable person, the heirs or whoever could authorise, up to one
-year after the marriage, and not if the marriage took place after the incapacity ended. -/
-def anulabilidadeConvencaoInvocavel (q : QuemInvoca) (casamento fimIncapacidade : Option Date) (t : Date) : Bool :=
+/-- Source: DL 47344/1966 [anexo] art. 1709 (vigor 1900-01-01); art. 279 e) (vigor 1900-01-01).
+Whether the voidability of a prenuptial agreement for want of authorisation can be raised on day
+`t`: only by the incapable person, the heirs or whoever could authorise, up to one year after the
+marriage, and not if the marriage took place after the incapacity ended. `emJuizo`: in an action. -/
+def anulabilidadeConvencaoInvocavel (emJuizo : Bool) (q : QuemInvoca)
+    (casamento fimIncapacidade : Option Date) (t : Date) : Bool :=
   decide (q ≠ .outro) && match casamento with
     | none => true
-    | some c => emMeses c 12 t && match fimIncapacidade with
+    | some c =>
+      (if emJuizo then emMesesEmJuizo c 12 t else decide (t ≤ passaFim (addMonths c 12))) &&
+      match fimIncapacidade with
       | some f => !decide (f < c)
       | none => true
+
+/-- The year from a marriage of 9 August 2025 ends on Sunday, 9 August 2026, in the judicial
+holidays: it can be raised against the other party on 10 August, and in an action on 1 September. -/
+example : [(false, 8, 10), (false, 8, 11), (true, 9, 1), (true, 9, 2)].map (fun x =>
+    anulabilidadeConvencaoInvocavel x.1 .oIncapaz (some ⟨2025, 8, 9⟩) none ⟨2026, x.2.1, x.2.2⟩) =
+    [true, false, true, false] := by
+  decide +kernel
 
 /-- The marriage did not take place within one year of `base`, or was declared void or annulled (subject to the rules on
 putative marriage), as seen on day `t`. -/

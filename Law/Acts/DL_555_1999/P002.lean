@@ -25,6 +25,10 @@ administrativa, despesas, arrendamento forçado), 110 (direito à informação),
   than the legal ones. Only `autoNotificadoFim` (102-B n.º 6, «cinco dias úteis») receives the
   calendar. The periods of court proceedings (69 n.º 3, 85 n.º 3) follow procedural law, which is
   not reproduced.
+* Art. 51 n.º 1, «até ao dia 15 de cada mês»: an act of the predial registry, so day 15 passes from
+  a Saturday, Sunday or national holiday to the next working day (`passaFimNoRegisto`; Código do
+  Registo Predial, DL 224/1984, art. 155 n.º 3). The other reading, Código Civil art. 279 e), leaves
+  a Saturday. Municipal holidays are not in the calendar.
 * Art. 45 n.º 6, "proprietários de, pelo menos, um terço dos lotes": read as owners holding together at least one third
   of the lots (lot count, not area).
 * Art. 48-A, "maioria da área dos lotes": strictly more than half of the total area of the lots.
@@ -209,19 +213,31 @@ theorem indemnizacao_sem_gravidade (d e r : Cents) (b : Bool) :
 /-- First day of the following month. -/
 def nextMonthStart (t : Date) : Date := if t.m = 12 then ⟨t.y + 1, 1, 1⟩ else ⟨t.y, t.m + 1, 1⟩
 
-/-- Source: DL 555/1999 [corpo] art. 51 n.º 1 (vigor 2008-03-02). The registrar sends the CCDR, by the 15th of each month,
-copies of the loteamento data whose registration was requested in the previous month: this is the due date for a request
-made on `req`. -/
-def informacaoRegistalPrazo (req : Date) : Date := let n := nextMonthStart req; ⟨n.y, n.m, 15⟩
+/-- The day art. 51 n.º 1 names for a request made on `req`: the 15th of the following month. -/
+def informacaoRegistalDia (req : Date) : Date := let n := nextMonthStart req; ⟨n.y, n.m, 15⟩
 
-/-- Every request in a month falls into the same monthly submission, due on day 15 of the next month. -/
+/-- Source: DL 555/1999 [corpo] art. 51 n.º 1 (vigor 2008-03-02). The registrar sends the CCDR, by
+the 15th of each month, copies of the loteamento data whose registration was requested in the
+previous month: this is the due date for a request made on `req`. -/
+def informacaoRegistalPrazo (req : Date) : Date :=
+  Law.Prazos.passaFimNoRegisto (informacaoRegistalDia req)
+
+/-- 15 November 2026 is a Sunday and 15 May 2027 a Saturday. -/
+example : informacaoRegistalPrazo ⟨2026, 10, 7⟩ = ⟨2026, 11, 16⟩ ∧
+    informacaoRegistalPrazo ⟨2027, 4, 7⟩ = ⟨2027, 5, 17⟩ := by
+  decide +kernel
+
+/-- Every request in a month falls into the same monthly submission. -/
 theorem informacaoRegistal_mesmo_mes (a b : Date) (hy : a.y = b.y) (hm : a.m = b.m) :
     informacaoRegistalPrazo a = informacaoRegistalPrazo b := by
-  simp [informacaoRegistalPrazo, nextMonthStart, hy, hm]
+  have h : informacaoRegistalDia a = informacaoRegistalDia b := by
+    simp [informacaoRegistalDia, nextMonthStart, hy, hm]
+  simp only [informacaoRegistalPrazo, h]
 
-/-- The due date is always later than the request. -/
-theorem informacaoRegistal_depois (a : Date) (hd : a.d ≤ 31) : a.key < (informacaoRegistalPrazo a).key := by
-  unfold informacaoRegistalPrazo nextMonthStart Date.key
+/-- The named day is always later than the request. -/
+theorem informacaoRegistal_dia_depois (a : Date) (hd : a.d ≤ 31) :
+    a.key < (informacaoRegistalDia a).key := by
+  unfold informacaoRegistalDia nextMonthStart Date.key
   split <;> simp <;> omega
 
 /-! ## Art. 69: nulidade -/

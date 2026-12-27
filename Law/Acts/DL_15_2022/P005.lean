@@ -30,12 +30,17 @@ Statutory text: `data/dre.sqlite3`, act `DL 15/2022 [decreto]`.
     for a network operator outside the CPA: ten calendar days, the end passing from a Sunday or
     holiday. The whole period must pass, even if the holder has already answered.
   - The other deadlines and fixed dates for an act (arts. 247.º, 279.º, 282.º, 285.º, 286.º, 292.º,
-    295.º to 297.º, 301.º, 303.º): calendar days or months, the end passing from a Sunday or holiday
-    (Código Civil art. 279.º e), `passaFim`). The other reading, for an act in an administrative
-    procedure: the end passes from Saturday too and, for arts. 286.º and 292.º n.º 4, the days are
-    working days.
-  - Antecedences (arts. 289.º n.º 7 and 300.º n.º 4), the dates of arts. 289.º n.º 1 and 290.º and
-    the windows of art. 293.º do not pass.
+    293.º, 295.º to 297.º, 301.º, 303.º): calendar days or months, the end passing from a Sunday or
+    holiday (Código Civil art. 279.º e), `passaFim`). The other reading, for an act in an
+    administrative procedure: the end passes from Saturday too and, for arts. 286.º and 292.º n.º 4,
+    the days are working days.
+  - Antecedences (arts. 289.º n.º 7 and 300.º n.º 4) and the dates of arts. 289.º n.º 1 and 290.º
+    do not pass.
+* Art. 293.º n.º 1: the review is an act due in the last six months of each period, so the end of
+  the window passes and its start does not. The other reading: the window is a span of time and ends
+  on the corresponding day.
+* Art. 282.º n.º 1: the coverage is missing if 100 % of final clients were not covered by 31
+  December 2024, even if they were later (the date on which they all were is the input).
 * The Commission's period of art. 229.º n.º 6 follows the European rules for periods, which are
   outside the base. It is counted here like ERSE's, with the Portuguese holidays (reading). The
   other reading: it ends on the corresponding day.
@@ -529,11 +534,18 @@ def barredFromNewCapacity (holderBreached controlsBreacher controlledByBreacher 
 /-- The parent company of the holder in breach is barred too. -/
 example : barredFromNewCapacity false true false = true := by decide
 
-/-- Source: DL 15/2022 [decreto] art. 282 n.º 1 (vigor 1900-01-01). Once ERSE studies find smart meters economically viable,
-the Government approves a schedule ensuring 100 % coverage of final clients until 2024 (reading: through 31
-December 2024). Returns whether the coverage obligation is breached. -/
-def smartMeterBreach (viable scheduleApproved : Bool) (installed total : Nat) (today : Date) : Bool :=
-  viable && scheduleApproved && decide (⟨2024, 12, 31⟩ < today) && decide (installed < total)
+/-- Source: DL 15/2022 [decreto] art. 282 n.º 1 (vigor 1900-01-01). Once ERSE studies find smart
+meters economically viable, the Government approves a schedule ensuring 100 % coverage of final
+clients until 2024 (reading: through 31 December 2024). `allCovered` is the day they were all
+covered, if ever. Returns whether the coverage obligation is breached. -/
+def smartMeterBreach (viable scheduleApproved : Bool) (allCovered : Option Date)
+    (today : Date) : Bool :=
+  viable && scheduleApproved && emFalta ⟨2024, 12, 31⟩ today allCovered
+
+/-- Full coverage reached in March 2025 is still a breach; on 31 December 2024 it is not. -/
+example : smartMeterBreach true true (some ⟨2025, 3, 1⟩) ⟨2025, 6, 1⟩ = true ∧
+    smartMeterBreach true true (some ⟨2024, 12, 31⟩) ⟨2025, 6, 1⟩ = false := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 282 n.º 2 (vigor 1900-01-01). ERSE presents, within six months of entry
 into force, a schedule by area with quarterly phasing for LV networks. -/
@@ -654,11 +666,11 @@ def handoverDeadline (request : Date) : Date := passaFim (request.addDays 60)
 /-- A request of 1 April 2026: the 60th day is Sunday, 31 May, and passes to 1 June. -/
 example : handoverDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
-/-- Source: DL 15/2022 [decreto] art. 293 n.º 1 (vigor 1900-01-01). The social tariff regime is reviewed in the
-last six months of each four-year period counted from entry into force: window `k` (k ≥ 1) is
-`[inForce + 48k − 6 months, inForce + 48k months]`. -/
+/-- Source: DL 15/2022 [decreto] art. 293 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c), e) (vigor 1900-01-01). The social tariff is reviewed in the last six months of each four years
+from entry into force: window `k` (k ≥ 1), its end passed from a Sunday or holiday. -/
 def reviewWindow (inForce : Date) (k : Nat) : Date × Date :=
-  (addMonths inForce (48 * k - 6), addMonths inForce (48 * k))
+  (addMonths inForce (48 * k - 6), passaFim (addMonths inForce (48 * k)))
 
 /-- Source: DL 15/2022 [decreto] art. 293 n.º 1 (vigor 1900-01-01). Whether `d` lies in a review window (first
 twenty periods). -/
@@ -666,6 +678,10 @@ def inReviewWindow (inForce d : Date) : Bool :=
   (List.range 20).any fun i =>
     let w := reviewWindow inForce (i + 1)
     decide (w.1 ≤ d) && decide (d ≤ w.2)
+
+/-- 15 January 2034 is a Sunday: the third window ends on Monday, the 16th. -/
+example : [16, 17].map (fun d => inReviewWindow inForceDate ⟨2034, 1, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 295 n.º 1 (vigor 1900-01-01). ERSE's study on ocean renewables is due one year
 after entry into force. -/

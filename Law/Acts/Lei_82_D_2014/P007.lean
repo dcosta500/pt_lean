@@ -1,10 +1,12 @@
 import Law.Common
 import Law.LGT.Deadlines
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 82-D/2014 (green tax reform), batch 007
 
-Articles formalized ([corpo]): 12 (amended art. 2 of Lei 63/2012, IMI reduction for farmed rustic land),
+## Articles formalized
+All `[corpo]`: 12 (amended art. 2 of Lei 63/2012, IMI reduction for farmed rustic land),
 25 (ISV incentive for plug-in hybrids), 31 (incidence of the plastic-bag contribution), 40 (payment date of
 that contribution), 44 (allocation of its revenue), 46 (contraordenações), 48 (deadline to regulate),
 49-I, 49-J, 49-K, 49-N (contribution on single-use packaging: exemptions, amount and pass-through, liquidation
@@ -32,6 +34,13 @@ Triaged: 50 (programmatic duties and working groups; see the triage file).
 * 40 n.º 2 and 49-K n.º 3: "até ao dia 15 do segundo mês seguinte ao trimestre" is day 15 of the month two months
   after the last month of the quarter (Q4 -> 15 February of the next year). Art. 40 anchors the quarter to the
   "exigibilidade", art. 49-K to the "liquidação"; both use `quarterPaymentDue`.
+* 40 n.º 2 and 49-K n.ºs 1 to 3 are dates of the tax procedure: one on a Saturday, Sunday or
+  national holiday passes to the next working day (DL 433/1999 [anexo] art. 20 n.º 1, through LGT
+  art. 57 n.º 3). The other reading, Código Civil art. 279 e) alone, leaves a Saturday. A payment
+  whose named day is in August runs to the 31st, working day or not (LGT art. 57-A n.º 1, applied
+  from 2021, the year in which the article was added; the «vigor 2022-06-28» of the database is the
+  date of Lei 12/2022, which changed only n.º 2). Municipal holidays are not in the calendar, and
+  the periods in days and months are not moved.
 * 49-J n.º 2: the minimum of 0,20 EUR is the amount charged on top of the price of the packaging, and by n.º 3 c) it
   includes the contribution, so the final buyer pays at least twice the contribution
   (`passThrough_at_least_twice_contribution`). This is a deliberate policy choice, not a finding.
@@ -39,9 +48,10 @@ Triaged: 50 (programmatic duties and working groups; see the triage file).
   parallel art. 39 n.º 3 ties the same exclusion to the pass-through; here n.º 1 is the value and n.º 2 the
   pass-through. Read as "the contribution of n.º 1 is not counted for the sale-at-a-loss test", the reference
   works, so it is noted, not a finding.
-* 49-K n.ºs 1-2: the "mês da globalização" is not defined in the article; it is a parameter. If it were the month of
-  the payment deadline, the postal notice (day 20) could arrive after the payment date (day 15)
-  (`postal_notice_after_payment_if_same_month`); no finding is claimed since the month is not fixed here.
+* 49-K n.ºs 1-2: the "mês da globalização" is not defined in the article; it is a parameter. If it
+  were the month of the payment, the day named for the postal notice (20) would come after the one
+  named for the payment (15) (`postal_notice_day_after_payment_day_if_same_month`), except that in
+  August the payment runs to the 31st; no finding is claimed since the month is not fixed here.
 * 49-R n.º 2 d): D is the distance in thousands of km rounded to one decimal; it is kept in tenths
   (`dTenths km = round(km / 100)`, half up, the statute giving no rounding direction). Then
   `TC × CP × L × (D + 1) = 200 × L × (dTenths + 10)` cents exactly.
@@ -196,54 +206,72 @@ theorem thick_bag_only_taxed_in_bulk (b : Bag) (t : BagTerritory) (h : 50 < b.wa
 /-- Quarter (1..4) of a month. -/
 def quarterOf (m : Nat) : Nat := (m - 1) / 3 + 1
 
-/-- Source: Lei 82-D/2014 [corpo] art. 40 n.º 2 (vigor 1900-01-01). Plastic-bag contribution due by day 15 of the
-second month after the quarter of exigibility. -/
-def quarterPaymentDue (y q : Nat) : Date :=
+/-- A date of the tax procedure, passed from a Saturday, Sunday or holiday to the next working day.
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27). -/
+def openDay (d : Date) : Date :=
+  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn d.toDays)
+
+/-- Day 15 of the second month after quarter `q`, as arts. 40 n.º 2 and 49-K n.º 3 name it. -/
+def quarterPaymentNamedDay (y q : Nat) : Date :=
   if 3 * q + 2 ≤ 12 then ⟨y, 3 * q + 2, 15⟩ else ⟨y + 1, 3 * q + 2 - 12, 15⟩
+
+/-- Source: Lei 82-D/2014 [corpo] art. 40 n.º 2 (vigor 1900-01-01). Plastic-bag contribution due by
+day 15 of the second month after the quarter of exigibility; an end in August runs to the 31st.
+Source: DL 398/1998 [anexo] art. 57-A n.º 1 (vigor 2022-06-28). -/
+def quarterPaymentDue (y q : Nat) : Date :=
+  let named := quarterPaymentNamedDay y q
+  if named.m = 8 ∧ 2021 ≤ named.y then ⟨named.y, 8, 31⟩ else openDay named
 
 /-- Source: Lei 82-D/2014 [corpo] art. 40 n.º 2 (vigor 1900-01-01). Payment on time. -/
 def bagPaidOnTime (exigibility paid : Date) : Bool :=
   decide (paid ≤ quarterPaymentDue exigibility.y (quarterOf exigibility.m))
 
-/-- The due date always falls after any day of the quarter it relates to. -/
-theorem quarterPaymentDue_after (t : Date) (hv : t.valid = true) :
-    t < quarterPaymentDue t.y (quarterOf t.m) := by
+/-- The named day always falls after any day of the quarter it relates to. -/
+theorem quarterPaymentNamedDay_after (t : Date) (hv : t.valid = true) :
+    t < quarterPaymentNamedDay t.y (quarterOf t.m) := by
   have hm : 1 ≤ t.m ∧ t.m ≤ 12 ∧ t.d ≤ 31 := by
     unfold valid at hv
     have := dim_bounds t.y t.m
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hv; omega
-  unfold quarterPaymentDue quarterOf
+  unfold quarterPaymentNamedDay quarterOf
   show t.key < Date.key _
   unfold Date.key
   split <;> simp only <;> omega
 
-theorem quarterPaymentDue_valid (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
-    (quarterPaymentDue y q).valid = true := by
+theorem quarterPaymentNamedDay_valid (y q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
+    (quarterPaymentNamedDay y q).valid = true := by
   have : q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by omega
   rcases this with rfl | rfl | rfl | rfl <;>
-    simp [quarterPaymentDue, valid, daysInMonth] <;> split <;> omega
+    simp [quarterPaymentNamedDay, valid, daysInMonth] <;> split <;> omega
 
 /-- Source: Lei 82-D/2014 [corpo] art. 49-K n.º 1 (vigor 1900-01-01). Electronic notice of liquidation by day 15 of
 the "mês da globalização" (year `gy`, month `gm`, a parameter). -/
-def electronicNoticeDeadline (gy gm : Nat) : Date := ⟨gy, gm, 15⟩
+def electronicNoticeDeadline (gy gm : Nat) : Date := openDay ⟨gy, gm, 15⟩
 
 /-- Source: Lei 82-D/2014 [corpo] art. 49-K n.º 2 (vigor 1900-01-01). Postal notice by day 20 of that month, only when
 electronic notice is impossible. -/
 def noticeDeadline (electronicPossible : Bool) (gy gm : Nat) : Date :=
-  if electronicPossible then electronicNoticeDeadline gy gm else ⟨gy, gm, 20⟩
+  if electronicPossible then electronicNoticeDeadline gy gm else openDay ⟨gy, gm, 20⟩
 
 /-- Source: Lei 82-D/2014 [corpo] art. 49-K n.ºs 3-4 (vigor 1900-01-01). Packaging contribution due by day 15 of the
 second month after the quarter of liquidation; on import with release for consumption, the customs date applies. -/
 def packagingPaymentDue (importRelease : Bool) (customsDue : Date) (liquidation : Date) : Date :=
   if importRelease then customsDue else quarterPaymentDue liquidation.y (quarterOf liquidation.m)
 
-/-- If the "mês da globalização" were the month of the payment deadline, the postal notice could come after it. -/
-theorem postal_notice_after_payment_if_same_month (y q : Nat) :
-    quarterPaymentDue y q < noticeDeadline false (quarterPaymentDue y q).y (quarterPaymentDue y q).m := by
-  unfold noticeDeadline
-  simp only [Bool.false_eq_true, if_false]
+/-- 15 November 2026 is a Sunday and 15 May 2027 a Saturday. 15 August 2020 was a
+Saturday, and from 2021 a payment of August runs to the 31st. 20 September 2026 is a Sunday. -/
+example : quarterPaymentDue 2026 3 = ⟨2026, 11, 16⟩ ∧ quarterPaymentDue 2027 1 = ⟨2027, 5, 17⟩ ∧
+    quarterPaymentDue 2020 2 = ⟨2020, 8, 17⟩ ∧ quarterPaymentDue 2021 2 = ⟨2021, 8, 31⟩ ∧
+    noticeDeadline false 2026 9 = ⟨2026, 9, 21⟩ := by
+  decide +kernel
+
+/-- If the "mês da globalização" were the month of the payment, the day named for the postal notice
+would come after the day named for the payment. -/
+theorem postal_notice_day_after_payment_day_if_same_month (y q : Nat) :
+    quarterPaymentNamedDay y q <
+      ⟨(quarterPaymentNamedDay y q).y, (quarterPaymentNamedDay y q).m, 20⟩ := by
   show Date.key _ < Date.key _
-  unfold quarterPaymentDue
+  unfold quarterPaymentNamedDay
   split <;> simp [Date.key]
 
 /-! ## Arts. 44, 46, 49-N — allocation of revenue and of coimas (shares in milli-percent) -/

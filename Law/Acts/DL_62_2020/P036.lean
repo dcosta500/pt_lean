@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 62/2020 (national gas system), Anexo IV (bases of the gas distribution concessions), batch 036
@@ -21,8 +22,13 @@ Triaged: none.
 
 ## Modelling choices and readings
 * Money is `Cents` (1 € = 100). Day periods are counted as calendar days on day numbers; the bases do not say how
-  to count them. Hours (Base XXV) and months (Base XXXVII n.º 7) are plain `Nat` counts.
-* Year periods use `addYears` on `Law.Date` (same month and day); on `Date.key` this adds `k * 10000`.
+  to count them. Hours (Base XXV) are plain `Nat` counts.
+* Month and year periods use `Law.Prazos.addMonths` (Código Civil, art. 279 c)): from 29 February,
+  the fifteen years of Base XLI end on 28 February. «Decorridos ... 15 anos» is time gone by and
+  counts on the anniversary; the other reading: only from the day after.
+* The six months of sequestro (Base XXXVII n.º 7), the year before the caução is released (Base XXIX
+  n.º 6) and the year of silence that presumes the discharge (Base XXXVIII n.º 3) count only once
+  the last day has passed. The other reading: on the last day itself.
 * Judgment facts (interesse público, necessidade imperiosa, gravidade, imputabilidade, força maior, sanável) are
   `Bool` inputs.
 * Updated ceilings (Base XXVII n.º 3 portaria minimum, Base XXIX n.º 5 and Base XXXVI n.º 5 IPC updates) are
@@ -30,7 +36,8 @@ Triaged: none.
 * Base XLI n.º 1: "decorridos que sejam, pelo menos, 15 anos ... mediante notificação ... com, pelo menos, um ano de
   antecedência". Reading A (adopted): the redemption takes effect at least 15 years after the start, notified at
   least one year before. Reading B: the notice itself may only be sent after 15 years. They differ for a notice sent
-  in year 14 (`resgate_readings_differ`); under B the takeover is never before year 16 (`resgate_B_takeover_ge_16`).
+  in year 14 (`resgate_readings_differ`); under B the takeover is never before one year after the
+  15 years have run (`resgate_B_takeover_year_after_15`).
 * Base XLII n.º 6 is read as applying to every rescission by the grantor ("designadamente").
 * Base XXIX n.º 6 and Base XLII n.º 8 combined: after rescission by the grantor the caução is lost and never
   released (`caucao_never_released_after_grantor_rescission`).
@@ -63,12 +70,6 @@ Triaged: none.
 namespace Law.Acts.DL_62_2020.P036
 
 open Law
-
-/-- Same month and day, `k` years later. -/
-def addYears (t : Date) (k : Nat) : Date := { t with y := t.y + k }
-
-theorem key_addYears (t : Date) (k : Nat) : (addYears t k).key = t.key + k * 10000 := by
-  simp only [addYears, Date.key]; rw [Nat.add_mul]; omega
 
 /-! ## Base XXV — interruptions -/
 
@@ -167,7 +168,13 @@ def caucaoUpdateYears : Nat := 3
 def mayReleaseCaucao (extinction : Option Date) (today : Date) (expressDetermination : Bool) : Bool :=
   match extinction with
   | none => false
-  | some e => decide ((addYears e 1).key ≤ today.key) || (expressDetermination && decide (e.key ≤ today.key))
+  | some e => decide (e.key ≤ today.key) &&
+      (expressDetermination || decide ((Law.Prazos.addMonths e 12).key < today.key))
+
+/-- Extinct on 10 March 2025: the caução is still held on 10 March 2026. -/
+example : [10, 11].map (fun d => mayReleaseCaucao (some ⟨2025, 3, 10⟩) ⟨2026, 3, d⟩ false) =
+    [false, true] := by
+  decide
 
 inductive CaucaoForm | cash | firstDemandGuarantee (textApprovedByGrantor : Bool) | other
   deriving DecidableEq, Repr
@@ -183,11 +190,8 @@ theorem no_release_before_extinction (today : Date) (x : Bool) : mayReleaseCauca
 
 theorem no_release_before_extinction_date (e today : Date) (x : Bool) (h : today.key < e.key) :
     mayReleaseCaucao (some e) today x = false := by
-  have := key_addYears e 1
-  simp only [mayReleaseCaucao, Bool.or_eq_false_iff, decide_eq_false_iff_not, Bool.and_eq_false_iff]
-  constructor
-  · omega
-  · right; omega
+  have : ¬ e.key ≤ today.key := by omega
+  simp [mayReleaseCaucao, this]
 
 /-! ## Base XXXVI — contractual fines -/
 
@@ -283,9 +287,19 @@ theorem sequestro_cure_readings_differ :
 /-- Source: DL 62/2020 [anexo4] art. Base XXXVII n.º 7 (vigor 1900-01-01). Months the sequestro must last after normal operation is restored before the concessionaire may rescind. -/
 def sequestroOptionMonths : Nat := 6
 
-/-- Source: DL 62/2020 [anexo4] art. Base XXXVII n.º 7 (vigor 1900-01-01). Concessionaire's option to rescind (then Base XLIII applies). -/
-def concessionaireMayRescindOverSequestro (normalRestored : Bool) (monthsSinceRestored : Nat) : Bool :=
-  normalRestored && decide (sequestroOptionMonths ≤ monthsSinceRestored)
+/-- Source: DL 62/2020 [anexo4] art. Base XXXVII n.º 7 (vigor 1900-01-01). Concessionaire's option
+to rescind (then Base XLIII applies): the sequestro is kept six months after normal functioning was
+restored, and the last day of those months has passed. -/
+def concessionaireMayRescindOverSequestro (stillSequestered : Bool) (normalRestored : Option Date)
+    (today : Date) : Bool :=
+  stillSequestered && normalRestored.any fun r =>
+    decide (Law.Prazos.addMonths r sequestroOptionMonths < today)
+
+/-- Restored on 14 January 2026: no option yet on 14 July. -/
+example : [14, 15].map (fun d =>
+    concessionaireMayRescindOverSequestro true (some ⟨2026, 1, 14⟩) ⟨2026, 7, d⟩) =
+    [false, true] := by
+  decide
 
 inductive AfterSequestro | resumeOrdered | rescissionOrNewSequestroAllowed | rescissionAllowed | continue_
   deriving DecidableEq, Repr
@@ -309,7 +323,13 @@ inductive ExtinctionCause | agreement | rescissionByGrantor | rescissionByConces
 
 /-- Source: DL 62/2020 [anexo4] art. Base XXXVIII n.º 3 (vigor 1900-01-01). Guarantee funds are excluded from the transfer when discharge is given, presumed one year after extinction without contrary declaration. -/
 def fundsExcluded (extinction today : Date) (expressDischarge contraryDeclaration : Bool) : Bool :=
-  expressDischarge || (!contraryDeclaration && decide ((addYears extinction 1).key ≤ today.key))
+  expressDischarge ||
+    (!contraryDeclaration && decide ((Law.Prazos.addMonths extinction 12).key < today.key))
+
+/-- Extinct on 10 March 2025: nothing is presumed on 10 March 2026. -/
+example : [10, 11].map (fun d => fundsExcluded ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ false false) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo4] art. Base XXXVIII n.º 4 (vigor 1900-01-01). Taking possession requires the prior ad perpetuam rei memoriam survey with its record. -/
 def mayTakePossession (surveyDone recordDrawn : Bool) : Bool := surveyDone && recordDrawn
@@ -324,33 +344,77 @@ def inTransitionWindow (termEnd today : Date) : Bool :=
 def redemptionMinYears : Nat := 15
 
 /-- Source: DL 62/2020 [anexo4] art. Base XLI n.os 1-2 (vigor 1900-01-01). Takeover date: one year after the notification. -/
-def redemptionTakeover (notification : Date) : Date := addYears notification 1
+def redemptionTakeover (notification : Date) : Date := Law.Prazos.addMonths notification 12
 
 inductive ResgateReading | effectAfter15 | noticeAfter15
   deriving DecidableEq, Repr
 
-/-- Source: DL 62/2020 [anexo4] art. Base XLI n.º 1 (vigor 1900-01-01). Redemption allowed in the public interest, by registered letter with receipt, under each reading of the 15-year condition. -/
-def mayRedeem (r : ResgateReading) (start notification : Date) (publicInterest registeredLetter : Bool) : Bool :=
+/-- The day the minimum years from the start have run. -/
+def redemptionFrom (start : Date) : Date :=
+  Law.Prazos.addMonths start (12 * redemptionMinYears)
+
+/-- Source: DL 62/2020 [anexo4] art. Base XLI n.º 1 (vigor 1900-01-01). Redemption allowed in the
+public interest, by registered letter with receipt, under each reading of the 15-year condition. -/
+def mayRedeem (r : ResgateReading) (start notification : Date)
+    (publicInterest registeredLetter : Bool) : Bool :=
   publicInterest && registeredLetter &&
   match r with
-  | .effectAfter15 => decide ((addYears start redemptionMinYears).key ≤ (redemptionTakeover notification).key)
-  | .noticeAfter15 => decide ((addYears start redemptionMinYears).key ≤ notification.key)
+  | .effectAfter15 => decide ((redemptionFrom start).key ≤ (redemptionTakeover notification).key)
+  | .noticeAfter15 => decide ((redemptionFrom start).key ≤ notification.key)
+
+/-- Fifteen years from 29 February 2020 have run on 28 February 2035. -/
+example : mayRedeem .noticeAfter15 ⟨2020, 2, 29⟩ ⟨2035, 2, 28⟩ true true = true ∧
+    mayRedeem .effectAfter15 ⟨2020, 2, 29⟩ ⟨2034, 2, 28⟩ true true = true := by
+  decide
 
 theorem resgate_readings_differ :
     mayRedeem .effectAfter15 ⟨2021, 1, 1⟩ ⟨2035, 6, 1⟩ true true = true ∧
     mayRedeem .noticeAfter15 ⟨2021, 1, 1⟩ ⟨2035, 6, 1⟩ true true = false := by decide
 
-/-- Under reading B the grantor never takes over before 16 years from the start. -/
-theorem resgate_B_takeover_ge_16 (s n : Date) (h : mayRedeem .noticeAfter15 s n true true = true) :
-    (addYears s 16).key ≤ (redemptionTakeover n).key := by
-  simp [mayRedeem, redemptionMinYears] at h
-  unfold redemptionTakeover
-  rw [key_addYears, key_addYears]; rw [key_addYears] at h; omega
+theorem twelve_months_eq (t : Date) (h1 : 1 ≤ t.m) (h2 : t.m ≤ 12) :
+    Law.Prazos.addMonths t 12 = ⟨t.y + 1, t.m, min t.d (Date.daysInMonth (t.y + 1) t.m)⟩ := by
+  have a : (t.m - 1 + 12) / 12 = 1 := by omega
+  have b : (t.m - 1 + 12) % 12 + 1 = t.m := by omega
+  simp only [Law.Prazos.addMonths, a, b]
 
-/-- Under reading A the takeover is never before 15 years from the start. -/
+/-- A later date never gives an earlier end of the twelve months. -/
+theorem twelve_months_mono (a b : Date) (a1 : 1 ≤ a.m) (a2 : a.m ≤ 12) (a3 : a.d ≤ 31)
+    (b1 : 1 ≤ b.m) (b2 : b.m ≤ 12) (b3 : b.d ≤ 31) (h : a.key ≤ b.key) :
+    (Law.Prazos.addMonths a 12).key ≤ (Law.Prazos.addMonths b 12).key := by
+  rw [twelve_months_eq a a1 a2, twelve_months_eq b b1 b2]
+  simp only [Date.key] at h ⊢
+  by_cases hy : a.y = b.y
+  · by_cases hm : a.m = b.m
+    · rw [hy, hm] at h ⊢
+      omega
+    · omega
+  · omega
+
+theorem month_days_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth
+  split
+  · split <;> omega
+  all_goals omega
+
+/-- Under reading B the grantor never takes over before one year after the fifteen years have run.
+From a start of 29 February that is a day short of sixteen years. -/
+theorem resgate_B_takeover_year_after_15 (s n : Date) (hn : n.valid = true)
+    (h : mayRedeem .noticeAfter15 s n true true = true) :
+    (Law.Prazos.addMonths (redemptionFrom s) 12).key ≤ (redemptionTakeover n).key := by
+  have hf : 1 ≤ (redemptionFrom s).m ∧ (redemptionFrom s).m ≤ 12 ∧ (redemptionFrom s).d ≤ 31 := by
+    simp only [redemptionFrom, redemptionMinYears, Law.Prazos.addMonths]
+    exact ⟨by omega, by omega, Nat.le_trans (Nat.min_le_right _ _) (month_days_le _ _)⟩
+  have hv : 1 ≤ n.m ∧ n.m ≤ 12 ∧ n.d ≤ 31 := by
+    have := month_days_le n.y n.m
+    simp [Date.valid] at hn
+    omega
+  simp [mayRedeem] at h
+  exact twelve_months_mono _ _ hf.1 hf.2.1 hf.2.2 hv.1 hv.2.1 hv.2.2 h
+
+/-- Under reading A the takeover is never before the fifteen years from the start have run. -/
 theorem resgate_A_takeover_ge_15 (s n : Date) (h : mayRedeem .effectAfter15 s n true true = true) :
-    (addYears s 15).key ≤ (redemptionTakeover n).key := by
-  simpa [mayRedeem, redemptionMinYears] using h
+    (redemptionFrom s).key ≤ (redemptionTakeover n).key := by
+  simpa [mayRedeem] using h
 
 /-- Source: DL 62/2020 [anexo4] art. Base XLI n.os 2-3 (vigor 1900-01-01). Obligations taken over: those before notification, and later ones only if previously authorized; recourse for those beyond normal management. -/
 def obligationAssumed (beforeNotification preAuthorized : Bool) : Bool := beforeNotification || preAuthorized

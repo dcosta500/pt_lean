@@ -35,11 +35,23 @@ Triaged: none.
 ## Modelling choices and readings
 * Money is `Cents` (1 € = 100); ratios are `Rate` (milli-percent). Day periods are calendar-day counts on day
   numbers, except the 10 *dias úteis* of anexo II Base XXI n.º 2, counted with `Law.Prazos.addC` on the business
-  days of an arbitrary calendar `Law.Prazos.Cal`. Year periods use `addYears` on `Law.Date`.
+  days of an arbitrary calendar `Law.Prazos.Cal`. Year periods use `addYears` on `Law.Date`, except
+  where a year or more must have run (Bases XXX, XXXIX, XLII): those end with
+  `Law.Prazos.addMonths`, so from 29 February they end on 28 February.
+* The release of the caução «um ano após a data de extinção» (Base XXX n.º 6) and the discharge
+  presumed when, «decorrido um ano», there is no contrary declaration (Base XXXIX n.º 3) count only
+  once the anniversary has passed: a silence exists only after the last day. The other reading:
+  on the anniversary itself.
+* «Decorridos, pelo menos, 15 anos» (Base XLII n.º 1) is time gone by and counts on the
+  anniversary. The other reading: only from the day after.
 * Anexo II Base XXXVIII n.º 7: that the sequestro lasts «por seis meses» is time elapsed, counted
   with `Law.Prazos.addMonths` (Código Civil, art. 279 c)), so the option arises the day after the
   last one; a Sunday or holiday does not move it. The other reading applies art. 279 e) and waits
   for the next working day.
+* A tacit authorisation (Bases XI, XIV and XV of anexo II; X, XIII and XIV of anexo IV) exists only
+  once the last of the consecutive days has passed. The other reading: on the last day itself.
+* «por um prazo de cinco anos» (anexo IV Base VI n.º 5) includes the fifth anniversary (Código
+  Civil, art. 279 c)). The other reading: the register may be discarded on that day.
 * Judgment facts (gravidade, sanável, força maior, interesse público, imputabilidade, "infundadamente recusada",
   "julgue oportuno") are `Bool` inputs. IPC-updated ceilings and the portaria insurance minimum are parameters.
 * Rescission (anexo I XLV, anexo II XLIII) n.º 6 is read as applying to every rescission by the grantor
@@ -270,18 +282,28 @@ inductive Extinction | acordo | rescisao | resgate | decursoPrazo
 
 /-- Source: DL 62/2020 [anexo2] art. Base XXXIX n.º 3 (vigor 1900-01-01). A fund securing an obligation is excluded from the transfer once discharged; discharge is presumed one year after extinction without contrary declaration. -/
 def fundExcluded (extinction t : Date) (expressDischarge contraryDeclaration : Bool) : Bool :=
-  expressDischarge || (!contraryDeclaration && decide (addYears extinction 1 ≤ t))
+  expressDischarge || (!contraryDeclaration && decide (Law.Prazos.addMonths extinction 12 < t))
+
+/-- Extinct on 10 March 2025: nothing is presumed on 10 March 2026. -/
+example : [10, 11].map (fun d => fundExcluded ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ false false) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo2] art. Base XXXIX n.os 1-2 (vigor 1900-01-01). Every one of the four causes of extinction transfers assets, rights and obligations to the grantor. -/
 def extinctionTransfersAssets (_ : Extinction) : Bool := true
 
 /-- Source: DL 62/2020 [anexo2] art. Base XLII n.os 1-2 (vigor 1900-01-01). Redemption (reading A): public interest, takeover one year after the registered notice and at least 15 years after the start. -/
 def resgateOkA (start notice : Date) (publicInterest : Bool) : Bool :=
-  publicInterest && decide (addYears start 15 ≤ addYears notice 1)
+  publicInterest && decide (Law.Prazos.addMonths start 180 ≤ Law.Prazos.addMonths notice 12)
 
 /-- Reading B: the notice itself only after 15 years. -/
 def resgateOkB (start notice : Date) (publicInterest : Bool) : Bool :=
-  publicInterest && decide (addYears start 15 ≤ notice)
+  publicInterest && decide (Law.Prazos.addMonths start 180 ≤ notice)
+
+/-- Fifteen years from 29 February 2020 are gone by on 28 February 2035. -/
+example : [27, 28].map (fun d => resgateOkB ⟨2020, 2, 29⟩ ⟨2035, 2, d⟩ true) = [false, true] ∧
+    resgateOkA ⟨2020, 2, 29⟩ ⟨2034, 2, 28⟩ true = true := by
+  decide
 
 theorem resgate_readings_differ :
     resgateOkA ⟨2020, 1, 1⟩ ⟨2034, 1, 1⟩ true = true ∧ resgateOkB ⟨2020, 1, 1⟩ ⟨2034, 1, 1⟩ true = false := by
@@ -303,8 +325,14 @@ structure AssetAct where
   daysSinceRequest : Nat
 
 def AssetAct.valid (a : AssetAct) : Bool :=
-  (a.isWriteOff && a.lostUtility && (a.grantorApproved || (!a.grantorOpposed && decide (30 ≤ a.daysSinceRequest))))
+  (a.isWriteOff && a.lostUtility &&
+    (a.grantorApproved || (!a.grantorOpposed && decide (30 < a.daysSinceRequest))))
   || (!a.isWriteOff && a.immovable && a.ministerialAuth)
+
+/-- A write-off with no reply is not authorised on the thirtieth day. -/
+example : [30, 31].map (fun n => AssetAct.valid ⟨false, true, true, false, false, false, n⟩) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo2] art. Base XI (vigor 1900-01-01). Lawful dispositions of concession assets (tacit write-off approval after 30 days, ministerial authorization for immovables); otherwise null (n.º 4). -/
 def assetActValidII (a : AssetAct) : Bool := a.valid
@@ -326,7 +354,14 @@ structure ShareAct where
 
 def ShareAct.validWith (tacitDays : Nat) (s : ShareAct) : Bool :=
   (s.isEncumbrance && s.toFinancier && s.financierUndertakes)
-  || s.explicitAuth || (!s.refusedInWriting && decide (tacitDays ≤ s.daysSinceRequest))
+  || s.explicitAuth || (!s.refusedInWriting && decide (tacitDays < s.daysSinceRequest))
+
+/-- With no refusal, the sixty days of anexo II must have passed, and the thirty of anexo IV. -/
+example : [60, 61].map (fun n => ShareAct.validWith 60 ⟨false, false, false, false, false, n⟩) =
+      [false, true] ∧
+    [30, 31].map (fun n => ShareAct.validWith 30 ⟨false, false, false, false, false, n⟩) =
+      [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo2] art. Base XIV n.os 2-3 (vigor 1900-01-01). Share transfer/encumbrance valid if authorized (tacitly after 60 days without written refusal) or a financing encumbrance with the financier's undertaking. -/
 def shareActValidII (s : ShareAct) : Bool := s.validWith 60
@@ -343,11 +378,16 @@ theorem share_tacit_differs :
 
 /-- Source: DL 62/2020 [anexo2] art. Base XV (vigor 1900-01-01). Corporate decisions (object, transformation, merger, split, dissolution) and shareholder agreements need prior authorization, tacit after 60 days without written refusal. -/
 def corporateAuthII (explicitAuth refused : Bool) (days : Nat) : Bool :=
-  explicitAuth || (!refused && decide (60 ≤ days))
+  explicitAuth || (!refused && decide (60 < days))
 
 /-- Source: DL 62/2020 [anexo4] art. Base XIV (vigor 1900-01-01). Same, tacit after 30 days. -/
 def corporateAuthIV (explicitAuth refused : Bool) (days : Nat) : Bool :=
-  explicitAuth || (!refused && decide (30 ≤ days))
+  explicitAuth || (!refused && decide (30 < days))
+
+/-- The same for corporate decisions. -/
+example : [60, 61].map (corporateAuthII false false) = [false, true] ∧
+    [30, 31].map (corporateAuthIV false false) = [false, true] := by
+  decide
 
 theorem corporate_IV_weaker (e r : Bool) (d : Nat) (h : corporateAuthII e r d = true) :
     corporateAuthIV e r d = true := by
@@ -433,7 +473,13 @@ def caucaoRestoredInTime (useDay restoreDay : Nat) : Bool := decide (restoreDay 
 def caucaoReleasable (extinction : Option Date) (t : Date) (expressDetermination : Bool) : Bool :=
   match extinction with
   | none => false
-  | some e => decide (e ≤ t) && (expressDetermination || decide (addYears e 1 ≤ t))
+  | some e => decide (e ≤ t) &&
+      (expressDetermination || decide (Law.Prazos.addMonths e 12 < t))
+
+/-- Extinct on 10 March 2025: the caução is still held on 10 March 2026. -/
+example : [10, 11].map (fun d => caucaoReleasable (some ⟨2025, 3, 10⟩) ⟨2026, 3, d⟩ false) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 62/2020 [anexo2] art. Base XXX n.os 2-3 (vigor 1900-01-01). The grantor may draw on the caução for any breach, by ministerial despacho, without judicial decision. -/
 def mayUseCaucao (breach despacho : Bool) : Bool := breach && despacho
@@ -495,6 +541,12 @@ theorem caucao_covers_base_fine : fineCapGeneral ≤ caucaoBase ∧ fineCapGener
 def differentiationOk (legalCriterion ersAcceptedContract : Bool) : Bool := legalCriterion || ersAcceptedContract
 
 /-- Source: DL 62/2020 [anexo4] art. Base VI n.º 5 (vigor 1900-01-01). A complaint must still be on record at date `t`. -/
-def complaintMustBeKept (filed t : Date) : Bool := decide (t < addYears filed 5)
+def complaintMustBeKept (filed t : Date) : Bool :=
+  decide (t ≤ Law.Prazos.addMonths filed 60)
+
+/-- A complaint of 10 March 2021 is still on record on 10 March 2026. -/
+example : [10, 11].map (fun d => complaintMustBeKept ⟨2021, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide
 
 end Law.Acts.DL_62_2020.P035

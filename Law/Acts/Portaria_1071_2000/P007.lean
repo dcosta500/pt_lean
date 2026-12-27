@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Portaria 1071/2000 (aid regime for the modernisation of fishing vessels), part 7
@@ -26,11 +26,21 @@ Triaged: none.
   point (`10·AF = 3 AE + 3 AT + 4 AS`).
 * Lengths in centimetres (12 m = 1200 cm). Vessel age in whole years.
 * Day periods are counted as consecutive calendar days with `Date.addDays` (the portaria gives no
-  counting rule). The five years of art. 14 and the loan term of art. 10 n.º 7 end on the
-  corresponding day, or on the last day of the month when there is none (DL 47344/1966 [anexo]
-  art. 279 c), `Law.Prazos.addMonths`). The five years are durations and do not pass from a Sunday
-  or holiday; the last repayment is an act, and passes (art. 279 e), `passaFim`). `addYears` and
-  `subMonths` («seis meses antes», art. 5 c)) keep the day and only serve to compare dates.
+  counting rule), except in art. 15 a) (below). The five years of art. 14 and the loan term of
+  art. 10 n.º 7 end on the corresponding day, or on the last day of the month when there is none
+  (DL 47344/1966 [anexo] art. 279 c), `Law.Prazos.addMonths`). The five years are durations and do
+  not pass from a Sunday or holiday; the last repayment is an act, and passes (art. 279 e),
+  `passaFim`).
+* The years of arts. 6 n.º 1 c) and 15 a), g), i) and j) also end with `addMonths`, and «seis meses
+  antes» (art. 5 c)) is `Law.Prazos.mesesAntes`: five years from 29 February end on 28 February.
+* «há menos de cinco anos» (art. 6 n.º 1 c)) is time gone by: on the fifth anniversary the vessel
+  is no longer that new. «Durante um período de cinco anos» (art. 15 i)) is a duration that includes
+  the anniversary (Código Civil, art. 279 c)): a sale without authorisation is free only after it.
+  The other reading, in each case: the anniversary falls on the other side.
+* Art. 15 a) and j): to start within 180 days, to complete within one year and to deliver the report
+  within one year are periods for an act, and pass from a Sunday or holiday (DL 47344/1966 [anexo]
+  art. 279 e), `fimDoPrazo`, `passaFim`). The other reading: they end on the corresponding day.
+  30 June, for the fiscal returns (art. 15 l)), passes in the same way.
 * 7 n.º 2 a): "6 % das despesas elegíveis" is read as 6 % of the art. 7 n.º 1 expenses (the base), since including
   the general expenses themselves would be circular; guarantee costs share the same 6 % cap.
 * 12 n.º 4: "interrompido" is read as interruption in the technical sense (the 120 days restart from the reply);
@@ -61,14 +71,7 @@ AS scores are inputs. The PME definition of annex IV is an input. Art. 15 b)-f),
 namespace Law.Acts.Portaria_1071_2000.P007
 
 open Law
-open Law.Prazos (addMonths passaFim)
-
-/-- Years added on the year field. -/
-def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
-
-/-- Months subtracted on the month field (k ≤ 12). -/
-def subMonths (t : Date) (k : Nat) : Date :=
-  if k < t.m then ⟨t.y, t.m - k, t.d⟩ else ⟨t.y - 1, t.m + 12 - k, t.d⟩
+open Law.Prazos (addMonths fimDoPrazo mesesAntes passaFim)
 
 /-- `r` milli-percent of `x` cents, floored to the cent. -/
 def pct (x : Cents) (r : Rate) : Cents := x * r / 100000
@@ -94,7 +97,12 @@ def accessOk (i : AccessInput) : Bool :=
   && !i.worksStartedBefore
   && (match i.studiesBefore with
       | none => true
-      | some s => decide (subMonths i.applicationDate 6 ≤ s) && decide (s ≤ i.applicationDate))
+      | some s => decide (mesesAntes i.applicationDate 6 ≤ s) && decide (s ≤ i.applicationDate))
+
+/-- Six months before 31 August 2026 is 28 February: a study of that day counts. -/
+example : [27, 28].map (fun d => accessOk ⟨true, true, 10, false, ⟨2026, 8, 31⟩, false,
+    some ⟨2026, 2, d⟩⟩) = [false, true] := by
+  decide
 
 /-- A vessel of 30 years or more is admitted only for work/safety projects. -/
 theorem old_vessel_only_safety (i : AccessInput) (h : 30 ≤ i.vesselAgeYears) (hok : accessOk i = true) :
@@ -133,7 +141,12 @@ def over50 (p : ProjectInput) : Bool :=
 (c: vessel built with public aid less than five years before the application). -/
 def excluded (p : ProjectInput) : Bool :=
   decide (p.investment < minInvestment p.lengthCm) || over50 p
-  || (p.builtWithPublicAid && decide (p.applicationDate < addYears p.constructionDate 5))
+  || (p.builtWithPublicAid && decide (p.applicationDate < addMonths p.constructionDate 60))
+
+/-- Built on 29 February 2024: on 28 February 2029 it is no longer less than five years old. -/
+example : [27, 28].map (fun d => excluded ⟨2000000, 1500, 10000000, 0, true, ⟨2024, 2, 29⟩,
+    ⟨2029, 2, d⟩⟩) = [true, false] := by
+  decide
 
 /-- Source: Portaria 1071/2000 [decreto] art. 6 n.º 2 (vigor 1900-01-01). Splitting a project over several
 applications within five years does not escape the 50 % cap: the cumulated amount is tested. -/
@@ -395,28 +408,62 @@ structure ObligationsInput where
   /-- Qualitative obligations b)-f), h), m). -/
   otherObligations : Bool
 
-/-- Source: Portaria 1071/2000 [decreto] art. 15 a) (vigor 1900-01-01). Start within 180 days and complete within one
-year of the contract. -/
+/-- Source: Portaria 1071/2000 [decreto] art. 15 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 e) (vigor 1900-01-01). Start within 180 days and complete within one year of the contract. -/
 def executionOk (o : ObligationsInput) : Bool :=
-  decide (o.executionStart ≤ o.contractDate.addDays 180) && decide (o.conclusion ≤ addYears o.contractDate 1)
+  decide (o.executionStart ≤ fimDoPrazo o.contractDate 180) &&
+    decide (o.conclusion ≤ passaFim (addMonths o.contractDate 12))
+
+/-- 180 days from 7 October 2025 end on Easter Sunday, 5 April 2026: a start of Monday is in
+time. -/
+example : [6, 7].map (fun d => executionOk ⟨⟨2025, 10, 7⟩, ⟨2026, 4, d⟩, ⟨2026, 6, 1⟩,
+    ⟨2026, 6, 1⟩, ⟨2031, 6, 1⟩, none, false, none, true⟩) = [true, false] := by
+  decide +kernel
+
+/-- The year from a contract of 9 August 2025 ends on a Sunday: completion on the 10th is in
+time. -/
+example : [10, 11].map (fun d => executionOk ⟨⟨2025, 8, 9⟩, ⟨2025, 9, 1⟩, ⟨2026, 8, d⟩,
+    ⟨2026, 8, d⟩, ⟨2031, 8, d⟩, none, false, none, true⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 1071/2000 [decreto] art. 15 (vigor 1900-01-01). Obligations a), g) (insurance from conclusion
 for five years), i) (no unauthorised sale within five years of conclusion), j) (report within one year of
 conclusion) and the qualitative ones. -/
 def obligationsOk (o : ObligationsInput) : Bool :=
   executionOk o
-  && decide (o.insuranceFrom ≤ o.conclusion) && decide (addYears o.conclusion 5 ≤ o.insuranceUntil)
+  && decide (o.insuranceFrom ≤ o.conclusion)
+  && decide (addMonths o.conclusion 60 ≤ o.insuranceUntil)
   && (match o.sale with
-      | some s => o.saleAuthorised || decide (addYears o.conclusion 5 ≤ s)
+      | some s => o.saleAuthorised || decide (addMonths o.conclusion 60 < s)
       | none => true)
   && (match o.reportDate with
-      | some r => decide (r ≤ addYears o.conclusion 1)
+      | some r => decide (r ≤ passaFim (addMonths o.conclusion 12))
       | none => false)
   && o.otherObligations
+
+/-- Concluded on 29 February 2024: insurance until 28 February 2029 covers the five years. -/
+example : [27, 28].map (fun d => obligationsOk ⟨⟨2023, 10, 2⟩, ⟨2023, 11, 2⟩, ⟨2024, 2, 29⟩,
+    ⟨2024, 2, 29⟩, ⟨2029, 2, d⟩, none, false, some ⟨2024, 6, 3⟩, true⟩) = [false, true] := by
+  decide +kernel
+
+/-- Concluded on 11 March 2024: a sale without authorisation on the fifth anniversary is still
+within the five years. -/
+example : [11, 12].map (fun d => obligationsOk ⟨⟨2023, 10, 2⟩, ⟨2023, 11, 2⟩, ⟨2024, 3, 11⟩,
+    ⟨2024, 3, 11⟩, ⟨2029, 3, 11⟩, some ⟨2029, 3, d⟩, false, some ⟨2024, 6, 3⟩, true⟩) =
+    [false, true] := by
+  decide +kernel
+
+/-- The year to report from 9 August 2025 ends on a Sunday: the report of the 10th is in time. -/
+example : [10, 11].map (fun d => obligationsOk ⟨⟨2025, 1, 2⟩, ⟨2025, 2, 3⟩, ⟨2025, 8, 9⟩,
+    ⟨2025, 8, 9⟩, ⟨2030, 8, 9⟩, none, false, some ⟨2026, 8, d⟩, true⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Portaria 1071/2000 [decreto] art. 15 l) (vigor 1900-01-01). With repayable aid outstanding, the fiscal
 returns of year `y - 1` are due to IFADAP by 30 June of year `y`. -/
 def fiscalCopyDue (y : Nat) (repayableOutstanding : Bool) : Option Date :=
-  if repayableOutstanding then some ⟨y, 6, 30⟩ else none
+  if repayableOutstanding then some (passaFim ⟨y, 6, 30⟩) else none
+
+/-- 30 June 2024 is a Sunday. -/
+example : fiscalCopyDue 2024 true = some ⟨2024, 7, 1⟩ := by decide +kernel
 
 end Law.Acts.Portaria_1071_2000.P007

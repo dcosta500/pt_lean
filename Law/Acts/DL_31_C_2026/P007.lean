@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DL 31-C/2026 (storm «Kristin» support measures), batch 007
@@ -18,6 +19,10 @@ Local facts from outside the batch (read from the DB this session):
 * Working days ("dias úteis"): Monday–Friday minus a holiday predicate `hol` supplied by the caller
   (the holiday calendar is not in the batch). Other day periods ("30 dias", "60 dias", "7 dias") are
   read as calendar days; art. 34 n.º 5 says "consecutivos" explicitly.
+* The fixed date of art. 33 n.º 1 b) (day 15) passes from a Sunday or holiday of the national
+  calendar to the next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a
+  Saturday does not move it. The other reading, that day 15 is the last one even then, is not
+  followed. Municipal holidays are not in that calendar.
 * Periods of months (exemption, incentive) are counted in whole months, as month indices.
 * Judgement facts ("diretamente afetada", "situações excecionais", "motivo atendível",
   "necessidade do apoio") are `Bool` inputs.
@@ -529,7 +534,10 @@ def art33FirstPaymentDeadline (hol : Date → Bool) (received : Date) : Date :=
 
 /-- Source: DL 31-C/2026 [corpo] art. 33 n.º 1 b) (vigor 1900-01-01). Further instalments by the 15th of the month, if tax/SS situation is regularised. -/
 def art33InstalmentDue (y m : Nat) (regularised : Bool) : Option Date :=
-  if regularised then some ⟨y, m, 15⟩ else none
+  if regularised then some (Law.Prazos.passaFim ⟨y, m, 15⟩) else none
+
+/-- 15 March 2026 is a Sunday. -/
+example : art33InstalmentDue 2026 3 true = some ⟨2026, 3, 16⟩ := by decide +kernel
 
 /-- Source: DL 31-C/2026 [corpo] art. 33 n.º 3 (vigor 1900-01-01). Extension paid in three equal instalments. -/
 def art33ExtensionInstalments (total : Cents) : List Cents := List.replicate 3 (total / 3)
