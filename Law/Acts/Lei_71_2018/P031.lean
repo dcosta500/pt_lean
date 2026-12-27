@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 71/2018 (Orçamento do Estado para 2019), batch 031
@@ -32,10 +33,12 @@ Entry into force: art. 351, "entra em vigor a 1 de janeiro de 2019" (`entradaEmV
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent; comparisons cross-multiply so nothing is rounded unless said.
   Judgment facts, authorizations, despachos, pareceres and RCMs are `Bool` inputs.
-* 4 n.º 1/2: inputs are the national-financing amounts already net of the n.º 4 exempt dotações (the n.º 4 list is
-  given as a predicate `isento4` over flags). N.º 2 reads "os valores que ... excedam em 2 % a execução ... de 2017" as
-  the excess of the post-cativação agrupamento 02 amount over 102 % of the 2017 execution; the part of the b) cativo
-  that falls in agrupamento 02 is an input.
+* 4 n.º 1/2: inputs are the national-financing amounts already net of the n.º 4 exempt dotações
+  (the n.º 4 list is given as a predicate `isento4` over flags). N.º 2 reads "os valores que ...
+  excedam em 2 % a execução ... de 2017" as the excess of the post-cativação agrupamento 02 amount
+  over 102 % of the 2017 execution. That execution is the one of the whole agrupamento 02, and the
+  b) cativo is one of those taken first, so the amount compared includes what the projects have in
+  agrupamento 02 (an input), less 12,5 % (the b) cativo taken evenly over the projects).
 * 4 n.º 10: "custos médios inferiores a 1 500 000 (euro) ou que não recebam transferências ... e cujas receitas
   próprias não provenham de um direito atribuído pelo Estado" groups two ways: `excluido10` (the "e" clause belongs to
   the second limb only) and `excluido10Alt` (the "e" clause applies to both). `exclusao10_leituras_diferem` gives the
@@ -50,17 +53,29 @@ Entry into force: art. 351, "entra em vigor a 1 de janeiro de 2019" (`entradaEmV
 * 6 n.º 8/n.º 9: for higher-education and research institutions the n.º 7 b) and c) shares revert to the institution,
   but n.º 9 still says the b)-e) amounts are transferred to DGTF. The module transfers only the shares that do not
   revert (`transferenciaDGTF`); with the literal n.º 9 the institution would send 50 % and receive 30 % back. Note.
-* 6 n.º 9: working days are a parameter (holidays are outside the text).
-* 11 n.º 2: the 5 % cap floors to the cent; the municipal cap under Lei 73/2013 is a parameter.
+* 6 n.º 9: the article sets only the end, so no transfer is too early. The working days are those
+  of the calendar (`fimDiasUteis`).
+* 11: `retencaoMax` takes the debts and the transfers of the whole year, and gives the total
+  retained in it, because the 5 % of n.º 2 are of the annual transfer. That cap floors to the
+  cent; the municipal cap under Lei 73/2013 is a parameter.
 * 16 n.º 2: 2019 phasing (Lei 114/2017 art. 18 n.º 8 b): 75 % from 1 May, 100 % from 1 December). For a
   situation arising in 2019 before 1 May the referred schedule gives no percentage; the share paid before May is a
   parameter (`antesMaio`). `fase2019_leituras_diferem`.
 * 16 n.º 6 d): the objective's QUAR weight is its axis share times the axis weight. `quar_eixo_minimo`: the 30 %
   floor is unreachable when the efficiency axis weighs less than 30 %; `quar_50_insuficiente`: with an axis below 60 %
   a 50 % share is not enough. Properties, not findings.
+* 16 n.º 5: "despacho prévio favorável": the despacho comes no later than the act. Without it the
+  act is null (n.º 9).
+* 27: the article speaks only of 2019 and 2020. For any other year `remVariavelPermitida` gives no
+  answer.
 * 20: "existentes à data de entrada em vigor" = in course on 2019-01-01; n.º 2 adds those ending on 2018-12-31.
 * 33 n.º 2: "por mais um ano" = same day and month a year later.
-* 40: "Até setembro de 2019" is read as up to 2019-09-30 inclusive; "até final de junho" as up to 2019-06-30.
+* 40: "Até setembro de 2019" is read as up to 2019-09-30 inclusive, a Monday.
+* 37, 38, 39, 45 n.º 2 and 47 n.º 2: periods for an act. The last days, 2019-06-30 and 2019-03-31,
+  were Sundays, and the end passes to the Monday (Código Civil, art. 279 e)).
+* 42 n.º 4: the opinion sets "o número de contratos a celebrar e o montante máximo a despender".
+  `parecerN4` says that there is one and that the hires fit in it; the module does not check those
+  two limits.
 * 42: n.º 2 charges are added to the 3 % ceiling; n.º 3 hires (exclusively funded by FCT, own or EU revenue) are left
   out of the measured 2019 expenditure. Compared with Lei 75-B/2020 art. 46 n.º 1 (5 %, read):
   `ensinoSuperior_2019_vs_2021`.
@@ -81,6 +96,7 @@ nullity; 27 scope details; 44 n.os 5, 7; 45 n.º 1 ("gradualmente"); 50 n.os 5-1
 namespace Law.Acts.Lei_71_2018.P031
 
 open Law
+open Law.Prazos (addMonths fimDiasUteis passaFim)
 
 /-- Source: Lei 71/2018 [corpo] art. 351 (vigor 1900-01-01). The law enters into force on 1 January 2019. -/
 def entradaEmVigor : Date := ⟨2019, 1, 1⟩
@@ -124,23 +140,27 @@ minister's authorization: all of a), 12,5 % of b), 15 % of c), 25 % of d); exact
 def cativoN1 (c : Cativ4) : Int :=
   c.reserva * 100000 + c.projNaoCofin * 12500 + c.dot02 * 15000 + c.dotD * 25000
 
-/-- Source: Lei 71/2018 [corpo] art. 4 n.º 2 (vigor 1900-01-01). Further cativação: what, after the b)-d) cativos,
-exceeds by 2 % the 2017 execution of agrupamento 02 (national financing). `cativoB02` is the part of the b) cativo
-falling in agrupamento 02. Exact, in 10⁻⁵ cent. -/
-def cativoN2 (c : Cativ4) (cativoB02 exec2017 : Cents) : Int :=
-  let apos := (c.dot02 + c.dotD) * 100000 - (c.dot02 * 15000 + c.dotD * 25000) - cativoB02 * 100000
-  max 0 (apos - exec2017 * 102000)
+/-- Further cativação: what, after the b)-d) cativos, exceeds by 2 % the 2017 execution of
+agrupamento 02 (national financing). `projetos02` is what the projects of b) have in agrupamento
+02. Exact, in 10⁻⁵ cent.
+Source: Lei 71/2018 [corpo] art. 4 n.º 2 (vigor 1900-01-01). -/
+def cativoN2 (c : Cativ4) (projetos02 exec2017 : Cents) : Int :=
+  let cativo := c.dot02 * 15000 + c.dotD * 25000 + projetos02 * 12500
+  max 0 ((c.dot02 + c.dotD + projetos02) * 100000 - cativo - exec2017 * 102000)
 
 /-- Source: Lei 71/2018 [corpo] art. 4 n.º 3 (vigor 1900-01-01). The n.º 2 cativação may be lifted in duly
 justified exceptional cases with prior authorization of the finance and sector members. -/
-def cativoN2Efetivo (c : Cativ4) (cativoB02 exec2017 : Cents) (excecional fundamentado autFin autSetor : Bool) :
-    Int :=
-  if excecional && fundamentado && autFin && autSetor then 0 else cativoN2 c cativoB02 exec2017
+def cativoN2Efetivo (c : Cativ4) (projetos02 exec2017 : Cents)
+    (excecional fundamentado autFin autSetor : Bool) : Int :=
+  if excecional && fundamentado && autFin && autSetor then 0 else cativoN2 c projetos02 exec2017
 
-theorem cativoN2_zero_iff (c : Cativ4) (b e : Cents) :
-    cativoN2 c b e = 0 ↔
-      (c.dot02 + c.dotD) * 100000 - (c.dot02 * 15000 + c.dotD * 25000) - b * 100000 ≤ e * 102000 := by
+theorem cativoN2_zero_iff (c : Cativ4) (p e : Cents) :
+    cativoN2 c p e = 0 ↔ c.dot02 * 85000 + c.dotD * 75000 + p * 87500 ≤ e * 102000 := by
   unfold cativoN2; simp only [Cents] at *; omega
+
+/-- An entity with projects only, 1 000 € of them in agrupamento 02 and no execution in 2017: the
+875 € left after the b) cativo are all withheld. -/
+example : cativoN2 ⟨0, 100000, 0, 0⟩ 100000 0 = 87500 * 100000 := by decide
 
 /-- Moving 1 € of initial dotação from the c) bucket to a d) rubric raises the n.º 1 cativo by 10 cents. -/
 theorem cativoN1_c_para_d (c : Cativ4) :
@@ -242,13 +262,6 @@ regulation of the service, for tourist-cultural or sporting events, for at most 
 def curtaDuracaoPermitida (regulamento eventoTurCultDesp renovacao : Bool) (dias : Nat) : Bool :=
   regulamento && eventoTurCultDesp && !renovacao && decide (1 ≤ dias) && decide (dias ≤ 15)
 
-/-- Add calendar months, clamping the day to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Source: Lei 75-B/2020 [decreto] art. 5 n.º 6 (vigor 1900-01-01). For comparison: in 2021 the short-duration use
 may last up to two months, not renewable. -/
 def curtaDuracao2021 (inicio fim : Date) : Bool :=
@@ -285,33 +298,24 @@ def transferenciaDGTF (iesOuInvestigacao : Bool) : Rate :=
 
 theorem transferencia_ies : transferenciaDGTF true = 20000 ∧ transferenciaDGTF false = 50000 := by decide
 
-/-- First day of the semester after the one containing `d`. -/
-def proximoSemestre (d : Date) : Date := if d.m ≤ 6 then ⟨d.y, 7, 1⟩ else ⟨d.y + 1, 1, 1⟩
-
-/-- Working days among the `n` consecutive days starting at day number `start`. -/
-def diasUteisEm (util : Date → Bool) (start : Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => diasUteisEm util start n + (if util (Date.ofDays (start + n)) then 1 else 0)
+/-- Last day of the semester that contains `d`. -/
+def fimSemestre (d : Date) : Date := if d.m ≤ 6 then ⟨d.y, 6, 30⟩ else ⟨d.y, 12, 31⟩
 
 /-- Source: Lei 71/2018 [corpo] art. 6 n.º 9 (vigor 1900-01-01). The transfer is due by the 10th working day of the
-semester following the use: on time iff fewer than 10 working days of that semester elapsed before it. -/
-def transferenciaATempo (util : Date → Bool) (uso transf : Date) : Bool :=
-  let s := (proximoSemestre uso).toDays
-  decide (s ≤ transf.toDays) && decide (diasUteisEm util s (transf.toDays - s) < 10)
+semester following the one of the use. -/
+def transferenciaATempo (uso transf : Date) : Bool :=
+  decide (transf ≤ fimDiasUteis (fimSemestre uso) 10)
 
-theorem diasUteisEm_mono (w : Date → Bool) (s : Nat) {n k : Nat} (h : n ≤ k) :
-    diasUteisEm w s n ≤ diasUteisEm w s k := by
-  induction k with
-  | zero => simp at h; subst h; exact Nat.le_refl _
-  | succ k ih =>
-    rcases Nat.lt_or_eq_of_le h with h' | h'
-    · exact Nat.le_trans (ih (Nat.le_of_lt_succ h')) (by simp [diasUteisEm])
-    · subst h'; exact Nat.le_refl _
-
-/-- Mon-Fri only (ignoring holidays): a use in the first semester of 2019 must be paid by 12 July 2019. -/
+/-- A use of 1 March 2019 may be paid on 15 March, and until Friday, 12 July. -/
 theorem prazo_julho_2019 :
-    transferenciaATempo (fun d => decide (d.weekday < 5)) ⟨2019, 3, 1⟩ ⟨2019, 7, 12⟩ = true ∧
-    transferenciaATempo (fun d => decide (d.weekday < 5)) ⟨2019, 3, 1⟩ ⟨2019, 7, 15⟩ = false := by decide
+    [⟨2019, 3, 15⟩, ⟨2019, 7, 12⟩, ⟨2019, 7, 15⟩].map (transferenciaATempo ⟨2019, 3, 1⟩) =
+      [true, true, false] := by
+  decide +kernel
+
+/-- After a use of the second semester, the tenth working day of 2020 is 15 January. -/
+example : [⟨2020, 1, 15⟩, ⟨2020, 1, 16⟩].map (transferenciaATempo ⟨2019, 9, 1⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Article 11 -/
 
@@ -323,9 +327,10 @@ retention: CGA, ADSE, SNS, social security, DGTF, taxes and contributions, misus
 inductive Credor11 | cga | adse | sns | segSocial | dgtf | impostos | feei
   deriving DecidableEq, Repr
 
-/-- Source: Lei 71/2018 [corpo] art. 11 n.º 2 (vigor 1900-01-01). Maximum retention: debts (due and payable), capped
-by the transfer; for the regions also by 5 % of the annual transfer (floored to the cent); Source: Lei 71/2018
-[corpo] art. 11 n.º 3 (vigor 1900-01-01): for municipalities only within the Lei 73/2013 cap (parameter). -/
+/-- Source: Lei 71/2018 [corpo] art. 11 n.º 2 (vigor 1900-01-01). Maximum retention in the year:
+debts (due and payable), capped by the transfer, both totals of the year; for the regions also by
+5 % of the annual transfer (floored to the cent); Source: Lei 71/2018 [corpo] art. 11 n.º 3 (vigor
+1900-01-01): for municipalities only within the Lei 73/2013 cap (parameter). -/
 def retencaoMax (d : Destinatario11) (dividas transferencia anual tetoLei73 : Cents) : Cents :=
   match d with
   | .organismoAutonomo => min dividas transferencia
@@ -375,13 +380,17 @@ within the initial dotação for prizes (cross-multiplied: total of regulated va
 def premiosPermitidos (somaValoresRegulamentados dotacaoInicial : Cents) : Bool :=
   decide (somaValoresRegulamentados ≤ dotacaoInicial * 2)
 
-/-- Source: Lei 71/2018 [corpo] art. 16 n.º 5 (vigor 1900-01-01). Promotions, nominations, graduations and internal
-selection procedures need a prior favourable despacho (of the sector and finance members, or, in regional and local
-administration, of the president of the executive body). -/
-def promocaoPermitida (despachoFavoravel : Bool) : Bool := despachoFavoravel
+/-- A promotion, nomination, graduation or internal selection procedure is valid only with a
+favourable despacho that comes before it (of the sector and finance members, or, in regional and
+local administration, of the president of the executive body); otherwise the act is null.
+Source: Lei 71/2018 [corpo] art. 16 n.º 5 e 9 (vigor 1900-01-01). -/
+def promocaoValida16 (ato : Date) (despachoFavoravel : Option Date) : Bool :=
+  despachoFavoravel.any fun d => decide (d ≤ ato)
 
-/-- Source: Lei 71/2018 [corpo] art. 16 n.º 9 (vigor 1900-01-01). Acts in breach of the article are null. -/
-def atoValido16 (conformeArtigo : Bool) : Bool := conformeArtigo
+/-- A despacho given afterwards does not make the promotion valid. -/
+example : [none, some ⟨2019, 4, 30⟩, some ⟨2019, 5, 2⟩].map (promocaoValida16 ⟨2019, 5, 1⟩) =
+    [false, true, false] := by
+  decide
 
 /-- Source: Lei 71/2018 [corpo] art. 16 n.º 6 (vigor 1900-01-01). QUAR 2019 objective: target met when ≥ 90 % of the
 workers are processed in the month after their appraisal ends; the objective weighs ≥ 50 % of its axis and its
@@ -434,13 +443,16 @@ theorem prorrogacao_nao_encurta (e : Bool) (t : Date) (a c p : Bool) (hv : t.val
 
 /-! ## Article 27 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 27 n.º 1 (vigor 1900-01-01). Variable performance pay of public managers: none
-may be granted in 2019 (n.º 2); in 2020 it may be paid, under a 2019 management contract, up to 50 % of the limit,
-unless the company had arrears at the end of 2019. -/
-def remVariavelPermitida (ano : Nat) (contratoGestao atrasosFim2019 : Bool) (montante limite : Cents) : Bool :=
-  if ano = 2019 then montante == 0
-  else if ano = 2020 then montante == 0 || (contratoGestao && !atrasosFim2019 && decide (montante * 2 ≤ limite))
-  else true
+/-- Variable performance pay of public managers: none may be granted in 2019 (n.º 2); in 2020 it
+may be paid, under a 2019 management contract, up to 50 % of the limit, unless the company had
+arrears at the end of 2019. `none`: the article says nothing of that year.
+Source: Lei 71/2018 [corpo] art. 27 n.º 1 e 2 (vigor 1900-01-01). -/
+def remVariavelPermitida (ano : Nat) (contratoGestao atrasosFim2019 : Bool)
+    (montante limite : Cents) : Option Bool :=
+  if ano = 2019 then some (montante == 0)
+  else if ano = 2020 then
+    some (montante == 0 || (contratoGestao && !atrasosFim2019 && decide (montante * 2 ≤ limite)))
+  else none
 
 /-! ## Article 33 -/
 
@@ -453,15 +465,15 @@ def novaCaducidadeLicenca (caducidade : Date) (requerimento : Bool) : Date :=
 
 /-- Source: Lei 71/2018 [corpo] art. 37 n.º 1 (vigor 1900-01-01). Procedures for access to adjunto and admission of
 court clerks start by the end of June 2019. -/
-def cumpre37 (inicio : Date) : Bool := decide (inicio ≤ ⟨2019, 6, 30⟩)
+def cumpre37 (inicio : Date) : Bool := decide (inicio ≤ passaFim ⟨2019, 6, 30⟩)
 
 /-- Source: Lei 71/2018 [corpo] art. 38 (vigor 1900-01-01). Competitions for Polícia Judiciária inspectors opened by
 the end of June 2019. -/
-def cumpre38 (abertura : Date) : Bool := decide (abertura ≤ ⟨2019, 6, 30⟩)
+def cumpre38 (abertura : Date) : Bool := decide (abertura ≤ passaFim ⟨2019, 6, 30⟩)
 
 /-- Source: Lei 71/2018 [corpo] art. 39 (vigor 1900-01-01). Competitions for non-police SEF workers opened by the end
 of June 2019. -/
-def cumpre39 (abertura : Date) : Bool := decide (abertura ≤ ⟨2019, 6, 30⟩)
+def cumpre39 (abertura : Date) : Bool := decide (abertura ≤ passaFim ⟨2019, 6, 30⟩)
 
 /-- Source: Lei 71/2018 [corpo] art. 40 (vigor 1900-01-01). A competition for at least 25 more nature wardens opened
 by September 2019. -/
@@ -469,11 +481,16 @@ def cumpre40 (abertura : Date) (vagas : Nat) : Bool := decide (abertura ≤ ⟨2
 
 /-- Source: Lei 71/2018 [corpo] art. 45 n.º 2 (vigor 1900-01-01). The programme replacing subcontracted health
 professionals is presented by the end of the first semester of 2019. -/
-def cumpre45 (apresentacao : Date) : Bool := decide (apresentacao ≤ ⟨2019, 6, 30⟩)
+def cumpre45 (apresentacao : Date) : Bool := decide (apresentacao ≤ passaFim ⟨2019, 6, 30⟩)
 
 /-- Source: Lei 71/2018 [corpo] art. 47 n.º 2 (vigor 1900-01-01). The despacho identifying the reinforced vacancies is
 published by the end of the first quarter of 2019. -/
-def cumpre47 (publicacao : Date) : Bool := decide (publicacao ≤ ⟨2019, 3, 31⟩)
+def cumpre47 (publicacao : Date) : Bool := decide (publicacao ≤ passaFim ⟨2019, 3, 31⟩)
+
+/-- Both last days were Sundays, and the Monday after them is still in time. -/
+example : [⟨2019, 7, 1⟩, ⟨2019, 7, 2⟩].map cumpre38 = [true, false] ∧
+    [⟨2019, 4, 1⟩, ⟨2019, 4, 2⟩].map cumpre47 = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 51 (vigor 1900-01-01). In 2019 up to 25 Portuguese Sign Language interpreters
 are hired for the SNS. -/
