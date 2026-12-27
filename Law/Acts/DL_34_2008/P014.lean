@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 34/2008, Anexo III (Regulamento das Custas Processuais), batch 014
@@ -67,13 +67,7 @@ Art. 32 n.º 8 (forms of payment by portaria). Art. 37 n.º 2 (revoked). Art. 33
 namespace Law.Acts.DL_34_2008.P014
 
 open Law
-open Law.Prazos (addMonths calendario cpcEnd roll)
-
-/-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Last day of a period of
-`dias` days after `inicio`, without the three days with a fine of CPC art. 139 n.º 5, which RCP art.
-40 keeps out of payments. -/
-def fimProcessual (urgente : Bool) (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpcEnd calendario urgente inicio.toDays dias)
+open Law.Prazos (addMonths calendario fimProcessual roll)
 
 /-! ## Art. 32 — Pagamento voluntário -/
 

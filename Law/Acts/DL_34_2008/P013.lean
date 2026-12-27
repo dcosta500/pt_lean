@@ -45,10 +45,11 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
 * Art. 23 n.º 3: "o prazo referido no número anterior" may be the 10-day term of art. 20 n.º 1 (the
   other party then has until the end of the late-payment window of n.º 2) or the 5-day grace period
   (it has five days more). Both readings are given (`OtherPartyReading`).
-* Art. 23 n.ºs 2-3: a term and the days that follow it are counted as one period from the notice:
-  10, 15 and, under `afterGracePeriod`, 20 days. In the other reading the five days start at the
-  term already moved to a working day (CPC art. 138 n.º 2); they then never end earlier, and
-  sometimes end later.
+* Art. 23 n.ºs 2-3: «nos cinco dias posteriores ao termo do prazo» is counted from the term already
+  moved to a working day (CPC art. 138 n.º 2), and the five days more of `afterGracePeriod` from the
+  end of the first five. CPC art. 142 joins into one period only a dilatory and a peremptory one,
+  and none here is dilatory. The other reading counts everything as one period from the notice (15
+  and 20 days); it never ends later, and may end earlier when the term falls on a closed day.
 * Art. 23 n.º 3: the other party has only an upper limit, so paying earlier is never worse. In the
   other reading «nos cinco dias posteriores» is a window that opens only after the term.
 * Art. 29 n.º 1: the list of dispensations ends "c) ... ; e d)". Read conjunctively it can never apply: b) needs an
@@ -78,6 +79,15 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
   with força obrigatória geral and «efeitos a partir de 27 de abril de 2019», the reading «segundo a
   qual o tribunal não pode dispensar o depósito do valor integral do valor das notas justificativas
   quando o considere excessivamente oneroso ou arbitrário». What the judge dispenses is an input.
+* Art. 17 n.º 4: the Acórdão do Tribunal Constitucional n.º 33/2017 declared unconstitutional, with
+  força obrigatória geral, the «norma que impede a fixação de remuneração de perito em montante
+  superior ao limite de 10 UCs». The database keeps its note on art. 17 of the Decreto, but the note
+  speaks of «n.ºs 2 e 4 do presente artigo em conjugação com a tabela IV», which are those of art.
+  17 of the Regulation. So the court may fix for a perito, and only for one, a value above the
+  maximum (`courtAboveMax`, an input).
+* Art. 26-A n.º 1: the judge decides «em igual prazo», with no starting day. It is counted from the
+  day of the complaint; the other reading starts when the process reaches the judge. The article
+  attaches no effect to a late decision.
 * Art. 27 n.º 6: the 15 days are counted as days of the CPC. The other reading, two weeks (CC
   art. 279 d), «quinze dias»), is not followed.
 
@@ -103,15 +113,7 @@ art. 31 n.ºs 2 and 4 (procedure). Tables i-A to v.
 namespace Law.Acts.DL_34_2008.P013
 
 open Law
-open Law.Prazos (addMonths calendario cpcEnd emFalta roll)
-
-/-! ## The periods of the process -/
-
-/-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Last day of a period of
-`dias` days after `inicio`, without the three days with a fine of CPC art. 139 n.º 5, which RCP art.
-40 keeps out of payments. -/
-def fimProcessual (urgente : Bool) (inicio : Date) (dias : Nat) : Date :=
-  Date.ofDays (cpcEnd calendario urgente inicio.toDays dias)
+open Law.Prazos (addMonths calendario emFalta fimProcessual roll)
 
 /-! ## Decreto art. 17 -/
 
@@ -515,14 +517,33 @@ def dispensedPayment (urgente condemned : Bool) (decisionNotice : Date) : Option
 
 /-! ## Anexo III art. 17: fixed remunerations -/
 
-/-- Source: DL 34/2008 [anexo3] art. 17 n.º 4 (vigor 2026-12-01). The remuneration is the value indicated by the
-provider if within the table iv limits, plus transport if requested before the hearing closes and no transport was
-provided. `none`: indicated value outside the table. -/
-def providerRemuneration (indicated tableMin tableMax transport : Nat)
-    (requestedBeforeClose transportProvided : Bool) : Option Nat :=
-  if tableMin ≤ indicated ∧ indicated ≤ tableMax then
-    some (indicated + if requestedBeforeClose && !transportProvided then transport else 0)
+/-- The value of the service. Within the limits of table iv it is the one the provider indicated.
+For a perito who indicated more than the maximum, it is the one the court fixed above it
+(`courtAboveMax`), if it did (Acórdão do Tribunal Constitucional n.º 33/2017). `none`: outside the
+table, and nothing fixed above it. Source: DL 34/2008 [anexo3] art. 17 n.º 4 (vigor 2026-12-01). -/
+def serviceValue (perito : Bool) (indicated tableMin tableMax : Nat)
+    (courtAboveMax : Option Nat) : Option Nat :=
+  if tableMin ≤ indicated ∧ indicated ≤ tableMax then some indicated
+  else if perito && decide (tableMax < indicated) then
+    courtAboveMax.filter fun v => decide (tableMax < v)
   else none
+
+/-- The value of the service, plus transport if requested before the hearing closes and no transport
+was provided. Source: DL 34/2008 [anexo3] art. 17 n.º 4 (vigor 2026-12-01). -/
+def providerRemuneration (perito : Bool) (indicated tableMin tableMax : Nat)
+    (courtAboveMax : Option Nat) (transport : Nat)
+    (requestedBeforeClose transportProvided : Bool) : Option Nat :=
+  (serviceValue perito indicated tableMin tableMax courtAboveMax).map fun v =>
+    v + if requestedBeforeClose && !transportProvided then transport else 0
+
+/-- With a maximum of 1 020 €, 1 500 € indicated and 1 300 € fixed by the court, a perito receives
+1 300 €. Another provider has no value above the maximum, and neither has a perito for whom the
+court fixed none. -/
+example : providerRemuneration true 150000 0 102000 (some 130000) 0 false false =
+      some 130000 ∧
+    providerRemuneration false 150000 0 102000 (some 130000) 0 false false = none ∧
+    providerRemuneration true 150000 0 102000 none 0 false false = none := by
+  decide
 
 /-- Source: DL 34/2008 [anexo3] art. 17 n.º 5 (vigor 2026-12-01). A witness is paid (table iv) only on request. -/
 def witnessPaid (requested : Bool) : Bool := requested
@@ -570,10 +591,10 @@ has paid yet, not that there is a default. -/
 def diligenceProceeds (r : OtherPartyReading) (urgente : Bool) (notice : Date)
     (partyPaid otherPaid : Option Date) (stillOpportune : Bool) : Bool :=
   let term := encargosDeadline urgente notice
-  let grace := fimProcessual urgente notice 15
+  let grace := fimProcessual urgente term 5
   let otherEnd := match r with
     | .fromArt20Term => grace
-    | .afterGracePeriod => fimProcessual urgente notice 20
+    | .afterGracePeriod => fimProcessual urgente grace 5
   (partyPaid.any fun d => decide (d ≤ term) || (stillOpportune && decide (d ≤ grace))) ||
     (otherPaid.any fun d => decide (d ≤ otherEnd))
 
@@ -582,10 +603,24 @@ example : diligenceProceeds .fromArt20Term false ⟨2026, 3, 2⟩ none (some ⟨
     true := by
   decide +kernel
 
-/-- Notice on 4 March 2026. The 10 days end on Saturday the 14th and pass to Monday the 16th. One
-period of 15 days ends on the 19th; five days from the moved term would end on the 23rd. -/
-example : fimProcessual false ⟨2026, 3, 4⟩ 15 = ⟨2026, 3, 19⟩ ∧
-    fimProcessual false (encargosDeadline false ⟨2026, 3, 4⟩) 5 = ⟨2026, 3, 23⟩ := by
+/-- Notice on 4 March 2026. The ten days end on Saturday the 14th and pass to Monday the 16th. The
+five days that follow end on Saturday the 21st and pass to Monday the 23rd. One period of 15 days
+from the notice would end on the 19th and refuse the payment of the 20th. -/
+example : encargosDeadline false ⟨2026, 3, 4⟩ = ⟨2026, 3, 16⟩ ∧
+    fimProcessual false ⟨2026, 3, 4⟩ 15 = ⟨2026, 3, 19⟩ ∧
+    [20, 23, 24].map (fun d => diligenceProceeds .fromArt20Term false ⟨2026, 3, 4⟩
+      (some ⟨2026, 3, d⟩) none true) = [true, true, false] := by
+  decide +kernel
+
+/-- Notice on 16 March 2026: the ten days end on Thursday the 26th. The judicial holidays of Easter
+(29 March to 6 April) suspend the five days, which end on 9 April. The other party pays until the
+same day or, with five days more, until the 14th. -/
+example : [9, 10].map (fun d => diligenceProceeds .fromArt20Term false ⟨2026, 3, 16⟩
+      (some ⟨2026, 4, d⟩) none true) = [true, false] ∧
+    [9, 10].map (fun d => diligenceProceeds .fromArt20Term false ⟨2026, 3, 16⟩
+      none (some ⟨2026, 4, d⟩) true) = [true, false] ∧
+    [14, 15].map (fun d => diligenceProceeds .afterGracePeriod false ⟨2026, 3, 16⟩
+      none (some ⟨2026, 4, d⟩) true) = [true, false] := by
   decide +kernel
 
 theorem lateEncargoSanction_le (uc m : Nat) :
@@ -682,6 +717,10 @@ example : [0, 5000].map (fun w =>
       notaComplaintAdmissible false ⟨2026, 3, 2⟩ ⟨2026, 3, 9⟩ 0 w 5000) = [false, true] := by
   decide +kernel
 
+/-- Last day for the judge to decide a complaint presented on `filed`. Source: DL 34/2008 [anexo3]
+art. 26-A n.º 1 (vigor 2019-04-27). -/
+def notaDecisionDeadline (urgente : Bool) (filed : Date) : Date := fimProcessual urgente filed 10
+
 /-- Source: DL 34/2008 [anexo3] art. 26-A n.º 3 (vigor 2019-04-27). Appeal from the decision on the nota. -/
 def notaAppealable (uc notaValue : Nat) : Bool := decide (notaValue > 50 * uc)
 
@@ -715,6 +754,17 @@ theorem art29_conjunctive_unreachable (f : ContaFacts) :
   cases f with
   | mk k _ _ _ _ _ => cases k <;> simp [dispA, dispB, dispC, dispD]
 
+/-- Last day to ask for the reform of the conta, complain against it or pay it, from its notice.
+Source: DL 34/2008 [anexo3] art. 31 n.º 1 (vigor 2012-03-29). -/
+def contaResponseDeadline (urgente : Bool) (notice : Date) : Date := fimProcessual urgente notice 10
+
+/-- Two periods of ten days, for the complaint and for the conta. A complaint of 9 March 2026 is
+decided by the 19th. A conta notified on 16 July, the first day of the judicial holidays, is paid
+until 10 September. -/
+example : notaDecisionDeadline false ⟨2026, 3, 9⟩ = ⟨2026, 3, 19⟩ ∧
+    contaResponseDeadline false ⟨2026, 7, 16⟩ = ⟨2026, 9, 10⟩ := by
+  decide +kernel
+
 inductive Complainant | responsible | intervener | mp
   deriving DecidableEq
 
@@ -727,9 +777,8 @@ def contaComplaintOnTime (urgente : Bool) :
   | .intervener, d, _, r, _, _ => decide (d ≤ fimProcessual urgente r 10)
   | .mp, d, _, _, n, _ => decide (d ≤ fimProcessual urgente n 10)
 
-/-- Source: DL 34/2008 [anexo3] art. 31 n.ºs 1, 4, 5 e 6 (vigor 2012-03-29). The conta is notified for reform,
-complaint or payment within 10 days; the clerk answers a complaint within 5 days; a second complaint needs the
-deposit of the costs owed; one level of appeal above 50 UC. Returns whether a complaint is admissible. -/
+/-- A second complaint needs the deposit of the costs owed. Source: DL 34/2008 [anexo3] art. 31
+n.º 5 (vigor 2012-03-29). -/
 def secondComplaintAdmissible (isSecond depositedOwed : Bool) : Bool := !isSecond || depositedOwed
 
 /-- Source: DL 34/2008 [anexo3] art. 31 n.º 6 (vigor 2012-03-29). Appeal from the decision on a complaint or on the
