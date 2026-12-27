@@ -18,6 +18,9 @@ Two **separate** encodings, one per statute, so that parallels and divergences a
 Units: short procedural deadlines in **days** (ℕ, as written: the statutes say "dias"; whether
 they are working days is left to the CPA, art. 83.º-E / 212.º), long periods in **months** (ℕ);
 ages and service time in months; money in cents (ℕ here, all quantities are non-negative).
+«Mais de cinco anos» and «superior a um ano» (EMJ 12.º e), 13.º n.º 1, 14.º n.º 6; EMP 124.º e),
+125.º n.º 1, 126.º n.º 7) take the whole months and the days beyond them, one day being already more
+(`maisDeMeses`); «inferior a 15 anos» is fewer than 180 whole months.
 Parameters not in the DB (remuneração base diária, mensal, constant C of anexo III / IV, which is
 "(ver documento original)" in the DB) are universally quantified.
 
@@ -160,6 +163,10 @@ inductive Classif | muitoBom | bomDistincao | bom | suficiente | mediocre
 /-- Modalities of unpaid leave (EMJ 12.º / EMP 124.º, identical alíneas). -/
 inductive Licenca | ateUmAno | formacao | orgInternacional | conjuge | longaDuracao
   deriving DecidableEq, Repr
+
+/-- More than `limite` months: `dias` are the days beyond the whole `meses`. -/
+def maisDeMeses (limite meses dias : Nat) : Bool :=
+  decide (limite < meses) || (meses == limite && decide (0 < dias))
 
 /-! ## Encoding 1: Estatuto dos Magistrados Judiciais (Lei 21/1985) -/
 namespace EMJ
@@ -349,10 +356,14 @@ def presumida (_anterior : Option Classif) : Classif := .bom
 /-- Source: Lei 21/1985 [decreto] art. 14 n.ºs 4, 6 (vigor 1900-01-01). Opening of a vacancy:
 `some b` = the text says so, `none` = silent. Licences b) and c) do not open a vacancy, save
 n.º 6 (formação > 1 year does). -/
-def abreVaga : Licenca → Nat → Option Bool
-  | .formacao, meses => some (12 < meses)
-  | .orgInternacional, _ => some false
-  | _, _ => none
+def abreVaga : Licenca → Nat → Nat → Option Bool
+  | .formacao, meses, dias => some (maisDeMeses 12 meses dias)
+  | .orgInternacional, _, _ => some false
+  | _, _, _ => none
+
+/-- A year and ten days of training leave are more than a year. -/
+example : abreVaga .formacao 12 10 = some true ∧ abreVaga .formacao 12 0 = some false := by
+  decide
 
 /-- Source: Lei 21/1985 [decreto] art. 14 n.º 7 (vigor 1900-01-01). Licences a), d), e) imply
 discount in seniority. -/
@@ -361,9 +372,13 @@ def descontaAntiguidade : Licenca → Bool
   | _ => false
 
 /-- Source: Lei 21/1985 [decreto] art. 13 n.º 1, 12 e) (vigor 1900-01-01). Unpaid leave requires
-more than five years of service; long leave > 1 year and < 15 years (months). -/
-def licencaElegivel (mesesServico : Nat) : Bool := 60 < mesesServico
-def longaDuracaoOk (meses : Nat) : Bool := 12 < meses && meses < 180
+more than five years of service; long leave > 1 year and < 15 years (whole months and days). -/
+def licencaElegivel (mesesServico dias : Nat) : Bool := maisDeMeses 60 mesesServico dias
+def longaDuracaoOk (meses dias : Nat) : Bool := maisDeMeses 12 meses dias && decide (meses < 180)
+
+/-- Five years and ten days are more than five; a year and ten days, more than one. -/
+example : licencaElegivel 60 10 = true ∧ licencaElegivel 60 0 = false ∧
+    longaDuracaoOk 12 10 = true ∧ longaDuracaoOk 12 0 = false := by decide
 
 /-- Grounds of cessation of 70.º n.º 1 a)–d) plus the licences of 12.º a)–c). -/
 inductive Causa | idade70 | desligamento | novaSituacao | longaDuracao15
@@ -550,11 +565,14 @@ def presumida (anterior : Option Classif) : Classif := anterior.getD .bom
 
 /-- Source: Lei 68/2019 [decreto] art. 126 n.ºs 5, 7 (vigor 1900-01-01). Licences a) and c) do not
 open a vacancy; formação > 1 year does. -/
-def abreVaga : Licenca → Nat → Option Bool
-  | .ateUmAno, _ => some false
-  | .orgInternacional, _ => some false
-  | .formacao, meses => if 12 < meses then some true else none
-  | _, _ => none
+def abreVaga : Licenca → Nat → Nat → Option Bool
+  | .ateUmAno, _, _ => some false
+  | .orgInternacional, _, _ => some false
+  | .formacao, meses, dias => if maisDeMeses 12 meses dias then some true else none
+  | _, _, _ => none
+
+/-- A year and ten days of training leave open a vacancy. -/
+example : abreVaga .formacao 12 10 = some true ∧ abreVaga .formacao 12 0 = none := by decide
 
 /-- Source: Lei 68/2019 [decreto] art. 126 n.º 8 (vigor 1900-01-01). -/
 def descontaAntiguidade : Licenca → Bool
@@ -562,8 +580,12 @@ def descontaAntiguidade : Licenca → Bool
   | _ => false
 
 /-- Source: Lei 68/2019 [decreto] art. 125 n.º 1, 124 e) (vigor 1900-01-01). -/
-def licencaElegivel (mesesServico : Nat) : Bool := 60 < mesesServico
-def longaDuracaoOk (meses : Nat) : Bool := 12 < meses && meses < 180
+def licencaElegivel (mesesServico dias : Nat) : Bool := maisDeMeses 60 mesesServico dias
+def longaDuracaoOk (meses dias : Nat) : Bool := maisDeMeses 12 meses dias && decide (meses < 180)
+
+/-- Five years and ten days are more than five; a year and ten days, more than one. -/
+example : licencaElegivel 60 10 = true ∧ licencaElegivel 60 0 = false ∧
+    longaDuracaoOk 12 10 = true ∧ longaDuracaoOk 12 0 = false := by decide
 
 /-- Source: Lei 68/2019 [decreto] art. 193 n.º 2 (vigor 1900-01-01). "Nos casos previstos nas
 alíneas a) a c) do número anterior, o magistrado que tenha iniciado qualquer julgamento prossegue,
@@ -631,8 +653,9 @@ theorem ordinaria_emj_eq_emp (k : Nat) : EMJ.ordinaria k = EMP.ordinaria k := by
   | zero => rfl
   | succ k ih => simp [EMJ.ordinaria, EMP.ordinaria, ih]
 
-theorem licenca_emj_eq_emp (m : Nat) (l : Licenca) :
-    EMJ.licencaElegivel m = EMP.licencaElegivel m ∧ EMJ.longaDuracaoOk m = EMP.longaDuracaoOk m ∧
+theorem licenca_emj_eq_emp (m d : Nat) (l : Licenca) :
+    EMJ.licencaElegivel m d = EMP.licencaElegivel m d ∧
+    EMJ.longaDuracaoOk m d = EMP.longaDuracaoOk m d ∧
     EMJ.descontaAntiguidade l = EMP.descontaAntiguidade l := by
   cases l <;> exact ⟨rfl, rfl, rfl⟩
 
@@ -887,13 +910,15 @@ theorem presuncao_divergence (a : Option Classif) :
   | some c => cases c <;> simp [EMJ.presumida, EMP.presumida]
 
 theorem vaga_divergence :
-    EMJ.abreVaga .formacao 6 = some false ∧ EMP.abreVaga .formacao 6 = none ∧
-    EMJ.abreVaga .ateUmAno 6 = none ∧ EMP.abreVaga .ateUmAno 6 = some false := by decide
+    EMJ.abreVaga .formacao 6 0 = some false ∧ EMP.abreVaga .formacao 6 0 = none ∧
+    EMJ.abreVaga .ateUmAno 6 0 = none ∧ EMP.abreVaga .ateUmAno 6 0 = some false := by decide
 
 /-- Where both statutes speak about the vacancy, they agree. -/
-theorem vaga_agree_when_both (l : Licenca) (m : Nat) (a b : Bool)
-    (ha : EMJ.abreVaga l m = some a) (hb : EMP.abreVaga l m = some b) : a = b := by
-  cases l <;> by_cases hm : 12 < m <;> simp_all [EMJ.abreVaga, EMP.abreVaga]
+theorem vaga_agree_when_both (l : Licenca) (m d : Nat) (a b : Bool)
+    (ha : EMJ.abreVaga l m d = some a) (hb : EMP.abreVaga l m d = some b) : a = b := by
+  cases l
+  all_goals cases hm : maisDeMeses 12 m d
+  all_goals simp_all [EMJ.abreVaga, EMP.abreVaga]
 
 theorem continua_emp_imp_emj (c : EMJ.Causa) (a d : Bool) :
     EMP.continuaJulgamento c a d = true → EMJ.continuaJulgamento c a d = true := by
@@ -1184,11 +1209,12 @@ theorem efeitos_cliff_inside : EMJ.suspMin < 120 ∧ 120 < EMJ.suspMax ∧ 2 * 1
 
 /-- 12.º e) leave lasts < 15 years, so 70.º n.º 1 d) (15 uninterrupted years) can only be met by
 the leave reaching its own maximum (14.º n.º 10 exoneration). -/
-theorem longa_never_reaches_cessacao (m : Nat) (h : EMJ.longaDuracaoOk m = true) : m < 15 * 12 := by
+theorem longa_never_reaches_cessacao (m d : Nat) (h : EMJ.longaDuracaoOk m d = true) :
+    m < 15 * 12 := by
   simp [EMJ.longaDuracaoOk] at h; omega
 
-theorem formacao_vacancy_threshold (m : Nat) :
-    EMJ.abreVaga .formacao m = some true ↔ 12 < m := by
-  simp [EMJ.abreVaga]
+theorem formacao_vacancy_threshold (m d : Nat) :
+    EMJ.abreVaga .formacao m d = some true ↔ 12 < m ∨ (m = 12 ∧ 0 < d) := by
+  simp [EMJ.abreVaga, maisDeMeses]
 
 end Law.Justica.Magistrados

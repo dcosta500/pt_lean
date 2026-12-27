@@ -42,8 +42,13 @@ import Law.Prazos.Auxiliares
 * Money in cents (`Nat` where amounts are non-negative); rates in milli-percent (`Law.Rate`).
   Life expectancies (EMV) are in hundredths of a year. Where the text gives a formula without rounding, the floor
   of the exact value is used and the exact identity is proved alongside.
-* "no prazo de N dias" is counted in calendar days from the trigger (trigger excluded), no roll-over; "dias úteis"
-  use `Law.Prazos` (`addC pt.biz`). "um ano" is `Law.Prazos.addMonths t 12`.
+* "no prazo de N dias" is counted in calendar days from the trigger (trigger excluded), and an end
+  on a Sunday or holiday passes to the next working day (Código Civil, arts. 279 e) and 296,
+  `passaFim`). The same for the year of art. 60 n.º 1 and for the 15 October of art. 23 n.º 1.
+  "dias úteis" use `Law.Prazos` (`addC pt.biz`). "um ano" is `Law.Prazos.addMonths t 12`.
+  Art. 17 n.º 2 «15 dias» is counted as fifteen days; in the other reading (Código Civil, art.
+  279 d)) they are two weeks. For the acts of the organs (arts. 14 n.º 2, 17 n.º 2, 37) the other
+  reading counts working days (CPA art. 87).
 * Arts. 49 n.º 1 and 57 n.º 3: an end of the year of prescription on a Sunday or holiday passes to
   the next working day (Código Civil, arts. 279 e) and 296, `passaFim`). The other reading: a
   prescription is a duration, and its end does not pass.
@@ -97,8 +102,9 @@ open Law Law.Date Law.Prazos
 
 /-! ## Calendar helpers -/
 
-/-- Deadline of a period of `n` calendar days counted from `t` (trigger day excluded). -/
-def dayDeadline (t : Date) (n : Nat) : Date := addDays t n
+/-- Deadline of a period of `n` calendar days counted from `t` (trigger day excluded), the end
+passed from a Sunday or holiday. -/
+def dayDeadline (t : Date) (n : Nat) : Date := passaFim (addDays t n)
 
 /-- Act `a` done within `n` calendar days of trigger `t`. -/
 def withinDays (t a : Date) (n : Nat) : Bool := decide (t ≤ a) && decide (a ≤ dayDeadline t n)
@@ -381,12 +387,14 @@ def minProposers : Body → Assembly → Nat
   | .conselhoFiscalizacao, .advogados => 60
   | .conselhoFiscalizacao, .solicitadores => 20
 
-/-- Source: DL 119/2015 [anexo] art. 23 n.º 1, 2 (vigor 1900-01-01). A list is admissible if filed by 15 October of
-the election year, the birth certificate was issued less than 90 days before filing, all documents are attached,
-the candidates' acceptance is attached, and enough proposers were regularised with the Caixa on 15 October. -/
+/-- Source: DL 119/2015 [anexo] art. 23 n.º 1, 2 (vigor 1900-01-01). A list is admissible if filed
+by 15 October of the election year (passed from a Sunday or holiday), with a birth certificate under
+90 days old, all documents, the candidates' acceptance and enough proposers regularised on 15
+October. -/
 def candidacyAdmissible (b : Body) (a : Assembly) (electionYear : Nat) (filed certIssued : Date)
     (docsComplete acceptances : Bool) (proposersRegularOn15Oct : Nat) : Bool :=
-  decide (filed ≤ ⟨electionYear, 10, 15⟩) && decide (filed.toDays < certIssued.toDays + 90) &&
+  decide (filed ≤ passaFim ⟨electionYear, 10, 15⟩) &&
+  decide (filed.toDays < certIssued.toDays + 90) &&
   decide (certIssued ≤ filed) && docsComplete && acceptances &&
   decide (minProposers b a ≤ proposersRegularOn15Oct)
 
@@ -405,6 +413,11 @@ def manifestoSent (a4Sheets : Nat) : Bool := decide (a4Sheets ≤ 1)
 
 /-- 15 October 2025 is a Wednesday; the three working days end on Monday 20 October. -/
 example : checkDeadline ⟨2025, 10, 15⟩ = Date.toDays ⟨2025, 10, 20⟩ := by decide
+
+/-- 15 October 2023 is a Sunday: a list filed on Monday the 16th is still in time. -/
+example : [16, 17].map (fun d => candidacyAdmissible .direcao .advogados 2023 ⟨2023, 10, d⟩
+    ⟨2023, 9, 1⟩ true true 120) = [true, false] := by
+  decide +kernel
 
 /-! ## [anexo] arts. 25, 26 — vote, convening -/
 
@@ -439,6 +452,16 @@ theorem convening_matches_candidacy (a : Assembly) :
 /-- Source: DL 119/2015 [anexo] art. 37 (vigor 2019-01-01). The OA and OSAE communicate enrolment, suspension,
 lifting of suspension, cancellation and re-enrolment to the direção within 10 days. -/
 def communicationTimely (event comm : Date) : Bool := withinDays event comm 10
+
+/-- Each of these periods ends on Sunday, 8 March 2026: Monday the 9th is still in time. -/
+example : fineOwed 100 false ⟨2026, 3, 3⟩ (some ⟨2026, 3, 9⟩) true = 0 ∧
+    communicationTimely ⟨2026, 2, 26⟩ ⟨2026, 3, 9⟩ = true ∧
+    dualCommunicationTimely ⟨2026, 2, 6⟩ ⟨2026, 3, 9⟩ = true ∧
+    rocDesignationTimely ⟨2026, 2, 21⟩ ⟨2026, 3, 9⟩ = true ∧
+    substituteOk ⟨2026, 2, 6⟩ ⟨2026, 3, 9⟩
+      [.advogado, .advogado, .advogado, .advogado, .solicitador]
+      ⟨true, true, false, false, false, false, false, 20, false, false⟩ = true := by
+  decide +kernel
 
 /-! ## [anexo] art. 40 — retirement -/
 
@@ -563,6 +586,11 @@ def invalidityRight (careerYears : Nat) (debt incapacityFound applied : Bool) : 
 def invalidityAppealTimely (decision appeal : Date) : Bool := withinDays decision appeal 30
 def appealBoardSize : Nat := 3
 
+/-- The 30 days end on Sunday, 8 March 2026: an appeal of Monday the 9th is in time. -/
+example : [9, 10].map (fun d => invalidityAppealTimely ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
+
 /-- Source: DL 119/2015 [anexo] art. 54 n.º 1, 3 (vigor 1900-01-01). While under 65, a holder must undergo a new board
 three years after the last (or at another date set in the last report), or whenever the direção orders it. -/
 def reexamDue (age : Nat) (lastBoardYear : Nat) (otherYear : Option Nat) (direcaoOrders : Bool) (y : Nat) : Bool :=
@@ -601,8 +629,13 @@ def deathClaimant (careerYears : Nat) (debt spouseExists childrenExist : Bool) :
   else .none
 
 /-- Source: DL 119/2015 [anexo] art. 60 n.º 1 (vigor 1900-01-01). The claim must be made within one year of the
-death, under penalty of lapse. -/
-def deathClaimTimely (death claim : Date) : Bool := decide (death ≤ claim) && decide (claim ≤ oneYearAfter death)
+death, under penalty of lapse; the end passes from a Sunday or holiday. -/
+def deathClaimTimely (death claim : Date) : Bool :=
+  decide (death ≤ claim) && decide (claim ≤ passaFim (oneYearAfter death))
+
+/-- The year from 8 March 2025 ends on a Sunday: a claim of Monday, 9 March 2026, is in time. -/
+example : [9, 10].map (fun d => deathClaimTimely ⟨2025, 3, 8⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- The career thresholds are nested: death subsidy (5) < invalidity (10) ≤ every retirement guarantee period. -/
 theorem career_thresholds_nested (e : Date) (b : Bool) :

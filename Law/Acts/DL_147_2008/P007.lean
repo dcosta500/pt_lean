@@ -28,10 +28,10 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
 * Periods: art. 32 says «Os prazos previstos no presente decreto-lei são contínuos, não se
   suspendendo em qualquer circunstância». The 10 days of art. 16, the 20 and 10 of art. 18 and the
   24 hours of art. 15 therefore run through weekends and holidays, with the day of the event
-  excluded (Código Civil art. 279 b)). Days are day numbers (`Law.Date.toDays`), hours are on an
-  hour index. In arts. 15, 16 and 18 the transfer of an end falling on a Sunday or holiday (Código
-  Civil 279 e)) is not applied: when the last day is one of those, the date given here comes before
-  the one that results from that rule.
+  excluded (Código Civil art. 279 b)). In arts. 16 and 18 the end that falls on a Sunday or holiday
+  passes to the next working day (Código Civil, arts. 279 e) and 296, `fimDoPrazo`); in the other
+  reading art. 32 keeps it where it falls. Hours are on an hour index: the 24 hours of art. 15 do
+  not pass.
 * The prescription of art. 19 n.º 3 passes from a Sunday or holiday to the next working day (Código
   Civil, arts. 279 e) and 296, `passaFim`). Other readings: art. 32 («contínuos, não se suspendendo
   em qualquer circunstância») keeps the end where it falls, or a prescription is a duration.
@@ -46,10 +46,8 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
 
 ## Theorems
 * `proposal_impossible_if_late_discovery`: art. 16 n.º 1 runs from "data da ocorrência do dano", so a
-  damage that becomes known more than 10 days after it occurred can never be met by a timely proposal.
-  This holds without the transfer of Código Civil art. 279 e): with it, if the 10th day is a Sunday
-  or a holiday, a damage known on the next working day could still have a timely proposal on that
-  day. Note, not a finding: the 10-day duty has its own exception (authority already defined the
+  damage that becomes known after the last of the 10 days can never be met by a timely proposal.
+  Note, not a finding: the 10-day duty has its own exception (authority already defined the
   measures) and n.º 2 lets the authority fix the measures anyway.
 * `healthFirst_partition`: putting health-risk measures first always yields an order valid under
   art. 16 n.º 3, whatever the authority's ranking of the rest.
@@ -80,7 +78,7 @@ namespace Law.Acts.DL_147_2008.P007
 
 open Law
 open Law.Coimas.Ambiente (Grav Who Cul Mods eff)
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim fimDoPrazo)
 
 /-! ## Art. 15 — duties after a damage -/
 
@@ -125,23 +123,32 @@ def subsidiaryRepairAllowed (gravityRequires : Bool) : Bool := gravityRequires
 /-! ## Art. 16 — determination of reparation measures -/
 
 /-- Source: DL 147/2008 [decreto] art. 16 n.º 1 (vigor 1900-01-01). "no prazo de 10 dias a contar da
-data da ocorrência do dano": last day (day number) for the operator's proposal. -/
-def proposalDue (occurrence : Nat) : Nat := occurrence + 10
+data da ocorrência do dano": last day for the operator's proposal, the end passed from a Sunday or
+holiday. -/
+def proposalDue (occurrence : Date) : Date := fimDoPrazo occurrence 10
 
 /-- Source: DL 147/2008 [decreto] art. 16 n.º 1 (vigor 1900-01-01). The proposal is owed "excepto se
 esta [a autoridade] já as tiver definido ou executado". -/
 def proposalOwed (authorityAlreadyDefinedOrExecuted : Bool) : Bool := !authorityAlreadyDefinedOrExecuted
 
-/-- Source: DL 147/2008 [decreto] art. 16 n.º 1 (vigor 1900-01-01). Proposal filed on day `filed`
+/-- Source: DL 147/2008 [decreto] art. 16 n.º 1 (vigor 1900-01-01). Proposal filed on `filed`
 is timely. -/
-def proposalTimely (occurrence filed : Nat) : Bool := decide (filed ≤ proposalDue occurrence)
+def proposalTimely (occurrence filed : Date) : Bool := decide (filed ≤ proposalDue occurrence)
 
-/-- If the damage is discovered more than 10 days after it occurred, no proposal filed after
-discovery can be timely. The 10 days are counted without the transfer of CC art. 279 e). -/
-theorem proposal_impossible_if_late_discovery (occ known filed : Nat)
+/-- If the damage is discovered after the last day for the proposal, no proposal filed after
+discovery can be timely. -/
+theorem proposal_impossible_if_late_discovery (occ known filed : Date)
     (hlate : proposalDue occ < known) (hafter : known ≤ filed) :
     proposalTimely occ filed = false := by
-  unfold proposalTimely; simp; omega
+  have h1 : (proposalDue occ).key < known.key := hlate
+  have h2 : known.key ≤ filed.key := hafter
+  refine decide_eq_false fun h => ?_
+  have h3 : filed.key ≤ (proposalDue occ).key := h
+  omega
+
+/-- The 10 days from 26 February 2026 end on Sunday, 8 March: a proposal of the 9th is in time. -/
+example : [9, 10].map (fun d => proposalTimely ⟨2026, 2, 26⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 147/2008 [decreto] art. 16 n.º 2 (vigor 1900-01-01). The authority may fix the
 measures only after hearing the operator and the other interested parties, landowners included. -/
@@ -201,8 +208,9 @@ def interessado (affectedOrMayBe sufficientInterest invokesRight : Bool) : Bool 
   affectedOrMayBe || sufficientInterest || invokesRight
 
 /-- Source: DL 147/2008 [decreto] art. 18 n.º 4 (vigor 1900-01-01). "no prazo de 20 dias": last day
-for the viability assessment of a request filed on day `filed`. -/
-def viabilityDue (filed : Nat) : Nat := filed + 20
+for the viability assessment of a request filed on `filed`, the end passed from a Sunday or
+holiday. -/
+def viabilityDue (filed : Date) : Date := fimDoPrazo filed 20
 
 /-- Source: DL 147/2008 [decreto] art. 18 n.º 4 (vigor 1900-01-01). The request is granted only if
 there is an environmental damage and the requester has standing; "designadamente" leaves other
@@ -211,8 +219,14 @@ def requestGranted (damageExists requesterInteressado otherCriteriaMet : Bool) :
   damageExists && requesterInteressado && otherCriteriaMet
 
 /-- Source: DL 147/2008 [decreto] art. 18 n.º 5 (vigor 1900-01-01). "para que se pronuncie, no prazo
-de 10 dias": last day for the operator's reply, from notification. -/
-def operatorReplyDue (notified : Nat) : Nat := notified + 10
+de 10 dias": last day for the operator's reply, from notification, the end passed from a Sunday or
+holiday. -/
+def operatorReplyDue (notified : Date) : Date := fimDoPrazo notified 10
+
+/-- Both periods end on Sunday, 8 March 2026, and pass to Monday the 9th. -/
+example : viabilityDue ⟨2026, 2, 16⟩ = ⟨2026, 3, 9⟩ ∧
+    operatorReplyDue ⟨2026, 2, 26⟩ = ⟨2026, 3, 9⟩ := by
+  decide +kernel
 
 /-- Source: DL 147/2008 [decreto] art. 18 n.º 6 (vigor 1900-01-01). The decision on the measures
 requires the operator to have been heard, and the territorial health authority too when public

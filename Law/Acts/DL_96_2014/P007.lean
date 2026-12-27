@@ -22,6 +22,9 @@ retention), LIV (release of caução and retention).
 ## Modelling choices and readings
 * Money in cents (`Cents`), rates in milli-percent (`Rate`). Day periods are nominal (start + n days with
   `Date.addDays`); month/year periods use `Law.Prazos.addMonths` (CC 279 c)). The DL fixes no counting rule.
+* Payments (art. 5 n.º 7, Base XXX n.º 2, Base XLII n.º 9, Base L n.º 9, Base LII n.º 4): the last
+  day passes from a Sunday or holiday to the next working day (Código Civil, arts. 279 e) and 296,
+  `fimDoPrazo`, `passaFim`). The other day periods are given as the nominal day.
 * Publication year 2014 (DR n.º 120/2014, Série I de 2014-06-25, as shown in the DB header).
 * Art. 5 n.º 8 and Base XXX n.º 3: the end of the two years of prescription passes from a Sunday or
   holiday (Código Civil arts. 279 e) and 296). The other reading: a prescription is a duration, and
@@ -82,7 +85,7 @@ n.ºs 1, 6–9, 11 (qualitative or by reference); the commercial interest rate i
 namespace Law.Acts.DL_96_2014.P007
 
 open Law
-open Law.Prazos (mesesAntes passaFim)
+open Law.Prazos (mesesAntes passaFim fimDoPrazo)
 
 /-- Calendar months, CC 279 c) style (from `Law.Prazos`). -/
 abbrev addMonths := Law.Prazos.addMonths
@@ -128,8 +131,12 @@ the delivery-and-reception contract so that its term coincides with the term of 
 def deliveryContractEnd (concessionModified : Bool) (currentEnd concessionEnd : Date) : Date :=
   if concessionModified then concessionEnd else currentEnd
 
-/-- Source: DL 96/2014 [decreto] art. 5 n.º 7 (vigor 1900-01-01). Monthly invoices, payment within 60 days. -/
-def art5PaymentDue (issue : Date) : Date := issue.addDays 60
+/-- Source: DL 96/2014 [decreto] art. 5 n.º 7 (vigor 1900-01-01). Monthly invoices, payment within
+60 days, the end passed from a Sunday or holiday. -/
+def art5PaymentDue (issue : Date) : Date := fimDoPrazo issue 60
+
+/-- The 60 days from 7 January 2026 end on Sunday, 8 March, and pass to Monday the 9th. -/
+example : art5PaymentDue ⟨2026, 1, 7⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 96/2014 [decreto] art. 5 n.º 8 (vigor 1900-01-01). Debts in arrears bear commercial interest
 (rate is a parameter) and prescribe two years after the invoice is issued; the end passes from a
@@ -376,8 +383,9 @@ theorem aprovacao_tacita_120 :
 
 /-! ## Base XXX — measurement and invoicing -/
 
-/-- Source: DL 96/2014 [anexo] art. Base XXX n.º 2 (vigor 1900-01-01). Monthly invoices with a 60-day payment period. -/
-def baseXXXPaymentDue (issue : Date) : Date := issue.addDays 60
+/-- Source: DL 96/2014 [anexo] art. Base XXX n.º 2 (vigor 1900-01-01). Monthly invoices with a
+60-day payment period, the end passed from a Sunday or holiday. -/
+def baseXXXPaymentDue (issue : Date) : Date := fimDoPrazo issue 60
 
 /-- Source: DL 96/2014 [anexo] art. Base XXX n.º 3 (vigor 1900-01-01). Commercial interest on arrears; prescription
 two years after the invoice, the end passed from a Sunday or holiday. -/
@@ -413,9 +421,14 @@ theorem sancao_maxima_esgota_teto (T m s : Int) (hT : 0 < T) (hm : m * 100000 = 
   exact goal
 
 /-- Source: DL 96/2014 [anexo] art. Base XLII n.º 9 (vigor 1900-01-01). Sanctions not paid voluntarily within 30 days
-of notification may be drawn from the caução. -/
+of notification, the end passed from a Sunday or holiday, may be drawn from the caução. -/
 def mayDrawFromCaucao (notified : Date) (paid : Bool) (today : Date) : Bool :=
-  !paid && decide (notified.addDays 30 < today)
+  !paid && decide (fimDoPrazo notified 30 < today)
+
+/-- Notified on 6 February 2026, the 30 days end on Sunday, 8 March: Monday the 9th is in time. -/
+example : [9, 10].map (fun d => mayDrawFromCaucao ⟨2026, 2, 6⟩ false ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## Base XLIII — sequestro -/
 
@@ -500,8 +513,11 @@ thirds of a cent. -/
 def indemnityThirds (r1 r2 r3 : Cents) (remainingYears : Nat) (netAssets transferredLiab credits : Cents) : Int :=
   (r1 + r2 + r3) * remainingYears + 3 * (netAssets - transferredLiab) + 3 * credits
 
-/-- Source: DL 96/2014 [anexo] art. Base L n.º 9 (vigor 1900-01-01). Deposit within six months of the determination. -/
-def depositDeadline (determined : Date) : Date := addMonths determined 6
+/-- Source: DL 96/2014 [anexo] art. Base L n.º 9 (vigor 1900-01-01). Deposit within six months of
+the determination, the end passed from a Sunday or holiday. -/
+def depositDeadline (determined : Date) : Date := passaFim (addMonths determined 6)
+
+example : depositDeadline ⟨2025, 9, 8⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 96/2014 [anexo] art. Base L n.º 10 (vigor 1900-01-01). The indemnity is set off against the debts to the
 concedente for contractual fines and damages (thirds of a cent). -/
@@ -542,8 +558,12 @@ option was exercised and the amount paid by the term; otherwise to the State. -/
 def transferee (optionExercised paidByTerm : Bool) : Transferee :=
   if optionExercised && paidByTerm then .municipal else .estado
 
-/-- Source: DL 96/2014 [anexo] art. Base LII n.º 4 (vigor 1900-01-01). The State pays within 90 days of the term. -/
-def statePaymentDeadline (term : Date) : Date := term.addDays 90
+/-- Source: DL 96/2014 [anexo] art. Base LII n.º 4 (vigor 1900-01-01). The State pays within 90 days
+of the term, the end passed from a Sunday or holiday. -/
+def statePaymentDeadline (term : Date) : Date := fimDoPrazo term 90
+
+/-- 90 days after 8 December 2025 is Sunday, 8 March 2026. -/
+example : statePaymentDeadline ⟨2025, 12, 8⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 96/2014 [anexo] art. Base LII n.º 10 (vigor 1900-01-01). In the penultimate year the concessionaire
 notifies the transferee, which has 180 days to refuse the continuation of legal relations. -/

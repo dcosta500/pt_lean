@@ -1,9 +1,11 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 16/2017 — Águas do Douro e Paiva (Parte II) and SIMDOURO (Parte III): companies, concessions, tariffs
 
-Articles formalized (all [decreto]): 4, 8, 10, 12, 16-A, 20, 21, 23, 26, 27, 29 (Parte II, Águas do
+## Articles formalized
+All [decreto]: 4, 8, 10, 12, 16-A, 20, 21, 23, 26, 27, 29 (Parte II, Águas do
 Douro e Paiva, S. A., water supply, 30-year concession); 32, 36, 38, 40, 41, 43, 48, 49, 51, 54, 57
 (Parte III, SIMDOURO, sanitation, 50-year concession); 59, 61 (Parte V).
 
@@ -11,7 +13,7 @@ Locally defined facts from outside the batch (read from the DB in this session, 
 `Source:` line): art. 62 n.º 1 (entry into force 10 days after publication 2017-02-01), art. 7 n.º 1
 and art. 35 n.º 1 (share capital of each company).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). "três pontos percentuais" = `3000`.
 * The concessions start producing effects on 2017-01-01 (art. 61 n.º 1: contract effects "reportados a
   1 de janeiro de 2017").
@@ -29,15 +31,18 @@ Modelling choices and readings:
   subsequente" read as: the 5th day if it is a business day, else the next business day. Business day =
   Monday–Friday and not a holiday; holidays are an input predicate. With entry into force on 2017-02-11,
   the meeting is on Thursday 2017-02-16 unless that day is a holiday (`art29_meeting_date`).
-* Art. 61 n.º 1 "prazo máximo de um mês" = same day of the next month (2017-03-11); no end-of-month
-  clamping is needed for this date.
+* Art. 61 n.º 1 "prazo máximo de um mês" = same day of the next month (`Law.Prazos.addMonths`,
+  2017-03-11, a Saturday: neither Sunday nor holiday).
 * Desvios de recuperação de gastos (art. 41): sign convention results − entitlement (positive =
   superavitary); n.º 3 excludes the inefficiency (actual − efficient costs) by adding it back to results.
 * Judgment calls (force majeure, "razões ponderosas", regulator's demonstration, concedente's approval,
   contract exceptions) are `Bool` inputs. CTA amounts (anexo III), shareholder tables (anexos I, IV, VI) and
   Fundo Ambiental amounts (anexo VII) are "ver documento original" in the DB: amounts are parameters.
 
-Notes (not findings):
+## Findings
+None.
+
+## Notes (not findings)
 * Art. 12 n.os 11–13 and art. 59 n.os 5–7 state the same CTA invoicing regime twice (quarterly invoice by
   Águas do Norte, payment within 30 days); harmless duplication.
 * Art. 40 n.º 6 (results-based remuneration from the 3rd quinquennial period, 2027) starts exactly when
@@ -51,7 +56,8 @@ Notes (not findings):
   (`art26_answer_before_term`).
 * The DB `vigor` of most fragments is the placeholder 1900-01-01; arts. 10, 12, 20, 27 carry 2025-06-08.
 
-Left out: art. 4 n.º 1 / 32 n.º 1 / n.º 4 (constitution by scission, governing law), art. 20/48 n.os 4–7
+## Left out
+Art. 4 n.º 1 / 32 n.º 1 / n.º 4 (constitution by scission, governing law), art. 20/48 n.os 4–7
 (competence), art. 21/49 n.º 3, art. 12 n.º 4 / 40 n.º 4 (tariff aims, open-textured), art. 59 n.os 2, 4.
 -/
 
@@ -69,12 +75,8 @@ theorem entryIntoForce_eq : entryIntoForce = ⟨2017, 2, 11⟩ := by decide +ker
 /-- Source: DL 16/2017 [decreto] art. 61 n.º 1 (vigor 1900-01-01). The concession contracts must be granted within one month of entry into force, with effects reported to 2017-01-01. -/
 def concessionEffectsStart : Date := ⟨2017, 1, 1⟩
 
-/-- Same day of the following month (no clamping; only used on day 11). -/
-def oneMonthAfter (t : Date) : Date :=
-  if t.m = 12 then ⟨t.y + 1, 1, t.d⟩ else ⟨t.y, t.m + 1, t.d⟩
-
 /-- Source: DL 16/2017 [decreto] art. 61 n.º 1 (vigor 1900-01-01). Deadline to grant the concession contracts of arts. 11 and 39. -/
-def contractDeadline : Date := oneMonthAfter entryIntoForce
+def contractDeadline : Date := Law.Prazos.addMonths entryIntoForce 1
 
 theorem contractDeadline_eq : contractDeadline = ⟨2017, 3, 11⟩ := by decide +kernel
 

@@ -29,7 +29,10 @@ period), 61 (permit without a residence visa, one file per alínea of Lei 23/200
   or c) and d and e; 6 is a and (b or c). 62 n.º 1 is a, b, c and (d or e).
 * 61 n.º 1 covers every request "nos termos do artigo 122.º", so its list is also needed for n.ºs 21 and 22.
 * 61 n.º 18, "2.º e 3.º ciclos": finishing either cycle is enough.
-* 61 n.º 27: the last clause is read a contrario: a suspended sentence counts only for the listed crimes.
+* 61 n.º 27: the last clause is read a contrario: a suspended sentence counts only for the
+  listed crimes. «Ultrapassem um ano de prisão»: a year and one day does. Each sentence has its
+  whole months and the days beyond them; to add them up a month is taken as 30 days, a choice the
+  text does not make.
 * "país em que este resida há mais de um ano" (53 n.º 4, 62 n.º 1 b)) is counted from the day the
   residence began to the day of the request, from date to date (DL 47344/1966 [anexo] art. 279 c)):
   from the day after the one on which the year ends.
@@ -935,8 +938,10 @@ def podeProrrogarNaPendencia (c : Caso61) (decisaoDeAfastamento decidido estadaA
 
 /-- A conviction. -/
 structure Pena where
-  /-- prison sentence imposed, in months -/
+  /-- whole months of the prison sentence imposed -/
   meses : Nat
+  /-- days of the sentence beyond the whole months -/
+  dias : Nat
   suspensa : Bool
   /-- intentional crime of the immigration law or connected with it, terrorism, violent, especially violent or highly
   organised crime -/
@@ -945,16 +950,24 @@ structure Pena where
   molduraMaxima : Nat
   deriving Repr
 
-/-- Months that count for n.º 27: a suspended sentence counts only for the listed crimes. -/
-def mesesQueContam (p : Pena) : Nat := if p.suspensa && !p.crimeListado then 0 else p.meses
+/-- Days that count for n.º 27, a month taken as 30: a suspended sentence counts only for the listed
+crimes. -/
+def diasQueContam (p : Pena) : Nat :=
+  if p.suspensa && !p.crimeListado then 0 else 30 * p.meses + p.dias
 
 def totalQueConta : List Pena → Nat
   | [] => 0
-  | p :: ps => mesesQueContam p + totalQueConta ps
+  | p :: ps => diasQueContam p + totalQueConta ps
 
 /-- Source: DR 84/2007 [corpo] art. 61 n.º 27 (vigor 2024-01-18). A permit without a visa is granted only to those not
 sentenced to a penalty or penalties that, alone or together, exceed one year of prison. -/
-def passaN27 (ps : List Pena) : Prop := totalQueConta ps ≤ 12
+def passaN27 (ps : List Pena) : Prop := totalQueConta ps ≤ 30 * 12
+
+/-- A year and one day is more than a year, in one sentence or in two. -/
+example : ¬ passaN27 [⟨12, 1, false, false, 36⟩] ∧
+    ¬ passaN27 [⟨6, 0, false, false, 36⟩, ⟨6, 1, false, false, 36⟩] ∧
+    passaN27 [⟨12, 0, false, false, 36⟩] := by
+  simp [passaN27, totalQueConta, diasQueContam]
 
 /-- Lei 23/2007 article 77 n.º 1 g): no conviction for a crime punishable in Portugal with more than one year of prison. -/
 def passaArt77g (ps : List Pena) : Prop := ∀ p ∈ ps, p.molduraMaxima ≤ 12
@@ -964,15 +977,17 @@ def passaArt77g (ps : List Pena) : Prop := ∀ p ∈ ps, p.molduraMaxima ≤ 12
 adds nothing to article 77. -/
 theorem n27_vs_art77 :
     (∃ ps, passaN27 ps ∧ ¬ passaArt77g ps) ∧ (∃ ps, passaArt77g ps ∧ ¬ passaN27 ps) ∧
-    (∀ p : Pena, p.meses ≤ p.molduraMaxima → passaArt77g [p] → passaN27 [p]) := by
-  refine ⟨⟨[⟨6, false, false, 36⟩], ?_, ?_⟩, ⟨[⟨8, false, false, 12⟩, ⟨8, false, false, 12⟩], ?_, ?_⟩, ?_⟩
-  · simp [passaN27, totalQueConta, mesesQueContam]
+    (∀ p : Pena, 30 * p.meses + p.dias ≤ 30 * p.molduraMaxima →
+      passaArt77g [p] → passaN27 [p]) := by
+  refine ⟨⟨[⟨6, 0, false, false, 36⟩], ?_, ?_⟩,
+    ⟨[⟨8, 0, false, false, 12⟩, ⟨8, 0, false, false, 12⟩], ?_, ?_⟩, ?_⟩
+  · simp [passaN27, totalQueConta, diasQueContam]
   · simp [passaArt77g]
   · simp [passaArt77g]
-  · simp [passaN27, totalQueConta, mesesQueContam]
+  · simp [passaN27, totalQueConta, diasQueContam]
   · intro p h1 h2
     have h3 : p.molduraMaxima ≤ 12 := h2 p (by simp)
-    simp only [passaN27, totalQueConta, mesesQueContam]
+    simp only [passaN27, totalQueConta, diasQueContam]
     split <;> omega
 
 /-! ## Article 62 — exceptional regime (Lei 23/2007 article 123) -/

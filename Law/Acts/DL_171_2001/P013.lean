@@ -55,6 +55,10 @@ Annex (statutes, `[anexo]`, vigor 1900-01-01):
   excluded; "dias úteis" and "1.º dia útil" use the national calendar `Law.Prazos.pt`; months /
   years use CC 279 c) `addMonths`. Notices are counted back from the act (`mesesAntes`, in
   `objectivesProposalOnTime`): the last day is the corresponding one, or the end of that month.
+* Payments (art. 6 n.º 5, art. 6-D n.º 11, annex art. 5 n.º 1): the last day passes from a Sunday
+  or holiday to the next working day (Código Civil, arts. 279 e) and 296, `passaFim`,
+  `fimDoPrazo`). The other deadlines kept as day numbers (arts. 6-F n.º 6, 7-D, 8-B n.º 9, 10,
+  14-A, 16) are given as the nominal day.
 * Art. 6-D n.º 13: an end of the two years of prescription on a Sunday or holiday passes to the next
   working day (Código Civil, arts. 279 e) and 296, `passaFim`). Other readings: a prescription is a
   duration and its end does not pass; or, for a debt claimed in court, it passes also from the
@@ -167,10 +171,16 @@ theorem annex_capital_consistent :
 
 /-- Source: DL 171/2001 [anexo] art. 5 n.º 1 (vigor 1900-01-01). A capital call is valid if made in writing by
 registered letter with receipt, at least 60 days before the payment date, and the payment date is within two years
-of incorporation (days are `Date.toDays`). -/
+of incorporation, the end passed from a Sunday or holiday (days are `Date.toDays`). -/
 def capitalCallValid (registeredLetter : Bool) (incorporation : Date) (callDay payDay : Nat) : Bool :=
   registeredLetter && decide (callDay + 60 ≤ payDay) &&
-    decide (payDay ≤ (addMonths incorporation 24).toDays)
+    decide (payDay ≤ (passaFim (addMonths incorporation 24)).toDays)
+
+/-- Incorporated on 8 March 2024, the two years end on Sunday, 8 March 2026: a payment date of the
+9th is valid. -/
+example : capitalCallValid true ⟨2024, 3, 8⟩ (Date.toDays ⟨2026, 1, 2⟩)
+    (Date.toDays ⟨2026, 3, 9⟩) = true := by
+  decide +kernel
 
 /-- Source: DL 171/2001 [anexo] art. 6 n.º 1, 5, 7 (vigor 1900-01-01). A capital increase issuing `na` A shares
 and `nb` B shares is lawful if class A stays ≥ 51 % of voting capital and the paying-in period for preferential
@@ -244,8 +254,11 @@ theorem fee_falls_with_deflation (prev : Cents) (v : Rate) (hp : 0 < prev) (hv :
   rw [Int.mul_add]; omega
 
 /-- Source: DL 171/2001 [decreto] art. 6 n.º 5 (vigor 2026-02-17). The fee for year `y` is paid on time if paid by
-28 February of `y`. -/
-def feePaidOnTime (y : Nat) (paid : Date) : Bool := decide (paid ≤ ⟨y, 2, 28⟩)
+28 February of `y`, passed from a Sunday or holiday. -/
+def feePaidOnTime (y : Nat) (paid : Date) : Bool := decide (paid ≤ passaFim ⟨y, 2, 28⟩)
+
+/-- 28 February 2027 is a Sunday. -/
+example : feePaidOnTime 2027 ⟨2027, 3, 1⟩ = true := by decide +kernel
 
 /-- Source: DL 171/2001 [decreto] art. 6 n.º 1, 6 (vigor 2026-02-17). End of the 30 years (CC 279 c)) and lapse of
 the contract on 31 December of the calendar year of that last concession year, whatever the start day. -/
@@ -345,7 +358,12 @@ def invoiceDeadline (y m : Nat) : Date :=
   let m' := if m = 12 then 1 else m + 1
   ⟨y', m', Date.daysInMonth y' m'⟩
 
-def paymentDue (issue : Date) : Nat := issue.toDays + 60
+/-- Source: DL 171/2001 [decreto] art. 6-D n.º 11 (vigor 2026-02-17). Last day to pay: 60 days from
+the issue of the invoice, the end passed from a Sunday or holiday. -/
+def paymentDue (issue : Date) : Date := fimDoPrazo issue 60
+
+/-- Issued on 7 January 2026: the 60 days end on Sunday, 8 March, and pass to the 9th. -/
+example : paymentDue ⟨2026, 1, 7⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 171/2001 [decreto] art. 6-D n.º 13 (vigor 2026-02-17). Debts prescribe two years after the invoice is
 issued, the end passed from a Sunday or holiday (outside the regime for final users that the article

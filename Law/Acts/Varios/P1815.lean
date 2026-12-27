@@ -54,7 +54,8 @@ revocation.
   allows it.
 * Deadlines in days counted as abstract day indices (`Nat`) where the act does not say calendar or working days
   (Portaria 49/2007); dates with `Date.addDays` for «N dias após a publicação»; month and year additions keep the
-  day of month (`addMonths`, `addYears`).
+  day of month, or take the last day of the month (`Law.Prazos.addMonths`, Código Civil art. 279 c);
+  a year is twelve months).
 * Money in cents, rates in milli-percent (`Law.Common`). 3,33 % = 3330, 0,005 % = 5.
 * DL 69/2004 art. 4 n.º 3 conditions apply only when the guarantee of n.º 1 c) is given through a scheme or system;
   a plain guarantee needs no extra condition. The «rácio de autonomia financeira adequado» (CMVM regulation) and the
@@ -103,15 +104,7 @@ reduction applies); DL 277/99 art. 2 c) and e) (used PCB, decontamination).
 namespace Law.Acts.Varios.P1815
 
 open Law
-open Law.Prazos (passaFim)
-
-/-- Add whole years, keeping month and day. -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
-
-/-- Add whole months, keeping the day. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  ⟨t.y + m0 / 12, m0 % 12 + 1, t.d⟩
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Basic-education cycles (outside the batch) -/
 
@@ -248,13 +241,26 @@ made by the requester or by the IGFEJ, regardless of whether costs are collected
 def inmlcfPaid (_costsCollected : Bool) (advanceMade : Bool) : Bool := advanceMade
 
 /-- Source: Lei 45/2004 [corpo] art. 10 n.º 2 (vigor 2021-06-21). Clinical information requested by the forensic
-services must be provided within at most 30 days of the request. -/
-def infoDeadline (request : Date) : Date := Date.addDays request 30
+services must be provided within at most 30 days of the request, the end passed from a Sunday or
+holiday. -/
+def infoDeadline (request : Date) : Date := passaFim (Date.addDays request 30)
 
-/-- Source: Lei 45/2004 [corpo] art. 25 n.º 2 (vigor 1900-01-01). The retained sample may be destroyed once two years
-have elapsed since deposit, unless the court has meanwhile ordered otherwise. -/
+/-- Asked on 6 February 2026: the 30 days end on Sunday, 8 March. -/
+example : infoDeadline ⟨2026, 2, 6⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
+
+/-- Source: Lei 45/2004 [corpo] art. 25 n.º 2 (vigor 1900-01-01). The retained sample may be
+destroyed once two years have elapsed since deposit, from the day after the last of them, unless the
+court has ordered otherwise. -/
 def sampleMayBeDestroyed (deposit today : Date) (courtOrderedOtherwise : Bool) : Bool :=
-  !courtOrderedOtherwise && decide (addYears deposit 2 ≤ today)
+  !courtOrderedOtherwise && decide (addMonths deposit 24 < today)
+
+/-- Deposited on 29 February 2024: 28 February 2026 is still within the two years. -/
+example : [⟨2026, 2, 28⟩, ⟨2026, 3, 1⟩].map (sampleMayBeDestroyed ⟨2024, 2, 29⟩ · false) =
+    [false, true] := by
+  decide +kernel
+
+/-- Deposited on 8 March 2024: on 8 March 2026 the two years have not yet ended. -/
+example : sampleMayBeDestroyed ⟨2024, 3, 8⟩ ⟨2026, 3, 8⟩ false = false := by decide +kernel
 
 /-- Source: Lei 45/2004 [corpo] art. 25 n.º 3 (vigor 1900-01-01). For crimes reserved to the Polícia Judiciária the
 Scientific Police Laboratory may transport and keep the samples. -/
@@ -274,7 +280,7 @@ def dl185EntryIntoForce : Date := addMonths dl185Pub 3
 
 /-- Source: DL 185/1993 [corpo] art. 31 n.º 2 (vigor 1900-01-01). The first parts of CC art. 1979 n.º 3 and art. 1992
 n.º 2 enter into force two years after publication. -/
-def dl185DeferredEntry : Date := addYears dl185Pub 2
+def dl185DeferredEntry : Date := addMonths dl185Pub 24
 
 /-- Which provision of the decree is applied. -/
 inductive DL185Part | general | deferred | immediate
@@ -306,7 +312,10 @@ theorem deferred_no_favour (filed decided : Date) (h : filed < dl185DeferredEntr
 /-- Source: DL 69/2004 [decreto] art. 1 n.º 2 (vigor 2026-05-27). Commercial paper: debt securities issued for a term
 under one year (maturity before the anniversary of the issue date). -/
 def isCommercialPaper (debtSecurity : Bool) (issue maturity : Date) : Bool :=
-  debtSecurity && decide (maturity < addYears issue 1)
+  debtSecurity && decide (maturity < addMonths issue 12)
+
+/-- Issued on 29 February 2024, a maturity of 28 February 2025 is a term of one year, not under. -/
+example : isCommercialPaper true ⟨2024, 2, 29⟩ ⟨2025, 2, 28⟩ = false := by decide +kernel
 
 /-- Inputs to the issue requirements of art. 4. -/
 structure Issue where
@@ -347,7 +356,7 @@ def issueAllowed (i : Issue) : Bool := exemptIssue i || meetsRequirement i
 /-- Source: DL 69/2004 [decreto] art. 6 (vigor 2026-05-27). Issuing a monetary security with a term under one year
 that does not comply with the decree is prohibited, save other legal provision. -/
 def atypicalProhibited (monetary : Bool) (issue maturity : Date) (compliesWithDecree otherLegalBasis : Bool) : Bool :=
-  monetary && decide (maturity < addYears issue 1) && !compliesWithDecree && !otherLegalBasis
+  monetary && decide (maturity < addMonths issue 12) && !compliesWithDecree && !otherLegalBasis
 
 /-- Source: DL 69/2004 [decreto] art. 12 n.º 2 (vigor 2026-05-27). The information note must be communicated in advance
 to the CMVM when the offer is (a) addressed to indeterminate persons, (b) preceded or accompanied by solicitation or

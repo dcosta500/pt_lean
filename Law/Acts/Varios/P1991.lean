@@ -37,6 +37,9 @@ import Law.Prazos.Auxiliares
 * Money in DL 368-A/83 is in escudos (`Int`), as in the text. Business-day periods take an index in a business-day
   calendar supplied by the caller; calendar-day periods use `Date.addDays`, trigger day not counted; months and years
   use `addMonths` (day clamped to the end of the month).
+* DL 150/88 arts. 6, 7 n.ºs 4–5 and 8 and DL 383/1989 art. 2 n.º 2 b): the last day to communicate,
+  register or answer (also a granted extension) passes from a Sunday or holiday (Código Civil, arts.
+  279 e) and 296, `passaFim`). The supplier is a producer only after that day (`emFalta`).
 * DL 383/1989 art. 12: the end of the period to sue passes from a Sunday, a holiday or the judicial
   holidays (Código Civil, arts. 279 e) and 296). The other reading: the application may be filed
   during the judicial holidays, so they are not equated to Sundays.
@@ -89,7 +92,7 @@ import Law.Prazos.Auxiliares
 
 namespace Law.Acts.Varios.P1991
 open Law
-open Law.Prazos (ateFimEmJuizo passaFim)
+open Law.Prazos (ateFimEmJuizo emFalta passaFim)
 
 /-- Add `k` months, clamping the day to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -258,17 +261,29 @@ theorem night_needs_only_four_hours :
 /-- Source: DL 150/1988 [corpo] art. 4 (vigor 1900-01-01). Communication to the IGN within 5 business days of the contract (business-day index). -/
 def art4Deadline (contractBD : Nat) : Nat := contractBD + 5
 
-/-- Source: DL 150/1988 [corpo] art. 6 (vigor 1900-01-01). Communication to the DGMC within 5 days of the project approval or of the transfer contract. -/
-def art6Deadline (trigger : Date) : Date := trigger.addDays 5
+/-- Source: DL 150/1988 [corpo] art. 6 (vigor 1900-01-01). Communication to the DGMC within 5 days
+of the project approval or of the transfer contract, the end passed from a Sunday or holiday. -/
+def art6Deadline (trigger : Date) : Date := passaFim (trigger.addDays 5)
 
-/-- Source: DL 150/1988 [corpo] art. 7 n.ºs 4–5 (vigor 1995-07-29). Definitive registration within 6 months of the provisional consular one, unless an extension is authorised. -/
+/-- Source: DL 150/1988 [corpo] art. 7 n.ºs 4–5 (vigor 1995-07-29). Definitive registration within 6
+months of the provisional consular one, unless an extension is authorised; the end passes from a
+Sunday or holiday. -/
 def definitiveRegistrationInTime (provisional done : Date) (extendedUntil : Option Date) : Bool :=
   match extendedUntil with
-  | some e => decide (done ≤ e)
-  | none => decide (done ≤ addMonths provisional 6)
+  | some e => decide (done ≤ passaFim e)
+  | none => decide (done ≤ passaFim (addMonths provisional 6))
 
-/-- Source: DL 150/1988 [corpo] art. 8 (vigor 1900-01-01). Registering entities report each registration within 5 days of it. -/
-def art8Deadline (registration : Date) : Date := registration.addDays 5
+/-- The six months from 8 September 2025 end on Sunday, 8 March 2026. -/
+example : definitiveRegistrationInTime ⟨2025, 9, 8⟩ ⟨2026, 3, 9⟩ none = true := by
+  decide +kernel
+
+/-- Source: DL 150/1988 [corpo] art. 8 (vigor 1900-01-01). Registering entities report each
+registration within 5 days of it, the end passed from a Sunday or holiday. -/
+def art8Deadline (registration : Date) : Date := passaFim (registration.addDays 5)
+
+/-- Five days from 3 March 2026 end on Sunday the 8th. -/
+example : art6Deadline ⟨2026, 3, 3⟩ = ⟨2026, 3, 9⟩ ∧ art8Deadline ⟨2026, 3, 3⟩ = ⟨2026, 3, 9⟩ := by
+  decide +kernel
 
 /-- Source: DL 150/1988 [corpo] art. 12 (vigor 1900-01-01). Entry into force 30 days after publication (1988-04-28). -/
 def dl150_88_inForce : Date := (⟨1988, 4, 28⟩ : Date).addDays 30
@@ -277,12 +292,23 @@ example : dl150_88_inForce = ⟨1988, 5, 28⟩ := by decide
 
 /-! ## DL 383/89 -/
 
-/-- Source: DL 383/1989 [corpo] art. 2 n.º 2 b) (vigor 1900-01-01). An anonymous supplier is a producer unless it names the producer, importer or previous supplier in writing within 3 months of written notice. -/
-def supplierIsProducer (producerOrImporterIdentified : Bool) (notified : Date) (answer : Option Date) : Bool :=
-  !producerOrImporterIdentified &&
-  match answer with
-  | some a => !decide (a ≤ addMonths notified 3)
-  | none => true
+/-- Source: DL 383/1989 [corpo] art. 2 n.º 2 b) (vigor 1900-01-01). An anonymous supplier is a
+producer once the last day of the 3 months from written notice (passed from a Sunday or holiday) is
+over without it having named the producer, importer or previous supplier in writing. -/
+def supplierIsProducer (producerOrImporterIdentified : Bool) (notified hoje : Date)
+    (answer : Option Date) : Bool :=
+  !producerOrImporterIdentified && emFalta (passaFim (addMonths notified 3)) hoje answer
+
+/-- Notified on 8 December 2025: the three months end on Sunday, 8 March 2026, and the last day is
+the 9th. An answer of the 9th is in time; one of the 10th is not. -/
+example : [9, 10].map (fun d => supplierIsProducer false ⟨2025, 12, 8⟩ ⟨2026, 3, 11⟩
+    (some ⟨2026, 3, d⟩)) = [false, true] := by
+  decide +kernel
+
+/-- With no answer the supplier is not yet a producer on the last day, and is from the next. -/
+example : [9, 10].map (fun d => supplierIsProducer false ⟨2025, 12, 8⟩ ⟨2026, 3, d⟩ none) =
+    [false, true] := by
+  decide +kernel
 
 /-- Prescription 3 years from knowledge of damage, defect and producer; the end passes from a Sunday
 or holiday.

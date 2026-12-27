@@ -28,6 +28,8 @@ import Law.Prazos.Auxiliares
 * Concession time is counted in whole months from the signing of the contract (Base IV, XXVII, XLII);
   "um ano" = 12 months, "50 anos" = 600 months. Day-precise periods (60, 30 days) are counted in days
   with `Date.addDays`.
+* Payments (Base XXIX n.º 1, Base XXXV n.º 5): the end of the 60 and of the 30 days passes from a
+  Sunday or holiday to the next working day (Código Civil, arts. 279 e) and 296, `fimDoPrazo`).
 * Base XXIX n.º 3: the two years are added with `Law.Prazos.addMonths`, and an end on a Sunday or
   holiday passes to the next working day (Código Civil, arts. 279 e) and 296, `passaFim`). Other
   readings: a prescription is a duration and its end does not pass; or, for a debt claimed in court,
@@ -58,7 +60,7 @@ to an independent third party), Base XXIII n.º 1 other items (no threshold), n.
 
 namespace Law.Acts.DL_162_1996.P007
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim fimDoPrazo)
 
 /-! ## Base IV — term -/
 
@@ -215,13 +217,18 @@ theorem guarantee_held_six_years (t now : Nat) (h5 : 60 ≤ t) (h : guaranteeRel
 /-! ## Base XXIX — invoicing -/
 
 /-- Source: DL 162/1996 [anexo] art. Base XXIX n.º 1 (vigor 2010-01-01). Payment deadline: 60 days from the
-(monthly) invoice. -/
-def paymentDeadline (invoice : Date) : Date := invoice.addDays 60
+(monthly) invoice, the end passed from a Sunday or holiday. -/
+def paymentDeadline (invoice : Date) : Date := fimDoPrazo invoice 60
 
 /-- Source: DL 162/1996 [anexo] art. Base XXIX n.º 1 (vigor 2010-01-01). The user is in arrears (and owes
 commercial interest, n.º 3) once the payment deadline has passed unpaid. -/
 def inArrears (invoice today : Date) (paid : Bool) : Bool :=
   !paid && decide (paymentDeadline invoice < today)
+
+/-- The 60 days from 7 January 2026 end on Sunday, 8 March: on Monday the 9th nobody is in arrears.
+-/
+example : [9, 10].map (fun d => inArrears ⟨2026, 1, 7⟩ ⟨2026, 3, d⟩ false) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 162/1996 [anexo] art. Base XXIX n.º 3 (vigor 2010-01-01). Debts prescribe two years after the
 invoice is issued; this is the last day, passed from a Sunday or holiday. -/
@@ -258,9 +265,14 @@ def fineWithinFrame (cpiBase cpiNow fine : Nat) : Bool :=
   (fineBounds cpiBase cpiNow).1 ≤ fine && fine ≤ (fineBounds cpiBase cpiNow).2
 
 /-- Source: DL 162/1996 [anexo] art. Base XXXV n.º 5 (vigor 1900-01-01). An unpaid fine may be drawn from the
-guarantee once 30 days have passed after notification. -/
+guarantee once the 30 days to pay it have passed, their end passed from a Sunday or holiday. -/
 def fineRecoverableFromGuarantee (notification today : Date) (paid : Bool) : Bool :=
-  !paid && decide (notification.addDays 30 < today)
+  !paid && decide (fimDoPrazo notification 30 < today)
+
+/-- Notified on 6 February 2026, the 30 days end on Sunday, 8 March: Monday the 9th is in time. -/
+example : [9, 10].map (fun d => fineRecoverableFromGuarantee ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩ false) =
+    [false, true] := by
+  decide +kernel
 
 /-- The CPI update never inverts the frame. -/
 theorem fine_frame_ordered (b n : Nat) : (fineBounds b n).1 ≤ (fineBounds b n).2 := by

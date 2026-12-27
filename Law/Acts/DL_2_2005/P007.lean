@@ -69,7 +69,7 @@ None.
 
 namespace Law.Acts.DL_2_2005.P007
 open Law
-open Law.Prazos (ateFimEmJuizo)
+open Law.Prazos (addMonths ateFimEmJuizo)
 
 /-! ## Art. 7 — exit of a dissenting member -/
 
@@ -211,11 +211,6 @@ bars the company's participation in the merger. -/
 def participationBarred9 (opps : List Opp8) : Bool :=
   opps.any oppositionEffective8
 
-/-- One month after a date: same day number, clamped to the end of a shorter month (modelling choice). -/
-def oneMonthAfter (t : Date) : Date :=
-  let (y, m) := if t.m = 12 then (t.y + 1, 1) else (t.y, t.m + 1)
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Latest of a list of notification dates (by key). -/
 def lastDate : List Date → Option Date
   | [] => none
@@ -229,11 +224,11 @@ for a single action against several oppositions (admissible under the jurisdicti
 month runs from the last notification received. -/
 def actionTimely9 (notifications : List Date) (jointAdmissible : Bool) (filed : Date) : Bool :=
   match notifications with
-  | [n] => ateFimEmJuizo (oneMonthAfter n) filed
+  | [n] => ateFimEmJuizo (addMonths n 1) filed
   | _ =>
     jointAdmissible &&
     match lastDate notifications with
-    | some l => ateFimEmJuizo (oneMonthAfter l) filed
+    | some l => ateFimEmJuizo (addMonths l 1) filed
     | none => false
 
 /-- The month ends on 7 August 2025, in the judicial holidays: the last day is 1 September. -/

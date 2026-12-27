@@ -14,7 +14,8 @@ content and network information deadline), 15 (procedure deadlines), 16 (decisio
 24 (EEGO audits), 26 (national potential assessment), 27 (EEGO annual report).
 
 ## Modelling choices and readings
-* Powers are `Nat` kW (1 MW = 1000 kW), terms, antecedences and hours are `Nat`, percentages are
+* Powers are `Nat` kW (1 MW = 1000 kW), periods in months, antecedences and hours are `Nat` (the
+  term of the art. 5-A contract runs between two dates), percentages are
   milli-percent (`Rate`, 1 % = 1000) or cross-multiplied integers; no rounding is stated by the
   statute so none is applied.
 * Judgment facts ("procura economicamente justificável", "motivo", opinions, fundamentação) are `Bool`/`Nat` inputs.
@@ -348,8 +349,16 @@ example : specialModalityInForce true false ⟨2016, 1, 10⟩ ⟨2026, 1, 10⟩ 
 
 /-! ## Article 5-A -/
 
-/-- Source: DL 23/2010 [decreto] art. 5-A n.º 2 (vigor 1900-01-01). CUR contract terms: initial term at most 10 years, renewals of 5 years, invoicing at most every two months. -/
-def curContractTermsOk (termMonths billingMonths : Nat) : Prop := termMonths ≤ 120 ∧ billingMonths ≤ 2
+/-- Source: DL 23/2010 [decreto] art. 5-A n.º 2 a), c) (vigor 1900-01-01). CUR contract terms: the
+initial term, from `inicio` to `fim`, is at most 10 years; invoicing is at most every two months. -/
+def curContractTermsOk (inicio fim : Date) (billingMonths : Nat) : Prop :=
+  fim ≤ addMonths inicio 120 ∧ billingMonths ≤ 2
+
+/-- Ten years and fifteen days are more than ten years. -/
+example : ¬ curContractTermsOk ⟨2020, 1, 10⟩ ⟨2030, 1, 25⟩ 2 ∧
+    curContractTermsOk ⟨2020, 1, 10⟩ ⟨2030, 1, 10⟩ 2 := by
+  unfold curContractTermsOk
+  decide +kernel
 
 /-- Source: DL 23/2010 [decreto] art. 5-A n.º 2 a) (vigor 1900-01-01). An opposition to renewal is effective only if made in writing at least 60 days before the end. -/
 def oppositionEffective (inWriting : Bool) (daysBeforeEnd : Nat) : Prop := inWriting = true ∧ daysBeforeEnd ≥ 60

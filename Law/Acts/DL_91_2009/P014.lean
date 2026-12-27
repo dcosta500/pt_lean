@@ -19,6 +19,9 @@ import Law.Prazos.Auxiliares
 ## Modelling choices and readings
 * Terms in months/years use `addMonths` (day clamped to the end of the month); the day of the triggering event is not
   counted and the last day of the term is included. Day-level reasoning is on day numbers (`Date.toDays`).
+* Art. 66 n.ºs 2 and 6: the last day to request passes from a Sunday or holiday to the next working
+  day (Código Civil, arts. 279 e) and 296, `passaFim`). The delay of n.º 3 is counted from that day;
+  in the other reading from the corresponding day of the sixth month.
 * Art. 66 n.º 3: the delay is counted in days after the last day of the 6-month term; the concession period
   `[s, e]` is reduced by that delay. The text says nothing about a late request made after the concession period has
   ended (`Outcome66.lateAfterPeriod`); we do not decide it. `late_within_period_floor` shows that a late request made on
@@ -72,8 +75,8 @@ def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
 /-! ## Art. 66 — requerimento e prazo -/
 
 /-- Source: DL 91/2009 [corpo] art. 66 n.º 2 (vigor 2026-08-14). Last day to request a subsidy: six months from the
-determining fact. -/
-def requestDeadline (fact : Date) : Date := addMonths fact 6
+determining fact, the end passed from a Sunday or holiday. -/
+def requestDeadline (fact : Date) : Date := passaFim (addMonths fact 6)
 
 /-- Outcome of a subsidy request (art. 66 n.ºs 2-3), on day numbers. -/
 inductive Outcome66 where
@@ -97,6 +100,10 @@ def outcomeDays (dl e f : Nat) : Outcome66 :=
 last day of the legal concession period. -/
 def outcome (fact filing concEnd : Date) : Outcome66 :=
   outcomeDays (requestDeadline fact).toDays concEnd.toDays filing.toDays
+
+/-- The six months from 8 September 2025 end on Sunday, 8 March 2026: a request of Monday the 9th
+is on time. -/
+example : outcome ⟨2025, 9, 8⟩ ⟨2026, 3, 9⟩ ⟨2026, 6, 30⟩ = .full := by decide +kernel
 
 /-- Source: DL 91/2009 [corpo] art. 66 n.º 3 (vigor 2026-08-14). Days granted for a concession period `[s, e]`
 ("redução no período de concessão pelo período de tempo respeitante ao atraso"); `none` where the text is silent. -/
@@ -126,11 +133,11 @@ def validSignatory (isHolder isLegalRepOfHolder : Bool) : Bool := isHolder || is
 
 /-- Source: DL 91/2009 [corpo] art. 66 n.º 6 (vigor 2026-08-14). Last day to request the compensatory benefit for
 unpaid holiday/Christmas subsidies due in `yearDue`: six months from 1 January of the following year, or from the
-cessation of the employment contract if it ceased. -/
+cessation of the employment contract if it ceased, the end passed from a Sunday or holiday. -/
 def compDeadline (yearDue : Nat) (cessation : Option Date) : Date :=
   match cessation with
-  | none => addMonths ⟨yearDue + 1, 1, 1⟩ 6
-  | some c => addMonths c 6
+  | none => passaFim (addMonths ⟨yearDue + 1, 1, 1⟩ 6)
+  | some c => passaFim (addMonths c 6)
 
 /-- Source: DL 91/2009 [corpo] art. 66 n.ºs 5-7 (vigor 2026-08-14). The compensatory benefit of art. 7 n.º 2 is granted
 only on a request filed in time, with the employer's declaration of the unpaid amounts and of the legal or contractual
@@ -142,12 +149,15 @@ def compRequestAdmissible (yearDue : Nat) (cessation : Option Date) (filing : Da
 /-- Literal reading: a cessation years later starts a new term for subsidies whose ordinary term had expired. -/
 theorem cessation_reopens_expired_claim :
     compRequestAdmissible 2020 none ⟨2025, 3, 15⟩ true = false ∧
-    compRequestAdmissible 2020 (some ⟨2025, 3, 1⟩) ⟨2025, 3, 15⟩ true = true := by decide
+    compRequestAdmissible 2020 (some ⟨2025, 3, 1⟩) ⟨2025, 3, 15⟩ true = true := by decide +kernel
 
 /-- A cessation early in the year the subsidies were due ends the term before the ordinary one. -/
 theorem cessation_shortens_term :
     compRequestAdmissible 2020 none ⟨2021, 3, 1⟩ true = true ∧
-    compRequestAdmissible 2020 (some ⟨2020, 2, 1⟩) ⟨2021, 3, 1⟩ true = false := by decide
+    compRequestAdmissible 2020 (some ⟨2020, 2, 1⟩) ⟨2021, 3, 1⟩ true = false := by decide +kernel
+
+/-- 1 July 2018 is a Sunday: the request for the subsidies of 2017 may still be made on the 2nd. -/
+example : compRequestAdmissible 2017 none ⟨2018, 7, 2⟩ true = true := by decide +kernel
 
 /-- Source: DL 91/2009 [corpo] art. 66 n.º 8 (vigor 2026-08-14). The family of a beneficiary who died meeting the
 substantive conditions without having claimed the compensatory benefit may claim it, if entitled to the death subsidy,
