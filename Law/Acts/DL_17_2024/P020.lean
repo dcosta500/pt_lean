@@ -43,13 +43,14 @@ import Law.Prazos.Auxiliares
 * Judgment facts, authorisations and the classifications of other acts are `Bool` inputs. External values (the base
   limit of DL 197/99 art. 22 n.º 1 b), the per-m² limits of art. 115 n.º 3 a), the entry-into-force date of this
   decree-law, the first working day of a year) are parameters; nothing about those texts is asserted.
-* Working-day deadlines (49 n.º 2, 97 n.º 2-3) take the count of working days elapsed as input, since no calendar of
-  holidays is available. Other day counts are calendar days via `Date.addDays`.
+* Working-day deadlines (49 n.º 2, 97 n.º 2-3) take the count of working days elapsed as input.
+  Other day counts are calendar days, with the national holidays of `Law.Prazos` for their end.
 * The days named, or the end of a period, for a report, a delivery or a payment pass from a Sunday
-  or holiday to the next working day (`passaFim`, Código Civil, arts. 279 e) and 296): arts. 78 n.º
-  2, 86, 88, 90, 91 n.º 10, 93 n.º 5, 96 to 99, 101, 102 and 105. In the other reading they stay
-  where they fall. The dates of arts. 80 and 92 do not pass: the first close the budget year, the
-  second ends a duration.
+  or holiday to the next working day (`passaFim`, `fimDoPrazo`, Código Civil, arts. 279 e) and
+  296): arts. 50 n.os 3 to 5, 78 n.º 2, 86, 88, 90, 91 n.º 10, 93 n.º 5, 96 to 99, 101, 102 and
+  105. In the other reading they stay where they fall. The dates of arts. 80 and 92 do not pass:
+  the first close the budget year, the second ends a duration. In the other reading they pass too,
+  as the last day to pay, to collect or to hold (5 January 2025 was a Sunday).
 * 47 n.º 1 b): "não exceda 5 % da execução" read literally (≤ 5 % of the 2023 execution) or as "não exceda em 5 %"
   (≤ 105 %); `art47_b_readings_differ`. DL 10/2023 art. 48 n.º 1 b) had 7 % of the 2022 execution;
   `art47_b_tightened_from_2023`.
@@ -92,7 +93,7 @@ import Law.Prazos.Auxiliares
 
 namespace Law.Acts.DL_17_2024.P020
 open Law
-open Law.Prazos (addMonths passaFim)
+open Law.Prazos (addMonths fimDoPrazo passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -264,13 +265,27 @@ def art49CoveredByGlobal (inSet globalDispensation : Bool) : Bool := inSet && gl
 /-! ## Art. 50 -/
 
 /-- Source: DL 17/2024 [decreto] art. 50 n.º 3, 5 (vigor 1900-01-01). Impossibility deemed demonstrated without a reply
-after 10 consecutive days, or 30 for a request covering the whole activity plan. -/
+once 10 consecutive days are over, or 30 for a request covering the whole activity plan. -/
 def art50ImpossibilityDeemed (planRequest : Bool) (submitted today : Date) (replied : Bool) : Bool :=
-  !replied && decide (submitted.addDays (if planRequest then 30 else 10) ≤ today)
+  !replied && decide (fimDoPrazo submitted (if planRequest then 30 else 10) < today)
+
+/-- Asked on 4 March 2024, the entity may still answer on the 14th; asked on the 7th, until Monday
+the 18th. -/
+example : [14, 15].map (fun d => art50ImpossibilityDeemed false ⟨2024, 3, 4⟩ ⟨2024, 3, d⟩ false) =
+      [false, true] ∧
+    [18, 19].map (fun d => art50ImpossibilityDeemed false ⟨2024, 3, 7⟩ ⟨2024, 3, d⟩ false) =
+      [false, true] := by
+  decide +kernel
 
 /-- Source: DL 17/2024 [decreto] art. 50 n.º 4 (vigor 1900-01-01). Hiring external lawyers for judicial representation
 is communicated to JurisAPP within 10 days. -/
-def art50JurisAppTimely (hired communicated : Date) : Bool := decide (communicated ≤ hired.addDays 10)
+def art50JurisAppTimely (hired communicated : Date) : Bool :=
+  decide (communicated ≤ fimDoPrazo hired 10)
+
+/-- Hired on 7 March 2024, the ten days end on Sunday the 17th and pass to the 18th. -/
+example : [18, 19].map (fun d => art50JurisAppTimely ⟨2024, 3, 7⟩ ⟨2024, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 17/2024 [decreto] art. 50 n.º 6, 8, 9, 10 (vigor 1900-01-01). Whether art. 43 LOE (save its n.º 3-4 for
 n.º 10) applies: not for IT work on the entity's mission, MNE external services, SOEs (art. 51 instead), or DL 54/2022
@@ -613,14 +628,8 @@ def art102QuarterlyDeadline (y q : Nat) (byDay18 : Bool) : Date :=
 def art102DebtDataDeadlines (y : Nat) : List Date :=
   [passaFim ⟨y, 1, 31⟩, passaFim ⟨y, 7, 31⟩]
 
-/-- The day on which IGFSS receives the data comes before the one on which it registers them. -/
-theorem art102_feed_day_before_registration_day (y m : Nat) :
-    dayOfNextMonth y m 7 < dayOfNextMonth y m 18 := by
-  unfold dayOfNextMonth
-  show Date.key _ < Date.key _
-  simp only [Date.key]; omega
-
-/-- For the months of 2024, also once both days pass. -/
+/-- For the months of 2024, IGFSS receives the data before the last day to register them, once both
+days have passed to a working day. -/
 example : ∀ m ∈ List.range' 1 12,
     art102ToIgfssDeadline 2024 m < art102MonthlyDeadline 2024 m := by decide +kernel
 

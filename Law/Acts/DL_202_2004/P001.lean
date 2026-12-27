@@ -49,7 +49,9 @@ concessionaire), 52, 53 (non-hunting land, protection areas), 66 (hunting licenc
   and may do without one only if the ICN says nothing in its period. So an unfavourable opinion
   given in that period bars the tacit approval (`parecerImpede`). A late one does not, nor one given
   when the plan was already approved. In the other reading silence approves in any case, because
-  art. 19 f) has no exception.
+  art. 19 f) has no exception and art. 29 n.º 3, later and specific to these zones, says only
+  «carece de parecer do ICN», without «favorável». An express decision is taken as given
+  (`paeAprovado`): whether the DGRF could approve against the opinion is not checked.
 * Art. 29 n.º 4: the five days of the DGRF are encoded for sending the plan to the ICN
   (`remessaAoICNATempo`); receiving the opinion and informing the interested party are not given
   their own bound.

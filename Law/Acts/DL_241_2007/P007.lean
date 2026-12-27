@@ -44,6 +44,8 @@ work), 27 (licences), 32 (command structure), 33 (arbitration commissions), 34 (
 * Art. 13 a) "Ter mais de 18 anos" is a `Bool` input `over18` (older than 18 on the reference date).
 * Art. 26 n.º 1: "em média, três dias por mês" gives no reference period; it is a parameter `months`, and
   `absences_bunching` shows that over a 12-month window all 36 days may fall in one month.
+* Art. 32 n.º 1: a) asks for five years «de atividade nos quadros do corpo de bombeiros» and b) only
+  for five years «de atividade», so they are two fields (`yearsInCorps`, `yearsActive`).
 * Art. 32 n.º 1 b): the 12.º ano and the five years are read as asked of both groups that may
   replace an oficial, and the proposal of the commander also for a person of recognised merit
   (c)). In the other readings they concern only the last group, and c) needs no proposal.
@@ -351,7 +353,10 @@ structure CommandCandidate where
   oficial : Bool
   highestCategory : Bool
   twelfthGrade : Bool
+  /-- a): years of activity in the quadros of the corps -/
   yearsInCorps : Nat
+  /-- b): years of activity, those in the corps included -/
+  yearsActive : Nat
   recognisedMerit : Bool
   /-- n.º 3: the physical and psychotechnical assessment was made before the designation -/
   assessed : Bool
@@ -380,26 +385,27 @@ def deputyEligible (c : CommandCandidate) (inActiveQuadro proposedByCommander fa
     (c.oficial ||
       (c.assessed && c.courseApproved &&
         ((fallbackJustified && (c.highestCategory || inActiveQuadro) && c.twelfthGrade &&
-            5 ≤ c.yearsInCorps) ||
+            5 ≤ c.yearsActive) ||
           c.recognisedMerit)))
 
-/-- A bombeiro of the active quadro below the highest category may be the deputy, on a proposal of
-the commander, and not the commander. -/
-example : let c : CommandCandidate := ⟨40, false, false, true, 5, false, true, true⟩
+/-- A bombeiro of the active quadro below the highest category, with two of the five years in the
+corps, may be the deputy, on a proposal of the commander, and not the commander. -/
+example : let c : CommandCandidate := ⟨40, false, false, true, 2, 5, false, true, true⟩
     deputyEligible c true true true true = true ∧ deputyEligible c true false true true = false ∧
       commanderEligible c true true = false := by
   decide
 
 /-- Whoever may be the commander may be a deputy, if the commander proposes it. -/
 theorem commander_eligible_as_deputy (c : CommandCandidate) (active justified homologated : Bool)
+    (hyears : c.yearsInCorps ≤ c.yearsActive)
     (h : commanderEligible c justified homologated = true) :
     deputyEligible c active true justified homologated = true := by
   simp only [commanderEligible, deputyEligible, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
   grind
 
 /-- Recognised merit does not dispense with the assessment nor with the course. -/
-example : commanderEligible ⟨40, false, false, false, 0, true, false, false⟩ false true = false ∧
-    commanderEligible ⟨40, false, false, false, 0, true, true, true⟩ false true = true := by
+example : commanderEligible ⟨40, false, false, false, 0, 0, true, false, false⟩ false true = false ∧
+    commanderEligible ⟨40, false, false, false, 0, 0, true, true, true⟩ false true = true := by
   decide
 
 /-- Source: DL 241/2007 [corpo] art. 32 n.º 2 (vigor 2012-11-26). Maximum age in the command quadro: 65. -/

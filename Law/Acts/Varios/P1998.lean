@@ -31,6 +31,9 @@ import Law.Prazos.Auxiliares
 * None of these portarias says how to count. The end of a period for an act or a payment, and a date
   named for one, pass from a Sunday or holiday to the next working day (Código Civil, arts. 279 e)
   and 296); in the other reading they stay where they fall. Something is missing only after that.
+  - Two dates do not pass. 200/2011 art. 1 n.º 5 fixes the day of the publication («no dia 15 de
+    fevereiro»), and not a last day for it. 54/2011 art. 5 n.º 2 has the renewal by the end
+    of the validity, which is a duration. In the other reading both pass.
   - 200/2011 art. 1 n.º 2 (complaint to the DGAJ) and 172/2008 art. 4 n.º 3 (notice by ACSS) belong
     to an administrative procedure and count working days (CPA, art. 87). The other reading counts
     consecutive days.
