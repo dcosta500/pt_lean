@@ -1,17 +1,19 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei 5/2023 (governação do Portugal 2030), batch 001
 
 ## Articles formalized
 * art. 9 n.º 3 f) (CIC permanente: avisos outside the annual plan, 5 working days' notice).
-* art. 11 n.º 1 e) (parecer of the órgão de coordenação técnica in 5 working days) and n.º 2 (Programa Mar carve-out).
+* art. 11 n.º 1 d) and n.º 2 (Programa Mar carve-out) and n.º 1 e) (parecer of the órgão de
+  coordenação técnica in 5 working days).
 * art. 14 (composition of the commission of each managing authority, who designates, who is freely dismissed).
 * art. 15 n.º 1 b), l); n.ºs 2, 3, 4, 6, 8 (competences of the managing authorities, exclusive competences,
   delegation, extraordinary avisos of the Programa Mar).
 * art. 17 (contratos de desempenho: 20 % cap on deadlines, dismissal ground).
-* art. 22 n.º 1 b) and n.º 2 (monitoring committees: 200 000 € exemption, Programa Mar).
-* art. 34 (ITI CIM/AM contracts: content, 75 % concentration, reallocation by end of 2025).
+* art. 22 n.º 1 b), c) and n.º 2 (monitoring committees: 200 000 € exemption, Programa Mar).
+* art. 34 (ITI CIM/AM contracts: content, 75 % concentration, reallocation).
 * art. 39-A (publicity of approved operations in the press).
 
 ## Modelling choices and readings
@@ -26,14 +28,26 @@ import Law.Common
   permanente ("instruída com o parecer" / "após parecer"), and the 5 working days run from that submission to the
   publication. For the Programa Mar the parecer is given by its own authority (art. 11 n.º 2) and there is no annual
   plan (art. 9 n.º 2 k), art. 15 n.º 1 a)), so every aviso of the Programa Mar is "out of plan".
+* Art. 11 n.º 1 e): without the parecer the aviso is not published, even after the 5 working days,
+  as art. 9 n.º 3 f) wants the initiative «instruída com o parecer». The other reading: the
+  procedure goes on without a mandatory parecer that is late (CPA, art. 92 n.º 5, through art. 73
+  b)).
+* Art. 9 n.º 3 f): the CIC may «dentro desse prazo deliberar» on the aviso. A deliberation against
+  it (an input) stops the publication; silence does not.
 * Art. 17 n.º 2 b)/c): "incumprimento" is read as the annual actual value exceeding the contracted maximum.
 * Art. 34 n.º 6: the 75 % is measured on the programme-level total of objetivo específico 5.1 under the ITI CIM/AM
   (input `base`), not per action plan ("aferidos ao nível médio de cada programa regional").
-* Art. 34 n.º 9: "parte do montante" is read as any amount up to the contracted amount.
+* Art. 34 n.º 9: "parte do montante" is read as less than the whole. The other reading: any amount
+  up to the contracted one. «A ocorrer até ao final de 2025» tells when the evaluation is due, and
+  a late one can still move money. The other reading: the power ends with 2025.
 * Art. 39-A n.º 1: "alternadamente: a) ...; e b) ..." is read as cumulative (both a local/regional and a
   national/regional-of-region newspaper) with the alternation concerning the choice between the two newspapers of each
-  category. "nos três meses seguintes" is read as strictly after the signing date and up to the same day three months
-  later (clamped to the month's last day). Money is in cents (`Law.Cents`).
+  category. An operation in several concelhos needs one local newspaper in all; the other reading
+  is one for each concelho. Money is in cents (`Law.Cents`).
+* Art. 39-A n.º 3: the three months are only an upper limit, so a publication on the day of the
+  signing, or before it, is in time; the other reading asks for a later day. The end passes from a
+  Saturday, Sunday or holiday to the next working day (CPA, art. 87 f), through art. 73 b)).
+  Municipal and regional holidays are not in the calendar.
 
 ## Findings
 * `art17_n3_inherent_seats`, `inherent_seats_not_dismissible`: depends on the reading. Art. 17 n.º 3
@@ -52,14 +66,16 @@ import Law.Common
     excludes only their free dismissal. No defect.
 
 ## Left out
-Art. 9 (all but n.º 3 f)), art. 11 (all but n.º 1 e), n.º 2) are competence lists without decidable condition; art. 14
-n.ºs 3, 4's proposing ministers, 8 to 13; art. 15 n.º 1 (all but b, l), n.º 5, 7; art. 22 n.º 1 (all but b);
+Art. 9 (all but n.º 3 f)), art. 11 (all but n.º 1 d), e), n.º 2) are competence lists without
+decidable condition; art. 14 n.ºs 3, 4's proposing ministers, 8, 9, 11 and 13; art. 15 n.º 1 (all
+but b), l)), n.º 5, 7; art. 22 n.º 1 (all but b), c));
 art. 34 n.ºs 1 to 3; art. 39-A n.ºs 2, 4, 5.
 -/
 
 namespace Law.Acts.DL_5_2023.P001
 
 open Law
+open Law.Prazos (addMonths calendario emFalta roll)
 
 /-! ## Programmes and managing-authority organs -/
 
@@ -209,6 +225,12 @@ def exclusiveToDirection : List String := ["d", "i", "k", "m", "cc", "ee", "gg",
 /-- Alíneas of art. 15 n.º 1 reserved to the secretariados técnicos (n.º 4). -/
 def exclusiveToSecretariat : List String := ["g", "h", "r", "dd"]
 
+/-- The alíneas of art. 15 n.º 1. -/
+def alineasArt15 : List String :=
+  ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s",
+    "t", "u", "v", "w", "x", "y", "z", "aa", "bb", "cc", "dd", "ee", "ff", "gg", "hh", "ii", "jj",
+    "kk", "ll", "mm", "nn", "oo", "pp", "qq", "rr"]
+
 /-- Source: DL 5/2023 [corpo] art. 15 n.º 2 (vigor 2026-02-18). Exclusive competence of the commissions of thematic,
 regional and technical-assistance programmes; the other competences may be exercised by the commission or delegated to
 a member or to the secretariat. Art. 15 n.º 3: same for the gestor of the Programa Mar, delegable to the
@@ -216,7 +238,8 @@ gestor-adjunto, regional coordinators or the secretariat. Art. 15 n.º 4: alíne
 secretariat. Art. 15 n.º 8: the decision to alter supports (alínea i)) may be delegated to any commission member if
 the alteration does not increase or reinforce the programme's financial commitment (`alteracaoSemReforco`). -/
 def mayExercise (p : Programa) (alinea : String) (h : Holder) (delegated alteracaoSemReforco : Bool) : Bool :=
-  if exclusiveToSecretariat.contains alinea then h == .secretariadoTecnico
+  if !alineasArt15.contains alinea then false
+  else if exclusiveToSecretariat.contains alinea then h == .secretariadoTecnico
   else if exclusiveToDirection.contains alinea then
     match p with
     | .mar => h == .gestorMar
@@ -230,6 +253,9 @@ def mayExercise (p : Programa) (alinea : String) (h : Holder) (delegated alterac
 
 /-- The two exclusivity lists (n.ºs 2/3 and n.º 4) do not overlap, so no alínea has two exclusive holders. -/
 theorem exclusive_lists_disjoint : ∀ a ∈ exclusiveToDirection, a ∉ exclusiveToSecretariat := by decide
+
+/-- An alínea that does not exist gives no competence. -/
+example : mayExercise .tematico "zz" .comissaoDiretiva true true = false := by decide
 
 /-- Alínea "d" (management guidelines) is exercisable by the commission and by no one else, even with delegation. -/
 theorem d_only_commission :
@@ -252,28 +278,53 @@ theorem g_never_commission :
 the annual plan is due within 5 working days of the managing authority's initiative. -/
 def parecerOnTime (workingDays : Nat) : Bool := workingDays ≤ 5
 
-/-- Source: DL 5/2023 [corpo] art. 11 n.º 2 (vigor 2026-02-18). Alíneas a), c), e) to j) and m) of art. 11 n.º 1 do
-not apply to the Programa Mar (the managing authority assures them). -/
+/-- Source: DL 5/2023 [corpo] art. 11 n.º 1 d) and n.º 2 (vigor 2026-02-18). Alíneas a), c), e) to
+j) and m) of n.º 1 do not apply to the Programa Mar (the managing authority assures them), and d)
+leaves it out itself. -/
 def agenciaCompetenceAppliesToMar (alinea : String) : Bool :=
-  !["a", "c", "e", "f", "g", "h", "i", "j", "m"].contains alinea
+  !["a", "c", "d", "e", "f", "g", "h", "i", "j", "m"].contains alinea
 
-/-- Only programmes other than the Programa Mar have an annual plan of avisos (art. 9 n.º 2 k), art. 15 n.º 1 a)). -/
+/-- Only the programmes other than the Programa Mar have an annual plan of avisos.
+Source: DL 5/2023 [corpo] art. 9 n.º 2 k) (vigor 2026-08-14) and art. 15 n.º 1 a) (vigor
+2026-02-18). -/
 def hasAnnualPlan (p : Programa) : Bool := p != .mar
 
-/-- Source: DL 5/2023 [corpo] art. 9 n.º 3 f) (vigor 2026-08-14). An aviso outside the annual plan reaches the CIC
-permanente with 5 working days' notice before publication, with the parecer. -/
-def outOfPlanNoticeOk (parecerGiven : Bool) (noticeWorkingDays : Nat) : Bool :=
-  parecerGiven && decide (5 ≤ noticeWorkingDays)
+/-- The Agência gives no parecer on an annual plan that the Programa Mar does not have. -/
+example : agenciaCompetenceAppliesToMar "d" = hasAnnualPlan .mar := by decide
 
-/-- Source: DL 5/2023 [corpo] art. 15 n.º 1 b) e n.º 6 (vigor 2026-02-18). May the authority publish an aviso? Either
-it is in the approved annual plan (programmes that have one), or it was submitted to the CIC permanente with parecer and
-5 working days' notice, or (Programa Mar only) there is a catastrophe-type exceptional and unforeseeable event
-("atendíveis face às exigências de boa gestão", the input `exceptionalEventAccepted`). -/
-def avisoMayBePublished (p : Programa) (inApprovedPlan parecerGiven : Bool) (noticeWorkingDays : Nat)
+/-- An aviso outside the annual plan, as it reaches the CIC permanente. -/
+structure AvisoForaDoPlano where
+  /-- Proposed by the member of the Government in charge of the political coordination. -/
+  propostaDoGoverno : Bool
+  parecer : Bool
+  /-- Working days between the submission and the publication. -/
+  antecedencia : Nat
+  /-- The CIC deliberated against it within the notice. -/
+  deliberacaoContraria : Bool
+
+/-- An aviso outside the annual plan goes to the CIC permanente with the proposal of the Government
+member, the parecer and 5 working days' notice, and may be published if the CIC does not decide
+against it. Source: DL 5/2023 [corpo] art. 9 n.º 3 f) (vigor 2026-08-14) and art. 15 n.º 1 b)
+(vigor 2026-02-18). -/
+def outOfPlanNoticeOk (a : AvisoForaDoPlano) : Bool :=
+  a.propostaDoGoverno && a.parecer && decide (5 ≤ a.antecedencia) && !a.deliberacaoContraria
+
+/-- May the authority publish an aviso? Either it is in the approved annual plan (programmes that
+have one), or it went to the CIC permanente (`outOfPlanNoticeOk`), or (Programa Mar only) there is
+a catastrophe-type exceptional and unforeseeable event («atendíveis face às exigências de boa
+gestão», the input `exceptionalEventAccepted`).
+Source: DL 5/2023 [corpo] art. 15 n.º 1 b) and n.º 6 (vigor 2026-02-18). -/
+def avisoMayBePublished (p : Programa) (inApprovedPlan : Bool) (a : AvisoForaDoPlano)
     (exceptionalEventAccepted : Bool) : Bool :=
   (hasAnnualPlan p && inApprovedPlan)
-  || outOfPlanNoticeOk parecerGiven noticeWorkingDays
+  || outOfPlanNoticeOk a
   || (p == .mar && exceptionalEventAccepted)
+
+/-- Outside the plan, the parecer and the notice are not enough: the proposal of the Government
+member is needed, and the CIC must not have decided against it. -/
+example : avisoMayBePublished .tematico false ⟨true, true, 5, false⟩ false = true ∧
+    avisoMayBePublished .tematico false ⟨false, true, 5, false⟩ false = false ∧
+    avisoMayBePublished .tematico false ⟨true, true, 5, true⟩ false = false := by decide
 
 /-- Earliest publication, in working days after the authority's initiative, when the parecer is issued after
 `parecerDays` working days and the CIC permanente receives the aviso immediately afterwards. -/
@@ -283,9 +334,11 @@ def earliestPublication (initiative parecerDays : Nat) : Nat := initiative + par
 theorem earliest_publication_bound (i d : Nat) (h : parecerOnTime d = true) : earliestPublication i d ≤ i + 10 := by
   simp [parecerOnTime, earliestPublication] at *; omega
 
-/-- A Programa Mar aviso is never "in the annual plan": without parecer and notice it needs the exceptional event. -/
-theorem mar_never_in_plan :
-    ∀ b ∈ [true, false], avisoMayBePublished .mar b false 0 false = false := by decide
+/-- A Programa Mar aviso is never "in the annual plan": outside the way of the CIC permanente it
+needs the exceptional event. -/
+theorem mar_never_in_plan (b : Bool) (a : AvisoForaDoPlano) (h : outOfPlanNoticeOk a = false) :
+    avisoMayBePublished .mar b a false = false := by
+  simp [avisoMayBePublished, hasAnnualPlan, h]
 
 /-! ## Monitoring committees (art. 22) and simplified costs (art. 15 n.º 1 l)) -/
 
@@ -357,17 +410,16 @@ def delegableToCIM : Funcao → Bool
   | .aprovarCandidaturas | .validarDespesa => false
   | .outraGestao => true
 
-/-- Source: DL 5/2023 [corpo] art. 34 n.º 9 (vigor 1900-01-01). Part of the contracted amount of a contract that fails
-its intermediate objectives may be moved to contracts that meet theirs, if the evaluation took place by the end of
-2025. -/
-def reallocationAllowed (evaluation : Date) (objectivesMet : Bool) (moved contracted : Cents) : Bool :=
-  decide (evaluation ≤ ⟨2025, 12, 31⟩) && !objectivesMet && decide (0 ≤ moved) && decide (moved ≤ contracted)
+/-- Source: DL 5/2023 [corpo] art. 34 n.º 9 (vigor 1900-01-01). Part of the contracted amount of a
+contract that failed its intermediate objectives may move to a contract that met its own. -/
+def reallocationAllowed (objectivesMet destinationObjectivesMet : Bool)
+    (moved contracted : Cents) : Bool :=
+  !objectivesMet && destinationObjectivesMet && decide (0 ≤ moved) && decide (moved < contracted)
 
-/-- No reallocation happens on evaluations carried out in 2026 or later (the DRE snapshot is in December 2026). -/
-theorem no_reallocation_after_2025 (d : Date) (h : ⟨2025, 12, 31⟩ < d) (m c : Cents) (b : Bool) :
-    reallocationAllowed d b m c = false := by
-  have : ¬ d ≤ ⟨2025, 12, 31⟩ := fun h2 => absurd h (Nat.not_lt.mpr h2)
-  simp [reallocationAllowed, this]
+/-- Only a part moves, and only to a contract that met its objectives. -/
+example : reallocationAllowed false true 40 100 = true ∧
+    reallocationAllowed false true 100 100 = false ∧
+    reallocationAllowed false false 40 100 = false := by decide
 
 /-! ## Publicity of approved operations in the press (art. 39-A) -/
 
@@ -383,7 +435,8 @@ inductive Newspaper
   deriving DecidableEq, Repr
 
 /-- Source: DL 5/2023 [corpo] art. 39-A n.º 1 (vigor 2026-02-18). Newspapers in which an approved operation must be
-published; none for technical assistance measures. -/
+published; none for technical assistance measures. One local newspaper is enough for an operation in
+several concelhos (see the header). -/
 def requiredNewspapers (technicalAssistance : Bool) (k : PubProgram) : List Newspaper :=
   if technicalAssistance then []
   else .localOrRegionalOfConcelho ::
@@ -391,28 +444,41 @@ def requiredNewspapers (technicalAssistance : Bool) (k : PubProgram) : List News
      | .tematico | .fami => [.nationalLargestPrint]
      | .regional => [.nationalLargestInRegion])
 
-/-- Adds `n` months, clamping the day to the month's length. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let tot := t.m - 1 + n
-  let y := t.y + tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- Source: DL 5/2023 [corpo] art. 39-A n.º 3 (vigor 2026-02-18) and DL 4/2015 [anexo] art. 87 f)
+(vigor 1900-01-01). Last day to publish: three months after the signing of the termo de aceitação
+or of the grant contract, passed to a day on which the services are open. -/
+def publicationEnd (signing : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths signing 3).toDays)
 
-/-- Source: DL 5/2023 [corpo] art. 39-A n.º 3 (vigor 2026-02-18). The publication must occur within the three months
-following the signing of the termo de aceitação or of the grant contract. -/
+/-- Source: DL 5/2023 [corpo] art. 39-A n.º 3 (vigor 2026-02-18). Published by the last day. -/
 def publishedInTime (signing publication : Date) : Bool :=
-  decide (signing < publication) && decide (publication ≤ addMonths signing 3)
+  decide (publication ≤ publicationEnd signing)
 
 /-- Source: DL 5/2023 [corpo] art. 39-A n.º 6 (vigor 2026-02-18). If the newspaper's price exceeds the reference table
 (both in cents) the authority is dispensed from publishing, but must justify it in writing; otherwise it must publish. -/
 def dispensedByPrice (proposedPrice referencePrice : Cents) : Bool := decide (referencePrice < proposedPrice)
 
-/-- Source: DL 5/2023 [corpo] art. 39-A n.º 1, 3 e 6 (vigor 2026-02-18). The authority complied with art. 39-A for one
-required newspaper: published in time, or dispensed by price and documented. -/
-def publicityCompliant (published : Bool) (signing publication : Date) (proposedPrice referencePrice : Cents)
-    (documented : Bool) : Bool :=
-  if dispensedByPrice proposedPrice referencePrice then documented
-  else published && publishedInTime signing publication
+/-- Source: DL 5/2023 [corpo] art. 39-A n.º 1, 3 e 6 (vigor 2026-02-18). The authority is in breach
+for one required newspaper on the day `hoje`: the last day has passed without a publication in time,
+and it was not dispensed by the price with a written justification. -/
+def publicityBreached (signing hoje : Date) (publication : Option Date)
+    (proposedPrice referencePrice : Cents) (documented : Bool) : Bool :=
+  emFalta (publicationEnd signing) hoje publication &&
+    !(dispensedByPrice proposedPrice referencePrice && documented)
+
+/-- The dispensation does not forbid the publication: whoever publishes in time is never in breach,
+whatever the price. -/
+theorem published_never_in_breach (s h p : Date) (a b : Cents) (doc : Bool)
+    (ht : publishedInTime s p = true) : publicityBreached s h (some p) a b doc = false := by
+  simp only [publishedInTime, decide_eq_true_eq] at ht
+  simp [publicityBreached, emFalta, ht]
+
+/-- Signed on 28 November 2025, price above the table and nothing published: in breach only from 3
+March 2026, and only without the justification. -/
+example : publicityBreached ⟨2025, 11, 28⟩ ⟨2026, 3, 2⟩ none 50000 40000 false = false ∧
+    publicityBreached ⟨2025, 11, 28⟩ ⟨2026, 3, 3⟩ none 50000 40000 false = true ∧
+    publicityBreached ⟨2025, 11, 28⟩ ⟨2026, 3, 3⟩ none 50000 40000 true = false := by
+  decide +kernel
 
 /-- Source: DL 5/2023 [corpo] art. 39-A n.º 7 (vigor 2026-02-18). Part II of the Código dos Contratos Públicos does
 not apply to publicity contracts below the thresholds of Diretiva 2014/24/UE (`threshold` is an input, in cents). -/
@@ -425,8 +491,12 @@ theorem ta_no_newspapers : ∀ k ∈ [PubProgram.tematico, .fami, .regional], re
 theorem other_two_newspapers : ∀ k ∈ [PubProgram.tematico, .fami, .regional], (requiredNewspapers false k).length = 2 := by
   decide
 
-/-- The three-month window: signing on 30 November allows publication on 28 February (clamped) but not on 1 March. -/
+/-- The three-month window: signing on 30 November 2025 gives 28 February 2026 (the last day of the
+month), a Saturday, so Monday, 2 March, is in time and 3 March is not. The day of the signing is. -/
 theorem window_clamp :
-    publishedInTime ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = true ∧ publishedInTime ⟨2025, 11, 30⟩ ⟨2026, 3, 1⟩ = false := by decide
+    publishedInTime ⟨2025, 11, 30⟩ ⟨2026, 3, 2⟩ = true ∧
+    publishedInTime ⟨2025, 11, 30⟩ ⟨2026, 3, 3⟩ = false ∧
+    publishedInTime ⟨2025, 11, 30⟩ ⟨2025, 11, 30⟩ = true := by
+  decide +kernel
 
 end Law.Acts.DL_5_2023.P001
