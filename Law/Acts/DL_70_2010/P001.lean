@@ -1,9 +1,10 @@
-import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 70/2010 (condição de recursos) — batch 001: arts. 2, 4, 6, 8, 9, 12, 15, 22, 25
 
-Formalized (all nine articles; nothing is triaged):
+## Articles formalized
+All nine articles; nothing is triaged.
 * art. 2 n.º 4-5: the movable-property ceiling of 240 × IAS and what counts as "património mobiliário".
 * art. 4: who belongs to the household (kinship, "economia comum", absences, exclusions, isolated children).
 * art. 6: dependent-work income and the two exclusions (holiday work; young working students up to 14 × RMMG).
@@ -14,34 +15,43 @@ Formalized (all nine articles; nothing is triaged):
 * art. 22: proof of income (interconnection, fallback) and the n.º 3 deadlines.
 * art. 25 n.º 2-5: transitional effects.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Money is `Cents`; the 5 % imputations are kept exact in units of 10⁻⁵ cent (`Law.scaled`), as the statute gives no rounding.
 * IAS and RMMG are parameters (they are not in the text).
-* "há mais de dois anos" is read as strictly more than 24 months (`months > 24`).
+* Art. 4 n.os 1 a) and 4, "há mais de dois anos": the union counts from the day after its second
+  anniversary (`deFacto_threshold`). The other reading counts it already on the anniversary, when
+  two full years have passed.
 * art. 4 n.º 1 c): for minors the statute states no degree limit; we read that as "any degree" (theorem `minor_relative_any_degree`).
 * art. 9 n.º 3: the 450 × IAS test and the excess both refer to the *valor patrimonial*, which we take as one input.
 * art. 12 n.º 3: "1.º ano" is the first year counted from the attribution; years are 1-based inputs.
-* art. 15: the 24 months start on the day of knowledge (inclusive) and end, exclusive, on the same day 24 months later.
-* art. 25: the date of entry into force is not in the article, so it is a parameter.
+* Art. 12 n.º 2 does not say whether the 46,36 € are a value per month or per year. The other
+  incomes of this module are annual. The amount is the one of the housing subsidy of Portaria
+  257/2012, art. 28 n.º 1. `housingSupportValue` is the number of the text, with no period.
+* Arts. 15 and 25 n.º 4: a period in months or years ends at the end of the corresponding day
+  (Código Civil, art. 279 c)), so that day still counts. The 24 months of art. 15 start on the day
+  of knowledge. The other reading ends both periods the day before.
+* Art. 25 n.º 4: the entry into force is that of art. 26, the 1st day of the 2nd month after the
+  publication (16 June 2010): 1 August 2010.
+* Arts. 12 and 22 have the wording of DL 166/2026, in force since 14 August 2026 but "com efeitos a
+  partir de 2026-12-31". The DB already gives it as the current text.
+* Art. 22 n.º 3 still speaks of the subsídio social de desemprego and of the RSI, which are no
+  longer in art. 1 n.º 1. Its deadlines are kept as written.
 
-Findings: none.
+## Findings
+None.
 
-Left out: arts. 2 n.º 1-3, 22 n.º 1-2 are mere statements of the general framework (the proof-method choice is encoded, the
-databases involved are not); art. 25 n.º 1 (extraordinary reassessment is an administrative act).
+## Left out
+Arts. 2 n.º 1-3, 22 n.º 1-2 are mere statements of the general framework (the proof-method choice is
+encoded, the databases involved are not); art. 25 n.º 1 (extraordinary reassessment is an
+administrative act).
 -/
 
 namespace Law.Acts.DL_70_2010.P001
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Date helpers (not in `Law.Common`) -/
-
-/-- Add `k` calendar months, clamping the day to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let tot := t.y * 12 + (t.m - 1) + k
-  let y := tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Subtract `k` days. -/
 def subDays (t : Date) (k : Nat) : Date := Date.ofDays (t.toDays - k)
@@ -88,16 +98,16 @@ theorem non_movable_ignored (ias : Cents) (hs : List Holding) (v : Cents) :
 /-! ## Art. 4 — agregado familiar -/
 
 /-- Basis of a relationship by blood or affinity. A de facto union is equated to affinity only when it lasts more than
-two years (n.º 4). -/
+two years (n.º 4); `since` is the day the union began. -/
 inductive Basis
-  | consanguinity | marriageAffinity | deFactoAffinity (months : Nat)
+  | consanguinity | marriageAffinity | deFactoAffinity (since : Date)
   deriving DecidableEq, Repr
 
-inductive Kin
+inductive Kinship
   /-- n.º 1 a): spouse. -/
   | spouse
-  /-- n.º 1 a): person in de facto union for `months` months. -/
-  | deFacto (months : Nat)
+  /-- n.º 1 a): person in de facto union since that day. -/
+  | deFacto (since : Date)
   /-- n.º 1 b), c): relative or in-law; `adult` = maior; `degree` = grau (linha recta or colateral). -/
   | relative (adult : Bool) (basis : Basis) (degree : Nat)
   /-- n.º 1 d), e): adopters, guardians, persons entrusted by decision, adoptees, wards, entrusted children. -/
@@ -106,24 +116,30 @@ inductive Kin
   | other
   deriving DecidableEq, Repr
 
-/-- Source: DL 70/2010 [corpo] art. 4 n.º 4 (vigor 2017-07-29). Affinity, including the de facto union of more than two years. -/
-def basisHolds : Basis → Bool
+/-- Source: DL 70/2010 [corpo] art. 4 n.º 1 a) and n.º 4 (vigor 2017-07-29). On the day `d`, the de
+facto union that began on `since` has lasted more than two years. -/
+def deFactoOverTwoYears (d since : Date) : Bool := decide (addMonths since 24 < d)
+
+/-- Source: DL 70/2010 [corpo] art. 4 n.º 4 (vigor 2017-07-29). Affinity on the day `d`, including
+the de facto union of more than two years. -/
+def basisHolds (d : Date) : Basis → Bool
   | .consanguinity => true
   | .marriageAffinity => true
-  | .deFactoAffinity m => decide (24 < m)
+  | .deFactoAffinity since => deFactoOverTwoYears d since
 
-/-- Source: DL 70/2010 [corpo] art. 4 n.º 1 (vigor 2017-07-29). The kinship list: spouse or partner of more than two years;
-adult relatives and in-laws up to 3rd degree; minor relatives and in-laws; guardianship relations. -/
-def kinQualifies : Kin → Bool
+/-- Source: DL 70/2010 [corpo] art. 4 n.º 1 (vigor 2017-07-29). The kinship list on the day `d`:
+spouse or partner of more than two years; adult relatives and in-laws up to 3rd degree; minor
+relatives and in-laws; guardianship relations. -/
+def kinQualifies (d : Date) : Kinship → Bool
   | .spouse => true
-  | .deFacto m => decide (24 < m)
-  | .relative adult b degree => basisHolds b && (!adult || decide (degree ≤ 3))
+  | .deFacto since => deFactoOverTwoYears d since
+  | .relative adult b degree => basisHolds d b && (!adult || decide (degree ≤ 3))
   | .guardianship => true
   | .other => false
 
 /-- Facts about one candidate member, as at the declaration date. -/
 structure Person where
-  kin : Kin
+  kin : Kinship
   /-- "comunhão de mesa e habitação" (n.º 2). -/
   sharesTableAndHome : Bool
   /-- "vivência comum de entreajuda e partilha de recursos" (n.º 2). -/
@@ -156,14 +172,16 @@ def economiaComum (p : Person) : Bool :=
 def excluded (p : Person) : Bool :=
   p.contractualBond || p.labourCohabitation || p.transitoryPurpose || p.coercion
 
-/-- Source: DL 70/2010 [corpo] art. 4 n.º 1-4, 8 (vigor 2017-07-29). A person other than the holder is a household member iff
-the kinship qualifies, they live in economia comum and no n.º 8 exclusion applies. -/
-def isMember (p : Person) : Bool := kinQualifies p.kin && economiaComum p && !excluded p
+/-- Source: DL 70/2010 [corpo] art. 4 n.º 1-4, 8 (vigor 2017-07-29). A person other than the holder
+is a household member on the day `d` iff the kinship qualifies, they live in economia comum and no
+n.º 8 exclusion applies. -/
+def isMember (d : Date) (p : Person) : Bool :=
+  kinQualifies d p.kin && economiaComum p && !excluded p
 
 /-- Source: DL 70/2010 [corpo] art. 4 n.º 5-6 (vigor 2017-07-29). The household (besides the holder). A child holder in
 an institution is an isolated person (no members). Each candidate's situation is evaluated at the declaration date `d`. -/
 def householdMembers (holderChildInInstitution : Bool) (candidates : List (Date → Person)) (d : Date) : List Person :=
-  if holderChildInInstitution then [] else (candidates.map (fun f => f d)).filter isMember
+  if holderChildInInstitution then [] else (candidates.map (fun f => f d)).filter (isMember d)
 
 /-- Source: DL 70/2010 [corpo] art. 4 n.º 7 (vigor 2017-07-29). One person (identified by `Nat`) cannot belong to two
 distinct households of the same holder. -/
@@ -171,23 +189,28 @@ def noDoubleMembership (households : List (List Nat)) : Prop :=
   households.Pairwise (fun a b => ∀ x, x ∈ a → x ∉ b)
 
 /-- An n.º 8 exclusion prevails over every kinship, spouse included. -/
-theorem excluded_never_member (p : Person) (h : excluded p = true) : isMember p = false := by
+theorem excluded_never_member (d : Date) (p : Person) (h : excluded p = true) :
+    isMember d p = false := by
   simp [isMember, h]
 
-/-- A de facto partner of exactly two years is not a member; of 25 months he or she is (given economia comum). -/
+/-- In a union since 1 March 2024, the partner is not a member on the second anniversary, and is one
+on the next day and ten days later (given economia comum). -/
 theorem deFacto_threshold :
-    kinQualifies (.deFacto 24) = false ∧ kinQualifies (.deFacto 25) = true := by decide
+    [1, 2, 11].map (fun d => kinQualifies ⟨2026, 3, d⟩ (.deFacto ⟨2024, 3, 1⟩)) =
+      [false, true, true] := by decide
 
 /-- A minor relative qualifies at any degree, an adult only up to the 3rd (reading of n.º 1 b) vs c)). -/
-theorem minor_relative_any_degree (b : Basis) (hb : basisHolds b = true) (n : Nat) :
-    kinQualifies (.relative false b n) = true ∧
-    (kinQualifies (.relative true b n) = true ↔ n ≤ 3) := by
+theorem minor_relative_any_degree (d : Date) (b : Basis) (hb : basisHolds d b = true) (n : Nat) :
+    kinQualifies d (.relative false b n) = true ∧
+    (kinQualifies d (.relative true b n) = true ↔ n ≤ 3) := by
   simp [kinQualifies, hb]
 
-/-- A de facto union of 24 months or less does not create affinity, so in-laws via that partner do not qualify. -/
-theorem short_deFacto_affines_out (adult : Bool) (n : Nat) :
-    kinQualifies (.relative adult (.deFactoAffinity 24) n) = false := by
-  simp [kinQualifies, basisHolds]
+/-- A de facto union of two years or less does not create affinity, so in-laws via that partner do
+not qualify. -/
+theorem short_deFacto_affines_out (d since : Date) (h : d ≤ addMonths since 24) (adult : Bool)
+    (n : Nat) : kinQualifies d (.relative adult (.deFactoAffinity since) n) = false := by
+  have h' : ¬ addMonths since 24 < d := Nat.not_lt.mpr h
+  simp [kinQualifies, basisHolds, deFactoOverTwoYears, h']
 
 /-- A child holder in an institution has an empty household whatever the candidates. -/
 theorem institutionalised_isolated (cs : List (Date → Person)) (d : Date) :
@@ -289,7 +312,8 @@ theorem permanent_home_le_other (ias v : Int) (hv : 0 ≤ v) (hi : 0 ≤ ias) :
 
 /-! ## Art. 12 — apoios à habitação -/
 
-/-- Source: DL 70/2010 [corpo] art. 12 n.º 2 (vigor 2026-08-14). The value of public housing support, 46,36 €, in cents. -/
+/-- Source: DL 70/2010 [corpo] art. 12 n.º 2 (vigor 2026-08-14). The value of public housing
+support, 46,36 €, in cents; the article does not say for which period. -/
 def housingSupportValue : Cents := 4636
 
 /-- Source: DL 70/2010 [corpo] art. 12 n.º 3 (vigor 2026-08-14). Phasing in thirds: 1 in year 1, 2 in year 2, 3 (full) from
@@ -320,12 +344,13 @@ theorem housing_full_from_year3 (y : Nat) (h : 3 ≤ y) : housingThirds y = 3 :=
 /-- Source: DL 70/2010 [corpo] art. 15 (vigor 1900-01-01). Person is barred from all benefits of the decree-law for 24 months
 from the day the fact became known, when a false declaration on the means test led or could lead to an undue grant or payment. -/
 def inhibited (falseDeclaration ledOrCouldLeadToUndue : Bool) (knownOn today : Date) : Bool :=
-  falseDeclaration && ledOrCouldLeadToUndue && decide (knownOn ≤ today) && decide (today < addMonths knownOn 24)
+  falseDeclaration && ledOrCouldLeadToUndue && decide (knownOn ≤ today) &&
+    decide (today ≤ addMonths knownOn 24)
 
-/-- Two years later to the day the bar has ended (when the date exists in that month). -/
-theorem inhibition_ends (known : Date) (h : known = ⟨2025, 3, 15⟩) :
-    inhibited true true known ⟨2027, 3, 14⟩ = true ∧ inhibited true true known ⟨2027, 3, 15⟩ = false := by
-  subst h; decide
+/-- The bar of a fact known on 15 March 2025 covers 15 March 2027 and ends with that day. -/
+theorem inhibition_last_day :
+    [15, 16].map (fun d => inhibited true true ⟨2025, 3, 15⟩ ⟨2027, 3, d⟩) = [true, false] := by
+  decide
 
 /-- Without a false declaration, or without possible undue benefit, there is no bar. -/
 theorem no_inhibition_without_conditions (k t : Date) :
@@ -392,18 +417,24 @@ def maternitySupportMaintained (today endOfPeriod : Date) (rsiCeasedOn : Option 
   | none => true
   | some c => decide (today < c)
 
-/-- Source: DL 70/2010 [corpo] art. 25 n.º 4 (vigor 1900-01-01). Regular supports under Lei 13/2003 art. 19 continue until the
-insertion programme is renewed and in no case beyond one year from the decree-law's entry into force (`entryIntoForce`). -/
-def regularSupportsMaintained (today programmeRenewal entryIntoForce : Date) : Bool :=
-  decide (today < programmeRenewal) && decide (today < addMonths entryIntoForce 12)
+/-- Source: DL 70/2010 [corpo] art. 26 (vigor 1900-01-01). Entry into force: the 1st day of the 2nd
+month after the publication, which was on 16 June 2010. -/
+def entryIntoForce : Date := ⟨2010, 8, 1⟩
+
+/-- Source: DL 70/2010 [corpo] art. 25 n.º 4 (vigor 1900-01-01). Regular supports under Lei 13/2003
+art. 19 continue until the insertion programme is renewed and in no case beyond one year from the
+entry into force of the decree-law. -/
+def regularSupportsMaintained (today programmeRenewal : Date) : Bool :=
+  decide (today < programmeRenewal) && decide (today ≤ addMonths entryIntoForce 12)
 
 /-- Source: DL 70/2010 [corpo] art. 25 n.º 5 (vigor 1900-01-01). Ongoing parental social subsidies continue to the end of their period. -/
 def parentalSubsidyMaintained (today endOfPeriod : Date) : Bool := decide (today ≤ endOfPeriod)
 
-/-- The n.º 4 supports can never outlast the one-year cap, even if the programme is not renewed. -/
-theorem regular_supports_capped (t r e : Date) (h : regularSupportsMaintained t r e = true) :
-    t < addMonths e 12 := by
-  simp [regularSupportsMaintained] at h; exact h.2
+/-- The n.º 4 supports never go beyond 1 August 2011, even if the programme is not renewed. -/
+theorem regular_supports_capped (t r : Date) (h : regularSupportsMaintained t r = true) :
+    t ≤ ⟨2011, 8, 1⟩ := by
+  simp [regularSupportsMaintained] at h
+  exact h.2
 
 /-- An early cessation of RSI ends the maternity support before the end of the period. -/
 theorem maternity_ends_on_rsi_cessation (t e c : Date) (h : ¬ t < c) :
