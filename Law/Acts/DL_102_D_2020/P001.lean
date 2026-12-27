@@ -22,6 +22,8 @@ public systems),
 * "N months/years" after a date is `Law.Prazos.addMonths`. "Até" a date includes that date. The end
   of a duty to report or to do one act, and a fixed date for it, pass from a Sunday or holiday to
   the next working day (Código Civil, arts. 279 e) and 296).
+* The three years of storage (arts. 29 n.º 2 a) and 35 n.º 2) run between two dates and do not pass;
+  the last day counts. Those of the contract of art. 11 n.º 6 are a duration, in months.
 * Do not pass: the dates by which a continuing duty starts (arts. 23 n.os 1 and 2 and 30 n.º 1),
   read as an entry into force, and the periodicities (arts. 19 n.º 2 and 26 n.º 2). The other
   reading passes both: 31 December 2023, a Sunday, to 2 January 2024.
@@ -466,15 +468,23 @@ def ppgrcdOk (shareMet impossibilityStated technicalJustification : Bool) : Bool
 
 /-! ## Anexo I, arts. 29, 35 -/
 
-/-- Source: DL 102-D/2020 [anexo] art. 29 n.º 2 a) (vigor 2023-02-11). Waste producers outside art. 9 n.º 2 may store at the place of production at most three years (36 months), unless a licensing regime approves other conditions. -/
-def productionSiteStorageOk (licensingRegimeSetsOtherTerms : Bool) (months : Nat) : Bool :=
-  licensingRegimeSetsOtherTerms || decide (months ≤ 36)
+/-- Source: DL 102-D/2020 [anexo] art. 29 n.º 2 a) (vigor 2023-02-11). Waste stored at the place of
+production since `since`, by producers outside art. 9 n.º 2, may still be there on `day`: at most
+three years, unless a licensing regime approves other conditions. -/
+def productionSiteStorageOk (licensingRegimeSetsOtherTerms : Bool) (since day : Date) : Bool :=
+  licensingRegimeSetsOtherTerms || decide (day ≤ addMonths since (3 * 12))
 
-/-- Source: DL 102-D/2020 [anexo] art. 35 n.º 2 (vigor 2026-11-01). Preliminary storage at the facility lasts at most three years (36 months). -/
-def preliminaryStorageOk (months : Nat) : Bool := decide (months ≤ 36)
+/-- Source: DL 102-D/2020 [anexo] art. 35 n.º 2 (vigor 2026-11-01). Preliminary storage at the
+facility lasts at most three years. -/
+def preliminaryStorageOk (since day : Date) : Bool := decide (day ≤ addMonths since (3 * 12))
 
-/-- Art. 29 n.º 2 a) and art. 35 n.º 2 give the same three-year limit when no licensing regime sets other conditions. -/
-theorem storage_limits_agree (m : Nat) : productionSiteStorageOk false m = preliminaryStorageOk m := by
+/-- Three years and one day are more than three years. -/
+example : [10, 11].map (fun d => preliminaryStorageOk ⟨2023, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by decide
+
+/-- The producer's limit and that of the collection network are the same three years. -/
+theorem storage_limits_agree (since day : Date) :
+    productionSiteStorageOk false since day = preliminaryStorageOk since day := by
   simp [productionSiteStorageOk, preliminaryStorageOk]
 
 /-- Source: DL 102-D/2020 [anexo] art. 35 n.º 3 (vigor 2026-11-01). Municipal and multimunicipal systems must receive all waste, hazardous included, whose management is theirs by law. -/

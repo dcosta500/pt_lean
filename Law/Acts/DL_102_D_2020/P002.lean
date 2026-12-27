@@ -16,12 +16,10 @@ licenciamento), 64 (vistorias de conformidade), 65 (vistorias de reexame), 69 (p
 * The diploma has no counting rule of its own. The periods of the licensing procedure are in
   working days (CPA, art. 87 b), c), f): `Law.Prazos.fimDiasUteis`), and an act is on time up to
   the last one. The other reading of «no prazo de N dias» is calendar days.
-* The five days of art. 82 n.º 1 are the operator's, but the communication is made in the licensing
-  procedure, on the LUA module, so they are working days too. The other reading takes it as a duty
-  to report, in calendar days: from 2 March 2026, the 7th instead of the 9th.
-* The payment of art. 44 n.º 8 and the report of art. 45 n.os 3 and 5 b) are in calendar days, and
-  the end passes from a Sunday or holiday to the next working day (Código Civil, arts. 279 e) and
-  296).
+* The payment of art. 44 n.º 8, the report of art. 45 n.os 3 and 5 b) and the communication of art.
+  82 n.º 1 are in calendar days, and the end passes from a Sunday or holiday to the next working
+  day (Código Civil, arts. 279 e) and 296). The other reading of art. 82 n.º 1 counts working days,
+  because it is made to the licensing entity: from 2 March 2026, the 9th instead of the 7th.
 * Notices given ahead (art. 65 n.os 2 and 3, art. 73 n.º 2, art. 74 n.º 6, art. 79 n.º 6, art. 85
   c)) are in calendar days and do not pass; the other reading counts working days.
 * Durations and validities (art. 65 n.º 1, art. 71 n.º 6, art. 82, art. 85 a)) do not pass.
@@ -1016,8 +1014,13 @@ theorem silence_beats_missing_elements :
 
 /-! ### Art. 82: suspensão e cessação da atividade -/
 
-/-- Source: DL 102-D/2020 [anexo] art. 82 n.º 1 (vigor 2024-03-27). Suspension and restart are communicated within five days. -/
-def suspensionReportDeadline (event : Date) : Date := fimDiasUteis event 5
+/-- Source: DL 102-D/2020 [anexo] art. 82 n.º 1 (vigor 2024-03-27). Suspension and restart are
+communicated within five days of their date. -/
+def suspensionReportDeadline (event : Date) : Date := fimDoPrazo event 5
+
+/-- The fifth day after 2 March 2026 is a Saturday, which does not pass; after the 3rd, a Sunday. -/
+example : suspensionReportDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 7⟩ ∧
+    suspensionReportDeadline ⟨2026, 3, 3⟩ = ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Consequence of a period of inactivity. -/
 inductive InactivityEffect | nothing | conformityVistoriaBeforeRestart | licenceLapses
@@ -1112,12 +1115,12 @@ theorem day_forty_cliff :
 /-- Working days: 5, 8, 10, 15, 20, 30, 40, 50 and 90 of them. -/
 example :
     let start : Date := ⟨2026, 3, 2⟩
-    [reportAvailabilityDeadline start, suspensionReportDeadline start,
+    [reportAvailabilityDeadline start,
       licenceIssueDeadline start, annotationDeadline start, consultationDeadline start,
       completenessCheckDue start, simplifiedCheckDue start, certificateReplacementDeadline start,
       renunciationInfoDeadline start, bindingOpinionDeadline start, decisionDeadline start 0,
       renunciationDeadline start] =
-    [⟨2026, 3, 9⟩, ⟨2026, 3, 9⟩, ⟨2026, 3, 16⟩, ⟨2026, 3, 16⟩, ⟨2026, 3, 23⟩, ⟨2026, 3, 30⟩,
+    [⟨2026, 3, 9⟩, ⟨2026, 3, 16⟩, ⟨2026, 3, 16⟩, ⟨2026, 3, 23⟩, ⟨2026, 3, 30⟩,
       ⟨2026, 3, 30⟩, ⟨2026, 4, 14⟩, ⟨2026, 4, 14⟩, ⟨2026, 4, 28⟩, ⟨2026, 5, 13⟩,
       ⟨2026, 7, 10⟩] ∧
     vistoriaDeadline false start = some ⟨2026, 4, 14⟩ ∧
