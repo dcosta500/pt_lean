@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 202/2004 (hunting regime) — batch 002
@@ -15,18 +15,48 @@ coimas), 148 (revenue), 157 (municipal hunting councils).
 Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a pointer to Lei 173/99).
 
 ## Modelling choices and readings
-* These also refuse an act dated before the event that starts the period:
-  `comunicacaoResultadoTempestiva`, `remessaPAETempestiva`, `defesaTempestiva` and
-  `propostaTempestiva`.
-* Periods in days are calendar days added to a start date (`Law.Date.addDays`); periods in months/years end on the
-  corresponding day (`Law.Prazos.addMonths`). The statute says "dias" without "úteis". "Mais de três meses", "decorridos
-  cinco anos" and similar are read as strictly after the date on which the period ends. "Findo o prazo" is read as the
-  day after the last day.
+* Counting. The diploma has no rule of its own and says "dias", never "úteis" or "seguidos".
+  - Periods of an administrative procedure (art. 113 n.ºs 3 and 4, art. 117 n.ºs 3 to 5, art.
+    120 n.ºs 2, 4 and 5, art. 121 n.º 1) are working days (`fimDiasUteis`, CPA art. 87 b), c),
+    f)). The other reading, consecutive days, ends earlier.
+  - A report or a claim outside it (art. 113 n.º 6, art. 129 n.º 4) runs in consecutive days or in
+    months, and the end passes from a Sunday or holiday (Código Civil, arts. 279 e) and 296). For
+    art. 129 n.º 4 the other reading passes it also from a Saturday, as in arts. 132 to 134.
+  - Art. 69 n.ºs 2 and 3 end in the same way, because the applicant avoids them by paying. In the
+    other reading they measure elapsed time and do not pass.
+  - Art. 71 n.º 3: the exceptional renewal is requested in an administrative procedure, so the end
+    also passes from a Saturday (CPA art. 87 f)). In the Código Civil reading it does not.
+  - Arts. 132 to 134: art. 141 applies the Regime Geral das Contra-Ordenações, whose art. 41 n.º 1
+    (DL 433/82) applies criminal procedure (CPP art. 104 n.º 1, CPC art. 138 n.º 2): the end also
+    passes from a Saturday, with no judicial holidays, as the file is with the Administration. In
+    the Código Civil reading a Saturday does not move it. The 15 days of art. 133 n.º 1 are counted
+    one by one; in the reading of CC art. 279 d) they are two weeks.
+  - The rule "Saturday, Sunday or holiday" is that of `Law.Prazos.passaFimNoRegisto`.
+  - Durations and windows do not pass (art. 71 n.ºs 1 and 2, art. 89 n.º 2, art. 90 n.º 3, art.
+    108 n.º 2, art. 157 n.º 4).
+  Months and years end on the corresponding day (`Law.Prazos.addMonths`; `mesesAntes` counts them
+  back). "Mais de três meses" and "decorridos cinco anos" are read as strictly after the last day,
+  and "findo o qual" as from the day after it.
+* Art. 113 n.º 3: silence counts only after the last day. In the reading of CPA art. 130 n.º 2 a
+  notification sent up to the next working day is still in time.
+* Arts. 117 n.º 3, 120 and 121 n.º 1 ask for a "parecer favorável": the matter may be authorised
+  with one, or once the period ends with no opinion given within it (`podeAutorizarComParecer`). An
+  unfavourable opinion given in time bars it; a late one does not, although in another reading it
+  still binds if it arrives before the decision.
+* Art. 117 n.º 5: the suspended days are the working days after the request enters the DGRF, up to
+  the day the reply enters the ICN (in another reading the day of the request too). Only a request
+  made before the period ends suspends it, and an unanswered one keeps it suspended.
+* These refuse an act dated before the event that starts the period, which the words exclude:
+  `comunicacaoResultadoTempestiva` ("o resultado desta"), `remessaPAETempestiva` ("recebido o
+  PAE") and `propostaTempestiva` ("Finda a instrução"). `defesaTempestiva` does not: an accused
+  who answers before being notified is not worse off.
+* Art. 132 n.º 2: an extension counts only with well-founded reasons and once granted.
 * Facts left to other instruments or to judgment (portaria lists, "fundadas razões", conditions of art. 66 n.º 1 b) c),
   authorizations) are `Bool` inputs or parameters. Minimum amounts that a portaria may update (art. 76 n.º 3) and the
   daily kill limits (art. 108 n.º 5) are parameters.
 * Time of day is in minutes since midnight; sunrise and sunset are parameters. Weekday: `Date.weekday` (0 = Monday).
-* Art. 69 n.º 2 and n.º 3 are cumulative. In n.º 3 the "novo exame" replaces the old approval.
+* Art. 69 n.º 2 and n.º 3 are cumulative. In n.º 3 the "novo exame" replaces the old approval, and
+  the three months and the five years then count from it.
 * Art. 71 n.º 1: the card is valid to the 60th birthday and then in periods of five years; for a card issued after the
   60th birthday the text gives no rule, so no validity is computed (`none`).
 * Art. 79 n.º 3: a cartridge is described by number of projectiles, pellet diameter (tenths of a millimetre; 4,5 mm = 45)
@@ -39,15 +69,21 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
   The disjunctive reading is also defined, and `leituras_80_divergem` gives the cases where they differ.
 * Art. 88 n.º 1 b): "em período de lua cheia, de espera" is read as: major game may be hunted at any hour by approach, and by
   waiting only in full moon; c) the wild boar by both methods at any hour. N.º 2 adds a 16:00 limit and does not lift n.º 1.
-* Art. 89 n.º 3 b): the modalities listed (falconry, fox with hounds, bow or crossbow) are read as having only
-  Wednesdays and Saturdays that are not national holidays, not as having these in addition to the general days.
-* Art. 90 n.º 3: the 15-day ban is read as covering the terrain to be driven; the 500 m strip is banned only on the days of
-  the drive.
-* Art. 113/117/120/121: the 5-, 10- and 15-day opinion/decision periods are counted from the request; after the period the
-  procedure may continue without the opinion (art. 113 n.º 3 deems the authorization granted).
+* Art. 89 n.º 3 b): the modalities listed (falconry, fox with hounds, bow or crossbow) are read as
+  having only Wednesdays and Saturdays that are not national holidays, not as having these in
+  addition to the general days. "Não coincidentes com dia de feriado" is read as qualifying both
+  weekdays; in the other reading it qualifies the Saturdays only, and they differ on a holiday
+  Wednesday such as 10-6-2026.
+* Art. 89 n.º 4 (elections) applies to managed and unmanaged land.
+* Art. 90 n.º 3: the 15-day ban is read as covering the terrain to be driven; the 500 m strip is
+  banned only on the days of the drive. "Desde que devidamente sinalizados" is read as a condition
+  of both bans; in the other reading, of the strip only.
 * Art. 137: each letter of n.º 1 is a constructor of `Alinea`; n.º 2 lists are transcribed as lists.
-  The `tentativa`/`negligência` of n.º 4 are punishable but the text gives no reduction, so none is modelled.
-* Art. 139: integer percentages on cents with floor division; the remainder stays with the State (not stated).
+  The `tentativa`/`negligência` of n.º 4 are punishable and the diploma gives no reduction. DL
+  433/82 art. 17 n.º 4, which applies through art. 141, limits negligence to half of the maximum
+  when the law does not tell it apart from intent. Neither is modelled.
+* Art. 139: integer percentages on cents with floor division for the first three shares; the State
+  gets what is left, so no cent is lost (the text states no rounding rule).
 
 ## Findings
 * `pc_inversao`, `pc_teto_nao_cobre_f`: depends on the reading. Art. 137 n.º 3 sets the maximum for
@@ -79,16 +115,8 @@ art. 120 n.º 1, art. 121 n.º 2, art. 129 n.º 5 beyond the destination, art. 1
 namespace Law.Acts.DL_202_2004.P002
 
 open Law
-open Law.Prazos (addMonths)
-
-/-! ## Month subtraction (needed for "nos 12 meses que antecedem") -/
-
-/-- Date `k` months earlier, clipped to the last day of the month (mirror of `addMonths`). -/
-def subMonths (t : Date) (k : Nat) : Date :=
-  let n := t.y * 12 + (t.m - 1) - k
-  let y := n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+open Law.Prazos (addMonths mesesAntes calendario passaFim passaFimNoRegisto fimDoPrazo
+  fimDiasUteis emFalta uteisEntre)
 
 /-! ## Art. 69 — issue of the hunter's card -/
 
@@ -101,31 +129,65 @@ structure PedidoEmissao where
   dataPagamento : Date
   mantemCondicoes : Bool       -- art. 66 n.º 1 b) and c) still met
   cumpreArt67n3 : Bool         -- art. 67 n.º 3 documents (adapted)
-  novoExameAprovado : Bool
+  novoExame : Option (Date × Date) -- approval and communication dates of a new exam
 
-/-- Source: DL 202/2004 [decreto] art. 69 n.º 2 (vigor 1900-01-01). Payment more than three months after the approval was communicated. -/
-def maisDeTresMeses (p : PedidoEmissao) : Bool := decide (addMonths p.dataComunicacao 3 < p.dataPagamento)
+/-- The approval and communication dates of the exam that counts: a new one replaces the old.
+Source: DL 202/2004 [decreto] art. 69 n.º 3 (vigor 1900-01-01). -/
+def exameVigente (p : PedidoEmissao) : Date × Date :=
+  p.novoExame.getD (p.dataAprovacao, p.dataComunicacao)
 
-/-- Source: DL 202/2004 [decreto] art. 69 n.º 3 (vigor 1900-01-01). Five years elapsed since the approval without the fee being paid. -/
-def decorridosCincoAnos (p : PedidoEmissao) : Bool := decide (addMonths p.dataAprovacao 60 < p.dataPagamento)
+/-- Paid more than three months after the approval was communicated; the last day passes from a
+Sunday or holiday. Source: DL 202/2004 [decreto] art. 69 n.º 2 (vigor 1900-01-01). -/
+def maisDeTresMeses (p : PedidoEmissao) : Bool :=
+  decide (passaFim (addMonths (exameVigente p).2 3) < p.dataPagamento)
 
-/-- Source: DL 202/2004 [decreto] art. 69 n.º 1 (vigor 1900-01-01). The card is issued after payment of the fee and approval in the exam, with the extra requirements of n.º 2 (late payment: conditions maintained) and n.º 3 (five years: new exam, replacing the old approval). -/
+/-- Five years over since the approval without the fee being paid.
+Source: DL 202/2004 [decreto] art. 69 n.º 3 (vigor 1900-01-01). -/
+def decorridosCincoAnos (p : PedidoEmissao) : Bool :=
+  decide (passaFim (addMonths (exameVigente p).1 60) < p.dataPagamento)
+
+/-- Fee and approval, with the proof of n.º 2 after a late payment and a new exam after five years.
+Source: DL 202/2004 [decreto] art. 69 n.º 1 (vigor 1900-01-01). -/
 def podeEmitirCarta (p : PedidoEmissao) : Bool :=
   p.taxaPaga
-    && (if decorridosCincoAnos p then p.novoExameAprovado else p.aprovadoExame)
+    && (p.aprovadoExame || p.novoExame.isSome)
+    && !decorridosCincoAnos p
     && (!maisDeTresMeses p || (p.mantemCondicoes && p.cumpreArt67n3))
 
 theorem sem_taxa_sem_carta (p : PedidoEmissao) (h : p.taxaPaga = false) : podeEmitirCarta p = false := by
   simp [podeEmitirCarta, h]
 
-theorem cinco_anos_exigem_novo_exame (p : PedidoEmissao) (h5 : decorridosCincoAnos p = true)
-    (h : podeEmitirCarta p = true) : p.novoExameAprovado = true := by
-  simp [podeEmitirCarta, h5] at h
-  exact h.1.2
+theorem cinco_anos_exigem_novo_exame (p : PedidoEmissao)
+    (h5 : passaFim (addMonths p.dataAprovacao 60) < p.dataPagamento)
+    (h : podeEmitirCarta p = true) : p.novoExame.isSome = true := by
+  cases hn : p.novoExame with
+  | none => simp [podeEmitirCarta, decorridosCincoAnos, exameVigente, hn, h5] at h
+  | some e => rfl
 
 theorem pagamento_pontual (p : PedidoEmissao) (ht : p.taxaPaga = true) (ha : p.aprovadoExame = true)
     (h3 : maisDeTresMeses p = false) (h5 : decorridosCincoAnos p = false) : podeEmitirCarta p = true := by
   simp [podeEmitirCarta, ht, ha, h3, h5]
+
+/-- Approval of 2018 and fee paid on 2-3-2026: with no new exam there is no card; with one
+communicated on 23-2-2026, the card is issued with no proof of the conditions. -/
+example :
+    let p : PedidoEmissao :=
+      { aprovadoExame := true, taxaPaga := true, dataAprovacao := ⟨2018, 2, 26⟩,
+        dataComunicacao := ⟨2018, 3, 5⟩, dataPagamento := ⟨2026, 3, 2⟩,
+        mantemCondicoes := false, cumpreArt67n3 := false, novoExame := none }
+    podeEmitirCarta p = false ∧
+      podeEmitirCarta { p with novoExame := some (⟨2026, 2, 16⟩, ⟨2026, 2, 23⟩) } = true := by
+  decide +kernel
+
+/-- Three months from 7-3-2026 end on a Sunday: a payment on Monday, 8 June, is not late. -/
+example :
+    let p : PedidoEmissao :=
+      { aprovadoExame := true, taxaPaga := true, dataAprovacao := ⟨2026, 3, 2⟩,
+        dataComunicacao := ⟨2026, 3, 7⟩, dataPagamento := ⟨2026, 6, 8⟩,
+        mantemCondicoes := false, cumpreArt67n3 := false, novoExame := none }
+    maisDeTresMeses p = false ∧
+      maisDeTresMeses { p with dataPagamento := ⟨2026, 6, 9⟩ } = true := by
+  decide +kernel
 
 /-- Source: DL 202/2004 [decreto] art. 69 n.º 4 (vigor 1900-01-01). The card issued by the ICNF shows number, holder's name, birth date and civil identification number, and issue and validity dates. -/
 structure Carta where
@@ -167,12 +229,19 @@ inductive FaseRenovacao
   | caducada        -- more than five years after the end
   deriving DecidableEq, Repr
 
-/-- Source: DL 202/2004 [decreto] art. 71 n.º 2 e n.º 3 (vigor 2015-08-26). Ordinary renewal in the 12 months before the end of validity; exceptional renewal within five years after it, on pain of lapse. -/
+/-- Ordinary renewal in the 12 months before the end of validity; exceptional renewal within five
+years after it, to the next working day, on pain of lapse.
+Source: DL 202/2004 [decreto] art. 71 n.º 2 e n.º 3 (vigor 2015-08-26). -/
 def faseRenovacao (fimValidade hoje : Date) : FaseRenovacao :=
-  if hoje < subMonths fimValidade 12 then .valida
+  if hoje < mesesAntes fimValidade 12 then .valida
   else if hoje ≤ fimValidade then .janelaOrdinaria
-  else if hoje ≤ addMonths fimValidade 60 then .excepcional
+  else if hoje ≤ passaFimNoRegisto (addMonths fimValidade 60) then .excepcional
   else .caducada
+
+/-- Validity ended on 31-5-2021: the five years end on a Sunday, so 1 June 2026 is in time. -/
+example : [1, 2].map (fun d => faseRenovacao ⟨2021, 5, 31⟩ ⟨2026, 6, d⟩) =
+    [.excepcional, .caducada] := by
+  decide +kernel
 
 /-- Source: DL 202/2004 [decreto] art. 71 n.º 4 (vigor 2015-08-26). Renewal requires the conditions of art. 66 n.º 1 b) and c) and the documents of art. 67 n.º 3 (adapted), in the window of n.º 2 or n.º 3. -/
 def podeRenovar (fimValidade hoje : Date) (condicoes documentos : Bool) : Bool :=
@@ -484,6 +553,12 @@ def diaDeEleicaoProibido (nacional localNaArea : Bool) : Bool := nacional || loc
 def podeCacarNaoOrdenado (m : ModalidadeNO) (d : Date) (feriado nacional localNaArea : Bool) : Bool :=
   diaCacaNaoOrdenado m d feriado && !diaDeEleicaoProibido nacional localNaArea
 
+/-- A hunting day on managed land with no election or referendum.
+Source: DL 202/2004 [decreto] art. 89 n.º 1 e n.º 4 (vigor 2005-11-29). -/
+def podeCacarOrdenado (cat : CategoriaDia) (z : Zona) (d : Date)
+    (feriado noPlano diaEscolha nacional localNaArea : Bool) : Bool :=
+  diaCacaOrdenado cat z d feriado noPlano diaEscolha && !diaDeEleicaoProibido nacional localNaArea
+
 theorem eleicao_prevalece (m : ModalidadeNO) (d : Date) (f l : Bool) :
     podeCacarNaoOrdenado m d f true l = false := by simp [podeCacarNaoOrdenado, diaDeEleicaoProibido]
 
@@ -496,6 +571,15 @@ theorem sabado_batida_inverno :
     diaCacaNaoOrdenado .batidaRaposaOuJavali ⟨2026, 1, 3⟩ false = true
     ∧ diaCacaNaoOrdenado .batidaRaposaOuJavali ⟨2026, 3, 7⟩ false = false := by decide
 
+/-- Thursday, 17 December 2026, on a ZCA: an election takes the day away. -/
+example : [false, true].map (fun eleicao =>
+      podeCacarOrdenado .menorSedentaria .zca ⟨2026, 12, 17⟩ false false false eleicao false) =
+    [true, false] := by
+  decide
+
+/-- Wednesday, 10 June 2026, a national holiday: no falconry in the reading taken. -/
+example : diaCacaNaoOrdenado .cetraria ⟨2026, 6, 10⟩ true = false := by decide
+
 theorem alteracao_unica : alteracaoEscolhaPermitida 0 = true ∧ alteracaoEscolhaPermitida 1 = false := by decide
 
 /-! ## Art. 90 — methods -/
@@ -507,7 +591,8 @@ def batidaCaesPermitidos (cacaMaior comCaes : Bool) : Bool := !(cacaMaior && com
 def saltoNaoOrdenadoValido (cacadoresPorLinha distanciaEntreLinhas : Nat) : Bool :=
   decide (cacadoresPorLinha ≤ 5) && decide (150 ≤ distanciaEntreLinhas)
 
-/-- Source: DL 202/2004 [decreto] art. 90 n.º 3 (vigor 2018-04-12). On unmanaged land to be driven (batida or montaria) hunting is forbidden in the 15 days before the drive; the 500 m strip around it is closed on the days of the drive (when signposted). -/
+/-- On signposted unmanaged land to be driven (batida or montaria) hunting is forbidden in the 15
+days before the drive. Source: DL 202/2004 [decreto] art. 90 n.º 3 (vigor 2018-04-12). -/
 def proibidoCacarNoTerreno (dataBatida dataCaca : Date) (sinalizado : Bool) : Bool :=
   sinalizado && decide (dataBatida.toDays ≤ dataCaca.toDays + 15) && decide (dataCaca.toDays < dataBatida.toDays)
 
@@ -556,25 +641,41 @@ theorem periodo_mais_cinco_dias :
 
 /-! ## Art. 113 — population control -/
 
-/-- Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01). Days the DGRF has to decide (5; 10 in classified areas). -/
+/-- Working days the DGRF has to decide: 5, or 10 in classified areas.
+Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01). -/
 def prazoDecisaoCorrecao (areaClassificada : Bool) : Nat := if areaClassificada then 10 else 5
 
-/-- Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01). The authorization is deemed granted when the DGRF has not decided by the end of the period. -/
-def deferidoTacitamente (pedido hoje : Date) (areaClassificada decidiu : Bool) : Bool :=
-  !decidiu && decide (pedido.addDays (prazoDecisaoCorrecao areaClassificada) < hoje)
+/-- Deemed granted once the period ends with no decision, `decisao` being its date; a later
+decision does not undo it.
+Source: DL 202/2004 [decreto] art. 113 n.º 3 e n.º 4 (vigor 1900-01-01). -/
+def deferidoTacitamente (pedido hoje : Date) (areaClassificada : Bool)
+    (decisao : Option Date) : Bool :=
+  emFalta (fimDiasUteis pedido (prazoDecisaoCorrecao areaClassificada)) hoje decisao
 
 /-- Source: DL 202/2004 [decreto] art. 113 n.º 1 e n.º 2 (vigor 1900-01-01). A correction action needs a legitimate aim (damage or public health and safety) and the DGRF's authorization (express or tacit). -/
 def correcaoPermitida (finalidadeLegitima autorizada : Bool) : Bool := finalidadeLegitima && autorizada
 
-/-- Source: DL 202/2004 [decreto] art. 113 n.º 6 (vigor 1900-01-01). The result is reported to the DGRF within 30 days of the end of the action. -/
+/-- The result is reported within 30 days of the end of the action; the last day passes from a
+Sunday or holiday. Source: DL 202/2004 [decreto] art. 113 n.º 6 (vigor 1900-01-01). -/
 def comunicacaoResultadoTempestiva (fimAcao comunicacao : Date) : Bool :=
-  decide (fimAcao ≤ comunicacao) && decide (comunicacao ≤ fimAcao.addDays 30)
+  decide (fimAcao ≤ comunicacao) && decide (comunicacao ≤ fimDoPrazo fimAcao 30)
 
 theorem classificada_dobra : prazoDecisaoCorrecao true = 2 * prazoDecisaoCorrecao false := by decide
 
-theorem tacito_no_sexto_dia :
-    deferidoTacitamente ⟨2026, 3, 1⟩ ⟨2026, 3, 6⟩ false false = false
-    ∧ deferidoTacitamente ⟨2026, 3, 1⟩ ⟨2026, 3, 7⟩ false false = true := by decide
+/-- A request of Monday, 2 March 2026: the grant exists on the 10th (the 17th in a classified
+area), and a refusal of 1 June does not undo it. -/
+theorem tacito_apos_prazo_em_dias_uteis :
+    [9, 10].map (fun d => deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ false none) =
+      [false, true]
+    ∧ [16, 17].map (fun d => deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ true none) =
+      [false, true]
+    ∧ deferidoTacitamente ⟨2026, 3, 2⟩ ⟨2026, 6, 1⟩ false (some ⟨2026, 6, 1⟩) = true := by
+  decide +kernel
+
+/-- An action ended on 1-5-2026: the 30th day is a Sunday, so 1 June is in time. -/
+example : [1, 2].map (fun d => comunicacaoResultadoTempestiva ⟨2026, 5, 1⟩ ⟨2026, 6, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 117 — classified areas -/
 
@@ -582,19 +683,30 @@ theorem tacito_no_sexto_dia :
 def autorizacaoArt4Valida (areaClassificada parecerFavoravel autorizada : Bool) : Bool :=
   autorizada && (!areaClassificada || parecerFavoravel)
 
-/-- Source: DL 202/2004 [decreto] art. 117 n.º 5 (vigor 2005-11-29). Days of suspension of the ICN's opinion period: from the first request entering the DGRF to the reply entering the ICN (a single time). -/
-def suspensaoParecer (pedidoInfo : Option (Date × Date)) : Nat :=
-  match pedidoInfo with
-  | none => 0
-  | some (entrada, resposta) => resposta.toDays - entrada.toDays
+/-- Last day of the ICN's 15 working days on the PAE, `none` while a request keeps it suspended.
+`pedido` holds the day the first request entered the DGRF and, if any, that of the reply at the ICN.
+Source: DL 202/2004 [decreto] art. 117 n.º 3 e n.º 5 (vigor 2005-11-29). -/
+def fimPrazoParecerPAE (recebidoNoICN hoje : Date)
+    (pedido : Option (Date × Option Date)) : Option Date :=
+  let semSuspensao := fimDiasUteis recebidoNoICN 15
+  match pedido with
+  | none => some semSuspensao
+  | some (entrada, resposta) =>
+    if semSuspensao < entrada then some semSuspensao
+    else (resposta.filter fun r => decide (r ≤ hoje)).map fun r =>
+      fimDiasUteis recebidoNoICN (15 + uteisEntre calendario.biz entrada.toDays r.toDays)
 
-/-- Source: DL 202/2004 [decreto] art. 117 n.º 3 e n.º 5 (vigor 2005-11-29). The ICN has 15 days (plus the suspension) to give its opinion on the PAE; after that the procedure may continue without it. -/
-def parecerPAEPodeDispensar (recebidoNoICN hoje : Date) (pedidoInfo : Option (Date × Date)) (parecerEmitido : Bool) : Bool :=
-  parecerEmitido || decide (recebidoNoICN.addDays (15 + suspensaoParecer pedidoInfo) < hoje)
+/-- The procedure on the PAE may go on without the opinion: the period ended and none was given
+within it (`parecer` is its date).
+Source: DL 202/2004 [decreto] art. 117 n.º 3 (vigor 2005-11-29). -/
+def parecerPAEPodeDispensar (recebidoNoICN hoje : Date) (pedido : Option (Date × Option Date))
+    (parecer : Option Date) : Bool :=
+  (fimPrazoParecerPAE recebidoNoICN hoje pedido).any fun fim => emFalta fim hoje parecer
 
-/-- Source: DL 202/2004 [decreto] art. 117 n.º 4 (vigor 2005-11-29). The DGRF has five days to forward the PAE to the ICN. -/
+/-- The DGRF has five working days to forward the PAE to the ICN.
+Source: DL 202/2004 [decreto] art. 117 n.º 4 (vigor 2005-11-29). -/
 def remessaPAETempestiva (recebidoNaDGRF remetido : Date) : Bool :=
-  decide (recebidoNaDGRF ≤ remetido) && decide (remetido ≤ recebidoNaDGRF.addDays 5)
+  decide (recebidoNaDGRF ≤ remetido) && decide (remetido ≤ fimDiasUteis recebidoNaDGRF 5)
 
 /-- Source: DL 202/2004 [decreto] art. 117 n.º 7 (vigor 2005-11-29). In classified areas hunting is not allowed until the PAE is approved. -/
 def cacaPermitidaAreaClassificada (areaClassificada paeAprovado : Bool) : Bool := !areaClassificada || paeAprovado
@@ -603,26 +715,74 @@ def cacaPermitidaAreaClassificada (areaClassificada paeAprovado : Bool) : Bool :
 def paeCompleto (especiesEProcessos numeroExemplares jornadasELimite cacaMaiorNaoJavali sexoIdadeIndicados : Bool) : Bool :=
   especiesEProcessos && numeroExemplares && jornadasELimite && (!cacaMaiorNaoJavali || sexoIdadeIndicados)
 
+/-- PAE received by the ICN on 2-3-2026. With no request the period ends on 23 March; with one
+from the 4th to the 10th, on the 27th; while unanswered it does not end. -/
 theorem suspensao_alonga_prazo :
-    parecerPAEPodeDispensar ⟨2026, 3, 1⟩ ⟨2026, 3, 17⟩ none false = true
-    ∧ parecerPAEPodeDispensar ⟨2026, 3, 1⟩ ⟨2026, 3, 17⟩ (some (⟨2026, 3, 2⟩, ⟨2026, 3, 6⟩)) false = false := by decide
+    [23, 24].map (fun d => parecerPAEPodeDispensar ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none none) =
+      [false, true]
+    ∧ [27, 28].map (fun d => parecerPAEPodeDispensar ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+        (some (⟨2026, 3, 4⟩, some ⟨2026, 3, 10⟩)) none) = [false, true]
+    ∧ parecerPAEPodeDispensar ⟨2026, 3, 2⟩ ⟨2026, 4, 20⟩
+        (some (⟨2026, 3, 4⟩, none)) none = false := by
+  decide +kernel
+
+/-- A request made on 1 April, after the period ended, does not reopen it. -/
+example : parecerPAEPodeDispensar ⟨2026, 3, 2⟩ ⟨2026, 4, 20⟩
+    (some (⟨2026, 4, 1⟩, some ⟨2026, 5, 29⟩)) none = true := by
+  decide +kernel
+
+/-- The PAE forwarded on the fifth working day, 9 March, is in time. -/
+example : [9, 10].map (fun d => remessaPAETempestiva ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 theorem sem_pae_sem_caca : cacaPermitidaAreaClassificada true false = false := by decide
 
 /-! ## Arts. 120 and 121 — ICN opinions -/
 
-/-- Source: DL 202/2004 [decreto] art. 120 n.º 2 (vigor 2005-11-29). Days for the ICN opinion on rabbit hunting in July and on ferret hunting. -/
+/-- Source: DL 202/2004 [decreto] art. 120 n.º 2 (vigor 2005-11-29). Working days for the ICN
+opinion on rabbit hunting in July and on ferret hunting. -/
 def prazoParecerCoelhoFurao : Nat := 5
 
-/-- Source: DL 202/2004 [decreto] art. 120 n.º 4 (vigor 2005-11-29). Days for the ICN opinion on the editais listed. -/
+/-- Source: DL 202/2004 [decreto] art. 120 n.º 4 (vigor 2005-11-29). Working days for the ICN
+opinion on the editais listed. -/
 def prazoParecerEditais : Nat := 10
 
-/-- Source: DL 202/2004 [decreto] art. 120 n.º 5 e art. 121 n.º 1 (vigor 2005-11-29). Days for the ICN opinion on the authorizations of art. 113 n.º 2. -/
+/-- Source: DL 202/2004 [decreto] art. 120 n.º 5 e art. 121 n.º 1 (vigor 2005-11-29). Working days
+for the ICN opinion on the authorizations of art. 113 n.º 2. -/
 def prazoParecerCorrecao : Nat := 5
 
-/-- Source: DL 202/2004 [decreto] art. 120 n.º 2 (vigor 2005-11-29). After the period, the procedure continues without the opinion. -/
-def podeProsseguirSemParecer (pedido hoje : Date) (prazo : Nat) (parecerEmitido : Bool) : Bool :=
-  parecerEmitido || decide (pedido.addDays prazo < hoje)
+/-- After `prazo` working days with no opinion (`parecer` is its date) the procedure goes on
+without it. Source: DL 202/2004 [decreto] art. 120 n.º 2 (vigor 2005-11-29). -/
+def podeProsseguirSemParecer (pedido hoje : Date) (prazo : Nat) (parecer : Option Date) : Bool :=
+  emFalta (fimDiasUteis pedido prazo) hoje parecer
+
+/-- An opinion of the ICN: the day it was given and whether it is favourable. -/
+structure Parecer where
+  data : Date
+  favoravel : Bool
+
+/-- May be authorised: with a favourable opinion, or once the period ended with none given within
+it. `fim` is the last day of the period, `none` while suspended.
+Source: DL 202/2004 [decreto] art. 117 n.º 3, art. 120 n.ºs 2, 4, 5 e art. 121 n.º 1 (vigor
+2005-11-29). -/
+def podeAutorizarComParecer (fim : Option Date) (hoje : Date) (parecer : Option Parecer) : Bool :=
+  parecer.any (fun p => p.favoravel && decide (p.data ≤ hoje))
+    || fim.any fun f => emFalta f hoje (parecer.map Parecer.data)
+
+/-- An unfavourable opinion given in time bars the authorization on any later day. -/
+theorem parecer_desfavoravel_no_prazo_impede (fim hoje : Date) (p : Parecer)
+    (hf : p.favoravel = false) (hp : p.data ≤ fim) :
+    podeAutorizarComParecer (some fim) hoje (some p) = false := by
+  simp [podeAutorizarComParecer, emFalta, hf, hp]
+
+/-- Opinion on a correction asked on 2-3-2026: silence lets the DGRF decide only from the 10th,
+and an unfavourable opinion of 1 April comes too late to bar it. -/
+example : [9, 10].map (fun d => podeProsseguirSemParecer ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+      prazoParecerCorrecao none) = [false, true]
+    ∧ podeAutorizarComParecer (some (fimDiasUteis ⟨2026, 3, 2⟩ prazoParecerCorrecao))
+      ⟨2026, 4, 2⟩ (some ⟨⟨2026, 4, 1⟩, false⟩) = true := by
+  decide +kernel
 
 /-- Source: DL 202/2004 [decreto] art. 120 n.º 3 (vigor 2005-11-29). Hunting deer, fallow deer, roe deer and mouflon on unmanaged land needs the joint authorization of the two ministries. -/
 def cacaVeadoEtcNaoOrdenadoPermitida (autorizacaoConjunta : Bool) : Bool := autorizacaoConjunta
@@ -649,42 +809,63 @@ def podeApreender (serviuOuDestinava serviraDeProva : Bool) : Bool := serviuOuDe
 def deveRestituir (necessarioParaProva podeSerPerdido decisaoDefinitiva declaradoPerdido : Bool) : Bool :=
   (!necessarioParaProva && !podeSerPerdido) || (decisaoDefinitiva && !declaradoPerdido)
 
-/-- Source: DL 202/2004 [decreto] art. 129 n.º 4 (vigor 1900-01-01). Seized objects not claimed within two months of the notification to take them back are forfeit to the State. -/
-def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamado : Bool) : Bool :=
-  !reclamado && decide (addMonths notificacao 2 < hoje)
+/-- Forfeit to the State if not claimed within two months of the notification (`reclamacao` is the
+date of the claim). Source: DL 202/2004 [decreto] art. 129 n.º 4 (vigor 1900-01-01). -/
+def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamacao : Option Date) : Bool :=
+  emFalta (passaFim (addMonths notificacao 2)) hoje reclamacao
 
 /-- Source: DL 202/2004 [decreto] art. 129 n.º 5 (vigor 1900-01-01). Forfeited goods and products go to the DGRF (the beneficiary). -/
 def beneficiarioDosBensPerdidos : String := "DGRF"
 
 theorem perdido_dois_meses :
-    perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 3, 31⟩ false = false
-    ∧ perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 4, 1⟩ false = true := by decide
+    perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 3, 31⟩ none = false
+    ∧ perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 4, 1⟩ none = true := by
+  decide +kernel
+
+/-- A claim made in June does not save objects already forfeit; and where the two months end on a
+Sunday, 31 May, they are forfeit only from 2 June. -/
+example : perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 6, 15⟩ (some ⟨2026, 6, 10⟩) = true
+    ∧ [1, 2].map (fun d => perdidoPorNaoReclamacao ⟨2026, 3, 31⟩ ⟨2026, 6, d⟩ none) =
+      [false, true] := by
+  decide +kernel
 
 theorem prova_necessaria_nao_restitui (p d : Bool) : deveRestituir true p false d = false := by
   simp [deveRestituir]
 
 /-! ## Arts. 132 to 134 — procedure -/
 
-/-- Source: DL 202/2004 [decreto] art. 132 n.º 1 e n.º 2 (vigor 1900-01-01). The investigation lasts 60 days; with well-founded reasons the competent entity may ask for an extension for the time strictly needed. -/
-def fimInstrucao (inicio : Date) (prorrogacaoDias : Option Nat) (fundadasRazoes : Bool) : Date :=
-  match prorrogacaoDias with
-  | some k => if fundadasRazoes then inicio.addDays (60 + k) else inicio.addDays 60
-  | none => inicio.addDays 60
+/-- 60 days, plus the extension asked with well-founded reasons and granted; the last day passes to
+a working day. Source: DL 202/2004 [decreto] art. 132 n.º 1 e n.º 2 (vigor 1900-01-01). -/
+def fimInstrucao (inicio : Date) (prorrogacaoDias : Option Nat)
+    (fundadasRazoes concedida : Bool) : Date :=
+  let extra := if fundadasRazoes && concedida then prorrogacaoDias.getD 0 else 0
+  passaFimNoRegisto (inicio.addDays (60 + extra))
 
-/-- Source: DL 202/2004 [decreto] art. 133 n.º 1 (vigor 1900-01-01). The accused answers, lists witnesses, files documents or appears within 15 days of the notification. -/
+/-- The accused answers within 15 days of the notification; the last day passes to a working day.
+Source: DL 202/2004 [decreto] art. 133 n.º 1 (vigor 1900-01-01). -/
 def defesaTempestiva (notificacao resposta : Date) : Bool :=
-  decide (notificacao ≤ resposta) && decide (resposta ≤ notificacao.addDays 15)
+  decide (resposta ≤ passaFimNoRegisto (notificacao.addDays 15))
 
 /-- Source: DL 202/2004 [decreto] art. 133 n.º 3 (vigor 1900-01-01). The accused may replace witnesses until the day set for the hearing, bringing them himself. -/
 def substituicaoTestemunhaPermitida (hoje diaDaAudicao : Date) (apresentadaPeloArguido : Bool) : Bool :=
   decide (hoje ≤ diaDaAudicao) && apresentadaPeloArguido
 
-/-- Source: DL 202/2004 [decreto] art. 134 n.º 1 (vigor 1900-01-01). The investigator drafts the reasoned decision proposal within 20 days after the investigation ends. -/
+/-- The reasoned proposal within 20 days after the investigation ends; the last day passes to a
+working day. Source: DL 202/2004 [decreto] art. 134 n.º 1 (vigor 1900-01-01). -/
 def propostaTempestiva (fimDaInstrucao proposta : Date) : Bool :=
-  decide (fimDaInstrucao ≤ proposta) && decide (proposta ≤ fimDaInstrucao.addDays 20)
+  decide (fimDaInstrucao ≤ proposta)
+    && decide (proposta ≤ passaFimNoRegisto (fimDaInstrucao.addDays 20))
 
-theorem prorrogacao_sem_razoes (d : Date) (k : Nat) : fimInstrucao d (some k) false = d.addDays 60 := by
-  simp [fimInstrucao]
+/-- In each case the last day is Sunday, 31 May 2026, and Monday, 1 June, is in time. -/
+example : fimInstrucao ⟨2026, 4, 1⟩ none false false = ⟨2026, 6, 1⟩
+    ∧ [1, 2].map (fun d => defesaTempestiva ⟨2026, 5, 16⟩ ⟨2026, 6, d⟩) = [true, false]
+    ∧ [1, 2].map (fun d => propostaTempestiva ⟨2026, 5, 11⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
+
+/-- An extension of 30 days that was not granted changes nothing. -/
+example : fimInstrucao ⟨2026, 4, 1⟩ (some 30) true false = ⟨2026, 6, 1⟩
+    ∧ fimInstrucao ⟨2026, 4, 1⟩ (some 30) true true = ⟨2026, 6, 30⟩ := by
+  decide +kernel
 
 /-! ## Art. 137 — contra-ordenações and coimas -/
 
@@ -776,21 +957,20 @@ theorem transporte_recolha_mais_grave :
 
 theorem renovacao_excepcional_coima :
     infraccaoRenovacaoExcepcional ⟨2026, 1, 1⟩ ⟨2027, 1, 1⟩ = some Alinea.r
-    ∧ coima Alinea.r false = (5000, 50000) := by decide
+    ∧ coima Alinea.r false = (5000, 50000) := by
+  decide +kernel
 
 /-! ## Art. 139 — split of the coimas -/
 
-/-- Source: DL 202/2004 [decreto] art. 139 (vigor 1900-01-01). Shares of a coima in cents: 10% the detecting entity, 20% the investigating entity, 10% the entity that applies it, 60% the State (floor division). -/
+/-- Shares of a coima in cents: 10% detecting entity, 20% investigating entity, 10% the one that
+applies it, and the State the rest. Source: DL 202/2004 [decreto] art. 139 (vigor 1900-01-01). -/
 def distribuicao (c : Int) : Int × Int × Int × Int :=
-  (c * 10 / 100, c * 20 / 100, c * 10 / 100, c * 60 / 100)
+  (c * 10 / 100, c * 20 / 100, c * 10 / 100,
+    c - (c * 10 / 100 + c * 20 / 100 + c * 10 / 100))
 
-theorem distribuicao_soma_exata (c : Int) (h : c % 10 = 0) :
-    (distribuicao c).1 + (distribuicao c).2.1 + (distribuicao c).2.2.1 + (distribuicao c).2.2.2 = c := by
-  simp only [distribuicao]
-  omega
-
-theorem distribuicao_nao_excede (c : Int) (h : 0 ≤ c) :
-    (distribuicao c).1 + (distribuicao c).2.1 + (distribuicao c).2.2.1 + (distribuicao c).2.2.2 ≤ c := by
+theorem distribuicao_soma_exata (c : Int) :
+    (distribuicao c).1 + (distribuicao c).2.1 + (distribuicao c).2.2.1
+      + (distribuicao c).2.2.2 = c := by
   simp only [distribuicao]
   omega
 

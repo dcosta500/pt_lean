@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 202/2004 (caça): conselhos cinegéticos municipais, territorial limit, exclusion from ZCM, information
@@ -9,21 +9,33 @@ import Law.Prazos.Counting
 for the exclusion of land from a ZCM), 168 n.º 2 (court clerks must send certified final decisions within 15 days).
 
 ## Modelling choices and readings
-* Days are day numbers (`Date.toDays`); a period of n days is nominal: its last day is trigger plus n, the trigger not
-  counted. The transfer of an end falling on a closed day is not applied.
-* Art. 158 d): the text does not say what starts the 15 days; the start (the day the opinion is requested) is an input.
-  "findo o qual pode o procedimento prosseguir" is read as: strictly after the last day. The opinion of alínea e) has no
-  deadline and alíneas a), b), c) and f) are tasks without decidable condition, so they are not encoded.
-* Art. 160 n.º 1: the "período de cinco anos após a entrada em vigor da Lei n.º 173/99" is an input (`inPeriod`), as
-  its dates are not in this text. The limit is 50 % of the municipality's area unless a despacho (n.º 2) sets another
-  percentage; that despacho must follow the hearing of the councils (`councilsHeard`). The exception for
-  "situações existentes" is read as exempting the areas of zones existing at the date of entry into force of the
-  decree-law: the exempt area is an input subtracted from the counted area. The "designadamente" grounds of n.º 3 are
-  not exhaustive and not decidable, so they are not encoded.
-* Art. 167 n.º 1: "um ano sobre a data de publicação" is read as ending on the anniversary (`addMonths 12`),
-  inclusive. N.º 2 applies a different (older) rule to ZCM created under DL 227-B/2000, whose text is not in this
-  batch: the request is then not judged by n.º 1 (`OldRegime`).
-* Art. 168 n.º 2: the 15 days run from the trânsito em julgado; a certificate sent on the 15th day is on time.
+* Counting: the act has no rule of its own. Art. 158 d) is a period of an administrative procedure
+  and runs in working days (DL 4/2015 [anexo] art. 87 b), c), f)); the other reading counts
+  consecutive days (Código Civil art. 279).
+* Art. 158 d): the text does not say what starts the 15 days; the start (the day the opinion is
+  requested) is an input. "findo o qual pode o procedimento prosseguir" is read as: strictly after
+  the last day, and an opinion given after it no longer stops the procedure. The opinion of alínea
+  e) has no deadline and alíneas a), b), c) and f) are tasks without decidable condition, so they
+  are not encoded.
+* Art. 160 n.º 1: the "período de cinco anos após a entrada em vigor da Lei n.º 173/99" is an
+  input (`inPeriod`), as its dates are not in this text: that law was to enter into force one year
+  after its publication (Lei 173/1999 art. 53), so the five years ended in September 2005. The
+  limit is 50 % of the municipality's area unless a despacho (n.º 2) sets another percentage; that
+  despacho must follow the hearing of the councils (`councilsHeard`). The exception for "situações
+  existentes" is read as exempting the areas of zones existing at the date of entry into force of
+  the decree-law: the exempt area is an input subtracted from the counted area. The
+  "designadamente" grounds of n.º 3 are not exhaustive and not decidable, so they are not encoded.
+* Art. 167 n.º 1: the "prazo de um ano" is counted by the calendar (`addMonths 12`). It is a request
+  to the Administration, so an end on a Saturday, Sunday or holiday passes to the next working day
+  (DL 4/2015 [anexo] art. 87 f)). N.º 2 applies a different (older) rule to ZCM created under DL
+  227-B/2000, whose text is not in this batch: the request is then not judged by n.º 1
+  (`oldRegimeDL227B2000`).
+* Art. 168 n.º 2: the 15 consecutive days run from the trânsito em julgado, and an end on a Sunday
+  or holiday passes (Código Civil arts. 279 e) and 296). They are counted to the letter; read as
+  two weeks (art. 279 d)), they end one day earlier, before the end passes: from Saturday, 16 May
+  2026, the two weeks end on Saturday, 30 May, and the 15 days on Monday, 1 June. The case is over
+  and the certificate informs the DGRF; the other reading takes it as an act of the court case,
+  under the Código de Processo Civil, with the judicial holidays.
 
 ## Findings
 None.
@@ -48,30 +60,35 @@ inductive OpinionMatter
   | renewalOfTransferOfManagementOfNonOrderedLand
   deriving DecidableEq, Repr
 
-/-- Number of days to give the opinion. -/
-def opinionDays : Nat := 15
+/-- Source: DL 202/2004 [decreto] art. 158 alínea d) (vigor 1900-01-01). Last of the 15 working
+days for the opinion asked on `pedido`. -/
+def opinionDeadline (pedido : Date) : Date := fimDiasUteis pedido 15
 
-/-- Source: DL 202/2004 [decreto] art. 158 alínea d) (vigor 1900-01-01). Last day of the 15-day period for the opinion. -/
-def opinionDeadline (requested : Nat) : Nat := requested + opinionDays
+/-- Source: DL 202/2004 [decreto] art. 158 alínea d) (vigor 1900-01-01). On the day `hoje` the
+procedure may proceed and be decided without the opinion: the 15 days are over and none was given in
+them. `parecer` = the day of the opinion, if any. -/
+def mayProceedWithoutOpinion (_m : OpinionMatter) (pedido : Date) (parecer : Option Date)
+    (hoje : Date) : Bool :=
+  emFalta (opinionDeadline pedido) hoje parecer
 
-/-- Source: DL 202/2004 [decreto] art. 158 alínea d) (vigor 1900-01-01). The procedure may proceed and be decided
-without the opinion once the 15 days are over and no opinion has been issued. -/
-def mayProceedWithoutOpinion (_m : OpinionMatter) (requested today : Nat) (opinionIssued : Bool) : Bool :=
-  !opinionIssued && opinionDeadline requested < today
+/-- Source: DL 202/2004 [decreto] art. 158 alínea d) (vigor 1900-01-01). The opinion is on time when
+given on or before the last day. -/
+def opinionOnTime (pedido dado : Date) : Bool := decide (dado ≤ opinionDeadline pedido)
 
-/-- Source: DL 202/2004 [decreto] art. 158 alínea d) (vigor 1900-01-01). The opinion is on time when given on or
-before the last day. -/
-def opinionOnTime (requested given : Nat) : Bool := given ≤ opinionDeadline requested
+/-- Opinion asked on Monday, 2-3-2026: the last day is 23-3. One given on 11-4 changes nothing. -/
+theorem proceed_cliff (materia : OpinionMatter) :
+    mayProceedWithoutOpinion materia ⟨2026, 3, 2⟩ none ⟨2026, 3, 23⟩ = false ∧
+    mayProceedWithoutOpinion materia ⟨2026, 3, 2⟩ none ⟨2026, 3, 24⟩ = true ∧
+    mayProceedWithoutOpinion materia ⟨2026, 3, 2⟩ (some ⟨2026, 4, 11⟩) ⟨2026, 4, 13⟩ = true := by
+  cases materia <;> decide +kernel
 
-theorem proceed_cliff (m : OpinionMatter) (r : Nat) :
-    mayProceedWithoutOpinion m r (r + 15) false = false ∧ mayProceedWithoutOpinion m r (r + 16) false = true := by
-  simp [mayProceedWithoutOpinion, opinionDeadline, opinionDays]
-
-/-- An opinion that arrives late still has no bearing once the procedure may proceed: the two tests are
-complementary on the day the opinion would arrive. -/
-theorem late_iff_may_proceed (m : OpinionMatter) (r d : Nat) :
-    opinionOnTime r d = false ↔ mayProceedWithoutOpinion m r d false = true := by
-  simp [opinionOnTime, mayProceedWithoutOpinion]
+/-- An opinion that arrives late has no bearing: after the last day, the procedure may proceed
+iff the opinion was not on time. -/
+theorem late_iff_may_proceed (materia : OpinionMatter) (pedido dado hoje : Date)
+    (h : opinionDeadline pedido < hoje) :
+    opinionOnTime pedido dado = false ↔
+      mayProceedWithoutOpinion materia pedido (some dado) hoje = true := by
+  simp [opinionOnTime, mayProceedWithoutOpinion, emFalta, h]
 
 /-! ### Artigo 160.º -/
 
@@ -112,9 +129,11 @@ inductive ZcmRegime
   | oldRegimeDL227B2000
   deriving DecidableEq, Repr
 
-/-- Source: DL 202/2004 [decreto] art. 167 n.º 1 (vigor 2011-01-10). Last day to request the exclusion of the land of
-art. 28 n.º 1: one year after the publication of the despacho of creation or renewal. -/
-def exclusionDeadline (publication : Date) : Date := addMonths publication 12
+/-- Source: DL 202/2004 [decreto] art. 167 n.º 1 (vigor 2011-01-10). Last day to request the
+exclusion of the land of art. 28 n.º 1: one year after the publication of the despacho of creation
+or renewal, passed from a Saturday, Sunday or holiday to the next working day. -/
+def exclusionDeadline (publication : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths publication 12).toDays)
 
 /-- Source: DL 202/2004 [decreto] art. 167 n.º 1 e 2 (vigor 2011-01-10). The request is within time under n.º 1;
 for ZCM created under DL 227-B/2000 n.º 1 does not apply (n.º 2) and this function returns `none`. -/
@@ -127,19 +146,29 @@ theorem old_regime_not_judged (p q : Date) : exclusionRequestInTime .oldRegimeDL
 
 theorem exclusion_cliff :
     exclusionRequestInTime .currentDecree ⟨2020, 3, 10⟩ ⟨2021, 3, 10⟩ = some true ∧
-    exclusionRequestInTime .currentDecree ⟨2020, 3, 10⟩ ⟨2021, 3, 11⟩ = some false := by decide
+    exclusionRequestInTime .currentDecree ⟨2020, 3, 10⟩ ⟨2021, 3, 11⟩ = some false := by
+  decide +kernel
+
+/-- Published on 10-5-2025: the year ends on Sunday, 10-5-2026, and the request may come on the
+11th. -/
+example : exclusionDeadline ⟨2025, 5, 10⟩ = ⟨2026, 5, 11⟩ := by decide +kernel
 
 /-! ### Artigo 168.º n.º 2 -/
 
-/-- Source: DL 202/2004 [decreto] art. 168 n.º 2 (vigor 2018-04-12). Last day for the court clerk's office to send to
-the DGRF the certificate of the final decision, 15 days after it became res judicata. -/
-def certificateDeadline (transitInJulgado : Nat) : Nat := transitInJulgado + 15
+/-- Source: DL 202/2004 [decreto] art. 168 n.º 2 (vigor 2018-04-12). Last day for the court clerk's
+office to send to the DGRF the certificate of the final decision: 15 days after it became res
+judicata (`transito`). -/
+def certificateDeadline (transito : Date) : Date := passaFim (transito.addDays 15)
 
-/-- Source: DL 202/2004 [decreto] art. 168 n.º 2 (vigor 2018-04-12). The certificate was sent on time. -/
-def certificateOnTime (transitInJulgado sent : Nat) : Bool := sent ≤ certificateDeadline transitInJulgado
+/-- Source: DL 202/2004 [decreto] art. 168 n.º 2 (vigor 2018-04-12). The certificate was sent on
+time. -/
+def certificateOnTime (transito envio : Date) : Bool :=
+  decide (envio ≤ certificateDeadline transito)
 
-theorem certificate_cliff (t : Nat) :
-    certificateOnTime t (t + 15) = true ∧ certificateOnTime t (t + 16) = false := by
-  simp [certificateOnTime, certificateDeadline]
+/-- Res judicata on 16-5-2026: the 15 days end on Sunday, 31-5, and pass to 1-6. -/
+theorem certificate_cliff :
+    certificateOnTime ⟨2026, 5, 16⟩ ⟨2026, 6, 1⟩ = true ∧
+    certificateOnTime ⟨2026, 5, 16⟩ ⟨2026, 6, 2⟩ = false := by
+  decide +kernel
 
 end Law.Acts.DL_202_2004.P003
