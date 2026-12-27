@@ -25,9 +25,13 @@ import Law.Prazos.Auxiliares
   for bringing an action, or one of the cautelar process, which is urgent.
 * 134, 165 and 171: whether the anticipated evidence is urgent is a parameter (`urg`); the execution
   is counted as not urgent.
-* 161 n.º 4: the three months are the Administration's, so the end passes from a Saturday, Sunday or
-  holiday (CPA 87 f)) and silence exists only after it. The two months run from the notification of
-  the refusal (CPA 160, CPTA 59 n.º 2); on the letter («Indeferida a pretensão»), from the refusal.
+* 161 n.º 4: the three months are the Administration's, so the end passes from a Saturday, Sunday
+  or holiday (CPA 87 f)) and silence exists only after it. The court is open from the refusal
+  («Indeferida a pretensão»), notified or not, and the two months run from its notification (CPA
+  160, CPTA 59 n.º 2); on the letter, they run from the refusal.
+* 165 n.º 3 to n.º 5: an exequente who agrees «pode, desde logo, pedir» the compensation, but need
+  not. The opposition is then decided (n.º 5) without the inquiries of n.º 4, which suppose that he
+  does not agree.
 * 126 n.º 2 fixes when the claim is late; one made before the notification of 125 n.º 1, once the
   measure has ceased, is accepted.
 * 128: when the court finds the reasons of the resolution unfounded, the prohibition and the duty to
@@ -751,12 +755,19 @@ def abertura161 (pedido : Nat) (notificacao : Option Nat) : Nat :=
   | some d => min d (fimDecisao161 pedido)
   | none => fimDecisao161 pedido
 
-/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Once the refusal is notified, or
+/-- An express refusal: its day and, once made, the day of its notification. -/
+structure Indeferimento161 where
+  dia : Nat
+  notificacao : Option Nat
+
+/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Once the request is refused, or
 after the last day of the three months, he may ask the court that gave the judgment, within two
 months, for the extension of its effects and its execution in his favour. -/
-def acao161ATempo (c : Cal) (pedido : Nat) (notificacao : Option Nat) (t : Nat) : Prop :=
-  ((∃ d, notificacao = some d ∧ d ≤ t) ∨ fimDecisao161 pedido < t) ∧
-    aTempoFim c.emJuizo (fimMeses (abertura161 pedido notificacao) 2) t
+def acao161ATempo (c : Cal) (pedido : Nat) (indeferimento : Option Indeferimento161) (t : Nat) :
+    Prop :=
+  ((∃ i, indeferimento = some i ∧ i.dia ≤ t) ∨ fimDecisao161 pedido < t) ∧
+    aTempoFim c.emJuizo
+      (fimMeses (abertura161 pedido (indeferimento.bind (·.notificacao))) 2) t
 
 /-- A request of 9 February 2026 is decided until Monday, 11 May: on that day there is no silence
 yet. -/
@@ -773,16 +784,28 @@ example : Date.ofDays (fimMeses (abertura161 (Date.toDays ⟨2026, 2, 10⟩)
     (some (Date.toDays ⟨2026, 3, 20⟩))) 2) = ⟨2026, 5, 20⟩ := by
   decide +kernel
 
-/-- Notified of the refusal on 9 June 2025: the two months end on 9 August, in the férias judiciais,
+/-- In the same case he may already act on 10 March, before the notification. -/
+example (c : Cal) : acao161ATempo c (Date.toDays ⟨2026, 2, 10⟩)
+    (some ⟨Date.toDays ⟨2026, 3, 2⟩, some (Date.toDays ⟨2026, 3, 20⟩)⟩)
+    (Date.toDays ⟨2026, 3, 10⟩) := by
+  have fim : Date.toDays ⟨2026, 3, 10⟩ ≤ fimMeses (abertura161 (Date.toDays ⟨2026, 2, 10⟩)
+      (some (Date.toDays ⟨2026, 3, 20⟩))) 2 := by
+    decide +kernel
+  exact ⟨.inl ⟨_, rfl, by decide +kernel⟩,
+    fun u hu hf => absurd (Nat.lt_of_lt_of_le hu fim) (Nat.not_lt.mpr hf)⟩
+
+/-- Refused and notified on 9 June 2025: the two months end on 9 August, in the férias judiciais,
 and the request may still be made on 1 September. -/
 theorem pedido161_depois_das_ferias (c : Cal) (pedido : Nat)
     (hp : Date.toDays ⟨2025, 6, 9⟩ ≤ fimDecisao161 pedido)
     (h : ∀ d, Date.toDays ⟨2025, 8, 9⟩ ≤ d → d < Date.toDays ⟨2025, 9, 1⟩ → c.ferias d = true) :
-    acao161ATempo c pedido (some (Date.toDays ⟨2025, 6, 9⟩)) (Date.toDays ⟨2025, 9, 1⟩) := by
+    acao161ATempo c pedido
+      (some ⟨Date.toDays ⟨2025, 6, 9⟩, some (Date.toDays ⟨2025, 6, 9⟩)⟩)
+      (Date.toDays ⟨2025, 9, 1⟩) := by
   have a : abertura161 pedido (some (Date.toDays ⟨2025, 6, 9⟩)) = Date.toDays ⟨2025, 6, 9⟩ :=
     Nat.min_eq_left hp
   have e : fimMeses (Date.toDays ⟨2025, 6, 9⟩) 2 = Date.toDays ⟨2025, 8, 9⟩ := by decide +kernel
-  unfold acao161ATempo
+  simp only [acao161ATempo, Option.bind_some]
   rw [a, e]
   refine ⟨.inl ⟨_, rfl, by decide +kernel⟩, fun u hu hf => ?_⟩
   simp [Cal.emJuizo, h u hf hu]
@@ -914,18 +937,19 @@ def replica165 (c : Cal) (notif t : Nat) : Prop := aTempo c false notif 10 t
 inductive Seguimento
   | indemnizacao
   | instrucaoEDecisao
-  /-- he agrees and asks for no compensation, or there is none to ask for -/
-  | semSeguimento
+  /-- the opposition is decided (165 n.º 5) without the inquiries of 165 n.º 4; if a legitimate
+  cause is upheld, the parties are then notified to agree on the compensation (166 n.º 1) -/
+  | decisaoSemInstrucao
   deriving DecidableEq
 
-/-- Source: Lei 15/2002 [anexo] art. 165 n.º 3 e n.º 4 (vigor 1900-01-01). An exequente who agrees
-with the opposition may at once ask for the compensation of art. 166, which supposes a legitimate
-cause of non-execution (`invocaCausa`), not a judgment already executed; if he replies, or lets
-the period pass without agreeing, the court orders the inquiries it considers necessary. -/
+/-- Source: Lei 15/2002 [anexo] art. 165 n.º 3 a n.º 5 (vigor 1900-01-01). An exequente who agrees
+may at once ask for the compensation of art. 166, which supposes a legitimate cause of
+non-execution (`invocaCausa`); if he does not, the opposition is decided. If he replies, or lets
+the period pass, the court first orders the inquiries it considers necessary. -/
 def seguimento165 (invocaCausa concorda pedeIndemnizacao : Bool) : Seguimento :=
   if !concorda then .instrucaoEDecisao
   else if invocaCausa && pedeIndemnizacao then .indemnizacao
-  else .semSeguimento
+  else .decisaoSemInstrucao
 
 /-- Source: Lei 15/2002 [anexo] art. 165 n.º 5 (vigor 1900-01-01). The opposition is decided within 20 days. -/
 def decisao165 (c : Cal) (inicio t : Nat) : Prop := aTempo c false inicio 20 t

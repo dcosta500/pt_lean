@@ -23,10 +23,11 @@ import Law.Prazos.Auxiliares
 * `DL 113/2011 [corpo] art. 3, 4, 6, 7, 8-A`: cap of one third of the SNS price; exemptions; economic insufficiency
   (≤ 1,5 IAS) and 24-month bar; 10-day payment period; the contraordenação for non-payment (coima frame, presumed
   notification date, second notification, 10 € threshold for the debt certificate, 40/35/25 split of the proceeds).
-* `Lei 65/2019 [decreto] art. 7-C, 7-D, 7-F, 14, 17`: public consultation (60 / 90 working days, 90 days) and the
-  trigger for the unknown-owner procedure; inscription of omitted rustic property (two neighbours, 30 working days,
-  one year); special annexation procedure (90 / 10 days, outcomes); free regime until 2026-09-30 for ≤ 50 ha or
-  baldios, and the 15 € / 10 € RGG fee from 2026-10-01; evaluation report by 2025-07-31.
+* `Lei 65/2019 [decreto] art. 7-C, 7-D, 7-F, 14, 17`: public consultation (60, 90 and 90 working
+  days) and the trigger for the unknown-owner procedure; inscription of omitted rustic property
+  (two neighbours, 30 working days, one year); special annexation procedure (90 / 10 days,
+  outcomes); free regime until 2026-09-30 for ≤ 50 ha or baldios, and the 15 € / 10 € RGG fee from
+  2026-10-01; evaluation report by 2025-07-31.
 
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`); percentages kept exact (units of 10⁻⁵ cent) unless the text
@@ -71,6 +72,9 @@ import Law.Prazos.Auxiliares
   44 891,81 € for legal persons; n.º 7 halves the maximum resulting from n.º 6 (cap included). Negligent maxima are
   halved with integer division (the text does not say how to round). The art. 6 n.º 4 bar is applied to the benefit
   that was improperly granted, given as an input.
+* Lei 65/2019 art. 7-C n.º 5 c): whoever acts after the 90 working days, but before the day asked,
+  still avoids the unknown-owner procedure, because the owner is then known. To the letter («no
+  prazo de 90 dias […] sem que o tenham efetuado»), a late act does not count.
 * Lei 65/2019 art. 7-C n.º 3 states no trigger for the 90 working days: counted from the end of the consultation.
 
 ## Findings
@@ -175,17 +179,17 @@ def keepUntilN3 (finalPayment : Date) : Date := dmax (addMonths finalPayment 60)
 
 /-- An audit, appeal, litigation, claim or OLAF enquiry about the records. -/
 inductive ProcedureStatus
-  | none
+  | noProcedure
   | pending
   | concluded (fim : Date)
   deriving DecidableEq, Repr
 
 /-- Source: DL 29-B/2021 [corpo] art. 12-A n.º 4 (vigor 2026-10-30). Records of audits, appeals,
 litigation, claims or OLAF enquiries are kept until those procedures end, when that is later than
-the n.º 3 date. `none`: the procedure is pending, and the last day is not known yet. -/
+the n.º 3 date. The result `none`: the procedure is pending, and the last day is not known yet. -/
 def keepUntilN4 (finalPayment : Date) (procedure : ProcedureStatus) : Option Date :=
   match procedure with
-  | .none => some (keepUntilN3 finalPayment)
+  | .noProcedure => some (keepUntilN3 finalPayment)
   | .pending => none
   | .concluded fim => some (dmax (keepUntilN3 finalPayment) fim)
 
@@ -195,7 +199,7 @@ def mustKeep (finalPayment today : Date) (procedure : ProcedureStatus) : Bool :=
   (keepUntilN4 finalPayment procedure).all fun fim => decide (today ≤ fim)
 
 /-- Final payment on 1-6-2026: a litigation still pending in 2032 keeps the records. -/
-example : [ProcedureStatus.none, .pending, .concluded ⟨2032, 5, 3⟩].map
+example : [ProcedureStatus.noProcedure, .pending, .concluded ⟨2032, 5, 3⟩].map
     (mustKeep ⟨2026, 6, 1⟩ ⟨2032, 3, 1⟩) = [false, true, true] := by
   decide +kernel
 
@@ -233,7 +237,7 @@ theorem n4_never_shorter (p : Date) (procedure : ProcedureStatus) :
     ∀ fim ∈ keepUntilN4 p procedure, keepUntilN3 p ≤ fim := by
   intro fim h
   cases procedure with
-  | none =>
+  | noProcedure =>
     cases h
     exact Nat.le_refl _
   | pending => cases h
@@ -290,6 +294,8 @@ def derramaThreshold : Cents := 200000000
 
 def excessProfit (p : Cents) : Cents := if p > derramaThreshold then p - derramaThreshold else 0
 
+/-- Source: DLR 14/2010/M [corpo] art. 4 n.º 1 (vigor 1900-01-01). What decides whether a taxpayer
+is subject to the regional derrama, and on how much. -/
 structure SujeitoPassivo where
   /-- covered by art. 20 n.º 1 of Lei Orgânica 1/2010 -/
   enquadradoArt20 : Bool
