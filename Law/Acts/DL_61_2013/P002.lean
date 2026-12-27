@@ -1,9 +1,11 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 61/2013 (troca automática de informações, DAC2/DAC7/DAC8 definitions) — batch 002
 
-Articles formalized (context `decreto`, all of them are definition articles): 4-H (account holder, related entity,
+## Articles formalized
+Context `decreto`, all of them definition articles: 4-H (account holder, related entity,
 supporting document, identification service), 4-J (platform operators), 4-L (further definitions for platform
 operators, indirect control), 4-M (reportable crypto-asset, electronic money), 4-O (reportable transaction),
 4-P (crypto-asset user, reportable person, active entity, passive income), 4-Q (excluded person, financial
@@ -19,18 +21,34 @@ institution, insurance notions).
 * Control (art. 4-H n.º 8, 4-L n.º 2): "mais de 50 % dos votos e do valor" is read as both conditions together.
   Art. 4-L n.º 3 speaks only of "50 % do capital" when multiplying indirect stakes; we multiply both the value
   stake and the voting stake, and apply the rule that more than 50 % of the votes counts as 100 % to the voting stake
-  at each level.
-* Art. 4-P n.º 1 k) iii): "não cumpra este critério após o decurso de um período de 24 meses": the criterion holds while
-  at most 24 months have passed since the initial constitution.
+  at each level. A chain with no holding gives no control.
+* Art. 4-L n.º 2: `controlsThroughChain` takes one chain. It does not add up a direct and an
+  indirect holding, or the holdings through several chains.
+* Art. 4-J n.º 1 c): "tenha previamente demonstrado, e demonstre até 31 de janeiro de cada ano" is
+  read as two requirements: an earlier demonstration, and one for each year, which serves that year
+  only. The demonstration to the authority is counted as a communication to the tax authority: the
+  end passes from a Saturday, Sunday or holiday (Portuguese calendar). In the other readings it
+  passes only from a Sunday or holiday, or not at all.
+* Art. 4-O b): `isExchangeTransaction` takes the left side to be the crypto-asset, so a purchase of
+  crypto-assets with euros is entered with the euros on the right.
+* Art. 4-P n.º 1 d) e f): a relationship established "em 31 de dezembro de 2025" began by that day
+  and had not ended before it.
+* Art. 4-P n.º 1 k) iii): "não cumpra este critério após o decurso de um período de 24 meses": the
+  criterion holds up to the day that ends the 24th month from the initial constitution. It is a
+  duration, so that day does not move off a Sunday or holiday.
 * Art. 4-P n.º 1 k) i): both percentages are strict "menos de 50 %", so an entity with no gross income at all
   does not satisfy (i) (0 < 0 is false); see `zero_income_never_active_by_i`.
 * Art. 4-Q n.º 2 and 3: the shorter of the three-year period ending 31 December of the previous year and the
-  entity's existence; the start of that period is computed by `testPeriodStart`.
+  entity's existence; the start of that period is computed by `testPeriodStart`. Its end,
+  31 December of the previous year, is not computed.
+* Art. 4-Q n.º 1 h) (`isInternationalOrganisation`, read as in batch 001, art. 4-B n.º 4): an agency
+  wholly owned by an organisation that meets the conditions needs no headquarters agreement of its
+  own. In the other reading "que tenha um acordo de sede" binds the agency too.
 * Art. 4-J n.º 1 d) i): the clause "e não seja um operador de plataforma qualificado" is attached only to sub-subalínea 3)
   and to subalínea ii), as written. `qualified_operator_can_still_report` shows the consequence (the same wording
   as the directive's; not reported as a finding).
-* Art. 4-P n.º 1 j) and n.º 5, art. 4-Q n.º 4 (consistency with Lei 83/2017) are interpretive instructions that
-  point to another act; not encoded.
+* Art. 4-P n.º 5 and art. 4-Q n.º 4 (consistency with Lei 83/2017) are interpretive instructions
+  that point to another act; not encoded. Art. 4-P n.º 1 j) is `isControllingPersonOfArrangement`.
 
 ## Findings
 None.
@@ -43,6 +61,7 @@ conjunction it states. The lists in art. 4-P n.º 1 i) (portaria, Commission lis
 namespace Law.Acts.DL_61_2013.P002
 
 open Law
+open Law.Prazos (addMonths passaFimDiaUtil)
 
 /-- 100 % in milli-percent. -/
 def full : Rate := 100000
@@ -172,17 +191,22 @@ def isPlatform (isSoftware connectsSellersToUsers otherInterventionInActivity on
 def isPlatformOperator (isEntity contractsWithSellersToProvidePlatform : Bool) : Bool :=
   isEntity && contractsWithSellersToProvidePlatform
 
-/-- Source: DL 61/2013 [decreto] art. 4-J n.º 1 c) (vigor 2023-07-27). Excluded operator: one that demonstrated beforehand, and demonstrates by 31 January of each year, to the satisfaction of the competent authority, that its platform has no reportable sellers. -/
-def isExcludedOperator (demonstratedBefore : Bool) (year : Nat) (demonstrationDate : Date) (authoritySatisfied : Bool) : Bool :=
-  demonstratedBefore && decide (demonstrationDate ≤ ⟨year, 1, 31⟩) && authoritySatisfied
+/-- Source: DL 61/2013 [decreto] art. 4-J n.º 1 c) (vigor 2023-07-27). Excluded operator for `year`:
+one that demonstrated beforehand and whose demonstration for that year is made by 31 January (passed
+from a Saturday, Sunday or holiday), to the authority's satisfaction. -/
+def isExcludedOperator (demonstratedBefore : Bool) (year demonstrationYear : Nat)
+    (demonstrationDate : Date) (authoritySatisfied : Bool) : Bool :=
+  demonstratedBefore && demonstrationYear == year
+    && decide (demonstrationDate ≤ passaFimDiaUtil ⟨year, 1, 31⟩) && authoritySatisfied
 
-/-- A demonstration made on 1 February is late. -/
-theorem february_demonstration_is_late (y : Nat) :
-    isExcludedOperator true y ⟨y, 2, 1⟩ true = false := by
-  have h : ¬ ((⟨y, 2, 1⟩ : Date) ≤ ⟨y, 1, 31⟩) := by
-    show ¬ (Date.key _ ≤ Date.key _)
-    simp [Date.key]
-  simp [isExcludedOperator, h]
+/-- 31 January 2027 is a Sunday, so 1 February is in time and 2 February is late. -/
+example : isExcludedOperator true 2027 2027 ⟨2027, 2, 1⟩ true = true ∧
+    isExcludedOperator true 2027 2027 ⟨2027, 2, 2⟩ true = false := by
+  decide +kernel
+
+/-- A demonstration for 2024 does not serve for 2027. -/
+example : isExcludedOperator true 2027 2024 ⟨2024, 1, 20⟩ true = false := by
+  decide +kernel
 
 /-- Source: DL 61/2013 [decreto] art. 4-J n.º 1 h) e n.º 3 (vigor 2023-07-27). Relevant activity kinds. -/
 inductive ActivityKind where
@@ -203,7 +227,12 @@ def isQualifiedRelevantActivity (relevant subjectToExchangeUnderQualifiedAgreeme
 
 /-- Source: DL 61/2013 [decreto] art. 4-J n.º 1 f) (vigor 2023-07-27). Qualified non-Union jurisdiction: a non-Union jurisdiction with a qualified agreement with the competent authorities of every Member State identified as reportable jurisdiction in a list it published; each pair is (agreement in force with that Member State, Member State identified in the list). -/
 def isQualifiedNonUnionJurisdiction (isNonUnion : Bool) (memberStates : List (Bool × Bool)) : Bool :=
-  isNonUnion && memberStates.all (fun p => p.1 && p.2)
+  isNonUnion && memberStates.all (fun p => !p.2 || p.1)
+
+/-- A Member State that is not in the list needs no agreement; one that is in it does. -/
+example : isQualifiedNonUnionJurisdiction true [(true, true), (false, false)] = true ∧
+    isQualifiedNonUnionJurisdiction true [(true, true), (false, true)] = false := by
+  decide
 
 /-- Source: DL 61/2013 [decreto] art. 4-J n.º 1 e) (vigor 2023-07-27). Qualified non-Union platform operator: one all of whose facilitated relevant activities are qualified, and which is tax resident in a qualified non-Union jurisdiction or, if not, is incorporated or has its seat or place of effective management there. -/
 def isQualifiedNonUnionOperator (allActivitiesQualified residentInQualified incorporatedInQualified seatInQualified : Bool) : Bool :=
@@ -301,13 +330,16 @@ def den (rs : List Rate) : Int := (100000 : Int) ^ rs.length
 /-- Numerator of the product of stakes in milli-percent. -/
 def num (rs : List Rate) : Int := rs.foldr (· * ·) 1
 
-/-- Source: DL 61/2013 [decreto] art. 4-L n.º 3 (vigor 2026-06-08). The product of the stakes along a chain of holdings exceeds 50 %. -/
-def chainExceedsHalf (rs : List Rate) : Bool := decide (num rs * 2 > den rs)
+/-- Source: DL 61/2013 [decreto] art. 4-L n.º 2 e n.º 3 (vigor 2026-06-08). The product of the
+stakes along a chain of holdings exceeds 50 %; an empty chain is no holding. -/
+def chainExceedsHalf (rs : List Rate) : Bool := !rs.isEmpty && decide (num rs * 2 > den rs)
 
 /-- Source: DL 61/2013 [decreto] art. 4-L n.º 3 (vigor 2026-06-08). Voting stake at one level: more than 50 % of the votes counts as 100 %. -/
 def effectiveVotes (r : Rate) : Rate := if 50000 < r then full else r
 
-/-- Source: DL 61/2013 [decreto] art. 4-L n.º 2 e n.º 3 (vigor 2026-06-08). Control through a chain of holdings (value stake, voting stake) per level: both the product of value stakes and the product of the effective voting stakes exceed 50 %. -/
+/-- Source: DL 61/2013 [decreto] art. 4-L n.º 2 e n.º 3 (vigor 2026-06-08). Control through one
+chain of holdings, (value, votes) per level: the product of the value stakes and that of the
+effective voting stakes both exceed 50 %. Direct and indirect holdings are not added up. -/
 def controlsThroughChain (chain : List (Rate × Rate)) : Bool :=
   chainExceedsHalf (chain.map (·.1)) && chainExceedsHalf (chain.map (fun p => effectiveVotes p.2))
 
@@ -326,9 +358,10 @@ theorem num_full (rs : List Rate) (h : ∀ r ∈ rs, r = full) : num rs = den rs
     rw [ha, Int.pow_succ, ht]
     simp [full, Int.mul_comm]
 
-/-- Voting control is inherited through any number of levels as soon as each level holds a majority of the votes:
-the rule that a majority counts as 100 % makes the product 100 %, whatever the length of the chain. -/
-theorem majority_votes_chain (chain : List (Rate × Rate)) (h : ∀ p ∈ chain, 50000 < p.2) :
+/-- Voting control is inherited through any number of levels as soon as each level holds a majority
+of the votes: a majority counts as 100 %, so the product is 100 % for every chain with a holding. -/
+theorem majority_votes_chain (chain : List (Rate × Rate)) (hne : chain ≠ [])
+    (h : ∀ p ∈ chain, 50000 < p.2) :
     chainExceedsHalf (chain.map (fun p => effectiveVotes p.2)) = true := by
   have hall : ∀ r ∈ chain.map (fun p => effectiveVotes p.2), r = full := by
     intro r hr
@@ -336,7 +369,8 @@ theorem majority_votes_chain (chain : List (Rate × Rate)) (h : ∀ p ∈ chain,
     obtain ⟨p, hp, rfl⟩ := hr
     simp [effectiveVotes, h p hp]
   have := num_full _ hall
-  simp only [chainExceedsHalf, this, decide_eq_true_eq]
+  have he : (chain.map (fun p => effectiveVotes p.2)).isEmpty = false := by simpa using hne
+  simp only [chainExceedsHalf, this, he, Bool.not_false, Bool.true_and, decide_eq_true_eq]
   have hd : 0 < den (chain.map (fun p => effectiveVotes p.2)) := by
     simp [den]; exact Int.pow_pos (by decide)
   omega
@@ -349,6 +383,9 @@ theorem votes_majority_value_diluted :
 /-- A direct 50 % stake is not enough, while 50,001 % is. -/
 theorem direct_stake_threshold :
     controlsThroughChain [(50000, 50000)] = false ∧ controlsThroughChain [(50001, 50001)] = true := by decide
+
+/-- With no holding at all there is no control, and the two entities are not related. -/
+example : controlsThroughChain [] = false ∧ relatedEntities [] [] [] [] = false := by decide
 
 end L
 
@@ -420,8 +457,17 @@ end O
 /-! ## Art. 4-P -/
 namespace P
 
-/-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 d) e f) (vigor 2026-06-08). Pre-existing user: has an established relationship with the reporting provider on 31 December 2025, that is, from that day or earlier. -/
-def isPreExisting (relationshipEstablishedOn : Date) : Bool := decide (relationshipEstablishedOn ≤ ⟨2025, 12, 31⟩)
+/-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 d) e f) (vigor 2026-06-08). Pre-existing user: the
+relationship with the reporting provider is established on 31 December 2025: it began by that day
+and had not ended before it. -/
+def isPreExisting (establishedOn : Date) (endedOn : Option Date) : Bool :=
+  decide (establishedOn ≤ ⟨2025, 12, 31⟩) && endedOn.all fun e => decide (⟨2025, 12, 31⟩ ≤ e)
+
+/-- A relationship that ended in June 2024 did not exist on 31 December 2025. -/
+example : isPreExisting ⟨2020, 1, 1⟩ (some ⟨2024, 6, 30⟩) = false ∧
+    isPreExisting ⟨2020, 1, 1⟩ (some ⟨2025, 12, 31⟩) = true ∧
+    isPreExisting ⟨2020, 1, 1⟩ none = true := by
+  decide
 
 /-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 b) e n.º 2 (vigor 2026-06-08). Crypto-asset user: a natural person or entity that is a customer of a reporting provider for reportable transactions, other than a non-financial agent (representative, custodian, nominee, signatory, adviser or intermediary) acting for another, who is then the user. -/
 def isCryptoAssetUser (isCustomerForReportableTransactions isFinancialInstitutionOrReportingProvider actsForAnotherAsAgent : Bool) : Bool :=
@@ -482,7 +528,8 @@ structure ActiveFacts where
   holdsSubsidiariesNonFi : Bool
   operatesOrPresentsAsInvestmentFund : Bool
   noActivityYetButInvestsForNonFi : Bool
-  monthsSinceConstitution : Nat
+  /-- The day of the initial constitution. -/
+  constitutedOn : Date
   notFiInLastFiveYearsAndLiquidatingOrRestructuring : Bool
   treasuryForRelatedNonFiAndGroupNotFi : Bool
   nonProfit : NonProfitFacts
@@ -494,8 +541,11 @@ def activeByI (f : ActiveFacts) : Bool :=
 /-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 k) ii) (vigor 2026-06-08). Criterion ii): activities consist substantially in holding the outstanding shares of, or financing and providing services to, subsidiaries that are not financial institutions; excluded if it operates or presents itself as an investment fund (private equity, venture capital, leveraged buy-out or similar). -/
 def activeByII (f : ActiveFacts) : Bool := f.holdsSubsidiariesNonFi && !f.operatesOrPresentsAsInvestmentFund
 
-/-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 k) iii) (vigor 2026-06-08). Criterion iii): no activity yet, invests capital to carry on a non-financial activity, and no more than 24 months since initial constitution. -/
-def activeByIII (f : ActiveFacts) : Bool := f.noActivityYetButInvestsForNonFi && decide (f.monthsSinceConstitution ≤ 24)
+/-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 k) iii) (vigor 2026-06-08). Criterion iii): no
+activity yet, invests capital to carry on a non-financial activity, and the 24 months from the
+initial constitution have not ended before `hoje`. -/
+def activeByIII (f : ActiveFacts) (hoje : Date) : Bool :=
+  f.noActivityYetButInvestsForNonFi && decide (hoje ≤ addMonths f.constitutedOn 24)
 
 /-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 k) iv) (vigor 2026-06-08). Criterion iv): not a financial institution in the last five years and liquidating assets or restructuring to continue or resume a non-financial activity. -/
 def activeByIV (f : ActiveFacts) : Bool := f.notFiInLastFiveYearsAndLiquidatingOrRestructuring
@@ -510,8 +560,8 @@ def activeByVI (f : ActiveFacts) : Bool :=
   n.lawOrDocumentsForbidDistributionToNonCharities && n.liquidationAssetsToPublicEntityOrNonProfit
 
 /-- Source: DL 61/2013 [decreto] art. 4-P n.º 1 k) (vigor 2026-06-08). Active entity: meets any one of the criteria i) to vi). -/
-def isActiveEntity (f : ActiveFacts) : Bool :=
-  activeByI f || activeByII f || activeByIII f || activeByIV f || activeByV f || activeByVI f
+def isActiveEntity (f : ActiveFacts) (hoje : Date) : Bool :=
+  activeByI f || activeByII f || activeByIII f hoje || activeByIV f || activeByV f || activeByVI f
 
 /-- An entity with no gross income in the previous year cannot satisfy criterion i): "menos de 50 %" of zero is not
 satisfiable. -/
@@ -522,11 +572,16 @@ theorem zero_income_never_active_by_i (f : ActiveFacts) (h : f.totalGrossIncomeP
     rw [h]; exact key _ hp
   simp [activeByI, this]
 
-/-- The 24-month window of criterion iii): at 24 months the criterion still holds, at 25 it fails. -/
+/-- The 24-month window of criterion iii): for an entity constituted on 10 January 2024 it holds on
+10 January 2026 and fails from the next day on, also while only 24 whole months have passed. -/
 theorem start_up_window (f : ActiveFacts) (h : f.noActivityYetButInvestsForNonFi = true) :
-    (activeByIII { f with monthsSinceConstitution := 24 } = true) ∧
-    (activeByIII { f with monthsSinceConstitution := 25 } = false) := by
-  simp [activeByIII, h]
+    [⟨2026, 1, 10⟩, ⟨2026, 1, 11⟩, ⟨2026, 2, 5⟩].map
+      (activeByIII { f with constitutedOn := ⟨2024, 1, 10⟩ }) = [true, false, false] := by
+  have e : ∀ d, activeByIII { f with constitutedOn := ⟨2024, 1, 10⟩ } d
+      = decide (d ≤ addMonths ⟨2024, 1, 10⟩ 24) := fun d => by
+    simp [activeByIII, h]
+  simp only [List.map, e]
+  decide
 
 end P
 
@@ -560,24 +615,44 @@ def isInvestmentEntity (primaryActivityOnBehalfOfCustomers : Bool) (primaryActiv
 def isFinancialInstitution (custodial depository investmentEntity : Bool) (isInsurerOrHolding issuesOrPaysMonetizableOrAnnuity : Bool) : Bool :=
   custodial || depository || investmentEntity || (isInsurerOrHolding && issuesOrPaysMonetizableOrAnnuity)
 
-/-- Source: DL 61/2013 [decreto] art. 4-Q n.º 1 g) e n.º 5 e n.º 6 (vigor 2026-06-08). Public entity: a government, a political subdivision, or an agency wholly owned by them; also integral parts (a governing authority whose net income is credited to its own or other accounts of the jurisdiction and none of it inures to a natural person, excluding natural persons who are office-holders, officials or administrators acting privately), and controlled entities (wholly owned and controlled by public entities, net income credited to their own or public entities' accounts, assets revert to public entities on dissolution). Income inures to natural persons when it comes from using a public entity for commercial activity such as commercial banking providing financial services to individuals, but not when they are beneficiaries of a public programme for the general interest or public administration. -/
+/-- Source: DL 61/2013 [decreto] art. 4-Q n.º 1 g) e n.º 5 (vigor 2026-06-08). Public entity: a
+government, political subdivision or wholly owned agency; or an integral part or a controlled
+entity, these two only if no income inures to natural persons. -/
 def isPublicEntity (governmentSubdivisionOrWhollyOwnedAgency : Bool)
     (integralPart : Bool) (integralNetIncomeToJurisdictionAccounts : Bool) (integralPersonIsPrivateIndividual : Bool)
     (controlled : Bool) (controlledWhollyOwnedAndControlled controlledIncomeToPublicAccounts controlledAssetsRevert : Bool)
     (incomeInuresToNaturalPersons : Bool) : Bool :=
-  !incomeInuresToNaturalPersons &&
-  (governmentSubdivisionOrWhollyOwnedAgency ||
-    (integralPart && integralNetIncomeToJurisdictionAccounts && !integralPersonIsPrivateIndividual) ||
-    (controlled && controlledWhollyOwnedAndControlled && controlledIncomeToPublicAccounts && controlledAssetsRevert))
+  governmentSubdivisionOrWhollyOwnedAgency ||
+    !incomeInuresToNaturalPersons &&
+      ((integralPart && integralNetIncomeToJurisdictionAccounts
+          && !integralPersonIsPrivateIndividual)
+        || (controlled && controlledWhollyOwnedAndControlled && controlledIncomeToPublicAccounts
+          && controlledAssetsRevert))
+
+/-- A government or municipality stays a public entity whatever the income does; an integral part
+or a controlled entity does not. -/
+example : isPublicEntity true false false false false false false false true = true ∧
+    isPublicEntity false true true false false false false false true = false ∧
+    isPublicEntity false false false false true true true true true = false := by
+  decide
 
 /-- Source: DL 61/2013 [decreto] art. 4-Q n.º 6 (vigor 2026-06-08). Income inures to natural persons: not if they merely benefit from a public programme carried out in the general interest or related to public administration, but yes if the income comes from using a public entity for a commercial activity such as commercial banking providing financial services to natural persons. `otherwiseInures` covers any other case, on which the text is silent. -/
 def incomeInuresToNaturalPersons (beneficiariesOfPublicProgramme programmeForGeneralInterest : Bool)
     (commercialActivityForIndividuals otherwiseInures : Bool) : Bool :=
   commercialActivityForIndividuals || (otherwiseInures && !(beneficiariesOfPublicProgramme && programmeForGeneralInterest))
 
-/-- Source: DL 61/2013 [decreto] art. 4-Q n.º 1 h) (vigor 2026-06-08). International organisation: an intergovernmental or supranational organisation composed mainly of governments with a headquarters agreement with the jurisdiction, or an agency wholly owned by it, provided its income does not inure to natural persons. -/
-def isInternationalOrganisation (intergovernmentalOrSupranationalOfGovernments headquartersAgreement incomeToNaturalPersons : Bool) (whollyOwnedAgency : Bool) : Bool :=
-  (intergovernmentalOrSupranationalOfGovernments && headquartersAgreement || whollyOwnedAgency) && !incomeToNaturalPersons
+/-- Source: DL 61/2013 [decreto] art. 4-Q n.º 1 h) (vigor 2026-06-08). International organisation:
+an intergovernmental or supranational organisation of governments with a headquarters agreement, or
+an agency wholly owned by such an organisation; no income may inure to natural persons. -/
+def isInternationalOrganisation (orgOfGovernments headquartersAgreement incomeToNaturalPersons
+    agencyOfSuchOrg : Bool) : Bool :=
+  (orgOfGovernments && headquartersAgreement || agencyOfSuchOrg) && !incomeToNaturalPersons
+
+/-- Art. 4-Q n.º 1 h): a wholly owned agency of such an organisation needs no headquarters
+agreement of its own; the organisation does. -/
+example : isInternationalOrganisation false false false true = true ∧
+    isInternationalOrganisation true false false false = false := by
+  decide
 
 /-- Source: DL 61/2013 [decreto] art. 4-Q n.º 1 a) (vigor 2026-06-08). Excluded person: an entity whose securities are regularly traded on an established securities market; an entity related to it; a public entity; an international organisation; a central bank; or a financial institution that is not an investment entity of type e) ii) (one that is managed by another financial institution). -/
 def isExcludedPerson (regularlyTradedOnEstablishedMarket relatedToSuchEntity publicEntity internationalOrganisation centralBank : Bool)

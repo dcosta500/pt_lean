@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 61/2013, batch 001: reporting financial institutions, non-reporting institutions, excluded accounts and reportable
@@ -42,27 +43,42 @@ then the rest of art. 4.º-G (namespace `Art4G`, part 2). Nothing is imported fr
   activity serving individuals is income that inures to individuals).
 * Art. 4.º-B n.º 6 is a non-exhaustive list ("nomeadamente") of entities that are "qualificáveis"; it is encoded as
   `isListedNationalEntity`, not as a rule that settles non-reporting status (the other numbers still apply).
+* Art. 4.º-B n.º 4 (`isInternationalOrganisation`, read as in batch 002, art. 4.º-Q n.º 1 h)): an
+  agency wholly owned by an organisation that meets the conditions needs no headquarters agreement
+  of its own. In the other reading "que tenha um acordo de sede" binds the agency too.
 * Art. 4.º-B n.º 7 d): the qualified credit card issuer conditions i) or ii) are alternatives; "pelo menos a partir de
   1 de janeiro de 2016" means the policies are in place on or before that date. n.º 7 d) iii) only points to the
-  aggregation rules.
+  aggregation rules. In this reading an issuer set up after 1 January 2016 can never qualify.
 * Art. 4.º-B n.º 8-9: bearer shares do not disqualify an exempt collective investment vehicle if all of n.º 9 a)-d) hold;
   the holdings test is evaluated ignoring the bearer shares themselves (`holdingsAllNonReportable` is the input).
+* Art. 4.º-B n.º 8: in "exceto se essa entidade for qualificável como ENF" the entity is read as
+  the vehicle. It can also be read as the entity that holds the participation.
+* Art. 4.º-E n.º 1 c) i): premiums are at least annual when each falls due no later than twelve
+  months after the one before, and the period ends no later than twelve months after the last.
+* Art. 4.º-E n.º 1 e) v) 5): "há mais de 12 meses" is counted between the two dates. It is a
+  duration, so the end does not move off a Sunday or holiday.
 * Art. 4.º-E n.º 1 a) v) / b) iv): the "limite" of contributions is an `Option` (no limit = `none`); transfers from other
   excluded accounts are already left out of the figure supplied.
 * Art. 4.º-E n.º 1 f): moving 90-day average of the end-of-day balance (`sum90 ≤ 90 * 10 000`) on every day of the calendar
   year (days are numbered in a continuous epoch so that the window of the first days of the year looks at the end of the
   previous year).
-* The DB text of art. 4.º-E n.º 1 contains, after alínea f), two lines "i) Evitar que os clientes efetuem pagamentos em
-  excesso ... / ii) Garantir ..." that are the credit-card-issuer text of art. 4.º-B n.º 7 d) copied by mistake; they are not
-  part of any alínea of art. 4.º-E and are ignored.
+* The DB text of art. 4.º-E n.º 1 has, after alínea f), two lines "i) Evitar que os clientes
+  efetuem pagamentos em excesso ... / ii) Garantir ...". They are what is left of the former
+  alínea f) of the same article, the account for credit-card overpayments (DL 64/2016 [decreto]
+  art. 5), in whose place today's alínea f) stands. They are ignored.
+* Art. 4.º-E n.º 2 e) still refers to "a alínea f) do número anterior", which was that card account
+  and is today the electronic-money account. The module follows the current text.
 * Art. 4.º-G n.º 1: the status of excluded account (art. 4.º-E) is not stated in art. 4.º-G; the two are therefore separate
   predicates and the caller combines them.
 * Art. 4.º-G n.º 9: "ENF passiva" is read as two classes: (a) an ENF that is not an ENF ativa; (b) an investment entity of
   art. 4.º-A n.º 3 that is not a financial institution of a participating jurisdiction (that second class is by its nature
   a financial institution, so it cannot be read as a subset of ENF; the text's "ou" is read as a union).
 * Art. 4.º-G n.º 10 a): the "ativos detidos" are the assets held during the previous year (a figure supplied).
-* Art. 4.º-G n.º 11: the exception for a dealer in financial assets removes its ordinary-course transaction income from the
-  "rendimento passivo" (floored at zero).
+* Art. 4.º-G n.º 11: the exception for a dealer in financial assets takes off only the part of its
+  ordinary-course income that is in the items a) to j); what is in none of them was never counted.
+* Art. 4.º-G n.º 11 i): "rendimento líquido de swaps" keeps its sign, so a net loss on swaps
+  reduces the other items, while the three "excedente" items f) to h) are floored at zero. The
+  other reading floors the swaps too.
 
 ## Findings
 * `depositoryN2b_implies_N1b`, `depositoryN1b_not_N2b`: art. 4.º-A defines "Instituição de depósito" twice, in n.º 1 b)
@@ -80,6 +96,7 @@ Art. 4.º-F (lists) and the annex (due diligence, aggregation) are other article
 namespace Law.Acts.DL_61_2013.P001
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Shared helpers -/
 
@@ -111,19 +128,20 @@ structure PassiveIncomeItems where
   monetizableInsurancePayments : Cents
   /-- The ENF regularly acts as a dealer in financial assets. -/
   actsRegularlyAsDealer : Bool
-  /-- Income from transactions carried out in the ordinary course of that dealing. -/
-  dealerOrdinaryCourseIncome : Cents
+  /-- Of the income from the ordinary course of that dealing, the part that is already in the
+  items a) to j) above. Only this part is taken off: what is in no item, such as brokerage
+  commissions, was never counted. -/
+  dealerIncomeInItems : Cents
 
-/-- Source: DL 61/2013 [decreto] art. 4-G n.º 11 (vigor 2026-06-08). Passive income of the ENF: dividends, interest, interest-equivalent
-income, rents and royalties (except those from an active business carried on at least partly by employees), annuities, the
-excess of gains over losses of the listed kinds, net swap income and monetizable insurance amounts, less (for a regular
-dealer) the income of its ordinary-course transactions; never below zero. -/
+/-- Source: DL 61/2013 [decreto] art. 4-G n.º 11 (vigor 2026-06-08). Passive income: the items a)
+to j), less the part of a regular dealer's ordinary-course income that is in them; never below
+zero. -/
 def passiveIncome (i : PassiveIncomeItems) : Cents :=
   let rents := max 0 (i.rentsAndRoyalties - i.rentsAndRoyaltiesFromActiveBusinessWithEmployees)
   let total := i.dividends + i.interest + i.interestEquivalent + rents + i.annuities
     + max 0 i.netGainsOnFinancialAssetSales + max 0 i.netGainsOnFuturesForwardsOptionsEtc
     + max 0 i.netForeignExchangeGains + i.netSwapIncome + i.monetizableInsurancePayments
-  max 0 (total - (if i.actsRegularlyAsDealer then i.dealerOrdinaryCourseIncome else 0))
+  max 0 (total - (if i.actsRegularlyAsDealer then i.dealerIncomeInItems else 0))
 
 /-- Source: DL 61/2013 [decreto] art. 4-G n.º 10 h) (vigor 2026-06-08). Facts of the
 non-profit criterion. -/
@@ -506,14 +524,12 @@ owned by public entities, or (extension) an integral part or a controlled entity
 def isPublicEntity (f : PublicEntityFacts) : Bool :=
   f.isGovernmentOrPoliticalSubdivision || f.isAgencyWhollyOwnedByPublicEntities || isIntegralPart f || isControlledEntity f
 
-/-- Source: DL 61/2013 [decreto] art. 4-B n.º 4 (vigor 2026-06-08). International organisation: an international organisation or an agency or
-instrument wholly owned by it, including an intergovernmental or supranational organisation composed essentially of
-governments, with a headquarters or substantially similar agreement with the Member State, whose income does not inure to
-individuals. -/
-def isInternationalOrganisation (isOrganisationOrWhollyOwnedAgency composedEssentiallyOfGovernments
-    hasHeadquartersAgreement incomeInuresToIndividuals : Bool) : Bool :=
-  isOrganisationOrWhollyOwnedAgency && composedEssentiallyOfGovernments && hasHeadquartersAgreement
-    && !incomeInuresToIndividuals
+/-- Source: DL 61/2013 [decreto] art. 4-B n.º 4 (vigor 2026-06-08). International organisation: an
+intergovernmental or supranational organisation of governments with a headquarters agreement, or an
+agency wholly owned by such an organisation; no income may inure to individuals. -/
+def isInternationalOrganisation (orgOfGovernments headquartersAgreement incomeToNaturalPersons
+    agencyOfSuchOrg : Bool) : Bool :=
+  (orgOfGovernments && headquartersAgreement || agencyOfSuchOrg) && !incomeToNaturalPersons
 
 /-- Source: DL 61/2013 [decreto] art. 4-B n.º 5 (vigor 2026-06-08). Central bank: an institution that by law or government decision is the
 principal authority, distinct from the government of the Member State, issuing instruments intended to circulate as
@@ -683,8 +699,10 @@ structure TermLifeFacts where
   insuredAgeAtEndOfCoverageMonths : Nat
   /-- Periodic premiums in order of payment. -/
   premiums : List Nat
-  /-- Longest interval in months between periodic premiums during the contract or until the insured is 90, whichever is shorter. -/
-  longestPremiumIntervalMonths : Nat
+  /-- Dates on which the periodic premiums fall due, in order. -/
+  premiumDates : List Date
+  /-- The earlier of the end of the contract and the day the insured turns 90. -/
+  premiumPeriodEnd : Date
   /-- ii) There is a contract value that anyone can access (by withdrawal, loan or otherwise) without terminating the contract. -/
   hasAccessibleContractValue : Bool
   /-- iii) Amount payable (other than death benefit) on cancellation or termination, in cents. -/
@@ -698,12 +716,18 @@ structure TermLifeFacts where
   /-- iv) The contract is held by an assignee for consideration. -/
   heldByAssigneeForConsideration : Bool
 
+/-- Source: DL 61/2013 [decreto] art. 4-E n.º 1 c) i) (vigor 2026-06-08). Premiums at least annual:
+each next date, and at last the end of the period, is at most twelve months after the one before. -/
+def premiumsAtLeastAnnual (dates : List Date) (periodEnd : Date) : Bool :=
+  (dates.zip (dates.drop 1 ++ [periodEnd])).all fun p => decide (p.2 ≤ addMonths p.1 12)
+
 /-- Source: DL 61/2013 [decreto] art. 4-E n.º 1 c) (vigor 2026-06-08). Term life insurance: coverage ends before the insured reaches 90; i) premiums do not decrease and are
 at least annual; ii) no accessible contract value; iii) payable amount on termination does not exceed accumulated premiums less mortality, illness and cost
 charges and less amounts already paid; iv) not held by an assignee for consideration. -/
 def isExcludedTermLife (f : TermLifeFacts) : Bool :=
   decide (f.insuredAgeAtEndOfCoverageMonths < 90 * 12)
-    && decide (f.premiums.Pairwise (· ≤ ·)) && decide (f.longestPremiumIntervalMonths ≤ 12)
+    && decide (f.premiums.Pairwise (· ≤ ·))
+    && premiumsAtLeastAnnual f.premiumDates f.premiumPeriodEnd
     && !f.hasAccessibleContractValue
     && decide (f.amountPayableOnTermination ≤ f.accumulatedPremiumsPaid - f.chargesForMortalityIllnessAndCosts - f.amountsPaidBefore)
     && !f.heldByAssigneeForConsideration
@@ -732,13 +756,14 @@ structure CapitalAccountFacts where
   closedOrConvertedAfterwards : Bool
   /-- 4) Refunds of a failed formation or increase, net of fees, are paid only to the persons who contributed. -/
   refundsPaidOnlyToContributors : Bool
-  /-- 5) Months since the account was opened. -/
-  monthsSinceOpening : Nat
+  /-- 5) The day the account was set up. -/
+  openedOn : Date
 
-/-- Source: DL 61/2013 [decreto] art. 4-E n.º 1 e) v) (vigor 2026-06-08). Capital-formation account: all five requirements 1) to 5), including that it was not set up more than 12 months ago. -/
-def isCapitalFormationAccount (f : CapitalAccountFacts) : Bool :=
+/-- Source: DL 61/2013 [decreto] art. 4-E n.º 1 e) v) (vigor 2026-06-08). Capital-formation account:
+requirements 1) to 5); the last fails once the twelve months from opening ended before `hoje`. -/
+def isCapitalFormationAccount (f : CapitalAccountFacts) (hoje : Date) : Bool :=
   f.usedOnlyForCapitalDeposit && f.blockedUntilIndependentConfirmation && f.closedOrConvertedAfterwards
-    && f.refundsPaidOnlyToContributors && decide (f.monthsSinceOpening ≤ 12)
+    && f.refundsPaidOnlyToContributors && decide (hoje ≤ addMonths f.openedOn 12)
 
 /-- The occasions of art. 4.º-E n.º 1 e) i) to v). -/
 inductive Occasion
@@ -965,7 +990,9 @@ theorem retirement_limits_cliff :
 /-- Art. 4.º-E n.º 1 c): a premium that falls (2nd premium lower than the 1st) defeats the exclusion; insured age 90 at the end of coverage is too late. -/
 theorem termLife_conditions :
     let base : Art4E.TermLifeFacts :=
-      { insuredAgeAtEndOfCoverageMonths := 89 * 12, premiums := [100, 100, 120], longestPremiumIntervalMonths := 12,
+      { insuredAgeAtEndOfCoverageMonths := 89 * 12, premiums := [100, 100, 120],
+        premiumDates := [⟨2025, 1, 10⟩, ⟨2026, 1, 10⟩, ⟨2027, 1, 10⟩],
+        premiumPeriodEnd := ⟨2028, 1, 10⟩,
         hasAccessibleContractValue := false, amountPayableOnTermination := 0, accumulatedPremiumsPaid := 0,
         chargesForMortalityIllnessAndCosts := 0, amountsPaidBefore := 0, heldByAssigneeForConsideration := false }
     Art4E.isExcludedTermLife base = true
@@ -983,5 +1010,34 @@ theorem activeNFE_a_exactly_half_fails (f : Art4G.ActiveNFEFacts) (h : f.passive
       intro p g hpg; omega
     exact key _ _ h'
   simp [this]
+
+/-- Twelve months and ten days between two premiums is not annual, and neither is a last premium
+that leaves more than twelve months of the period. -/
+example : Art4E.premiumsAtLeastAnnual [⟨2025, 1, 10⟩, ⟨2026, 1, 20⟩] ⟨2027, 1, 20⟩ = false ∧
+    Art4E.premiumsAtLeastAnnual [⟨2025, 1, 10⟩, ⟨2026, 1, 10⟩] ⟨2027, 1, 11⟩ = false := by
+  decide
+
+/-- Art. 4.º-E n.º 1 e) v) 5): for an account opened on 10 January 2025 the twelve months end on
+10 January 2026. On 5 February 2026 only twelve whole months have passed, and it is too old. -/
+example : [⟨2026, 1, 10⟩, ⟨2026, 1, 11⟩, ⟨2026, 2, 5⟩].map
+    (Art4E.isCapitalFormationAccount ⟨true, true, true, true, ⟨2025, 1, 10⟩⟩)
+      = [true, false, false] := by
+  decide
+
+/-- Art. 4.º-G n.º 11: a dealer with 60 000 € of dividends from its own
+portfolio and 50 000 € of brokerage commissions, out of 110 000 €. The commissions are in no item,
+so the passive income stays at 60 000 € and criterion a) of n.º 10 is not met. -/
+example :
+    let items : Art4G.PassiveIncomeItems :=
+      ⟨6000000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true, 0⟩
+    Art4G.passiveIncome items = 6000000 ∧
+    decide (Art4G.passiveIncome items * 100 < 50 * 11000000) = false := by
+  decide
+
+/-- Art. 4.º-B n.º 4: a wholly owned agency of such an organisation needs no headquarters
+agreement of its own; the organisation does. -/
+example : Art4B.isInternationalOrganisation false false false true = true ∧
+    Art4B.isInternationalOrganisation true false false false = false := by
+  decide
 
 end Law.Acts.DL_61_2013.P001
