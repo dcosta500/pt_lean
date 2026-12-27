@@ -1,5 +1,4 @@
-import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 187/2007 (pensions of the general regime), part 2: provisional invalidity pension, claims, declarations, payment,
@@ -14,10 +13,17 @@ earlier rules), 101 and 102 (upper limit of pensions and its exception), 105 (co
 pension), 114 (application in time, sustainability factor).
 
 ## Modelling choices and readings
-* Time limits are in calendar days or calendar months/years. `addMonths` keeps the day of the month and, when the target
-  month is shorter, uses its last day (3 years from 29 Feb 2020 ends on 28 Feb 2023). A term "de N anos a contar da
-  data" ends on the anniversary; "after N years" (66 n.º 2) and "elapsed" (69 n.º 1, 91 n.º 1) therefore mean a date
-  strictly later than the anniversary, and "within" means up to and including it.
+* The act sets no rule for counting its periods. The acts of the procedure that grants the pension
+  count in working days (Código do Procedimento Administrativo, artigo 87): the assessment of 68 n.º
+  3, the withdrawal and the restitution of 88 n.os 5 and 6, and the hearing of 89 n.º 2 b). The
+  periods for the pensioner to act or report outside it (79 n.º 1 and 84) count in consecutive days,
+  and an end on a Sunday or holiday passes to the next working day (Código Civil, artigo 279 e)).
+  The other reading counts all of them in consecutive days.
+* Periods in months and years: `addMonths` keeps the day of the month and, when the target month is
+  shorter, uses its last day (3 years from 29 Feb 2020 end on 28 Feb 2023). A term "de N anos a
+  contar da data" ends on the anniversary; "after N years" (66 n.º 2) and "elapsed" (69 n.º 1, 91
+  n.º 1) therefore mean a date strictly later than the anniversary, and "within" means up to and
+  including it.
 * 66: n.º 1 allows a review on the initiative of the institution (no restriction) or of the pensioner; n.º 2 ("só pode
   ser requerida") is read as limiting the pensioner's request only.
 * 68: the DB text of n.º 3 appears twice (the 2021 wording and the older wording "exame pelas comissões de verificação
@@ -36,23 +42,32 @@ pension), 114 (application in time, sustainability factor).
 * 79 n.º 2: the duty to communicate a restart is read as arising for a restart within three years from the date of access
   (including that date); its deadline is the 30 days of artigo 84 (the periodic declarations of artigo 83 are the
   only ones that article excludes from it).
+* 79 n.º 1: the duty to stop working is only breached once its last day has passed.
 * 88 n.º 6: "desistência só produz efeitos após a sua restituição" is modelled as: the withdrawal takes effect on the
-  date of the restitution when sums were received; the 30 days for it are a duty whose breach the text leaves
-  without a stated consequence (`restituicaoNoPrazo`).
+  date of the restitution when sums were received, or on its own date if that is later; the 30 days
+  for it are a duty whose breach the text leaves without a stated consequence
+  (`restituicaoNoPrazo`). They are read as working days, like the 15 of n.º 5, because the
+  restitution is a condition for the withdrawal to take effect in the procedure. The other reading
+  takes it as the payment of a debt, in consecutive days.
 * 91: a pension is prescribed once five years have elapsed since the date it was put at payment, if the pensioner
   knew; n.º 2 equates suspension for a fault of the beneficiary to being put at payment, without the knowledge
   requirement.
 * 92 n.º 2 "elevada para o dobro" doubles both bounds of the frame. n.º 3: late presentation of the declarations of
-  78 b) and 81 b) is not an offence; the new values are due from the later of the normal date and the presentation.
+  78 b) and 81 b) is not an offence. Only the late one ("decorrendo desse facto") moves the new
+  values to the date of the presentation; whoever declares within the period of artigo 84 keeps the
+  normal date.
 * 96 n.º 3: the months with registered remunerations before 1994 are added up and each 12 months is one civil year
   (rounded down). Whether the beneficiary had a guarantee period "em formação" at the entry into force is an input.
 * 101: the cap of n.º 1 is read as applying to the parcel P1 in the formula of artigo 33 (the DB text says "pensões
   calculadas nos termos do artigo 34.º"); "esta parcela" of n.º 2 can only be P1 (P2 is never capped). The
   weights `w1`, `w2` are C1, C2 (artigo 33 n.º 1) or C3, C4 (n.º 2). In the case of n.º 3 the pension is P2 (artigo 32).
-* 102 n.º 2: "as condições ali previstas" is read as an input (conditions of the earlier legislation) that must hold in
-  addition to the test of 101 n.os 2 and 3 on the P2 that artigo 32 would give.
+* 102 n.º 2: "as condições ali previstas" are read as those of artigo 101 n.os 2 and 3, which n.º 1
+  names and for which n.º 2 uses the P2 of artigo 32. The other reading takes them as conditions of
+  the earlier legislation, to be met besides that test.
 * 105: the minimum for a career band is a parameter (tables elsewhere); before 2008 the article says nothing.
-* 114 n.º 1 a): "após a sua entrada em vigor" is read as from the day of entry into force on; the date is an input.
+* 114 n.º 1 a): "após a sua entrada em vigor" is read as from the day of entry into force on; the
+  date is an input. Artigo 115 sets it on the first working day of the month after the publication
+  (10 May 2007): 1 June 2007.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
   starts on the corresponding day, or at the end of a shorter month.
 
@@ -70,22 +85,14 @@ listed; 90 n.º 2 "condições a estabelecer por despacho"; the content of the f
 namespace Law.Acts.DL_187_2007.P002
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths mesesAntes emFalta fimDiasUteis fimDoPrazo)
 
 /-! ## Calendar helpers -/
-
-/-- `n` calendar months after `t`; if the month is shorter, the last day of that month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- `n` calendar years after `t` (see `addMonths`). -/
 def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 
 example : addYears ⟨2020, 2, 29⟩ 3 = ⟨2023, 2, 28⟩ := by decide
-example : addMonths ⟨2024, 11, 30⟩ 3 = ⟨2025, 2, 28⟩ := by decide
 
 /-! ## Art. 66 — review of incapacity -/
 
@@ -129,9 +136,13 @@ def provisoriaN2Condicoes (dias : Nat) (incapacidadeMantem : Bool) : Bool :=
   periodoMaximoEsgotado dias && incapacidadeMantem
 
 /-- Source: DL 187/2007 [decreto] art. 68 n.º 3 (vigor 2021-02-26). In the situation of n.º 2 the beneficiary is assessed
-ex officio by the commission within 30 days (from the grant of the provisional pension, an input date). -/
+ex officio by the commission within 30 working days (from the grant of the provisional pension, an
+input date). -/
 def avaliacaoOficiosaNoPrazo (atribuicaoProvisoria avaliacao : Date) : Bool :=
-  decide (avaliacao ≤ Date.addDays atribuicaoProvisoria 30)
+  decide (avaliacao ≤ fimDiasUteis atribuicaoProvisoria 30)
+
+example : [14, 15].map (fun d => avaliacaoOficiosaNoPrazo ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) =
+    [true, false] := by decide +kernel
 
 /-! ## Art. 69 — no provisional pension -/
 
@@ -289,16 +300,24 @@ inductive RegimeVelhice
   | outro
   deriving DecidableEq
 
-/-- Source: DL 187/2007 [decreto] art. 79 n.º 1 (vigor 2019-06-15). Pensioners who access the old-age pension under the age
-flexibilization regime or the very long careers anticipation regime must stop working in the company or group where
-they worked at the date of the claim within 60 days after the date the grant takes effect (if they have not yet). -/
-def cessacaoCumprida (regime : RegimeVelhice) (cessacao : Option Date) (efeitosDoDeferimento : Date) : Bool :=
+/-- Source: DL 187/2007 [decreto] art. 79 n.º 1 (vigor 2019-06-15). On the day `hoje` the pensioner
+is in breach of the duty to stop working in the company or group where they worked at the date of
+the claim: the 60 days after the date the grant takes effect have passed. Only the two early regimes
+have this duty. -/
+def cessacaoEmFalta (regime : RegimeVelhice) (efeitosDoDeferimento hoje : Date)
+    (cessacao : Option Date) : Bool :=
   match regime with
-  | .outro => true
+  | .outro => false
   | .flexibilizacao | .carreirasMuitoLongas =>
-    match cessacao with
-    | none => false
-    | some c => decide (c ≤ Date.addDays efeitosDoDeferimento 60)
+    emFalta (fimDoPrazo efeitosDoDeferimento 60) hoje cessacao
+
+/-- Effects on 1 April 2026: the 60 days end on Sunday, 31 May, and pass to Monday, 1 June. There is
+no breach on that day, and there is one on the next, unless the work stopped by then. -/
+example :
+    [1, 2].map (fun d => cessacaoEmFalta .flexibilizacao ⟨2026, 4, 1⟩ ⟨2026, 6, d⟩ none) =
+      [false, true] ∧
+    cessacaoEmFalta .flexibilizacao ⟨2026, 4, 1⟩ ⟨2026, 7, 1⟩ (some ⟨2026, 6, 1⟩) = false := by
+  decide +kernel
 
 /-- Source: DL 187/2007 [decreto] art. 79 n.º 2 (vigor 2019-06-15). A restart of activity in the same company or group in
 the three years following the date of access to the early pension must be communicated to the CNP, with the identity
@@ -311,12 +330,12 @@ def deveComunicarReinicio (acesso reinicio : Date) : Bool :=
 /-- Source: DL 187/2007 [decreto] art. 84 (vigor 1900-01-01). Declarations not covered by the previous article are due
 within 30 days after the event. -/
 def declaracaoTempestiva (evento apresentacao : Date) : Bool :=
-  decide (apresentacao ≤ Date.addDays evento 30)
+  decide (apresentacao ≤ fimDoPrazo evento 30)
 
-/-- The communication of a restart (79 n.º 2) falls under artigo 84. -/
-theorem reinicio_30_dias (reinicio : Date) (apres : Date)
-    (h : declaracaoTempestiva reinicio apres = true) : apres ≤ Date.addDays reinicio 30 := by
-  simpa [declaracaoTempestiva] using h
+/-- The communication of a restart (79 n.º 2) falls under artigo 84. A restart on 1 May 2026 may be
+communicated until Monday, 1 June, because 31 May is a Sunday. -/
+example : [1, 2].map (fun d => declaracaoTempestiva ⟨2026, 5, 1⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 88 — notification of the grant -/
 
@@ -345,24 +364,38 @@ segurança social direta. -/
 def notificacaoEletronicaPermitida (requerimentoPorSegurancaSocialDireta : Bool) : Bool :=
   requerimentoPorSegurancaSocialDireta
 
-/-- Source: DL 187/2007 [decreto] art. 88 n.º 5 (vigor 2021-02-26). The beneficiary may withdraw the claim within 15 days
-of the notification of the provisional pension. -/
+/-- Source: DL 187/2007 [decreto] art. 88 n.º 5 (vigor 2021-02-26). The beneficiary may withdraw the
+claim within 15 working days of the notification of the provisional pension. -/
 def desistenciaTempestiva (notificacao desistencia : Date) : Bool :=
-  decide (desistencia ≤ Date.addDays notificacao 15)
+  decide (desistencia ≤ fimDiasUteis notificacao 15)
 
-/-- Source: DL 187/2007 [decreto] art. 88 n.º 6 (vigor 2021-02-26). The restitution of sums already received must happen
-within 30 days of the notification. -/
+/-- Source: DL 187/2007 [decreto] art. 88 n.º 6 (vigor 2021-02-26). The restitution of sums already
+received must happen within 30 working days of the notification. -/
 def restituicaoNoPrazo (notificacao restituicao : Date) : Bool :=
-  decide (restituicao ≤ Date.addDays notificacao 30)
+  decide (restituicao ≤ fimDiasUteis notificacao 30)
 
-/-- Source: DL 187/2007 [decreto] art. 88 n.os 5 e 6 (vigor 2021-02-26). Date on which a withdrawal takes effect: the date
-of the withdrawal, or, when sums had been received, the date of their restitution; none if the withdrawal is late or the
-sums were not restituted. -/
+/-- Notified on 2 March 2026: 15 working days end on 23 March, and 30 on 14 April. -/
+example :
+    [23, 24].map (fun d => desistenciaTempestiva ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [14, 15].map (fun d => restituicaoNoPrazo ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
+
+/-- Source: DL 187/2007 [decreto] art. 88 n.os 5 e 6 (vigor 2021-02-26). Date on which a withdrawal
+takes effect: the date of the withdrawal, or, when sums had been received, the date of their
+restitution if it is later; none if the withdrawal is late or the sums were not restituted. -/
 def efeitosDaDesistencia (notificacao desistencia : Date) (recebeuMontantes : Bool) (restituicao : Option Date) :
     Option Date :=
   if desistenciaTempestiva notificacao desistencia then
-    if recebeuMontantes then restituicao else some desistencia
+    if recebeuMontantes then
+      restituicao.map fun r => if desistencia < r then r else desistencia
+    else some desistencia
   else none
+
+/-- Sums returned on 5 March, before the withdrawal of 10 March, do not bring it forward. -/
+example : [5, 20].map (fun d =>
+    efeitosDaDesistencia ⟨2026, 3, 2⟩ ⟨2026, 3, 10⟩ true (some ⟨2026, 3, d⟩)) =
+      [some ⟨2026, 3, 10⟩, some ⟨2026, 3, 20⟩] := by
+  decide +kernel
 
 theorem desistencia_tardia_sem_efeitos (n d : Date) (r : Bool) (x : Option Date)
     (h : desistenciaTempestiva n d = false) : efeitosDaDesistencia n d r x = none := by
@@ -377,13 +410,21 @@ theorem desistencia_sem_restituicao_sem_efeitos (n d : Date) :
 /-- Content of the notification of artigo 89 n.º 2. -/
 structure NotificacaoAudiencia where
   indicaCondicoesEmFalta : Bool
-  prazoDias : Nat
+  dataDaNotificacao : Date
+  termoDoPrazo : Date
   indicaConsequenciaDoIndeferimento : Bool
 
-/-- Source: DL 187/2007 [decreto] art. 89 n.º 2 (vigor 2021-02-26). The notification states the missing conditions, a
-period of not less than 10 days to respond and prove them, and the consequence (refusal) of not proving them in time. -/
+/-- Source: DL 187/2007 [decreto] art. 89 n.º 2 (vigor 2021-02-26). The notification states the
+missing conditions, a period of not less than 10 working days to respond and prove them, and the
+consequence (refusal) of not proving them in time. -/
 def notificacaoAudienciaCompleta (n : NotificacaoAudiencia) : Bool :=
-  n.indicaCondicoesEmFalta && decide (10 ≤ n.prazoDias) && n.indicaConsequenciaDoIndeferimento
+  n.indicaCondicoesEmFalta && decide (fimDiasUteis n.dataDaNotificacao 10 ≤ n.termoDoPrazo) &&
+    n.indicaConsequenciaDoIndeferimento
+
+/-- Notified on 2 March 2026: the period ends on 16 March at the earliest. -/
+example : [15, 16].map (fun d =>
+    notificacaoAudienciaCompleta ⟨true, ⟨2026, 3, 2⟩, ⟨2026, 3, d⟩, true⟩) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 187/2007 [decreto] art. 89 n.º 1 (vigor 2021-02-26). When the conditions for the pension are not all met
 the institution hears the claimant in the general terms. -/
@@ -400,9 +441,11 @@ claim was made through the segurança social direta. -/
 def notificacaoAudienciaEletronicaPermitida (requerimentoPorSegurancaSocialDireta : Bool) : Bool :=
   requerimentoPorSegurancaSocialDireta
 
-theorem audiencia_prazo_curto (n : NotificacaoAudiencia) (h : n.prazoDias < 10) :
+theorem audiencia_prazo_curto (n : NotificacaoAudiencia)
+    (h : n.termoDoPrazo < fimDiasUteis n.dataDaNotificacao 10) :
     notificacaoAudienciaCompleta n = false := by
-  simp [notificacaoAudienciaCompleta, show ¬ (10 ≤ n.prazoDias) by omega]
+  have h' : ¬ fimDiasUteis n.dataDaNotificacao 10 ≤ n.termoDoPrazo := Nat.not_le.mpr h
+  simp [notificacaoAudienciaCompleta, h']
 
 /-! ## Art. 90 — payment -/
 
@@ -457,7 +500,8 @@ inductive Infracao
   deriving DecidableEq
 
 /-- Source: DL 187/2007 [decreto] art. 92 n.os 1 e 2 (vigor 2014-01-01). Frame of the coima in cents (minimum, maximum):
-50 to 350 euros, doubled when the breach resulted in an undue payment of benefits. -/
+50 to 350 euros, doubled when the breach resulted in an undue payment of benefits. The frame is the
+same for every alínea, so the offence is not used. -/
 def quadroCoima (_ : Infracao) (pagamentoIndevido : Bool) : Cents × Cents :=
   if pagamentoIndevido then (2 * 5000, 2 * 35000) else (5000, 35000)
 
@@ -466,10 +510,25 @@ deadline of artigo 84 is not an offence. -/
 def constituiContraOrdenacao (i : Infracao) (apenasApresentacaoTardia : Bool) : Bool :=
   !(decide (i = .falsasDeclaracoesArt78beArt81b) && apenasApresentacaoTardia)
 
-/-- Source: DL 187/2007 [decreto] art. 92 n.º 3 (vigor 2014-01-01). When the late declaration changes the amount of the
-benefits the new values are due only from the date of presentation (never earlier than the normal date). -/
-def valoresDevidosDesde (alteraMontante : Bool) (dataNormal apresentacao : Date) : Date :=
-  if alteraMontante && decide (dataNormal < apresentacao) then apresentacao else dataNormal
+/-- Source: DL 187/2007 [decreto] art. 92 n.º 3 (vigor 2014-01-01). For the declarations of
+artigos 78 b) and 81 b) only: when one made after the period of artigo 84 changes the amount of the
+benefits, the new values are due only from the date of presentation (never earlier than the normal
+date). -/
+def valoresDevidosDesde (alteraMontante : Bool) (evento dataNormal apresentacao : Date) : Date :=
+  if alteraMontante && !declaracaoTempestiva evento apresentacao &&
+    decide (dataNormal < apresentacao) then apresentacao else dataNormal
+
+/-- An event of 1 March 2026: declared by 31 March, the new values are due from the event; declared
+on 1 April, only from that day. -/
+example :
+    valoresDevidosDesde true ⟨2026, 3, 1⟩ ⟨2026, 3, 1⟩ ⟨2026, 3, 20⟩ = ⟨2026, 3, 1⟩ ∧
+    valoresDevidosDesde true ⟨2026, 3, 1⟩ ⟨2026, 3, 1⟩ ⟨2026, 3, 31⟩ = ⟨2026, 3, 1⟩ ∧
+    valoresDevidosDesde true ⟨2026, 3, 1⟩ ⟨2026, 3, 1⟩ ⟨2026, 4, 1⟩ = ⟨2026, 4, 1⟩ := by
+  decide +kernel
+
+theorem declaracao_tempestiva_mantem_data (b : Bool) (e n a : Date)
+    (h : declaracaoTempestiva e a = true) : valoresDevidosDesde b e n a = n := by
+  simp [valoresDevidosDesde, h]
 
 theorem quadros_sobrepoem (i : Infracao) :
     (quadroCoima i false).2 > (quadroCoima i true).1 ∧ (quadroCoima i true).2 = 2 * (quadroCoima i false).2 := by
@@ -479,8 +538,8 @@ theorem declaracao_tardia_nao_e_infracao :
     constituiContraOrdenacao .falsasDeclaracoesArt78beArt81b true = false := by
   simp [constituiContraOrdenacao]
 
-theorem valores_nunca_antes_da_data_normal (b : Bool) (n a : Date) :
-    ¬ (valoresDevidosDesde b n a < n) := by
+theorem valores_nunca_antes_da_data_normal (b : Bool) (e n a : Date) :
+    ¬ (valoresDevidosDesde b e n a < n) := by
   unfold valoresDevidosDesde
   split
   · rename_i h
@@ -550,8 +609,10 @@ def pensaoVezesC (ias p1 p2 : Cents) (w1 w2 : Nat) : Int :=
   | .semLimiteN3 => p2 * (w1 + w2)
   | _ => p1Aplicado ias p1 p2 * w1 + p2 * w2
 
-/-- Artigo 33 n.º 5 (not in this batch, used only to read artigo 101 in context): the value of artigo 32 (P2) is
-guaranteed when more favourable. -/
+/-- Artigo 33 n.º 5 (not in this batch, used only to read artigo 101 in context): the value of
+artigo 32 (P2) is guaranteed when more favourable. The second condition of that paragraph, that the
+value is also higher than the minimum pension, is left out here (it is in `guaranteedPension` of
+part 1). -/
 def comGarantiaArt33n5 (ias p1 p2 : Cents) (w1 w2 : Nat) : Int :=
   max (pensaoVezesC ias p1 p2 w1 w2) (p2 * (w1 + w2))
 
@@ -611,10 +672,11 @@ theorem com_garantia_igualdade (ias x : Int) (w1 w2 : Nat) :
 12 IAS does not apply in the situations of artigo 101 n.os 2 and 3. -/
 def excecaoLimitacaoAtualizacoes (ias p1 p2 : Cents) : Bool := decide (regraP1 ias p1 p2 ≠ .limitadoN1)
 
-/-- Source: DL 187/2007 [decreto] art. 102 n.º 2 (vigor 1900-01-01). The exception also covers pensions calculated and granted
-under earlier legislation that meet the conditions set there, taking for this the P2 that artigo 32 would give. -/
-def excecaoPensaoLegislacaoAnterior (condicoesDaLegislacaoAnterior : Bool) (ias p1 p2Art32 : Cents) : Bool :=
-  condicoesDaLegislacaoAnterior && excecaoLimitacaoAtualizacoes ias p1 p2Art32
+/-- Source: DL 187/2007 [decreto] art. 102 n.º 2 (vigor 1900-01-01). The exception also covers
+pensions calculated and granted under earlier legislation, with the test of artigo 101 n.os 2 and 3
+made on the P2 that artigo 32 would give. -/
+def excecaoPensaoLegislacaoAnterior (ias p1 p2Art32 : Cents) : Bool :=
+  excecaoLimitacaoAtualizacoes ias p1 p2Art32
 
 theorem excecao_iff_limite_levantado (ias p1 p2 : Int) :
     excecaoLimitacaoAtualizacoes ias p1 p2 = true ↔ (p1 < p2 ∨ (12 * ias < p1 ∧ 12 * ias < p2 ∧ p2 < p1)) := by

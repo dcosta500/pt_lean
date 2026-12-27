@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Regime jurídico das pensões de invalidez e velhice (DL 187/2007) — batch 001
@@ -21,31 +21,57 @@ Articles 6, 12, 14, 16, 18, 21-A, 23, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37
   (`12 * year + month`).
 
 ## Readings
-* 12 / 29: the density rule pools the days of the years below 120 days and gives one year per full group of 120; the
-  days above 120 in a year that already counts are lost (n.º 3). The exemption for years before 1994 is a flag
-  (`inFormation`) for a guarantee period still in formation at the entry into force; it applies only to the guarantee
-  period (artigo 12), not to the rate of formation (artigo 29 n.º 3 refers to n.os 2 to 4 only).
+* 12 / 29: the days of the years below 120 days are added in the order of the years; when the sum
+  reaches 120 one year is counted and the sum starts again from zero, because the days above 120 of
+  a year or of a group of years are lost for any other year (n.º 3). The exemption for years before
+  1994 (artigo 96 n.º 2) is a flag (`inFormation`) for a guarantee period still in formation at the
+  entry into force; it applies only to the guarantee period (artigo 12), not to the rate of
+  formation (artigo 29 n.º 4 refers to n.os 2 to 4 only).
 * 14 n.º 4: with several simultaneous professions the invalidity is recognised only if the highest paid profession
   meets the one-third condition. Ties are read as "some profession of maximal pay".
 * 27 n.º 2: the 75 % / 25 % weighting applies only when the evolution of earnings exceeds the IPC; otherwise the IPC.
   The resulting index is kept as 4 times a milli-percent rate (`revalRateX4`) so that 75 % / 25 % stay integers.
   n.os 6 and 7 are read additively: a negative update is replaced by zero and carried as a debt that is taken off
   the following positive updates.
-* 28 n.º 3: the "últimos 15 anos" are the calendar years `start - 14 .. start`; the "menos de 10 anos" of n.º 4 counts
-  the years with records in that window.
-* 30 n.º 2 / 32 n.º 1: artigo 30 sets a minimum global rate of 30 %, artigo 32 n.º 1 gives `P = RR x 2 % x N` with no
-  minimum. Both are encoded as written; `art32_n1_below_art30_floor` shows that they differ for fewer than 15 years.
-* 28: the annual pays handed to the functions are already revalued (artigo 27 is `revalRateX4`, `revalStep`, `revalue`).
+* 27 n.º 2: the weighting is for the calculation "com base em toda a carreira contributiva". The
+  reference pay of `P1` uses the ten best of the last 15 years, so it keeps the IPC of n.º 1
+  (`wholeCareer := false`). The other reading takes the mention of artigo 33 to cover `P1` too.
+* 27: the DB notes that DL 323/2009, artigo 1, suspended n.os 1 and 2 and set the update for 2010.
+  That year is not modelled.
+* 28 n.º 3: the "últimos 15 anos da carreira contributiva […] com registo de remunerações" are the
+  15 latest years with a record up to the year of the start, and the "inferior a 10" of n.º 4 counts
+  all the years with a record. The other reading takes the 15 calendar years that end with the
+  start, with or without a record; a career that ended long before then has no reference pay.
+* 30 n.º 2 / 32 n.º 1: artigo 30 sets a minimum global rate of 30 %, and artigo 32 n.º 1 writes `P =
+  RR x 2 % x N` with no minimum. The minimum is applied in `statutoryP2`: artigo 30 is a general
+  rule and `P1` has its own minimum (artigo 34 n.º 3), so otherwise it would have no effect. The
+  literal reading of artigo 32 has no minimum; `statutoryP2_above_literal_art32` shows that the two
+  differ for fewer than 15 relevant years.
+  A consequence: artigos 31 and 32 n.º 2 have no minimum rate, so with 5 relevant years 20 years
+  with a record give 30 % of the reference pay and 21 give at most 11,5 %. The minimum pension
+  (artigos 44 to 46) narrows the gap, and closes it only when 30 % of the reference pay is not
+  above that minimum. Artigo 33 n.º 5 does not close it: it guarantees the result of artigo 32.
+* 28: the annual pays handed to the functions are already revalued (artigo 27 is `revalRateX4`,
+  `revalStep`, `revalue`), each pay for the calculation where it is used.
 * 31: applies only from 21 calendar years with record; `statutoryP2_long_eq_brackets` shows artigo 32 n.º 2 is that
   computation with its own table.
 * 33 n.º 5: the guarantee gives the artigo 32 pension (`P2`) when it is higher than the blended pension and higher
   than the minimum pension.
 * 37 n.º 3: the months to bonify run from the month of the personal/normal age to the month of the start, both
-  included, and not beyond the month of the 70th birthday; only months with effective work count (n.º 5).
+  included, and not beyond the month of the 70th birthday; only months with effective work count
+  (n.º 5). So a start in the month after the age has two months to bonify. The other reading of
+  "compreendidos entre" counts only one of the two ends, and gives one.
 * 43 n.º 1: the increment is a floor of `total x 2 % / 14`.
 * 49-A: the 10 years end on the anniversary of the grant (strictly after is "após o decurso").
 * 59: the limit is read as a ceiling on pension (without additional amounts and complements) plus work income.
-* 62 n.º 3: the three years are `[access, access + 3 years)`; the exception of artigo 79 n.º 1 is a flag.
+* 49-A n.º 3: false declarations, and any act or omission that led to the undue grant, are always a
+  reason for the revision, also after the 10 years, with effect for the future only
+  (`ChangeReason.undulyObtained`, `undulyObtainedRevision`).
+* 61 n.º 2 b): the act sets no rule for counting its periods. The assessment is an act of an
+  administrative procedure, so its 30 days are working days (Código do Procedimento Administrativo,
+  artigo 87). The other reading counts consecutive days.
+* 62 n.º 3: the three years include the day of the third anniversary (Código Civil, artigo 279 c)).
+  The other reading ends them the day before. The exception of artigo 79 n.º 1 is a flag.
 
 ## Findings
 * `gap_on_first_of_january_2017` (depends on the reading): artigo 33 n.º 1 covers pensions that
@@ -61,14 +87,37 @@ Articles 6, 12, 14, 16, 18, 21-A, 23, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37
 namespace Law.Acts.DL_187_2007.P001
 
 open Law
+open Law.Prazos (addMonths fimDiasUteis)
+
+/-- Insertion of `a` in a list sorted by `le`. -/
+def insertBy {A : Type} (le : A → A → Bool) (a : A) : List A → List A
+  | [] => [a]
+  | b :: bs => if le a b then a :: b :: bs else b :: insertBy le a bs
+
+/-- Insertion sort, which `decide` can evaluate (`List.mergeSort` is not reducible). -/
+def sortBy {A : Type} (le : A → A → Bool) (l : List A) : List A := l.foldr (insertBy le) []
+
+theorem insertBy_length {A : Type} (le : A → A → Bool) (a : A) (l : List A) :
+    (insertBy le a l).length = l.length + 1 := by
+  induction l with
+  | nil => rfl
+  | cons b bs ih =>
+    unfold insertBy
+    split <;> simp [ih]
+
+theorem sortBy_length {A : Type} (le : A → A → Bool) (l : List A) :
+    (sortBy le l).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    show (insertBy le a (sortBy le l)).length = _
+    rw [insertBy_length, ih, List.length_cons]
 
 /-- Pension amount in units of 10⁻⁶ cent. -/
 abbrev Micro := Int
 
 /-- `omega` after unfolding the unit abbreviations (omega does not see through `Cents`, `Rate`, `Micro`). -/
 macro "omega!" : tactic => `(tactic| ((try simp only [Cents, Rate, Micro] at *); omega))
-
-def addYears (d : Date) (k : Nat) : Date := ⟨d.y + k, d.m, d.d⟩
 
 /-! ## Artigo 6.º — third-party liability -/
 
@@ -102,8 +151,10 @@ structure YearRecord where
   days : Nat
   deriving Repr
 
-/-- Source: DL 187/2007 [decreto] art. 12 n.º 1 (vigor 2017-10-07). A year before 1994 is exempt from density when the
-guarantee period was still in formation at the entry into force. -/
+/-- A year before 1994 is exempt from density when the guarantee period was still in formation at
+the entry into force.
+Source: DL 187/2007 [decreto] art. 96 n.º 2 (vigor 1900-01-01), through art. 12 n.º 1 (vigor
+2017-10-07). -/
 def densityExempt (inFormation : Bool) (year : Nat) : Bool := inFormation && decide (year < 1994)
 
 /-- Source: DL 187/2007 [decreto] art. 12 n.º 1 (vigor 2017-10-07). A calendar year counts on its own when it has at
@@ -114,29 +165,40 @@ def yearQualifies (inFormation : Bool) (r : YearRecord) : Bool :=
 def fullYears (inFormation : Bool) (rs : List YearRecord) : Nat :=
   (rs.filter (yearQualifies inFormation)).length
 
-/-- Source: DL 187/2007 [decreto] art. 12 n.º 2 (vigor 2017-10-07). Days of the years that do not count on their own,
-which are pooled. -/
-def pooledDays (inFormation : Bool) (rs : List YearRecord) : Nat :=
-  ((rs.filter (fun r => !yearQualifies inFormation r)).map (·.days)).sum
+/-- Source: DL 187/2007 [decreto] art. 12 n.º 2 and n.º 4 (vigor 2017-10-07). Days of the years that
+do not count on their own, in the order of the years. -/
+def daysToGroup (inFormation : Bool) (rs : List YearRecord) : List Nat :=
+  (sortBy (fun a b => decide (a.year ≤ b.year))
+    (rs.filter (fun r => !yearQualifies inFormation r))).map (·.days)
 
-/-- Source: DL 187/2007 [decreto] art. 12 n.º 2, n.º 3 and n.º 4 (vigor 2017-10-07). Years counted: the qualifying
-years plus one year per group of 120 pooled days; excess days of a counting year are never carried over. -/
+/-- Source: DL 187/2007 [decreto] art. 12 n.º 2 and n.º 3 (vigor 2017-10-07). Years given by the
+groups: `sum` holds the days still without a year. On reaching 120 it gives one year and goes back
+to zero, so the excess is lost. -/
+def groupedYears (sum : Nat) : List Nat → Nat
+  | [] => 0
+  | d :: ds => if 120 ≤ sum + d then 1 + groupedYears 0 ds else groupedYears (sum + d) ds
+
+/-- Source: DL 187/2007 [decreto] art. 12 n.º 1 to n.º 4 (vigor 2017-10-07). Years counted: those
+that count on their own plus those given by the groups of the others. -/
 def contributiveYears (inFormation : Bool) (rs : List YearRecord) : Nat :=
-  fullYears inFormation rs + pooledDays inFormation rs / 120
+  fullYears inFormation rs + groupedYears 0 (daysToGroup inFormation rs)
 
-theorem pooledDays_le (inf : Bool) (rs : List YearRecord) :
-    pooledDays inf rs ≤ 119 * (rs.filter (fun r => !yearQualifies inf r)).length := by
-  induction rs with
-  | nil => simp [pooledDays]
-  | cons a l ih =>
-    unfold pooledDays at *
-    by_cases h : yearQualifies inf a = true
-    · simp [List.filter, h]; exact ih
-    · have h' : yearQualifies inf a = false := by simpa using h
-      have h120 : a.days < 120 := by
-        simp [yearQualifies] at h'; omega!
-      simp [List.filter, h']
-      omega!
+/-- Four years of 100 days give two years, not three: each group of two loses its 80 days in excess.
+The order matters: two years of 100 days and two of 20 give two years or one. -/
+example :
+    contributiveYears false [⟨2010, 100⟩, ⟨2011, 100⟩, ⟨2012, 100⟩, ⟨2013, 100⟩] = 2 ∧
+    contributiveYears false [⟨2010, 20⟩, ⟨2011, 100⟩, ⟨2012, 100⟩, ⟨2013, 20⟩] = 2 ∧
+    contributiveYears false [⟨2010, 100⟩, ⟨2011, 100⟩, ⟨2012, 20⟩, ⟨2013, 20⟩] = 1 := by
+  decide +kernel
+
+theorem groupedYears_le_length (ds : List Nat) (sum : Nat) : groupedYears sum ds ≤ ds.length := by
+  induction ds generalizing sum with
+  | nil => simp [groupedYears]
+  | cons d ds ih =>
+    have h0 := ih 0
+    have h1 := ih (sum + d)
+    simp only [groupedYears, List.length_cons]
+    split <;> omega
 
 theorem filter_len (p : YearRecord → Bool) (rs : List YearRecord) :
     (rs.filter p).length + (rs.filter (fun r => !p r)).length = rs.length := by
@@ -148,12 +210,11 @@ theorem filter_len (p : YearRecord → Bool) (rs : List YearRecord) :
 /-- Density never creates years out of nothing: the years counted are at most the calendar years with a record. -/
 theorem contributiveYears_le_length (inf : Bool) (rs : List YearRecord) :
     contributiveYears inf rs ≤ rs.length := by
-  have h1 := pooledDays_le inf rs
+  have h1 := groupedYears_le_length (daysToGroup inf rs) 0
   have h2 := filter_len (yearQualifies inf) rs
-  unfold contributiveYears fullYears
-  have : pooledDays inf rs / 120 ≤ (rs.filter (fun r => !yearQualifies inf r)).length :=
-    Nat.div_le_of_le_mul (by omega!)
-  omega!
+  simp only [daysToGroup, List.length_map, sortBy_length] at h1
+  unfold contributiveYears fullYears daysToGroup
+  omega
 
 /-! ## Artigo 14.º — relative invalidity -/
 
@@ -215,15 +276,17 @@ theorem relative_implies_absolute (y s : Nat) (c : Bool)
 
 /-- Source: DL 187/2007 [decreto] art. 18 (vigor 1900-01-01). The pension also depends on recognition of the invalidity
 for the other activity when, at the request, there has been no registered pay in the general regime for more than 12
-uninterrupted months and the person works under a different regime. -/
-def otherRegimeCheckRequired (monthsWithoutRecord : Nat) (worksUnderOtherRegime : Bool) : Bool :=
-  decide (12 < monthsWithoutRecord) && worksUnderOtherRegime
+uninterrupted months and the person works under a different regime. `recordEnd` is the last day with
+registered pay. -/
+def otherRegimeCheckRequired (recordEnd request : Date) (worksUnderOtherRegime : Bool) : Bool :=
+  decide (addMonths recordEnd 12 < request) && worksUnderOtherRegime
 
 /-- Source: DL 187/2007 [decreto] art. 18 (vigor 1900-01-01). The pension is grantable when the invalidity is recognised
 and, if the check of the other activity is required, also recognised for that activity. -/
-def pensionGrantable (invalidityRecognised : Bool) (monthsWithoutRecord : Nat) (worksUnderOtherRegime : Bool)
-    (recognisedForOtherActivity : Bool) : Bool :=
-  invalidityRecognised && (!otherRegimeCheckRequired monthsWithoutRecord worksUnderOtherRegime || recognisedForOtherActivity)
+def pensionGrantable (invalidityRecognised : Bool) (recordEnd request : Date)
+    (worksUnderOtherRegime recognisedForOtherActivity : Bool) : Bool :=
+  invalidityRecognised && (!otherRegimeCheckRequired recordEnd request worksUnderOtherRegime ||
+    recognisedForOtherActivity)
 
 /-! ## Artigos 21-A, 23, 24 — early old-age pension -/
 
@@ -253,20 +316,28 @@ theorem unemployment_limit_stricter (a : Nat) (h : longTermUnemploymentAgeAllowe
 /-! ## Artigo 27.º — revaluation -/
 
 /-- Source: DL 187/2007 [decreto] art. 27 n.º 1, n.º 2 and n.º 3 (vigor 2021-02-26). Annual update rate, times 4, in
-milli-percent: the IPC; for pay from 2002 on, when earnings grow faster than the IPC, 75 % IPC + 25 % earnings, at most
-the IPC plus 0,5 points. -/
-def revalRateX4 (post2002 : Bool) (ipc earnings : Rate) : Int :=
-  if post2002 && decide (ipc < earnings) then min (3 * ipc + earnings) (4 * (ipc + 500)) else 4 * ipc
+milli-percent: the IPC; for pay from 2002 on, in the calculation with the whole career
+(`wholeCareer`) and when earnings grow faster than the IPC, 75 % IPC + 25 % earnings, at most the
+IPC plus 0,5 points. -/
+def revalRateX4 (wholeCareer post2002 : Bool) (ipc earnings : Rate) : Int :=
+  if wholeCareer && post2002 && decide (ipc < earnings) then
+    min (3 * ipc + earnings) (4 * (ipc + 500))
+  else 4 * ipc
+
+/-- With an IPC of 2 % and earnings of 4 %, the rate is 2,5 % with the whole career and 2 % in the
+reference pay of `P1`. -/
+example : revalRateX4 true true 2000 4000 = 4 * 2500 ∧
+    revalRateX4 false true 2000 4000 = 4 * 2000 := by decide
 
 /-- Whatever the earnings, the index is the IPC plus a quarter of the excess, with at most 0,5 points. -/
 theorem reval_excess (ipc earnings : Int) (h : ipc < earnings) :
-    revalRateX4 true ipc earnings = 4 * ipc + min (earnings - ipc) 2000 := by
+    revalRateX4 true true ipc earnings = 4 * ipc + min (earnings - ipc) 2000 := by
   simp [revalRateX4, h]; omega!
 
-theorem reval_bounds (p : Bool) (ipc earnings : Int) :
-    4 * ipc ≤ revalRateX4 p ipc earnings ∧ revalRateX4 p ipc earnings ≤ 4 * ipc + 2000 := by
+theorem reval_bounds (w p : Bool) (ipc earnings : Int) :
+    4 * ipc ≤ revalRateX4 w p ipc earnings ∧ revalRateX4 w p ipc earnings ≤ 4 * ipc + 2000 := by
   unfold revalRateX4
-  cases p <;> simp <;> (try split) <;> omega!
+  cases w <;> cases p <;> simp <;> (try split) <;> omega!
 
 /-- Source: DL 187/2007 [decreto] art. 27 n.º 6 and n.º 7 (vigor 2021-02-26). One year: a negative update is replaced
 by zero and carried as a debt; a later positive update is reduced by the debt until it is compensated. Returns the
@@ -293,7 +364,7 @@ def revalue (pay : Cents) (updatesX4 : List Int) : Cents :=
 
 /-! ## Artigo 28.º — reference pay -/
 
-def topSum (k : Nat) (l : List Cents) : Cents := ((l.mergeSort (fun a b => decide (b ≤ a))).take k).sum
+def topSum (k : Nat) (l : List Cents) : Cents := ((sortBy (fun a b => decide (b ≤ a)) l).take k).sum
 
 /-- Source: DL 187/2007 [decreto] art. 28 n.º 1 and n.º 2 (vigor 1900-01-01). `TR / (n x 14)` with the 40 highest
 revalued annual pays and `n` at most 40; floor division; zero without records. -/
@@ -306,16 +377,29 @@ structure AnnualPay where
   amount : Cents
   deriving Repr
 
-/-- Source: DL 187/2007 [decreto] art. 28 n.º 3 and n.º 4 (vigor 1900-01-01). Reference pay for `P1`: the ten highest
-annual pays of the last 15 calendar years up to the start year, divided by 140; with fewer than 10 years, the total
-divided by 14 times the number of years. -/
+/-- Source: DL 187/2007 [decreto] art. 28 n.º 3 (vigor 1900-01-01). The 15 latest years with a
+record up to the year of the start of the pension. -/
+def last15WithRecord (startYear : Nat) (rs : List AnnualPay) : List AnnualPay :=
+  (sortBy (fun a b => decide (b.year ≤ a.year))
+    (rs.filter (fun r => decide (r.year ≤ startYear)))).take 15
+
+/-- Source: DL 187/2007 [decreto] art. 28 n.º 3 and n.º 4 (vigor 1900-01-01). Reference pay for
+`P1`: the ten highest annual pays of the last 15 years with a record, divided by 140; with fewer
+than 10 years in the whole career, the total divided by 14 times their number. `rs` has one element
+per calendar year with a record. -/
 def refPayLast15 (startYear : Nat) (rs : List AnnualPay) : Cents :=
-  let win := rs.filter (fun r => decide (startYear < r.year + 15) && decide (r.year ≤ startYear))
-  let n := win.length
-  let amounts := win.map (·.amount)
+  let career := rs.filter (fun r => decide (r.year ≤ startYear))
+  let n := career.length
   if n = 0 then 0
-  else if n < 10 then amounts.sum / (14 * (n : Int))
-  else topSum 10 amounts / 140
+  else if n < 10 then (career.map (·.amount)).sum / (14 * (n : Int))
+  else topSum 10 ((last15WithRecord startYear rs).map (·.amount)) / 140
+
+/-- A career from 1980 to 2010 with 14 000 € a year and 1 400 € in the last one: a pension from 2024
+has a reference pay of 1 000 €. The years without a record until the start do not matter. -/
+example :
+    let career := (List.range 31).map fun i => ⟨1980 + i, if i = 30 then 140000 else 1400000⟩
+    refPayLast15 2024 career = 100000 ∧ refPayLast15 2010 career = 100000 := by
+  decide +kernel
 
 /-- The two formulas meet at exactly ten years: no cliff between n.º 3 and n.º 4. -/
 theorem formulas_meet_at_ten (t : Int) : t / (14 * ((10 : Nat) : Int)) = t / 140 := by
@@ -375,11 +459,18 @@ def p2Annual (ias rr : Cents) : Int :=
   else if r ≤ 80 * ias then 11 * ias * 2300 + 9 * ias * 2250 + 20 * ias * 2200 + (r - 40 * ias) * 2100
   else 11 * ias * 2300 + 9 * ias * 2250 + 20 * ias * 2200 + 40 * ias * 2100 + (r - 80 * ias) * 2000
 
-/-- Source: DL 187/2007 [decreto] art. 32 n.º 1, n.º 2 and n.º 3 (vigor 2007-06-01). Monthly statutory pension `P`:
-`RR x 2 % x N` up to 20 years, otherwise the case formulas times `N`; `N` at most 40. -/
+/-- Monthly statutory pension `P`: `RR x 2 % x N` up to 20 years, with the minimum global rate of
+30 % of artigo 30, otherwise the case formulas times `N`; `N` at most 40.
+Source: DL 187/2007 [decreto] art. 32 n.º 1, n.º 2 and n.º 3 (vigor 2007-06-01); art. 30 n.º 2
+(vigor 1900-01-01). -/
 def statutoryP2 (ias rr : Cents) (registeredYears relevant : Nat) : Micro :=
-  if registeredYears ≤ 20 then 10 * rr * 2000 * (min relevant 40 : Nat)
+  if registeredYears ≤ 20 then 10 * rr * shortCareerGlobalRate (min relevant 40)
   else p2Annual ias rr * (min relevant 40 : Nat)
+
+/-- With 5 relevant years, one more year with a record lowers the pension: 30 % of the reference pay
+with 20 years, 11,5 % with 21 (IAS and reference pay of 500 euros). -/
+example : statutoryP2 50000 50000 20 5 = 10 * 50000 * 30000 ∧
+    statutoryP2 50000 50000 21 5 = 10 * 50000 * 11500 := by decide
 
 def art32Brackets (ias : Cents) : List Bracket :=
   [⟨some (11 * ias), 2300⟩, ⟨some (9 * ias), 2250⟩, ⟨some (20 * ias), 2200⟩, ⟨some (40 * ias), 2100⟩, ⟨none, 2000⟩]
@@ -423,23 +514,29 @@ theorem statutoryP2_le_92 (ias rr : Int) (a b : Nat) (hi : 0 ≤ ias) (hr : 0 �
   have h0 : (0 : Int) ≤ ((min b 40 : Nat) : Int) := by omega!
   unfold statutoryP2
   split
-  · have : 10 * rr * 2000 * ((min b 40 : Nat) : Int) ≤ 10 * rr * 2000 * 40 :=
-      Int.mul_le_mul_of_nonneg_left hm (by omega!)
+  · have hg : shortCareerGlobalRate (min b 40) ≤ 80000 := by unfold shortCareerGlobalRate; omega!
+    have : 10 * rr * shortCareerGlobalRate (min b 40) ≤ 10 * rr * 80000 :=
+      Int.mul_le_mul_of_nonneg_left hg (by omega!)
     omega!
   · have hb := (p2Annual_bounds ias rr hi hr).2
     have : p2Annual ias rr * ((min b 40 : Nat) : Int) ≤ 2300 * (10 * rr) * 40 :=
       Int.mul_le_mul hb hm h0 (by omega!)
     omega!
 
-/-- Art. 30's floor on the global rate and art. 32 n.º 1 differ: for fewer than 15 years the first gives a higher
-pension than `RR x 2 % x N`. -/
-theorem art32_n1_below_art30_floor (rr : Int) (n : Nat) (hr : 0 < rr) (hn : n < 15) :
-    10 * rr * 2000 * (n : Int) < 10 * rr * shortCareerGlobalRate n := by
-  rw [short_floor_binds, if_pos hn]
+/-- With fewer than 15 relevant years, the minimum of artigo 30 gives more than the formula
+`RR x 2 % x N` of artigo 32 n.º 1 read alone. -/
+theorem statutoryP2_above_literal_art32 (ias rr : Int) (reg n : Nat) (hr : 0 < rr)
+    (hreg : reg ≤ 20) (hn : n < 15) : 10 * rr * 2000 * (n : Int) < statutoryP2 ias rr reg n := by
+  have hmin : min n 40 = n := by omega
+  rw [statutoryP2, if_pos hreg, hmin, short_floor_binds, if_pos hn]
   have hpos : (0 : Int) < 10 * rr * 2000 := by omega!
   have hlt : (n : Int) < 15 := by omega!
   have := Int.mul_lt_mul_of_pos_left hlt hpos
   omega!
+
+/-- Five relevant years, enough for a relative invalidity pension, give 30 % of the reference pay
+and not 10 %. -/
+example : statutoryP2 50000 100000 5 5 = 10 * 100000 * 30000 := by decide
 
 /-! ## Artigo 33.º — beneficiaries registered until 2001 -/
 
@@ -450,9 +547,11 @@ def regimeUntil2016 (start : Date) : Bool := decide (start ≤ ⟨2016, 12, 31�
 as strictly later than that day. -/
 def regimeFrom2017 (start : Date) : Bool := decide ((⟨2017, 1, 1⟩ : Date) < start)
 
-/-- Source: DL 187/2007 [decreto] art. 33 n.º 1, n.º 2, n.º 3 and n.º 4 (vigor 2009-01-01). Blended pension from `P1` and
-`P2` weighted by the relevant years (`C1`, `C2` up to/after 2006; `C3`, `C4` up to/after 2001), all years counted
-without the limit of 40; `none` when no paragraph covers the start date. -/
+/-- Blended pension from `P1` and `P2` weighted by the relevant years (`C1`, `C2` up to/after 2006;
+`C3`, `C4` up to/after 2001), all years counted without the limit of 40. `none` when no paragraph
+covers the start date: that is only 1 January 2017, and only because `regimeFrom2017` reads "após"
+strictly (see `regimeFrom2017Inclusive`).
+Source: DL 187/2007 [decreto] art. 33 n.º 1, n.º 2, n.º 3 and n.º 4 (vigor 2009-01-01). -/
 def blendedPension (start : Date) (p1 p2 : Micro) (relevantCalendarYears : List Nat) : Option Micro :=
   let c : Int := relevantCalendarYears.length
   let c1 : Int := (relevantCalendarYears.filter (· ≤ 2006)).length
@@ -625,7 +724,8 @@ def incrementEffectiveFrom (payYear : Nat) : Date := ⟨payYear + 1, 1, 1⟩
 def minAbsoluteInvalidity (minPension40 : Cents) : Cents := minPension40
 
 /-- Source: DL 187/2007 [decreto] art. 45 n.º 2 (vigor 1900-01-01). For a proportional pension, the minimum is the
-fraction (period in the general regime over the guarantee period) of that minimum; floor division. -/
+fraction (period in the general regime over the guarantee period) of that minimum; floor division.
+The guarantee period is positive: with zero the division gives 0. -/
 def minProportional (minPension40 : Cents) (periodInGeneralRegime guaranteePeriod : Nat) : Cents :=
   minPension40 * (periodInGeneralRegime : Int) / (guaranteePeriod : Int)
 
@@ -640,22 +740,34 @@ theorem minProportional_le (m : Int) (a g : Nat) (hm : 0 ≤ m) (h : a ≤ g) :
 
 /-! ## Artigo 49-A — consolidation of the career -/
 
-inductive ChangeReason | courtJudgment | retroactivePrescribedContributions | other
+inductive ChangeReason
+  | courtJudgment
+  | retroactivePrescribedContributions
+  /-- False declarations, or procedures, by act or omission, that led to the undue grant (n.º 3). -/
+  | undulyObtained
+  | other
   deriving DecidableEq, Repr
 
 /-- Source: DL 187/2007 [decreto] art. 49-A n.º 1 and n.º 2 (vigor 2021-02-26). The record is consolidated once more
 than 10 years have passed since the grant (for a survivor pension from an active contributor, since the grant of the
 survivor pension). -/
-def careerConsolidated (grant today : Date) : Bool := decide (addYears grant 10 < today)
+def careerConsolidated (grant today : Date) : Bool := decide (addMonths grant 120 < today)
 
-/-- Source: DL 187/2007 [decreto] art. 49-A n.º 1 (vigor 2021-02-26). After consolidation only a court judgment or the
-retroactive payment of prescribed contributions may change the years or pays. -/
+/-- Source: DL 187/2007 [decreto] art. 49-A n.º 1 and n.º 3 (vigor 2021-02-26). After consolidation
+the years or pays may change only by a court judgment, by the retroactive payment of prescribed
+contributions, or because the pension was unduly obtained, by false declarations or by procedures,
+by act or omission. -/
 def careerChangeAllowed (grant today : Date) (r : ChangeReason) : Bool :=
   !careerConsolidated grant today || decide (r ≠ .other)
 
-/-- Source: DL 187/2007 [decreto] art. 49-A n.º 3 (vigor 2021-02-26). A pension obtained by false declarations or
-procedures is revisable at any time, with effect for the future only. -/
-def falseDeclarationRevision (revisionDate effectDate : Date) : Bool := decide (revisionDate ≤ effectDate)
+/-- Source: DL 187/2007 [decreto] art. 49-A n.º 3 (vigor 2021-02-26). A pension unduly obtained by
+false declarations or procedures is revisable at any time, with effect for the future only. -/
+def undulyObtainedRevision (revisionDate effectDate : Date) : Bool :=
+  decide (revisionDate ≤ effectDate)
+
+/-- A pension unduly obtained on 1 January 2010 can still be revised in 2026. -/
+example : careerChangeAllowed ⟨2010, 1, 1⟩ ⟨2026, 1, 1⟩ .undulyObtained = true ∧
+    careerChangeAllowed ⟨2010, 1, 1⟩ ⟨2026, 1, 1⟩ .other = false := by decide
 
 theorem consolidation_blocks_ordinary_change (g t : Date) (h : careerConsolidated g t = true) :
     careerChangeAllowed g t .other = false := by
@@ -681,9 +793,11 @@ def accumulationWithinLimit (sameProfession : Bool) (updatedRefPay : Cents) (ann
 payable for the period in which the person has work income. -/
 def absolutePensionPayable (hasWorkIncome : Bool) : Bool := !hasWorkIncome
 
-/-- Source: DL 187/2007 [decreto] art. 61 n.º 2 b) (vigor 2021-02-26). The incapacity is assessed within 30 days of the
-day on which the managing entity learned of the accumulation. -/
-def assessmentDeadline (knownOn : Date) : Date := Date.addDays knownOn 30
+/-- Source: DL 187/2007 [decreto] art. 61 n.º 2 b) (vigor 2021-02-26). The incapacity is assessed
+within 30 working days of the day on which the managing entity learned of the accumulation. -/
+def assessmentDeadline (knownOn : Date) : Date := fimDiasUteis knownOn 30
+
+example : assessmentDeadline ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ := by decide +kernel
 
 inductive OldAgeKind | ordinary | convertedFromAbsolute | flexibilisation | veryLongCareer
   deriving DecidableEq, Repr
@@ -697,7 +811,8 @@ def accumulationAllowed (k : OldAgeKind) (sameEmployerOrGroup : Bool) (access da
   | .ordinary => true
   | .convertedFromAbsolute => false
   | .flexibilisation | .veryLongCareer =>
-    exceptionArt79 || !sameEmployerOrGroup || !(decide (access ≤ day) && decide (day < addYears access 3))
+    exceptionArt79 || !sameEmployerOrGroup ||
+      !(decide (access ≤ day) && decide (day ≤ addMonths access 36))
 
 /-- Source: DL 187/2007 [decreto] art. 62 n.º 4 (vigor 2019-06-15). A forbidden activity means loss of the pension for
 the period. -/
@@ -715,13 +830,14 @@ theorem converted_never_accumulates (works sameE : Bool) (a d : Date) (e : Bool)
   simp [oldAgePensionPayable, accumulationAllowed, h]
 
 theorem early_free_after_three_years (k : OldAgeKind) (hk : k = .flexibilisation ∨ k = .veryLongCareer)
-    (s : Bool) (a d : Date) (e : Bool) (h : addYears a 3 ≤ d) :
+    (s : Bool) (a d : Date) (e : Bool) (h : addMonths a 36 < d) :
     accumulationAllowed k s a d e = true := by
-  have key : ¬ d < addYears a 3 := by
-    intro h1
-    have h' : (addYears a 3).key ≤ d.key := h
-    have h1' : d.key < (addYears a 3).key := h1
-    omega
+  have key : ¬ d ≤ addMonths a 36 := Nat.not_le.mpr h
   rcases hk with rfl | rfl <;> simp [accumulationAllowed, key]
+
+/-- The day of the third anniversary is still forbidden. -/
+example : [1, 2].map (fun d =>
+    accumulationAllowed .flexibilisation true ⟨2023, 5, 1⟩ ⟨2026, 5, d⟩ false) = [false, true] := by
+  decide
 
 end Law.Acts.DL_187_2007.P001
