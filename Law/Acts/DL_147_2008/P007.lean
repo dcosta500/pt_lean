@@ -53,8 +53,6 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
   measures) and n.º 2 lets the authority fix the measures anyway.
 * `healthFirst_partition`: putting health-risk measures first always yields an order valid under
   art. 16 n.º 3, whatever the authority's ranking of the rest.
-* `recovery_start_ge_conclusion`: the 5 years start neither before the conclusion of the measures
-  nor before the identification.
 * `tax_le_cap`: the tax is at most 1 % of the guaranteed value.
 * `grave_publicity_never_at_minimum`, `grave_publicity_threshold_inside_frame`: for every grave frame
   (person, culpa, and any combination of the Lei 50/2006 modifiers), the "metade do máximo" threshold

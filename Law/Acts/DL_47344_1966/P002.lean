@@ -124,21 +124,18 @@ def hipotecaExtinta (h : Hipoteca) (hoje : Date) : Bool :=
         | none => false)
     || h.coisaPereceu || h.renunciaValida
 
-/-- If the debt falls due in a month more than 15 years after that of the registration, the
-five-year period decides: with the nominal ends, before either is passed from a Sunday or
-holiday, the twenty years are always over first. -/
+/-- If the debt falls due in a month more than 15 years after that of the registration, the twenty
+years are over whenever the five are. Both ends are the nominal ones, before either is passed from a
+Sunday or holiday. -/
 theorem prescricao_vencimento_tardio_nominal (r v hoje : Date) (hr : 1 ≤ r.m ∧ r.m ≤ 12)
     (hv : 1 ≤ v.m ∧ v.m ≤ 12)
     (h : r.y * 12 + r.m + 180 < v.y * 12 + v.m) :
-    (decorrido r 240 hoje && decorrido v 60 hoje) = decorrido v 60 hoje := by
+    decorrido v 60 hoje = true → decorrido r 240 hoje = true := by
   have := addMonths_lt r v 240 60 hr hv (by omega)
   change (addMonths r 240).key < (addMonths v 60).key at this
   have e : ∀ a b : Date, (a < b) = (a.key < b.key) := fun _ _ => rfl
-  simp only [decorrido, e]
-  by_cases h1 : (addMonths v 60).key < hoje.key
-  · have : (addMonths r 240).key < hoje.key := by omega
-    simp [h1, this]
-  · simp [h1]
+  simp only [decorrido, e, decide_eq_true_eq]
+  omega
 
 /-! ## CC 829-A — compulsory penalty -/
 
