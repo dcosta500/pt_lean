@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 66-B/2012 (Orçamento do Estado para 2013), batch 027: arts. 7, 9, 10, 13, 14, 16, 35, 36, 45, 54, 55, 59, 61,
@@ -18,17 +19,20 @@ import Law.Common
   exceptions (n.ºs 6, 10) and the start date for university foundations (n.º 11).
 * art. 16 (Lei de Programação Militar): the 40 % + 5,71 % reduction, under two readings.
 * art. 35 (ban on pay increases): which acts are barred (n.ºs 1, 2, 4), the n.ºs 6 to 9 exception, the 2013 effect
-  date (n.º 7 a)), the n.ºs 18/19 safeguard, service time (n.ºs 12, 13), no retroactivity (n.ºs 3 b), 5, 17).
+  date (n.º 7 a)), the n.ºs 18/19 safeguard, service time (n.ºs 12, 13), no retroactivity
+  (n.ºs 3 b), 5, 17).
 * art. 36 (graduation of contract/volunteer military): three months after the start of complementary instruction.
 * art. 45 (overtime): the 12,5 % / 18,75 % / 25 % supplements and their scope (7 h/day and 35 h/week).
 * art. 54 (mobility): exceptional extension to 2013-12-31 and the opinion for cedência de interesse público.
 * art. 55 (notaries' unpaid leave): one extension of two years, requested in 2013, 2014 or 2015.
-* art. 59 (fixed-term contracts): the 50 % reduction, no renewals in 2013, the cumulative conditions of the exception,
-  who authorises, the exclusions.
+* art. 59 (fixed-term contracts): the 50 % reduction or the lower one authorised, no renewals in
+  2013, the cumulative conditions of the exception, who authorises, the exclusions, the own
+  objectives for teaching and research staff (n.º 12), the transfer cut (n.ºs 7, 8).
 * art. 61 (FCT doctorates): 400 hires, 8 900 000 €, quarterly cumulative caps.
 * art. 63 (SEE staff): at least 3 % (n.º 1) and 20 % in land transport subject to financial capacity (n.º 2).
-* art. 64 (operating costs of public companies): 15 % reduction for loss-making companies, 50 % saving on travel,
-  communications at most 50 % of the 2009/2010 average.
+* art. 64 (operating costs of public companies): 15 % reduction for loss-making companies
+  (n.º 1 a)), a lower weight of operating costs for those with positive EBITDA (n.º 1 b)), 50 %
+  saving on travel, communications at most 50 % of the 2009/2010 average.
 * art. 65 (local-authority staff): at least 2 %, counting rules (n.ºs 5, 6), information failure treated as
   non-compliance (n.º 4).
 * art. 66 (recruitment in local authorities): ban, cumulative conditions of the exception, six-month homologation
@@ -41,9 +45,30 @@ import Law.Common
   art. 27 (cited by art. 14 n.º 4), the immovables of art. 5 n.º 1 (art. 13 n.º 6), the measures of art. 29 (art. 64
   n.º 2) and art. 67 (art. 66 n.º 5) are not read here: they are `Bool` inputs. The Lei 2/2007 retention regime for
   local authorities (art. 13 n.º 3) is a parameter.
-* "Três meses", "seis meses" are calendar months (`addMonths`, day clamped to the end of the month).
-* Art. 7 n.º 7: "no prazo máximo de três meses após o decurso do prazo referido no número anterior" runs from
-  2013-06-30, so the decree-law is due by 2013-09-30.
+* "Três meses", "seis meses" are calendar months (`Law.Prazos.addMonths`, day clamped to the end of
+  the month).
+* Counting: the law gives no rule. The periods for an act or a report (arts. 7 n.ºs 6 and 7, 14
+  n.º 5, 66 n.º 7) run in consecutive days or months, and an end on a Sunday or holiday passes to
+  the next working day (DL 47344/1966 [anexo] arts. 279 e) and 296; `Law.Prazos.passaFim`). The
+  homologation of art. 66 n.º 3 is an act of an administrative procedure: its end passes also from a
+  Saturday (CPA of 1991, art. 72 n.º 1 c); the CPA of 2015, art. 87 f), says the same). Regional and
+  municipal holidays and tolerância de ponto are not in the calendar.
+* Art. 7 n.º 7: "no prazo máximo de três meses após o decurso do prazo referido no número anterior".
+  The n.º 6 period ends on Monday, 1 July 2013 (30 June is a Sunday), so the decree-law is due by
+  1 October. The other reading counts from 30 June and gives 30 September.
+* Art. 35 n.ºs 3 b), 5 and 17: "não podem produzir efeitos em data anterior" is read as before the
+  day the article ceases, as n.º 17 says ("àquela cessação"). The other reading of n.ºs 3 b) and 5
+  forbids any effect before the change itself.
+* Art. 35 n.º 2 d): only internal mobility begun after the entry into force (art. 265: 1 January
+  2013, that day included) is barred. A mobility begun before is left outside the ban; the other
+  reading catches a new pay difference under n.º 1.
+* Art. 59 n.º 3: the reduction to meet is the authorised one, when the exception holds.
+  Art. 59 n.º 12: the own objectives replace the 50 % target only; the ban on renewals (n.º 2) still
+  reaches teaching and research staff.
+* Art. 64 n.º 1 b): the text names no base period for the weight of operating costs; it is an input.
+* Art. 66 n.º 3: the "respetiva renovação" is read as a new authorisation, which opens six months
+  from its day; it counts only for a homologation not earlier than it. The text does not give the
+  length of the renewed period.
 * Art. 16: "reduzida ... a) 40 % ... b) 5,71 %" is read additively (45,71 % of the appropriation, default) or
   successively (5,71 % of what is left after 40 %). `lpm_readings_differ` and `lpm_successive_le_additive` show the
   gap. The text does not settle it; recorded as a reading, not a finding.
@@ -67,24 +92,19 @@ None.
 
 ## Left out
 Art. 11 (budget-change authorisations, organisational) is triaged. Art. 7 n.º 2 (form of the transfer), art. 10 n.ºs
-4, 5, art. 13 n.ºs 4, 5, art. 14 n.ºs 3, 8, 9, 12, art. 35 n.ºs 10, 11, 14 to 16, 20 to 23, art. 59 n.ºs 4, 6, 8, 12,
-13, art. 66 n.ºs 6, 8, 9 are procedural, definitional or liability clauses with no decidable condition beyond what is
-encoded.
+4, 5, art. 13 n.ºs 4, 5, art. 14 n.ºs 3, 8, 9, 12, art. 35 n.ºs 10, 11, 14 to 16, 20 to 23, art. 59
+n.ºs 4, 6, 13, art. 66 n.ºs 6, 8, 9 are procedural, definitional or liability clauses with no
+decidable condition beyond what is encoded. The EBITDA "nulo" that art. 64 n.º 1 a) sets as the aim
+of loss-making companies is not encoded: only the 15 % cut that leads to it.
 -/
 
 namespace Law.Acts.Lei_66_B_2012.P027
 
 open Law
+open Law.Prazos (addMonths calendario passaFim roll)
 
 /-- Euros to cents. -/
 def eur (n : Nat) : Int := (n : Int) * 100
-
-/-- Add `k` calendar months, clamping the day to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.m - 1 + k
-  let y := t.y + total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- `final` is at most `initial` reduced by `r` milli-percent: `final ≤ initial × (1 − r)`. -/
 def reducedBy (initial final : Int) (r : Rate) : Bool := decide (final * 100000 ≤ initial * (100000 - r))
@@ -117,15 +137,26 @@ municipality assures rehousing. -/
 def demolitionAllowed (r : Recipient) (renovacaoOuReabilitacao autoPermite realojamentoAssegurado : Bool) : Bool :=
   (r == .municipio || r == .empresaMunicipal) && renovacaoOuReabilitacao && autoPermite && realojamentoAssegurado
 
+/-- The end of the 1st half of 2013, passed from a Sunday.
+
+Source: Lei 66-B/2012 [corpo] art. 7 n.º 6 (vigor 1900-01-01). -/
+def inventoryDeadline : Date := passaFim ⟨2013, 6, 30⟩
+
 /-- Source: Lei 66-B/2012 [corpo] art. 7 n.º 6 (vigor 1900-01-01). The district assemblies must deliver the inventory
 of their real estate by the end of the 1st half of 2013. -/
-def inventoryOnTime (entrega : Date) : Bool := decide (entrega ≤ ⟨2013, 6, 30⟩)
+def inventoryOnTime (entrega : Date) : Bool := decide (entrega ≤ inventoryDeadline)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 7 n.º 7 (vigor 1900-01-01). The decree-law on the inventoried stock is due at
-most three months after the n.º 6 deadline. -/
-def destinoDecreeDeadline : Date := addMonths ⟨2013, 6, 30⟩ 3
+/-- The last day for the decree-law on the inventoried stock: three months after the n.º 6 period
+has run.
 
-theorem destinoDecreeDeadline_eq : destinoDecreeDeadline = ⟨2013, 9, 30⟩ := by decide
+Source: Lei 66-B/2012 [corpo] art. 7 n.º 7 (vigor 1900-01-01). -/
+def destinoDecreeDeadline : Date := passaFim (addMonths inventoryDeadline 3)
+
+theorem destinoDecreeDeadline_eq : destinoDecreeDeadline = ⟨2013, 10, 1⟩ := by decide +kernel
+
+/-- 30 June 2013 is a Sunday: an inventory of 1 July is in time. -/
+example : inventoryOnTime ⟨2013, 7, 1⟩ = true ∧ inventoryOnTime ⟨2013, 7, 2⟩ = false := by
+  decide +kernel
 
 theorem ipss_cannot_demolish (a b c : Bool) : demolitionAllowed .ipss a b c = false := by
   simp [demolitionAllowed]
@@ -187,9 +218,12 @@ theorem region_retention_le_five_percent (d tr c : Int) :
 
 /-! ## Art. 14 -/
 
-/-- Source: Lei 66-B/2012 [corpo] art. 14 n.º 1 (vigor 1900-01-01). In 2013 the reduction of transfers to the
-foundations of RCM 79-A/2012 is the initial reduction aggravated by 50 %; n.º 13: a despacho may set a lower
-aggravation (capped at 50 %). Result in units of 10⁻⁵ cent. -/
+/-- In 2013 the reduction of transfers to the foundations of RCM 79-A/2012 is the initial reduction
+aggravated by 50 %; a despacho (n.º 13) may set a lower aggravation. Result in units of 10⁻⁵ cent.
+It is not capped at the transfer: an initial reduction above two thirds of it gives more than the
+transfer, and the caller caps it.
+
+Source: Lei 66-B/2012 [corpo] art. 14 n.º 1, n.º 13 (vigor 1900-01-01). -/
 def foundationReduction (reducaoInicial : Cents) (agravamentoDespacho : Option Rate) : Int :=
   let a := match agravamentoDespacho with
     | some r => max 0 (min r 50000)
@@ -203,6 +237,7 @@ structure FoundationTransfer where
   fundacaoUniversitaria : Bool    -- n.º 11
   data : Date
   acedeuCenso : Bool              -- n.º 2
+  informacaoImpediuAvaliacao : Bool  -- n.º 2: incomplete or wrong information
   porMunicipio : Bool             -- n.º 5
   entidadeArt27 : Bool            -- n.º 4
   parecerFavoravel : Bool
@@ -212,21 +247,31 @@ from the start of the 2nd half of 2013; n.º 10 excludes the listed recipients a
 def art14Applies (t : FoundationTransfer) : Bool :=
   !t.destinatarioN10 && (!t.fundacaoUniversitaria || decide (⟨2013, 7, 1⟩ ≤ t.data))
 
-/-- Source: Lei 66-B/2012 [corpo] art. 14 n.º 2 (vigor 1900-01-01). Transfer lawful under n.ºs 2, 4, 5, 6 and 10:
-foundations outside the census get nothing; transfers by art. 27 entities need a favourable binding opinion;
-municipal transfers need none; n.º 6 transfers are exempt from n.ºs 1 to 5. -/
+/-- Transfer lawful under n.ºs 2, 4, 5, 6 and 10: foundations outside the census, or whose
+incomplete or wrong information made their evaluation impossible, get nothing; transfers by
+art. 27 entities need a favourable binding opinion; municipal transfers need none; n.º 6
+transfers are exempt from n.ºs 1 to 5.
+
+Source: Lei 66-B/2012 [corpo] art. 14 n.º 2, n.º 4, n.º 5, n.º 6, n.º 10 (vigor 1900-01-01). -/
 def foundationTransferAllowed (t : FoundationTransfer) : Bool :=
   !art14Applies t || t.excecaoN6 ||
-    (t.acedeuCenso && (t.porMunicipio || !t.entidadeArt27 || t.parecerFavoravel))
+    (t.acedeuCenso && !t.informacaoImpediuAvaliacao &&
+      (t.porMunicipio || !t.entidadeArt27 || t.parecerFavoravel))
 
 /-- Source: Lei 66-B/2012 [corpo] art. 14 n.º 7 (vigor 1900-01-01). A favourable opinion requires compliance with RCM
 79-A/2012, with Lei 1/2012 by the transferring body, and validation under the Lei-Quadro das Fundações. -/
 def parecerMayBeFavourable (cumpreRcm cumpreLei1_2012 validaLeiQuadro : Bool) : Bool :=
   cumpreRcm && cumpreLei1_2012 && validaLeiQuadro
 
-/-- Source: Lei 66-B/2012 [corpo] art. 14 n.º 5 (vigor 1900-01-01). Municipal transfers to foundations must be reported to
-the IGF within at most 30 days. -/
-def municipalCommunicationDeadline (transferencia : Date) : Date := transferencia.addDays 30
+/-- The last of the 30 days to report a municipal transfer to a foundation to the IGF, passed from a
+Sunday or holiday.
+
+Source: Lei 66-B/2012 [corpo] art. 14 n.º 5 (vigor 1900-01-01). -/
+def municipalCommunicationDeadline (transferencia : Date) : Date :=
+  passaFim (transferencia.addDays 30)
+
+/-- A transfer of 15 February 2013: the 30th day is Sunday, 17 March. -/
+example : municipalCommunicationDeadline ⟨2013, 2, 15⟩ = ⟨2013, 3, 18⟩ := by decide +kernel
 
 theorem foundationReduction_despacho_le_default (x : Int) (h : 0 ≤ x) (r : Int) :
     foundationReduction x (some r) ≤ foundationReduction x none := by
@@ -269,7 +314,7 @@ theorem lpm_successive_le_additive (d : Int) (h : 0 ≤ d) :
 /-- Acts that may amount to a pay increase. -/
 inductive PayAct where
   | posicionamento | progressao | promocao | nomeacaoSuperior | graduacao | premio | concursoSuperior
-  | mobilidadeRemuneracaoDiferente
+  | mobilidadeRemuneracaoDiferente (inicio : Date)   -- n.º 2 d): the day the mobility began
   | mudancaCategoriaParaCargo   -- n.º 6: change needed to hold a post, or graduation for international posts
   | reposicionamentoTransicao   -- n.ºs 18, 19
   deriving DecidableEq, Repr
@@ -293,16 +338,26 @@ in staff costs, and with the n.º 8 despacho. -/
 def securityForcesExceptionMet (ano : Nat) (forcaN7 justificada semAumentoDespesa despachoFavoravel : Bool) : Bool :=
   ano == 2013 && forcaN7 && justificada && semAumentoDespesa && despachoFavoravel
 
-/-- Source: Lei 66-B/2012 [corpo] art. 35 n.º 4 (vigor 1900-01-01). Lawfulness of an act for staff within n.º 9 of
-art. 27: every pay increase (n.ºs 1, 2) is barred; promotions are allowed only if they had to occur before 2010-12-31
-under the general law (n.º 4); the n.ºs 6/7 exceptions and the n.ºs 18/19 transitions are safeguarded. -/
+/-- The entry into force of the law, after which a mobility is a new one for n.º 2 d).
+
+Source: Lei 66-B/2012 [corpo] art. 265 (vigor 1900-01-01). -/
+def entradaEmVigor : Date := ⟨2013, 1, 1⟩
+
+/-- Lawfulness of an act for staff within n.º 9 of art. 27: every pay increase (n.ºs 1, 2) is
+barred, a different pay in internal mobility only if the mobility began after the entry into force;
+promotions are allowed only if they had to occur before 2010-12-31 under the general law (n.º 4);
+the n.ºs 6/7 exceptions, also where the change depends on a competition of its own (n.º 9, whose
+despacho comes before the competition opens), and the n.ºs 18/19 transitions are safeguarded.
+
+Source: Lei 66-B/2012 [corpo] art. 35 n.º 2, n.º 4, n.º 6, n.º 9 (vigor 1900-01-01). -/
 def payActAllowed (abrangido : Bool) (a : PayAct) (promocaoDevidaAntes2011 : Bool) (e : CargoException)
     (excecaoN7 : Bool) : Bool :=
   if !abrangido then true else
   match a with
   | .reposicionamentoTransicao => true
   | .promocao => promocaoDevidaAntes2011 || cargoExceptionMet e || excecaoN7
-  | .mudancaCategoriaParaCargo | .graduacao => cargoExceptionMet e || excecaoN7
+  | .mobilidadeRemuneracaoDiferente inicio => decide (inicio < entradaEmVigor)
+  | .mudancaCategoriaParaCargo | .graduacao | .concursoSuperior => cargoExceptionMet e || excecaoN7
   | _ => false
 
 /-- Source: Lei 66-B/2012 [corpo] art. 35 n.º 7 (vigor 1900-01-01). a): pay effects of an n.º 7 change start on the day
@@ -314,9 +369,26 @@ count for promotion/progression; n.º 13: it does count for the n.º 7 staff for
 def serviceTimeCounts (abrangido pessoalN7 paraMudancaCategoria : Bool) : Bool :=
   !abrangido || (pessoalN7 && paraMudancaCategoria)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 35 n.º 5 (vigor 1900-01-01). Changes after the article ceases may not take effect
-earlier (also n.ºs 3 b) and 17): the effect date is not before the change date. -/
-def effectDateLawful (dataAlteracao dataEfeitos : Date) : Bool := decide (dataAlteracao ≤ dataEfeitos)
+/-- A change made after the article ceases may not take effect before it ceased. `cessacao` is the
+first day on which the article is no longer in force; a change made before it is not reached here.
+
+Source: Lei 66-B/2012 [corpo] art. 35 n.º 3 b), n.º 5, n.º 17 (vigor 1900-01-01). -/
+def effectDateLawful (cessacao dataAlteracao dataEfeitos : Date) : Bool :=
+  decide (dataAlteracao < cessacao) || decide (cessacao ≤ dataEfeitos)
+
+/-- With the article ceased on 1 January 2014, a change of 1 March 2014 may take effect from that
+day, and not from 31 December 2013. -/
+example : effectDateLawful ⟨2014, 1, 1⟩ ⟨2014, 3, 1⟩ ⟨2014, 1, 1⟩ = true ∧
+    effectDateLawful ⟨2014, 1, 1⟩ ⟨2014, 3, 1⟩ ⟨2013, 12, 31⟩ = false := by
+  decide
+
+/-- An authorised change of category through its own competition is lawful. A different pay in a
+mobility begun in 2012 is lawful, and not in one begun on 1 January 2013. -/
+example : payActAllowed true .concursoSuperior false ⟨true, true, true, true, true⟩ false = true ∧
+    [⟨2012, 12, 31⟩, ⟨2013, 1, 1⟩].map (fun d => payActAllowed true
+      (.mobilidadeRemuneracaoDiferente d) false ⟨false, false, false, false, false⟩ false) =
+      [true, false] := by
+  decide
 
 theorem prize_always_barred (p : Bool) (e : CargoException) (n7 : Bool) :
     payActAllowed true .premio p e n7 = false := by
@@ -430,22 +502,56 @@ def fixedTermExceptionMet (e : FixedTermException) : Bool :=
 (n.º 10) and GNR/PSP trainees (n.º 11). -/
 def art59Applies (militarRVRC formandoGnrPsp : Bool) : Bool := !militarRVRC && !formandoGnrPsp
 
-/-- Source: Lei 66-B/2012 [corpo] art. 59 n.º 1 (vigor 1900-01-01). By 2013-12-31 the number of fixed-term workers and
-transitional appointees (not co-financed by EU funds) is cut by at least 50 % against 2012-12-31, unless a lower
-reduction was authorised under n.º 3. -/
-def fixedTermReductionMet (em2012 final : Nat) (e : FixedTermException) : Bool :=
-  reducedBy em2012 final 50000 || fixedTermExceptionMet e
+/-- Teaching and research staff hired under their own term rules have specific reduction objectives
+instead of the 50 % target.
+
+Source: Lei 66-B/2012 [corpo] art. 59 n.º 1, n.º 12 (vigor 1900-01-01). -/
+def fixedTermTargetApplies (militarRVRC formandoGnrPsp regrasProprias : Bool) : Bool :=
+  art59Applies militarRVRC formandoGnrPsp && !regrasProprias
+
+/-- The reduction to meet, in milli-percent: 50 %, or the lower one authorised (`autorizada`) when
+the n.º 3 exception holds.
+
+Source: Lei 66-B/2012 [corpo] art. 59 n.º 1, n.º 3 (vigor 1900-01-01). -/
+def fixedTermRequiredRate (e : FixedTermException) (autorizada : Rate) : Rate :=
+  if fixedTermExceptionMet e then min autorizada 50000 else 50000
+
+/-- By 2013-12-31 the number of fixed-term workers and transitional appointees (not co-financed by
+EU funds) is cut by at least the required rate against 2012-12-31.
+
+Source: Lei 66-B/2012 [corpo] art. 59 n.º 1, n.º 3 (vigor 1900-01-01). -/
+def fixedTermReductionMet (em2012 final : Nat) (e : FixedTermException)
+    (autorizada : Rate) : Bool :=
+  reducedBy em2012 final (fixedTermRequiredRate e autorizada)
+
+/-- With a reduction of 30 % authorised, keeping all 10 workers breaches it and keeping 7 meets
+it. -/
+example : [10, 7].map (fun final =>
+    fixedTermReductionMet 10 final ⟨true, true, true, true, true, true, true⟩ 30000) =
+      [false, true] := by
+  decide
 
 /-- Source: Lei 66-B/2012 [corpo] art. 59 n.º 2 (vigor 1900-01-01). No renewals in 2013 without the n.º 3 exception;
 n.º 5: renewals in breach are null. -/
 def renewalValid (ano : Nat) (e : FixedTermException) : Bool := ano != 2013 || fixedTermExceptionMet e
 
-/-- Source: Lei 66-B/2012 [corpo] art. 59 n.º 7 (vigor 1900-01-01). Local authorities (and regions, n.º 8) in breach lose
-transfers equal to the saving of the missing reduction plus the amount spent on unlawful renewals (shortfall reading;
-`poupancaPorTrabalhador` is a parameter). -/
-def fixedTermTransferCut (em2012 final : Nat) (poupancaPorTrabalhador gastoRenovacoes : Cents) : Int :=
-  let falta : Nat := final - em2012 / 2   -- workers above the largest headcount meeting the 50 % cut
-  poupancaPorTrabalhador * (falta : Int) + gastoRenovacoes
+/-- Local authorities (and regions, n.º 8) in breach lose transfers equal to the saving of the
+missing reduction plus the amount spent on unlawful renewals (shortfall reading;
+`poupancaPorTrabalhador` is a parameter). The missing reduction is measured against the required
+rate.
+
+Source: Lei 66-B/2012 [corpo] art. 59 n.º 3, n.º 7, n.º 8 (vigor 1900-01-01). -/
+def fixedTermTransferCut (em2012 final : Nat) (e : FixedTermException) (autorizada : Rate)
+    (poupancaPorTrabalhador gastoRenovacoes : Cents) : Int :=
+  -- the largest headcount that meets the required cut
+  let teto : Nat := em2012 * (100000 - fixedTermRequiredRate e autorizada).toNat / 100000
+  poupancaPorTrabalhador * ((final - teto : Nat) : Int) + gastoRenovacoes
+
+/-- A body that met the authorised 30 % loses nothing; without the exception two workers are
+missing. -/
+example : fixedTermTransferCut 10 7 ⟨true, true, true, true, true, true, true⟩ 30000 100 0 = 0 ∧
+    fixedTermTransferCut 10 7 ⟨true, true, true, true, true, true, false⟩ 30000 100 0 = 200 := by
+  decide
 
 theorem renewal_2013_needs_exception (e : FixedTermException) (h : fixedTermExceptionMet e = false) :
     renewalValid 2013 e = false := by
@@ -484,6 +590,19 @@ def transportReductionMet (em2011 final : Nat) (disponibilidadeFinanceira : Bool
 (not a hospital E.P.E.) cuts COGS + external supplies + staff costs (staff costs net of severance and art. 29 measures,
 n.º 2) by 15 % in 2013 against 2010. -/
 def deficitCompanyCostsMet (custos2010 custos2013 : Cents) : Bool := reducedBy custos2010 custos2013 15000
+
+/-- A public company with positive EBITDA lowers the weight of operating costs in turnover; the
+figures of the base period and of the year are aggregate totals.
+
+Source: Lei 66-B/2012 [corpo] art. 64 n.º 1 b) (vigor 1900-01-01). -/
+def profitableCompanyWeightMet (gastosBase volumeBase gastos volume : Cents) : Bool :=
+  decide (0 < volumeBase) && decide (0 < volume) &&
+    decide (gastos * volumeBase < gastosBase * volume)
+
+/-- Costs that grow less than turnover lower their weight; an unchanged weight does not. -/
+example : profitableCompanyWeightMet 80 100 90 120 = true ∧
+    profitableCompanyWeightMet 80 100 96 120 = false := by
+  decide
 
 /-- Source: Lei 66-B/2012 [corpo] art. 64 n.º 3 (vigor 1900-01-01). Travel, allowances and lodging in 2013: a saving of
 at least 50 % against 2010. -/
@@ -563,10 +682,29 @@ follow that special rule instead (`none`). -/
 def competitionAllowed (abrangidaArt67 abertoASemVinculo : Bool) (r : LocalRecruitment) : Option Bool :=
   if abrangidaArt67 then none else some (!abertoASemVinculo || recruitmentAuthorised r)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 66 n.º 3 (vigor 1900-01-01). The final list must be homologated within six
-months of the authorising deliberation, unless renewed with grounds. -/
-def homologationOnTime (deliberacao homologacao : Date) (renovada : Bool) : Bool :=
-  renovada || decide (homologacao ≤ addMonths deliberacao 6)
+/-- The last day of the six months to homologate, passed from a Saturday, Sunday or holiday.
+
+Source: Lei 66-B/2012 [corpo] art. 66 n.º 3 (vigor 1900-01-01); DL 442/1991 [anexo] art. 72
+n.º 1 c) (vigor 2015-04-07). -/
+def homologationDeadline (deliberacao : Date) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths deliberacao 6).toDays)
+
+/-- The final list is homologated within six months of the authorising deliberation, or of its
+grounded renewal (`renovacao` is the day of the renewal).
+
+Source: Lei 66-B/2012 [corpo] art. 66 n.º 3 (vigor 1900-01-01). -/
+def homologationOnTime (deliberacao homologacao : Date) (renovacao : Option Date) : Bool :=
+  decide (homologacao ≤ homologationDeadline deliberacao) ||
+    renovacao.any (fun r =>
+      decide (r ≤ homologacao) && decide (homologacao ≤ homologationDeadline r))
+
+/-- A deliberation of 14 January 2013: the six months end on Sunday, 14 July. A renewal of 1 July
+gives until 2 January 2014, and no longer. -/
+example : homologationDeadline ⟨2013, 1, 14⟩ = ⟨2013, 7, 15⟩ ∧
+    [15, 16].map (fun d => homologationOnTime ⟨2013, 1, 14⟩ ⟨2013, 7, d⟩ none) = [true, false] ∧
+    [2, 3].map (fun d => homologationOnTime ⟨2013, 1, 14⟩ ⟨2014, 1, d⟩ (some ⟨2013, 7, 1⟩)) =
+      [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 66-B/2012 [corpo] art. 66 n.º 4 (vigor 1900-01-01). Hires in breach are null and the State transfers are
 cut by the amount spent on them. -/
@@ -576,9 +714,9 @@ def unlawfulHireTransferCut (lawful : Bool) (gasto : Cents) : Int := if lawful t
 month after each quarter (quarter `q` of year `y`). -/
 def dgalReportDeadline (y q : Nat) : Date :=
   let m := 3 * q + 1
-  if m > 12 then ⟨y + 1, 1, 31⟩ else ⟨y, m, Date.daysInMonth y m⟩
+  passaFim (if m > 12 then ⟨y + 1, 1, 31⟩ else ⟨y, m, Date.daysInMonth y m⟩)
 
-theorem dgal_q1_2013 : dgalReportDeadline 2013 1 = ⟨2013, 4, 30⟩ := by decide
+theorem dgal_q1_2013 : dgalReportDeadline 2013 1 = ⟨2013, 4, 30⟩ := by decide +kernel
 
 theorem recruitment_needs_all (r : LocalRecruitment) (h : r.reducaoMinima = false) :
     competitionAllowed false true r = some false := by

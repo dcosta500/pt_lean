@@ -23,8 +23,10 @@ import Law.Prazos.Suspensos
 * art. 143 n.º 2: 35 % reduction target of gross PPP charges.
 * art. 155: AT / social security data exchange deadlines.
 * art. 157 n.º 2: 60 working days.  art. 158: 50 % to the Fundo para a Modernização da Justiça.
-* art. 159: immediate transfer and the 30-day deadline.  art. 160: 5-year prescription.
-* art. 167 (legislative authorisation, guarantee for multimunicipal debts): scope (a, b, d), the 80 % cap (f), caducity.
+* art. 159: immediate transfer and the 30-day deadline.  art. 160: 5-year prescription, or the
+  period of a special rule.
+* art. 167 (legislative authorisation, guarantee for multimunicipal debts): scope (a, b, d), the
+  80 % cap (f), caducity.
 * art. 187 (IRS surcharge 3,5 %): base, deductions, refund, and the 3,5 % withholding.
 * art. 188: n.º 5 option deadline, n.ºs 6 and 7 (90 % for disabled taxpayers, exclusion capped at 2 500 € per category).
 * art. 192: IRC loss-deduction limit schedule 2013-2017 (n.º 2) and the scope date of n.º 1.
@@ -38,15 +40,24 @@ import Law.Prazos.Suspensos
 * Art. 67 n.º 3: recruiting beyond the "número máximo" fixed in the authorisation is treated as outside the exception.
 * Art. 133 a) cites only the limits of arts. 131 and 140; art. 137 n.º 4 says its 1 500 M€ "acresce ao limite fixado no
   artigo 140.º", so it is read as part of the art. 140 limit used in art. 133 a).
+* Art. 133 n.º 1 a): `issuanceCap` takes the art. 131 limit of n.º 1, without the legal financing
+  anticipation of n.º 2. The other reading ("limites ... estabelecidos nos termos dos artigos 131.º
+  e 140.º" includes it) adds the anticipation to the cap.
+* Art. 71 n.º 4: "o incumprimento ... determina a não tramitação" is read as lasting until the data
+  are delivered, since the sanction serves to obtain them. The other reading keeps the files of that
+  quarter's breach unprocessed after a late delivery.
 * Art. 126 n.º 1 "sem prejuízo do disposto no artigo 138.º" is not modelled (art. 138 is outside this batch).
 * Art. 187 n.º 2: the dependant deduction is taken first and cannot make the surcharge negative; only the
   withholdings of b) can give a refund (`sobretaxaBalance` negative = refund). "Valor anual da RMMG" is an input.
-* Art. 160: "cinco anos a contar da data" of notification is read as: the right can be exercised up to and including
-  the same calendar day five years later (`addYears`; a 29 February start is not adjusted).
+* Art. 160: "cinco anos a contar da data" of notification is read as: the right can be exercised up
+  to and including the corresponding day five years later (`Law.Prazos.addMonths`, DL 47344/1966
+  [anexo] art. 279 c)). A "norma especial" is read as fixing another period in years; a special rule
+  in other units, or with no period, is not covered.
 * Art. 155 n.º 2: "até ao fim do segundo mês seguinte" a change = last day of the month two months after the change.
 * Art. 157 n.º 2: the decision of the câmara is taken in an administrative procedure, so the 60 days
   are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
   four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
+* Regional and municipal holidays and tolerância de ponto are not in the calendar.
 * Fixed dates and reporting periods (arts. 71 n.º 2, 127, 155, 159 n.º 2 and 198 n.º 3): an end on
   a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). A Saturday
   does not move: 15 February 2014 (art. 127) stays. The five years of art. 160 extinguish a right,
@@ -76,13 +87,10 @@ None.
 namespace Law.Acts.Lei_66_B_2012.P028
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd passaFim)
+open Law.Prazos (addMonths calendario ccEnd cpaEnd passaFim)
 
 /-- Euros to cents. -/
 def eur (n : Int) : Int := n * 100
-
-/-- Same calendar day `k` years later (no 29 February adjustment). -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
 /-- Last day of the month `k` months after month `m` of year `y`. -/
 def endOfMonthAfter (y m k : Nat) : Date :=
@@ -189,13 +197,20 @@ by the 15th of the month after the quarter ends, or by the next working day. -/
 def militaryDataDeadline (y q : Nat) : Date :=
   passaFim (if q ≥ 4 then ⟨y + 1, 1, 15⟩ else ⟨y, 3 * q + 1, 15⟩)
 
-/-- Source: Lei 66-B/2012 [corpo] art. 71 n.º 4 (vigor 1900-01-01). A branch that has not delivered stops having its
-personnel files needing a finance / defence opinion processed. -/
+/-- Whether, on the day `hoje`, the branch has its personnel files that need a finance or defence
+opinion processed: it does not once the deadline for quarter `q` has passed and until the data are
+delivered (`entrega`).
+
+Source: Lei 66-B/2012 [corpo] art. 71 n.º 4 (vigor 1900-01-01). -/
 def personnelFilesProcessed (y q : Nat) (entrega : Option Date) (hoje : Date) : Bool :=
-  decide (hoje ≤ militaryDataDeadline y q) ||
-    (match entrega with
-     | some d => decide (d ≤ militaryDataDeadline y q)
-     | none => false)
+  decide (hoje ≤ militaryDataDeadline y q) || entrega.any (fun d => decide (d ≤ hoje))
+
+/-- Data for the 1st quarter of 2013, due on 15 April: undelivered, the files stop from the 16th;
+delivered on the 16th, a day late, they are processed again from that day. -/
+example : personnelFilesProcessed 2013 1 none ⟨2013, 4, 15⟩ = true ∧
+    personnelFilesProcessed 2013 1 none ⟨2013, 4, 20⟩ = false ∧
+    personnelFilesProcessed 2013 1 (some ⟨2013, 4, 16⟩) ⟨2013, 4, 20⟩ = true := by
+  decide +kernel
 
 theorem q4_deadline_next_year : militaryDataDeadline 2013 4 = ⟨2014, 1, 15⟩ := by decide +kernel
 
@@ -383,22 +398,38 @@ def cgdTransferDeadline (notificacao : Date) : Date :=
 /-- Notified on 1 March 2013, the 30th day is Easter Sunday, 31 March. -/
 example : cgdTransferDeadline ⟨2013, 3, 1⟩ = ⟨2013, 4, 1⟩ := by decide +kernel
 
-/-- Source: Lei 66-B/2012 [corpo] art. 160 n.º 1 (vigor 1900-01-01). The right to recover a court deposit prescribes
-five years after the holder was notified of the right to ask for it (unless a special rule says otherwise); then the
-sum is lost to IGFEJ (n.º 2). -/
-def depositRecoverable (normaEspecial : Bool) (notificacao pedido : Date) : Bool :=
-  normaEspecial || decide (pedido ≤ addYears notificacao 5)
+/-- Prescription period in years: five, unless a special rule sets another.
+
+Source: Lei 66-B/2012 [corpo] art. 160 n.º 1 (vigor 1900-01-01). -/
+def prescriptionYears (specialLawYears : Option Nat) : Nat := specialLawYears.getD 5
+
+/-- Whether the right to recover a court deposit can still be exercised, the period running from the
+notification of the right to ask for it; after it the sum is lost to IGFEJ (n.º 2).
+
+Source: Lei 66-B/2012 [corpo] art. 160 n.º 1, n.º 2 (vigor 1900-01-01). -/
+def depositRecoverable (specialLawYears : Option Nat) (notificacao pedido : Date) : Bool :=
+  decide (pedido ≤ addMonths notificacao (12 * prescriptionYears specialLawYears))
 
 theorem deposit_prescribed_day_after :
-    depositRecoverable false ⟨2013, 3, 1⟩ ⟨2018, 3, 1⟩ = true ∧
-    depositRecoverable false ⟨2013, 3, 1⟩ ⟨2018, 3, 2⟩ = false := by decide
+    depositRecoverable none ⟨2013, 3, 1⟩ ⟨2018, 3, 1⟩ = true ∧
+    depositRecoverable none ⟨2013, 3, 1⟩ ⟨2018, 3, 2⟩ = false := by decide
+
+/-- A special period of three years also ends: nothing is left to ask for in 2030. -/
+example : depositRecoverable (some 3) ⟨2013, 3, 1⟩ ⟨2016, 3, 1⟩ = true ∧
+    depositRecoverable (some 3) ⟨2013, 3, 1⟩ ⟨2016, 3, 2⟩ = false ∧
+    depositRecoverable (some 3) ⟨2013, 3, 1⟩ ⟨2030, 1, 1⟩ = false := by
+  decide
 
 /-! ### Art. 167 -/
 
-/-- Source: Lei 66-B/2012 [corpo] art. 167 n.º 2 (vigor 1900-01-01). The guarantee can be enforced only against a
-municipality legally bound to the multimunicipal system (b), with overdue debts and prior DGAL validation (d). -/
-def guaranteeEnforceable (vinculadoAoSistema dividasVencidas validacaoDGAL : Bool) : Bool :=
-  vinculadoAoSistema && dividasVencidas && validacaoDGAL
+/-- The guarantee bears only on revenue from the water, sanitation and waste services under direct
+management (a) (`receitasGestaoDireta`), and can be enforced only against a municipality legally
+bound to the multimunicipal system (b), with overdue debts and prior DGAL validation (d).
+
+Source: Lei 66-B/2012 [corpo] art. 167 n.º 2 a), b), d) (vigor 1900-01-01). -/
+def guaranteeEnforceable (receitasGestaoDireta vinculadoAoSistema dividasVencidas
+    validacaoDGAL : Bool) : Bool :=
+  receitasGestaoDireta && vinculadoAoSistema && dividasVencidas && validacaoDGAL
 
 /-- Source: Lei 66-B/2012 [corpo] art. 167 n.º 2 f) (vigor 1900-01-01). Maximum amount the guarantee may cover: 80 %
 of the amounts deposited at its creation plus 80 % of those deposited later (10⁻⁵ cent); the rest is free. -/
@@ -416,7 +447,9 @@ theorem guarantee_leaves_twenty_percent (a b : Int) :
 /-! ### Art. 187 -/
 
 /-- Source: Lei 66-B/2012 [corpo] art. 187 n.º 1 (vigor 1900-01-01). Surcharge base: aggregated taxable income plus
-income at the special rates of CIRS art. 72 n.ºs 3, 6, 11, 12, above the annual RMMG, per taxpayer, residents only. -/
+income at the special rates of CIRS art. 72 n.ºs 3, 6, 11, 12, above the annual RMMG, per taxpayer,
+residents only. `rmmgAnual` is the whole deduction for the income given: one annual RMMG per
+taxpayer, so twice it for a couple taxed together. -/
 def sobretaxaBase (residente : Bool) (englobado taxasEspeciais rmmgAnual : Cents) : Cents :=
   if residente then max 0 (englobado + taxasEspeciais - rmmgAnual) else 0
 
@@ -527,7 +560,7 @@ example : filedInQ1 ⟨2013, 4, 1⟩ = true ∧ filedInQ1 ⟨2013, 4, 2⟩ = fal
 def inGeneralRegime (isentoAlinea33 : Bool) (volume2012 : Cents) (reuneArt53 : Bool) (d : Date) : Bool :=
   mustFileChange isentoAlinea33 volume2012 reuneArt53 && decide (⟨2013, 4, 1⟩ ≤ d)
 
-/-- Entry into force of Lei 66-B/2012 (art. 265, read from the DB). -/
+/-- Source: Lei 66-B/2012 [corpo] art. 265 (vigor 1900-01-01). The entry into force of the law. -/
 def entradaEmVigor : Date := ⟨2013, 1, 1⟩
 
 /-- Source: Lei 66-B/2012 [corpo] art. 198 n.º 6 (vigor 1900-01-01). CIVA art. 78 n.ºs 7-12, 16, 17 apply only to

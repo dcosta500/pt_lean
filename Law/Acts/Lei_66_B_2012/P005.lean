@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 66-B/2012 (Orçamento do Estado para 2013), batch 005: transitional rules, authorisation laws, exemptions
@@ -25,13 +26,22 @@ import Law.Common
 * Art. 239 n.º 2 f): an operation can be both high-frequency and on derivatives, in which case two caps (0,1 % and 0,3 %)
   seem to apply. Reading A (default) applies the stricter one; reading B applies the cap of any one applicable category.
   `rateReadingsDiffer` shows the rates on which they differ.
+* Art. 221: nothing is missing until 31 January 2013, a Thursday, has passed (`emFalta`).
+* Art. 232: the article only gives the last day. The first one is read as 1 January 2009, the start
+  of the year of the investment the RFAI 2009 covers (Lei 10/2009 art. 13, "investimento realizado
+  em 2009"); the other reading starts it when Lei 10/2009 entered into force.
+* Art. 239 n.º 2 f) i): an operation with no special category is in "a generalidade" (0,3 %).
 * Art. 244 n.º 2 d): «com um limite até (euro) 10 000» does not say whether the limit is on the
   capital contribution taken into account or on the deduction. Both readings are defined;
   `limit_readings_differ` gives a case where they differ.
 * Art. 244 n.º 2 a) ii): "percentagem de dedução situada entre os 25 % e os 50 %" is read as inclusive.
 * Art. 244 n.º 2 b): «investimentos de montante igual ou superior a (euro) 3 000 000» is read as
   fixing the minimum amount at exactly 3 000 000 euros (the decree may not set another threshold).
-* Art. 247: "nos 60 dias posteriores" to the payment date is read as up to and including the 60th day after it.
+* Art. 247: "nos 60 dias posteriores" to the payment date is read as up to and including the 60th
+  day after it. It is a period for an act of the IGCP, so an end on a Sunday or holiday passes to
+  the next working day (DL 47344/1966 [anexo] arts. 279 e) and 296); the other reading does not
+  move it. With a known beneficial owner the limit is the payment date itself. Regional and
+  municipal holidays and tolerância de ponto are not in the calendar.
 * Art. 251 n.º 1: the repristination covers only alíneas a) and b) of art. 2 n.º 1 of DL 20/90, input `alineaAouB`. Outside
   2013 the article gives no refund rule, so the function returns `none`.
 * Art. 261 n.º 3: "decréscimo anual ... é antecipado em 50 %" is read as: the decrease scheduled for the class is brought
@@ -50,28 +60,40 @@ Nothing wholly; see the omissions under the modelling choices.
 namespace Law.Acts.Lei_66_B_2012.P005
 
 open Law
+open Law.Prazos (emFalta passaFim)
 
 /-! ### Art. 221 -/
 
-/-- Last day for the electronic mailbox: end of January 2013. -/
+/-- The end of January 2013.
+
+Source: Lei 66-B/2012 [corpo] art. 221 (vigor 1900-01-01). -/
 def caixaPostalDeadline : Date := ⟨2013, 1, 31⟩
 
-/-- Source: Lei 66-B/2012 [corpo] art. 221 (vigor 1900-01-01). A taxpayer who on 2012-12-31 met the conditions of LGT
-n.º 9 of its art. 19 must have completed the mailbox set-up and communicated it to the tax authority by 2013-01-31. -/
-def caixaPostalCompliant (preenchiaEm2012 : Bool) (criacaoConcluida comunicacao : Option Date) : Bool :=
+/-- Whether, on the day `hoje`, the taxpayer is not in breach: one who on 2012-12-31 met the
+conditions of LGT art. 19 n.º 9 is in breach once the deadline has passed with the mailbox set-up or
+its communication to the tax authority not done by it.
+
+Source: Lei 66-B/2012 [corpo] art. 221 (vigor 1900-01-01). -/
+def caixaPostalCompliant (preenchiaEm2012 : Bool) (criacaoConcluida comunicacao : Option Date)
+    (hoje : Date) : Bool :=
   !preenchiaEm2012 ||
-    (match criacaoConcluida, comunicacao with
-     | some c, some m => decide (c ≤ caixaPostalDeadline) && decide (m ≤ caixaPostalDeadline)
-     | _, _ => false)
+    (!emFalta caixaPostalDeadline hoje criacaoConcluida &&
+      !emFalta caixaPostalDeadline hoje comunicacao)
 
 /-- A taxpayer not in the situation of the article is never in breach of it. -/
-theorem caixaPostal_not_bound (c m : Option Date) : caixaPostalCompliant false c m = true := by
+theorem caixaPostal_not_bound (c m : Option Date) (hoje : Date) :
+    caixaPostalCompliant false c m hoje = true := by
   simp [caixaPostalCompliant]
 
-/-- A bound taxpayer who never communicates is in breach. -/
-theorem caixaPostal_needs_communication (c : Option Date) :
-    caixaPostalCompliant true c none = false := by
-  cases c <;> simp [caixaPostalCompliant]
+/-- A bound taxpayer who never communicates is in breach once the deadline has passed. -/
+theorem caixaPostal_needs_communication (c : Option Date) (hoje : Date)
+    (h : caixaPostalDeadline < hoje) : caixaPostalCompliant true c none hoje = false := by
+  simp [caixaPostalCompliant, emFalta, h]
+
+/-- With nothing communicated, there is no breach on 10 or 31 January and there is on 1 February. -/
+example : [⟨2013, 1, 10⟩, ⟨2013, 1, 31⟩, ⟨2013, 2, 1⟩].map
+    (caixaPostalCompliant true (some ⟨2013, 1, 5⟩) none) = [true, true, false] := by
+  decide +kernel
 
 /-! ### Art. 225 -/
 
@@ -84,8 +106,13 @@ theorem rgit29_new_regime_first_day : newRgitArt29Applies ⟨2013, 1, 1⟩ = tru
 
 /-! ### Art. 232 -/
 
-/-- Source: Lei 66-B/2012 [corpo] art. 232 (vigor 1900-01-01). RFAI 2009 stays in force until 2013-12-31 inclusive. -/
-def rfai2009InForce (d : Date) : Bool := decide (d ≤ ⟨2013, 12, 31⟩)
+/-- RFAI 2009 stays in force until 2013-12-31 inclusive; it starts with 2009 (see the header).
+
+Source: Lei 66-B/2012 [corpo] art. 232 (vigor 1900-01-01). -/
+def rfai2009InForce (d : Date) : Bool := decide (⟨2009, 1, 1⟩ ≤ d) && decide (d ≤ ⟨2013, 12, 31⟩)
+
+example : rfai2009InForce ⟨2008, 12, 31⟩ = false ∧ rfai2009InForce ⟨2009, 1, 1⟩ = true := by
+  decide +kernel
 
 /-! ### Art. 239 -/
 
@@ -104,15 +131,23 @@ def ittCap : TransactionKind → Rate
   | .highFrequency => 100
   | .derivative => 300
 
+/-- The categories of an operation: with no special one it is in the generality.
+
+Source: Lei 66-B/2012 [corpo] art. 239 n.º 2 f) (vigor 1900-01-01). -/
+def ittKinds (kinds : List TransactionKind) : List TransactionKind :=
+  if kinds.isEmpty then [.general] else kinds
+
 /-- Source: Lei 66-B/2012 [corpo] art. 239 n.º 2 f) (vigor 1900-01-01). A rate fixed by the authorised decree for an
 operation is lawful if it does not exceed the cap of each category the operation belongs to (reading A: the stricter
 one prevails). -/
 def ittRateConforms (kinds : List TransactionKind) (rate : Rate) : Bool :=
-  decide (0 ≤ rate) && kinds.all (fun k => decide (rate ≤ ittCap k))
+  decide (0 ≤ rate) && (ittKinds kinds).all (fun k => decide (rate ≤ ittCap k))
 
 /-- Reading B: it is enough that the rate respects the cap of one of the categories the operation belongs to. -/
 def ittRateConformsLax (kinds : List TransactionKind) (rate : Rate) : Bool :=
-  decide (0 ≤ rate) && kinds.any (fun k => decide (rate ≤ ittCap k))
+  decide (0 ≤ rate) && (ittKinds kinds).any (fun k => decide (rate ≤ ittCap k))
+
+example : ittRateConforms [] 300 = true ∧ ittRateConforms [] 301 = false := by decide
 
 /-- A high-frequency derivative operation (both categories) with a rate of 0,2 % conforms under reading B only. -/
 theorem rateReadingsDiffer :
@@ -123,7 +158,7 @@ theorem rateReadingsDiffer :
 theorem itt_never_above_point_three (kinds : List TransactionKind) (r : Int) (h : 300 < r) :
     ittRateConformsLax kinds r = false := by
   unfold ittRateConformsLax
-  have h2 : kinds.any (fun k => decide (r ≤ ittCap k)) = false := by
+  have h2 : (ittKinds kinds).any (fun k => decide (r ≤ ittCap k)) = false := by
     rw [List.any_eq_false]
     intro k _
     cases k <;> simp [ittCap] <;> omega
@@ -226,28 +261,38 @@ theorem newCompany_none_after_three (x c : Cents) : newCompanyMaxDeductionA 4 x 
 
 /-! ### Art. 247 -/
 
-/-- Last day by which the IGCP must verify non-residence: the payment date, or 60 days later when the beneficial owner
-is not then known. -/
-def schuldscheinVerificationDeadline (pagamento : Date) (beneficiarioConhecido : Bool) : Date :=
-  if beneficiarioConhecido then pagamento else pagamento.addDays 60
+/-- Last day by which the IGCP must verify non-residence: the payment date, or, when the beneficial
+owner is not then known, the 60th day after it, passed from a Sunday or holiday.
 
-/-- Source: Lei 66-B/2012 [corpo] art. 247 n.º 1, n.º 2 (vigor 1900-01-01). Interest on Schuldschein loans of the IGCP is
-exempt from IRS or IRC if the creditor is a non-resident without a permanent establishment to which the loan is imputed,
-and the IGCP verified this by the deadline. -/
-def schuldscheinExempt (credorNaoResidente semEstabelecimentoEstavel : Bool) (pagamento : Date)
-    (beneficiarioConhecido : Bool) (verificacao : Option Date) : Bool :=
-  credorNaoResidente && semEstabelecimentoEstavel &&
+Source: Lei 66-B/2012 [corpo] art. 247 n.º 2 (vigor 1900-01-01). -/
+def schuldscheinVerificationDeadline (pagamento : Date) (beneficiarioConhecido : Bool) : Date :=
+  if beneficiarioConhecido then pagamento else passaFim (pagamento.addDays 60)
+
+/-- Interest on a Schuldschein loan that the IGCP concluded in the name of the Republic
+(`contratoDoIgcp`) is exempt from IRS or IRC if the creditor is a non-resident without a permanent
+establishment to which the loan is imputed, and the IGCP verified this by the deadline.
+
+Source: Lei 66-B/2012 [corpo] art. 247 n.º 1, n.º 2 (vigor 1900-01-01). -/
+def schuldscheinExempt (contratoDoIgcp credorNaoResidente semEstabelecimentoEstavel : Bool)
+    (pagamento : Date) (beneficiarioConhecido : Bool) (verificacao : Option Date) : Bool :=
+  contratoDoIgcp && credorNaoResidente && semEstabelecimentoEstavel &&
     (match verificacao with
      | some v => decide (v ≤ schuldscheinVerificationDeadline pagamento beneficiarioConhecido)
      | none => false)
 
-theorem schuldschein_needs_verification (a b : Bool) (p : Date) (k : Bool) :
-    schuldscheinExempt a b p k none = false := by
+theorem schuldschein_needs_verification (i a b : Bool) (p : Date) (k : Bool) :
+    schuldscheinExempt i a b p k none = false := by
   simp [schuldscheinExempt]
 
 /-- Unknown beneficial owner: the deadline is exactly 60 days after payment (example of 2013-03-15). -/
 theorem schuldschein_deadline_example :
-    schuldscheinVerificationDeadline ⟨2013, 3, 15⟩ false = ⟨2013, 5, 14⟩ := by decide
+    schuldscheinVerificationDeadline ⟨2013, 3, 15⟩ false = ⟨2013, 5, 14⟩ := by decide +kernel
+
+/-- Interest paid on 3 April 2013: the 60th day is Sunday, 2 June, so a verification of Monday the
+3rd is in time. -/
+example : [3, 4].map (fun d =>
+    schuldscheinExempt true true true ⟨2013, 4, 3⟩ false (some ⟨2013, 6, d⟩)) = [true, false] := by
+  decide +kernel
 
 /-! ### Art. 251 -/
 
@@ -278,10 +323,16 @@ benefits cease for holders of financial assets above 100 000 euros and for house
 def habitacaoBenefitCeases (ano : Nat) (patrimonioFinanceiro : Cents) (classe : Nat) : Bool :=
   decide (ano = 2013) && (decide (habitacaoPatrimonioLimit < patrimonioFinanceiro) || decide (classe = 3) || decide (classe = 4))
 
-/-- Source: Lei 66-B/2012 [corpo] art. 261 n.º 3 (vigor 1900-01-01). For classes i and ii the scheduled annual decrease of
-the subsidy is anticipated by 50 %: the extra decrease brought forward, in units of 10^-5 cent. -/
-def habitacaoAnticipatedDecrease (classe : Nat) (decrescimoAnual : Cents) : Int :=
-  if classe = 1 ∨ classe = 2 then scaled decrescimoAnual 50000 else 0
+/-- The part of the scheduled annual decrease of the subsidy brought forward for classes i and ii,
+in units of 10^-5 cent; read as a measure of 2013 (see the header).
+
+Source: Lei 66-B/2012 [corpo] art. 261 n.º 3 (vigor 1900-01-01). -/
+def habitacaoAnticipatedDecrease (ano classe : Nat) (decrescimoAnual : Cents) : Int :=
+  if ano = 2013 ∧ (classe = 1 ∨ classe = 2) then scaled decrescimoAnual 50000 else 0
+
+example : habitacaoAnticipatedDecrease 2013 1 100 = 5000000 ∧
+    habitacaoAnticipatedDecrease 2014 1 100 = 0 := by
+  decide
 
 /-- Source: Lei 66-B/2012 [corpo] art. 261 n.º 4 (vigor 1900-01-01). The portaria fixing the terms of the decrease is to be
 approved by 2013-01-15. -/
