@@ -193,6 +193,13 @@ def applicationComplete (d : ApplicationDocs) (higherEdRoute : Bool) (requested 
     && (d.qualificationCert.any (certificateRecent · requested)
       || conditionalOnContinuousTraining d requested || d.experienceProof || higherEdRoute)
 
+/-- A certificate obtained only after the request does not instruct it; one of any earlier day does,
+by e) or by n.º 3. -/
+example : [⟨2026, 1, 12⟩, ⟨2026, 1, 10⟩, ⟨2020, 1, 10⟩].map (fun obtained =>
+    applicationComplete ⟨true, true, true, true, some obtained, false⟩ false ⟨2026, 1, 11⟩) =
+      [false, true, true] := by
+  decide
+
 /-- A certificate held on the day of the request is either recent or makes the authorization
 conditional, and not both. -/
 theorem certificate_routes (d : ApplicationDocs) (obtained requested : Date)

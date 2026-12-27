@@ -191,10 +191,13 @@ def aptoValidityMonths (branchOverride : Option Nat) : Nat := branchOverride.get
 /-- Source: DL 289/2000 [anexo] art. 28 (vigor 1900-01-01). Is an Apto result still valid on
 `today`, counting from the day of the averbamento? -/
 def aptoStillValid (branchOverride : Option Nat) (averbamento today : Law.Date) : Bool :=
-  decide (today ≤ Law.Prazos.addMonths averbamento (aptoValidityMonths branchOverride))
+  decide (averbamento ≤ today) &&
+    decide (today ≤ Law.Prazos.addMonths averbamento (aptoValidityMonths branchOverride))
 
-/-- Averbado on 10 January 2025: valid on 10 January 2026, and no longer twenty days later. -/
-example : aptoStillValid none ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ = true ∧
+/-- Averbado on 10 January 2025: not valid the day before, valid on 10 January 2026, and no longer
+twenty days later. -/
+example : aptoStillValid none ⟨2025, 1, 10⟩ ⟨2025, 1, 9⟩ = false ∧
+    aptoStillValid none ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ = true ∧
     aptoStillValid none ⟨2025, 1, 10⟩ ⟨2026, 1, 30⟩ = false := by
   decide
 

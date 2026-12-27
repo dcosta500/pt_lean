@@ -41,8 +41,9 @@ import Law.Prazos.Auxiliares
 * Art. 39 n.º 5: "no prazo máximo de dois anos" is read as two years from the exclusion.
 * Art. 47 n.º 2: the limit is the next milestone age strictly above the holder's age; after 60 it follows the driving licence
   revalidation period, given as a parameter.
-* Art. 47 n.º 5: two years of impediment are allowed, counted from the end of the validity; the
-  title lapses after their last day.
+* Art. 47 n.º 3: the six months are counted back from the end of the validity, date to date
+  (`mesesAntes`). N.º 5: two years of impediment are allowed, counted from that end; the title
+  lapses after their last day, and a later revalidation does not save it.
 * Art. 37 and 49 start with "sem prejuízo" of recognition of foreign qualifications (art. 48, not in this batch); only the national route is encoded.
 * Art. 37 n.º 1 f): idoneidade is judged only on art. 15 n.º 1 a) and c).
 
@@ -480,9 +481,16 @@ theorem titleExpiry_bounds (age afterSixty : Nat) (h : age < 60) (h0 : 25 ≤ ag
   repeat' split
   all_goals omega
 
-/-- Source: Lei 14/2014 [corpo] art. 47 n.º 3 (vigor 1900-01-01). The title must be revalidated in the six months before the end of its validity (months remaining), after a refresher course passed. -/
-def revalidationWindowOpen (monthsToExpiry : Nat) (coursePassed : Bool) : Bool :=
-  decide (monthsToExpiry ≤ 6) && coursePassed
+/-- Source: Lei 14/2014 [corpo] art. 47 n.º 3 (vigor 1900-01-01). The title must be
+revalidated in the six months before the end of its validity, after a refresher course passed.
+
+`expiry`: the last day of validity. -/
+def revalidationWindowOpen (expiry today : Date) (coursePassed : Bool) : Bool :=
+  decide (Law.Prazos.mesesAntes expiry 6 ≤ today) && decide (today ≤ expiry) && coursePassed
+
+/-- Valid until 30 July 2026: the window opens on 30 January, and not twenty days before. -/
+example : [10, 29, 30].map (fun d => revalidationWindowOpen ⟨2026, 7, 30⟩ ⟨2026, 1, d⟩ true) =
+    [false, false, true] := by decide
 
 /-- State of an instructor's professional title. -/
 inductive TitleStatus
@@ -495,14 +503,19 @@ inductive TitleStatus
 the instructor is barred from practising and has two years to revalidate, after which the title
 lapses and cannot be revalidated.
 
-`expiry`: the last day of validity. -/
-def titleStatus (revalidated : Bool) (expiry today : Date) : TitleStatus :=
-  if revalidated || decide (today ≤ expiry) then .valid
-  else if today ≤ passaFimAdm (Law.Prazos.addMonths expiry 24) then .impeded else .lapsed
+`expiry`: the last day of validity; `revalidated`: the day of the revalidation, if any. -/
+def titleStatus (revalidated : Option Date) (expiry today : Date) : TitleStatus :=
+  let fim := passaFimAdm (Law.Prazos.addMonths expiry 24)
+  if today ≤ expiry then .valid
+  else if revalidated.any (fun d => decide (d ≤ fim) && decide (d ≤ today)) then .valid
+  else if today ≤ fim then .impeded else .lapsed
 
-/-- Expired on 12 April 2024: impeded up to Monday, 13 April 2026, lapsed after it. -/
-example : titleStatus false ⟨2024, 4, 12⟩ ⟨2026, 4, 13⟩ = .impeded ∧
-    titleStatus false ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ = .lapsed := by
+/-- Expired on 12 April 2024: impeded up to Monday, 13 April 2026, lapsed after it. A revalidation
+of the 13th is in time, and one of the 14th does not save the title. -/
+example : titleStatus none ⟨2024, 4, 12⟩ ⟨2026, 4, 13⟩ = .impeded ∧
+    titleStatus none ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ = .lapsed ∧
+    titleStatus (some ⟨2026, 4, 13⟩) ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ = .valid ∧
+    titleStatus (some ⟨2026, 4, 14⟩) ⟨2024, 4, 12⟩ ⟨2026, 4, 30⟩ = .lapsed := by
   decide +kernel
 
 /-- Source: Lei 14/2014 [corpo] art. 47 n.º 1 (vigor 1900-01-01). Idoneidade (art. 37 n.º 1 f)) and medical/psychological aptitude (g)) are verified permanently. -/
@@ -511,7 +524,7 @@ def mayPractise (status : TitleStatus) (fitArt37f aptitudeArt37g : Bool) : Bool 
 
 /-- An instructor whose title has expired and is not revalidated may never practise. -/
 theorem expired_not_practising (expiry today : Date) (h : expiry < today) (f g : Bool) :
-    mayPractise (titleStatus false expiry today) f g = false := by
+    mayPractise (titleStatus none expiry today) f g = false := by
   have hn : ¬ today ≤ expiry := Nat.not_le.mpr h
   by_cases h2 : today ≤ passaFimAdm (Law.Prazos.addMonths expiry 24) <;>
     simp [mayPractise, titleStatus, hn, h2]

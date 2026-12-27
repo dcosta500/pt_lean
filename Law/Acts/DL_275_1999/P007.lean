@@ -22,12 +22,16 @@ regime: 4 years, 30 days, 1 year).
   definition takes a count of months or days elapsed, "no prazo de N" is satisfied by a count <= N.
 * Periods for an act are read from date to date, the last day included. Arts. 4 n.ºs 4 and 8, 20
   n.ºs 3 and 5, 23 n.º 3 and 30-A n.º 3: the end passes from a Sunday or holiday to the next working
-  day (DL 47344/1966 [anexo] art. 279 e)). Arts. 12 n.ºs 1 and 3 c) and 39 n.º 1 are periods of the
+  day (DL 47344/1966 [anexo] art. 279 e)). Art. 12 n.ºs 1 and 3 c) are periods of the
   administrative procedure before INAC: the end passes from a Saturday too (DL 4/2015 [anexo] art.
   87 f)). The two lists of art. 23 n.ºs 1 and 2 had working days as their last ones.
+* Art. 39 n.º 1: the title is requested from the managing entity of the aerodrome (art. 26 n.º 1),
+  in an administrative procedure, so the 30 days are working days (DL 4/2015 [anexo] art. 87 c)). In
+  the other reading they are consecutive and the end passes from a Sunday or holiday.
 * Art. 14 n.º 2: «caso o seu titular não obtenha, nesse prazo»: the licence lapses from the day
   after the year ends, unless the public-domain licence was obtained by then; a later one does not
-  save it. The end of the year does not move: it is a term of validity.
+  save it. The end of the year does not move: it is a term of validity. In the other reading it is
+  the last day to obtain the second licence, and passes as in art. 39 n.º 2.
 * Art. 39 n.º 2: the year is counted from the date of publication, and the
   authorisations lapse only after its last day, which passes from a Sunday or holiday to the next
   working day (DL 47344/1966 [anexo] arts. 279 c), e) and 296). A late licence does not undo the
@@ -561,10 +565,11 @@ def transitionalLicenceMonths (remainingTermMonths : Option Nat) : Nat :=
 /-- Source: DL 275/1999 [decreto] art. 39 n.º 1 (vigor 1900-01-01). The licence title is requested
 within 30 days of entry into force. -/
 def titleRequestTimely (entryIntoForce requested : Date) : Bool :=
-  decide (requested ≤ passaFimAdm (entryIntoForce.addDays 30))
+  decide (requested ≤ Law.Prazos.fimDiasUteis entryIntoForce 30)
 
-/-- With an entry into force supposed on 29 July 1999, the 30 days end on Saturday, 28 August. -/
-example : [30, 31].map (fun d => titleRequestTimely ⟨1999, 7, 29⟩ ⟨1999, 8, d⟩) =
+/-- With an entry into force supposed on 29 July 1999, the 30 working days end on 9 September; 30
+consecutive days would end on Saturday, 28 August. -/
+example : [9, 10].map (fun d => titleRequestTimely ⟨1999, 7, 29⟩ ⟨1999, 9, d⟩) =
     [true, false] := by
   decide +kernel
 
