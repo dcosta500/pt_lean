@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 52/2022 (Estatuto do SNS): exceptional hiring (art. 17), user ombudsman (art. 26), health-centre
@@ -19,21 +19,37 @@ import Law.Common
   15 December / 15 March deadlines), 95 n.º 2 (≥ 20 % of results to legal reserve), 103 (180-day deadline).
 
 ## Modelling choices and readings
-* Dates use `Law.Date`; "três anos" is calendar years (29 February clamped to 28 February); "dias" are
-  calendar days, except "dias úteis" (art. 85), computed as Monday-Friday minus a holiday predicate given as
-  input. For art. 85 the notice counts the working days strictly between the convocation and the meeting.
+* The diploma has no rule on counting; only art. 85 n.º 2 says «dias úteis». The other terms in days
+  are consecutive. The terms for an act (art. 41 n.º 2, art. 47 n.º 2, art. 103 n.º 1) and the
+  fixed dates (art. 71 n.º 1 d), art. 86 n.º 13) pass from a Sunday or holiday to the next working
+  day (CC arts. 279 e), 296). The other reading for the terms is working days (CPA art. 87).
+* Durations do not pass: the 90 days a coordinator stays in office (art. 42 n.º 2), the 30 days of a
+  resignation (arts. 42 n.º 3, 49 n.º 3), the terms in years and the cooling-off periods. Years are
+  counted with `addMonths` (29 February ends on 28 February).
+* The calendar is the national one (`Law.Prazos.calendario`). Regional and municipal holidays and
+  tolerância de ponto are not in it.
+* Art. 85 n.º 2: the notice is counted back from the meeting, without its day: five working days
+  from the day of the convocation to the eve, over a holiday predicate given as input. The other
+  reading asks for five whole working days between the convocation and the meeting, one day more.
+* Art. 47 n.º 3 «anualmente»: read as at most 12 months after the last revision. It is a
+  periodicity, so its last day does not pass. The other reading is one revision in each calendar
+  year.
 * "Renovável até ao limite máximo de três renovações consecutivas" (arts. 48, 69, 70, 86) is read as at most
   four consecutive mandates; art. 81 n.º 4 "renovável apenas uma vez" as at most two; art. 41 n.º 1 and art. 50
   n.º 2 ("renovável por iguais períodos") put no limit on renewals.
 * Art. 37 n.º 2: hours are one-hour slots `h` (0-23). Normal hours are working days 8-20. The extension is a
   needs-based decision (`Bool` input) and is read as allowing operation until 24 on working days and, on
   Saturdays, Sundays and holidays, in the same 8-24 window (the text gives no hours for those days).
-* Art. 42 n.º 3 / 49 n.º 3: the resignation takes effect at the earlier of 30 days after receipt and the
-  designation of a successor within that period.
+* Art. 42 n.º 2 / 49 n.º 2: the holdover starts when the term ends, so a successor designated before
+  does not end the mandate early.
+* Art. 42 n.º 3 / 49 n.º 3: the resignation takes effect 30 days after receipt, or on the
+  designation of a successor made from the receipt to the end of those days.
 * Art. 67 n.º 2 d): "superior a 5 %" is strict; for capital above 50 M€ the investment must exceed 2 % of
   capital and be at least 2,5 M€ ("com um valor mínimo de"), read as inclusive.
-* Art. 77: the hourly-proportional amount uses floor division (the text gives no rounding); n.º 6 is read as
-  raising the 50 % ceiling of n.º 4-5 to at most 100 % (only for clinical directors of a ULS, with despacho).
+* Art. 77: the hourly-proportional amount uses floor division (the text gives no rounding); n.º 6 is
+  read as raising the 50 % ceiling of n.º 4-5 to at most 100 % of management pay (only for clinical
+  directors of a ULS, with despacho). The other reading raises to 100 % the percentage of the
+  category pay, the first part of n.º 4, and keeps the 50 % ceiling.
 * Art. 85 n.º 1: "maioria simples" with casting vote = more votes for than against, or a tie with the president
   voting for. Art. 51 n.º 3 has no casting vote.
 * Art. 95 n.º 2: the 20 % floor applies only when the year's result is positive (a loss leaves nothing to
@@ -52,6 +68,11 @@ import Law.Common
     theorem encodes this reading.
 
 ## Notes (not findings)
+* Chapter III (arts. 37-53) produced effects only with the Lei do Orçamento do Estado para 2023
+  (art. 106 n.º 2).
+* DL 102/2023 integrated the ACES of its art. 1 n.º 1 into unidades locais de saúde and extinguished
+  them (art. 7 n.º 2), with effect from 1 January 2024 (art. 20). For their internal regulations,
+  its art. 10 n.º 2 still has chapter III observed in primary care, with adaptations.
 * Art. 67 n.º 2 d): the two branches meet at 50 M€ (5 % of 50 M€ = 2,5 M€ = the minimum), but "superior a"
   (strict) vs "valor mínimo" (inclusive) leaves a one-point cliff: a 2,5 M€ investment needs authorisation at
   capital 50 000 000,01 € but not at 50 000 000 € (`investment_threshold_boundary_cliff`). Elsewhere the
@@ -72,33 +93,35 @@ art. 67 n.º 1, 3-5 and n.º 2 other than d), art. 71 n.º 1 other than d), art.
 -/
 
 open Law
+open Law.Prazos (addMonths calendario passaFim fimDoPrazo uteisEntre semFeriados)
 
 namespace Law.Acts.DL_52_2022.P007
 
 /-! ## Calendar helpers -/
-
-/-- Add `n` calendar years (29 February clamped to 28 February). -/
-def addYears (t : Date) (n : Nat) : Date :=
-  ⟨t.y + n, t.m, min t.d (Date.daysInMonth (t.y + n) t.m)⟩
 
 /-- A done on or before a deadline. -/
 def onTime (done deadline : Date) : Bool := decide (done ≤ deadline)
 
 /-! ## Art. 17: exceptional hiring regime -/
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 1 (vigor 2024-01-01). A fixed-term (certain) contract by the
-SNS management body is valid only on a justified shortage of professionals that may compromise care, for at
-most six months, and is not renewable. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 1 (vigor 2024-01-01). A fixed-term (certain) contract
+by the SNS management body is valid only on a justified shortage of professionals that may
+compromise care, for at most six months, and is not renewable. -/
 def certainTermContractOk (justifiedShortageCompromisingCare : Bool) (termMonths renewals : Nat) : Bool :=
   justifiedShortageCompromisingCare && termMonths ≤ 6 && renewals == 0
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 2 (vigor 2024-01-01). An uncertain-term contract is allowed only to replace temporarily absent health professionals. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 2 (vigor 2024-01-01). An uncertain-term contract is
+allowed only to replace temporarily absent health professionals. -/
 def uncertainTermContractOk (replacesTemporarilyAbsent : Bool) : Bool := replacesTemporarilyAbsent
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 3 (vigor 2024-01-01). Open-ended contracts (Código do Trabalho) by SEE health entities, to fill posts in the approved staff map and organisational development plan. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 3 (vigor 2024-01-01). Open-ended contracts (Código do
+Trabalho) by SEE health entities, to fill posts in the approved staff map and organisational
+development plan. -/
 def openEndedContractOk (isSEE postInApprovedMapAndPlan : Bool) : Bool := isSEE && postInApprovedMapAndPlan
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 4 (vigor 2024-01-01). The initial pay position may be negotiated only in n.º 3 hirings, exceptional and justified cases, for direct care providers, with ministerial authorisation. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 4 (vigor 2024-01-01). The initial pay position may be
+negotiated only in n.º 3 hirings, exceptional and justified cases, for direct care providers, with
+ministerial authorisation. -/
 def negotiatedPayOk (n3Hiring exceptionalJustified directCareProvider ministerAuthorised : Bool) : Bool :=
   n3Hiring && exceptionalJustified && directCareProvider && ministerAuthorised
 
@@ -111,15 +134,19 @@ structure Selection where
   includesCurricularAssessment : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 5 (vigor 2024-01-01). Hirings under n.º 1-2 need a selection procedure with publicity, equal opportunities and an objective decision including at least curricular assessment. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 5 (vigor 2024-01-01). Hirings under n.º 1-2 need a
+selection procedure with publicity, equal opportunities and an objective decision including at least
+curricular assessment. -/
 def selectionOk (s : Selection) : Bool :=
   s.publishedInNewspaperExtract && s.publishedInFullOnWebsite && s.equalConditions &&
     s.objectiveCriteria && s.includesCurricularAssessment
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 6 (vigor 2024-01-01). Publicity means an extract in a newspaper plus full publication on the employer's website. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 6 (vigor 2024-01-01). Publicity means an extract in a
+newspaper plus full publication on the employer's website. -/
 def publicityOk (s : Selection) : Bool := s.publishedInNewspaperExtract && s.publishedInFullOnWebsite
 
-/-- Source: DL 52/2022 [decreto] art. 17 n.º 7 (vigor 2024-01-01). Recruitment reserve: validity of at least 12 months, at most one extension of at most 6 months. -/
+/-- Source: DL 52/2022 [decreto] art. 17 n.º 7 (vigor 2024-01-01). Recruitment reserve: validity of
+at least 12 months, at most one extension of at most 6 months. -/
 def reserveOk (validityMonths : Nat) (extensions : List Nat) : Bool :=
   12 ≤ validityMonths && extensions.length ≤ 1 && extensions.all (· ≤ 6)
 
@@ -139,13 +166,16 @@ theorem certainTerm_max_six (j : Bool) (t r : Nat) (h : certainTermContractOk j 
 
 /-! ## Art. 26: user ombudsman -/
 
-/-- Source: DL 52/2022 [decreto] art. 26 n.º 4 (vigor 1900-01-01). The ombudsman is designated by the management body on proposal of user associations, for three years. -/
+/-- Source: DL 52/2022 [decreto] art. 26 n.º 4 (vigor 1900-01-01). The ombudsman is designated by
+the management body on proposal of user associations, for three years. -/
 def ombudsmanValid (proposedByUserAssociations : Bool) : Bool := proposedByUserAssociations
 
-/-- Source: DL 52/2022 [decreto] art. 26 n.º 4 (vigor 1900-01-01). End of the ombudsman's three-year period. -/
-def ombudsmanTermEnd (designation : Date) : Date := addYears designation 3
+/-- Source: DL 52/2022 [decreto] art. 26 n.º 4 (vigor 1900-01-01). End of the ombudsman's three-year
+period. -/
+def ombudsmanTermEnd (designation : Date) : Date := addMonths designation 36
 
-/-- Source: DL 52/2022 [decreto] art. 26 n.º 5 (vigor 1900-01-01). The designation carries no remuneration. -/
+/-- Source: DL 52/2022 [decreto] art. 26 n.º 5 (vigor 1900-01-01). The designation carries no
+remuneration. -/
 def ombudsmanPay : Cents := 0
 
 /-! ## Art. 37: health-centre opening hours -/
@@ -153,17 +183,20 @@ def ombudsmanPay : Cents := 0
 inductive DayKind | workday | saturday | sunday | holiday
   deriving DecidableEq, Repr
 
-/-- Source: DL 52/2022 [decreto] art. 37 n.º 2 (vigor 1900-01-01). Normal operation: working days, 8 to 20 h. -/
+/-- Source: DL 52/2022 [decreto] art. 37 n.º 2 (vigor 1900-01-01). Normal operation: working days, 8
+to 20 h. -/
 def normalHours (k : DayKind) (h : Nat) : Bool := k == .workday && 8 ≤ h && h < 20
 
-/-- Source: DL 52/2022 [decreto] art. 37 n.º 2 (vigor 1900-01-01). With a needs-based extension, until 24 h on working days and on Saturdays, Sundays and holidays (read as the same 8-24 window). -/
+/-- Source: DL 52/2022 [decreto] art. 37 n.º 2 (vigor 1900-01-01). With a needs-based extension,
+until 24 h on working days and on Saturdays, Sundays and holidays (read as the same 8-24 window). -/
 def mayOperate (extended : Bool) (k : DayKind) (h : Nat) : Bool :=
   normalHours k h || (extended && 8 ≤ h && h < 24)
 
 theorem normal_within_allowed (e : Bool) (k : DayKind) (h : Nat) (hn : normalHours k h = true) :
     mayOperate e k h = true := by simp [mayOperate, hn]
 
-/-- No reading lets a health centre operate before 8 h. -/
+/-- In this reading no health centre operates before 8 h. The text gives no hours for Saturdays,
+Sundays and holidays. -/
 theorem never_before_eight (e : Bool) (k : DayKind) (h : Nat) (hh : h < 8) : mayOperate e k h = false := by
   cases e <;> cases k <;> simp [mayOperate, normalHours] <;> omega
 
@@ -175,20 +208,27 @@ theorem weekend_needs_extension (k : DayKind) (h : Nat) (hk : k ≠ .workday) : 
 inductive Role | coordinator | executiveDirector | clinicalCouncilMember
   deriving DecidableEq, Repr
 
-/-- Source: DL 52/2022 [decreto] art. 41 n.º 1 (vigor 1900-01-01). Coordinators serve three-year terms renewable for equal periods, without limit; end of the `k`-th consecutive term. -/
-def coordinatorTermEnd (designation : Date) (k : Nat) : Date := addYears designation (3 * k)
+/-- Source: DL 52/2022 [decreto] art. 41 n.º 1 (vigor 1900-01-01). Coordinators serve three-year
+terms renewable for equal periods, without limit; end of the `k`-th consecutive term. -/
+def coordinatorTermEnd (designation : Date) (k : Nat) : Date := addMonths designation (36 * k)
 
-/-- Source: DL 52/2022 [decreto] art. 41 n.º 2 (vigor 1900-01-01). Mission letter within 90 days after designation. -/
-def missionLetterDeadline (designation : Date) : Date := designation.addDays 90
+/-- Source: DL 52/2022 [decreto] art. 41 n.º 2 (vigor 1900-01-01). Mission letter within 90 days
+after designation. -/
+def missionLetterDeadline (designation : Date) : Date := fimDoPrazo designation 90
 
-/-- Source: DL 52/2022 [decreto] art. 41 n.º 4 (vigor 1900-01-01). Coordinator is incompatible with executive director and clinical council member. -/
+/-- Ninety days after 5 January 2026 is Easter Sunday, 5 April. -/
+example : missionLetterDeadline ⟨2026, 1, 5⟩ = ⟨2026, 4, 6⟩ := by decide +kernel
+
+/-- Source: DL 52/2022 [decreto] art. 41 n.º 4 (vigor 1900-01-01). Coordinator is incompatible with
+executive director and clinical council member. -/
 def incompatible41 (a b : Role) : Bool :=
   (a == .coordinator && b != .coordinator) || (b == .coordinator && a != .coordinator)
 
 inductive Signer | executiveDirector | mayor | coordinator
   deriving DecidableEq, Repr
 
-/-- Source: DL 52/2022 [decreto] art. 41 n.º 5 (vigor 1900-01-01). Signers of the mission letter; for a UCC created under art. 38 n.º 7 the mayor also signs. -/
+/-- Source: DL 52/2022 [decreto] art. 41 n.º 5 (vigor 1900-01-01). Signers of the mission letter;
+for a UCC created under art. 38 n.º 7 the mayor also signs. -/
 def missionLetterSigners (uccUnderArt38n7 : Bool) : List Signer :=
   if uccUnderArt38n7 then [.executiveDirector, .mayor, .coordinator] else [.executiveDirector, .coordinator]
 
@@ -196,23 +236,28 @@ inductive CoordCessation
   | termEnd | incompatiblePost | resignation | agreement | objectivesNotMet | serviceConvenience
   deriving DecidableEq, Repr
 
-/-- Source: DL 52/2022 [decreto] art. 42 n.º 1 (vigor 1900-01-01). Grounds e) and f) require a decision of the executive director (on unmet objectives or service convenience); c) a letter to the director; d) agreement. -/
+/-- Source: DL 52/2022 [decreto] art. 42 n.º 1 (vigor 1900-01-01). Grounds e) and f) require a
+decision of the executive director (on unmet objectives or service convenience); c) a letter to the
+director; d) agreement. -/
 def coordCessationNeedsDirectorDecision : CoordCessation → Bool
   | .objectivesNotMet | .serviceConvenience => true
   | _ => false
 
-/-- Source: DL 52/2022 [decreto] art. 42 n.º 2 (vigor 1900-01-01). After the term ends the coordinator stays until a new designation, for at most 90 days. -/
+/-- Source: DL 52/2022 [decreto] art. 42 n.º 2 (vigor 1900-01-01). After the term ends the
+coordinator stays until a new designation, for at most 90 days. -/
 def coordinatorHoldoverEnd (termEnd : Date) (newDesignation : Option Date) : Date :=
   let cap := termEnd.addDays 90
   match newDesignation with
-  | some d => if d ≤ cap then d else cap
+  | some d => if d ≤ termEnd then termEnd else if d ≤ cap then d else cap
   | none => cap
 
-/-- Source: DL 52/2022 [decreto] art. 42 n.º 3 (vigor 1900-01-01). Resignation takes effect 30 days after receipt of the letter, or earlier on the designation of another coordinator within that period. -/
+/-- Source: DL 52/2022 [decreto] art. 42 n.º 3 (vigor 1900-01-01). Resignation takes effect 30 days
+after receipt of the letter, or earlier on the designation of another coordinator within that
+period. -/
 def resignationEffect (receipt : Date) (successor : Option Date) : Date :=
   let d30 := receipt.addDays 30
   match successor with
-  | some s => if s ≤ d30 then s else d30
+  | some s => if receipt ≤ s ∧ s ≤ d30 then s else d30
   | none => d30
 
 theorem resignation_at_most_30 (r : Date) (s : Option Date) :
@@ -223,29 +268,51 @@ theorem resignation_at_most_30 (r : Date) (s : Option Date) :
   | some s =>
     simp only
     split
-    · assumption
+    · rename_i h
+      exact h.2
     · show (r.addDays 30).key ≤ (r.addDays 30).key; omega
+
+/-- A successor designated on 15 May does not end a term that runs to 1 June, and a designation of
+March does not date a resignation received in June. -/
+example : coordinatorHoldoverEnd ⟨2026, 6, 1⟩ (some ⟨2026, 5, 15⟩) = ⟨2026, 6, 1⟩ ∧
+    resignationEffect ⟨2026, 6, 1⟩ (some ⟨2026, 3, 1⟩) = ⟨2026, 7, 1⟩ ∧
+    resignationEffect ⟨2026, 6, 1⟩ (some ⟨2026, 6, 15⟩) = ⟨2026, 6, 15⟩ := by
+  decide +kernel
 
 /-! ## Art. 47: clinical council activity plan -/
 
-/-- Source: DL 52/2022 [decreto] art. 47 n.º 2 (vigor 1900-01-01). The triennial activity plan is due within 90 days of the designation or renewal of the members. -/
-def ccsPlanDeadline (designationOrRenewal : Date) : Date := designationOrRenewal.addDays 90
+/-- Source: DL 52/2022 [decreto] art. 47 n.º 2 (vigor 1900-01-01). The triennial activity plan is
+due within 90 days of the designation or renewal of the members. -/
+def ccsPlanDeadline (designationOrRenewal : Date) : Date := fimDoPrazo designationOrRenewal 90
 
-/-- Source: DL 52/2022 [decreto] art. 47 n.º 3 (vigor 1900-01-01). The plan is revised every year: compliant when the last revision is less than a year old. -/
-def ccsPlanRevisionCurrent (lastRevision today : Date) : Bool := decide (today ≤ addYears lastRevision 1)
+/-- Source: DL 52/2022 [decreto] art. 47 n.º 3 (vigor 1900-01-01). The plan is revised every year:
+compliant up to 12 months after the last revision. -/
+def ccsPlanRevisionCurrent (lastRevision today : Date) : Bool :=
+  decide (today ≤ addMonths lastRevision 12)
+
+/-- Both ends fall on Easter Sunday, 5 April 2026: the period for the plan passes to Monday, and the
+year of the revision does not. -/
+example : ccsPlanDeadline ⟨2026, 1, 5⟩ = ⟨2026, 4, 6⟩ ∧
+    [5, 6].map (fun d => ccsPlanRevisionCurrent ⟨2025, 4, 5⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Arts. 48-49: executive director and clinical council -/
 
-/-- Source: DL 52/2022 [decreto] art. 48 n.º 1 (vigor 1900-01-01). Executive director: three-year mandate, at most three consecutive renewals (renewal index 0..3). -/
+/-- Source: DL 52/2022 [decreto] art. 48 n.º 1 (vigor 1900-01-01). Executive director: three-year
+mandate, at most three consecutive renewals (renewal index 0..3). It applies to designations made
+after the entry into force (art. 104 n.º 2). -/
 def directorRenewalAllowed (consecutiveRenewalsSoFar : Nat) : Bool := consecutiveRenewalsSoFar < 3
 
-/-- Source: DL 52/2022 [decreto] art. 48 n.º 2 (vigor 1900-01-01). Clinical council members: mandate of up to three years, at most three consecutive renewals. -/
+/-- Source: DL 52/2022 [decreto] art. 48 n.º 2 (vigor 1900-01-01). Clinical council members: mandate
+of up to three years, at most three consecutive renewals. It applies to designations made after the
+entry into force (art. 104 n.º 2). -/
 def ccsMandateOk (years consecutiveRenewals : Nat) : Bool := 0 < years && years ≤ 3 && consecutiveRenewals ≤ 3
 
 /-- Maximum consecutive years for a three-year mandate with at most `r` renewals. -/
 def maxConsecutiveYears (r : Nat) : Nat := 3 * (r + 1)
 
-/-- Source: DL 52/2022 [decreto] art. 48 n.º 3 (vigor 1900-01-01). Clinical council member is incompatible with executive director (save the substitution of n.º 1) and with coordinator. -/
+/-- Source: DL 52/2022 [decreto] art. 48 n.º 3 (vigor 1900-01-01). Clinical council member is
+incompatible with executive director (save the substitution of n.º 1) and with coordinator. -/
 def incompatible48 (a b : Role) (substitutingUnderN1 : Bool) : Bool :=
   let pair (x y : Role) := (a == x && b == y) || (a == y && b == x)
   (pair .clinicalCouncilMember .executiveDirector && !substitutingUnderN1) ||
@@ -257,13 +324,19 @@ theorem incompatibility_symmetric (s : Bool) :
     incompatible41 .clinicalCouncilMember .coordinator = incompatible48 .clinicalCouncilMember .coordinator s := by
   cases s <;> decide
 
-/-- Source: DL 52/2022 [decreto] art. 48 n.º 4 (vigor 1900-01-01). The executive director is paid as a 2nd-degree senior management post (pay is a parameter). -/
+/-- Source: DL 52/2022 [decreto] art. 48 n.º 4 (vigor 1900-01-01). The executive director is paid as
+a 2nd-degree senior management post (pay is a parameter). -/
 def directorPay (secondDegreeSeniorPay : Cents) : Cents := secondDegreeSeniorPay
 
-/-- Source: DL 52/2022 [decreto] art. 49 n.º 2 (vigor 1900-01-01). Director and clinical council members stay in office until a new designation, with no cap. -/
-def directorHoldoverEnd (newDesignation : Date) : Date := newDesignation
+/-- Source: DL 52/2022 [decreto] art. 49 n.º 2 (vigor 1900-01-01). Director and clinical council
+members stay in office after the term until a new designation, with no cap. -/
+def directorHoldoverEnd (termEnd newDesignation : Date) : Date :=
+  if newDesignation ≤ termEnd then termEnd else newDesignation
 
-/-- Source: DL 52/2022 [decreto] art. 49 n.º 3 (vigor 1900-01-01). Resignation takes effect 30 days after receipt, or earlier on the designation of a successor. -/
+example : directorHoldoverEnd ⟨2026, 6, 1⟩ ⟨2026, 5, 15⟩ = ⟨2026, 6, 1⟩ := by decide
+
+/-- Source: DL 52/2022 [decreto] art. 49 n.º 3 (vigor 1900-01-01). Resignation takes effect 30 days
+after receipt, or earlier on the designation of a successor. -/
 def directorResignationEffect (receipt : Date) (successor : Option Date) : Date :=
   resignationEffect receipt successor
 
@@ -271,26 +344,31 @@ def directorResignationEffect (receipt : Date) (successor : Option Date) : Date 
 theorem holdover_cap_differs :
     let t : Date := ⟨2025, 1, 1⟩
     let nd : Date := ⟨2026, 1, 1⟩
-    coordinatorHoldoverEnd t (some nd) = ⟨2025, 4, 1⟩ ∧ directorHoldoverEnd nd = nd := by
+    coordinatorHoldoverEnd t (some nd) = ⟨2025, 4, 1⟩ ∧ directorHoldoverEnd t nd = nd := by
   decide
 
 /-! ## Arts. 50-51: community council -/
 
-/-- Source: DL 52/2022 [decreto] art. 50 n.º 1 (vigor 2023-11-08). Members: 11 single seats (a, c-k, m), one per municipality (b), plus l) when a homelessness planning nucleus exists. -/
+/-- Source: DL 52/2022 [decreto] art. 50 n.º 1 (vigor 2023-11-08). Members: 11 single seats (a, c-k,
+m), one per municipality (b), plus l) when a homelessness planning nucleus exists. -/
 def communityCouncilSize (municipalities : Nat) (npisaExists : Bool) : Nat :=
   11 + municipalities + (if npisaExists then 1 else 0)
 
-/-- Source: DL 52/2022 [decreto] art. 50 n.º 2 (vigor 2023-11-08). Three-year mandate, renewable without limit; end of the `k`-th term. -/
-def communityTermEnd (designation : Date) (k : Nat) : Date := addYears designation (3 * k)
+/-- Source: DL 52/2022 [decreto] art. 50 n.º 2 (vigor 2023-11-08). Three-year mandate, renewable
+without limit; end of the `k`-th term. -/
+def communityTermEnd (designation : Date) (k : Nat) : Date := addMonths designation (36 * k)
 
-/-- Source: DL 52/2022 [decreto] art. 51 n.º 2 (vigor 1900-01-01). An extraordinary meeting is due when the president calls it, of own motion or on request of at least two thirds of the members. -/
+/-- Source: DL 52/2022 [decreto] art. 51 n.º 2 (vigor 1900-01-01). An extraordinary meeting is due
+when the president calls it, of own motion or on request of at least two thirds of the members. -/
 def extraordinaryRequestValid (requesters members : Nat) : Bool := 2 * members ≤ 3 * requesters
 
-/-- Source: DL 52/2022 [decreto] art. 51 n.º 2 (vigor 1900-01-01). Ordinary meetings once per quarter: a year is compliant with at least one meeting in each quarter. -/
+/-- Source: DL 52/2022 [decreto] art. 51 n.º 2 (vigor 1900-01-01). Ordinary meetings once per
+quarter: a year is compliant with at least one meeting in each quarter. -/
 def quarterlyMeetingsOk (meetingsPerQuarter : List Nat) : Bool :=
   meetingsPerQuarter.length == 4 && meetingsPerQuarter.all (1 ≤ ·)
 
-/-- Source: DL 52/2022 [decreto] art. 51 n.º 3 (vigor 1900-01-01). Simple majority, no casting vote. -/
+/-- Source: DL 52/2022 [decreto] art. 51 n.º 3 (vigor 1900-01-01). Simple majority, no casting vote.
+-/
 def communityResolutionPasses (forV against : Nat) : Bool := against < forV
 
 /-- With two municipalities and no NPISA, 9 of the 13 members are needed for a request. -/
@@ -304,7 +382,9 @@ def capitalBranch : Cents := 5000000000
 /-- 2 500 000,00 € in cents. -/
 def investmentFloor : Cents := 250000000
 
-/-- Source: DL 52/2022 [decreto] art. 67 n.º 2 d) (vigor 2024-01-01). Finance-minister authorisation is needed for investments not in the approved budgets above 5 % of capital (capital ≤ 50 M€) or, above 50 M€, exceeding 2 % of capital with a minimum of 2,5 M€. -/
+/-- Source: DL 52/2022 [decreto] art. 67 n.º 2 d) (vigor 2024-01-01). Finance-minister authorisation
+is needed for investments not in the approved budgets above 5 % of capital (capital ≤ 50 M€) or,
+above 50 M€, exceeding 2 % of capital with a minimum of 2,5 M€. -/
 def investmentNeedsAuth (inApprovedBudget : Bool) (capital value : Cents) : Bool :=
   !inApprovedBudget &&
     (if capital ≤ capitalBranch then decide (5 * capital < 100 * value)
@@ -328,28 +408,41 @@ theorem investment_auth_monotone (c1 c2 v : Cents) (hc : c1 ≤ c2) (hv : v ≠ 
 
 /-! ## Arts. 69-70: boards -/
 
-/-- Source: DL 52/2022 [decreto] art. 69 n.º 1 (vigor 2023-11-08). E.P.E. board: a president and at most four executive members, including a clinical director, a nurse director and a finance nominee. -/
+/-- Source: DL 52/2022 [decreto] art. 69 n.º 1 (vigor 2023-11-08). E.P.E. board: a president and at
+most four executive members, including a clinical director, a nurse director and a finance nominee.
+-/
 def epeBoardOk (members : Nat) (clinical nurse finance : Bool) : Bool :=
   members ≤ 4 && clinical && nurse && finance && 3 ≤ members
 
-/-- Source: DL 52/2022 [decreto] art. 69 n.º 2 (vigor 2023-11-08). ULS board: a president and at most six executive members, including up to two clinical directors, a nurse director, a finance nominee and a municipal nominee. -/
+/-- Source: DL 52/2022 [decreto] art. 69 n.º 2 (vigor 2023-11-08). ULS board: a president and at
+most six executive members, including up to two clinical directors, a nurse director, a finance
+nominee and a municipal nominee. -/
 def ulsBoardOk (members clinicalDirectors : Nat) (nurse finance municipal : Bool) : Bool :=
   members ≤ 6 && clinicalDirectors ≤ 2 && nurse && finance && municipal &&
     clinicalDirectors + 3 ≤ members
 
-/-- Source: DL 52/2022 [decreto] art. 69 n.º 5 (vigor 2023-11-08). Three-year mandate, at most three consecutive renewals. -/
+/-- Source: DL 52/2022 [decreto] art. 69 n.º 5 (vigor 2023-11-08). Three-year mandate, at most three
+consecutive renewals. The count includes the mandates served before the entry into force (art. 104
+n.º 3). -/
 def boardRenewalAllowed (consecutiveRenewalsSoFar : Nat) : Bool := consecutiveRenewalsSoFar < 3
 
-/-- Source: DL 52/2022 [decreto] art. 69 n.º 6 (vigor 2023-11-08). Accumulated executive functions carry no additional pay. -/
+/-- Source: DL 52/2022 [decreto] art. 69 n.º 6 (vigor 2023-11-08). Accumulated executive functions
+carry no additional pay. -/
 def accumulationExtraPay : Cents := 0
 
-/-- Source: DL 52/2022 [decreto] art. 70 n.º 1 (vigor 1900-01-01). S.P.A. directive council: a president and at most three executive members, including a clinical director and a nurse director. -/
+/-- Source: DL 52/2022 [decreto] art. 70 n.º 1 (vigor 1900-01-01). S.P.A. directive council: a
+president and at most three executive members, including a clinical director and a nurse director.
+-/
 def spaBoardOk (members : Nat) (clinical nurse : Bool) : Bool := members ≤ 3 && clinical && nurse && 2 ≤ members
 
-/-- Source: DL 52/2022 [decreto] art. 70 n.º 3 (vigor 1900-01-01). Three-year mandate, at most three consecutive renewals. -/
+/-- Source: DL 52/2022 [decreto] art. 70 n.º 3 (vigor 1900-01-01). Three-year mandate, at most three
+consecutive renewals. The count includes the mandates served before the entry into force (art. 104
+n.º 3). -/
 def spaRenewalAllowed (consecutiveRenewalsSoFar : Nat) : Bool := consecutiveRenewalsSoFar < 3
 
-/-- A ULS board may have one more clinical director than the plain E.P.E. maximum, but the smallest lawful ULS board (no clinical director, read literally "até dois") is as small as the smallest E.P.E. board. -/
+/-- A ULS board may have one more clinical director than the plain E.P.E. maximum, but the smallest
+lawful ULS board (no clinical director, read literally "até dois") is as small as the smallest
+E.P.E. board. -/
 theorem uls_min_board : ulsBoardOk 3 0 true true true = true ∧ epeBoardOk 3 true true true = true := by decide
 
 /-! ## Art. 71: competences of the boards -/
@@ -358,35 +451,47 @@ theorem uls_min_board : ulsBoardOk 3 0 true true true = true ∧ epeBoardOk 3 tr
 inductive Competence | a | b | c | d | e | f | g | h | i | j | k | l | m
   deriving DecidableEq, Repr
 
-/-- Source: DL 52/2022 [decreto] art. 71 n.º 2 (vigor 1900-01-01). All competences may be delegated except a)-e), g) and l). -/
+/-- Source: DL 52/2022 [decreto] art. 71 n.º 2 (vigor 1900-01-01). All competences may be delegated
+except a)-e), g) and l). -/
 def delegable : Competence → Bool
   | .a | .b | .c | .d | .e | .g | .l => false
   | _ => true
 
-/-- Source: DL 52/2022 [decreto] art. 71 n.º 1 d) (vigor 1900-01-01). An E.P.E. submits its accounts to the finance and health ministers by the end of March of each year. -/
-def accountsDeadline (year : Nat) : Date := ⟨year, 3, 31⟩
+/-- Source: DL 52/2022 [decreto] art. 71 n.º 1 d) (vigor 1900-01-01). An E.P.E. submits its accounts
+to the finance and health ministers by the end of March of each year. -/
+def accountsDeadline (year : Nat) : Date := passaFim ⟨year, 3, 31⟩
+
+/-- 31 March 2024 was Easter Sunday. -/
+example : accountsDeadline 2024 = ⟨2024, 4, 1⟩ := by decide +kernel
 
 theorem six_delegable : ([Competence.a, .b, .c, .d, .e, .f, .g, .h, .i, .j, .k, .l, .m].filter delegable).length = 6 := by
   decide
 
 /-! ## Art. 77: clinical activity of physician managers -/
 
-/-- Source: DL 52/2022 [decreto] art. 77 n.º 3 (vigor 2025-03-11). Clinical work by a physician manager needs exceptional public interest, no harm to management, the same establishment and a ministerial despacho. -/
+/-- Source: DL 52/2022 [decreto] art. 77 n.º 3 (vigor 2025-03-11). Clinical work by a physician
+manager needs exceptional public interest, no harm to management, the same establishment and a
+ministerial despacho. -/
 def clinicalActivityAllowed (publicInterest noHarm sameEstablishment despacho : Bool) : Bool :=
   publicInterest && noHarm && sameEstablishment && despacho
 
-/-- Source: DL 52/2022 [decreto] art. 77 n.º 6 (vigor 2025-03-11). The ceiling (percent of management pay) is 50 %, raisable up to 100 % for clinical directors in ULS by despacho of the finance and health ministers. -/
+/-- Source: DL 52/2022 [decreto] art. 77 n.º 6 (vigor 2025-03-11). The ceiling (percent of
+management pay) is 50 %, raisable up to 100 % for clinical directors in ULS by despacho of the
+finance and health ministers. -/
 def clinicalCeilingPct (clinicalDirectorInULS : Bool) (raisedPct : Option Nat) : Nat :=
   match clinicalDirectorInULS, raisedPct with
   | true, some p => max 50 (min p 100)
   | _, _ => 50
 
-/-- Source: DL 52/2022 [decreto] art. 77 n.º 4 (vigor 2025-03-11). Pay for clinical activity: reference pay (origin category, or under n.º 5 the first position of assistente graduado) pro rata of weekly hours actually worked, capped at the ceiling percentage of management pay. -/
+/-- Source: DL 52/2022 [decreto] art. 77 n.º 4 (vigor 2025-03-11). Pay for clinical activity:
+reference pay (origin category, or under n.º 5 the first position of assistente graduado) pro rata
+of weekly hours actually worked, capped at the ceiling percentage of management pay. -/
 def clinicalPay (referencePay : Cents) (hours fullHours : Nat) (mgmtPay : Cents) (ceilPct : Nat) : Cents :=
   let prop := if fullHours = 0 then 0 else referencePay * hours / fullHours
   min prop (mgmtPay * ceilPct / 100)
 
-/-- Source: DL 52/2022 [decreto] art. 77 n.º 5 (vigor 2025-03-11). Physicians outside the medical career are paid by reference to the first position of assistente graduado (a parameter). -/
+/-- Source: DL 52/2022 [decreto] art. 77 n.º 5 (vigor 2025-03-11). Physicians outside the medical
+career are paid by reference to the first position of assistente graduado (a parameter). -/
 def referencePay (inMedicalCareer : Bool) (originPay assistenteGraduadoFirst : Cents) : Cents :=
   if inMedicalCareer then originPay else assistenteGraduadoFirst
 
@@ -399,15 +504,20 @@ theorem ceiling_at_most_100 (u : Bool) (p : Option Nat) : clinicalCeilingPct u p
 
 /-! ## Art. 81: fiscal único -/
 
-/-- Source: DL 52/2022 [decreto] art. 81 n.º 3 (vigor 2025-04-02). No paid activity in the establishment (or its participated private entities) in the three years before taking office, nor during the mandate and three years after. `paidActivity` gives the start and end of such an activity. -/
+/-- Source: DL 52/2022 [decreto] art. 81 n.º 3 (vigor 2025-04-02). No paid activity in the
+establishment (or its participated private entities) in the three years before taking office, nor
+during the mandate and three years after. `paidActivity` gives the start and end of such an
+activity. -/
 def fiscalIncompatible (start finish : Date) (paidStart paidEnd : Date) : Bool :=
   -- the activity overlaps [start - 3y, finish + 3y]
-  decide (paidStart ≤ addYears finish 3) && decide (addYears paidEnd 3 ≥ start)
+  decide (paidStart ≤ addMonths finish 36) && decide (addMonths paidEnd 36 ≥ start)
 
-/-- Source: DL 52/2022 [decreto] art. 81 n.º 4 (vigor 2025-04-02). Three-year mandate renewable only once. -/
+/-- Source: DL 52/2022 [decreto] art. 81 n.º 4 (vigor 2025-04-02). Three-year mandate renewable only
+once. -/
 def fiscalRenewalAllowed (renewalsSoFar : Nat) : Bool := renewalsSoFar < 1
 
-/-- Source: DL 52/2022 [decreto] art. 81 n.º 6 (vigor 2025-04-02). After the mandate the fiscal único stays until a new holder is designated or the minister declares cessation, whichever first. -/
+/-- Source: DL 52/2022 [decreto] art. 81 n.º 6 (vigor 2025-04-02). After the mandate the fiscal
+único stays until a new holder is designated or the minister declares cessation, whichever first. -/
 def fiscalHoldoverEnd (newHolder ministerialDeclaration : Date) : Date :=
   if newHolder ≤ ministerialDeclaration then newHolder else ministerialDeclaration
 
@@ -416,60 +526,72 @@ theorem tenure_ceilings : maxConsecutiveYears 3 = 12 ∧ maxConsecutiveYears 1 =
 
 /-! ## Arts. 83, 85: consultative council -/
 
-/-- Source: DL 52/2022 [decreto] art. 83 n.º 1 (vigor 1900-01-01). Voting members: a, b, c (not in ULS), d, e, f (if volunteers exist), two under g); a ULS adds the four of n.º 2. -/
+/-- Source: DL 52/2022 [decreto] art. 83 n.º 1 (vigor 1900-01-01). Voting members: a, b, c (not in
+ULS), d, e, f (if volunteers exist), two under g); a ULS adds the four of n.º 2. -/
 def consultativeVotingMembers (isULS volunteersExist : Bool) : Nat :=
   let base := 1 + 1 + (if isULS then 0 else 1) + 1 + 1 + (if volunteersExist then 1 else 0) + 2
   base + (if isULS then 4 else 0)
 
 /-- Source: DL 52/2022 [decreto] art. 83 n.º 5 (vigor 1900-01-01). Three-year mandate. -/
-def consultativeTermEnd (designation : Date) : Date := addYears designation 3
+def consultativeTermEnd (designation : Date) : Date := addMonths designation 36
 
 theorem uls_three_more (v : Bool) :
     consultativeVotingMembers true v = consultativeVotingMembers false v + 3 := by cases v <;> decide
 
-/-- Source: DL 52/2022 [decreto] art. 85 n.º 1 (vigor 1900-01-01). Simple majority with the president's casting vote. -/
+/-- Source: DL 52/2022 [decreto] art. 85 n.º 1 (vigor 1900-01-01). Simple majority with the
+president's casting vote. -/
 def consultativePasses (forV against : Nat) (presidentFor : Bool) : Bool :=
   against < forV || (forV == against && presidentFor)
 
-/-- Working days strictly between `a` and `b` (Mon-Fri, not a holiday). -/
-def workingDaysBetween (holiday : Date → Bool) (a b : Date) : Nat :=
-  let n := b.toDays - a.toDays
-  ((List.range n).filter fun i =>
-      let d := a.addDays i
-      0 < i && d.weekday < 5 && !holiday d).length
+/-- Source: DL 52/2022 [decreto] art. 85 n.º 2 (vigor 1900-01-01). Convocation at least five working
+days before the meeting, with date, hour, place and agenda. The working days are counted from the
+day of the convocation to the eve of the meeting. -/
+def convocationOk (holiday : Date → Bool) (sent meeting : Date) (hasDateHourPlaceAgenda : Bool) :
+    Bool :=
+  hasDateHourPlaceAgenda &&
+    decide (5 ≤ uteisEntre (semFeriados holiday) (sent.toDays - 1) (meeting.toDays - 1))
 
-/-- Source: DL 52/2022 [decreto] art. 85 n.º 2 (vigor 1900-01-01). Convocation at least five working days before the meeting, with date, hour, place and agenda. -/
-def convocationOk (holiday : Date → Bool) (sent meeting : Date) (hasDateHourPlaceAgenda : Bool) : Bool :=
-  hasDateHourPlaceAgenda && 5 ≤ workingDaysBetween holiday sent meeting
-
-/-- Sent on a Monday, the earliest meeting (no holidays) is the Tuesday of the following week. -/
-example : convocationOk (fun _ => false) ⟨2026, 12, 7⟩ ⟨2026, 12, 15⟩ true = true ∧
-    convocationOk (fun _ => false) ⟨2026, 12, 7⟩ ⟨2026, 12, 14⟩ true = false := by decide
+/-- For Monday, 14 December 2026, with the holiday of the 8th, the last day to convene is the 4th.
+-/
+example : [4, 5].map (fun d => convocationOk (fun t => calendario.hol t.toDays)
+    ⟨2026, 12, d⟩ ⟨2026, 12, 14⟩ true) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 86: internal audit -/
 
-/-- Source: DL 52/2022 [decreto] art. 86 n.º 4 (vigor 1900-01-01). The auditor serves three-year terms, at most three renewals, supported by at most three technical auditors. -/
+/-- Source: DL 52/2022 [decreto] art. 86 n.º 4 (vigor 1900-01-01). The auditor serves three-year
+terms, at most three renewals, supported by at most three technical auditors. -/
 def auditServiceOk (renewals technicians : Nat) : Bool := renewals ≤ 3 && technicians ≤ 3
 
-/-- Source: DL 52/2022 [decreto] art. 86 n.º 7 (vigor 1900-01-01). Excluded: anyone who held administration functions in the establishment in the last three years, or another legal incompatibility. -/
+/-- Source: DL 52/2022 [decreto] art. 86 n.º 7 (vigor 1900-01-01). Excluded: anyone who held
+administration functions in the establishment in the last three years, or another legal
+incompatibility. -/
 def auditorEligible (lastAdminEnd : Option Date) (recruitment : Date) (otherIncompatibility : Bool) : Bool :=
   !otherIncompatibility &&
     match lastAdminEnd with
     | none => true
-    | some e => decide (addYears e 3 < recruitment)
+    | some e => decide (addMonths e 36 < recruitment)
 
-/-- Source: DL 52/2022 [decreto] art. 86 n.º 12 (vigor 1900-01-01). Monthly gross pay including supplements at most 85 % of the board member's monthly salary. -/
+/-- Source: DL 52/2022 [decreto] art. 86 n.º 12 (vigor 1900-01-01). Monthly gross pay including
+supplements at most 85 % of the board member's monthly salary. -/
 def auditorPayOk (pay vogalSalary : Cents) : Bool := decide (100 * pay ≤ 85 * vogalSalary)
 
-/-- Source: DL 52/2022 [decreto] art. 86 n.º 13 (vigor 1900-01-01). Annual audit plan due by 15 December and annual report by 15 March. -/
-def auditPlanDeadline (year : Nat) : Date := ⟨year, 12, 15⟩
+/-- Source: DL 52/2022 [decreto] art. 86 n.º 13 (vigor 1900-01-01). Annual audit plan due by 15
+December and annual report by 15 March. -/
+def auditPlanDeadline (year : Nat) : Date := passaFim ⟨year, 12, 15⟩
 
-/-- Source: DL 52/2022 [decreto] art. 86 n.º 13 (vigor 1900-01-01). Annual audit report due by 15 March. -/
-def auditReportDeadline (year : Nat) : Date := ⟨year, 3, 15⟩
+/-- Source: DL 52/2022 [decreto] art. 86 n.º 13 (vigor 1900-01-01). Annual audit report due by 15
+March. -/
+def auditReportDeadline (year : Nat) : Date := passaFim ⟨year, 3, 15⟩
+
+/-- Both 15 December 2024 and 15 March 2026 are Sundays. -/
+example : auditPlanDeadline 2024 = ⟨2024, 12, 16⟩ ∧ auditReportDeadline 2026 = ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-! ## Art. 95: legal reserve -/
 
-/-- Source: DL 52/2022 [decreto] art. 95 n.º 2 (vigor 1900-01-01). At least 20 % of each year's (positive) result goes to the legal reserve. -/
+/-- Source: DL 52/2022 [decreto] art. 95 n.º 2 (vigor 1900-01-01). At least 20 % of each year's
+(positive) result goes to the legal reserve. -/
 def legalReserveOk (result allocated : Cents) : Bool :=
   if result ≤ 0 then decide (0 ≤ allocated) else decide (20 * result ≤ 100 * allocated) && decide (allocated ≤ result)
 
@@ -480,13 +602,16 @@ theorem legalReserve_whole_result_ok (r : Cents) (h : 0 < r) : legalReserveOk r 
 
 /-! ## Art. 103: implementation deadline -/
 
-/-- Source: DL 52/2022 [decreto] art. 106 n.º 1 (vigor 1900-01-01). Entry into force the day after publication (2022-08-04). -/
+/-- Source: DL 52/2022 [decreto] art. 106 n.º 1 (vigor 1900-01-01). Entry into force the day after
+publication (2022-08-04). -/
 def entryIntoForce : Date := Date.addDays ⟨2022, 8, 4⟩ 1
 
-/-- Source: DL 52/2022 [decreto] art. 103 n.º 1 (vigor 1900-01-01). Implementing legislation due within 180 days of entry into force. -/
-def implementationDeadline : Date := entryIntoForce.addDays 180
+/-- Source: DL 52/2022 [decreto] art. 103 n.º 1 (vigor 1900-01-01). Implementing legislation due
+within 180 days of entry into force. -/
+def implementationDeadline : Date := fimDoPrazo entryIntoForce 180
 
-/-- Source: DL 52/2022 [decreto] art. 103 n.º 2 (vigor 1900-01-01). Until the implementing acts are approved, current diplomas stay in force insofar as they do not contradict this decree-law. -/
+/-- Source: DL 52/2022 [decreto] art. 103 n.º 2 (vigor 1900-01-01). Until the implementing acts are
+approved, current diplomas stay in force insofar as they do not contradict this decree-law. -/
 def oldDiplomaApplies (implementingActApproved contradictsDecree : Bool) : Bool :=
   !implementingActApproved && !contradictsDecree
 
