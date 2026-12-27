@@ -1,5 +1,4 @@
-import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Regime jurídico dos bombeiros portugueses (DL 241/2007), part 7: benefits, social insurance, absences, careers,
@@ -13,10 +12,27 @@ work), 27 (licences), 32 (command structure), 33 (arbitration commissions), 34 (
 41 (disciplinary appeals), 49 (deadline for regulations).
 
 ## Modelling choices and readings
-* Money in cents, rates in milli-percent (`Law.Common`). Periods in days are nominal (last day = trigger + n) unless
-  the text says when counting starts; months use `Law.Prazos.addMonths`. The CPA/CC rules on counting (business
-  days, transfer of a closed end day) are not applied: art. 15 ("30 dias") and 41 ("15 dias", "60 dias") are kept as
-  counts of elapsed days in whatever counting applies.
+* Money in cents, rates in milli-percent (`Law.Common`).
+* The act has no general rule on how to count. Art. 32 says «contados de forma contínua» (n.º 4) and
+  «prazo contínuo» (n.º 7) when it wants consecutive days.
+  - Art. 15 n.º 1 is a step of an administrative procedure: 30 working days (CPA, art. 87 c)). The
+    other reading, consecutive days, ends on 1 April and not on 14 April for a file of 2 March 2026.
+  - Art. 41 n.º 2: the 15 and 60 days are read as working days, because art. 37 n.º 2 applies the
+    disciplinary statute of public workers in the alternative and the text does not say «contínuo».
+    The other reading, consecutive days, takes the council as the body of a private association: 17
+    March and 1 May, instead of 23 March and 27 May, from 2 March 2026.
+  - Art. 33 n.º 3: the 60 days are read as consecutive, like the appeal of art. 32 n.º 7, since the
+    commission is not a body of the Administration. The other reading, working days, gives 30 June
+    and not 1 June for an appeal received on 1 April 2026.
+  - The other periods for an act are consecutive. An end on a Sunday or holiday passes to the next
+    working day (Código Civil, arts. 279 e) and 296): «contínuo» says that every day counts, not
+    that the end stays where it falls. Regional and municipal holidays are not in the calendar.
+  - «Oito dias» (art. 16 n.º 4) and «15 dias» (art. 32 n.º 7) are counted to the letter. In the
+    other reading they are one and two weeks (Código Civil, art. 279 d)), a day less.
+* Art. 16 n.º 7: «decorridos seis meses» is met on the day that completes them. In the other reading
+  the request waits for the day after.
+* Art. 35-B n.º 4: the absence runs from the resignation to the request, with the two dates, so
+  three years and some days are already more than three years.
 * Art. 6: the DB notes say the version shown (Lei 39/2026) "entram em vigor com a Lei do Orçamento do Estado de 2027";
   it is formalized as shown. n.º 8 lists public network and social-sector network with a cooperation agreement (100 %)
   and private network (50 %). A social-sector establishment without an agreement is read as falling in the private
@@ -50,8 +66,8 @@ work), 27 (licences), 32 (command structure), 33 (arbitration commissions), 34 (
 * Art. 35-B n.º 4: depends on the reading. a) is for «mais de três anos de ausência», b) for «menos
   de três anos de ausência».
   - The two alíneas are the whole list and exactly three years is a case of its own: it is in
-    neither, and needs neither the knowledge test nor the three-month stage
-    (`readmission_gap_three_years`).
+    neither, and needs neither the knowledge test nor the three-month stage. It is only the day of
+    the third anniversary (`readmission_gap_three_years`).
   - The two alíneas cover every absence, and the exact case goes with one of them: the three years
     end only at the end of the day (Código Civil art. 279 c)), so on that day the absence is not yet
     above three years, and b) applies. No defect. No theorem encodes this reading.
@@ -61,12 +77,15 @@ Art. 6 n.º 1 a)–b), n.º 6 a) and e) (excused absences, rescheduled tests, pr
 subsidies: no amount or decidable condition beyond the facts themselves), 6-B n.º 1 c) (same conditions as public
 workers), 6 n.ºs 11–12, 26 n.º 7, 34 n.ºs 2, 3, 12, 35 n.ºs 5, 11, 35-A n.ºs 2, 4, 13
 (competence and regulations), 27 n.º 5 and 32 n.º 11 (references to other legislation), 6-B n.º 3 (no rule).
+Art. 32 n.º 1 b) (2.º comandante and adjunto), n.ºs 5 and 6 (carta de missão, and its breach as a
+ground not to renew) and n.º 10 (return to the active quadro, or passage to the reserve or honour
+one, instead of the integration).
 -/
 
 namespace Law.Acts.DL_241_2007.P007
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths calendario dentroDeDiasUteis fimDoPrazo passaFim)
 
 /-! ## Art. 6 — education benefits -/
 
@@ -158,9 +177,11 @@ theorem reimb8_private_half (e : Cents) :
 
 /-! ## Art. 6-B — other benefits -/
 
-/-- Source: DL 241/2007 [corpo] art. 6-B n.º 1 a) e b) (vigor 2019-05-17). 50 % off the Inatel annual fee and the fees
-and emoluments of bodies under the minister for internal administration (exact, in 10⁻⁵ cent). -/
-def halfFee (fee : Cents) : Int := scaled fee 50000
+/-- Source: DL 241/2007 [corpo] art. 6-B n.º 1 a) e b) (vigor 2019-05-17). A volunteer pays half
+of the Inatel annual fee and of the fees and emoluments of bodies under the minister for internal
+administration (exact, in 10⁻⁵ cent). -/
+def halfFee (volunteer : Bool) (fee : Cents) : Int :=
+  scaled fee (if volunteer then 50000 else 100000)
 
 /-- Source: DL 241/2007 [corpo] art. 6-B n.º 1 d) (vigor 2019-05-17). Free entry to national museums and monuments
 of the DGPC. -/
@@ -209,9 +230,13 @@ with ID, ANPC declaration covering the 12 months before the application, and a s
 def applicationComplete (byPerson idDoc : Bool) (anpcMonthsCovered : Nat) (swornDecl : Bool) : Bool :=
   byPerson && idDoc && 12 ≤ anpcMonthsCovered && swornDecl
 
-/-- Source: DL 241/2007 [corpo] art. 15 n.º 1 (vigor 1900-01-01). Decision within 30 days from the complete
-application. -/
-def decidedInTime (daysSinceCompleteApplication : Nat) : Bool := daysSinceCompleteApplication ≤ 30
+/-- Source: DL 241/2007 [corpo] art. 15 n.º 1 (vigor 1900-01-01). Decision within 30 working days
+from the complete application. -/
+def decidedInTime (completeApplication decision : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz completeApplication 30 decision
+
+example : [14, 15].map (fun d => decidedInTime ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 241/2007 [corpo] art. 16 n.º 1 (vigor 1900-01-01). Effects from the first day of the month of approval. -/
 def ssvStart (approval : Date) : Date := ⟨approval.y, approval.m, 1⟩
@@ -221,23 +246,38 @@ theorem ssvStart_le (t : Date) (h : 1 ≤ t.d) : ssvStart t ≤ t := by
   show (ssvStart t).key ≤ t.key
   simp [ssvStart, Date.key]; omega
 
-/-- Source: DL 241/2007 [corpo] art. 16 n.ºs 3 e 6 (vigor 1900-01-01). The benefit ceases when a requirement of art. 13
-stops being met, with effect from the date of that fact. -/
-def ssvCessationDate (stillEligible : Bool) (factDate : Date) : Option Date :=
-  if stillEligible then none else some factDate
+/-- Source: DL 241/2007 [corpo] art. 16 n.ºs 2, 3 e 6 (vigor 1900-01-01). The benefit ceases when a
+requirement of art. 13 stops being met or when the person asks for it, with effect from the date of
+that fact; with both, from the first. -/
+def ssvCessationDate (requirementLost requested : Option Date) : Option Date :=
+  match requirementLost, requested with
+  | some lost, some asked => some (if lost ≤ asked then lost else asked)
+  | some lost, none => some lost
+  | none, asked => asked
+
+example : ssvCessationDate none none = none ∧
+    ssvCessationDate none (some ⟨2026, 3, 2⟩) = some ⟨2026, 3, 2⟩ ∧
+    ssvCessationDate (some ⟨2026, 2, 1⟩) (some ⟨2026, 3, 2⟩) = some ⟨2026, 2, 1⟩ := by decide
 
 /-- Source: DL 241/2007 [corpo] art. 16 n.º 4 (vigor 1900-01-01). Duty to inform the corps, in writing, within eight
 days of starting a professional activity that ends the insurance. -/
-def informedInTime (start informed : Date) : Bool := informed.toDays ≤ start.toDays + 8
+def informedInTime (start informed : Date) : Bool := decide (informed ≤ passaFim (start.addDays 8))
+
+/-- The eighth day from 23 May 2026 is Sunday, 31 May. -/
+example : [1, 2].map (fun d => informedInTime ⟨2026, 5, 23⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 241/2007 [corpo] art. 16 n.º 5 (vigor 1900-01-01). The owning entity communicates the reason for
 cessation by the end of the month following the month of the fact. -/
 def communicationDeadline (fact : Date) : Date :=
-  let n := addMonths ⟨fact.y, fact.m, 1⟩ 1
-  ⟨n.y, n.m, Date.daysInMonth n.y n.m⟩
+  let next := addMonths ⟨fact.y, fact.m, 1⟩ 1
+  passaFim ⟨next.y, next.m, Date.daysInMonth next.y next.m⟩
 
-example : communicationDeadline ⟨2026, 12, 15⟩ = ⟨2027, 1, 31⟩ := by decide
-example : communicationDeadline ⟨2027, 1, 31⟩ = ⟨2027, 2, 28⟩ := by decide
+/-- 31 May 2026 and 31 January 2027 are Sundays. -/
+example : communicationDeadline ⟨2026, 4, 15⟩ = ⟨2026, 6, 1⟩ ∧
+    communicationDeadline ⟨2026, 12, 15⟩ = ⟨2027, 2, 1⟩ ∧
+    communicationDeadline ⟨2026, 1, 31⟩ = ⟨2026, 2, 28⟩ := by
+  decide +kernel
 
 /-- Source: DL 241/2007 [corpo] art. 16 n.º 7 (vigor 1900-01-01). Restart on request, if the requirements are met and
 six months have passed since cessation. -/
@@ -257,9 +297,17 @@ theorem absences_bunching : missionAbsencesOk .ativo 12 36 = true ∧ missionAbs
   decide
 
 /-- Source: DL 241/2007 [corpo] art. 26 n.º 2 (vigor 2012-11-26). Written, reasoned communication confirmed by the
-commander; in extreme urgency oral, then confirmed in writing by the commander within three days. -/
-def communicationOk (written commanderConfirmed extremeUrgency : Bool) (daysToWrittenConfirmation : Nat) : Bool :=
-  (written && commanderConfirmed) || (extremeUrgency && daysToWrittenConfirmation ≤ 3)
+commander; in extreme urgency oral, then confirmed in writing by the commander within three days.
+`confirmedOn`: the day of that written confirmation of an oral communication. -/
+def communicationOk (written commanderConfirmed extremeUrgency : Bool) (communicated : Date)
+    (confirmedOn : Option Date) : Bool :=
+  (written && commanderConfirmed) ||
+    (extremeUrgency && confirmedOn.any fun d => decide (d ≤ fimDoPrazo communicated 3))
+
+/-- The third day from 28 May 2026 is Sunday, 31 May. -/
+example : [1, 2].map (fun d =>
+    communicationOk false false true ⟨2026, 5, 28⟩ (some ⟨2026, 6, d⟩)) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 241/2007 [corpo] art. 26 n.º 3 (vigor 2012-11-26). The employer may oppose only for manifest and serious
 harm to the company due to exceptional and unforeseen circumstances, duly reasoned (judgment inputs). -/
@@ -273,9 +321,10 @@ def enbAbsencesOk (daysThisYear : Nat) : Bool := daysThisYear ≤ 15
 /-! ## Art. 27 — licences -/
 
 /-- Source: DL 241/2007 [corpo] art. 27 n.ºs 1 e 2 (vigor 1900-01-01). Licences for volunteers of the command and
-active quadros last at most one year. -/
-def licenceOk (q : Quadro) (start finish : Date) : Bool :=
-  (q == .comando || q == .ativo) && decide (finish ≤ addMonths start 12)
+active quadros last at most one year. `back` is the day of the return, the first one after the
+licence: from 1 January 2026, at the latest 1 January 2027. -/
+def licenceOk (q : Quadro) (start back : Date) : Bool :=
+  (q == .comando || q == .ativo) && decide (back ≤ addMonths start 12)
 
 /-- Who grants a licence. -/
 inductive Grantor | entidadeDetentora | comandante
@@ -293,13 +342,37 @@ def commandHolidayOk (notice start : Date) (commandMembersPresent : Nat) : Bool 
 
 /-! ## Arts. 32–33 — command structure and arbitration -/
 
-/-- Source: DL 241/2007 [corpo] art. 32 n.º 1 a) (vigor 2012-11-26). Commander: aged 25 to 60; an oficial bombeiro
-(preferably) or, failing that or for reasoned grounds, a bombeiro of the highest category with the 12.º ano and at
-least five years in the corps; or, under c), a person of recognised merit. Homologation by ANPC (d). -/
-def commanderEligible (age : Nat) (oficial highestCategory twelfthGrade : Bool) (yearsInCorps : Nat)
-    (fallbackJustified recognisedMerit homologated : Bool) : Bool :=
-  25 ≤ age && age ≤ 60 && homologated &&
-    (oficial || (fallbackJustified && highestCategory && twelfthGrade && 5 ≤ yearsInCorps) || recognisedMerit)
+/-- Who may be designated commander (art. 32 n.ºs 1 and 3). -/
+structure CommandCandidate where
+  age : Nat
+  /-- belongs to the career of oficial bombeiro -/
+  oficial : Bool
+  highestCategory : Bool
+  twelfthGrade : Bool
+  yearsInCorps : Nat
+  recognisedMerit : Bool
+  /-- n.º 3: the physical and psychotechnical assessment was made before the designation -/
+  assessed : Bool
+  /-- n.º 3: approved in the training course -/
+  courseApproved : Bool
+  deriving DecidableEq, Repr
+
+/-- Source: DL 241/2007 [corpo] art. 32 n.º 1 a), c) e d) e n.º 3 (vigor 2012-11-26). Commander:
+aged 25 to 60, homologated by ANPC; an oficial bombeiro (preferably) or, failing that or for
+reasoned grounds, a bombeiro of the highest category with the 12.º ano and at least five years in
+the corps, or a person of recognised merit. Whoever is not an oficial bombeiro needs the
+assessment and the course. -/
+def commanderEligible (c : CommandCandidate) (fallbackJustified homologated : Bool) : Bool :=
+  25 ≤ c.age && c.age ≤ 60 && homologated &&
+    (c.oficial ||
+      (c.assessed && c.courseApproved &&
+        ((fallbackJustified && c.highestCategory && c.twelfthGrade && 5 ≤ c.yearsInCorps) ||
+          c.recognisedMerit)))
+
+/-- Recognised merit does not dispense with the assessment nor with the course. -/
+example : commanderEligible ⟨40, false, false, false, 0, true, false, false⟩ false true = false ∧
+    commanderEligible ⟨40, false, false, false, 0, true, true, true⟩ false true = true := by
+  decide
 
 /-- Source: DL 241/2007 [corpo] art. 32 n.º 2 (vigor 2012-11-26). Maximum age in the command quadro: 65. -/
 def maxCommandAge : Nat := 65
@@ -323,26 +396,57 @@ example : renews (some ⟨2027, 1, 1⟩) true (Date.addDays ⟨2027, 1, 1⟩ 44)
 
 /-- Source: DL 241/2007 [corpo] art. 32 n.º 7 (vigor 2012-11-26). Appeal to the arbitration commission within 15
 continuous days of notification of non-renewal. -/
-def appealInTime (notification filed : Date) : Bool := filed.toDays ≤ notification.toDays + 15
+def appealInTime (notification filed : Date) : Bool :=
+  decide (filed ≤ passaFim (notification.addDays 15))
+
+/-- The fifteenth day from 16 May 2026 is Sunday, 31 May. -/
+example : [1, 2].map (fun d => appealInTime ⟨2026, 5, 16⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Ranks of the career of oficial bombeiro (art. 34 n.º 1). -/
 inductive OficialRank | superior | principal | primeira | segunda | estagiario
   deriving DecidableEq, Repr
 
-/-- Source: DL 241/2007 [corpo] art. 32 n.ºs 8 e 9 (vigor 2012-11-26). Rank on integration as supernumerary oficial
-bombeiro after non-renewal (with favourable opinion of the entity) or after requesting cessation for professional or
-health reasons after at least one commission: 1.ª after one, principal after two, superior after three or more. -/
-def integrationRank (activeQuadro : Bool) (commissions : Nat) : Option OficialRank :=
-  if !activeQuadro || commissions = 0 then none
+/-- Why a commander left the post (art. 32 n.ºs 8 and 9). -/
+inductive CommandCessation
+  /-- n.º 8: the commission was not renewed; whether the owning entity has a favourable opinion -/
+  | naoRenovada (favourableOpinion : Bool)
+  /-- n.º 9: at the commander's request; whether for professional or health reasons -/
+  | aPedido (professionalOrHealth : Bool)
+  deriving DecidableEq, Repr
+
+/-- The condition of each number for the integration in the career of oficial bombeiro.
+Source: DL 241/2007 [corpo] art. 32 n.ºs 8 e 9 (vigor 2012-11-26). -/
+def integrationOpen : CommandCessation → Bool
+  | .naoRenovada favourableOpinion => favourableOpinion
+  | .aPedido professionalOrHealth => professionalOrHealth
+
+/-- Source: DL 241/2007 [corpo] art. 32 n.ºs 8 e 9 (vigor 2012-11-26). Rank on integration as
+supernumerary oficial bombeiro: 1.ª after one commission, principal after two, superior after three
+or more. -/
+def integrationRank (activeQuadro : Bool) (cause : CommandCessation) (commissions : Nat) :
+    Option OficialRank :=
+  if !activeQuadro || !integrationOpen cause || commissions = 0 then none
   else if commissions = 1 then some .primeira
   else if commissions = 2 then some .principal
   else some .superior
 
-/-- Source: DL 241/2007 [corpo] art. 33 n.ºs 1 e 3 (vigor 2012-11-26). The arbitration commission has three members
-and decides within 60 days counted from the day after receipt of the appeal. -/
+/-- Only the non-renewal asks for the opinion of the owning entity. -/
+example : integrationRank true (.naoRenovada false) 1 = none ∧
+    integrationRank true (.naoRenovada true) 1 = some .primeira ∧
+    integrationRank true (.aPedido true) 2 = some .principal ∧
+    integrationRank true (.aPedido false) 2 = none := by
+  decide
+
+/-- Source: DL 241/2007 [corpo] art. 33 n.º 1 (vigor 2012-11-26). Members of the arbitration
+commission. -/
 def arbitrationMembers : Nat := 3
 
-def arbitrationDeadline (receipt : Date) : Date := Date.addDays receipt 60
+/-- Source: DL 241/2007 [corpo] art. 33 n.º 3 (vigor 2012-11-26). Last day of the decision: 60 days
+counted from the day after receipt of the appeal. -/
+def arbitrationDeadline (receipt : Date) : Date := fimDoPrazo receipt 60
+
+example : arbitrationDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-! ## Arts. 34–35-B — careers and readmission -/
 
@@ -352,9 +456,13 @@ def oficialTraineeOk (degree : Bool) (age : Nat) : Bool := degree && 20 ≤ age 
 
 /-- Source: DL 241/2007 [corpo] art. 34 n.ºs 4 e 6 (vigor 2012-11-26); art. 35 n.ºs 2 e 4 (vigor 2012-11-26). The
 stage lasts at least one year; its time counts for benefits and seniority only if it lasted at most two years and was
-followed by entry. Months. -/
-def stageCounts (stageMonths : Nat) (followedByEntry : Bool) : Bool :=
-  12 ≤ stageMonths && stageMonths ≤ 24 && followedByEntry
+followed by entry. `ended` is the first day after the stage. -/
+def stageCounts (start ended : Date) (followedByEntry : Bool) : Bool :=
+  decide (addMonths start 12 ≤ ended) && decide (ended ≤ addMonths start 24) && followedByEntry
+
+/-- Two years and twenty days are more than two years. -/
+example : stageCounts ⟨2024, 3, 1⟩ ⟨2026, 3, 1⟩ true = true ∧
+    stageCounts ⟨2024, 3, 1⟩ ⟨2026, 3, 21⟩ true = false := by decide
 
 /-- Source: DL 241/2007 [corpo] art. 34 n.º 8 (vigor 2012-11-26). Special entry: member of the command or active
 quadros with a suitable licenciatura and at least three years of service, meeting the regulation's conditions. -/
@@ -376,8 +484,9 @@ theorem promotion_readings :
   intro a b h; simp [promotionStrict, promotionInclusive] at *; omega
 
 /-- Source: DL 241/2007 [corpo] art. 34 n.º 10 (vigor 2012-11-26); art. 35 n.º 9 (vigor 2012-11-26). A competition
-is valid for vacancies opened within two years. Months from the competition to the opening of the vacancy. -/
-def competitionValid (monthsSince : Nat) : Bool := monthsSince ≤ 24
+is valid for vacancies opened within two years, the last day included. -/
+def competitionValid (competition vacancyOpened : Date) : Bool :=
+  decide (vacancyOpened ≤ addMonths competition 24)
 
 /-- Source: DL 241/2007 [corpo] art. 34 n.º 11 (vigor 2012-11-26); art. 35 n.º 10 (vigor 2012-11-26); art. 35-A
 n.º 12 (vigor 2012-11-26). Age limit for staying in the careers of oficial bombeiro, bombeiro voluntário and
@@ -391,7 +500,10 @@ def bombeiroTraineeOk (age : Nat) : Bool := 17 ≤ age && age ≤ 45
 vacancies; if the filled posts exceed the career's global allocation, the staff plan must be changed within six
 months. Returns the deadline when a change is required. -/
 def staffPlanChangeDeadline (filled allocation : Nat) (entry : Date) : Option Date :=
-  if allocation < filled then some (addMonths entry 6) else none
+  if allocation < filled then some (passaFim (addMonths entry 6)) else none
+
+/-- 14 June 2026 is a Sunday. -/
+example : staffPlanChangeDeadline 31 30 ⟨2025, 12, 14⟩ = some ⟨2026, 6, 15⟩ := by decide +kernel
 
 /-- Source: DL 241/2007 [corpo] art. 35-A n.º 5 (vigor 2012-11-26). Entry into the career of bombeiro especialista:
 specific qualification and age 18 to 55. -/
@@ -417,17 +529,20 @@ structure ReadmissionReqs where
   deriving DecidableEq, Repr
 
 /-- Source: DL 241/2007 [corpo] art. 35-B n.º 4 (vigor 2012-11-26). Readmission in the former category; more than
-three years of absence: knowledge test and three-month stage; less than three years: three-month stage. Absence in
-months; exactly 36 months is in neither alínea. -/
-def readmissionReqs (absenceMonths : Nat) : ReadmissionReqs :=
-  if 36 < absenceMonths then ⟨true, 3⟩
-  else if absenceMonths < 36 then ⟨false, 3⟩
+three years of absence: knowledge test and three-month stage; less than three years: three-month
+stage. The third anniversary of the resignation is in neither alínea. -/
+def readmissionReqs (resigned requested : Date) : ReadmissionReqs :=
+  if addMonths resigned 36 < requested then ⟨true, 3⟩
+  else if requested < addMonths resigned 36 then ⟨false, 3⟩
   else ⟨false, 0⟩
 
 /-- Finding that depends on the reading: if the two alíneas are the whole list, an absence of
 exactly three years is in neither. If it goes with one of them, there is no defect. -/
 theorem readmission_gap_three_years :
-    readmissionReqs 36 = ⟨false, 0⟩ ∧ readmissionReqs 35 = ⟨false, 3⟩ ∧ readmissionReqs 37 = ⟨true, 3⟩ := by
+    readmissionReqs ⟨2023, 3, 1⟩ ⟨2026, 3, 1⟩ = ⟨false, 0⟩ ∧
+    readmissionReqs ⟨2023, 3, 1⟩ ⟨2026, 2, 28⟩ = ⟨false, 3⟩ ∧
+    readmissionReqs ⟨2023, 3, 1⟩ ⟨2026, 3, 2⟩ = ⟨true, 3⟩ ∧
+    readmissionReqs ⟨2023, 3, 1⟩ ⟨2026, 3, 20⟩ = ⟨true, 3⟩ := by
   decide
 
 /-! ## Arts. 38, 41 — discipline -/
@@ -450,18 +565,28 @@ def needsProceedings : Penalty → Bool
 penalty is annulled. -/
 def mayReenter (dismissed annulled : Bool) : Bool := !dismissed || annulled
 
-/-- Source: DL 241/2007 [corpo] art. 41 n.º 2 (vigor 2012-11-26). Hierarchical appeal from the commander's
-disciplinary decision (corps owned by an association) to its disciplinary council: filed within 15 days; decided
-within 60 days. -/
-def disciplinaryAppealInTime (daysToFiling : Nat) : Bool := daysToFiling ≤ 15
-def councilDecidedInTime (daysToDecision : Nat) : Bool := daysToDecision ≤ 60
+/-- Source: DL 241/2007 [corpo] art. 41 n.º 2 (vigor 2012-11-26). Hierarchical appeal from the
+commander's disciplinary decision (corps owned by an association) to its disciplinary council, filed
+within 15 working days. -/
+def disciplinaryAppealInTime (notification filed : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz notification 15 filed
+
+/-- Source: DL 241/2007 [corpo] art. 41 n.º 2 (vigor 2012-11-26). The council decides within 60
+working days of the appeal. -/
+def councilDecidedInTime (appeal decision : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz appeal 60 decision
+
+example : [23, 24].map (fun d => disciplinaryAppealInTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+      [true, false] ∧
+    [27, 28].map (fun d => councilDecidedInTime ⟨2026, 3, 2⟩ ⟨2026, 5, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 49 — regulations -/
 
 /-- Source: DL 241/2007 [corpo] art. 49 (vigor 1900-01-01). Regulations approved within 180 days of publication
 (2007-06-21). -/
-def regulationDeadline : Date := Date.addDays ⟨2007, 6, 21⟩ 180
+def regulationDeadline : Date := fimDoPrazo ⟨2007, 6, 21⟩ 180
 
-theorem regulation_deadline : regulationDeadline = ⟨2007, 12, 18⟩ := by decide
+theorem regulation_deadline : regulationDeadline = ⟨2007, 12, 18⟩ := by decide +kernel
 
 end Law.Acts.DL_241_2007.P007

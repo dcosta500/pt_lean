@@ -1,51 +1,75 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 165/1985 — technical-financial support of the IEFP to vocational training in cooperation (batch 007)
 
-Articles formalized:
+## Articles formalized
 * art. 6: cumulative eligibility conditions a)–c) and the ministerial waiver of b)–c) under a regularisation plan;
 * art. 7: required elements of the application (n.º 1) and the 15 June deadline of the year before execution (n.º 2);
 * art. 8: appraisal by 20 July, decision within 30 days of the proposal (n.º 1); n.º 2 criteria kept as judgment;
 * art. 9: decision within 30 days of the proposal (n.º 1); typified agreements within 15 days of the decision (n.º 2);
-* art. 17 n.º 2: IEFP share in a protocol centre's budget capped at 95 % of current and 100 % of capital expenditure;
-* art. 22: subsidy rates 45/60/75 %, the exceptional regime above 75 %, the two tranches and the 120-day report;
+* art. 17 n.º 2: IEFP share in a protocol centre's budget, up to 95 % of the current expenditure
+  and up to 100 % of the capital one;
+* art. 22: subsidy rates 45/60/75 %, the exceptional regime from 75 % to 100 %, the two tranches and
+  the 120-day report;
 * art. 23 n.º 1: investment loans repayable in no more than 6 years;
 * art. 26: denunciation with 3 months' notice and acceleration of loans when the grounds do not justify it;
 * art. 27: the two coima frames (escudos);
 * art. 31: 15 May deadline for the IEFP's annual guidelines, priorities and amounts for the following year.
 
-Triaged: art. 33 (transitional calendar for 1985 and 1986 only).
+Triaged: art. 33 (transitional: the periods for 1985 in n.º 1, and in n.º 2 those for the
+programmes of 1986, which all end in 1985). Its n.º 1 gives «até 30 de Abril» to the guidelines of
+«o ano em curso», and the act was published on 16 May 1985: that term had ended before there was
+an act.
 
-Modelling choices and readings:
-* Dates use `Law.Date`; day-counts use `Date.toDays`. The calendar of arts. 7, 8, 9 and 31 is stated for a generic
-  execution year `Y`: art. 7 n.º 2 places the application in year `Y - 1`; art. 8 n.º 1 "Até 20 de Julho" and art. 31
-  "Até ao dia 15 de Maio de cada ano" (for "o ano seguinte") are read in the same year `Y - 1`.
+## Modelling choices and readings
+* The act has no rule on how to count. The decision (30 days) and the agreements (15 days) of art.
+  9 are steps of an administrative procedure, counted in working days (CPA, art. 87 c)). The act
+  is older than the CPA; in the other reading they are consecutive days. From 2 March 2026 the
+  decision is due by 14 April in the first and by 1 April in the second.
+* The fixed days of arts. 7, 8 and 31 and the 120 days of the report (art. 22 n.º 5, consecutive)
+  are terms for an act: an end on a Sunday or holiday passes to the next working day (Código
+  Civil, arts. 279 e) and 296). Regional and municipal holidays are not in the calendar.
+* Art. 7 n.º 2: 15 June does not pass from a Saturday. The other reading takes CPA art. 87 f), under
+  which the end passes whenever the service is closed; but the act fixes a day, and not a number
+  of days.
+* The calendar of arts. 7, 8, 9 and 31 is stated for a generic
+  execution year `Y` (a real year, never 0): art. 7 n.º 2 places the application in year `Y - 1`;
+  art. 8 n.º 1 "Até 20 de Julho" and art. 31 "Até ao dia 15 de Maio de cada ano" (for "o ano
+  seguinte") are read in the same year `Y - 1`.
 * Art. 8 n.º 1 and art. 9 n.º 1 both give the decision 30 days counted from the IEFP proposal; they are encoded once
   (`decisionDeadline`) and coincide (note, not a finding).
 * Judgment conditions (art. 6 n.º 1 a) "capacidade e idoneidade", art. 22 n.º 1 priorities and the IEFP's funds,
   art. 22 n.º 3 exceptional cases, art. 26 n.º 2 "fundamentos ... justificativos") are `Bool` inputs.
 * Art. 22 n.º 3 lists three situations "designadamente": they are sufficient, not necessary, for the exceptional regime.
-  The text sets no ceiling above 75 %; none is imposed here.
+  The text sets no ceiling above 75 %. The subsidy is a percentage of the expenses and only pays for
+  them, so the ceiling here is 100 % (`rateAllowed`). In the literal reading any rate above 75 %
+  would do.
+* Art. 17 n.º 2 has two limits, one for each kind of expenditure. The other reading adds them up and
+  compares the total, and would let the IEFP pay all the current expenditure.
 * Art. 22 n.º 4: the first tranche is read as 50 % of the approved subsidy, kept exact (half-cents not rounded): we
   give the first tranche as `total / 2` in cents and the remainder as `total - total / 2`, so the two always add up.
 * Art. 26 n.º 1: "3 meses" are calendar months, with the day clamped to the end of the target month (`addMonths`).
 * Art. 27: amounts kept in escudos as written; the DB text gives no euro conversion.
 
-Notes (not findings):
+## Findings
+None. Two notes:
 * Art. 22 n.º 3 lets exceptional subsidies cover investment in installations and equipment, while art. 23 n.º 1 says such
   investment "serão objecto de apoio financeiro através de empréstimos". Read as general rule (art. 23) and exception
   (art. 22 n.º 3); theorem `exceptional_may_include_investment` shows the exception is the only route to a subsidy.
 * Art. 22 n.º 1 measures the subsidy on "despesas de funcionamento efectivas", but n.º 4 a) pays 50 % at approval,
   before actual expenses are known; the formalization pays 50 % of the approved amount.
 
-Left out: art. 7 n.º 1 c)–d) content of the forms (only presence is checked), art. 8 n.º 2 criteria (pure judgment),
-art. 17 n.º 1 and n.º 3 (left to each protocol), art. 23 n.º 2 (free cession, no decidable condition).
+## Left out
+Art. 7 n.º 1 c)–d) content of the forms (only presence is checked), art. 8 n.º 2 criteria (pure
+judgment), art. 17 n.º 1 and n.º 3 (left to each protocol), art. 23 n.º 2 (free cession, no
+decidable condition).
 -/
 
 namespace Law.Acts.DL_165_1985.P007
 
 open Law
+open Law.Prazos (addMonths fimDiasUteis fimDoPrazo passaFim)
 
 /-! ## Art. 6 — eligibility -/
 
@@ -95,7 +119,7 @@ def applicationComplete (a : Application) : Bool :=
 
 /-- Source: DL 165/1985 [corpo] art. 7 n.º 2 (vigor 1985-05-16). Applications for programmes starting in year `Y`
 are due by 15 June of year `Y - 1`. -/
-def applicationDeadline (Y : Nat) : Date := ⟨Y - 1, 6, 15⟩
+def applicationDeadline (Y : Nat) : Date := passaFim ⟨Y - 1, 6, 15⟩
 
 /-- Source: DL 165/1985 [corpo] art. 7 n.º 2 (vigor 1985-05-16). Timely and complete application. -/
 def applicationAdmissible (Y : Nat) (filed : Date) (a : Application) : Bool :=
@@ -103,53 +127,56 @@ def applicationAdmissible (Y : Nat) (filed : Date) (a : Application) : Bool :=
 
 /-- Source: DL 165/1985 [corpo] art. 31 (vigor 1900-01-01). By 15 May of each year the IEFP fixes and publishes the
 guidelines, priority levels and global and per-programme amounts for the following year `Y`. -/
-def guidelinesDeadline (Y : Nat) : Date := ⟨Y - 1, 5, 15⟩
+def guidelinesDeadline (Y : Nat) : Date := passaFim ⟨Y - 1, 5, 15⟩
 
 /-- Source: DL 165/1985 [corpo] art. 8 n.º 1 (vigor 1900-01-01). By 20 July the IEFP appraises the applications and
 draws up a reasoned proposal. -/
-def appraisalDeadline (Y : Nat) : Date := ⟨Y - 1, 7, 20⟩
+def appraisalDeadline (Y : Nat) : Date := passaFim ⟨Y - 1, 7, 20⟩
 
-/-- Source: DL 165/1985 [corpo] art. 9 n.º 1 (vigor 1900-01-01). The decision is due within 30 days of the proposal
-(also art. 8 n.º 1 "no prazo de 30 dias"); as a day number. -/
-def decisionDeadline (proposal : Date) : Nat := proposal.toDays + 30
+/-- In 2025, 15 June and 20 July were Sundays, and so was 15 May in 2022. -/
+example : applicationDeadline 2026 = ⟨2025, 6, 16⟩ ∧ appraisalDeadline 2026 = ⟨2025, 7, 21⟩ ∧
+    guidelinesDeadline 2023 = ⟨2022, 5, 16⟩ := by
+  decide +kernel
 
-/-- Source: DL 165/1985 [corpo] art. 9 n.º 2 (vigor 1900-01-01). Typified agreements are signed within 15 days of the
-decision; as a day number. -/
-def agreementDeadline (decision : Date) : Nat := decision.toDays + 15
+/-- Source: DL 165/1985 [corpo] art. 9 n.º 1 (vigor 1900-01-01). Last day of the decision: 30
+working days after the proposal (also art. 8 n.º 1 "no prazo de 30 dias"). -/
+def decisionDeadline (proposal : Date) : Date := fimDiasUteis proposal 30
 
-/-- For every execution year, the guidelines (art. 31) come strictly before the application deadline (art. 7),
-which comes strictly before the appraisal deadline (art. 8): the calendar is coherent. -/
-theorem calendar_ordered (Y : Nat) :
-    guidelinesDeadline Y < applicationDeadline Y ∧ applicationDeadline Y < appraisalDeadline Y := by
-  refine ⟨?_, ?_⟩ <;> show Date.key _ < Date.key _ <;>
-    simp only [guidelinesDeadline, applicationDeadline, appraisalDeadline, Date.key] <;> omega
+/-- Source: DL 165/1985 [corpo] art. 9 n.º 2 (vigor 1900-01-01). Last day to sign the typified
+agreements: 15 working days after the decision. -/
+def agreementDeadline (decision : Date) : Date := fimDiasUteis decision 15
 
-/-- Applicants always get exactly 31 days between publication of the priorities and the application deadline. -/
-theorem guidelines_to_application_days (Y : Nat) :
-    (applicationDeadline Y).toDays = (guidelinesDeadline Y).toDays + 31 := by
-  simp only [applicationDeadline, guidelinesDeadline, Date.toDays]
-  simp
+example : decisionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ ∧
+    agreementDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
-/-- With the proposal on the last day allowed, the latest
-decision is due 35 + 30 = 65 days after the application deadline (and the agreement 15 days later), every year. -/
-theorem latest_cycle_days (Y : Nat) :
-    decisionDeadline (appraisalDeadline Y) = (applicationDeadline Y).toDays + 65 := by
-  simp only [decisionDeadline, appraisalDeadline, applicationDeadline, Date.toDays]
-  simp
+/-- In every execution year from 1987 to 2100, the guidelines (art. 31) come before the application
+deadline (art. 7), which comes before the appraisal deadline (art. 8), also when an end passes. -/
+theorem calendar_ordered_1987_2100 : ∀ i ∈ List.range 114,
+    guidelinesDeadline (1987 + i) < applicationDeadline (1987 + i) ∧
+    applicationDeadline (1987 + i) < appraisalDeadline (1987 + i) := by
+  decide +kernel
 
 /-! ## Art. 17 — IEFP share in protocol centres -/
 
-/-- Source: DL 165/1985 [corpo] art. 17 n.º 2 (vigor 1900-01-01). The IEFP contribution may not exceed 95 % of
-current expenditure plus 100 % of capital expenditure (compared in units of 10⁻⁵ cent). -/
-def centreContributionOk (current capital contribution : Cents) : Bool :=
-  decide (contribution * 100000 ≤ scaled current 95000 + scaled capital 100000)
+/-- Source: DL 165/1985 [corpo] art. 17 n.º 2 (vigor 1900-01-01). The IEFP pays at most 95 % of the
+current expenditure and at most 100 % of the capital expenditure, each with its own limit. -/
+def centreContributionOk (current capital paidCurrent paidCapital : Cents) : Bool :=
+  decide (paidCurrent * 100000 ≤ scaled current 95000) && decide (paidCapital ≤ capital)
 
-/-- A centre with no capital expenditure can never be fully funded by the IEFP. -/
-theorem no_full_funding_of_current (current : Cents) (h : 0 < current) :
-    centreContributionOk current 0 current = false := by
+/-- 1 000 € of each kind: all the current expenditure is too much, even with 900 € of capital. -/
+example : centreContributionOk 100000 100000 100000 90000 = false ∧
+    centreContributionOk 100000 100000 95000 100000 = true := by
+  decide
+
+/-- The IEFP can never pay all the current expenditure, whatever the capital one. -/
+theorem no_full_funding_of_current (current capital paidCapital : Cents) (h : 0 < current) :
+    centreContributionOk current capital current paidCapital = false := by
   unfold Cents at *
-  simp only [centreContributionOk, scaled, decide_eq_false_iff_not]
-  show ¬ ((current : Int) * 100000 ≤ current * 95000 + 0 * 100000)
+  simp only [centreContributionOk, scaled, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+  left
+  intro hle
+  have : (current : Int) * 100000 ≤ current * 95000 := hle
   omega
 
 /-! ## Art. 22 — subsidies -/
@@ -176,9 +203,24 @@ effective operating expenses: 45 %, 60 % or 75 %, by priority (art. 31) and avai
 def ordinaryRates : List Rate := [45000, 60000, 75000]
 
 /-- Source: DL 165/1985 [corpo] art. 22 n.º 1 e n.º 3 (vigor 1985-05-16). A rate is lawful if it is one of the three
-ordinary rates, or, in an exceptional case, any rate above 75 %. -/
+ordinary rates, or, in an exceptional case, a rate above 75 % and up to 100 % of the expenses. -/
 def rateAllowed (e : ExceptionalCase) (r : Rate) : Bool :=
-  ordinaryRates.contains r || (exceptional e && decide (75000 < r))
+  ordinaryRates.contains r || (exceptional e && decide (75000 < r) && decide (r ≤ 100000))
+
+/-- A subsidy never exceeds the expenses. -/
+theorem rate_at_most_all_expenses (e : ExceptionalCase) (r : Rate) (h : rateAllowed e r = true) :
+    r ≤ 100000 := by
+  unfold Rate at *
+  simp only [rateAllowed, ordinaryRates, List.contains_cons, List.contains_nil, Bool.or_false,
+    Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  rcases h with (h | h | h) | h
+  · subst h
+    decide
+  · subst h
+    decide
+  · subst h
+    decide
+  · exact h.2
 
 /-- Source: DL 165/1985 [corpo] art. 22 n.º 2 e n.º 3 (vigor 1985-05-16). Investment in installations and equipment
 may be covered only in the exceptional regime (n.º 2 covers "exclusivamente" operating items). -/
@@ -199,12 +241,16 @@ def firstTranche (total : Cents) : Cents := total / 2
 /-- Source: DL 165/1985 [corpo] art. 22 n.º 4 b) (vigor 1985-05-16). The remainder, paid after the final report. -/
 def secondTranche (total : Cents) : Cents := total - firstTranche total
 
-/-- Source: DL 165/1985 [corpo] art. 22 n.º 5 (vigor 1985-05-16). The final report is due within 120 days of the end
-of the action (day number). -/
-def reportDeadline (actionEnd : Date) : Nat := actionEnd.toDays + 120
+/-- Source: DL 165/1985 [corpo] art. 22 n.º 5 (vigor 1985-05-16). Last day of the final report:
+120 days after the end of the action. -/
+def reportDeadline (actionEnd : Date) : Date := fimDoPrazo actionEnd 120
+
+/-- The 120th day from 31 January 2026 is Sunday, 31 May. -/
+example : reportDeadline ⟨2026, 1, 31⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 165/1985 [corpo] art. 22 n.º 4 b) e n.º 5 (vigor 1985-05-16). The second tranche is payable once a
-final report justifying the expenses has been filed. -/
+final report justifying the expenses has been filed. The text gives no consequence to a report filed
+after its last day (`reportDeadline`), so a late one still opens the payment. -/
 def secondTranchePayable (reportFiled : Bool) : Bool := reportFiled
 
 /-- The two tranches always add up to the subsidy. -/
@@ -221,22 +267,18 @@ def loanTermOk (months : Nat) : Bool := months ≤ 6 * 12
 
 /-! ## Art. 26 — denunciation -/
 
-/-- Add `k` calendar months, clamping the day to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.y * 12 + (t.m - 1) + k
-  let y := idx / 12
-  let m := idx % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Source: DL 165/1985 [corpo] art. 26 n.º 1 (vigor 1900-01-01). A beneficiary may denounce the agreement with
 3 months' notice: the denunciation may take effect no earlier than notice + 3 months. -/
 def denunciationEffectiveOk (notice effective : Date) : Bool := decide (addMonths notice 3 ≤ effective)
 
 /-- Source: DL 165/1985 [corpo] art. 26 n.º 2 (vigor 1900-01-01). Denunciation makes the loans immediately due
 whenever its grounds do not justify that course (judgment input). -/
-def loansAccelerated (groundsJustify : Bool) : Bool := !groundsJustify
+def loansAccelerated (denounced groundsJustify : Bool) : Bool := denounced && !groundsJustify
 
-example : addMonths ⟨1985, 11, 30⟩ 3 = ⟨1986, 2, 28⟩ := by decide
+/-- A notice of 30 November ends its 3 months on the last day of February. -/
+example : [27, 28].map (fun d => denunciationEffectiveOk ⟨1985, 11, 30⟩ ⟨1986, 2, d⟩) =
+    [false, true] := by
+  decide
 
 /-! ## Art. 27 — coimas -/
 

@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 156/2005 (livro de reclamações), batch 007
@@ -14,9 +14,17 @@ after closure, loss or misplacement; 5 working days notice; changes that need on
 instructs and fines, per item of the annex; sanctioning substitutes; ASAE residual competence).
 
 ## Modelling choices and readings
-* Working days are not counted here: deadlines are compared against the number of working (or consecutive) days
-  elapsed since the trigger, given as input. Facts left to judgment ("local bem visível", "indisponibilidade
-  técnica") are `Bool` inputs.
+* Every period is counted from its dates. The act says how: «dias úteis» in arts. 3 n.º 5, 5 n.º 1,
+  5.º-B n.º 4 and 8 n.º 2 (Monday to Friday, without the national holidays; regional and municipal
+  holidays are not in the calendar), and «90 dias consecutivos» in art. 9.º-A n.º 1.
+* Art. 9.º-A n.º 1: «consecutivos» says that every day counts, not that the end stays on a Sunday or
+  holiday. It passes to the next working day (Código Civil, art. 279 e)). The other reading, in
+  which the 90th day is always the last, is not used. Until that day there is no breach to prosecute
+  (`afterWarning`, `no_proceedings_before_end`).
+* Art. 8 n.º 2 does not say when the five days start. They are counted from the loss or
+  misplacement; the other reading counts them from the day the supplier learns of it.
+* Art. 3 n.º 1 d): the three years are a duration, so their end does not pass.
+* Facts left to judgment ("local bem visível", "indisponibilidade técnica") are `Bool` inputs.
 * Art. 5 n.º 1 lets a special law fix a "prazo distinto" (longer or shorter); art. 5.º-B n.º 4 only a "prazo
   inferior"; art. 5.º-A n.º 3 only a "prazo superior". The three overrides are encoded as written
   (`sendDeadline`, `answerDeadline5B`, `archiveYears5A`); `deadline5B_le_15` and `sendDeadline_can_exceed_15`
@@ -56,13 +64,16 @@ are encoded only as Boolean entitlements/duties. The distribution of fines (11 n
 namespace Law.Acts.DL_156_2005.P007
 
 open Law
+open Law.Prazos (addMonths calendario dentroDeDiasUteis dentroDeUteis emFalta fimDiasUteis
+  fimDoPrazo nada_em_falta_no_prazo)
 
 /-! ## Art. 3 -/
 
 /-- What a supplier does with respect to its physical complaints book. -/
 structure BookConduct where
   hasBookOnPremises : Bool
-  /-- handed over at once when the consumer asked (subject to the queue / priority rules) -/
+  /-- handed over at once when the consumer asked (subject to the queue / priority rules); `true`
+  when nobody asked for the book -/
   givenImmediately : Bool
   givenFree : Bool
   /-- notice i) «Este estabelecimento dispõe de livro de reclamações» posted, visible, legible -/
@@ -80,9 +91,13 @@ def art3_1_compliant (c : BookConduct) : Bool :=
   c.hasBookOnPremises && c.givenImmediately && c.givenFree &&
   c.noticeBookPosted && c.noticeEntityPosted && c.closedBooksArchived && c.originalsSent
 
-/-- Source: DL 156/2005 [decreto] art. 3 n.º 1 d) (vigor 2017-07-01). A closed book must still be kept while fewer
-than 3 years have passed since its closure ("período mínimo de três anos"). -/
-def mustKeepClosedBook (yearsSinceClosure : Nat) : Bool := yearsSinceClosure < 3
+/-- Source: DL 156/2005 [decreto] art. 3 n.º 1 d) (vigor 2017-07-01). A closed book is kept up to
+and including the third anniversary of its closure ("período mínimo de três anos"). -/
+def mustKeepClosedBook (closure today : Date) : Bool := decide (today ≤ addMonths closure 36)
+
+example : [10, 11].map (fun d => mustKeepClosedBook ⟨2023, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Excuses a supplier might offer for not having the book where it was asked for. -/
 inductive Excuse where
@@ -108,7 +123,13 @@ def mayCallPolice (givenImmediately : Bool) : Bool := !givenImmediately
 
 /-- Source: DL 156/2005 [decreto] art. 3 n.º 5 (vigor 2017-07-01). An essential public service provider (Lei 23/96)
 answers within at most 15 working days from the complaint written in the book. -/
-def essentialServiceAnswerOnTime (workingDaysElapsed : Nat) : Bool := workingDaysElapsed ≤ 15
+def essentialServiceAnswerOnTime (complaint answer : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz complaint 15 answer
+
+/-- From Monday, 2 March 2026, the 15 working days end on Monday the 23rd. -/
+example : [23, 24].map (fun d => essentialServiceAnswerOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 5 -/
 
@@ -156,9 +177,16 @@ consumer, or archived with a note of refusal if he refuses it; the triplicate st
 def duplicateDutyMet (consumerRefused handedOver archivedWithNote triplicateKept : Bool) : Bool :=
   triplicateKept && (if consumerRefused then archivedWithNote else handedOver)
 
-/-- Source: DL 156/2005 [decreto] art. 5 n.º 1 (vigor 2017-07-01). The original was sent on time. -/
-def sentOnTime (special : Option Nat) (workingDaysElapsed : Nat) : Bool :=
-  workingDaysElapsed ≤ sendDeadline special
+/-- Source: DL 156/2005 [decreto] art. 5 n.º 1 (vigor 2017-07-01). The original of the sheet filled
+in on the day `complaint` was sent on time. -/
+def sentOnTime (special : Option Nat) (complaint sent : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz complaint (sendDeadline special) sent
+
+/-- The Saturday after the last working day is already late: a special period of 14 working days
+from Monday, 2 March 2026, ends on Friday the 20th. -/
+example : [20, 21].map (fun d => sentOnTime (some 14) ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 5.º-A -/
 
@@ -174,7 +202,8 @@ def electronicAllowed (technicallyUnavailable : Bool) : Bool := !technicallyUnav
 
 /-- Source: DL 156/2005 [decreto] art. 5-A n.º 5 (vigor 2017-07-01). Paper fallback within the art. 5 n.º 1
 deadline. -/
-def fallbackOnTime (special : Option Nat) (workingDaysElapsed : Nat) : Bool := sentOnTime special workingDaysElapsed
+def fallbackOnTime (special : Option Nat) (complaint sent : Date) : Bool :=
+  sentOnTime special complaint sent
 
 /-- Some way of sending is always open (n.ºs 1, 2 and 5). -/
 theorem some_mode_open (m u : Bool) : paperAllowed m u || electronicAllowed u := by
@@ -207,11 +236,19 @@ def answerDeadline5B (special : Option Nat) : Nat :=
 theorem deadline5B_le_15 (s : Option Nat) : answerDeadline5B s ≤ 15 := by
   cases s <;> simp [answerDeadline5B] <;> omega
 
-/-- The electronic answer deadline never exceeds the art. 3 n.º 5 one for essential services. -/
-theorem deadline5B_within_art3_5 (s : Option Nat) (d : Nat) (h : d ≤ answerDeadline5B s) :
-    essentialServiceAnswerOnTime d = true := by
+/-- Source: DL 156/2005 [decreto] art. 5-B n.º 4 (vigor 1900-01-01). The electronic complaint was
+answered on time. -/
+def answeredOnTime5B (special : Option Nat) (complaint answer : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz complaint (answerDeadline5B special) answer
+
+/-- An electronic answer in time is also within the art. 3 n.º 5 period for essential services. -/
+theorem deadline5B_within_art3_5 (s : Option Nat) (complaint answer : Date)
+    (h : answeredOnTime5B s complaint answer = true) :
+    essentialServiceAnswerOnTime complaint answer = true := by
   have := deadline5B_le_15 s
-  simp [essentialServiceAnswerOnTime]; omega
+  simp only [answeredOnTime5B, essentialServiceAnswerOnTime, dentroDeDiasUteis, dentroDeUteis,
+    decide_eq_true_eq] at *
+  omega
 
 /-- Source: DL 156/2005 [decreto] art. 5-B n.º 6 (vigor 1900-01-01). The physical book is required in every
 establishment of art. 2 n.º 1, whether or not the electronic format exists. -/
@@ -231,11 +268,14 @@ def mustAcquireNewBook : BookEvent → Bool
   | .closed | .lost | .misplaced => true
   | _ => false
 
-/-- Source: DL 156/2005 [decreto] art. 8 n.º 2 (vigor 2017-07-01). Written notice to the regulator / market control
-entity within at most 5 working days, only on loss or misplacement. -/
-def regulatorNoticeDeadline : BookEvent → Option Nat
-  | .lost | .misplaced => some 5
+/-- Source: DL 156/2005 [decreto] art. 8 n.º 2 (vigor 2017-07-01). Last day of the written notice to
+the regulator / market control entity: 5 working days, only on loss or misplacement. -/
+def regulatorNoticeDeadline (event : BookEvent) (day : Date) : Option Date :=
+  match event with
+  | .lost | .misplaced => some (fimDiasUteis day 5)
   | _ => none
+
+example : regulatorNoticeDeadline .lost ⟨2026, 3, 2⟩ = some ⟨2026, 3, 9⟩ := by decide +kernel
 
 /-- Source: DL 156/2005 [decreto] art. 8 n.º 3 (vigor 2017-07-01). While without a book after closure, loss or
 misplacement, the supplier must tell consumers which entity takes complaints. -/
@@ -253,8 +293,8 @@ theorem newBook_xor_annotation (e : BookEvent) : mustAcquireNewBook e = !mustNot
   cases e <;> rfl
 
 /-- A closed (full) book needs a new one but no notice to the regulator. -/
-theorem closure_no_regulator_notice :
-    mustAcquireNewBook .closed = true ∧ regulatorNoticeDeadline .closed = none := ⟨rfl, rfl⟩
+theorem closure_no_regulator_notice (day : Date) :
+    mustAcquireNewBook .closed = true ∧ regulatorNoticeDeadline .closed day = none := ⟨rfl, rfl⟩
 
 /-! ## Art. 9.º-A -/
 
@@ -264,17 +304,37 @@ public service provider. -/
 def warningRequired (rjceCase breach5B_1to3 essentialService : Bool) : Bool :=
   rjceCase || (breach5B_1to3 && !essentialService)
 
-/-- Outcome after the warning. -/
+/-- Outcome after the warning; `pending` while the offender may still comply. -/
 inductive Outcome where
-  | archive | proceedings
+  | pending | archive | proceedings
   deriving DecidableEq, Repr
 
-/-- Source: DL 156/2005 [decreto] art. 9-A n.º 2 (vigor 2021-07-28), with n.º 1. Archive if the offender complied
-within 90 consecutive days of the warning, otherwise open proceedings. -/
-def afterWarning (compliedOnDay : Option Nat) : Outcome :=
-  match compliedOnDay with
-  | some d => if d ≤ 90 then .archive else .proceedings
-  | none => .proceedings
+/-- Source: DL 156/2005 [decreto] art. 9-A n.º 1 (vigor 2021-07-28). Last day to comply: 90
+consecutive days after the notice of the warning. -/
+def complianceDeadline (warning : Date) : Date := fimDoPrazo warning 90
+
+/-- Source: DL 156/2005 [decreto] art. 9-A n.º 2 (vigor 2021-07-28), with n.º 1. On the day `today`:
+proceedings once the last day has passed without compliance, archive if the offender complied. -/
+def afterWarning (warning today : Date) (complied : Option Date) : Outcome :=
+  if emFalta (complianceDeadline warning) today complied then .proceedings
+  else if complied.any (fun c => decide (c ≤ today)) then .archive
+  else .pending
+
+/-- The day after the warning nothing is decided yet. The 90th day from 2 March 2026 is Sunday, 31
+May: whoever complies on Monday is in time, and on Tuesday is not. -/
+example : afterWarning ⟨2026, 3, 2⟩ ⟨2026, 3, 3⟩ none = .pending ∧
+    [1, 2].map (fun d => afterWarning ⟨2026, 3, 2⟩ ⟨2026, 6, 2⟩ (some ⟨2026, 6, d⟩)) =
+      [.archive, .proceedings] ∧
+    [1, 2].map (fun d => afterWarning ⟨2026, 3, 2⟩ ⟨2026, 6, d⟩ none) =
+      [.pending, .proceedings] := by
+  decide +kernel
+
+/-- No proceedings while the offender still has time to comply. -/
+theorem no_proceedings_before_end (warning today : Date) (complied : Option Date)
+    (h : ¬ complianceDeadline warning < today) :
+    afterWarning warning today complied ≠ .proceedings := by
+  rw [afterWarning, nada_em_falta_no_prazo _ _ _ h]
+  cases complied.any (fun c => decide (c ≤ today)) <;> simp
 
 /-- An essential public service provider gets no 9.º-A warning for a 5.º-B breach (outside RJCE cases). -/
 theorem essential_no_warning : warningRequired false true true = false := rfl
@@ -354,17 +414,23 @@ theorem art11_exactly_one (i : AnnexItem) (h : i.valid = true) :
 /-- Source: DL 156/2005 [decreto] art. 11 n.º 1 n) (vigor 2025-12-10). The Banco de Portugal's second limb: an
 annex supplier that is a cessionário under the RCGCB, on matters of that regime. -/
 def listedByFull (e : Entity) (i : AnnexItem) (cessionarioRCGCB : Bool) : Bool :=
-  listedBy e i || (e == .BdP && cessionarioRCGCB)
+  listedBy e i || (e == .BdP && cessionarioRCGCB && i.valid)
 
 /-- Read literally, alínea n) second limb overlaps the other alíneas: e.g. a retailer (annex 1 a)) that is a
 cessionário is listed under both a) (ASAE) and n) (BdP). -/
 theorem art11_cessionario_overlap :
     listedByFull .ASAE ⟨1, 1⟩ true = true ∧ listedByFull .BdP ⟨1, 1⟩ true = true := ⟨rfl, rfl⟩
 
-/-- Source: DL 156/2005 [decreto] art. 11 n.º 1 (vigor 2025-12-10). Competent authority for an annex item, reading
-the cessionário limb of n) as a special rule that prevails. -/
+/-- Source: DL 156/2005 [decreto] art. 11 n.º 1 (vigor 2025-12-10). Competent authority for an annex
+item, reading the cessionário limb of n) as a special rule that prevails. Outside the annex there is
+none: n) too asks for a supplier «constante desse anexo». -/
 def competentEntity (i : AnnexItem) (cessionarioRCGCB : Bool) : Option Entity :=
-  if cessionarioRCGCB then some .BdP else allEntities.find? (fun e => listedBy e i)
+  if !i.valid then none
+  else if cessionarioRCGCB then some .BdP
+  else allEntities.find? (fun e => listedBy e i)
+
+example : competentEntity ⟨99, 0⟩ true = none ∧ competentEntity ⟨1, 1⟩ true = some .BdP ∧
+    competentEntity ⟨1, 1⟩ false = some .ASAE := by decide
 
 /-- Source: DL 156/2005 [decreto] art. 11 n.º 2 (vigor 2025-12-10). Where the instructing entity has no sanctioning
 powers: IRN's cases are fined by the IGSJ, the OMV's by the ASAE. -/
