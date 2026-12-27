@@ -42,6 +42,8 @@ Nothing triaged.
   retention is capped at 20 % of the transfers (art. 78 / Lei 73/2013 art. 39).
 * Art. 61 n.º 2: the exception to b) can only operate when the debt-service variation is negative
   (`excecao61_exige_reducao_servico`): b) fails means the present value did not fall.
+* Art. 74 n.º 1: the budgeted revenue is annual, so the average is the sum of the 36 months
+  divided by three. The other reading: the average is monthly, the sum divided by 36.
 * Art. 80: the base increase is 20 % of the available margin (Lei 73/2013 art. 52 n.º 3 b); the DB holds only the text
   in vigor 2024-01-01, which is cited). OE 2023 raises it to 100 % only for co-financed non-eligible investment; OE 2024
   (Lei 82/2023 art. 76, read from the DB) adds a general 40 % (`margem_2023_vs_2024`).
@@ -500,11 +502,16 @@ def alocacaoLicita72 (montante : Cents) (autorizacaoFinancas : Bool) : Bool :=
 
 /-! ## Art. 74 -/
 
-/-- Source: Lei 24-D/2022 [decreto] art. 74 n.º 1, n.º 2 (vigor 1900-01-01). In the 2024 forecast documents, budgeted
-revenue from property sales may not exceed the simple average of the 36 preceding months (given as their total), unless
-a signed sale contract is demonstrated. -/
+/-- Source: Lei 24-D/2022 [decreto] art. 74 n.º 1, n.º 2 (vigor 1900-01-01). In the 2024 forecast
+documents, budgeted revenue from property sales may not exceed the annual average of the 36
+preceding months (given as their total), unless a signed sale contract is demonstrated. -/
 def receitaOrcamentadaLicita74 (anoOrcamento : Nat) (orcamentado total36Meses : Cents) (contratoCelebrado : Bool) : Bool :=
-  anoOrcamento != 2024 || contratoCelebrado || decide (36 * orcamentado ≤ total36Meses)
+  anoOrcamento != 2024 || contratoCelebrado || decide (3 * orcamentado ≤ total36Meses)
+
+/-- With sales of 100 000 € in each of the 36 months, up to 1 200 000 € may be budgeted. -/
+example : [1200000 * euro, 1200000 * euro + 1].map
+    (receitaOrcamentadaLicita74 2024 · (36 * (100000 * euro)) false) = [true, false] := by
+  decide
 
 /-- Source: Lei 24-D/2022 [decreto] art. 74 n.º 3 (vigor 1900-01-01). If the contract fails in the year, budgeted revenue
 (and the related expense) is reduced by the unrealised amount. -/
@@ -512,7 +519,7 @@ def receitaRevista74 (orcamentado naoRealizado : Cents) : Cents := orcamentado -
 
 /-- Source: Lei 82/2023 [decreto] art. 70 n.º 1, n.º 2 (vigor 1900-01-01). OE 2024: same cap for the 2025 budgets. -/
 def receitaOrcamentadaLicita2024 (anoOrcamento : Nat) (orcamentado total36Meses : Cents) (contratoCelebrado : Bool) : Bool :=
-  anoOrcamento != 2025 || contratoCelebrado || decide (36 * orcamentado ≤ total36Meses)
+  anoOrcamento != 2025 || contratoCelebrado || decide (3 * orcamentado ≤ total36Meses)
 
 /-- The OE 2024 rule is the OE 2023 rule shifted by one budget year. -/
 theorem receita74_ano_seguinte (o t : Int) (c : Bool) :

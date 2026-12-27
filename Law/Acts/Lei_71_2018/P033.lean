@@ -38,22 +38,27 @@ Triaged: arts. 132, 166, 173, 176 (superseded, limited to 2019), 159 (organisati
 * Art. 127 n.º 3: the IRS filing deadline is a parameter; "até 60 dias após" = deadline + 60 days.
   The end of these periods, and of the date of art. 163 n.º 7, passes from a Sunday or holiday to
   the next working day (Código Civil, art. 279 e), `passaFim`).
-* Art. 131: "calculado de acordo com as normas em vigor" -> the base daily amount is an input; result kept ×100
-  (hundredths of a cent). N.º 3 "e, neste último caso" is read as attaching the SSD / no-benefit condition only to
-  the spouse who stops receiving unemployment benefit; a spouse who stops receiving the cessation benefit keeps the
-  increase for the other unconditionally (`n3_assimetria`; note below).
+* Art. 131: "calculado de acordo com as normas em vigor" -> the base daily amount is an input;
+  result kept ×100 (hundredths of a cent). N.º 3 "e, neste último caso" is read as attaching the
+  SSD / no-benefit condition only to the spouse who stops receiving unemployment benefit; a spouse
+  who stops receiving the cessation benefit keeps the increase for the other unconditionally
+  (`n3_assimetria`; note below). "Mantém-se a majoração": it supposes that the increase already
+  existed. `casoCasal` does not ask for it, so whoever requests the increase only after the other
+  lost the benefit also gets it. The other reading: that person does not.
 * Art. 140 n.º 3: with compensation authorised, the two ceilings of n.º 2 are read as one pooled ceiling; n.º 4: the
   inputs include advances not regularised up to 2018.
 * Art. 141 n.º 8 b): retention runs from the second month after the DGO verification (`mesInicioRetencao141`).
 * Art. 149 n.º 1 a): "montante dos limites ... dos artigos 147.º e 153.º" includes the art. 147 n.º 4 anticipation,
   a parameter. N.º 2: FRDP amortisations from privatisation receipts are subtracted from b).
 * Art. 153 n.º 4: the 1 000 000 000 € add-on is usable only for n.º 3 needs, so it is tracked separately.
-* Art. 163 n.º 2: "Durante o ano de 2019" read as the date of the infraction; the coima frame of DL 124/2006
-  art. 38 is a parameter (not read). N.º 3: the notice may be posted once five days passed without
-  reply. They are part of the municipality's procedure: working days (Código do Procedimento
-  Administrativo, art. 87, `fimDiasUteis`). The other reading: consecutive days.
+* Art. 163 n.º 2: "Durante o ano de 2019" read as the date of the infraction; the coima frame of
+  DL 124/2006 art. 38 is a parameter (not read). N.º 3: the notice may be posted once five days
+  passed without reply, and a later reply does not prevent it. They are part of the municipality's
+  procedure: working days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The
+  other reading: consecutive days.
 * Art. 167 n.º 3: the art. 4 Lei 94/2015 result is clamped to [2018 amount, 2018 amount × 102,07 %].
-* Art. 170 n.º 3: entry into force 2019-01-01 (art. 351, read from the DB), so the deadline is 2019-03-02.
+* Art. 170 n.º 3: entry into force 2019-01-01 (art. 351, read from the DB), so the 60 days end on
+  Saturday, 2019-03-02 (`fimDoPrazo`: a Saturday does not move the end).
 
 ## Notes (not findings)
 * Art. 131 n.º 3 asymmetry: literally, if one spouse stops receiving the subsídio por cessação de atividade for
@@ -77,7 +82,7 @@ contents.
 namespace Law.Acts.Lei_71_2018.P033
 
 open Law
-open Law.Prazos (fimDiasUteis passaFim)
+open Law.Prazos (emFalta fimDoPrazo fimDiasUteis passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -318,16 +323,19 @@ theorem garantias_nao_comparaveis :
 
 /-! ## Arts. 143 and 144 -/
 
-/-- Source: Lei 71/2018 [corpo] art. 143 n.º 1 (vigor 1900-01-01). Chapter 60 balances may pay an expense payable by
-2020-02-14 for an obligation constituted by 2019-12-31 whose amount was then known or estimable. -/
+/-- Source: Lei 71/2018 [corpo] art. 143 n.º 1 (vigor 1900-01-01). Chapter 60 balances of the
+headings «Transferências correntes», «Transferências de capital», «Subsídios», «Ativos
+financeiros» and «Outras despesas correntes» (the heading is not checked) may pay an expense
+payable by 2020-02-14 for an obligation constituted by 2019-12-31 whose amount was then known or
+estimable. -/
 def despesaElegivel143 (pagamento obrigacao : Date) (quantiaConhecidaOuEstimavel : Bool) : Bool :=
   decide (pagamento ≤ ⟨2020, 2, 14⟩) && decide (obrigacao ≤ ⟨2019, 12, 31⟩) && quantiaConhecidaOuEstimavel
 
 /-- Source: Lei 71/2018 [corpo] art. 143 n.º 2 (vigor 1900-01-01). Special account closed by 2020-02-21. -/
 def fechoConta143 : Date := ⟨2020, 2, 21⟩
 
-/-- Source: Lei 71/2018 [corpo] art. 144 n.º 1 (vigor 1900-01-01). Same rule for chapter 70 «Transferências
-correntes» balances. -/
+/-- Source: Lei 71/2018 [corpo] art. 144 n.º 1 (vigor 1900-01-01). Same rule for chapter 70
+balances, of the heading «Transferências correntes» only (the heading is not checked). -/
 def despesaElegivel144 (pagamento obrigacao : Date) (quantiaConhecidaOuEstimavel : Bool) : Bool :=
   decide (pagamento ≤ ⟨2020, 2, 14⟩) && decide (obrigacao ≤ ⟨2019, 12, 31⟩) && quantiaConhecidaOuEstimavel
 
@@ -353,9 +361,10 @@ def acrescimo153 : Cents := 1000000000 * euro
 /-- Source: Lei 71/2018 [corpo] art. 148 n.º 1 (vigor 1900-01-01). IHRU borrowing: at most 50 000 000 €. -/
 def limiteIHRU : Cents := 50000000 * euro
 
-/-- Source: Lei 71/2018 [corpo] art. 147 n.º 4 (vigor 1900-01-01). Within the limits: general increase (which
-includes IHRU borrowing, art. 148 n.º 2) up to 10 000 000 000 € plus the lawful anticipation; art. 153 n.º 3 needs
-up to the separate add-on. -/
+/-- Within the limits: general increase (which includes IHRU borrowing, itself capped) up to
+10 000 000 000 € plus the lawful anticipation; art. 153 n.º 3 needs up to the separate add-on.
+Source: Lei 71/2018 [corpo] art. 147 n.º 1 e 4 (vigor 1900-01-01); Lei 71/2018 [corpo] art. 148
+n.º 1 e 2 (vigor 1900-01-01); Lei 71/2018 [corpo] art. 153 n.º 4 (vigor 1900-01-01). -/
 def endividamentoDentroLimites (geralSemIHRU ihru gestao153 antecipacao : Cents) : Bool :=
   0 ≤ ihru && ihru ≤ limiteIHRU && geralSemIHRU + ihru ≤ limiteEndividamento2019 + antecipacao &&
   gestao153 ≤ acrescimo153
@@ -436,13 +445,15 @@ theorem coima_cliff (mn mx : Cents) :
   simp [coimaFrame163]
 
 /-- Source: Lei 71/2018 [corpo] art. 163 n.º 3 (vigor 1900-01-01). The municipality may post the notice on site
-once five working days passed after the communication without reply. -/
-def podeAfixarAviso (comunicacao hoje : Date) (respondeu : Bool) : Bool :=
-  !respondeu && decide (fimDiasUteis comunicacao 5 < hoje)
+once five working days passed after the communication without a reply given in them. -/
+def podeAfixarAviso (comunicacao hoje : Date) (resposta : Option Date) : Bool :=
+  emFalta (fimDiasUteis comunicacao 5) hoje resposta
 
-/-- Communication of Thursday, 2 May 2019: the five days end on Thursday, the 9th. -/
-example : [⟨2019, 5, 9⟩, ⟨2019, 5, 10⟩].map (podeAfixarAviso ⟨2019, 5, 2⟩ · false) =
-    [false, true] := by
+/-- Communication of Thursday, 2 May 2019: the five days end on Thursday, the 9th. A reply on the
+14th does not prevent the notice, and one on the 9th does. -/
+example : [⟨2019, 5, 9⟩, ⟨2019, 5, 10⟩].map (podeAfixarAviso ⟨2019, 5, 2⟩ · none) = [false, true] ∧
+    [some ⟨2019, 5, 9⟩, some ⟨2019, 5, 14⟩].map
+      (podeAfixarAviso ⟨2019, 5, 2⟩ ⟨2019, 5, 15⟩) = [false, true] := by
   decide +kernel
 
 /-- Source: Lei 71/2018 [corpo] art. 163 n.º 8 (vigor 1900-01-01). Retention, in the following month, of 20 % of
@@ -488,7 +499,7 @@ theorem ahb_monotono (r r' m : Cents) (h : r ≤ r') : financiamentoAHB2019 r m 
 def entradaEmVigor : Date := ⟨2019, 1, 1⟩
 
 /-- Source: Lei 71/2018 [corpo] art. 170 n.º 3 (vigor 1900-01-01). Regulation due 60 days after entry into force. -/
-def prazoRegulamentacao170 : Date := Date.addDays entradaEmVigor 60
+def prazoRegulamentacao170 : Date := fimDoPrazo entradaEmVigor 60
 
 /-- Source: Lei 71/2018 [corpo] art. 170 n.º 2 (vigor 1900-01-01). ICNF report published by the end of 2019. -/
 def prazoRelatorio170 : Date := ⟨2019, 12, 31⟩

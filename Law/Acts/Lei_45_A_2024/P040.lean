@@ -35,7 +35,9 @@ decidable condition).
   starting day not counted), giving 16 January; counting 1 January as day one would give 15 January. Stated, not decided.
 * Art. 135: "valor, isolado ou cumulativamente" read as: the cumulative value (which includes the expense itself) must
   not exceed 100 000 €.
-* Art. 138 n.º 1: the 36-month mean is compared exactly (36 × budget ≤ sum of the 36 monthly receipts).
+* Art. 138 n.º 1: the budgeted revenue is annual, so the mean is the sum of the 36 months divided
+  by three, compared exactly (3 × budget ≤ sum). The other reading: the mean is monthly, the sum
+  divided by 36.
 * Art. 142: the base is the transfers under Lei 73/2013 other than the FSM, including the IRS and VAT participations.
 * Art. 143 n.º 13: 180 days counted from 1 January 2025 (starting day not counted) end on 30 June 2025.
 * Art. 151: n.º 3 (consolidation debt) is modelled as a separate permission, not as an exception to the 50 % ceiling.
@@ -435,11 +437,17 @@ def art136Aplicavel137 (extincao : Option Date) (hoje : Date) (excecionalAutoriz
 
 /-! ## Art. 138 -/
 
-/-- Source: Lei 45-A/2024 [decreto] art. 138 n.os 1, 2 (vigor 1900-01-01). Budgeted 2026 revenue from property sales may
-not exceed the mean of the receipts of the 36 months before the month of preparation (`receitas36` = their sum), unless
-a sale contract has already been concluded. -/
+/-- Source: Lei 45-A/2024 [decreto] art. 138 n.os 1, 2 (vigor 1900-01-01). Budgeted 2026 revenue
+from property sales may not exceed the annual mean of the receipts of the 36 months before the
+month of preparation (`receitas36` = their sum), unless a sale contract has already been
+concluded. -/
 def orcamentoValido138 (orcamentado receitas36 : Cents) (contratoCelebrado : Bool) : Bool :=
-  contratoCelebrado || decide (36 * orcamentado ≤ receitas36)
+  contratoCelebrado || decide (3 * orcamentado ≤ receitas36)
+
+/-- With sales of 100 000 € in each of the 36 months, up to 1 200 000 € may be budgeted. -/
+example : [1200000 * euro, 1200000 * euro + 1].map
+    (orcamentoValido138 · (36 * (100000 * euro)) false) = [true, false] := by
+  decide
 
 /-- Source: Lei 45-A/2024 [decreto] art. 138 n.º 3 (vigor 1900-01-01). If the contract is not carried out in the year, the
 budgeted revenue (and the linked expense) are reduced by the unrealised amount. -/
