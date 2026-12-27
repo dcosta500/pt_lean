@@ -16,6 +16,21 @@ inserts: limits on initiative), 33 (only the art. 44 rule it inserts: legislativ
 Triaged: decreto arts. 20, 34, 40 (same text as anexo arts. 23, 50, 64, formalized there) and 71 (list of epigraphs).
 
 ## Modelling choices and readings
+* Art. 15 is the rule of before 2006. An observation, not a finding: the database does not mark it
+  revoked, and the later law settles the conflict. LO 1/2006 art. 11: «A Assembleia Legislativa da
+  Região Autónoma da Madeira é composta por 47 deputados eleitos mediante sufrágio universal,
+  directo e secreto, de harmonia com o princípio da representação proporcional, e por um único
+  círculo eleitoral, nos termos da presente lei»; art. 169: «Ficam revogados os diplomas que
+  disponham em coincidência ou em contrário com o estabelecido na presente lei». `seats` and
+  `totalSeats` keep the Statute's text.
+* With one single circle, art. 75 n.ºs 16 and 17 lose the distinction between circles that they rest
+  on. `meetingDayEntitlement`, `weeklyCircleTransport`, `portoSantoPassageEntitled` and
+  `portoSantoAjuda` take the text as written.
+* Art. 75 n.º 17: the Porto Santo deputy's ajudas de custo «de acordo com o previsto no n.º 15» are
+  read as due on the trips between the islands, at the amount of Government members. The other
+  reading also asks for the official mission of n.º 15.
+* The «Ministro da República» of the Statute is today the Representante da República, the name that
+  LO 1/2006 uses (art. 113).
 * Days: periods "de N dias" run consecutively from the day of the event, which is not counted. The
   Statute gives no counting rule, so Código Civil arts. 279 and 296 apply. An act that presupposes
   the event cannot come before it. By art. 279 d), «em caso de dúvida», eight and fifteen days are
@@ -106,11 +121,18 @@ instance : DecidablePred Crime.grave := fun c => by unfold Crime.grave; infer_in
 
 /-! ## Art. 15 -/
 
-/-- Source: Lei 130/1999 [anexo] art. 15 n.º 2 (vigor 2000-06-26). Seats of a circle: one per 3500 registered voters or fraction above 1750, never fewer than two. -/
+/-- Seats of a circle: one per 3500 registered voters or fraction above 1750, never fewer than two.
+The rule of before 2006: LO 1/2006 arts. 11 and 12 set 47 deputies and a single circle.
+
+Source: Lei 130/1999 [anexo] art. 15 n.º 2 (vigor 2000-06-26). -/
 def seats (voters : Nat) : Nat :=
   max 2 (voters / 3500 + (if 1750 < voters % 3500 then 1 else 0))
 
-/-- Source: Lei 130/1999 [anexo] art. 15 n.º 1 (vigor 2000-06-26). Each municipality is one electoral circle, so the total is the sum over municipalities. -/
+/-- Each municipality is one electoral circle, so the total is the sum over municipalities. The rule
+of before 2006: today the Assembly has 47 deputies, whatever the number of voters (LO 1/2006
+art. 11).
+
+Source: Lei 130/1999 [anexo] art. 15 n.º 1 (vigor 2000-06-26). -/
 def totalSeats (votersPerMunicipality : List Nat) : Nat :=
   (votersPerMunicipality.map seats).foldl (· + ·) 0
 
@@ -169,8 +191,9 @@ def canExercise (p : Power) (supporters totalDeputies : Nat) : Prop :=
 instance (p : Power) (s t : Nat) : Decidable (canExercise p s t) := by
   unfold canExercise; split <;> infer_instance
 
-/-- With 49 deputies, 5 can request review (5 ≥ 4.9) but 4 cannot. -/
-example : canExercise .requestConstitutionalReview 5 49 ∧ ¬ canExercise .requestConstitutionalReview 4 49 := by decide
+/-- With the 47 deputies of LO 1/2006, 5 can request review (5 ≥ 4.7) but 4 cannot. -/
+example : canExercise .requestConstitutionalReview 5 47 ∧
+    ¬ canExercise .requestConstitutionalReview 4 47 := by decide
 
 /-! ## Art. 23 -/
 
@@ -575,6 +598,14 @@ def missionAjuda (distanceMetres : Nat) (ajudaGovernment : Cents) : Cents :=
 /-- Source: Lei 130/1999 [anexo] art. 75 n.º 17 (vigor 1900-01-01). The deputy for Porto Santo is entitled to an air or sea passage Porto Santo - Madeira on official requisition when necessary. -/
 def portoSantoPassageEntitled (electedForPortoSanto officialRequisition necessary : Bool) : Prop :=
   electedForPortoSanto = true ∧ officialRequisition = true ∧ necessary = true
+
+/-- The same deputy's ajudas de custo, those of n.º 15 (the amount of Government members), on a trip
+between the two islands.
+
+Source: Lei 130/1999 [anexo] art. 75 n.º 17 (vigor 1900-01-01). -/
+def portoSantoAjuda (electedForPortoSanto betweenIslands : Bool)
+    (ajudaGovernment : Cents) : Cents :=
+  if electedForPortoSanto && betweenIslands then ajudaGovernment else 0
 
 /-- Source: Lei 130/1999 [anexo] art. 75 n.º 18 (vigor 1900-01-01). Time in regional political office adds to time as office holder in sovereign bodies. -/
 def politicalOfficeDays (regionalDays sovereignDays : Nat) : Nat := regionalDays + sovereignDays

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 112/2009 (regime jurídico da violência doméstica), selected articles (batch 007)
@@ -6,8 +7,9 @@ import Law.Common
 ## Articles formalized
 * 2 (definitions: victim, including children/youth exposed to domestic violence; especially vulnerable victim).
 * 9 (consent to support: adults, ≥ 16, 12 – 15, < 12; urgency fallback; revocation; LPCJP urgency procedures).
-* 20 (protection: threat condition, protective testimony, teleassistance ≤ 6 months with prorogation, automatic
-  extinction after the initial term plus two prorogations, hidden address on request).
+* 20 (protection: threat condition, protective testimony, teleassistance ≤ 6 months with
+  prorogation, its extinction or prorogation communicated, automatic extinction after the initial
+  term plus two prorogations, hidden address on request).
 * 29-A (72-hour evidence deadline after the complaint, unless avocação; referral to local support structures).
 * 31 (urgent coercive measures: 48-hour pondering window, consent for the programme measure, cumulability,
   relevance of c) and d) when the victim already left the residence, communication to the MP).
@@ -20,19 +22,36 @@ import Law.Common
 
 ## Modelling choices and readings
 * Ages are whole years (`Nat`). Art. 2 a) "até aos 18 anos" is read as "under 18" (`age < 18`).
-* Hours are `Nat`; months are `Nat` counts.
+* Hours are `Nat`; term lengths fixed in months are `Nat`. The teleassistance and shelter periods
+  run between dates (`Law.Prazos.addMonths`, CC 279 c)): as durations, their last day counts and
+  does not pass from a Sunday or holiday.
+* Arts. 29-A n.º 1 and 31 n.º 1: the 72 and 48 hours are clock hours, for the law wants the fastest
+  protection («no mais curto período de tempo possível sem exceder as 72 horas», «no prazo máximo de
+  48 horas»). The other reading, for the 48 hours only, is CC 279 d), «sendo havido como prazo de um
+  ou dois dias o designado por 24 ou 48 horas»: two days, with the end passed from a Sunday or
+  holiday. It is a rule for cases of doubt, and names no 72 hours.
 * Judgment facts ("ameaça séria", "imprescindível", "especial fragilidade", "circunstâncias impeçam ... em tempo
   útil", "a título excepcional") are `Bool` inputs.
 * Art. 9: "representante legal, ou na sua ausência ou se este for o agente do crime, da entidade designada pela lei"
   is `guardianConsent`: the legal representative's consent if available and not the offender, else the designated
   entity's. Under 12, the child is only heard (n.º 5), so its opinion is not a condition.
-* Art. 20 n.º 7: the automatic extinction point is "o prazo inicialmente determinado, acrescido de duas
-  prorrogações". The length of a prorogation is not fixed by n.º 4; the general function takes the two prorogation
-  lengths, and `teleAutoExtinctEqual` is the reading where each prorogation equals the initial term.
+* Art. 20 n.º 7: the automatic extinction point is "o prazo inicialmente determinado, acrescido de
+  duas prorrogações". With nothing communicated no prorogation was ordered, so the module reads each
+  of the two as long as the initial term (`teleAutoExtinctEqual`, used by `teleInForce`);
+  `teleAutoExtinct` takes other lengths, for the reading that allows them.
+* Art. 20 n.º 7: a communication counts from its day. An extinction ends the protection; a
+  prorogation communicated by the last day of the automatic term keeps it until an extinction, and a
+  later one does not revive it. How long a communicated prorogation lasts is not modelled (n.º 4
+  fixes no length).
+* Art. 43-A n.º 1: one leave of up to 10 days per forced departure. The article says nothing about a
+  second one after a new episode; earlier leaves are not added up (nor the days of art. 43-B).
 * Art. 43-B: money is in cents; to keep exact arithmetic the subsidy is computed ×30 (`subsidyTimes30`). The IAS is a
   parameter. For a) the number of days is the leave actually taken under art. 43-A.
 * Art. 83 n.º 1 does not say from when the 180 days run; we take the law's entry into force (art. 84) as the trigger
-  for the original text. The 180 days of art. 37-A n.º 9 run from a date not in the text and are left out.
+  for the original text; they are a period for an act, so the end passes from a Sunday or holiday.
+* The 180 days of art. 37-A n.º 9 have no start in the text and are left out. The article's present
+  text is that of Lei 57/2021, in force from 2021-08-17; that law is not in the database, so whether
+  the period runs from then cannot be checked.
 
 ## Findings
 * `subsidy_without_leaving_home_asymmetry`: depends on the reading. Art. 43-B n.º 1 a) pays
@@ -72,6 +91,7 @@ import Law.Common
 namespace Law.Acts.Lei_112_2009.P007
 
 open Law
+open Law.Prazos (addMonths fimDoPrazo)
 
 /-! ## Art. 2 — definitions -/
 
@@ -171,19 +191,53 @@ def teleInitialValid (months : Nat) : Bool := months ≤ 6
 circumstances justify it. -/
 def teleProrogationAllowed (justified : Bool) : Bool := justified
 
-/-- Source: Lei 112/2009 [corpo] art. 20 n.º 7 (vigor 2021-08-17). Months after the start at which teleassistance
-is automatically extinct absent a reasoned communication of extinction/prorogation: initial term plus two
-prorogations. -/
+/-- Months after the start at which teleassistance is extinct absent a communication: initial term
+plus two prorogations, of any lengths.
+
+Source: Lei 112/2009 [corpo] art. 20 n.º 7 (vigor 2021-08-17). -/
 def teleAutoExtinct (initial prorog1 prorog2 : Nat) : Nat := initial + prorog1 + prorog2
 
-/-- Source: Lei 112/2009 [corpo] art. 20 n.º 7 (vigor 2021-08-17). Reading where each prorogation equals the
-initially determined term. -/
+/-- The module's reading: each of the two prorogations is as long as the initial term.
+
+Source: Lei 112/2009 [corpo] art. 20 n.º 7 (vigor 2021-08-17). -/
 def teleAutoExtinctEqual (initial : Nat) : Nat := teleAutoExtinct initial initial initial
 
-/-- Source: Lei 112/2009 [corpo] art. 20 n.º 7 (vigor 2021-08-17). Whether teleassistance is still in force
-`elapsed` months after the start, absent any reasoned communication. -/
-def teleInForce (initial prorog1 prorog2 elapsed : Nat) (communicated : Bool) : Bool :=
-  communicated || elapsed < teleAutoExtinct initial prorog1 prorog2
+/-- The reasoned decision sent to the teleassistance body, with the day it was communicated. -/
+inductive TeleDecisao
+  | extincao (comunicada : Date)
+  | prorrogacao (comunicada : Date)
+  deriving DecidableEq, Repr
+
+/-- Whether teleassistance that began on `start` is in force on the day `hoje`, not before `start`.
+`decisoes` are the communications made, `[]` is silence; one dated after `hoje` does not exist yet.
+
+Source: Lei 112/2009 [corpo] art. 20 n.º 7 (vigor 2021-08-17). -/
+def teleInForce (start hoje : Date) (initial : Nat) (decisoes : List TeleDecisao) : Bool :=
+  let fim := addMonths start (teleAutoExtinctEqual initial)
+  let extinta := decisoes.any fun
+    | .extincao d => decide (d ≤ hoje)
+    | .prorrogacao _ => false
+  let prorrogada := decisoes.any fun
+    | .prorrogacao d => decide (d ≤ fim) && decide (d ≤ hoje)
+    | .extincao _ => false
+  !extinta && (decide (hoje ≤ fim) || prorrogada)
+
+/-- Six months from 2 March 2026 and silence: the protection lasts until 2 September 2027. -/
+example : [2, 3].map (fun d => teleInForce ⟨2026, 3, 2⟩ ⟨2027, 9, d⟩ 6 []) = [true, false] := by
+  decide +kernel
+
+/-- An extinction communicated on 2 July 2026 ends it that day, and it stays ended. -/
+example : [⟨2026, 7, 1⟩, ⟨2026, 7, 2⟩, ⟨2028, 3, 2⟩].map (fun hoje =>
+    teleInForce ⟨2026, 3, 2⟩ hoje 6 [.extincao ⟨2026, 7, 2⟩]) = [true, false, false] := by
+  decide +kernel
+
+/-- A prorogation communicated on 1 September 2026 keeps it two years after the start, until an
+extinction; one communicated the day after the automatic extinction does not. -/
+example : teleInForce ⟨2026, 3, 2⟩ ⟨2028, 3, 2⟩ 6 [.prorrogacao ⟨2026, 9, 1⟩] = true ∧
+    teleInForce ⟨2026, 3, 2⟩ ⟨2028, 3, 2⟩ 6
+      [.prorrogacao ⟨2026, 9, 1⟩, .extincao ⟨2028, 3, 2⟩] = false ∧
+    teleInForce ⟨2026, 3, 2⟩ ⟨2027, 9, 4⟩ 6 [.prorrogacao ⟨2027, 9, 3⟩] = false := by
+  decide +kernel
 
 theorem tele_auto_extinct_le_18 (initial : Nat) (h : teleInitialValid initial = true) :
     teleAutoExtinctEqual initial ≤ 18 := by
@@ -225,8 +279,10 @@ inductive UrgentMeasure
 for the judge to ponder these measures. -/
 def ponderDeadlineHours : Nat := 48
 
-/-- Source: Lei 112/2009 [corpo] art. 31 n.º 1 (vigor 2021-08-17). Pondering is timely within 48 h of constitution
-as arguido. -/
+/-- Pondering is timely within 48 clock hours of constitution as arguido; CC 279 d) would make them
+two days (see the header).
+
+Source: Lei 112/2009 [corpo] art. 31 n.º 1 (vigor 2021-08-17). -/
 def ponderTimely (hoursSinceArguido : Nat) : Bool := decide (hoursSinceArguido ≤ ponderDeadlineHours)
 
 /-- Source: Lei 112/2009 [corpo] art. 31 n.º 1-3 (vigor 2021-08-17). Whether a measure may be imposed: general CPP
@@ -307,8 +363,10 @@ the crime. -/
 def leaveEntitled (k : WorkerKind) (hasStatus forcedToLeaveHome : Bool) : Bool :=
   (k == .employee || k == .publicFunctions) && hasStatus && forcedToLeaveHome
 
-/-- Source: Lei 112/2009 [corpo] art. 43-A n.º 1-2 (vigor 2020-11-27). Leave days actually granted for a request of
-`requested` days (capped at 10); absences lose only remuneration. -/
+/-- Days granted for the one leave of a forced departure, asked for `requested` days (capped at 10);
+the absences lose only remuneration.
+
+Source: Lei 112/2009 [corpo] art. 43-A n.º 1-2 (vigor 2020-11-27). -/
 def leaveDays (k : WorkerKind) (hasStatus forcedToLeaveHome : Bool) (requested : Nat) : Nat :=
   if leaveEntitled k hasStatus forcedToLeaveHome then min requested leaveMaxDays else 0
 
@@ -418,10 +476,21 @@ def shelterAdmission (teamIndication emergency policeIndication victimRequest ri
 /-- Source: Lei 112/2009 [corpo] art. 68 n.º 3 (vigor 2015-10-03). Normal maximum shelter stay, in months. -/
 def shelterMaxMonths : Nat := 6
 
-/-- Source: Lei 112/2009 [corpo] art. 68 n.º 3-4 (vigor 2015-10-03). A stay of `months` is lawful if ≤ 6, or
-beyond 6 when exceptionally authorised on a reasoned opinion of the technical team with an assessment report. -/
-def shelterStayLawful (months : Nat) (exceptionalAuth reasonedOpinion assessmentReport : Bool) : Bool :=
-  decide (months ≤ shelterMaxMonths) || (exceptionalAuth && reasonedOpinion && assessmentReport)
+/-- A stay from `entrada` to `saida` (today, while it lasts) is lawful within six months, or beyond
+them when exceptionally authorised on a reasoned opinion of the team with an assessment report.
+
+Source: Lei 112/2009 [corpo] art. 68 n.º 3-4 (vigor 2015-10-03). -/
+def shelterStayLawful (entrada saida : Date)
+    (exceptionalAuth reasonedOpinion assessmentReport : Bool) : Bool :=
+  decide (saida ≤ addMonths entrada shelterMaxMonths) ||
+    (exceptionalAuth && reasonedOpinion && assessmentReport)
+
+/-- Entry on 2 March 2026: 2 September is within the six months; six months and twenty days are not,
+unless authorised. -/
+example : [2, 3, 22].map (fun d =>
+      shelterStayLawful ⟨2026, 3, 2⟩ ⟨2026, 9, d⟩ false false false) = [true, false, false] ∧
+    shelterStayLawful ⟨2026, 3, 2⟩ ⟨2026, 9, 22⟩ true true true = true := by
+  decide +kernel
 
 /-! ## Arts. 83 – 84 — regulation and entry into force -/
 
@@ -432,9 +501,11 @@ def publication : Date := ⟨2009, 9, 16⟩
 /-- Source: Lei 112/2009 [corpo] art. 84 (vigor 1900-01-01). The law enters into force 30 days after publication. -/
 def entryIntoForce : Date := publication.addDays 30
 
-/-- Source: Lei 112/2009 [corpo] art. 83 n.º 1 (vigor 2021-08-17). Regulatory acts within 180 days (counted from
-entry into force, our reading). -/
-def regulationDeadline (trigger : Date := entryIntoForce) : Date := trigger.addDays 180
+/-- Regulatory acts within 180 days, counted from entry into force (our reading); the end passes
+from a Sunday or holiday.
+
+Source: Lei 112/2009 [corpo] art. 83 n.º 1 (vigor 2021-08-17). -/
+def regulationDeadline (trigger : Date := entryIntoForce) : Date := fimDoPrazo trigger 180
 
 theorem entry_into_force_date : entryIntoForce = ⟨2009, 10, 16⟩ := by decide +kernel
 
