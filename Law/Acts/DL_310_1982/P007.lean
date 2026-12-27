@@ -7,8 +7,11 @@ import Law.Common
 All [corpo]: 7, 9, 18, 20, 21, 22, 24, 31, 32, 36, 37, 40, 41, 42.
 
 ## Modelling choices and readings
-* Periods of service are counted in whole months (`Nat`); «pelo menos N anos» is `≥ 12·N`, «mais de N anos»
-  is `> 12·N`, «menos de N anos» is `< 12·N`. Art. 22 n.º 3 «5 anos completos» uses completed years.
+* Periods of service or practice are whole months and the days beyond them (`Nat`), and the caller
+  adds up the periods. «Pelo menos N anos» is `≥ 12·N` months and «menos de N anos» `< 12·N`;
+  «mais de N anos» (arts. 21 n.º 3, 36 n.º 2, 40) is more than `12·N` months from one day on, so a
+  practice of a year with interruptions is added up too. Art. 22 n.º 3 «5 anos completos» uses
+  completed years.
 * Weekly working time is in hours, the daily schedule of art. 32 n.º 11 in minutes from midnight.
 * Judgment facts and acts of other bodies (aproveitamento, «currículo ... idóneo», «fundamentação técnica ou
   deontológica», authorisations, «outros preceitos legais aplicáveis») are `Bool` inputs.
@@ -28,11 +31,12 @@ All [corpo]: 7, 9, 18, 20, 21, 22, 24, 31, 32, 36, 37, 40, 41, 42.
 ## Findings
 * Art. 40 n.º 8 a) to c) (transition into the clínica geral career) uses «menos de 10 anos», «mais
   de 10 anos e menos de 20 anos» and «mais de 20 anos»: a doctor with exactly 10 or exactly 20
-  years of exercise falls in no alínea (`art40_8_gap_at_10_years`, `art40_8_gap_at_20_years`).
+  years, to the day, falls in no alínea (`art40_8_gap_at_10_years`, `art40_8_gap_at_20_years`).
   Art. 40 n.º 5 a) and b) («menos de 10 anos», «mais de 10 anos») has the same gap at exactly 10
-  years only (`art40_5_gap_at_10_years`). The periods are read as exact durations, in months. No
-  other number of art. 40 gives those values to an alínea; n.º 10 imports the same «módulos de
-  tempo» for outside candidates. These are transitional rules of 1982, already spent.
+  years only (`art40_5_gap_at_10_years`). The periods are read as exact durations: a day more is
+  already more. No other number of art. 40 gives those values to an alínea; n.º 10 imports the
+  same «módulos de tempo» for outside candidates. These are transitional rules of 1982, already
+  spent.
 
 ## Notes (not findings)
 * Art. 32: in every regime of n.ºs 2 and 3 with programmed hours exactly 3 weekly hours are unprogrammed, as n.º 5
@@ -55,6 +59,10 @@ Art. 7 n.ºs 2–4, 6–7, 9, 11, 16; art. 20 n.ºs 1–2, 4–7 (profile and du
 
 namespace Law.Acts.DL_310_1982.P007
 open Law
+
+/-- More than `limit` months, for a time given as whole months and the days beyond them. -/
+def moreThanMonths (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
 
 /-! ## Art. 7 — training -/
 
@@ -183,23 +191,34 @@ def reciclagemPlanValid (completedYears monthsAlreadyUsed monthsRequested hospit
   decide (monthsAlreadyUsed + monthsRequested ≤ reciclagemEntitlementMonths completedYears) &&
   decide (4 ≤ hospitalMonths) && decide (hospitalMonths ≤ monthsRequested) && arsAgreement
 
-/-- Source: DL 310/1982 [corpo] art. 21 n.ºs 2–4 (vigor 1900-01-01). Access to each general-practice grade: clínica geral by passing the internato geral; the assistente internato complementar is open to its interns and to clínicos gerais with more than 5 years of service and at least one reciclagem (art. 22 n.º 3); consultor by concurso with exams, ≥ 5 years as assistente and ≥ 10 years in general practice. -/
+/-- Source: DL 310/1982 [corpo] art. 21 n.ºs 2–4 (vigor 1900-01-01). Clínica geral by passing the
+internato geral; the assistente internato is open to its interns and to clínicos gerais with more
+than 5 years of service and a reciclagem (art. 22 n.º 3); consultor by concurso with exams, ≥ 5
+years as assistente and ≥ 10 in general practice. `daysService`: days beyond the whole months. -/
 def cgMayAccess (target : CGGrade) (current : Option CGGrade) (isInterno : Bool)
-    (monthsService monthsInGrade monthsInClinicaGeral reciclagensCompleted : Nat)
+    (monthsService daysService monthsInGrade monthsInClinicaGeral reciclagensCompleted : Nat)
     (passedInternatoGeral : Bool) : Bool :=
   match target with
   | .clinicaGeral => passedInternatoGeral
   | .assistente => isInterno ||
-      (current == some .clinicaGeral && decide (monthsService > 12 * 5) && decide (reciclagensCompleted ≥ 1))
+      (current == some .clinicaGeral && moreThanMonths (12 * 5) monthsService daysService &&
+        decide (reciclagensCompleted ≥ 1))
   | .consultor => current == some .assistente && decide (monthsInGrade ≥ 12 * 5) &&
       decide (monthsInClinicaGeral ≥ 12 * 10)
 
-/-- A clínico geral with more than 5 years has already earned a 6-month reciclagem entitlement (art. 22 n.º 3), so the reciclagem demanded by art. 21 n.º 3 is always reachable. -/
-theorem art21_candidate_has_reciclagem_entitlement (years : Nat) (h : years > 5) :
+/-- A clínico geral with more than 5 years of service has at least 5 completed years and so a
+6-month reciclagem entitlement (art. 22 n.º 3): the reciclagem of art. 21 n.º 3 is reachable. -/
+theorem art21_candidate_has_reciclagem_entitlement (years : Nat) (h : 5 ≤ years) :
     reciclagemEntitlementMonths years ≥ 6 := by
   unfold reciclagemEntitlementMonths
   have : years / 5 ≥ 1 := (Nat.le_div_iff_mul_le (by decide)).mpr (by omega)
   omega
+
+/-- A clínico geral with a reciclagem: not with 5 years of service to the day, yes with twenty days
+more. -/
+example : cgMayAccess .assistente (some .clinicaGeral) false 60 0 0 0 1 false = false ∧
+    cgMayAccess .assistente (some .clinicaGeral) false 60 20 0 0 1 false = true := by
+  decide +kernel
 
 /-- A minimum reciclagem (4 hospital months) fits in the first 6-month entitlement. -/
 theorem first_reciclagem_feasible : reciclagemPlanValid 5 0 4 4 true = true := by decide
@@ -343,10 +362,18 @@ def clinicoGeralCriteria (groupDConcelho : Bool) : List CGCriterion :=
   if groupDConcelho then [.graduationOrInternatoScore, .residenceOrPracticeInConcelho, .otherCurriculum]
   else [.residenceOrPracticeInConcelho, .graduationOrInternatoScore, .otherCurriculum]
 
-/-- Source: DL 310/1982 [corpo] art. 36 n.º 2 b) and II a) (vigor 1900-01-01). The residence/practice criterion is met by electoral registration in the concelho or by more than one year (> 12 months) of clinical practice there, confirmed by the ARS. -/
-def residenceCriterionMet (registeredVoterInConcelho : Bool) (monthsPracticeInConcelho : Nat)
-    (confirmedByARS : Bool) : Bool :=
-  registeredVoterInConcelho || (decide (monthsPracticeInConcelho > 12) && confirmedByARS)
+/-- Source: DL 310/1982 [corpo] art. 36 n.º 2 b) and II a) (vigor 1900-01-01). Met by electoral
+registration in the concelho or by clinical practice there for more than one year, confirmed by the
+ARS (`daysPracticeInConcelho`: days beyond the whole months). -/
+def residenceCriterionMet (registeredVoterInConcelho : Bool)
+    (monthsPracticeInConcelho daysPracticeInConcelho : Nat) (confirmedByARS : Bool) : Bool :=
+  registeredVoterInConcelho ||
+    (moreThanMonths 12 monthsPracticeInConcelho daysPracticeInConcelho && confirmedByARS)
+
+/-- A year of practice to the day does not meet the criterion; a year and twenty days does. -/
+example : residenceCriterionMet false 12 0 true = false ∧
+    residenceCriterionMet false 12 20 true = true := by
+  decide +kernel
 
 /-- Source: DL 310/1982 [corpo] art. 36 n.º 3 (vigor 1900-01-01). Ordered preference criteria for placing assistentes de clínica geral. -/
 def assistenteCGCriteria : List CGCriterion := [.finalInternatoExam, .sameARSAsInternato, .otherCurriculum]
@@ -431,50 +458,66 @@ def art40_1_mayApplyNext (post : OldSPPost) (hadCourseAtTransition courseConclud
 def mayHeadHealthCentre (transferredWithoutCourse assistenteCGInQuadro : Bool) : Bool :=
   !transferredWithoutCourse || !assistenteCGInQuadro
 
-/-- Source: DL 310/1982 [corpo] art. 40 n.º 5 a)–c) (vigor 1900-01-01). Former ultramar doctors, on request: with the course, < 10 years → assistente SP, > 10 years → delegado; > 20 years with director/inspector title, or ≥ 2 years director of Macau health services → chefe de serviço SP. -/
-def art40_5 (monthsService : Nat) (hasCourse titleDirectorOrInspector : Bool) (monthsDirectorMacau : Nat) :
-    List Target :=
+/-- Source: DL 310/1982 [corpo] art. 40 n.º 5 a)–c) (vigor 1900-01-01). Former ultramar doctors, on
+request: with the course, < 10 years → assistente SP, > 10 years → delegado; > 20 years with
+director/inspector title, or ≥ 2 years director of Macau health services → chefe de serviço SP.
+`daysService`: days beyond the whole months. -/
+def ultramarTransition40n5 (monthsService daysService : Nat)
+    (hasCourse titleDirectorOrInspector : Bool) (monthsDirectorMacau : Nat) : List Target :=
   (if hasCourse && decide (monthsService < 12 * 10) then [.assistenteSP] else []) ++
-  (if hasCourse && decide (monthsService > 12 * 10) then [.delegadoSaude] else []) ++
-  (if (decide (monthsService > 12 * 20) && titleDirectorOrInspector) || decide (monthsDirectorMacau ≥ 24)
+  (if hasCourse && moreThanMonths (12 * 10) monthsService daysService then [.delegadoSaude]
+    else []) ++
+  (if (moreThanMonths (12 * 20) monthsService daysService && titleDirectorOrInspector) ||
+      decide (monthsDirectorMacau ≥ 24)
     then [.chefeServicoSP] else [])
 
-/-- Source: DL 310/1982 [corpo] art. 40 n.º 6 (vigor 1900-01-01). Doctors with more than 10 years of exercise and the course hold the assistente de saúde pública grade. -/
-def art40_6 (monthsExercise : Nat) (hasCourse : Bool) : Bool :=
-  hasCourse && decide (monthsExercise > 12 * 10)
+/-- Source: DL 310/1982 [corpo] art. 40 n.º 6 (vigor 1900-01-01). Doctors with more than 10 years of
+exercise and the course hold the assistente de saúde pública grade (`daysExercise`: days beyond the
+whole months). -/
+def assistenteSaudePublica40n6 (monthsExercise daysExercise : Nat) (hasCourse : Bool) : Bool :=
+  hasCourse && moreThanMonths (12 * 10) monthsExercise daysExercise
 
-/-- Source: DL 310/1982 [corpo] art. 40 n.º 8 a)–c) and n.º 10 (vigor 1900-01-01). Transition (or outside candidacy) into the general-practice career by years of compatible exercise: < 10 → clínico geral; > 10 and < 20 → assistente; > 20 → consultor. -/
-def art40_8 (monthsExercise : Nat) : Option Target :=
+/-- Source: DL 310/1982 [corpo] art. 40 n.º 8 a)–c) and n.º 10 (vigor 1900-01-01). Transition (or
+outside candidacy) into general practice by compatible exercise: < 10 years → clínico geral; > 10
+and < 20 → assistente; > 20 → consultor. `daysExercise`: days beyond the whole months. -/
+def clinicaGeralTransition40n8 (monthsExercise daysExercise : Nat) : Option Target :=
   if monthsExercise < 12 * 10 then some .clinicoGeral
-  else if 12 * 10 < monthsExercise ∧ monthsExercise < 12 * 20 then some .assistenteCG
-  else if monthsExercise > 12 * 20 then some .consultorCG
+  else if moreThanMonths (12 * 10) monthsExercise daysExercise ∧ monthsExercise < 12 * 20 then
+    some .assistenteCG
+  else if moreThanMonths (12 * 20) monthsExercise daysExercise then some .consultorCG
   else none
 
-/-- Finding: exactly 10 years of exercise matches no alínea of art. 40 n.º 8. -/
-theorem art40_8_gap_at_10_years : art40_8 (12 * 10) = none := by decide
+/-- Finding: exactly 10 years of exercise, to the day, matches no alínea of art. 40 n.º 8. -/
+theorem art40_8_gap_at_10_years : clinicaGeralTransition40n8 (12 * 10) 0 = none := by decide
 
-/-- Finding: exactly 20 years of exercise matches no alínea of art. 40 n.º 8. -/
-theorem art40_8_gap_at_20_years : art40_8 (12 * 20) = none := by decide
+/-- Finding: exactly 20 years of exercise, to the day, matches no alínea of art. 40 n.º 8. -/
+theorem art40_8_gap_at_20_years : clinicaGeralTransition40n8 (12 * 20) 0 = none := by decide
 
-/-- The only gaps of art. 40 n.º 8 are exactly 10 and exactly 20 years. -/
-theorem art40_8_gaps_exact (m : Nat) : art40_8 m = none ↔ m = 120 ∨ m = 240 := by
-  unfold art40_8
-  constructor
-  · intro h
-    by_cases h1 : m < 12 * 10
-    · simp [h1] at h
-    · by_cases h2 : 12 * 10 < m ∧ m < 12 * 20
-      · simp [h1, h2] at h
-      · by_cases h3 : m > 12 * 20
-        · simp [h1, h2, h3] at h
-        · omega
-  · rintro (rfl | rfl) <;> decide
+/-- The only gaps of art. 40 n.º 8 are exactly 10 and exactly 20 years, to the day. -/
+theorem art40_8_gaps_exact (m d : Nat) :
+    clinicaGeralTransition40n8 m d = none ↔ (m = 120 ∨ m = 240) ∧ d = 0 := by
+  unfold clinicaGeralTransition40n8 moreThanMonths
+  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  repeat' split
+  all_goals simp
+  all_goals omega
 
-/-- Finding: an ultramar doctor with the course and exactly 10 years (no title) gets no transition under art. 40 n.º 5. -/
-theorem art40_5_gap_at_10_years : art40_5 (12 * 10) true false 0 = [] := by decide
+/-- Ten or twenty years and twenty days are more than ten or twenty years: no gap. -/
+example : clinicaGeralTransition40n8 120 20 = some .assistenteCG ∧
+    clinicaGeralTransition40n8 240 20 = some .consultorCG ∧
+    assistenteSaudePublica40n6 120 0 true = false ∧ assistenteSaudePublica40n6 120 20 true = true ∧
+    ultramarTransition40n5 120 20 true false 0 = [.delegadoSaude] ∧
+    ultramarTransition40n5 240 20 true true 0 = [.delegadoSaude, .chefeServicoSP] := by
+  decide +kernel
 
-/-- Art. 40 n.º 5 b) and c) both apply to a doctor with more than 20 years, the course and a director title. -/
-theorem art40_5_b_c_overlap : art40_5 (12 * 21) true true 0 = [.delegadoSaude, .chefeServicoSP] := by decide
+/-- Finding: an ultramar doctor with the course and exactly 10 years, to the day (no title), gets no
+transition under art. 40 n.º 5. -/
+theorem art40_5_gap_at_10_years : ultramarTransition40n5 (12 * 10) 0 true false 0 = [] := by decide
+
+/-- Art. 40 n.º 5 b) and c) both apply to a doctor with more than 20 years, the course and a
+director title. -/
+theorem art40_5_b_c_overlap :
+    ultramarTransition40n5 (12 * 21) 0 true true 0 = [.delegadoSaude, .chefeServicoSP] := by decide
 
 /-- Source: DL 310/1982 [corpo] art. 40 n.º 7 (vigor 1900-01-01). Interns of the general-practice internato begun in 1981 may become clínicos gerais, keeping their locality and counting seniority from the internato start. -/
 def art40_7_mayTransit (internatoStartYear : Nat) : Bool := internatoStartYear == 1981

@@ -29,7 +29,11 @@ import Law.Prazos.Counting
   business-day predicate `biz` (a parameter: calendar). Periods in months/years use `Law.Prazos.addMonths`.
 * Facts for the administration or the producer to judge ("tecnicamente exequível", "devidamente fundamentado",
   "quando apropriado", "se justifica") are `Bool` inputs.
-* 4 n.º 2: exclusion a) has no time limit; b) three years and c) one year are strict ("inferior a").
+* 4 n.º 1 i) ii) «vida útil superior a um ano» and 33 f) «duração superior a um mês» are counted
+  between the two dates (`addMonths`, Código Civil art. 279 c)): over the period is an end after the
+  corresponding day.
+* 4 n.º 2: exclusion a) has no time limit; b) three years and c) one year are strict ("inferior a")
+  and are given in whole months of storage.
   The exclusion prevails over n.º 1 i) ii) (permanent installation used for temporary storage).
 * 27 n.º 3: "meios electrónicos ... nomeadamente publicação na página da Internet ... e da publicação de
   anúncios" is read cumulatively (website and notices in two successive editions of a regional newspaper); the
@@ -73,11 +77,12 @@ inductive FinalidadeUso
   | antesEliminacao
   deriving DecidableEq, Repr
 
-/-- An installation, for the definition of landfill. `uso` is the temporary use made of it, with the duration
-in months of the storage. -/
+/-- An installation, for the definition of landfill. Its useful life runs from `inicioVida` to
+`fimVida`; `uso` is the temporary use made of it, with the duration in months of the storage. -/
 structure Instalacao where
   deposicaoParaEliminacao : Bool
-  vidaUtilMeses : Nat
+  inicioVida : Date
+  fimVida : Date
   uso : Option (FinalidadeUso × Nat)
 
 /-- Source: DLR 29/2011/A [decreto] art. 4 n.º 2 (vigor 1900-01-01). Uses excluded from the definition of
@@ -90,8 +95,8 @@ def usoExcluidoDeAterro (f : FinalidadeUso) (meses : Nat) : Bool :=
   | .antesEliminacao => decide (meses < 12)
 
 /-- Source: DLR 29/2011/A [decreto] art. 4 n.º 1 i) (vigor 1900-01-01). A permanent installation is one whose
-useful life exceeds one year (12 months). -/
-def instalacaoPermanente (i : Instalacao) : Bool := decide (12 < i.vidaUtilMeses)
+useful life exceeds one year. -/
+def instalacaoPermanente (i : Instalacao) : Bool := decide (addMonths i.inicioVida 12 < i.fimVida)
 
 /-- Source: DLR 29/2011/A [decreto] art. 4 n.º 1 i) and n.º 2 (vigor 1900-01-01). Landfill: an installation
 for disposal by deposit, or a permanent installation used for temporary storage, unless the use is one of the
@@ -101,6 +106,11 @@ def eAterro (i : Instalacao) : Bool :=
   !(match i.uso with
     | some (f, m) => usoExcluidoDeAterro f m
     | none => false)
+
+/-- A useful life of one year to the day is not permanent; one year and twenty days is. -/
+example : eAterro ⟨false, ⟨2026, 3, 2⟩, ⟨2027, 3, 2⟩, some (.antesEliminacao, 12)⟩ = false ∧
+    eAterro ⟨false, ⟨2026, 3, 2⟩, ⟨2027, 3, 22⟩, some (.antesEliminacao, 12)⟩ = true := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 4 n.º 1 ttt) (vigor 1900-01-01). Waste: any substance or object that
 the holder discards, intends to discard or is obliged to discard. -/
@@ -162,10 +172,12 @@ theorem armazenagem_valorizacao_nao_e_aterro (i : Instalacao) (m : Nat)
 /-- Exactly at three years (storage before recovery) or one year (before disposal), in a permanent
 installation, the use is landfill: the exclusions are strict. -/
 theorem limites_estritos_do_n2 :
-    eAterro ⟨false, 24, some (.antesValorizacaoOuTratamento, 36)⟩ = true ∧
-    eAterro ⟨false, 24, some (.antesValorizacaoOuTratamento, 35)⟩ = false ∧
-    eAterro ⟨false, 24, some (.antesEliminacao, 12)⟩ = true ∧
-    eAterro ⟨false, 24, some (.antesEliminacao, 11)⟩ = false := by decide
+    let dois_anos (uso : FinalidadeUso × Nat) : Instalacao :=
+      ⟨false, ⟨2026, 3, 2⟩, ⟨2028, 3, 2⟩, some uso⟩
+    eAterro (dois_anos (.antesValorizacaoOuTratamento, 36)) = true ∧
+    eAterro (dois_anos (.antesValorizacaoOuTratamento, 35)) = false ∧
+    eAterro (dois_anos (.antesEliminacao, 12)) = true ∧
+    eAterro (dois_anos (.antesEliminacao, 11)) = false := by decide
 
 /-- A transport container is never tertiary packaging, whatever its purpose. -/
 theorem contentor_modal_nao_e_terciaria (e : Embalagem) (h : e.contentorDeTransporteModal = true) :
@@ -338,9 +350,14 @@ month) are only recommended. -/
 def requisito33f (nomeComum codigoLER : Bool) : Bool := nomeComum && codigoLER
 
 /-- Source: DLR 29/2011/A [decreto] art. 33 f) (vigor 1900-01-01). The recommended filling date on the
-container applies when storage lasts over a month (the producer and carrier are recommended in any case);
-not a condition of compliance. -/
-def recomendacao33f (duracaoMeses : Nat) : Bool := decide (1 < duracaoMeses)
+container applies when storage, from `inicio` to `fim`, lasts over a month (the producer and carrier
+are recommended in any case); not a condition of compliance. -/
+def recomendacao33f (inicio fim : Date) : Bool := decide (addMonths inicio 1 < fim)
+
+/-- One month to the day is not over a month; one month and twenty days is. -/
+example : recomendacao33f ⟨2026, 3, 2⟩ ⟨2026, 4, 2⟩ = false ∧
+    recomendacao33f ⟨2026, 3, 2⟩ ⟨2026, 4, 22⟩ = true := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 33 (vigor 1900-01-01). Minimum technical requirements met: a) to e)
 for the place and f) for the containers. -/

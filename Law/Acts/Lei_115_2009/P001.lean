@@ -41,6 +41,8 @@ Art. 20 (afectação), art. 138 (competência material), see the triage file.
 * Art. 7 n.º 1 g): "até aos 3 anos de idade" is read as age in months at most 36 (until the child's third
   birthday); "até aos 5 anos" likewise at most 60. "Excepcionalmente" is an input (`exceptional`), as are the
   child's interest and the existence of conditions.
+* Art. 38 n.º 5 «exceda um ano»: one year and one day is already more. The input has the whole
+  months left to serve and the days beyond them.
 * Art. 9 n.º 2 c): "sempre que se revele benéfico para o seu tratamento prisional" is an input.
 * Art. 118 c): "o seu estado de saúde, física ou psíquica, ou de autonomia se mostre incompatível com a normal
   manutenção em meio prisional ou afecte a sua capacidade para entender o sentido da execução" is read as
@@ -175,10 +177,18 @@ young or illiterate reclusos. "Jovem" is an input because art. 38 does not fix a
 def schoolingPriority (jovem iletrado : Bool) : Bool := jovem || iletrado
 
 /-- Source: Lei 115/2009 [anexo] art. 38 n.º 5 (vigor 1900-01-01). A foreign recluso whose mother tongue is not
-Portuguese is guaranteed Portuguese teaching "pelo menos" when the time left to serve exceeds one year (12 months);
-this is the sufficient condition, further guarantees are not excluded. -/
-def portugueseCourseGuaranteed (foreigner nonPortugueseMotherTongue : Bool) (remainingMonths : Nat) : Bool :=
-  foreigner && nonPortugueseMotherTongue && decide (12 < remainingMonths)
+Portuguese is guaranteed Portuguese teaching "pelo menos" when the time left to serve exceeds one
+year; this is the sufficient condition, further guarantees are not excluded.
+
+`remainingDays`: days beyond the whole months. -/
+def portugueseCourseGuaranteed (foreigner nonPortugueseMotherTongue : Bool)
+    (remainingMonths remainingDays : Nat) : Bool :=
+  foreigner && nonPortugueseMotherTongue &&
+  (decide (12 < remainingMonths) || (remainingMonths == 12 && decide (0 < remainingDays)))
+
+/-- One year and ten days left exceed one year; one year to the day does not. -/
+example : portugueseCourseGuaranteed true true 12 10 = true ∧
+    portugueseCourseGuaranteed true true 12 0 = false := by decide
 
 /-! ## Art. 53: employment -/
 

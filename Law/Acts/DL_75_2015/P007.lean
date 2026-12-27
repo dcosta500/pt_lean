@@ -31,7 +31,9 @@ administration) — `organisational`.
 * Lei 50/2006 frames: reused from `Law.Coimas.Ambiente` (not restated).
 
 ## Modelling choices and readings
-* Art. 3 q): durations in months (one year = 12, three years = 36); "mais de" is strict. The five waste
+* Art. 3 c) ii) and q): «vida útil superior a um ano» and «Mais de seis meses / um ano / três
+  anos» are counted between the two dates (`addMonths`, Código Civil art. 279 c)): over the period
+  is an end after the corresponding day. Thresholds in months (one year = 12). The five waste
   categories are an enumeration; "categoria A" and "perigosos no plano de gestão" share the no-period branch.
 * Art. 18 e) i): hours counted from the moment the breach is verified (the text says "sempre que se verificar");
   this start is an input. Art. 18 f) is encoded as a Bool obligation to keep the installation stopped.
@@ -64,12 +66,20 @@ g)–m) (qualitative duties, only as labels for art. 21); art. 19 n.ºs 2–5 (p
 namespace Law.Acts.DL_75_2015.P007
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Art. 3 — concepts -/
 
 /-- Source: DL 75/2015 [decreto] art. 3 n.º 1 c) ii) (vigor 2019-08-22). A temporary-storage installation
-is a permanent one (hence an aterro) when its useful life is more than one year (months). -/
-def permanentInstallation (usefulLifeMonths : Nat) : Bool := decide (12 < usefulLifeMonths)
+is a permanent one (hence an aterro) when its useful life, from `lifeStart` to `lifeEnd`, is more
+than one year. -/
+def permanentInstallation (lifeStart lifeEnd : Date) : Bool :=
+  decide (addMonths lifeStart 12 < lifeEnd)
+
+/-- One year to the day is not permanent; one year and twenty days is. -/
+example : permanentInstallation ⟨2026, 3, 2⟩ ⟨2027, 3, 2⟩ = false ∧
+    permanentInstallation ⟨2026, 3, 2⟩ ⟨2027, 3, 22⟩ = true := by
+  decide +kernel
 
 /-- Waste categories distinguished by art. 3 n.º 1 q). -/
 inductive WasteCat
@@ -89,37 +99,68 @@ def minMonths : WasteCat → Option Nat
   | .catA => none
   | .hazardousInPlan => none
 
-/-- Source: DL 75/2015 [decreto] art. 3 n.º 1 q) (vigor 2019-08-22). «Instalação de resíduos»: designated
-surface used for the period of i)–iv), excluding excavation voids refilled with waste for rehabilitation,
-geomechanical stabilisation or as a requirement of the mining method. -/
-def isWasteFacility (cat : WasteCat) (months : Nat) (refilledVoid : Bool) : Bool :=
+/-- Source: DL 75/2015 [decreto] art. 3 n.º 1 q) (vigor 2019-08-22). «Instalação de resíduos»:
+surface used from `start` to `finish` for the period of i)–iv), excluding excavation voids refilled
+with waste for rehabilitation, geomechanical stabilisation or as a requirement of the mining
+method. -/
+def isWasteFacility (cat : WasteCat) (start finish : Date) (refilledVoid : Bool) : Bool :=
   !refilledVoid &&
   match minMonths cat with
   | none => true
-  | some m => decide (m < months)
+  | some m => decide (addMonths start m < finish)
 
 /-- Source: DL 75/2015 [decreto] art. 3 n.º 2 (vigor 2019-08-22). The act's concepts prevail over the
 corresponding definitions of the regimes of art. 2 n.º 2. -/
 def prevailingConcept {α : Type} (actConcept : α) (_sectoral : Option α) : α := actConcept
 
 /-- Longer use never removes the qualification (q) is monotone in the duration). -/
-theorem wasteFacility_mono (c : WasteCat) (a b : Nat) (v : Bool) (h : a ≤ b)
-    (ha : isWasteFacility c a v = true) : isWasteFacility c b v = true := by
-  cases c <;> cases v <;> simp_all [isWasteFacility, minMonths] <;> omega
+theorem wasteFacility_mono (c : WasteCat) (start a b : Date) (v : Bool) (h : a ≤ b)
+    (ha : isWasteFacility c start a v = true) : isWasteFacility c start b v = true := by
+  unfold isWasteFacility at *
+  cases hm : minMonths c with
+  | none => simp_all
+  | some m =>
+    simp_all
+    exact Nat.lt_of_lt_of_le ha.2 h
 
-/-- At exactly 6 / 12 / 36 months a surface is not yet a waste facility ("mais de"). -/
-theorem wasteFacility_boundaries :
-    isWasteFacility .hazardousUnforeseen 6 false = false ∧
-    isWasteFacility .nonInertNonHazardous 12 false = false ∧
-    isWasteFacility .inertEtc 36 false = false ∧
-    isWasteFacility .catA 0 false = true := by decide
+/-- On the day that completes exactly 6 / 12 / 36 months a surface is not yet a waste facility
+("mais de"); category A needs no time at all. -/
+theorem wasteFacility_boundaries (start : Date) :
+    isWasteFacility .hazardousUnforeseen start (addMonths start 6) false = false ∧
+    isWasteFacility .nonInertNonHazardous start (addMonths start 12) false = false ∧
+    isWasteFacility .inertEtc start (addMonths start 36) false = false ∧
+    isWasteFacility .catA start start false = true := by
+  have h (d : Date) : decide (d < d) = false := decide_eq_false (Nat.lt_irrefl d.key)
+  exact ⟨h _, h _, h _, rfl⟩
+
+/-- Six months and twenty days of hazardous waste are more than six months. -/
+example : isWasteFacility .hazardousUnforeseen ⟨2026, 3, 2⟩ ⟨2026, 9, 22⟩ false = true := by
+  decide +kernel
+
+theorem addMonths_lt_addMonths (t : Date) {j k : Nat} (h : j < k) :
+    addMonths t j < addMonths t k := by
+  have hd (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+    unfold Date.daysInMonth
+    repeat' split
+    all_goals omega
+  have := hd (t.y + (t.m - 1 + j) / 12) ((t.m - 1 + j) % 12 + 1)
+  show (addMonths t j).key < (addMonths t k).key
+  simp only [addMonths, Date.key]
+  omega
 
 /-- The thresholds are ordered by hazard: whatever qualifies as inert-type also qualifies as
 non-inert, and that as hazardous-unforeseen. -/
-theorem wasteFacility_hazard_order (n : Nat) (v : Bool) :
-    (isWasteFacility .inertEtc n v = true → isWasteFacility .nonInertNonHazardous n v = true) ∧
-    (isWasteFacility .nonInertNonHazardous n v = true → isWasteFacility .hazardousUnforeseen n v = true) := by
-  cases v <;> simp [isWasteFacility, minMonths] <;> omega
+theorem wasteFacility_hazard_order (start finish : Date) (v : Bool) :
+    (isWasteFacility .inertEtc start finish v = true →
+      isWasteFacility .nonInertNonHazardous start finish v = true) ∧
+    (isWasteFacility .nonInertNonHazardous start finish v = true →
+      isWasteFacility .hazardousUnforeseen start finish v = true) := by
+  have h1 := addMonths_lt_addMonths start (show 12 < 36 by decide)
+  have h2 := addMonths_lt_addMonths start (show 6 < 12 by decide)
+  cases v
+  · simp only [isWasteFacility, minMonths, Bool.not_false, Bool.true_and, decide_eq_true_eq]
+    exact ⟨Nat.lt_trans h1, Nat.lt_trans h2⟩
+  · simp [isWasteFacility]
 
 /-! ## Art. 17 — TUA -/
 

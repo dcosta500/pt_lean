@@ -18,6 +18,10 @@ Context `decreto`: arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47
 ## Modelling choices and readings
 * Years of service and periods are in months, short deadlines in days; money in cents; rates in milli-percent.
   Money parameters (remuneração base, remuneração do juiz colocado no juízo) are inputs.
+* «superior a um ano» (art. 12 e)), «mais de três anos» (art. 43 n.º 3) and «mais de 10» or «mais
+  de cinco anos de serviço» (art. 45 n.ºs 1 and 2) are strict to the day: the input has the whole
+  months and the days beyond them, and the caller adds up the periods of service. Art. 12 a) «até um
+  ano» is the complement of «superior a um ano».
 * Art. 7: the family tie ("casamento ou união de facto, parentesco ou afinidade em qualquer grau da linha reta ou até
   ao 2.º grau da linha colateral") is the type `Tie` and function `tied`. "Nos últimos cinco anos" (n.º 1 e)) is read
   as at most 60 months before. Art. 7 n.º 2 "nos juízos com mais de três ... e nas situações em que ..." is read as two
@@ -176,24 +180,40 @@ theorem judge_colleague_small_juizo_barred (n : Nat) (hn : n ≤ 3) (t : Tie) (h
 
 /-! ## Art. 12 — Modalidades de licença sem remuneração -/
 
-/-- Source: Lei 21/1985 [decreto] art. 12 e) (vigor 1900-01-01). A long-duration leave lasts more than one year (12 months)
-and less than 15 years (180 months). -/
-def longaDuracaoOk (months : Nat) : Bool := decide (12 < months) && decide (months < 180)
+/-- More than `limit` months: `days` are the days beyond the whole `months`. -/
+def moreThanMonths (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
 
-/-- Source: Lei 21/1985 [decreto] art. 12 a) (vigor 1900-01-01). Leave "até um ano" lasts at most 12 months. -/
-def ateUmAnoOk (months : Nat) : Bool := decide (months ≤ 12)
+/-- Source: Lei 21/1985 [decreto] art. 12 e) (vigor 1900-01-01). A long-duration leave lasts more
+than one year and less than 15 years (180 months).
 
-/-- Source: Lei 21/1985 [decreto] art. 12 (vigor 1900-01-01). Whether a duration in months is admissible for the modality:
-only a) and e) have a bound in the article. -/
-def duracaoAdmissivel : Licenca → Nat → Bool
-  | .ateUmAno, m => ateUmAnoOk m
-  | .longaDuracao, m => longaDuracaoOk m
-  | _, _ => true
+`days`: days beyond the whole months. -/
+def longaDuracaoOk (months days : Nat) : Bool :=
+  moreThanMonths 12 months days && decide (months < 180)
 
-/-- The durations of a) and e) are disjoint and a 12-month leave is a) and never e); there is no gap only at 12 months
-for a) and none for e). -/
-theorem ateUmAno_longaDuracao_disjoint (m : Nat) : ¬ (ateUmAnoOk m = true ∧ longaDuracaoOk m = true) := by
-  simp [ateUmAnoOk, longaDuracaoOk]; omega
+/-- Source: Lei 21/1985 [decreto] art. 12 a) (vigor 1900-01-01). Leave "até um ano" lasts at most
+one year.
+
+`days`: days beyond the whole months. -/
+def ateUmAnoOk (months days : Nat) : Bool := !moreThanMonths 12 months days
+
+/-- A leave of one year and ten days is a long-duration leave and no longer one «até um ano». -/
+example : longaDuracaoOk 12 10 = true ∧ ateUmAnoOk 12 10 = false ∧
+    longaDuracaoOk 12 0 = false ∧ ateUmAnoOk 12 0 = true := by decide
+
+/-- Source: Lei 21/1985 [decreto] art. 12 (vigor 1900-01-01). Whether a duration (whole months and
+the days beyond them) is admissible for the modality: only a) and e) have a bound in the article. -/
+def duracaoAdmissivel : Licenca → Nat → Nat → Bool
+  | .ateUmAno, m, d => ateUmAnoOk m d
+  | .longaDuracao, m, d => longaDuracaoOk m d
+  | _, _, _ => true
+
+/-- No duration is both «até um ano» (a) and of long duration (e). -/
+theorem ateUmAno_longaDuracao_disjoint (m d : Nat) :
+    ¬ (ateUmAnoOk m d = true ∧ longaDuracaoOk m d = true) := by
+  simp [ateUmAnoOk, longaDuracaoOk]
+  intro h h'
+  simp [h] at h'
 
 /-! ## Art. 15 — Férias após licença -/
 
@@ -440,11 +460,19 @@ cannot refuse the first placement in a different juízo. -/
 def mayRefuseFirstPlacement (servedInGenericLocal : Bool) (placementInDifferentJuizo : Bool) : Bool :=
   !(servedInGenericLocal && placementInDifferentJuizo)
 
-/-- Source: Lei 21/1985 [decreto] art. 43 n.º 3 (vigor 2020-01-01). A juiz with more than three years (36 months) of effective service, already
-placed in a specialised local court or a juízo central, cannot request a post in a juízo local de competência genérica that the CSM
-identified as of first appointment. -/
-def mayRequestFirstAppointmentGeneric (effectiveMonths : Nat) (placedSpecialisedOrCentral : Bool) (postIsFirstAppointment : Bool) : Bool :=
-  !(decide (36 < effectiveMonths) && placedSpecialisedOrCentral && postIsFirstAppointment)
+/-- Source: Lei 21/1985 [decreto] art. 43 n.º 3 (vigor 2020-01-01). A juiz with more than three
+years of effective service, already placed in a specialised local court or a juízo central, cannot
+request a post in a juízo local de competência genérica identified as of first appointment.
+
+`effectiveDays`: days beyond the whole months. -/
+def mayRequestFirstAppointmentGeneric (effectiveMonths effectiveDays : Nat)
+    (placedSpecialisedOrCentral postIsFirstAppointment : Bool) : Bool :=
+  !(moreThanMonths 36 effectiveMonths effectiveDays && placedSpecialisedOrCentral &&
+    postIsFirstAppointment)
+
+/-- With three years and twenty days the post is closed; with three years to the day it is not. -/
+example : mayRequestFirstAppointmentGeneric 36 20 true true = false ∧
+    mayRequestFirstAppointmentGeneric 36 0 true true = true := by decide
 
 /-- Source: Lei 21/1985 [decreto] art. 43 n.º 4 (vigor 2020-01-01). Exceptional exchanges (permutas) may be authorised when they do not harm the
 service or third-party rights, with equal conditions and burdens. -/
@@ -497,13 +525,22 @@ inductive Juizo
   | localSeccaoCivelCriminal
   deriving DecidableEq, Repr
 
-/-- Source: Lei 21/1985 [decreto] art. 45 n.os 1 and 2 (vigor 2020-01-01). Eligibility for appointment: for the courts of n.º 1 more than
-10 years (120 months) of service and classification at least Bom com distinção; for the juízos locais divided in civil and criminal
-sections (n.º 2) more than five years (60 months) and at least Bom. Specific training is only preferred (n.º 1), not required. -/
-def eligible (j : Juizo) (serviceMonths : Nat) (c : Classif) : Bool :=
+/-- Source: Lei 21/1985 [decreto] art. 45 n.os 1 and 2 (vigor 2020-01-01). For the courts of n.º 1,
+more than 10 years of service and at least Bom com distinção; for the juízos locais divided in civil
+and criminal sections (n.º 2), more than five years and at least Bom. Specific training is only
+preferred.
+
+`serviceDays`: days beyond the whole months. -/
+def eligible (j : Juizo) (serviceMonths serviceDays : Nat) (c : Classif) : Bool :=
   match j with
-  | .localSeccaoCivelCriminal => decide (60 < serviceMonths) && decide (2 ≤ classRank c)
-  | _ => decide (120 < serviceMonths) && decide (3 ≤ classRank c)
+  | .localSeccaoCivelCriminal =>
+      moreThanMonths 60 serviceMonths serviceDays && decide (2 ≤ classRank c)
+  | _ => moreThanMonths 120 serviceMonths serviceDays && decide (3 ≤ classRank c)
+
+/-- Ten years (n.º 1) or five years (n.º 2) and twenty days are more than ten or five years. -/
+example : eligible .centralCivel 120 20 .bomDistincao = true ∧
+    eligible .localSeccaoCivelCriminal 60 20 .bom = true ∧
+    eligible .localSeccaoCivelCriminal 60 0 .bom = false := by decide
 
 /-- Source: Lei 21/1985 [decreto] art. 45 n.º 1 (vigor 2020-01-01). Preference among eligible candidates for specific training in the
 area of competence. -/
@@ -531,16 +568,20 @@ inspection of the service rendered as interim in two years. -/
 def lossOutcome (requestsInterimAtOnce : Bool) : LossOutcome :=
   if requestsInterimAtOnce then .interimUntilExtraordinaryInspection else .concursoNextMovement
 
-/-- A judge with exactly 10 years of service is not eligible for the n.º 1 courts (more than 10 years), but one with 121 months and
-Bom com distinção is; a Bom judge is never eligible for them. -/
+/-- A judge with exactly 10 years of service, to the day, is not eligible for the n.º 1 courts, but
+one with 121 months and Bom com distinção is; a Bom judge with 500 months is not. -/
 theorem eligible_n1_cliffs :
-    eligible .centralCivel 120 .muitoBom = false ∧ eligible .centralCivel 121 .bomDistincao = true ∧
-    eligible .centralCivel 500 .bom = false := by decide
+    eligible .centralCivel 120 0 .muitoBom = false ∧
+    eligible .centralCivel 121 0 .bomDistincao = true ∧
+    eligible .centralCivel 500 0 .bom = false := by decide
 
 /-- Eligibility for the n.º 1 courts implies eligibility for the n.º 2 juízos. -/
-theorem eligible_n1_implies_n2 (j : Juizo) (m : Nat) (c : Classif) (h : eligible j m c = true) :
-    eligible .localSeccaoCivelCriminal m c = true := by
-  cases j <;> cases c <;> simp [eligible, classRank] at h ⊢ <;> omega
+theorem eligible_n1_implies_n2 (j : Juizo) (m d : Nat) (c : Classif)
+    (h : eligible j m d c = true) : eligible .localSeccaoCivelCriminal m d c = true := by
+  cases j
+    <;> cases c
+    <;> simp [eligible, moreThanMonths, classRank] at h ⊢
+    <;> omega
 
 /-! ## Art. 47 — Concurso -/
 
