@@ -23,10 +23,10 @@ import Law.Prazos.Auxiliares
 
 ## Modelling choices and readings
 * Counting: the act has no rule of its own (art. 63.º n.º 4 speaks of «dias de calendário», for an
-  advance notice). Periods of the administrative procedure (arts. 23.º-A, 25.º-B, 25.º-C, 30.º
-  n.º 3, 36.º n.º 1), and the suspension of art. 25.º-B n.º 4, run in working days (CPA art. 87.º
-  b), c), f)). Periods for a party's act or a communication duty (arts. 29.º, 33.º, 36.º n.ºs 2
-  and 7, 38.º n.º 9, 40.º n.º 2, 62.º n.º 2) run in consecutive days or years, and an end on a Sunday or
+  advance notice). Periods of the administrative procedure (arts. 23.º-A, 25.º-B, 25.º-C, 30.º n.º
+  3, 36.º n.º 1), and the suspension of art. 25.º-B n.º 4, run in working days (CPA art. 87.º b),
+  c), f)). Periods for a party's act or a communication duty (arts. 29.º, 33.º, 36.º n.ºs 2 and 7,
+  38.º n.º 9, 40.º n.º 2, 62.º n.º 2) run in consecutive days or years, and an end on a Sunday or
   holiday passes to the next working day (CC arts. 279.º e) and 296.º). The entry into force (art.
   79.º, 2008-03-07 + 30 = 2008-04-06), the advance notice of art. 63.º n.º 4 and the durations of
   art. 68.º do not move.
