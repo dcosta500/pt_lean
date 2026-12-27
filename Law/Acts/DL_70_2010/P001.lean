@@ -28,8 +28,10 @@ All nine articles; nothing is triaged.
   incomes of this module are annual. The amount is the one of the housing subsidy of Portaria
   257/2012, art. 28 n.º 1. `housingSupportValue` is the number of the text, with no period.
 * Arts. 15 and 25 n.º 4: a period in months or years ends at the end of the corresponding day
-  (Código Civil, art. 279 c)), so that day still counts. The 24 months of art. 15 start on the day
-  of knowledge. The other reading ends both periods the day before.
+  (Código Civil, art. 279 c)), so that day still counts. The other reading ends both periods the day
+  before. The bar of art. 15 already covers the day of knowledge, from which the 24 months are
+  counted; the other reading of "após o conhecimento do facto" starts it on the next day (art. 279
+  b) of the same Código).
 * Art. 25 n.º 4: the entry into force is that of art. 26, the 1st day of the 2nd month after the
   publication (16 June 2010): 1 August 2010.
 * Arts. 12 and 22 have the wording of DL 166/2026, in force since 14 August 2026 but "com efeitos a

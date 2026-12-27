@@ -36,14 +36,22 @@ Nothing triaged.
   administrative procedure and none passes six months, so they count in working days (Código do
   Procedimento Administrativo, art. 87 c)). The other reading counts consecutive days. The notice of
   5 days and the more than 30 days of the public discussion (art. 10) are an advance and a duration:
-  they stay in consecutive days.
+  they stay in consecutive days. The other reading counts them too in working days.
 * Silence counts only once the last day has passed: on that day the opinion, the dissent or the
   decision may still come.
-* The periods in years use `Law.Prazos.addMonths`. Those for an act before a service (arts. 14 n.º 1
-  and 24 n.os 3 and 7) pass from a Saturday, Sunday or holiday to the next working day (art. 87 f)
-  of the same Código). Those that measure how long a plan lasts (arts. 23 and 24 n.º 6) do not pass,
-  and their last day still counts (Código Civil, art. 279 c)). So a request under art. 24 n.º 7 may
-  be in time when the plan has just ceased to have effect.
+* Arts. 21 n.º 6 and 22 n.º 4, tacit approval: to the letter the plan is approved "uma vez
+  decorrido o prazo de 30 dias […] caso não haja qualquer comunicação aos interessados"
+  (`tacitApproval`). The general rule of the Código do Procedimento Administrativo, art. 130 n.º
+  2, looks at the dispatch of the notice, "até ao primeiro dia útil seguinte ao termo do prazo da
+  decisão": `tacitApprovalCpa130` is that reading. The suspension of art. 130 n.º 3 is not
+  modelled.
+* The periods in years use `Law.Prazos.addMonths`. Those for an act before a service (arts. 14 n.º
+  1 and 24 n.os 3 and 7) pass from a Saturday, Sunday or holiday to the next working day (art. 87
+  f) of the same Código). Those that measure how long a plan lasts (arts. 23 and 24 n.º 6) do not
+  pass, and their last day still counts (Código Civil, art. 279 c)). So a request under art. 24
+  n.º 7 may be in time when the plan has just ceased to have effect. Two other readings: arts. 14
+  n.º 1 and 24 n.º 3 are duties of the administration itself, so their end does not pass; and the
+  "termo do prazo" of art. 24 n.º 7 is the end of the effects, which does not pass either.
 * Arts. 21–22 suspensions: each opinion suspends the appraisal period from the day after its request
   to the day it is issued, at most for the 15 working days of the opinion (after which it is deemed
   favourable, n.º 7 / n.º 6). Overlapping suspensions are not added: a day is suspended iff some
@@ -54,8 +62,8 @@ Nothing triaged.
 * Art. 20 n.º 3 "maioria simples dos compartes presentes": both readings are encoded
   (`baldioMajorityPresent`, more than half of those present; `baldioMajorityCast`, more yes than no).
 * Art. 24-C: shares are kept exact in cents × percent (no rounding rule in the text).
-* Art. 20 n.º 3: Lei 68/1993, art. 12 n.º 1, "maioria simples dos membros presentes", supports the
-  first reading.
+* Art. 20 n.º 3: Lei 68/1993, art. 12 n.º 1, uses the same formula, "maioria simples dos membros
+  presentes", and does not decide between the two readings.
 * Art. 9 n.º 3: a representative who agreed at the meeting binds the service, so a later dissent has
   no effect here (`art9NoObjection`). The other reading lets that service still object within the
   five days.
@@ -68,7 +76,7 @@ Nothing triaged.
 * Art. 20 n.º 3 cites an act with the wrong number: "assembleia geral, prevista no artigo 19.º da
   Lei n.º 63/98, de 4 de Setembro" (`baldios_act_misnumbered`). The act on the "baldios" of 4
   September is Lei n.º 68/93, and its art. 19 is the one on the meetings of the assembly. The DB has
-  no Lei n.º 63/98, so to the letter the reference has no object.
+  no Lei n.º 63/98.
 
 ## Notes (not findings)
 * Art. 8 n.º 1 k) and n.º 2 both put "um representante das federações de baldios" in the commission
@@ -137,6 +145,20 @@ def tacitApproval (period od : Nat) (os : List Opinion) (submitted : Date)
   appraisalRun period od os submitted t &&
     communicated.all fun c => appraisalRun period od os submitted c
 
+/-- Before day `t` there was a working day on which the period had already passed: the "primeiro dia
+útil seguinte ao termo do prazo" is over. -/
+def noticeDayRun (period od : Nat) (os : List Opinion) (submitted t : Date) : Bool :=
+  decide (0 < uteisEntre (fun d => calendario.biz d &&
+    decide (period ≤ elapsed od os submitted.toDays (d - 1))) submitted.toDays (t.toDays - 1))
+
+/-- Source: DL 4/2015 [anexo] art. 130 n.º 2 (vigor 2023-02-11). Tacit approval on day `t` by the
+general rule: the notice was not dispatched up to the first working day after the end of the
+period. -/
+def tacitApprovalCpa130 (period od : Nat) (os : List Opinion) (submitted : Date)
+    (dispatched : Option Date) (t : Date) : Bool :=
+  noticeDayRun period od os submitted t &&
+    dispatched.all fun c => noticeDayRun period od os submitted c
+
 /-- An opinion counts as favourable unless it was issued within its period with unfavourable
 content: not issued (or issued late) means favourable. -/
 def deemedFavourable (od : Nat) (o : Opinion) : Bool :=
@@ -193,8 +215,11 @@ theorem suspended_count_le (od : Nat) (os : List Opinion) (a n : Nat) :
       | zero => simp [uteisEntre]
       | succ n ih =>
         simp only [uteisEntre_add_one]
-        cases calendario.biz (a + n + 1) <;> cases h1 : inSusp od o (a + n + 1) <;>
-          cases h2 : suspended od os (a + n + 1) <;> simp_all [suspended] <;> omega
+        cases calendario.biz (a + n + 1)
+        all_goals cases h1 : inSusp od o (a + n + 1)
+        all_goals cases h2 : suspended od os (a + n + 1)
+        all_goals simp_all [suspended]
+        all_goals omega
     rw [List.length_cons, Nat.mul_succ]
     omega
 
@@ -475,15 +500,33 @@ def pgfTacitApproval (os : List Opinion) (submitted : Date) (communicated : Opti
     (t : Date) : Bool :=
   tacitApproval pgfAppraisalDays pgfOpinionDays os submitted communicated t
 
+/-- Source: DL 16/2009 [corpo] art. 21 n.º 6 (vigor 2017-06-13). The same with the rule of CPA art.
+130 n.º 2 on the notice. -/
+def pgfTacitApprovalCpa130 (os : List Opinion) (submitted : Date) (dispatched : Option Date)
+    (t : Date) : Bool :=
+  tacitApprovalCpa130 pgfAppraisalDays pgfOpinionDays os submitted dispatched t
+
 /-- Submitted on 2 March 2026 without opinions, the plan may still be decided on 14 April, and is
-approved on the 15th; a decision of that day comes too late. With an opinion asked on 9 March and
-never issued, the approval comes 15 working days later. -/
+approved on the 15th; to the letter of n.º 6, a decision of that day comes too late
+(`tacit_notice_readings_differ` has the other reading). With an opinion asked on 9 March and never
+issued, the approval comes 15 working days later. -/
 example :
     [14, 15].map (fun d => pgfTacitApproval [] ⟨2026, 3, 2⟩ none ⟨2026, 4, d⟩) = [false, true] ∧
     [14, 15].map (fun d => pgfTacitApproval [] ⟨2026, 3, 2⟩ (some ⟨2026, 4, d⟩) ⟨2026, 5, 4⟩) =
       [false, true] ∧
     [6, 7].map (fun d => pgfTacitApproval [⟨⟨2026, 3, 9⟩, none, true⟩] ⟨2026, 3, 2⟩ none
       ⟨2026, 5, d⟩) = [false, true] := by
+  decide +kernel
+
+/-- The two rules on the notice differ: for a plan submitted on 2 March 2026, a decision dispatched
+on 15 April is late to the letter of art. 21 n.º 6 and in time under CPA art. 130 n.º 2. Under this
+one the approval comes on the 16th, also when an opinion is asked on 14 April, the last day. -/
+theorem tacit_notice_readings_differ :
+    pgfTacitApproval [] ⟨2026, 3, 2⟩ (some ⟨2026, 4, 15⟩) ⟨2026, 5, 4⟩ = true ∧
+    [15, 16].map (fun d => pgfTacitApprovalCpa130 [] ⟨2026, 3, 2⟩ (some ⟨2026, 4, d⟩)
+      ⟨2026, 5, 4⟩) = [false, true] ∧
+    [15, 16].map (fun d => pgfTacitApprovalCpa130 [⟨⟨2026, 4, 14⟩, none, true⟩] ⟨2026, 3, 2⟩ none
+      ⟨2026, 4, d⟩) = [false, true] := by
   decide +kernel
 
 /-- Source: DL 16/2009 [corpo] art. 21 n.º 7 (vigor 2017-06-13). Opinions not issued in their 15 days are
@@ -547,14 +590,21 @@ def peifTacitApproval (os : List Opinion) (submitted : Date) (communicated : Opt
     (t : Date) : Bool :=
   tacitApproval peifAppraisalDays peifOpinionDays os submitted communicated t
 
+/-- Source: DL 16/2009 [corpo] art. 22 n.º 4 (vigor 2017-06-13). The same with the rule of CPA art.
+130 n.º 2 on the notice. -/
+def peifTacitApprovalCpa130 (os : List Opinion) (submitted : Date) (dispatched : Option Date)
+    (t : Date) : Bool :=
+  tacitApprovalCpa130 peifAppraisalDays peifOpinionDays os submitted dispatched t
+
 /-- Source: DL 16/2009 [corpo] art. 22 n.º 6 (vigor 2017-06-13). Opinions not issued in time are favourable. -/
 def peifOpinionFavourable (o : Opinion) : Bool := deemedFavourable peifOpinionDays o
 
 /-- Source: DL 16/2009 [corpo] art. 22 n.º 7 (vigor 2017-06-13). No fees for the mandatory opinions. -/
 def mandatoryPeifOpinionFee : Cents := 0
 
-/-- PGF and PEIF run on the same clock. -/
-theorem peif_same_as_pgf : peifTacitApproval = pgfTacitApproval := rfl
+/-- PGF and PEIF run on the same clock, in both readings on the notice. -/
+theorem peif_same_as_pgf : peifTacitApproval = pgfTacitApproval ∧
+    peifTacitApprovalCpa130 = pgfTacitApprovalCpa130 := ⟨rfl, rfl⟩
 
 /-! ## Art. 23 — vigency -/
 
