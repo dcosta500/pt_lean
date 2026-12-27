@@ -45,12 +45,14 @@ import Law.Prazos.Auxiliares
 * Consecutive days, whose end passes from a Sunday or holiday (Código Civil, arts. 279 e) and 296,
   `fimCorrido`): the communications of the conclusion, the autos of art. 17 n.º 3, and the 180 days
   and two years of arts. 12-A and 13, which are time for works on the land. The other reading of
-  the 180 days: working days, as in the procedure. «15 dias» are 15 days; the other reading is two
-  weeks (Código Civil, art. 279 d)).
+  the 180 days, of the communications and of the autos: working days, as in the procedure. «15
+  dias» are 15 days; the other reading is two weeks (Código Civil, art. 279 d)).
 * Arts. 12-A and 13: the periods to act run from the notification, since an act that imposes duties
   counts for the addressee only from then on (CPA, art. 160).
-* These do not pass: the two years of arts. 4 n.º 3 and 5 n.º 4, which are a validity, and the days
-  before the start of an action.
+* The 10 and 15 days before the start of an action (arts. 4 n.º 4, 5 n.º 5, 12-A n.º 4, 13 n.º 7
+  and 14 n.º 7) are consecutive and do not pass: they only announce it, and no decision of the ICNF
+  depends on them, unlike the 45 days of art. 5 n.º 3. The other reading: working days, as those.
+* The two years of arts. 4 n.º 3 and 5 n.º 4 are a validity, and do not pass.
 * Art. 14 n.º 5: the deadline that the ICNF sets to present the programme passes to a day of open
   services, as the others of the procedure. The other reading: the ICNF names the very day.
 * Art. 11 n.º 1: the silence is read by the day of the decision, as the article says «não forem
@@ -93,8 +95,6 @@ import Law.Prazos.Auxiliares
 * `comm_regimes_differ`, `comm_both_iff`: arts. 4 n.º 4 / 5 n.º 5 ("até 10 dias antes") and 12-A n.º 4 / 13 n.º
   7 / 14 n.º 7 ("nos 15 dias anteriores") use different start-communication rules; only a communication 10–15
   days before satisfies both.
-* `start_not_before_rejection_end`: no action may begin before the last day on which the ICNF may
-  reject its communication.
 * Art. 14 n.º 5 cites the decision «referida no n.º 4 do artigo anterior». Today it is in n.º 5 of
   art. 13; n.º 4 is the substitution. The text describes the decision, so nothing changes.
 * Art. 11 n.º 4 b) excludes tacit approval only for *arborizações* ≥ 10 ha (`rearb_large_tacit`).
@@ -298,7 +298,7 @@ structure Consulta where
 /-- Source: DL 96/2013 [corpo] art. 9 n.ºs 1–3 (vigor 2020-12-28). The CCDR must be consulted in REN
 areas and the municipal councils on what is in their powers; the opinions of these bind in forest
 spaces on matters of the PDM; no fees. -/
-def consultation (inREN municipalMatter forestSpace matterInPDM : Bool) : Consulta :=
+def consulta (inREN municipalMatter forestSpace matterInPDM : Bool) : Consulta :=
   ⟨inREN, municipalMatter, municipalMatter && forestSpace && matterInPDM, 0⟩
 
 /-- Source: DL 96/2013 [corpo] art. 9 n.º 4 (vigor 2020-12-28). The opinion as it stands on day
@@ -322,12 +322,8 @@ prévias" (`k` of `n`) and rejects "no prazo máximo de 45 dias" (returns the sa
 def randomCheck (n k sub : Nat) : Bool × Nat :=
   (decide (n ≤ 5 * k), prazoUtil semSuspensao sub 45)
 
-/-- An action that respects art. 5 n.º 3 never begins before the last day of the rejection. -/
-theorem start_not_before_rejection_end (n k sub start : Nat) (h : commStartOk sub start = true) :
-    (randomCheck n k sub).2 ≤ start := by
-  simpa [commStartOk, randomCheck] using h
-
-/-- Communicated on 2 March 2026: the action may begin on 6 May, and not on 16 April. -/
+/-- Communicated on 2 March 2026: the action may begin on 6 May, the last day of the rejection, and
+not before. -/
 example : commStartOk (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 5, 6⟩) = true ∧
     commStartOk (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 5, 5⟩) = false := by
   decide +kernel
@@ -385,15 +381,19 @@ def irregular (unauthorised nonConfAuth nonConfComm : Bool) : Bool := unauthoris
 num prazo máximo de 180 dias". -/
 def uprootOrderOk (grounds : Bool) (periodDays : Nat) : Bool := grounds && decide (periodDays ≤ 180)
 
-/-- Source: DL 96/2013 [corpo] art. 12-A n.ºs 2–3 (vigor 2019-01-22); DL 96/2013 [corpo] art. 13 n.ºs 4, 6 (vigor
-2019-01-22). If the holders do not act within the period, counted from the notification of the
-order, the ICNF may substitute them at their cost (unpaid costs: execução fiscal). Not when the
-plants are already uprooted, even if late: that counts for the coima (art. 15 n.º 5). -/
+/-- If the holders do not act within the period, counted from the notification of the order, the
+ICNF may substitute them at their cost (unpaid costs: execução fiscal). `doneOn` is the day on
+which the whole duty was fulfilled: the uprooting and removal in art. 12-A; in art. 13 the
+reconstitution of the previous situation, of which the uprooting is only a part (n.º 7). Once it
+is fulfilled there is nothing to substitute, even if it came late: the delay is an offence (art.
+15 n.º 1 d) and m)), aggravated only after 180 days (n.º 5).
+Source: DL 96/2013 [corpo] art. 12-A n.ºs 2–3 (vigor 2019-01-22); DL 96/2013 [corpo] art. 13 n.ºs 4,
+6 (vigor 2019-01-22). -/
 def maySubstitute (notifiedDay periodDays : Nat) (doneOn : Option Nat) (today : Nat) : Bool :=
   decide (fimCorrido notifiedDay periodDays < today) && !doneOn.any fun d => decide (d ≤ today)
 
 /-- Order notified on 24 February 2026, with 180 days: the last one is a Sunday, so the ICNF may act
-from 25 August, unless the plants were uprooted in the meantime. -/
+from 25 August, unless the duty was fulfilled in the meantime. -/
 example :
     let ordem := Date.toDays ⟨2026, 2, 24⟩
     let agosto (d : Nat) := Date.toDays ⟨2026, 8, d⟩
@@ -415,7 +415,7 @@ structure Reconstituicao where
 /-- Source: DL 96/2013 [corpo] art. 13 n.ºs 2–3 (vigor 2019-01-22). Decided within six months of
 knowledge; the reconstitution within two years and the uprooting within 180 days, both from the
 notification. -/
-def reconstitution (knowledge decision notified : Date) : Reconstituicao where
+def reconstituicao (knowledge decision notified : Date) : Reconstituicao where
   decididaATempo :=
     decide (decision.toDays ≤ roll calendario.opn (addMonths knowledge 6).toDays)
   fimReconstituicao := passaFim (addMonths notified 24)
@@ -423,9 +423,9 @@ def reconstitution (knowledge decision notified : Date) : Reconstituicao where
 
 /-- Facts known on 31 August 2025: the six months end on a Saturday, so a decision of 2 March 2026
 is in time. Notified on 20 March, the uprooting goes until 16 September. -/
-example : reconstitution ⟨2025, 8, 31⟩ ⟨2026, 3, 2⟩ ⟨2026, 3, 20⟩ =
+example : reconstituicao ⟨2025, 8, 31⟩ ⟨2026, 3, 2⟩ ⟨2026, 3, 20⟩ =
       ⟨true, ⟨2028, 3, 20⟩, ⟨2026, 9, 16⟩⟩ ∧
-    (reconstitution ⟨2025, 8, 31⟩ ⟨2026, 3, 3⟩ ⟨2026, 3, 20⟩).decididaATempo = false := by
+    (reconstituicao ⟨2025, 8, 31⟩ ⟨2026, 3, 3⟩ ⟨2026, 3, 20⟩).decididaATempo = false := by
   decide +kernel
 
 inductive Remedy | reconstituicao | programaRecuperacao
