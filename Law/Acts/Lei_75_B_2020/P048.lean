@@ -26,11 +26,12 @@ import Law.Prazos.Auxiliares
   where an amount must be produced (`x * p / 100`) integer division rounds down (the statute does not say how).
   Rates are `Law.Rate` milli-percent (1 % = 1000).
 * Facts left to judgment or to other acts (e.g. "situação de desemprego", SME status under DL 372/2007, the IAS, the
-  EBF art. 62.º-B base majoration and limit, the CO₂ price of CIEC art. 92.º-A n.º 2, business days) are inputs.
+  EBF art. 62.º-B base majoration and limit, the CO₂ price of CIEC art. 92.º-A n.º 2) are inputs.
 * Art. 361 n.º 2 does not say against what the 20 % income drop is measured; we use the base of n.º 3 (the previous
-  month's income), passed as `prevIncome` / `curIncome`. n.º 7 a) refers to "as condições de elegibilidade previstas no
-  n.º 2" for all four services, although n.º 2 conditions only the telecom ban; we read it as: one of the n.º 2
-  situations held throughout October-December 2020 (an input).
+  month's income), passed as `prevIncome` / `curIncome`. With no previous income there is no drop.
+  n.º 7 a) refers to "as condições de elegibilidade previstas no n.º 2" for all four services,
+  although n.º 2 conditions only the telecom ban; we read it as: one of the n.º 2 situations held
+  throughout October-December 2020 (an input).
 * Art. 362 n.º 1 h): "em vigor à data de 31 de março" gives no year; the lease condition is an input. When h) and
   another alínea both hold, n.º 2 ("no caso da aplicação ... da alínea h)") is read as giving the 1,5 IAS ceiling.
 * Art. 376 n.º 3 a) can be negative (2020 settlement below the transfer already made); it is an `Int`.
@@ -58,8 +59,17 @@ import Law.Prazos.Auxiliares
   only SMEs: a redundancy, not a finding. The "incentivo total" is an input (the article gives no formula).
 * Art. 404 n.º 3 b) "a partir de 1 de janeiro de 2022" is read as: the QR code / ATCUD is on all documents from that
   date on (completion date ≤ 2022-01-01). Completion is `Option Date` (`none` = never).
-* Art. 418 n.º 5: "primeiro dia útil do mês seguinte" is the month after the AT's deferral; business days are a
-  parameter.
+* Art. 404 n.º 4: the 140 % and 130 % ask only for the QR code («passar a incluir o código QR»);
+  the 120 % of n.º 3 b) asks for the QR code and the ATCUD. The other reading, with n.º 8 speaking
+  of «código QR ou do ATCUD» for the periods of n.os 3 and 4: both count in all three, that is,
+  `qrPct` with the later of the two dates in both places.
+* Art. 404 n.º 6: each period ends at the end of the 2021 tax period for n.º 3 a) (an input),
+  on 31 December 2021 for n.º 3 b), on 31 March 2021 for n.º 4 a) and on 30 June 2021 for n.º 4 b).
+  They are periods for the expenses and do not pass.
+* Art. 418 n.º 5: "primeiro dia útil do mês seguinte" is the month after the AT's deferral, in the
+  national calendar; regional and municipal holidays are not in it.
+* The fixed dates for an act (arts. 363 n.º 1 and 418 n.º 6) pass from a Sunday or holiday to the
+  next working day (`passaFim`); both fall on working days.
 * Art. 419 n.º 4: the 30 days of the AT are a period of the tax procedure: consecutive days (LGT
   art. 57 n.º 3), and an end on a day on which the services are closed, Saturdays included, passes
   to the next working day (CPPT art. 20 n.º 1). Tacit approval arises only after that day. The
@@ -132,7 +142,8 @@ structure Consumer where
 
 /-- Source: Lei 75-B/2020 [decreto] art. 361 n.º 2 (vigor 1900-01-01). Household income drop of at least 20 %
 (base: previous month, as in n.º 3). -/
-def incomeDrop20 (c : Consumer) : Bool := decide (c.curIncome * 100 ≤ c.prevIncome * 80)
+def incomeDrop20 (c : Consumer) : Bool :=
+  decide (0 < c.prevIncome) && decide (c.curIncome * 100 ≤ c.prevIncome * 80)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 361 n.º 1 (vigor 1900-01-01). The first semester of 2021. -/
 def firstSemester2021 (d : Date) : Bool := decide (⟨2021, 1, 1⟩ ≤ d ∧ d ≤ (⟨2021, 6, 30⟩ : Date))
@@ -177,6 +188,9 @@ example : suspensionBanned .water ⟨2021, 3, 1⟩ ⟨false, 100, 100, false⟩ 
 
 /-- The 20 % threshold is inclusive (n.º 2, 3: "igual ou superior"). -/
 example : incomeDrop20 ⟨false, 1000, 800, false⟩ = true ∧ incomeDrop20 ⟨false, 1000, 801, false⟩ = false := by decide
+
+/-- A household with no income before and none now has no drop. -/
+example : incomeDrop20 ⟨false, 0, 0, false⟩ = false := by decide
 
 end Art361
 
@@ -241,9 +255,11 @@ namespace Art363
 /-- Source: Lei 75-B/2020 [decreto] art. 363 n.º 1 e n.º 2 (vigor 1900-01-01). Adhesion to the DL 10-J/2020 moratorium
 on `d`: until 31 March 2021, conditional on the authorisation of the supervisory authorities. -/
 def adhesionAllowed (d : Date) (supervisorsAuthorised : Bool) : Bool :=
-  supervisorsAuthorised && decide (d ≤ (⟨2021, 3, 31⟩ : Date))
+  supervisorsAuthorised && decide (d ≤ passaFim ⟨2021, 3, 31⟩)
 
-example : adhesionAllowed ⟨2021, 3, 31⟩ true = true ∧ adhesionAllowed ⟨2021, 3, 31⟩ false = false := by decide
+example : adhesionAllowed ⟨2021, 3, 31⟩ true = true ∧
+    adhesionAllowed ⟨2021, 3, 31⟩ false = false := by
+  decide +kernel
 
 end Art363
 
@@ -598,18 +614,54 @@ namespace Art404
 (percent of expenses): 120 % if implementation is finished by the end of the 2021 tax period. -/
 def saftPct (sme : Bool) (doneBy2021End : Bool) : Nat := if sme && doneBy2021End then 120 else 100
 
-/-- Source: Lei 75-B/2020 [decreto] art. 404 n.º 3 b), n.º 4 e n.º 10 (vigor 1900-01-01). QR code / ATCUD
-majoration by date from which the codes are on all documents: 140 % (end Q1 2021), 130 % (end S1 2021), 120 % (from
-1 January 2022). -/
-def qrPct (sme : Bool) (completion : Option Date) : Nat :=
-  match sme, completion with
-  | true, some c =>
-    if c ≤ (⟨2021, 3, 31⟩ : Date) then 140 else if c ≤ (⟨2021, 6, 30⟩ : Date) then 130
-    else if c ≤ (⟨2022, 1, 1⟩ : Date) then 120 else 100
-  | _, _ => 100
+/-- The code is on all documents by `limit` (`none`: never). -/
+def onAllBy (completion : Option Date) (limit : Date) : Bool :=
+  completion.any fun c => decide (c ≤ limit)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 404 n.º 6 (vigor 1900-01-01). Expenses count from 1 January 2020. -/
-def expenseCounts (incurred : Date) : Bool := decide ((⟨2020, 1, 1⟩ : Date) ≤ incurred)
+/-- QR code / ATCUD majoration, by the dates from which each code is on all documents: 140 % (QR by
+the end of Q1 2021), 130 % (QR by the end of S1 2021), 120 % (both codes from 1 January 2022).
+
+Source: Lei 75-B/2020 [decreto] art. 404 n.º 3 b), n.º 4 e n.º 10 (vigor 1900-01-01). -/
+def qrPct (sme : Bool) (qr atcud : Option Date) : Nat :=
+  if !sme then 100
+  else if onAllBy qr ⟨2021, 3, 31⟩ then 140
+  else if onAllBy qr ⟨2021, 6, 30⟩ then 130
+  else if onAllBy qr ⟨2022, 1, 1⟩ && onAllBy atcud ⟨2022, 1, 1⟩ then 120
+  else 100
+
+/-- QR code from 15 March 2021 and ATCUD from 1 January 2022 give 140 %; in the other reading, with
+the later date for both, 120 %. -/
+example : qrPct true (some ⟨2021, 3, 15⟩) (some ⟨2022, 1, 1⟩) = 140 ∧
+    qrPct true (some ⟨2022, 1, 1⟩) (some ⟨2022, 1, 1⟩) = 120 := by
+  decide
+
+/-- The periods of n.os 3 and 4 in which the expenses are incurred. -/
+inductive Benefit404 where
+  /-- n.º 3 a), with the last day of the 2021 tax period. -/
+  | saft (taxPeriodEnd : Date)
+  /-- n.º 3 b). -/
+  | codes2022
+  /-- n.º 4 a). -/
+  | qrQ1
+  /-- n.º 4 b). -/
+  | qrS1
+
+/-- Last day of the period of each benefit. -/
+def periodEnd : Benefit404 → Date
+  | .saft e => e
+  | .codes2022 => ⟨2021, 12, 31⟩
+  | .qrQ1 => ⟨2021, 3, 31⟩
+  | .qrS1 => ⟨2021, 6, 30⟩
+
+/-- An expense counts if incurred from 1 January 2020 to the end of the period of the benefit.
+
+Source: Lei 75-B/2020 [decreto] art. 404 n.º 3, n.º 4, n.º 6 (vigor 1900-01-01). -/
+def expenseCounts (b : Benefit404) (incurred : Date) : Bool :=
+  decide ((⟨2020, 1, 1⟩ : Date) ≤ incurred) && decide (incurred ≤ periodEnd b)
+
+example : expenseCounts .codes2022 ⟨2025, 1, 1⟩ = false ∧
+    [⟨2021, 3, 31⟩, ⟨2021, 4, 1⟩].map (expenseCounts .qrQ1) = [true, false] := by
+  decide
 
 /-- Source: Lei 75-B/2020 [decreto] art. 404 n.º 8 (vigor 1900-01-01). Claw-back when implementation fails: the
 majoration already taken, plus 5 % of it (rounded down). -/
@@ -618,13 +670,18 @@ def clawBack (expenses pct : Nat) : Nat :=
   maj + maj * 5 / 100
 
 /-- Earlier completion never yields a smaller majoration. -/
-theorem qr_monotone (c1 c2 : Date) (h : c1 ≤ c2) : qrPct true (some c2) ≤ qrPct true (some c1) := by
+theorem qr_monotone (c1 c2 : Date) (a : Option Date) (h : c1 ≤ c2) :
+    qrPct true (some c2) a ≤ qrPct true (some c1) a := by
   rw [le_iff_key] at h
-  simp only [qrPct, le_iff_key]
-  repeat' split
+  unfold qrPct
+  generalize onAllBy a ⟨2022, 1, 1⟩ = codes
+  cases codes <;>
+    simp only [onAllBy, Option.any_some, Bool.and_true, Bool.and_false, decide_eq_true_eq,
+      le_iff_key] <;>
+    repeat' split
   all_goals omega
 
-theorem non_sme_nothing (c) : qrPct false c = 100 := by cases c <;> rfl
+theorem non_sme_nothing (q a) : qrPct false q a = 100 := rfl
 
 example : clawBack 10000 140 = 4200 := by decide
 
@@ -720,43 +777,48 @@ def chargesDue (charges : Nat) : Nat := charges - charges / 2
 /-- First day of the month after `d`. -/
 def nextMonth (d : Date) : Nat × Nat := if d.m = 12 then (d.y + 1, 1) else (d.y, d.m + 1)
 
-/-- First business day of month `(y, m)` (`biz` is a parameter); day 1 if none is found. -/
-def firstBizDay (biz : Date → Bool) (y m : Nat) : Date :=
-  ⟨y, m, ((List.range 31).find? (fun i => biz ⟨y, m, i + 1⟩)).getD 0 + 1⟩
+/-- First business day of month `(y, m)` in the national calendar; day 1 if none is found. -/
+def firstBizDay (y m : Nat) : Date :=
+  ⟨y, m, ((List.range 31).find?
+    (fun i => calendario.biz (Date.toDays ⟨y, m, i + 1⟩))).getD 0 + 1⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 418 n.º 5 (vigor 1900-01-01). First instalment: first business day of the
 month after the deferral (which the AT must give within 10 calendar days of the request). -/
-def firstInstalment (biz : Date → Bool) (deferral : Date) : Date :=
-  firstBizDay biz (nextMonth deferral).1 (nextMonth deferral).2
+def firstInstalment (deferral : Date) : Date :=
+  firstBizDay (nextMonth deferral).1 (nextMonth deferral).2
 
 /-- Source: Lei 75-B/2020 [decreto] art. 418 n.º 6 (vigor 1900-01-01). Last instalment by 31 December 2021. -/
-def lastDate : Date := ⟨2021, 12, 31⟩
+def lastDate : Date := passaFim ⟨2021, 12, 31⟩
 
 /-- Source: Lei 75-B/2020 [decreto] art. 418 n.º 5 e n.º 6 (vigor 1900-01-01). A plan is feasible iff its first
 instalment is not after the final date. -/
-def feasible (biz : Date → Bool) (deferral : Date) : Bool := decide (firstInstalment biz deferral ≤ lastDate)
+def feasible (deferral : Date) : Bool := decide (firstInstalment deferral ≤ lastDate)
 
 /-- Finding that depends on the reading: any deferral in December 2021 puts the first instalment in
 2022, after the final date of n.º 6. If n.º 6 is a limit of the benefit itself, which closes the
 requests before December, there is no defect. -/
-theorem december_request_impossible (biz : Date → Bool) (d : Date) (hy : d.y = 2021) (hm : d.m = 12) :
-    feasible biz d = false := by
-  simp only [feasible, firstInstalment, nextMonth, hm, if_true, firstBizDay, hy, decide_eq_false_iff_not,
-    le_iff_key, lastDate, Date.key]
+theorem december_request_impossible (d : Date) (hy : d.y = 2021) (hm : d.m = 12) :
+    feasible d = false := by
+  have hl : lastDate = ⟨2021, 12, 31⟩ := by decide +kernel
+  simp only [feasible, firstInstalment, nextMonth, hm, if_true, firstBizDay, hy, hl,
+    decide_eq_false_iff_not, le_iff_key, Date.key]
   omega
 
 /-- Same dependence on the reading as `december_request_impossible`: from 1 December 2021 on
 (deferral dates with a day ≤ 31), no plan is feasible, although n.º 1 speaks of the year 2021. -/
-theorem no_plan_after_november (biz : Date → Bool) (d : Date) (hd : d.d ≤ 31)
-    (h : (⟨2021, 12, 1⟩ : Date) ≤ d) : feasible biz d = false := by
+theorem no_plan_after_november (d : Date) (hd : d.d ≤ 31)
+    (h : (⟨2021, 12, 1⟩ : Date) ≤ d) : feasible d = false := by
+  have hl : lastDate = ⟨2021, 12, 31⟩ := by decide +kernel
   rw [le_iff_key] at h
   simp only [Date.key] at h
-  simp only [feasible, firstInstalment, nextMonth, firstBizDay, decide_eq_false_iff_not, le_iff_key, lastDate,
-    Date.key]
+  simp only [feasible, firstInstalment, nextMonth, firstBizDay, decide_eq_false_iff_not, le_iff_key,
+    hl, Date.key]
   split <;> simp <;> omega
 
-/-- A deferral in November 2021 still works (first instalment in December). -/
-example : feasible (fun _ => true) ⟨2021, 11, 30⟩ = true := by decide
+/-- A deferral in November 2021 still works: 1 December is a holiday, so the first instalment is
+due on 2 December. -/
+example : firstInstalment ⟨2021, 11, 30⟩ = ⟨2021, 12, 2⟩ ∧ feasible ⟨2021, 11, 30⟩ = true := by
+  decide +kernel
 
 end Art418
 

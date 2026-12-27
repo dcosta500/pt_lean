@@ -43,8 +43,9 @@ Entry into force: art. 445, "entra em vigor a 1 de janeiro de 2021".
   finding: the "até" caps leave the split to the despacho, and in the ordinary case the maxima sum to exactly 100 %
   (`n1_ordinary_full`, `n7_ordinary_full`).
 * 5 n.º 6: "por um prazo não superior a dois meses" is end ≤ start + 2 calendar months (day clamped to month end).
-* 5 n.º 9: working days are a parameter (`isWorkingDay`; holidays are outside the text). The transfer is on time iff
-  fewer than 10 working days of the following semester have elapsed before the transfer date.
+* 5 n.º 9: working days are those of the national calendar (`Law.Prazos.calendario`); regional and
+  municipal holidays are not in it. The transfer is on time iff fewer than 10 working days of the
+  following semester have elapsed before the day of the transfer.
 * 10 n.º 2: the 5 % cap floors to the cent. Municipal cap under Lei 73/2013 is a parameter.
 * 20 n.º 2: "situações de mobilidade cujo termo ocorra até à data de entrada em vigor" has no lower bound; read
   literally (`n2_no_lower_bound`: a mobility ended in 2019 qualifies). Same drafting as the 2016 Budget; noted only.
@@ -55,8 +56,13 @@ Entry into force: art. 445, "entra em vigor a 1 de janeiro de 2021".
 * 46: reading A (`extrasIn3 = true`): the 3 % dispensation threshold measures the whole increase, n.º 2 charges
   included ("o aumento daquelas despesas"); reading B: n.º 2 charges are excluded from both limits.
   `hiring_readings_differ` gives the exact case.
-* 48 n.º 6: the LTFP art. 120 n.º 3 limit is a parameter (not read here); the 20 % increase floors.
-* 54 n.º 2: pro rata pay floors to the cent; n.º 3 average is the integer mean of the weekly hours of the month.
+* 48 n.º 1: the cap binds the contracts made after entry into force («celebrado após a entrada em
+  vigor»), read as after 1 January 2021. The other reading includes a contract made that day.
+* 48 n.º 6: the LTFP art. 120 n.º 3 limit is a parameter; the 20 % increase floors (`inemLimit`).
+  The other reading: the limit being a percentage of the base pay, 20 percentage points of the base
+  pay more (`inemLimitPoints`).
+* 54 n.º 2: pro rata pay floors to the cent. N.º 3: the hours of the weeks of the month are added up
+  and set against the regime hours of as many weeks, with one division (`retiredDoctorPayUneven`).
 * 54 n.º 4: "primeiro dia do mês seguinte ao da entrada em vigor" = 2021-02-01.
 * 67: The report (n.º 4) is a duty: consecutive days, and an end on a Sunday
   or holiday passes to the next working day (Código Civil, art. 279 e)). The decision of the member
@@ -69,6 +75,8 @@ Entry into force: art. 445, "entra em vigor a 1 de janeiro de 2021".
   `reply_before_decision_deadline_2022`: a report on its last day leaves the 20-day reply ending
   before the 60-day decision deadline; verified only for certifications on the 1st of January to
   June 2022.
+* 74 n.º 2: the 10 days of the portaria are consecutive, and an end on a Sunday or holiday passes
+  to the next working day (`passaFim`); they end on Monday, 11 January 2021.
 * 74 n.º 1: `date_condition_iff_proposal`: since the proposal precedes the contract, the date condition reduces to a
   proposal before 2021-01-01.
 * 75: the 1,5 IAS test is on the total of pensions before the January 2021 update (input). The regular update is
@@ -84,16 +92,20 @@ Entry into force: art. 445, "entra em vigor a 1 de janeiro de 2021".
 None.
 
 ## Left out
-Art. 5 n.º 2, 4 (authorization, savings clauses), 10 (liability, no decidable condition); 8 n.º 1-4, 8-22
-(authorizations to change the budget, no decidable condition); 20 n.º 5; 24 n.º 3-4; 28 n.º 1, 3-4; 46 n.º 6-7;
-48 n.º 5, 7; 54 n.º 5-10; 65 n.º 2; 67 n.º 1-3; 74 n.º 3; 75 n.º 5; 77 n.º 2-3 (contingents by despacho).
+Art. 46 n.º 7 (programmatic: the survey due «até 31 de julho» has no stated year and no consequence
+attached to missing it); art. 74 n.º 2 and 3, the authorization of the update itself (its terms are
+left to a portaria); art. 5 n.º 2, 4 (authorization, savings clauses), 10 (liability, no decidable
+condition); 8 n.º 1-4, 8-22
+(authorizations to change the budget, no decidable condition); 20 n.º 5; 24 n.º 3-4; 28 n.º 1, 3-4;
+46 n.º 6; 48 n.º 5, 7; 54 n.º 5-10; 65 n.º 2; 67 n.º 1-3;
+75 n.º 5; 77 n.º 2-3 (contingents by despacho).
 Arts. 32, 39, 47 are triaged (one-off 2021 mandates).
 -/
 
 namespace Law.Acts.Lei_75_B_2020.P043
 
 open Law
-open Law.Prazos (calendario ccEnd emFalta fimDiasUteis)
+open Law.Prazos (addMonths calendario ccEnd dentroDeDiasUteis emFalta fimDiasUteis passaFim)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -167,13 +179,6 @@ def fundRecipient7 (heiOrResearchOrCultural cultural : Bool) : FundRecipient :=
 
 theorem n7_ordinary_full : validAlloc7 false ⟨50000, 20000, 10000, 10000, 10000⟩ = true := by decide
 
-/-- Add calendar months, clamping the day to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Source: Lei 75-B/2020 [decreto] art. 5 n.º 6 (vigor 1900-01-01). Short-duration use of State / public bodies'
 real estate by third parties: under a regulation of the service, for tourist-cultural or sporting events, for at most
 two months, not renewable. -/
@@ -183,36 +188,19 @@ def shortUseAllowed (regulation touristCulturalOrSport renewal : Bool) (start fi
 example : shortUseAllowed true true false ⟨2021, 6, 1⟩ ⟨2021, 8, 1⟩ = true := by decide
 example : shortUseAllowed true true false ⟨2021, 6, 1⟩ ⟨2021, 8, 2⟩ = false := by decide
 
-/-- First day of the semester after the one containing `d`. -/
-def nextSemesterStart (d : Date) : Date := if d.m ≤ 6 then ⟨d.y, 7, 1⟩ else ⟨d.y + 1, 1, 1⟩
+/-- Last day of the semester that contains `d`. -/
+def semesterEnd (d : Date) : Date := if d.m ≤ 6 then ⟨d.y, 6, 30⟩ else ⟨d.y, 12, 31⟩
 
-/-- Working days among the `n` consecutive days starting at day number `start`. -/
-def workingDaysIn (isWorkingDay : Date → Bool) (start : Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => workingDaysIn isWorkingDay start n + (if isWorkingDay (Date.ofDays (start + n)) then 1 else 0)
+/-- The n.º 7 b)-e) amounts are transferred to DGTF by the 10th working day of the semester that
+follows the use, in the national calendar.
 
-/-- Source: Lei 75-B/2020 [decreto] art. 5 n.º 9 (vigor 1900-01-01). The n.º 7 b)-e) amounts are transferred to
-DGTF by the 10th working day of the semester following the use: on time iff fewer than 10 working days of that
-semester have elapsed before the transfer date. -/
-def transferOnTime (isWorkingDay : Date → Bool) (useDate transfer : Date) : Bool :=
-  let s := (nextSemesterStart useDate).toDays
-  decide (workingDaysIn isWorkingDay s (transfer.toDays - s) < 10)
+Source: Lei 75-B/2020 [decreto] art. 5 n.º 9 (vigor 1900-01-01). -/
+def transferOnTime (useDate transfer : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz (semesterEnd useDate) 10 transfer
 
-theorem workingDaysIn_mono (w : Date → Bool) (s : Nat) {n k : Nat} (h : n ≤ k) :
-    workingDaysIn w s n ≤ workingDaysIn w s k := by
-  induction k with
-  | zero => simp at h; subst h; exact Nat.le_refl _
-  | succ k ih =>
-    rcases Nat.lt_or_eq_of_le h with h' | h'
-    · exact Nat.le_trans (ih (Nat.le_of_lt_succ h')) (by simp [workingDaysIn])
-    · subst h'; exact Nat.le_refl _
-
-/-- Once late, a later transfer is still late. -/
-theorem late_stays_late (w : Date → Bool) (u t t' : Date) (ht : t.toDays ≤ t'.toDays)
-    (hl : transferOnTime w u t = false) : transferOnTime w u t' = false := by
-  unfold transferOnTime at *
-  simp only [decide_eq_false_iff_not, Nat.not_lt] at *
-  exact Nat.le_trans hl (workingDaysIn_mono w _ (by omega))
+/-- Use in 2020: 1 January 2021 is a holiday, so the 10th working day is 15 January. -/
+example : [15, 16].map (fun d => transferOnTime ⟨2020, 12, 1⟩ ⟨2021, 1, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Article 8 n.º 5-7 -/
 
@@ -349,11 +337,13 @@ def licenceExtension (requested : Bool) (lapse : Date) : Option Date :=
 inductive HireOutcome | allowedNoOpinion | needsPriorOpinion | onlyExceptionalOpinion
   deriving DecidableEq, Repr
 
-/-- Source: Lei 75-B/2020 [decreto] art. 46 n.º 1 a 5 (vigor 1900-01-01). Hiring in 2021: project hires paid only by
-FCT, own or EU-fund revenue are outside the limit (n.º 3), DL 239/2007 needs no opinion (n.º 5); otherwise the
-increase is limited to 5 % of 2020 personnel expenses plus the n.º 2 charges (PREVPAP, DL 45/2016, DL 57/2016); the
-prior opinion is dispensed while the increase is ≤ 3 % of 2020 (`extrasIn3`: whether n.º 2 charges count in that
-increase); above the limit only the exceptional opinion of n.º 4. -/
+/-- Hiring in 2021. Outside the limit (`projectFunded`, n.º 3): only the fixed-term hiring of
+teachers and researchers for programmes, projects and services, paid solely by FCT, own or EU-fund
+revenue. DL 239/2007 needs no opinion (n.º 5). Otherwise the increase is limited to 5 % of the 2020
+personnel expenses plus the n.º 2 charges; the prior opinion is dispensed up to 3 % (`extrasIn3`:
+whether the n.º 2 charges count in that increase); above the limit, the n.º 4 opinion.
+
+Source: Lei 75-B/2020 [decreto] art. 46 n.º 1 a 5 (vigor 1900-01-01). -/
 def hireOutcome (extrasIn3 projectFunded dl239 : Bool) (exp2020 increase extras : Cents) : HireOutcome :=
   if projectFunded || dl239 then .allowedNoOpinion
   else if (increase - extras) * 100 > exp2020 * 5 then .onlyExceptionalOpinion
@@ -367,16 +357,34 @@ theorem hiring_readings_differ :
 
 /-! ## Article 48 — special labour regimes in health -/
 
-/-- Source: Lei 75-B/2020 [decreto] art. 48 n.º 1 a 4 (vigor 1900-01-01). Each pay component (base, supplements,
-night / rest-day / holiday premia) of an SNS contract may not exceed the corresponding public-service level, unless
-the health member authorizes. Pairs are `(contract, publicEquivalent)`. -/
-def snsContractAllowed (components : List (Cents × Cents)) (healthAuth : Bool) : Bool :=
-  healthAuth || components.all (fun p => decide (p.1 ≤ p.2))
+/-- For an SNS contract made after entry into force, no pay component (base, supplements, night,
+rest-day and holiday premia) may exceed the public-service level, unless the health member
+authorizes. Pairs are `(contract, publicEquivalent)`; `signed` is the date of the contract.
+
+Source: Lei 75-B/2020 [decreto] art. 48 n.º 1 a 4 (vigor 1900-01-01). -/
+def snsContractAllowed (signed : Date) (components : List (Cents × Cents))
+    (healthAuth : Bool) : Bool :=
+  !decide (entryIntoForce < signed) || healthAuth || components.all (fun p => decide (p.1 ≤ p.2))
+
+/-- 2 000 € against a public level of 1 500 €: lawful in a contract of 2019, not in one of 2021. -/
+example : [⟨2019, 5, 1⟩, ⟨2021, 2, 1⟩].map
+    (snsContractAllowed · [(200000, 150000)] false) = [true, false] := by
+  decide
 
 /-- Source: Lei 75-B/2020 [decreto] art. 48 n.º 6 (vigor 1900-01-01). For INEM workers, in exceptional, time-limited
 situations recognised by Council of Ministers resolution, the LTFP art. 120 n.º 3 limit (parameter) may rise by 20 %. -/
 def inemLimit (ltfpLimit : Nat) (recognisedByRCM : Bool) : Nat :=
   if recognisedByRCM then ltfpLimit * 120 / 100 else ltfpLimit
+
+/-- The other reading of n.º 6: the LTFP limit is a percentage of the base pay, and it rises by 20
+percentage points of it. `ltfpLimit` and `basePay` are amounts.
+
+Source: Lei 75-B/2020 [decreto] art. 48 n.º 6 (vigor 1900-01-01). -/
+def inemLimitPoints (ltfpLimit basePay : Nat) (recognisedByRCM : Bool) : Nat :=
+  if recognisedByRCM then ltfpLimit + basePay * 20 / 100 else ltfpLimit
+
+/-- Base pay 1000, limit 600: 720 in one reading, 800 in the other. -/
+example : inemLimit 600 true = 720 ∧ inemLimitPoints 600 1000 true = 800 := by decide
 
 /-! ## Article 50 — COVID-19 occupational disease -/
 
@@ -396,9 +404,17 @@ of the regime held `H`, the 75 % is paid pro rata (floored to the cent). -/
 def retiredDoctorPay (pension remuneration h hRegime : Nat) : Nat :=
   pension + (if h < hRegime then remuneration * 75 * h / (100 * hRegime) else remuneration * 75 / 100)
 
-/-- Source: Lei 75-B/2020 [decreto] art. 54 n.º 3 (vigor 1900-01-01). Weekly hours when they vary: the mean over the
-one-month reference period (integer mean). -/
-def avgWeeklyHours (weeks : List Nat) : Nat := weeks.foldr (· + ·) 0 / weeks.length
+/-- Pay when the weekly hours vary: the mean over the reference month, kept exact by setting the
+hours of all its weeks against the regime hours of as many weeks.
+
+Source: Lei 75-B/2020 [decreto] art. 54 n.º 2, n.º 3 (vigor 1900-01-01). -/
+def retiredDoctorPayUneven (pension remuneration : Nat) (weeks : List Nat) (hRegime : Nat) : Nat :=
+  retiredDoctorPay pension remuneration weeks.sum (hRegime * weeks.length)
+
+/-- Weeks of 35, 36, 36 and 36 hours in a regime of 40 are 35,75 hours a week, not 35. -/
+example : retiredDoctorPayUneven 0 300000 [35, 36, 36, 36] 40 = 201093 ∧
+    retiredDoctorPay 0 300000 35 40 = 196875 := by
+  decide
 
 /-- Source: Lei 75-B/2020 [decreto] art. 54 n.º 4 (vigor 1900-01-01). Effects from the first day of the month after
 entry into force. -/
@@ -486,10 +502,13 @@ theorem reply_before_decision_deadline_2022 : ∀ m ∈ [1, 2, 3, 4, 5, 6],
 
 /-! ## Article 74 — extraordinary price update -/
 
-/-- Source: Lei 75-B/2020 [decreto] art. 74 n.º 1 (vigor 2021-01-01). Eligibility: multiannual cleaning or canteen
-contract, concluded before 2021-01-01 or based on a proposal submitted before that date, where RMMG-indexed labour was
-proven decisive for the price and the 2021 RMMG update had an impact; the update may not exceed what is strictly
-necessary to restore the value of the services. -/
+/-- Eligibility: multiannual cleaning or canteen contract, concluded before 2021-01-01 or based on a
+proposal submitted before that date, where RMMG-indexed labour was proven decisive for the price and
+the 2021 RMMG update had an impact; the update may not exceed what is strictly necessary to restore
+the value of the services. These are the conditions of n.º 1 only: the update also depends on the
+authorization of n.º 2 (n.º 3 for the entities of Lei 73/2013).
+
+Source: Lei 75-B/2020 [decreto] art. 74 n.º 1 (vigor 2021-01-01). -/
 def priceUpdateAllowed (cleaningOrCanteen multiannual rmmgDecisive impacted : Bool)
     (concluded proposal : Date) (update needed : Cents) : Bool :=
   cleaningOrCanteen && multiannual &&
@@ -505,7 +524,7 @@ theorem date_condition_iff_proposal (c p : Date) (h : p ≤ c) :
 
 /-- Source: Lei 75-B/2020 [decreto] art. 74 n.º 2 (vigor 2021-01-01). The portaria is issued within 10 days of entry
 into force. -/
-def portariaDeadline : Date := entryIntoForce.addDays 10
+def portariaDeadline : Date := passaFim (entryIntoForce.addDays 10)
 
 /-! ## Article 75 — extraordinary pension update -/
 
