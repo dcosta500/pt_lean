@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 127/2013 (emissões industriais), capítulos IV a IX: licença de exploração, incineração, solventes, taxas, inspeção
@@ -14,58 +14,129 @@ import Law.Common
   repeal on the date the portaria of art. 107 n.º 1 enters into force).
 
 ## Modelling choices and readings
-* Day terms are on day numbers (`Date.toDays`): the day of the act is not counted, a term of `n` days from `s` ends on `s + n`
-  (inclusive). Terms in months or years use `addMonths`/`addYears`, clamping the day to the end of the month.
+* The act sets no rule for counting its periods in days, except the «60 dias seguidos» of art. 100
+  n.º 4 b). Those of arts. 77 n.º 3, 79, 81, 83, 84 n.º 1 and 85 n.ºs 2 and 5 belong to the
+  administrative procedure and count in working days (Código do Procedimento Administrativo (CPA),
+  art. 87 b), c)), 90 days included. The other reading counts consecutive days, with the end passing
+  from a Sunday or holiday (Código Civil, art. 279 e)). The holidays are the national ones of
+  `Law.Prazos.calendario`; regional and municipal holidays are not in it.
+* The advances of arts. 77 n.º 10 and 85 n.ºs 3 and 5 are consecutive days and do not move; the
+  other reading counts them in working days. With the working-day terms, a request 30 days ahead
+  may still be decided after the planned start (`thirty_days_lead_may_not_suffice`).
+* Reports and fixed dates for an act (arts. 100 n.ºs 2 and 4 b), 110 n.ºs 6, 10 and 11, 115 n.º 7)
+  pass from a Sunday or holiday to the next working day (Código Civil, arts. 279 e) and 296).
+  Validities (arts. 77 n.º 1, 84 n.º 5), durations (art. 89 n.º 4) and periodicities (arts. 100
+  n.º 4 a), 110 n.º 5) do not move, and the last day counts.
+* Terms in months or years use `Law.Prazos.addMonths`, clamping the day to the end of the month.
 * Percentages are milli-percent (`Rate`); temperatures are whole °C; concentrations whole mg/Nm3.
-* Facts left to judgment (conformity of the installation, "prazo razoável", "motivo não imputável", technical or economic
-  viability) are `Bool` inputs. Fee amounts are fixed by portaria and are parameters.
-* Art. 77 n.º 3-6: refusal grounds of n.º 6 override a favourable auto; a favourable auto without ground gives the LE; a
-  correctable defect (n.º 4) or correction measures in the auto (n.º 5) give a conditional LE. If the auto is unfavourable,
+* Facts left to judgment (conformity of the installation, "prazo razoável", "motivo não imputável",
+  technical or economic viability) are `Bool` inputs. Fee amounts are fixed by portaria and are
+  parameters.
+* Art. 77 n.º 3-6: refusal grounds of n.º 6 come first. Then a correctable defect (n.º 4) or
+  correction measures in the auto (n.º 5) give a conditional LE, also on a favourable auto; then a
+  favourable auto gives the LE. Measures expressed in the auto are not tested again for
+  feasibility; the other reading asks it of them too, as n.º 4 does. If the auto is unfavourable,
   not correctable and no n.º 6 ground applies, the text gives no outcome (`LEOutcome.silent`).
-  `art85_overlap` shows that art. 85 n.º 8 literally says both "defere" (favourable auto) and "indefere" (n.º 6 cases) for an
-  auto that is favourable while the LA was refused; the mandatory refusal of n.º 6 is read as prevailing. Not a finding.
-* Tacit approval (arts. 79 n.º 2, 81 n.º 5): a decision made after the term cannot undo the tacit approval already formed.
-* Art. 86 n.º 5: "durante aquelas operações e enquanto a câmara de combustão contiver resíduos não queimados" is read as
-  start-up, shut-down, or unburned waste in the chamber. Art. 95 n.º 3: the 4 hours are reached at 240 minutes; operations
-  must be suspended at that moment, so exceeding is tolerated only while fewer than 240 minutes have elapsed.
-* Art. 98 n.º 2: "na condição de ter entrado em funcionamento até 1 de abril de 2002" is read as applying to the licence,
-  registration and application limbs (narrow reading); the wide reading applies it only to the application limb
-  (`existing_readings_differ`). Art. 98 n.º 3 "nem técnica nem economicamente viável" is one `Bool` input.
-* Art. 101 n.º 1 a): "e que tenha um consumo de solventes inferior a 10 toneladas/ano" is read as attached only to the
-  "outros números" limb (wide); the alternative attaches it to both (`substantial_readings_differ`).
-* Art. 106 n.º 6: "arredondando-se o resultado para a casa decimal superior" is read as rounding up to the next cent.
-* Art. 107 n.º 4 a) i) "No mínimo até 60 %" is read as a floor of 60 % for the APA; with the 5 % of the balcão único this
-  leaves 35 % for other entities (`sectionIII_others_cap`), so two entities cannot both receive their 20 % cap.
-* Art. 110 n.º 5: the statute gives no interval for installations between the highest and lowest risk.
+* Art. 85 n.º 8 literally says both "defere" (favourable auto) and "indefere" (n.º 6 cases) for an
+  auto that is favourable while the LA was refused (`art85_letter_conflict`). The mandatory refusal
+  of n.º 6 is read as prevailing (`grants85`). Not a finding.
+* Silence (arts. 79 n.º 2, 81 n.º 5) has effect only after the last day. A decision dated after
+  `today` does not exist yet, and one dated after the term does not undo the tacit approval. For
+  art. 81, n.º 5 applies art. 23, whose n.º 1 looks at the notification: the date is that of the
+  notice. The other reading is CPA art. 130 n.º 2, by which a notice dispatched «até ao primeiro
+  dia útil seguinte ao termo do prazo da decisão» is still in time.
+* Art. 81 n.º 6: «O prazo previsto no número anterior» is read as the 90 days of n.º 4, which n.º 5
+  takes up (n.º 5 sets no period of its own). The suspension stops the days from that of the
+  request to that of the answer, both included, as art. 73 n.º 5 says for the opinions
+  («suspende-se na data em que é recebida»). So a request made on the last day leaves one day to
+  run, and one made after it changes nothing. The other reading counts the day of the request.
+* Art. 84 n.º 5 and art. 61 n.º 3: the project decision «produz efeitos por um período de dois
+  anos», as the special rule of the installation stage; the seven years of art. 61 n.º 3 («A decisão
+  final, expressa ou tácita, é válida por sete anos») are read as those of the exploitation
+  decision. The other reading gives the project decision seven years too.
+* Art. 86 n.ºs 1-3: the «dois segundos» of n.º 3 are asked at 850 ºC as well as at 1100 ºC. The
+  other reading takes n.º 3 to regulate only the measurement, with no duration at 850 ºC.
+* Art. 86 n.º 5: "durante aquelas operações e enquanto a câmara de combustão contiver resíduos não
+  queimados" is read as start-up and shut-down, the latter prolonged while unburned waste is in the
+  chamber. The other reading asks for the burner whenever there is unburned waste, in any phase.
+* Art. 89 n.º 5: «alguma ou algumas das obrigações» is waived duty by duty (`ReceptionDuties`).
+* Art. 95 n.º 3: the 4 hours are reached at 240 minutes; operations must be suspended at that
+  moment, so exceeding is tolerated only while fewer than 240 minutes have elapsed. A shorter
+  period fixed by the APA ends the tolerance (`exceedanceMayContinue`) but not the operations:
+  `mustSuspend` looks only at the four hours.
+* Art. 98 n.º 2: "na condição de ter entrado em funcionamento até 1 de abril de 2002" is read as
+  applying to the licence, registration and application limbs (narrow reading); the wide reading
+  applies it only to the application limb (`existing_readings_differ`). Art. 98 n.º 3 "nem técnica
+  nem economicamente viável" is one `Bool` input.
+* Art. 100 n.º 4 a): «Trimestral» is read as three months from the last report; the other reading
+  asks for one report in each quarter of the year.
+* Art. 100 n.º 4 b) sends to art. 23 of DL 78/2004, which DL 39/2018 art. 43 a) revoked
+  (observation; the 60 days are in art. 100 itself).
+* Art. 101 n.º 1 a): "e que tenha um consumo de solventes inferior a 10 toneladas/ano" is read as
+  attached only to the "outros números" limb (wide); the alternative attaches it to both
+  (`substantial_readings_differ`).
+* Art. 106 n.º 6: "arredondando-se o resultado para a casa decimal superior" is read as rounding up
+  to the next cent.
+* Art. 107 n.º 4 a) i) "No mínimo até 60 %" is read as a floor of 60 % for the APA; with the 5 % of
+  the balcão único this leaves 35 % for other entities (`sectionIII_others_cap`), so two entities
+  cannot both receive their 20 % cap.
+* Art. 107 n.º 4: that the sections meant are II in a) and III in b) is a reading, not applied
+  here: b) gives 30 % «para a EC competente», a body other than the APA only in the articulated
+  procedure (art. 61 n.º 1).
+* Art. 110 n.º 5: the statute gives no interval for installations between the highest and lowest
+  risk.
 * Art. 117: the carve-outs of n.º 1 and n.º 2 are modelled per part of the decree-law (`Part`).
+* Art. 117 n.º 13 speaks of the «instalações previstas no n.º 3», but n.º 3 only keeps an annex in
+  force. They are read as those of n.ºs 1 and 2, to which n.º 3 itself sends (observation). Its
+  date, 31 December 2013, was a Tuesday.
 
 ## Findings
-None.
+* `alinea_b_reaches_no_procedure`, `autonomous_fee_has_no_split`: art. 107 n.º 4 a) splits the fee
+  «Nos procedimentos com enquadramento na secção III do capítulo IV» and b) «na secção IV do
+  capítulo IV». Section IV of chapter IV is «Requisitos técnicos» and holds no procedure, so b)
+  never applies; the procedimento de licenciamento autónomo (section II) falls under neither
+  alínea, and its fee has no split.
 
 ## Left out
-Art. 77 n.º 7 (notifications), art. 79 reference to art. 20, art. 81 n.ºs 2-3 (conditions, documents), art. 84 n.º 4, art. 85
-n.º 9 and arts. 91 n.ºs 1-2 (content of annex VI, not in the text), art. 95 n.º 2, art. 98 n.º 7, art. 101 n.ºs 4-6, art. 106
-n.º 5, art. 107 n.º 3, art. 110 n.ºs 1-4, 7-9, 12, art. 115 n.ºs 1-3, 5-6 and art. 117 n.ºs 3, 9-12.
+Art. 77 n.º 7 (notifications), art. 79 reference to art. 20, art. 81 n.ºs 2-3 (conditions,
+documents), art. 84 n.º 4, art. 85 n.ºs 4 and 9, art. 90 n.ºs 2 and 4, arts. 91 n.ºs 1-2 (content
+of annex VI, not in the text), art. 91 n.º 8 (mass balance from the measurements of annex VI),
+art. 95 n.º 2, art. 96 n.ºs 1 and 4, art. 98 n.º 7, art. 100 n.ºs 1 and 3, art. 101 n.ºs 4-6, art.
+106 n.º 5, art. 107 n.º 3, art. 110 n.ºs 1-4, 7-9, 12, art. 115 n.ºs 1-3, 5-6 and art. 117 n.ºs 3,
+6, 9-12.
 -/
 
 namespace Law.Acts.DL_127_2013.P003
 
 open Law
+open Law.Prazos (addMonths passaFim fimDoPrazo fimDiasUteis emFalta dentroDeDiasUteis
+  dentroDeUteis uteisEntre calendario)
 
 /-! ## Helpers -/
 
-/-- `t` plus `k` months, day clamped to the end of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.m - 1 + k
-  let y := t.y + n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- A request for clarifications: the day it is made and the day they arrive (`none`: not yet). -/
+structure Clarification where
+  asked : Date
+  received : Option Date
 
-/-- `t` plus `k` years. -/
-def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
+/-- The day number `d` is suspended: it is not before a request nor after its answer.
 
-/-- Day `t` lies in the term of `n` days that starts after day `s` (last day `s + n`). -/
-def inTerm (s t n : Nat) : Bool := decide (s ≤ t ∧ t ≤ s + n)
+Source: DL 127/2013 [decreto] art. 81 n.º 6 (vigor 1900-01-01). -/
+def suspendedOn (requests : List Clarification) (d : Nat) : Bool :=
+  requests.any fun c =>
+    decide (c.asked.toDays ≤ d) && c.received.all fun r => decide (d ≤ r.toDays)
+
+/-- `day` is not past the last of `days` working days after `start`, without the suspended ones.
+
+Source: DL 4/2015 [anexo] art. 87 b), c) (vigor 1900-01-01). -/
+def termRunning (days : Nat) (start : Date) (requests : List Clarification) (day : Date) : Bool :=
+  dentroDeDiasUteis (fun d => calendario.biz d && !suspendedOn requests d) start days day
+
+/-- An act that follows an event of `start`, done by the last of `days` working days after it.
+
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
+def withinWorkingDays (days : Nat) (start act : Date) : Bool :=
+  decide (start ≤ act) && decide (act ≤ fimDiasUteis start days)
 
 /-- Fate of a request that must be decided within a term, with tacit approval on silence. -/
 inductive Status where
@@ -74,12 +145,15 @@ inductive Status where
   | tacit
   deriving DecidableEq, Repr
 
-/-- Status at day `today` of a request made at day `start`, with a term of `days` days plus `suspended` days of suspension,
-and an optional decision `(day, favourable)`. A decision after the term finds a tacit approval already formed. -/
-def deadlineStatus (start days suspended today : Nat) (decision : Option (Nat × Bool)) : Status :=
-  match decision with
-  | some (d, ok) => if d ≤ start + days + suspended then .decided ok else .tacit
-  | none => if start + days + suspended < today then .tacit else .pending
+/-- Status at `today` of a request of `start` with a term of `days` working days and a decision
+`(date, favourable)`, if any. A decision dated after `today` does not exist yet; one dated after
+the term finds a tacit approval already formed. -/
+def deadlineStatus (days : Nat) (start today : Date) (requests : List Clarification)
+    (decision : Option (Date × Bool)) : Status :=
+  match decision.filter fun taken => decide (taken.1 ≤ today) with
+  | some (day, favourable) =>
+    if termRunning days start requests day then .decided favourable else .tacit
+  | none => if termRunning days start requests today then .pending else .tacit
 
 /-- The request is granted (expressly or tacitly). -/
 def Status.granted : Status → Bool
@@ -87,14 +161,18 @@ def Status.granted : Status → Bool
   | .tacit => true
   | .pending => false
 
-theorem tacit_on_silence (start days susp today : Nat) (h : start + days + susp < today) :
-    deadlineStatus start days susp today none = .tacit := by
-  simp [deadlineStatus, h]
+theorem future_decision_ignored (days : Nat) (start today day : Date) (ok : Bool)
+    (requests : List Clarification) (h : ¬ day ≤ today) :
+    deadlineStatus days start today requests (some (day, ok)) =
+      deadlineStatus days start today requests none := by
+  simp [deadlineStatus, Option.filter, h]
 
-theorem late_decision_cannot_refuse (start days susp today d : Nat) (ok : Bool) (h : start + days + susp < d) :
-    (deadlineStatus start days susp today (some (d, ok))).granted = true := by
-  have : ¬ d ≤ start + days + susp := by omega
-  simp [deadlineStatus, this, Status.granted]
+theorem late_decision_cannot_refuse (days : Nat) (start today day : Date) (ok : Bool)
+    (requests : List Clarification) (hlate : termRunning days start requests day = false)
+    (hover : termRunning days start requests today = false) :
+    (deadlineStatus days start today requests (some (day, ok))).granted = true := by
+  by_cases h : day ≤ today <;>
+    simp [deadlineStatus, Option.filter, h, hlate, hover, Status.granted]
 
 /-! ## Art. 77: licença de exploração -/
 
@@ -129,46 +207,88 @@ structure VistoriaResult where
 def refusalGround (v : VistoriaResult) : Bool :=
   v.relevantNonConformity || v.laRefused || v.tegeeMissingOrRefused || v.turhMissingOrRefused
 
-/-- Source: DL 127/2013 [decreto] art. 77 n.º 3, 4, 5 and 6 (vigor 1900-01-01). Outcome: refusal grounds first, then a favourable
-auto gives the LE, otherwise a correctable defect or correction measures give a conditional LE. -/
+/-- A correction that conditions the LE: a correctable defect (n.º 4) or correction measures
+expressed in the auto (n.º 5).
+
+Source: DL 127/2013 [decreto] art. 77 n.º 4 and 5 (vigor 1900-01-01). -/
+def needsCorrection (v : VistoriaResult) : Bool :=
+  (v.nonConformity && v.correctable) || v.correctionMeasuresInAuto
+
+/-- The corrections are looked at before the favourable auto: a favourable auto with correction
+measures gives a conditional LE.
+
+Source: DL 127/2013 [decreto] art. 77 n.º 3, 4, 5 and 6 (vigor 1900-01-01). -/
 def leOutcome (v : VistoriaResult) : LEOutcome :=
   if refusalGround v then .refused
+  else if needsCorrection v then .conditional
   else if v.favourable then .issued
-  else if (v.nonConformity && v.correctable) || v.correctionMeasuresInAuto then .conditional
   else .silent
+
+example : leOutcome ⟨true, false, false, true, false, false, false, false⟩ = .conditional ∧
+    leOutcome ⟨true, true, true, false, false, false, false, false⟩ = .conditional := by
+  decide
 
 /-- Source: DL 127/2013 [decreto] art. 77 n.º 2 (vigor 1900-01-01). The LE may be issued only after the vistoria and with a copy of the
 liability insurance policy. -/
 def leMayBeIssued (vistoriaDone insuranceCopy : Bool) : Bool := vistoriaDone && insuranceCopy
 
-/-- Source: DL 127/2013 [decreto] art. 77 n.º 3 (vigor 1900-01-01). The APA issues the LE within 10 days of the vistoria. -/
-def leIssuedOnTime (vistoriaDay issueDay : Nat) : Bool := inTerm vistoriaDay issueDay 10
+/-- Source: DL 127/2013 [decreto] art. 77 n.º 3 (vigor 1900-01-01). The APA issues the LE within
+10 working days of the vistoria. -/
+def leIssuedOnTime (vistoria issue : Date) : Bool := withinWorkingDays 10 vistoria issue
 
-/-- Source: DL 127/2013 [decreto] art. 77 n.º 1 (vigor 1900-01-01). The LE is valid for seven years from its issue (ends on the seventh
-anniversary, exclusive). -/
-def leInForce (issue t : Date) : Bool := decide (issue ≤ t ∧ t < addYears issue 7)
+example : [16, 17].map (fun d => leIssuedOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
+
+/-- A validity does not move from a Sunday or holiday; it includes the seventh anniversary.
+
+Source: DL 127/2013 [decreto] art. 77 n.º 1 (vigor 1900-01-01). -/
+def leInForce (issue t : Date) : Bool := decide (issue ≤ t ∧ t ≤ addMonths issue 84)
+
+example : [10, 11].map (fun d => leInForce ⟨2019, 3, 10⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide
 
 /-- Source: DL 127/2013 [decreto] art. 77 n.º 1, 8 and 9 (vigor 1900-01-01). Operation may start with the LE or tacit approval, and, if an
 urban operation subject to prior control was involved, with the utilisation title or its tacit approval. -/
 def mayStartOperation (hasLE tacitApproval urbanOperation useTitle useTitleTacit : Bool) : Bool :=
   (hasLE || tacitApproval) && (!urbanOperation || useTitle || useTitleTacit)
 
-/-- Source: DL 127/2013 [decreto] art. 77 n.º 10 (vigor 1900-01-01). The operator informs the APA at least five days before the start. -/
-def startNoticeOk (noticeDay startDay : Nat) : Bool := decide (noticeDay + 5 ≤ startDay)
+/-- Source: DL 127/2013 [decreto] art. 77 n.º 10 (vigor 1900-01-01). The operator informs the APA
+at least five days before the start. -/
+def startNoticeOk (notice start : Date) : Bool := decide (notice.toDays + 5 ≤ start.toDays)
 
 theorem refusal_overrides_favourable (v : VistoriaResult) (h : refusalGround v = true) : leOutcome v = .refused := by
   simp [leOutcome, h]
 
-theorem issued_needs_no_ground (v : VistoriaResult) (h : leOutcome v = .issued) : refusalGround v = false := by
+theorem issued_needs_no_ground (v : VistoriaResult) (h : leOutcome v = .issued) :
+    refusalGround v = false := by
   unfold leOutcome at h
   by_cases g : refusalGround v = true <;> simp_all
 
+theorem issued_needs_no_correction (v : VistoriaResult) (h : leOutcome v = .issued) :
+    needsCorrection v = false := by
+  unfold leOutcome at h
+  by_cases g : refusalGround v = true
+  · simp [g] at h
+  · by_cases c : needsCorrection v = true
+    · simp [g, c] at h
+    · simpa using c
+
 /-! ## Art. 79: transfer -/
 
-/-- Source: DL 127/2013 [decreto] art. 79 n.º 2 (vigor 1900-01-01). The APA decides the transfer within 15 days of the request; silence is
-tacit approval. -/
-def transferStatus (requestDay today : Nat) (decision : Option (Nat × Bool)) : Status :=
-  deadlineStatus requestDay 15 0 today decision
+/-- Source: DL 127/2013 [decreto] art. 79 n.º 2 (vigor 1900-01-01). The APA decides the transfer
+within 15 working days of the request; silence is tacit approval. -/
+def transferStatus (request today : Date) (decision : Option (Date × Bool)) : Status :=
+  deadlineStatus 15 request today [] decision
+
+/-- A request of 2 March 2026: decisions dated 12 or 20 March do not exist on 9 March, and silence
+counts only after 23 March. -/
+example : ([12, 20].map fun d =>
+      transferStatus ⟨2026, 3, 2⟩ ⟨2026, 3, 9⟩ (some (⟨2026, 3, d⟩, false))) =
+      [.pending, .pending] ∧
+    transferStatus ⟨2026, 3, 2⟩ ⟨2026, 3, 12⟩ (some (⟨2026, 3, 12⟩, false)) = .decided false ∧
+    [23, 24].map (fun d => transferStatus ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none) =
+      [.pending, .tacit] := by
+  decide +kernel
 
 /-- Source: DL 127/2013 [decreto] art. 79 n.º 1 (vigor 1900-01-01). The applicant must prove a liability insurance on the same terms as
 the transferor. -/
@@ -176,34 +296,64 @@ def transferRequestComplete (insuranceProof : Bool) : Bool := insuranceProof
 
 /-! ## Art. 81: cessation of activity -/
 
-/-- Source: DL 127/2013 [decreto] art. 81 n.º 4, 5 and 6 (vigor 1900-01-01). The APA decides within 90 days, suspended while clarifications are
-awaited; silence is tacit approval. `suspendedDays` is the length of the suspension. -/
-def cessationStatus (requestDay suspendedDays today : Nat) (decision : Option (Nat × Bool)) : Status :=
-  deadlineStatus requestDay 90 suspendedDays today decision
+/-- Source: DL 127/2013 [decreto] art. 81 n.º 4, 5 and 6 (vigor 1900-01-01). The APA decides within
+90 working days, suspended while clarifications are awaited; silence is tacit approval. -/
+def cessationStatus (request : Date) (requests : List Clarification) (today : Date)
+    (decision : Option (Date × Bool)) : Status :=
+  deadlineStatus 90 request today requests decision
+
+/-- 90 working days from 2 March 2026 end on 10 July. A clarification asked on that day and never
+answered keeps the term running. -/
+example : [10, 11].map (fun d => cessationStatus ⟨2026, 3, 2⟩ [] ⟨2026, 7, d⟩ none) =
+      [.pending, .tacit] ∧
+    cessationStatus ⟨2026, 3, 2⟩ [⟨⟨2026, 7, 10⟩, none⟩] ⟨2026, 9, 1⟩ none = .pending ∧
+    cessationStatus ⟨2026, 3, 2⟩ [⟨⟨2026, 7, 11⟩, none⟩] ⟨2026, 9, 1⟩ none = .tacit := by
+  decide +kernel
 
 /-- Source: DL 127/2013 [decreto] art. 81 n.º 1 (vigor 1900-01-01). The LE lapses only once cessation is approved. -/
 def leLapses (s : Status) : Bool := s.granted
 
-theorem suspension_extends_term (start susp today : Nat) (h : today ≤ start + 90 + susp) :
-    cessationStatus start susp today none = .pending := by
-  simp [cessationStatus, deadlineStatus]; omega
+theorem suspension_only_extends (days : Nat) (start day : Date) (requests : List Clarification)
+    (h : termRunning days start [] day = true) : termRunning days start requests day = true := by
+  simp only [termRunning, dentroDeDiasUteis, dentroDeUteis, uteisEntre,
+    decide_eq_true_eq] at *
+  refine Nat.lt_of_le_of_lt (List.countP_mono_left fun i _ hi => ?_) h
+  simp only [Bool.and_eq_true] at hi
+  simp [suspendedOn, hi.1]
+
+/-- A clarification asked once the term has run does not reopen it. -/
+theorem late_request_does_not_reopen (days : Nat) (start day : Date) (c : Clarification)
+    (hover : termRunning days start [] c.asked = false) (hlater : c.asked.toDays ≤ day.toDays) :
+    termRunning days start [c] day = false := by
+  simp only [termRunning, dentroDeDiasUteis, dentroDeUteis, uteisEntre,
+    decide_eq_false_iff_not, Nat.not_lt] at *
+  have sub : (List.range (c.asked.toDays - 1 - start.toDays)).Sublist
+      (List.range (day.toDays - 1 - start.toDays)) := List.range_sublist.mpr (by omega)
+  refine Nat.le_trans hover (Nat.le_trans (List.countP_mono_left fun i hi h => ?_) sub.countP_le)
+  rw [List.mem_range] at hi
+  have : ¬ c.asked.toDays ≤ start.toDays + 1 + i := by omega
+  simp only [Bool.and_eq_true] at h
+  simp [suspendedOn, this, h.1]
 
 /-! ## Arts. 83-85: licensing procedure -/
 
-/-- Source: DL 127/2013 [decreto] art. 83 n.º 1 (vigor 1900-01-01). Verification, technical analysis and request for opinions within 10 days
-of the application. -/
-def analysisOnTime (applicationDay actDay : Nat) : Bool := inTerm applicationDay actDay 10
+/-- Source: DL 127/2013 [decreto] art. 83 n.º 1 (vigor 1900-01-01). Verification, technical analysis
+and request for opinions within 10 working days of the application. -/
+def analysisOnTime (application act : Date) : Bool := withinWorkingDays 10 application act
 
 /-- Source: DL 127/2013 [decreto] art. 83 n.º 2 (vigor 1900-01-01). The operator is invited to correct deficiencies once only. -/
 def mayInviteToCorrect (nonConformity alreadyInvited : Bool) : Bool := nonConformity && !alreadyInvited
 
-/-- Source: DL 127/2013 [decreto] art. 83 n.º 3 and 4 (vigor 1900-01-01). The request is refused if the 60 days from the notification lapse
-without the deficiencies being cured, unless the delay is not imputable to the operator (recognised by the EC). -/
-def refusedForNoCure (notifiedDay : Nat) (cureDay : Option Nat) (today : Nat) (notImputable : Bool) : Bool :=
-  !notImputable &&
-    (match cureDay with
-     | some c => decide (notifiedDay + 60 < c)
-     | none => decide (notifiedDay + 60 < today))
+/-- Source: DL 127/2013 [decreto] art. 83 n.º 3 and 4 (vigor 1900-01-01). The request is refused
+once the 60 working days from the notification have passed without the deficiencies being cured,
+unless the delay is not imputable to the operator (recognised by the EC). -/
+def refusedForNoCure (notified : Date) (cure : Option Date) (today : Date)
+    (notImputable : Bool) : Bool :=
+  !notImputable && emFalta (fimDiasUteis notified 60) today cure
+
+example : [27, 28].map (fun d => refusedForNoCure ⟨2026, 3, 2⟩ none ⟨2026, 5, d⟩ false) =
+    [false, true] := by
+  decide +kernel
 
 /-- Decision of the APA after receiving the additional elements. -/
 inductive Art83Step where
@@ -216,35 +366,46 @@ non-conformity persists, otherwise publish them. -/
 def afterAdditionalElements (nonConformityPersists : Bool) : Art83Step :=
   if nonConformityPersists then .refuse else .publish
 
-/-- Source: DL 127/2013 [decreto] art. 83 n.º 5 (vigor 1900-01-01). Five days from receipt of the additional elements. -/
-def step83OnTime (receiptDay actDay : Nat) : Bool := inTerm receiptDay actDay 5
+/-- Source: DL 127/2013 [decreto] art. 83 n.º 5 (vigor 1900-01-01). Five working days from receipt
+of the additional elements. -/
+def step83OnTime (receipt act : Date) : Bool := withinWorkingDays 5 receipt act
 
-/-- Source: DL 127/2013 [decreto] art. 84 n.º 1 (vigor 1900-01-01). The APA tells the EC its project decision within 40 days of the request
-for an opinion. -/
-def projectDecisionOnTime (opinionRequestDay decisionDay : Nat) : Bool := inTerm opinionRequestDay decisionDay 40
+/-- Source: DL 127/2013 [decreto] art. 84 n.º 1 (vigor 1900-01-01). The APA tells the EC its project
+decision within 40 working days of the request for an opinion. -/
+def projectDecisionOnTime (opinionRequest decision : Date) : Bool :=
+  withinWorkingDays 40 opinionRequest decision
 
 /-- Source: DL 127/2013 [decreto] art. 84 n.º 2 and 3 (vigor 1900-01-01). The application is refused in the cases of art. 74 n.º 4; the
 LA, TURH and TEGEE decisions are only conditions of operation and do not hold up the project decision. -/
 def projectApprovable (ground74n4 : Bool) : Bool := !ground74n4
 
-/-- Source: DL 127/2013 [decreto] art. 84 n.º 5 (vigor 1900-01-01). The project decision has effect for two years from the decision. -/
-def projectDecisionEffective (decision t : Date) : Bool := decide (decision ≤ t ∧ t ≤ addYears decision 2)
+/-- Source: DL 127/2013 [decreto] art. 84 n.º 5 (vigor 1900-01-01). The project decision has effect
+for two years from the decision. -/
+def projectDecisionEffective (decision t : Date) : Bool :=
+  decide (decision ≤ t ∧ t ≤ addMonths decision 24)
 
 /-- Source: DL 127/2013 [decreto] art. 85 n.º 1 (vigor 2023-02-11). Operation only after the APA's final decision. -/
 def mayOperateAfterFinalDecision (finalDecisionGiven : Bool) : Bool := finalDecisionGiven
 
-/-- Source: DL 127/2013 [decreto] art. 85 n.º 2 (vigor 2023-02-11). Final decision within 10 days of the vistoria. -/
-def finalDecisionOnTime (vistoriaDay decisionDay : Nat) : Bool := inTerm vistoriaDay decisionDay 10
+/-- Source: DL 127/2013 [decreto] art. 85 n.º 2 (vigor 2023-02-11). Final decision within 10 working
+days of the vistoria. -/
+def finalDecisionOnTime (vistoria decision : Date) : Bool := withinWorkingDays 10 vistoria decision
 
-/-- Source: DL 127/2013 [decreto] art. 85 n.º 3 (vigor 2023-02-11). Absent another regime for the vistoria, it is requested at least 30
-days before the planned start of operation. -/
-def vistoriaRequestOk (otherRegimeProvidesVistoria : Bool) (requestDay plannedStart : Nat) : Bool :=
-  otherRegimeProvidesVistoria || decide (requestDay + 30 ≤ plannedStart)
+/-- Source: DL 127/2013 [decreto] art. 85 n.º 3 (vigor 2023-02-11). Absent another regime for the
+vistoria, it is requested at least 30 days before the planned start of operation. -/
+def vistoriaRequestOk (otherRegimeProvidesVistoria : Bool) (request plannedStart : Date) : Bool :=
+  otherRegimeProvidesVistoria || decide (request.toDays + 30 ≤ plannedStart.toDays)
 
-/-- Source: DL 127/2013 [decreto] art. 85 n.º 5 (vigor 2023-02-11). The vistoria takes place within 20 days of the request, with at least
-10 days' notice to the applicant. -/
-def vistoriaTimingOk (requestDay noticeDay vistoriaDay : Nat) : Bool :=
-  inTerm requestDay vistoriaDay 20 && decide (requestDay ≤ noticeDay ∧ noticeDay + 10 ≤ vistoriaDay)
+/-- Source: DL 127/2013 [decreto] art. 85 n.º 5 (vigor 2023-02-11). The vistoria takes place within
+20 working days of the request, with at least 10 days' notice to the applicant. -/
+def vistoriaTimingOk (request notice vistoria : Date) : Bool :=
+  withinWorkingDays 20 request vistoria &&
+    decide (request.toDays ≤ notice.toDays ∧ notice.toDays + 10 ≤ vistoria.toDays)
+
+example : [20, 21].map (fun d => vistoriaTimingOk ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ ⟨2026, 3, 30⟩) =
+      [true, false] ∧
+    vistoriaTimingOk ⟨2026, 3, 2⟩ ⟨2026, 3, 9⟩ ⟨2026, 3, 31⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 127/2013 [decreto] art. 85 n.º 6 (vigor 2023-02-11). A later vistoria request must prove compliance with conditions imposed. -/
 def subsequentRequestComplete (conditionsImposed proofAttached : Bool) : Bool := !conditionsImposed || proofAttached
@@ -254,24 +415,31 @@ compliance with earlier conditions. -/
 def autoComplete (signed statesConformity statesPriorConditions : Bool) : Bool :=
   signed && statesConformity && statesPriorConditions
 
-/-- Source: DL 127/2013 [decreto] art. 85 n.º 8 (vigor 2023-02-11). Granted if the auto is favourable; refused in the cases of art. 77 n.º 6. -/
-def grants85 (v : VistoriaResult) : Bool := v.favourable
+/-- Source: DL 127/2013 [decreto] art. 85 n.º 8 (vigor 2023-02-11). Granted if the auto is
+favourable and no case of art. 77 n.º 6 requires refusal. -/
+def grants85 (v : VistoriaResult) : Bool := v.favourable && !refusalGround v
+
 /-- Source: DL 127/2013 [decreto] art. 85 n.º 8 (vigor 2023-02-11). Refused in the cases of art. 77 n.º 6. -/
 def refuses85 (v : VistoriaResult) : Bool := refusalGround v
 
-theorem art85_overlap : ∃ v : VistoriaResult, grants85 v = true ∧ refuses85 v = true :=
-  ⟨⟨true, false, false, false, false, true, false, false⟩, rfl, rfl⟩
+/-- To the letter both halves of n.º 8 apply to a favourable auto with the LA refused. -/
+theorem art85_letter_conflict :
+    ∃ v : VistoriaResult, v.favourable = true ∧ refuses85 v = true ∧ grants85 v = false :=
+  ⟨⟨true, false, false, false, false, true, false, false⟩, rfl, rfl, rfl⟩
 
-/-- With a request 30 days ahead, a vistoria within 20 days and a decision within 10, the decision comes before the planned start. -/
-theorem decision_before_planned_start (req plan vist dec : Nat) (h1 : vistoriaRequestOk false req plan = true)
-    (h2 : inTerm req vist 20 = true) (h3 : finalDecisionOnTime vist dec = true) : dec ≤ plan := by
-  simp [vistoriaRequestOk, inTerm, finalDecisionOnTime] at *
-  omega
+/-- A request made 30 days ahead, a vistoria on its last day and a decision on its own last day end
+after the planned start of 1 April 2026. -/
+theorem thirty_days_lead_may_not_suffice :
+    vistoriaRequestOk false ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ = true ∧
+      withinWorkingDays 20 ⟨2026, 3, 2⟩ ⟨2026, 3, 30⟩ = true ∧
+      finalDecisionOnTime ⟨2026, 3, 30⟩ ⟨2026, 4, 14⟩ = true := by
+  decide +kernel
 
-theorem notice_within_ten_days_of_request (req notice vist : Nat) (h : vistoriaTimingOk req notice vist = true) :
-    notice ≤ req + 10 := by
-  simp [vistoriaTimingOk, inTerm] at h
-  omega
+/-- The last days of arts. 77 n.º 3, 83 n.ºs 1 and 5, and 84 n.º 1, from 2 March 2026. -/
+example : [16, 17].map (fun d => analysisOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => step83OnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [28, 29].map (fun d => projectDecisionOnTime ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Arts. 86, 89, 90, 91, 95: incineration and co-incineration -/
 
@@ -282,14 +450,34 @@ def highHalogen (hazardous : Bool) (halogenMilliPct : Nat) : Bool := hazardous &
 /-- Source: DL 127/2013 [decreto] art. 86 n.º 1 and 2 (vigor 1900-01-01). Minimum gas temperature in °C: 850, or 1100 for high-halogen hazardous waste. -/
 def requiredTemp (high : Bool) : Nat := if high then 1100 else 850
 
-/-- Source: DL 127/2013 [decreto] art. 86 n.º 2 and 3 (vigor 1900-01-01). The 1100 °C case must last at least two seconds. -/
+/-- Source: DL 127/2013 [decreto] art. 86 n.º 1, 2 and 3 (vigor 1900-01-01). The temperature is
+reached and held for at least two seconds. -/
 def meetsTemperature (high : Bool) (tempC seconds : Nat) : Bool :=
-  decide (requiredTemp high ≤ tempC) && (!high || decide (2 ≤ seconds))
+  decide (requiredTemp high ≤ tempC) && decide (2 ≤ seconds)
 
-/-- Source: DL 127/2013 [decreto] art. 86 n.º 4 and 5 (vigor 1900-01-01). In incineration plants the auxiliary burner must start when the
-temperature falls below the threshold, and be used during start-up, shut-down and while unburned waste is in the chamber. -/
-def burnerMustBeOn (isIncineration high : Bool) (tempC : Nat) (startup shutdown unburnedWaste : Bool) : Bool :=
-  isIncineration && (decide (tempC < requiredTemp high) || startup || shutdown || unburnedWaste)
+example : meetsTemperature false 850 1 = false ∧ meetsTemperature false 850 2 = true := by decide
+
+/-- Phase of the furnace. `afterShutDown`: the stop operations are over. -/
+inductive FurnacePhase where
+  | startUp
+  | normal
+  | shutDown
+  | afterShutDown
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 86 n.º 4 and 5 (vigor 1900-01-01). In incineration plants the
+auxiliary burner works below the threshold, during start-up and shut-down, and after the shut-down
+while unburned waste is in the chamber. -/
+def burnerMustBeOn (isIncineration high : Bool) (tempC : Nat) (phase : FurnacePhase)
+    (unburnedWaste : Bool) : Bool :=
+  isIncineration && (decide (tempC < requiredTemp high) ||
+    match phase with
+    | .startUp | .shutDown => true
+    | .afterShutDown => unburnedWaste
+    | .normal => false)
+
+example : burnerMustBeOn true false 900 .normal true = false ∧
+    burnerMustBeOn true false 900 .afterShutDown true = true := by decide
 
 /-- Source: DL 127/2013 [decreto] art. 86 n.º 6 (vigor 1900-01-01). While the burner is required (start-up, shut-down, temperature below
 the threshold) in an incineration plant its fuel may not emit more than gasoil would. -/
@@ -299,25 +487,50 @@ def burnerFuelOk (isIncineration startupShutdownOrBelow fuelEmitsNoMoreThanGasoi
 theorem high_halogen_is_stricter (h : Bool) : requiredTemp false ≤ requiredTemp h := by
   cases h <;> simp [requiredTemp]
 
-theorem no_burner_when_compliant (isInc high : Bool) (t : Nat) (h : requiredTemp high ≤ t) :
-    burnerMustBeOn isInc high t false false false = false := by
+theorem no_burner_in_normal_operation (isInc high unburned : Bool) (t : Nat)
+    (h : requiredTemp high ≤ t) : burnerMustBeOn isInc high t .normal unburned = false := by
   simp [burnerMustBeOn]; omega
 
-/-- Source: DL 127/2013 [decreto] art. 89 n.º 1, 2, 3 and 5 (vigor 1900-01-01). Hazardous waste may be received only after the operator has
-the data (n.º 1) and, unless waived by the APA for an integrated plant burning only its own waste, has the required content of
-data, checked the documents and taken representative samples (or sampling is inappropriate). -/
-def mayReceiveHazardous (dataObtained dataContentComplete docsVerified sampled samplingInappropriate waiverGranted integratedOwnWasteOnly : Bool) : Bool :=
-  dataObtained &&
-    ((waiverGranted && integratedOwnWasteOnly) ||
-      (dataContentComplete && docsVerified && (sampled || samplingInappropriate)))
+/-- The duties of art. 89 n.ºs 2 and 3, each of which the APA may waive (n.º 5). The same record
+says which were met and which were waived.
+
+Source: DL 127/2013 [decreto] art. 89 n.º 2, 3 and 5 (vigor 1900-01-01). -/
+structure ReceptionDuties where
+  /-- n.º 2 a) -/
+  processInformation : Bool
+  /-- n.º 2 b) -/
+  composition : Bool
+  /-- n.º 2 c) -/
+  hazards : Bool
+  /-- n.º 3 a) -/
+  documentsVerified : Bool
+  /-- n.º 3 b) -/
+  sampled : Bool
+
+/-- A waiver counts only for an integrated plant burning its own waste, and only for the duty
+waived; the data of n.º 1 cannot be waived.
+
+Source: DL 127/2013 [decreto] art. 89 n.º 1, 2, 3 and 5 (vigor 1900-01-01). -/
+def mayReceiveHazardous (dataObtained samplingInappropriate integratedOwnWasteOnly : Bool)
+    (done waived : ReceptionDuties) : Bool :=
+  let met (duty : ReceptionDuties → Bool) := duty done || (integratedOwnWasteOnly && duty waived)
+  dataObtained && met (·.processInformation) && met (·.composition) && met (·.hazards) &&
+    met (·.documentsVerified) && (met (·.sampled) || samplingInappropriate)
+
+/-- A waiver of the samples alone does not waive the check of the documents. -/
+example : mayReceiveHazardous true false true ⟨true, true, true, false, false⟩
+      ⟨false, false, false, false, true⟩ = false ∧
+    mayReceiveHazardous true false true ⟨true, true, true, true, false⟩
+      ⟨false, false, false, false, true⟩ = true := by decide
 
 /-- Source: DL 127/2013 [decreto] art. 89 n.º 4 (vigor 1900-01-01). Samples are kept for at least one month after the operation. -/
 def sampleRetentionOk (operation keptUntil : Date) : Bool := decide (addMonths operation 1 ≤ keptUntil)
 
-theorem waiver_needs_integrated_own_waste (a b c d e : Bool) (h : mayReceiveHazardous a b c d e true false = true) :
-    (a && b && c && (d || e)) = true := by
-  revert h
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> simp [mayReceiveHazardous]
+theorem waiver_needs_integrated_own_waste (data inappropriate : Bool)
+    (done waived : ReceptionDuties) :
+    mayReceiveHazardous data inappropriate false done waived =
+      mayReceiveHazardous data inappropriate false done ⟨false, false, false, false, false⟩ := by
+  simp [mayReceiveHazardous]
 
 /-- Source: DL 127/2013 [decreto] art. 90 n.º 1 (vigor 1900-01-01). Burn-out of slag and bottom ash: TOC below 3 % or loss on ignition
 below 5 % of dry weight (milli-percent). -/
@@ -476,18 +689,26 @@ def multiActivityCompliant (n5SubstancesOk othersEachMeetN1 totalNotAbove : Bool
 theorem confinement_for_h350 : requiresConfinement false ["H350"] = true := by decide
 theorem no_confinement_for_h341_unhalogenated : requiresConfinement false ["H341"] = false := by decide
 
-/-- Source: DL 127/2013 [decreto] art. 100 n.º 2 (vigor 1900-01-01). Data for year `y` are due by 30 April of year `y + 1`. -/
-def annualDataDue (dataYear : Nat) : Date := ⟨dataYear + 1, 4, 30⟩
+/-- Source: DL 127/2013 [decreto] art. 100 n.º 2 (vigor 1900-01-01). Data for year `y` are due by
+30 April of year `y + 1`, or the next working day. -/
+def annualDataDue (dataYear : Nat) : Date := passaFim ⟨dataYear + 1, 4, 30⟩
+
+example : annualDataDue 2022 = ⟨2023, 5, 2⟩ := by decide +kernel
 
 /-- Source: DL 127/2013 [decreto] art. 100 n.º 2 (vigor 1900-01-01). The submission is on time. -/
 def annualDataOnTime (dataYear : Nat) (submitted : Date) : Bool := decide (submitted ≤ annualDataDue dataYear)
 
-/-- Source: DL 127/2013 [decreto] art. 100 n.º 4 (vigor 1900-01-01). Monitoring reports: quarterly for continuous monitoring; within 60 days of the
-spot measurement for spot monitoring. -/
+/-- Source: DL 127/2013 [decreto] art. 100 n.º 4 a) (vigor 1900-01-01). Continuous monitoring:
+quarterly reports, read as three months from the last one; a periodicity does not move. -/
 def nextContinuousReportDue (last : Date) : Date := addMonths last 3
 
-/-- Source: DL 127/2013 [decreto] art. 100 n.º 4 (vigor 1900-01-01). Spot monitoring report within 60 consecutive days of the measurement. -/
-def spotReportOnTime (measurementDay reportDay : Nat) : Bool := inTerm measurementDay reportDay 60
+/-- Source: DL 127/2013 [decreto] art. 100 n.º 4 b) (vigor 1900-01-01). Spot monitoring report
+within 60 consecutive days of the measurement. -/
+def spotReportOnTime (measurement report : Date) : Bool :=
+  decide (measurement ≤ report) && decide (report ≤ fimDoPrazo measurement 60)
+
+example : [9, 10].map (fun d => spotReportOnTime ⟨2026, 1, 7⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 127/2013 [decreto] art. 101 n.º 1 (vigor 1900-01-01). Percentage above which an increase in VOC emissions is a substantial
 change: 25 for the lower-threshold activities of the listed items or, wide reading, other items under 10 t/year; 10 otherwise. -/
@@ -615,6 +836,42 @@ theorem sectionIII_others_cap (apa balcao : Int) (others : List Int) (h : sectio
 theorem sectionIII_two_entities_not_both_capped :
     sectionIIIValid 55000 5000 [20000, 20000] = false := by decide
 
+/-- The two licensing procedures of chapter IV. -/
+inductive LicensingProcedure where
+  | autonomous
+  | articulated
+  deriving DecidableEq, Repr
+
+/-- The section of chapter IV headed by each procedure: II «Procedimento de licenciamento
+autónomo», III «Procedimento de licenciamento articulado». IV is «Requisitos técnicos». -/
+def procedureSection : LicensingProcedure → Nat
+  | .autonomous => 2
+  | .articulated => 3
+
+/-- The two alíneas of art. 107 n.º 4. -/
+inductive FeeAllocationRule where
+  | alineaA
+  | alineaB
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 107 n.º 4 a) and b) (vigor 1900-01-01). The section of
+chapter IV to which each alínea sends. -/
+def feeRuleSection : FeeAllocationRule → Nat
+  | .alineaA => 3
+  | .alineaB => 4
+
+/-- The alíneas that apply, by their own words, to the fee of a procedure. -/
+def feeRulesFor (procedure : LicensingProcedure) : List FeeAllocationRule :=
+  [.alineaA, .alineaB].filter fun rule => feeRuleSection rule == procedureSection procedure
+
+/-- **Finding.** Art. 107 n.º 4 b) sends to a section with no procedure: it never applies. -/
+theorem alinea_b_reaches_no_procedure (procedure : LicensingProcedure) :
+    FeeAllocationRule.alineaB ∉ feeRulesFor procedure := by
+  cases procedure <;> decide
+
+/-- **Finding.** No alínea splits the fee of the autonomous procedure. -/
+theorem autonomous_fee_has_no_split : feeRulesFor .autonomous = [] := by decide
+
 /-! ## Art. 110: inspection -/
 
 /-- Risk level of an installation. -/
@@ -637,13 +894,23 @@ def nextVisitOk (risk : RiskLevel) (last next : Date) : Bool :=
   | some m => decide (next ≤ addMonths last m)
   | none => true
 
-/-- Source: DL 127/2013 [decreto] art. 110 n.º 6 (vigor 2025-08-13). After a serious non-compliance a follow-up visit is made within six months. -/
-def followUpOnTime (inspection followUp : Date) : Bool := decide (inspection ≤ followUp ∧ followUp ≤ addMonths inspection 6)
+/-- Source: DL 127/2013 [decreto] art. 110 n.º 6 (vigor 2025-08-13). After a serious non-compliance
+a follow-up visit is made within six months. -/
+def followUpOnTime (inspection followUp : Date) : Bool :=
+  decide (inspection ≤ followUp ∧ followUp ≤ passaFim (addMonths inspection 6))
 
-/-- Source: DL 127/2013 [decreto] art. 110 n.º 10 and 11 (vigor 2025-08-13). The report goes to the operator within two months and to the public within
-four months of the inspection. -/
+/-- Source: DL 127/2013 [decreto] art. 110 n.º 10 and 11 (vigor 2025-08-13). The report goes to the
+operator within two months and to the public within four months of the inspection. -/
 def reportOnTime (inspection operatorDate publicDate : Date) : Bool :=
-  decide (operatorDate ≤ addMonths inspection 2) && decide (publicDate ≤ addMonths inspection 4)
+  decide (operatorDate ≤ passaFim (addMonths inspection 2)) &&
+    decide (publicDate ≤ passaFim (addMonths inspection 4))
+
+example : [16, 17].map (fun d => followUpOnTime ⟨2025, 9, 15⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [17, 18].map (fun d => reportOnTime ⟨2026, 6, 16⟩ ⟨2026, 8, d⟩ ⟨2026, 8, d⟩) =
+      [true, false] ∧
+    [11, 12].map (fun d => reportOnTime ⟨2026, 1, 10⟩ ⟨2026, 3, 10⟩ ⟨2026, 5, d⟩) =
+      [true, false] := by
+  decide +kernel
 
 theorem highest_risk_shorter_than_lowest :
     ∃ a b, maxVisitIntervalMonths .highest = some a ∧ maxVisitIntervalMonths .lowest = some b ∧ a < b :=
@@ -654,8 +921,11 @@ theorem highest_risk_shorter_than_lowest :
 /-- Source: DL 127/2013 [decreto] art. 115 n.º 4 and 8 (vigor 1900-01-01). The annual inventory and report to the Commission start on 1 January 2016. -/
 def inventoryDutyApplies (year : Nat) : Bool := decide (2016 ≤ year)
 
-/-- Source: DL 127/2013 [decreto] art. 115 n.º 7 (vigor 1900-01-01). The summary of the three-year inventories is sent within 12 months of the end of the period. -/
-def summaryDue (periodEnd : Date) : Date := addMonths periodEnd 12
+/-- Source: DL 127/2013 [decreto] art. 115 n.º 7 (vigor 1900-01-01). The summary of the three-year
+inventories is sent within 12 months of the end of the period. -/
+def summaryDue (periodEnd : Date) : Date := passaFim (addMonths periodEnd 12)
+
+example : summaryDue ⟨2027, 12, 31⟩ = ⟨2029, 1, 2⟩ := by decide +kernel
 
 /-- Source: DL 127/2013 [decreto] art. 115 n.º 8 (vigor 1900-01-01). Plants not operating more than 1 500 hours a year as a five-year moving average. -/
 def limitedHoursPlant (hoursLastFiveYears : List Nat) : Bool :=
@@ -683,8 +953,10 @@ def n1Installation (inOldAnnex operatingBefore licensedBefore completeApplicatio
     ((operatingBefore && licensedBefore) ||
       (completeApplicationBefore && (match start with | some d => decide (d ≤ (⟨2014, 1, 7⟩ : Date)) | none => false)))
 
-/-- Source: DL 127/2013 [decreto] art. 117 n.º 1 and 2 (vigor 1900-01-01). Date from which the part applies to such an installation: 7 January 2014 (n.º 1),
-7 July 2015 (n.º 2, installations outside the old annex I operating before 7 January 2013). -/
+/-- Source: DL 127/2013 [decreto] art. 117 n.º 1 and 2 (vigor 1900-01-01). Date from which the part
+applies to such an installation: 7 January 2014 (n.º 1), 7 July 2015 (n.º 2, installations outside
+the old annex I operating before 7 January 2013). `none`: neither number sets a date (a new
+installation, or a part they leave out), and art. 120 applies. -/
 def applicationDate (p : Part) (n1 : Bool) (outsideOldAnnexOperatingBefore : Bool) : Option Date :=
   if n1 && coveredByN1 p then some ⟨2014, 1, 7⟩
   else if outsideOldAnnexOperatingBefore && coveredByN2 p then some ⟨2015, 7, 7⟩
@@ -701,7 +973,8 @@ inductive ConfinementRegime where
   | art98n5
   deriving DecidableEq, Repr
 
-/-- Source: DL 127/2013 [decreto] art. 117 n.º 6, 7 and 8 (vigor 1900-01-01). Until 1 June 2015 the transitional wording governs; from then art. 98 n.º 5. -/
+/-- Source: DL 127/2013 [decreto] art. 117 n.º 7 (vigor 1900-01-01). Until 1 June 2015 the
+transitional wording governs; from then art. 98 n.º 5. -/
 def confinementRegime (d : Date) : ConfinementRegime :=
   if d < (⟨2015, 6, 1⟩ : Date) then .transitional else .art98n5
 
@@ -710,7 +983,8 @@ must respect a VLE of 20 mg/Nm3 on the sum. -/
 def transitionalHalogenatedVle (d : Date) (flagged : Bool) (massFlowGramsPerHour : Nat) : Option Nat :=
   if d < (⟨2015, 6, 1⟩ : Date) && flagged && decide (100 ≤ massFlowGramsPerHour) then some 20 else none
 
-/-- Source: DL 127/2013 [decreto] art. 117 n.º 13 (vigor 1900-01-01). Operators register by 31 December 2013. -/
+/-- Source: DL 127/2013 [decreto] art. 117 n.º 13 (vigor 1900-01-01). Operators of the installations
+of n.ºs 1 and 2 (a reading) register by 31 December 2013. -/
 def registeredInTime (d : Date) : Bool := decide (d ≤ (⟨2013, 12, 31⟩ : Date))
 
 theorem chapterIV_deferred_only_by_n1 : coveredByN1 .chapterIV = true ∧ coveredByN2 .chapterIV = false := by decide
