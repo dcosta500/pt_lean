@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 52/2015 (RJSPTP — public passenger transport regime), batch Lei_52_2015_007
@@ -30,10 +30,11 @@ RJSPTP (`[anexo]`):
 * art. 24: PSO compensation capped by the net financial effect (n.ºs 3–4); default price elasticity −1/3 (n.º 5).
 * art. 31: the six cumulative limits on punctual adjustments (10 % / 25 % of vehicle·km, zero net balance, …),
   no compensation within the limits, 30 days' notice.
-* art. 44: suspension (≤ 1 year) or revocation after notice, hearing (≥ 5 days) and persisting breach; suspension
-  of compensation while the breach lasts.
-* art. 45: contractual fines; 10 working days to pay, then the guarantee, then deduction from compensation.
-* art. 46: offences and coima frames; negligence and attempt punishable.
+* art. 44: suspension (≤ 1 year) or revocation after notice, hearing (≥ 5 working days) and
+  persisting breach; suspension of compensation while the breach lasts.
+* art. 45: contractual fines, once the repair period has ended without repair; 10 working days to
+  pay, then the guarantee, then deduction from compensation.
+* art. 46: offences and coima frames; the frames of negligence and of the attempt.
 * art. 47: accessory sanctions (RGCO art. 21 n.º 1 b), g)) only for art. 46 a), d); at most two years.
 * art. 48: AMT competence; the authorities' duty to transmit facts (two readings, see findings).
 * art. 49: split of coima proceeds 25 % / 45 % / 30 %.
@@ -41,8 +42,31 @@ RJSPTP (`[anexo]`):
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent; coima bounds compared exactly (negligent maxima compared as `2·fine ≤
   max`, since 44 891,81 € / 2 is not a whole number of cents).
-* "N dias após / a contar de" read as start day excluded (`Date.addDays`). Year periods shift the year number
-  (`addYears`); no date here is a 29 February.
+* "N dias após / a contar de" read as start day excluded. Months and years use `addMonths`.
+* The calendar is `Law.Prazos.calendario`: national holidays; regional and municipal holidays are
+  not in it. The last day for an act or a report in consecutive days (decreto arts. 6 n.º 1, 11
+  n.º 1 and 15; anexo art. 22) passes from a Sunday or holiday (Código Civil, arts. 279 e) and
+  296). The fixed dates 30 June 2016 and 3 December 2019 are working days. Entry into force,
+  validities, windows and notice periods (decreto arts. 3 n.º 8, 9, 10 and 17; anexo arts. 19 and
+  31 n.º 4) do not pass.
+* Decreto art. 11 n.º 1: the 90 days are consecutive, as a reporting duty done «de acordo com o
+  artigo 22.º do RJSPTP»; missing them bars the provisional authorisation. The other reading takes
+  working days (CPA art. 87): the period would end on 14 December 2015 instead of 6 November.
+* Decreto art. 11 n.º 3 and anexo art. 44 n.º 2: the validation and the hearing are acts of an
+  administrative procedure, in working days (CPA art. 87 c)); art. 44 n.º 1 leaves out the breaches
+  regulated by a contract. The other reading takes consecutive days.
+* Anexo art. 45 n.º 1: the notice is «para reparar o incumprimento, no prazo definido no contrato»,
+  so no fine is due for a breach repaired within it. The other reading takes the notice as a mere
+  precondition, with a fine even then. The last day of the period is an input, as the contract sets
+  it.
+* Anexo art. 11 n.º 7: what is paid to subcontracted operators leaves the base of the operator who
+  pays it. The other reading exempts the subcontractor on what it receives, and the main operator
+  pays on all its revenue.
+* Anexo art. 31: n.º 3 only excludes compensation within the limits; outside them the article says
+  nothing (`none`). The 30 days of n.º 4 are consecutive (Código dos Contratos Públicos, art. 471
+  n.º 1 b), through anexo art. 53), and a notice period does not pass.
+* Anexo art. 46 n.º 5 sets no reduced frame of its own. The one for negligence comes from RGCO art.
+  17 n.ºs 3–4, and the one for the attempt from arts. 13 n.º 2 and 18 n.º 3, through n.º 4.
 * The RJSPTP is the annex of the law, so its entry into force is taken to be the law's (art. 17), 2015-08-08.
 * Decreto art. 9: the "data limite do período referido na alínea d) do n.º 3 do artigo 8.º do Regulamento" is an EU
   date not in the DB: it is a parameter. Titles outside n.ºs 2–4 (e.g. renewed after the limit for a period other
@@ -59,6 +83,11 @@ RJSPTP (`[anexo]`):
   inputs.
 
 ## Notes (not findings)
+* Anexo art. 46 n.º 1 d) punishes subcontracting without authorisation «em violação do disposto no
+  n.º 3 do artigo 17.º e no n.º 1 do artigo 32.º». The authorisation for internal operators is in
+  art. 17 n.º 2; n.º 3 is on the assignment of their position. Read literally, this only matters for
+  an internal operator running a service without a contract, since the others fall under art. 32
+  n.º 1, and art. 3 f) lets a contract be «um ou vários atos juridicamente vinculativos».
 * Anexo art. 46 n.º 3: for c), f), g) a natural person faces a minimum (15 000 €) above the maximum for a), d), e)
   (3 740 €): a legislative choice, shown by `cfg_singular_min_above_ade_max`.
 * Anexo art. 49: if the AMT itself detects the facts there is no "entidade que transmite"; the 25 % share then has no
@@ -81,17 +110,16 @@ RJSPTP (`[anexo]`):
 
 ## Left out
 Decreto art. 3 n.ºs 1–7 and anexo art. 48 n.ºs 1–2 are organisational (succession, transfer of
-staff/assets, AMT competence); only the decidable parts are encoded.
+staff/assets, AMT competence); only the decidable parts are encoded. Also left out: the notice to
+the AMT of the acts that extend a provisional regime (decreto art. 10 n.º 4) and the sharing of the
+benefit that an obligation brings to other operators (anexo art. 24 n.º 6).
 -/
 
 namespace Law.Acts.Lei_52_2015.P007
 
-open Law
+open Law Law.Prazos
 
-/-! ## Calendar helpers -/
-
-/-- Shift a date by whole years (no 29 February occurs in this module). -/
-def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
+/-! ## Helpers -/
 
 /-- The earlier of two dates. -/
 def dmin (a b : Date) : Date := if a ≤ b then a else b
@@ -113,8 +141,9 @@ def rjsptpEntry : Date := entryIntoForce
 theorem entryIntoForce_eq : entryIntoForce = ⟨2015, 8, 8⟩ := by decide +kernel
 theorem art8EntryIntoForce_eq : art8EntryIntoForce = ⟨2015, 6, 10⟩ := by decide +kernel
 
-/-- Source: Lei 52/2015 [decreto] art. 15 (vigor 1900-01-01). Deadline for the regulation: 90 days from publication. -/
-def regulationDeadline : Date := publication.addDays 90
+/-- Source: Lei 52/2015 [decreto] art. 15 (vigor 1900-01-01). Deadline for the regulation: 90 days
+from publication, passed from a Sunday or holiday. -/
+def regulationDeadline : Date := fimDoPrazo publication 90
 
 theorem regulationDeadline_eq : regulationDeadline = ⟨2015, 9, 7⟩ := by decide +kernel
 
@@ -127,16 +156,16 @@ theorem regulation_due_after_entry : entryIntoForce < regulationDeadline := by d
 /-- Source: Lei 52/2015 [decreto] art. 3 n.º 8 (vigor 1900-01-01). Former AMT workers may use central-administration
 internal mobility and competitions for two years counted from entry into force. -/
 def workerMobilityOpen (formerAmtWorker : Bool) (d : Date) : Bool :=
-  formerAmtWorker && decide (entryIntoForce ≤ d) && decide (d ≤ addYears entryIntoForce 2)
+  formerAmtWorker && decide (entryIntoForce ≤ d) && decide (d ≤ addMonths entryIntoForce 24)
 
 theorem workerMobility_last_day : workerMobilityOpen true ⟨2017, 8, 8⟩ = true := by decide +kernel
 theorem workerMobility_closed_after : workerMobilityOpen true ⟨2017, 8, 9⟩ = false := by decide +kernel
 
 /-! ## Decreto art. 6 -/
 
-/-- Source: Lei 52/2015 [decreto] art. 6 n.º 1 (vigor 1900-01-01). The implementing legislation must be adopted within
-90 days of entry into force. -/
-def implementingLegislationDeadline : Date := entryIntoForce.addDays 90
+/-- Source: Lei 52/2015 [decreto] art. 6 n.º 1 (vigor 1900-01-01). The implementing legislation
+must be adopted within 90 days of entry into force; an end on a Sunday or holiday passes. -/
+def implementingLegislationDeadline : Date := fimDoPrazo entryIntoForce 90
 
 /-- Source: Lei 52/2015 [decreto] art. 6 n.º 1 (vigor 1900-01-01). The revocation of the regimes in art. 16 b), c), e)
 takes effect only when the specific legislation on that matter enters into force (`none` while it has not). -/
@@ -216,7 +245,7 @@ def provisionalEndAllowed (relevantPublicInterest : Bool) (amtSubmission : Optio
   (decide (endDate ≤ cap2019) ||
     match amtSubmission with
     | some s => decide (s < cap2019) && decide (endDate ≤ procedureEnd) &&
-                decide (endDate ≤ addYears extStart 2)
+                decide (endDate ≤ addMonths extStart 24)
     | none => false)
 
 /-- Source: Lei 52/2015 [decreto] art. 10 n.º 2 (vigor 2019-11-30). Provisional operation confers exclusivity only if
@@ -230,9 +259,9 @@ theorem provisional_no_submission (pi : Bool) (pe xs e : Date)
 
 /-! ## Decreto art. 11 — information requirement -/
 
-/-- Source: Lei 52/2015 [decreto] art. 11 n.º 1 (vigor 1900-01-01). Operators must provide updated information within
-90 days of RJSPTP entry. -/
-def infoDeadline : Date := rjsptpEntry.addDays 90
+/-- Source: Lei 52/2015 [decreto] art. 11 n.º 1 (vigor 1900-01-01). Last day for operators to
+provide updated information: 90 consecutive days from the entry into force of the RJSPTP. -/
+def infoDeadline : Date := fimDoPrazo rjsptpEntry 90
 
 /-- Source: Lei 52/2015 [decreto] art. 11 n.ºs 1–2 (vigor 1900-01-01). The authorisation presupposes effective
 operation and timely information; late or missing information bars the request. -/
@@ -242,15 +271,23 @@ def mayRequestProvisional (effectiveOperation : Bool) (infoProvided : Option Dat
   | some p => decide (p ≤ infoDeadline)
   | none => false
 
-/-- Source: Lei 52/2015 [decreto] art. 11 n.º 2 a) (vigor 1900-01-01). The uninformed service may be cancelled. -/
-def mayCancelService (infoProvided : Option Date) : Bool :=
-  match infoProvided with
-  | some p => decide (infoDeadline < p)
-  | none => true
+/-- Source: Lei 52/2015 [decreto] art. 11 n.º 2 a) (vigor 1900-01-01). On day `today`, the service
+may be cancelled: the last day has passed and the information was not provided by it. -/
+def mayCancelService (today : Date) (infoProvided : Option Date) : Bool :=
+  emFalta infoDeadline today infoProvided
 
-/-- Source: Lei 52/2015 [decreto] art. 11 n.º 3 (vigor 1900-01-01). Validation by the authority within 90 days of the
-information being provided. -/
-def validationDeadline (provided : Date) : Date := provided.addDays 90
+/-- Nothing is missing up to 6 November 2015. In working days it would end on 14 December. -/
+example : [(9, 1), (11, 6), (11, 7)].map (fun (m, d) => mayCancelService ⟨2015, m, d⟩ none) =
+      [false, false, true] ∧
+    fimDiasUteis rjsptpEntry 90 = ⟨2015, 12, 14⟩ := by
+  decide +kernel
+
+/-- Source: Lei 52/2015 [decreto] art. 11 n.º 3 (vigor 1900-01-01). Last day for the authority to
+validate: 90 working days after the information is provided. -/
+def validationDeadline (provided : Date) : Date := fimDiasUteis provided 90
+
+/-- Provided on 6 November 2015, it may be validated until 16 March 2016. -/
+example : validationDeadline ⟨2015, 11, 6⟩ = ⟨2016, 3, 16⟩ := by decide +kernel
 
 /-- Source: Lei 52/2015 [decreto] art. 11 n.º 4 (vigor 1900-01-01). No compensation unless PSOs are imposed (then per
 the RJSPTP). -/
@@ -359,20 +396,25 @@ theorem exceptional_le_two_years (a b c d : Bool) (m n : Nat) (h : exceptionalCo
 
 /-! ## Anexo art. 22 — information duty -/
 
-/-- Source: Lei 52/2015 [anexo] art. 22 n.º 2 (vigor 1900-01-01). Registration deadline: 60 days from RJSPTP entry for
-services already operating, or from the start of a new service. -/
+/-- Source: Lei 52/2015 [anexo] art. 22 n.º 2 (vigor 1900-01-01). Last day to register: 60 days
+from the RJSPTP entry for services already operating, or from the start of a new service; an end
+on a Sunday or holiday passes. -/
 def registrationDeadline (newServiceStart : Option Date) : Date :=
-  match newServiceStart with
-  | some s => s.addDays 60
-  | none => rjsptpEntry.addDays 60
+  fimDoPrazo (newServiceStart.getD rjsptpEntry) 60
 
-/-- Source: Lei 52/2015 [anexo] art. 22 n.º 3 (vigor 1900-01-01). Updates within 60 days of a modification entering
-into force. -/
-def updateDeadline (modification : Date) : Date := modification.addDays 60
+/-- Source: Lei 52/2015 [anexo] art. 22 n.º 3 (vigor 1900-01-01). Last day to update: 60 days from
+the entry into force of a modification, passed from a Sunday or holiday. -/
+def updateDeadline (modification : Date) : Date := fimDoPrazo modification 60
 
-/-- Source: Lei 52/2015 [anexo] art. 22 n.º 4 (vigor 1900-01-01). Annual report and accounts for year `y` by the end of
-the first semester of `y + 1`. -/
-def annualReportDeadline (y : Nat) : Date := ⟨y + 1, 6, 30⟩
+/-- Source: Lei 52/2015 [anexo] art. 22 n.º 4 (vigor 1900-01-01). Annual report and accounts for
+year `y` by the end of the first semester of `y + 1`, passed from a Sunday or holiday. -/
+def annualReportDeadline (y : Nat) : Date := passaFim ⟨y + 1, 6, 30⟩
+
+/-- 19 July 2026 and 30 June 2024 are Sundays. -/
+example : registrationDeadline (some ⟨2026, 5, 20⟩) = ⟨2026, 7, 20⟩ ∧
+    updateDeadline ⟨2026, 5, 20⟩ = ⟨2026, 7, 20⟩ ∧
+    annualReportDeadline 2023 = ⟨2024, 7, 1⟩ := by
+  decide +kernel
 
 theorem registrationDeadline_existing : registrationDeadline none = ⟨2015, 10, 7⟩ := by decide +kernel
 
@@ -422,12 +464,21 @@ def adjustmentWithinLimits (a : Adjustment) : Bool :=
   decide (100 * a.affectedVkm ≤ pct * a.contractVkm) && a.newVkm == a.contractVkm &&
   !a.changesDailyStartEnd && !a.addsOperatingDays && !a.increasesFleetOrStaff && !a.changesRemuneration
 
-/-- Source: Lei 52/2015 [anexo] art. 31 n.ºs 1, 3, 4 (vigor 1900-01-01). A reasoned public-interest adjustment within the
-limits, notified at least 30 days ahead, is valid and gives no right to compensation. -/
+/-- Source: Lei 52/2015 [anexo] art. 31 n.ºs 1, 4 (vigor 1900-01-01). A reasoned public-interest
+adjustment within the limits, notified at least 30 consecutive days ahead, is valid. -/
 def adjustmentValid (reasonedPublicInterest : Bool) (a : Adjustment) (noticeDays : Nat) : Bool :=
   reasonedPublicInterest && adjustmentWithinLimits a && decide (30 ≤ noticeDays)
 
-def adjustmentCompensable (a : Adjustment) : Bool := !adjustmentWithinLimits a
+/-- Source: Lei 52/2015 [anexo] art. 31 n.º 3 (vigor 1900-01-01). No compensation within the limits;
+`none` outside them, on which the article says nothing. -/
+def adjustmentCompensable (a : Adjustment) : Option Bool :=
+  if adjustmentWithinLimits a then some false else none
+
+/-- 20 % of the vehicle·km: excluded in the second year, not settled by art. 31 in the third. -/
+example : [2, 3].map (fun y =>
+      adjustmentCompensable ⟨y, 20, 100, 100, false, false, false, false⟩) =
+    [some false, none] := by
+  decide +kernel
 
 /-- The 25 % allowance is a cliff at the end of the second year. -/
 theorem adjustment_cliff_year3 :
@@ -436,17 +487,25 @@ theorem adjustment_cliff_year3 :
 
 /-! ## Anexo art. 44 — non-compliance -/
 
-/-- Source: Lei 52/2015 [anexo] art. 44 n.ºs 1–4 (vigor 1900-01-01). Suspension (≤ 12 months) or revocation of the
-authorisation: only for serious or repeated breach not regulated by a contract, after notice with a hearing period of
-at least 5 days, and if the breach persists. -/
+/-- The two sanctions of art. 44 n.º 1. -/
 inductive Sanction44 | suspension (months : Nat) | revocation deriving DecidableEq, Repr
 
-def sanction44Allowed (seriousOrRepeated regulatedByContract : Bool) (hearingDays : Nat)
+/-- Source: Lei 52/2015 [anexo] art. 44 n.ºs 1–4 (vigor 1900-01-01). Suspension (≤ 12 months) or
+revocation: serious or repeated breach not regulated by a contract, a hearing period from
+`notified` to `hearingEnd` of at least 5 working days, and a breach that persists. -/
+def sanction44Allowed (seriousOrRepeated regulatedByContract : Bool) (notified hearingEnd : Date)
     (breachPersists : Bool) (s : Sanction44) : Bool :=
-  seriousOrRepeated && !regulatedByContract && decide (5 ≤ hearingDays) && breachPersists &&
+  seriousOrRepeated && !regulatedByContract && decide (fimDiasUteis notified 5 ≤ hearingEnd) &&
+  breachPersists &&
   match s with
   | .suspension m => decide (m ≤ 12)
   | .revocation => true
+
+/-- Notified on Monday 2 March 2026, the hearing period runs at least to the 9th, not the 7th. -/
+example : [7, 9].map (fun d =>
+      sanction44Allowed true false ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ true .revocation) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 52/2015 [anexo] art. 44 n.º 5 (vigor 1900-01-01). Compensation payments may be suspended while a serious
 or repeated breach lasts. -/
@@ -454,22 +513,9 @@ def compensationMaySuspend (seriousOrRepeated breachOngoing : Bool) : Bool := se
 
 /-! ## Anexo art. 45 — contractual fines -/
 
-/-- Days from `start` (excluded) to the `n`-th working day (Mon–Fri, not a holiday). -/
-def nthWorkingDay (holiday : Date → Bool) (start : Date) : Nat → Date
-  | 0 => start
-  | n + 1 =>
-    let prev := nthWorkingDay holiday start n
-    let rec next (d : Date) : Nat → Date
-      | 0 => d
-      | f + 1 =>
-        let d' := d.addDays 1
-        if d'.weekday < 5 && !holiday d' then d' else next d' f
-    next prev 14
-
-/-- Source: Lei 52/2015 [anexo] art. 45 n.º 5 (vigor 1900-01-01). Voluntary payment period: 10 working days from
-notification. -/
-def finePaymentDeadline (holiday : Date → Bool) (notified : Date) : Date :=
-  nthWorkingDay holiday notified 10
+/-- Source: Lei 52/2015 [anexo] art. 45 n.º 5 (vigor 1900-01-01). Voluntary payment period: 10
+working days from notification. -/
+def finePaymentDeadline (notified : Date) : Date := fimDiasUteis notified 10
 
 /-- How an unpaid fine is recovered. -/
 inductive Recovery | none_ | guarantee | guaranteeThenDeduction | deduction deriving DecidableEq, Repr
@@ -482,13 +528,24 @@ def fineRecovery (paidInTime : Bool) (guarantee fine : Cents) : Recovery :=
   else if guarantee < fine then .guaranteeThenDeduction
   else .guarantee
 
-/-- Source: Lei 52/2015 [anexo] art. 45 n.ºs 1, 7 (vigor 1900-01-01). A fine requires prior notice to remedy and must lie
-within the contractual minimum and maximum. -/
-def contractualFineOk (priorNotice : Bool) (minF maxF fine : Cents) : Bool :=
-  priorNotice && decide (minF ≤ fine) && decide (fine ≤ maxF)
+/-- Source: Lei 52/2015 [anexo] art. 45 n.ºs 1, 7 (vigor 1900-01-01). On day `today`, a fine needs
+the prior notice to repair, the repair period ended on `repairEnd` without repair, and an amount
+between the contractual minimum and maximum. -/
+def contractualFineOk (priorNotice : Bool) (repairEnd today : Date) (repaired : Option Date)
+    (minF maxF fine : Cents) : Bool :=
+  priorNotice && emFalta repairEnd today repaired && decide (minF ≤ fine) && decide (fine ≤ maxF)
 
-/-- Notified Monday 2024-03-04, no holidays: due Monday 2024-03-18. -/
-example : finePaymentDeadline (fun _ => false) ⟨2024, 3, 4⟩ = ⟨2024, 3, 18⟩ := by decide +kernel
+/-- Period ending on 10 April 2026: no fine on that day, one on the 11th unless repaired by then. -/
+example : [10, 11].map (fun d =>
+      contractualFineOk true ⟨2026, 4, 10⟩ ⟨2026, 4, d⟩ none 100 500 200) = [false, true] ∧
+    contractualFineOk true ⟨2026, 4, 10⟩ ⟨2026, 4, 30⟩ (some ⟨2026, 4, 10⟩) 100 500 200 =
+      false := by
+  decide +kernel
+
+/-- Notified on 4 March 2024, due on the 18th. From 27 April 2026, 1 May is not a working day. -/
+example : finePaymentDeadline ⟨2024, 3, 4⟩ = ⟨2024, 3, 18⟩ ∧
+    finePaymentDeadline ⟨2026, 4, 27⟩ = ⟨2026, 5, 12⟩ := by
+  decide +kernel
 
 /-! ## Anexo arts. 46–49 — offences -/
 
@@ -517,20 +574,32 @@ def rgcoNegligentDefault : Agent → Cents × Cents
   | .singular => (374, 2 * 187049)
   | .coletiva => (0, 2 * 2244591)
 
-/-- Source: Lei 52/2015 [anexo] art. 46 n.ºs 2–5 (vigor 1900-01-01). Whether `fine` lies in the applicable frame;
-negligence is punishable (n.º 5) and, the frames not distinguishing it, its maximum is halved (RGCO art. 17 n.º 4,
-via n.º 4); b), h) fall back to the RGCO default. -/
-def fineAdmissible (o : Offence) (ag : Agent) (negligent : Bool) (fine : Cents) : Bool :=
-  match specialFrame o ag with
-  | some (lo, hi) =>
-    if negligent then decide (lo ≤ fine) && decide (2 * fine ≤ hi) else decide (lo ≤ fine) && decide (fine ≤ hi)
-  | none =>
-    if negligent then
-      let (lo, hi2) := rgcoNegligentDefault ag
-      decide (lo ≤ fine) && decide (2 * fine ≤ hi2)
-    else
-      let (lo, hi) := rgcoDefault ag
-      decide (lo ≤ fine) && decide (fine ≤ hi)
+/-- The form of the offence (art. 46 n.º 5): there is no negligent attempt. -/
+inductive Forma | dolo | negligencia | tentativa deriving DecidableEq, Repr
+
+/-- The frame of an attempt: half the minimum `lo` to half the maximum `hi` of the consummated
+offence, compared exactly.
+Source: DL 433/1982 [corpo] art. 13 n.º 2 (vigor 1995-10-01).
+Source: DL 433/1982 [corpo] art. 18 n.º 3 (vigor 1995-10-01). -/
+def atenuacaoEspecial (lo hi fine : Cents) : Bool :=
+  decide (lo ≤ 2 * fine) && decide (2 * fine ≤ hi)
+
+/-- Source: Lei 52/2015 [anexo] art. 46 n.ºs 2–5 (vigor 1900-01-01). Whether `fine` lies in the
+frame of the offence in that form; negligence has half the maximum (RGCO art. 17 n.ºs 3–4, via
+n.º 4); b), h) fall back to the RGCO. -/
+def fineAdmissible (o : Offence) (ag : Agent) (forma : Forma) (fine : Cents) : Bool :=
+  let (lo, hi) := (specialFrame o ag).getD (rgcoDefault ag)
+  let (loN, hiN2) := (specialFrame o ag).getD (rgcoNegligentDefault ag)
+  match forma with
+  | .dolo => decide (lo ≤ fine) && decide (fine ≤ hi)
+  | .negligencia => decide (loN ≤ fine) && decide (2 * fine ≤ hiN2)
+  | .tentativa => atenuacaoEspecial lo hi fine
+
+/-- An attempt of a) by a natural person goes from 625 € to 1 870 €. -/
+example : [62499, 62500, 100000, 187000, 187001].map (fineAdmissible .a .singular .tentativa) =
+      [false, true, true, true, false] ∧
+    [Forma.dolo, .negligencia].map (fineAdmissible .a .singular · 100000) = [false, false] := by
+  decide +kernel
 
 /-- Finding: art. 46 sets no frame for offences b) and h); the RGCO supplies it through n.º 4. -/
 theorem bh_no_special_frame (ag : Agent) : specialFrame .b ag = none ∧ specialFrame .h ag = none := by
@@ -540,14 +609,16 @@ theorem bh_no_special_frame (ag : Agent) : specialFrame .b ag = none ∧ special
 (modelled as 0) and goes up to 44 891,81 €; the frame of a), another offence, goes from 10 000 € to
 30 000 €. -/
 theorem h_coletiva_frame_wider_than_a :
-    fineAdmissible .h .coletiva false 100 = true ∧ fineAdmissible .a .coletiva false 100 = false ∧
-    fineAdmissible .h .coletiva false 4489181 = true ∧ fineAdmissible .a .coletiva false 4489181 = false := by
+    fineAdmissible .h .coletiva .dolo 100 = true ∧
+    fineAdmissible .a .coletiva .dolo 100 = false ∧
+    fineAdmissible .h .coletiva .dolo 4489181 = true ∧
+    fineAdmissible .a .coletiva .dolo 4489181 = false := by
   decide
 
-/-- Every frame, intentional or negligent, is non-empty (the halved maximum never drops below the minimum). -/
-theorem frames_nonempty (o : Offence) (ag : Agent) (n : Bool) :
-    ∃ x, fineAdmissible o ag n x = true := by
-  cases o <;> cases ag <;> cases n <;>
+/-- Every frame, in any of the three forms, is non-empty. -/
+theorem frames_nonempty (o : Offence) (ag : Agent) (forma : Forma) :
+    ∃ x, fineAdmissible o ag forma x = true := by
+  cases o <;> cases ag <;> cases forma <;>
     first
     | exact ⟨1500000, by decide⟩
     | exact ⟨1000000, by decide⟩
@@ -556,13 +627,12 @@ theorem frames_nonempty (o : Offence) (ag : Agent) (n : Bool) :
 
 /-- Note: a natural person committing c), f), g) faces a minimum above the maximum for a), d), e). -/
 theorem cfg_singular_min_above_ade_max :
-    ∀ x, fineAdmissible .c .singular false x = true → fineAdmissible .a .singular false x = false := by
+    ∀ x, fineAdmissible .c .singular .dolo x = true →
+      fineAdmissible .a .singular .dolo x = false := by
   intro x h
-  simp only [fineAdmissible, specialFrame, Bool.false_eq_true, ite_false, Bool.and_eq_true,
-    decide_eq_true_eq] at h ⊢
-  have h1 : (1500000 : Int) ≤ (x : Int) := h.1
-  have : ¬ (x : Int) ≤ 374000 := Int.not_le.mpr (Int.lt_of_lt_of_le (by decide) h1)
-  simp [this]
+  simp [fineAdmissible, specialFrame] at h ⊢
+  unfold Cents at *
+  omega
 
 /-- Source: Lei 52/2015 [anexo] art. 47 (vigor 1900-01-01). Accessory sanctions (RGCO art. 21 n.º 1 b) interdiction,
 g) suspension of authorisations) only for offences a) and d), for at most two years (24 months). -/
