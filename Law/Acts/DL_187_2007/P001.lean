@@ -46,7 +46,9 @@ Articles 6, 12, 14, 16, 18, 21-A, 23, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37
   RR x 2 % x N` with no minimum. The minimum is applied in `statutoryP2`: artigo 30 is a general
   rule and `P1` has its own minimum (artigo 34 n.º 3), so otherwise it would have no effect. The
   literal reading of artigo 32 has no minimum; `statutoryP2_above_literal_art32` shows that the two
-  differ for fewer than 15 relevant years.
+  differ for fewer than 15 relevant years. From 21 years with a record on, artigo 31 has no minimum:
+  with 5 relevant years the rate is 30 % for 20 years with a record and at most 11,5 % for 21,
+  before the minimum amounts of artigos 33 n.º 5 and 44.
 * 28: the annual pays handed to the functions are already revalued (artigo 27 is `revalRateX4`,
   `revalStep`, `revalue`), each pay for the calculation where it is used.
 * 31: applies only from 21 calendar years with record; `statutoryP2_long_eq_brackets` shows artigo 32 n.º 2 is that
@@ -60,8 +62,9 @@ Articles 6, 12, 14, 16, 18, 21-A, 23, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37
 * 43 n.º 1: the increment is a floor of `total x 2 % / 14`.
 * 49-A: the 10 years end on the anniversary of the grant (strictly after is "após o decurso").
 * 59: the limit is read as a ceiling on pension (without additional amounts and complements) plus work income.
-* 49-A n.º 3: false declarations are always a reason for the revision, also after the 10 years, with
-  effect for the future only (`falseDeclarationRevision`).
+* 49-A n.º 3: false declarations, and any act or omission that led to the undue grant, are always a
+  reason for the revision, also after the 10 years, with effect for the future only
+  (`ChangeReason.undulyObtained`, `undulyObtainedRevision`).
 * 61 n.º 2 b): the act sets no rule for counting its periods. The assessment is an act of an
   administrative procedure, so its 30 days are working days (Código do Procedimento Administrativo,
   artigo 87). The other reading counts consecutive days.
@@ -271,7 +274,8 @@ theorem relative_implies_absolute (y s : Nat) (c : Bool)
 
 /-- Source: DL 187/2007 [decreto] art. 18 (vigor 1900-01-01). The pension also depends on recognition of the invalidity
 for the other activity when, at the request, there has been no registered pay in the general regime for more than 12
-uninterrupted months and the person works under a different regime. -/
+uninterrupted months and the person works under a different regime. `recordEnd` is the last day with
+registered pay. -/
 def otherRegimeCheckRequired (recordEnd request : Date) (worksUnderOtherRegime : Bool) : Bool :=
   decide (addMonths recordEnd 12 < request) && worksUnderOtherRegime
 
@@ -460,6 +464,11 @@ Source: DL 187/2007 [decreto] art. 32 n.º 1, n.º 2 and n.º 3 (vigor 2007-06-0
 def statutoryP2 (ias rr : Cents) (registeredYears relevant : Nat) : Micro :=
   if registeredYears ≤ 20 then 10 * rr * shortCareerGlobalRate (min relevant 40)
   else p2Annual ias rr * (min relevant 40 : Nat)
+
+/-- With 5 relevant years, one more year with a record lowers the pension: 30 % of the reference pay
+with 20 years, 11,5 % with 21 (IAS and reference pay of 500 euros). -/
+example : statutoryP2 50000 50000 20 5 = 10 * 50000 * 30000 ∧
+    statutoryP2 50000 50000 21 5 = 10 * 50000 * 11500 := by decide
 
 def art32Brackets (ias : Cents) : List Bracket :=
   [⟨some (11 * ias), 2300⟩, ⟨some (9 * ias), 2250⟩, ⟨some (20 * ias), 2200⟩, ⟨some (40 * ias), 2100⟩, ⟨none, 2000⟩]
@@ -732,7 +741,8 @@ theorem minProportional_le (m : Int) (a g : Nat) (hm : 0 ≤ m) (h : a ≤ g) :
 inductive ChangeReason
   | courtJudgment
   | retroactivePrescribedContributions
-  | falseDeclarations
+  /-- False declarations, or procedures, by act or omission, that led to the undue grant (n.º 3). -/
+  | undulyObtained
   | other
   deriving DecidableEq, Repr
 
@@ -743,16 +753,18 @@ def careerConsolidated (grant today : Date) : Bool := decide (addMonths grant 12
 
 /-- Source: DL 187/2007 [decreto] art. 49-A n.º 1 and n.º 3 (vigor 2021-02-26). After consolidation
 the years or pays may change only by a court judgment, by the retroactive payment of prescribed
-contributions, or because the pension came from false declarations. -/
+contributions, or because the pension was unduly obtained, by false declarations or by procedures,
+by act or omission. -/
 def careerChangeAllowed (grant today : Date) (r : ChangeReason) : Bool :=
   !careerConsolidated grant today || decide (r ≠ .other)
 
-/-- Source: DL 187/2007 [decreto] art. 49-A n.º 3 (vigor 2021-02-26). A pension obtained by false declarations or
-procedures is revisable at any time, with effect for the future only. -/
-def falseDeclarationRevision (revisionDate effectDate : Date) : Bool := decide (revisionDate ≤ effectDate)
+/-- Source: DL 187/2007 [decreto] art. 49-A n.º 3 (vigor 2021-02-26). A pension unduly obtained by
+false declarations or procedures is revisable at any time, with effect for the future only. -/
+def undulyObtainedRevision (revisionDate effectDate : Date) : Bool :=
+  decide (revisionDate ≤ effectDate)
 
-/-- A pension granted on 1 January 2010 on false declarations can still be revised in 2026. -/
-example : careerChangeAllowed ⟨2010, 1, 1⟩ ⟨2026, 1, 1⟩ .falseDeclarations = true ∧
+/-- A pension unduly obtained on 1 January 2010 can still be revised in 2026. -/
+example : careerChangeAllowed ⟨2010, 1, 1⟩ ⟨2026, 1, 1⟩ .undulyObtained = true ∧
     careerChangeAllowed ⟨2010, 1, 1⟩ ⟨2026, 1, 1⟩ .other = false := by decide
 
 theorem consolidation_blocks_ordinary_change (g t : Date) (h : careerConsolidated g t = true) :

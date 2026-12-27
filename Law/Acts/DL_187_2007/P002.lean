@@ -510,9 +510,10 @@ deadline of artigo 84 is not an offence. -/
 def constituiContraOrdenacao (i : Infracao) (apenasApresentacaoTardia : Bool) : Bool :=
   !(decide (i = .falsasDeclaracoesArt78beArt81b) && apenasApresentacaoTardia)
 
-/-- Source: DL 187/2007 [decreto] art. 92 n.º 3 (vigor 2014-01-01). When a declaration made after
-the period of artigo 84 changes the amount of the benefits, the new values are due only from the
-date of presentation (never earlier than the normal date). -/
+/-- Source: DL 187/2007 [decreto] art. 92 n.º 3 (vigor 2014-01-01). For the declarations of
+artigos 78 b) and 81 b) only: when one made after the period of artigo 84 changes the amount of the
+benefits, the new values are due only from the date of presentation (never earlier than the normal
+date). -/
 def valoresDevidosDesde (alteraMontante : Bool) (evento dataNormal apresentacao : Date) : Date :=
   if alteraMontante && !declaracaoTempestiva evento apresentacao &&
     decide (dataNormal < apresentacao) then apresentacao else dataNormal
