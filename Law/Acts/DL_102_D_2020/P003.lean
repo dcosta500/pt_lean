@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 102-D/2020, Anexo I (RGGR): by-products (art. 91), SIRER records and deadlines (arts. 100, 101, 102, 105),
@@ -10,13 +10,20 @@ import Law.Common
   fields), 105 n.º 4 (report deadline), 109 (annual CPI update, rounded up), 111 (TGR on municipal systems and
   treatment installations), 112 n.º 4, 6 (TGR of EPR schemes), 114 n.º 7 (40 % / 60 % split), 115 n.º 4 (30 %
   floor for municipalities).
+* 114 n.º 6 (dates of the yearly report on the TGR).
 
 ## Modelling choices and readings
 * Money is `Cents`; rates are milli-percent. TGR amounts are kept exact in units of 10⁻⁵ cent (`Money5`,
   = cents × milli-percent), because the statute gives no rounding rule for them. The per-tonne TGR of art. 110
   is a parameter (it is not in this batch).
-* Days are calendar days added to a `Date`; "um mês" and "um ano" are calendar months/years with the day
-  clamped to the end of the month. An act is on time when done on or before the end date.
+* The act has no rule for counting periods. The 45 days of art. 91 n.º 12, for the ANR to assess a
+  request, count in working days (Código do Procedimento Administrativo, art. 87 c)). The other
+  reading counts consecutive days.
+* Duties to register, report and publish (arts. 101 n.º 1, 102 n.º 4, 105 n.º 4, 109 and 114 n.º 6)
+  count in consecutive days or calendar months, and their end passes from a Sunday or holiday to the
+  next working day (Código Civil, arts. 279 e) and 296). The other reading of art. 102 n.º 4 counts
+  the 60 days as working days, because the duty falls on administrative bodies.
+* The retention periods of art. 100 are durations: they do not pass, and their last day counts.
 * Art. 109: "arredondando-se o resultado para a casa decimal superior" is read as rounding up (never down) to a
   multiple of a `step` given in cents. The usual reading is the next tenth of a euro (`step = 10`); the next
   whole euro would be `step = 100`. Both are covered by the theorems.
@@ -24,9 +31,17 @@ import Law.Common
   n.º 1 c), so the rate becomes 17 %, 12,5 % or 5 %. "Pelo menos 20/prct." (the DB text writes `/prct.`) is
   read as 20 %. Thresholds: ≥ 20 %, ≥ 40 %, > 60 % (as written), and n.º 12 gives zero above 80 %.
 * Art. 111 n.º 2 c): the deduction for waste incorporated in a kiln uses the 20 % rate of n.º 1 c) without the
-  n.º 11 reduction (the text refers to "alínea c) do número anterior").
-* Art. 111 n.º 14: the minimum of 500 € applies to every taxable person not exempt under n.º 15 or n.º 18, after
-  all deductions. Art. 111 n.º 18 is read as exempting the R 1 industry streams only.
+  n.º 11 reduction (the text refers to "alínea c) do número anterior"). The other reading takes the
+  value as already reduced by n.º 11, or as zero by n.º 12.
+* Art. 111 n.os 2 and 6: the deductions are made "ao montante da TGR" of the operation they belong
+  to, so they bring it down to zero at most and never lower the TGR of other operations. The
+  deduction of n.º 13 is made to the total due.
+* Art. 111 n.º 14: the minimum of 500 € is owed, after all deductions, by whoever has at least one
+  operation subject to the TGR. An operation outside n.º 1 (n.º 10), exempt (n.os 15 and 18) or to
+  which the TGR "não é aplicável" (n.º 12) does not make it due. The other reading, from the words
+  "por sujeito passivo", asks for it from every taxable person.
+* Art. 111 n.º 15 exempts "as operações", so the exemption is of each stream. Art. 111 n.º 18 is
+  read as exempting the R 1 industry streams only.
 * Art. 111 n.º 10: each stream carries two facts (law imposes a TGR-bearing treatment; judicial order); if
   either holds the stream is outside n.º 1.
 * Art. 111 n.º 19: "entre 75 % e 100 %" is read as at least 75 % and below 100 % (100 % is the case a)). The
@@ -42,26 +57,18 @@ import Law.Common
 None.
 
 ## Left out
-Institutional and procedural parts: art. 91 n.º 2, 3, 6, 9-11 (powers and procedure of the ANR), art. 100
-n.º 2, 4, art. 101 n.º 2, art. 102 n.º 1-3, 6, art. 105 n.º 1-3 (the triennial periodicity is encoded only
-through the deadline of n.º 4), art. 111 n.º 15-17 beyond the exemption flag, art. 112 n.º 1-3, 5, 7, art.
-114 n.º 1-6 beyond the cap, art. 115 n.º 1-3. Art. 107-A is triaged (expired).
+Institutional and procedural parts: art. 91 n.º 2, 3, 5, 6, 9-11 (duties to notify and publish,
+powers and procedure of the ANR), art. 100 n.º 2, 4, art. 101 n.º 2, art. 102 n.º 1-3, 6, art. 105
+n.º 1-3 (the triennial periodicity is encoded only through the deadline of n.º 4), art. 111 n.º
+15-17 beyond the exemption flag, art. 112 n.º 1-3, 5, 7, art. 114 n.º 1-5 beyond the cap, art. 115
+n.º 1-3. Art. 107-A is triaged (expired).
 -/
 
 open Law
 
 namespace Law.Acts.DL_102_D_2020.P003
 
-/-! ## Calendar helpers -/
-
-/-- Add `n` calendar months, clamping the day to the last day of the target month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
+open Law.Prazos (addMonths fimDiasUteis fimDoPrazo passaFim)
 
 /-! ## Art. 91: by-products -/
 
@@ -89,8 +96,11 @@ def mayCancelDeclaration (mainPurposeIsNotIt : Bool) (f : ByproductFacts) (produ
 /-- Source: DL 102-D/2020 [anexo] art. 91 n.º 8 (vigor 2026-11-01). Every party in the market chain must register the by-product in SIRER when the operator does not send it directly to final use. -/
 def mustRegisterInSirer (sentDirectlyToFinalUse : Bool) : Bool := !sentDirectlyToFinalUse
 
-/-- Source: DL 102-D/2020 [anexo] art. 91 n.º 12 (vigor 2026-11-01). The ANR must assess the request for an experimentation space within 45 days. -/
-def experimentationDecisionDeadline (request : Date) : Date := request.addDays 45
+/-- Source: DL 102-D/2020 [anexo] art. 91 n.º 12 (vigor 2026-11-01). The ANR must assess the
+request for an experimentation space within 45 working days. -/
+def experimentationDecisionDeadline (request : Date) : Date := fimDiasUteis request 45
+
+example : experimentationDecisionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 5, 6⟩ := by decide +kernel
 
 /-- Source: DL 102-D/2020 [anexo] art. 91 n.º 13 (vigor 2026-11-01). A by-product qualified under another Member State's national criteria may be qualified in Portugal if the same criteria apply and the same by-product qualifies there under national criteria (reciprocity). -/
 def recognisedFromOtherMemberState (qualifiedByNationalCriteriaElsewhere sameCriteriaAsPortugal
@@ -117,23 +127,28 @@ theorem declare_and_cancel_exclusive (m : Bool) (f : ByproductFacts) (docs heard
 
 /-- Source: DL 102-D/2020 [anexo] art. 100 n.º 1 (vigor 1900-01-01). Entities keep submitted data and proof for at least three years, or longer where specific legislation sets a longer period. -/
 def entityRetentionEnd (submitted : Date) (specificYears : Nat) : Date :=
-  addYears submitted (max 3 specificYears)
+  addMonths submitted (12 * max 3 specificYears)
 
-/-- The entity's record is kept long enough when it is not disposed of before the end of the retention period. -/
-def entityRetentionRespected (submitted disposedOrNow : Date) (specificYears : Nat) : Prop :=
-  entityRetentionEnd submitted specificYears ≤ disposedOrNow
+/-- Destroyed on `disposed` (`none`: still kept), the record was kept long enough: the last day of
+the period counts.  Source: DL 102-D/2020 [anexo] art. 100 n.º 1 (vigor 1900-01-01). -/
+def entityRetentionRespected (submitted : Date) (specificYears : Nat) (disposed : Option Date) :
+    Bool :=
+  disposed.all fun day => decide (entityRetentionEnd submitted specificYears < day)
+
+example : [none, some ⟨2026, 3, 10⟩, some ⟨2026, 3, 11⟩].map
+    (entityRetentionRespected ⟨2023, 3, 10⟩ 0) = [true, false, true] := by decide
 
 /-- Source: DL 102-D/2020 [anexo] art. 100 n.º 3 (vigor 1900-01-01). The ANR keeps the chronological record for at least 10 years. -/
-def anrRetentionEnd (submitted : Date) : Date := addYears submitted 10
+def anrRetentionEnd (submitted : Date) : Date := addMonths submitted (12 * 10)
 
 /-- Source: DL 102-D/2020 [anexo] art. 101 n.º 1 (vigor 1900-01-01). Registration in SIRER is due within one month after the fact that makes it mandatory. -/
-def sirerRegistrationDeadline (fact : Date) : Date := addMonths fact 1
+def sirerRegistrationDeadline (fact : Date) : Date := passaFim (addMonths fact 1)
 
 /-- Source: DL 102-D/2020 [anexo] art. 101 n.º 1 (vigor 1900-01-01). Registration is on time when done on or before the deadline. -/
 def sirerRegistrationOnTime (fact registered : Date) : Prop := registered ≤ sirerRegistrationDeadline fact
 
 /-- Source: DL 102-D/2020 [anexo] art. 102 n.º 4 (vigor 1900-01-01). Licensing entities must insert the information in SIRER within 60 days after the licence or binding opinion is issued. -/
-def licenceDataDeadline (issued : Date) : Date := issued.addDays 60
+def licenceDataDeadline (issued : Date) : Date := fimDoPrazo issued 60
 
 /-- Source: DL 102-D/2020 [anexo] art. 102 n.º 4 (vigor 1900-01-01). On-time insertion of licence data. -/
 def licenceDataOnTime (issued inserted : Date) : Prop := inserted ≤ licenceDataDeadline issued
@@ -148,15 +163,19 @@ def licenceInfoPublic : LicenceInfo → Bool
   | .dates | .technicalManager => false
 
 /-- Source: DL 102-D/2020 [anexo] art. 105 n.º 4 (vigor 1900-01-01). The triennial report on year `y` goes to Parliament and is published by 31 October of the following year. -/
-def monitoringReportDeadline (reportYear : Nat) : Date := ⟨reportYear + 1, 10, 31⟩
+def monitoringReportDeadline (reportYear : Nat) : Date :=
+  passaFim ⟨reportYear + 1, 10, 31⟩
+
+/-- Ends on a Sunday (8 February 2026 and 31 October 2027) and on 1 May. -/
+example : sirerRegistrationDeadline ⟨2026, 1, 8⟩ = ⟨2026, 2, 9⟩ ∧
+    licenceDataDeadline ⟨2026, 3, 2⟩ = ⟨2026, 5, 2⟩ ∧
+    monitoringReportDeadline 2026 = ⟨2027, 11, 2⟩ := by
+  decide +kernel
 
 /-- A specific legislation period shorter than three years never shortens the three-year minimum. -/
 theorem entityRetention_minimum_three (submitted : Date) (k : Nat) (h : k ≤ 3) :
-    entityRetentionEnd submitted k = addYears submitted 3 := by
+    entityRetentionEnd submitted k = addMonths submitted 36 := by
   simp [entityRetentionEnd, Nat.max_eq_left h]
-
-/-- The report on year `y` is due after the year ends: the deadline is always in a later year. -/
-theorem report_deadline_after_year (y : Nat) : (monitoringReportDeadline y).y = y + 1 := rfl
 
 /-! ## Art. 109: annual update of fees -/
 
@@ -165,7 +184,10 @@ def updatedFee (fee : Int) (cpi : Int) (step : Nat) : Int :=
   ((fee * (100000 + cpi) + 100000 * (step : Int) - 1) / (100000 * (step : Int))) * (step : Int)
 
 /-- Source: DL 102-D/2020 [anexo] art. 109 (vigor 1900-01-01). The ANR must publish the fees in force for each year by 31 January of that year. -/
-def feePublicationDeadline (year : Nat) : Date := ⟨year, 1, 31⟩
+def feePublicationDeadline (year : Nat) : Date := passaFim ⟨year, 1, 31⟩
+
+/-- 31 January 2027 is a Sunday. -/
+example : feePublicationDeadline 2027 = ⟨2027, 2, 1⟩ := by decide +kernel
 
 /-- Rounding up: the updated fee is at least the exact indexed fee and less than one step above it. -/
 theorem updatedFee_roundsUp (fee : Int) (cpi : Int) (step : Nat) (hs : 0 < step) :
@@ -230,7 +252,8 @@ def deductionRate : Op → Int
 structure Stream where
   op : Op
   tonnes : Nat
-  /-- n.º 10: the law imposes a treatment operation that is itself subject to TGR. -/
+  /-- n.º 10: for waste produced in Portugal only, the law imposes a treatment operation that is
+  itself subject to TGR. -/
   lawImposesTaxedTreatment : Bool
   /-- n.º 10: the material is eliminated by judicial order. -/
   judicialOrder : Bool
@@ -240,6 +263,8 @@ structure Stream where
   deductionSetting : Bool
   /-- n.º 2 d): the ANR approved the methodology for the tonnage. -/
   methodologyApproved : Bool
+  /-- n.º 15-16: tied to an environmental liability of the State, recognised by despacho. -/
+  stateLiabilityExempt : Bool
   /-- n.º 6: TGR charged on the earlier TGR-bearing operation for waste derived from other taxed waste. -/
   priorTgrCharged : Money5
 
@@ -252,51 +277,84 @@ def Stream.isIndustryR1 (s : Stream) : Bool :=
   | .energyR1 true _ => true
   | _ => false
 
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 1 (vigor 2026-11-01). TGR on a stream: tonnes × TGR per tonne × rate of the operation; zero outside scope (n.º 10) and for R 1 industry streams under an annual exemption (n.º 18). -/
-def streamTgr (tgrPerTonne : Int) (annualR1Exemption : Bool) (s : Stream) : Money5 :=
-  if !s.inScope || (annualR1Exemption && s.isIndustryR1) then 0
-  else (s.tonnes : Int) * tgrPerTonne * opRate s.op
+/-- The TGR falls on the stream: in the scope of n.º 1, not exempt and with a rate above zero.
 
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 2 (vigor 2026-11-01). Deduction for materially valorised waste: tonnes valorised × TGR per tonne × rate of the operation, only when the setting applies and the ANR approved the methodology. -/
+Source: DL 102-D/2020 [anexo] art. 111 n.º 1, 10, 12, 15 and 18 (vigor 2026-11-01). -/
+def Stream.taxed (annualR1Exemption : Bool) (s : Stream) : Bool :=
+  s.inScope && !s.stateLiabilityExempt && !(annualR1Exemption && s.isIndustryR1) &&
+    decide (0 < s.tonnes) && decide (0 < opRate s.op)
+
+/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 1 (vigor 2026-11-01). TGR on a stream before
+deductions: tonnes × TGR per tonne × rate of the operation. -/
+def streamTgr (tgrPerTonne : Int) (annualR1Exemption : Bool) (s : Stream) : Money5 :=
+  if s.taxed annualR1Exemption then (s.tonnes : Int) * tgrPerTonne * opRate s.op else 0
+
+/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 2 (vigor 2026-11-01). Deduction for materially
+valorised waste, at most the tonnes of the stream, in the required setting and with the methodology
+approved by the ANR. -/
 def streamDeduction (tgrPerTonne : Int) (s : Stream) : Money5 :=
-  if s.inScope && s.deductionSetting && s.methodologyApproved
-  then (s.valorisedTonnes : Int) * tgrPerTonne * deductionRate s.op else 0
+  if s.deductionSetting && s.methodologyApproved
+  then (min s.valorisedTonnes s.tonnes : Nat) * tgrPerTonne * deductionRate s.op else 0
+
+/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 1, 2 and 6 (vigor 2026-11-01). TGR due on a stream:
+its own deductions bring it down to zero at most. -/
+def streamDue (tgrPerTonne : Int) (annualR1Exemption : Bool) (s : Stream) : Money5 :=
+  if s.taxed annualR1Exemption then
+    max 0 (streamTgr tgrPerTonne annualR1Exemption s - streamDeduction tgrPerTonne s
+      - s.priorTgrCharged)
+  else 0
 
 /-- A taxable person under art. 111. -/
 structure Taxpayer where
   streams : List Stream
   /-- n.º 13: tonnes of recoverable waste recovered from landfill under the applicable regimes. -/
   recoveredFromLandfillTonnes : Nat
-  /-- n.º 15-16: exempt state environmental liabilities, recognised by despacho. -/
-  stateLiabilityExempt : Bool
   /-- n.º 18: annual exemption for R 1 in industry granted by despacho. -/
   annualR1Exemption : Bool
 
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 1 (vigor 2026-11-01). Gross TGR: sum over the streams. -/
-def grossTgr (tgrPerTonne : Int) (t : Taxpayer) : Money5 :=
-  (t.streams.map (streamTgr tgrPerTonne t.annualR1Exemption)).foldl (· + ·) 0
+/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 1, 2 and 6 (vigor 2026-11-01). -/
+def totalDue (tgrPerTonne : Int) (t : Taxpayer) : Money5 :=
+  (t.streams.map (streamDue tgrPerTonne t.annualR1Exemption)).sum
 
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 2 (vigor 2026-11-01). Total material-valorisation deductions. -/
-def totalDeductions (tgrPerTonne : Int) (t : Taxpayer) : Money5 :=
-  (t.streams.map (streamDeduction tgrPerTonne)).foldl (· + ·) 0
-
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 6 (vigor 2026-11-01). Total deduction of TGR already charged on the earlier operation (for in-scope streams). -/
-def totalPriorTgr (t : Taxpayer) : Money5 :=
-  (t.streams.map (fun s => if s.inScope then s.priorTgrCharged else 0)).foldl (· + ·) 0
-
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 13 (vigor 2026-11-01). Landfill recovery deduction: recovered tonnes × TGR per tonne, capped at the TGR due. -/
+/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 13 (vigor 2026-11-01). Landfill recovery deduction:
+recovered tonnes × TGR per tonne, up to the TGR due. -/
 def landfillRecoveryDeduction (tgrPerTonne : Int) (t : Taxpayer) : Money5 :=
-  min ((t.recoveredFromLandfillTonnes : Int) * tgrPerTonne * 100000) (grossTgr tgrPerTonne t)
+  min ((t.recoveredFromLandfillTonnes : Int) * tgrPerTonne * 100000) (totalDue tgrPerTonne t)
 
 /-- Source: DL 102-D/2020 [anexo] art. 111 n.º 14 (vigor 2026-11-01). Minimum TGR of 500 € per taxable person, in units of 10⁻⁵ cent. -/
 def minimumTgr : Money5 := 50000 * 100000
 
-/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 15 (vigor 2026-11-01). TGR payable: zero when exempt (n.º 15), otherwise the gross TGR less deductions (n.º 2, 6, 13), but never below the 500 € minimum (n.º 14). -/
+/-- Source: DL 102-D/2020 [anexo] art. 111 n.º 13 and 14 (vigor 2026-11-01). TGR payable: nothing
+if no stream is taxed, otherwise the TGR due less the landfill recovery, and never below 500 €. -/
 def payableTgr (tgrPerTonne : Int) (t : Taxpayer) : Money5 :=
-  if t.stateLiabilityExempt then 0
-  else max minimumTgr
-    (grossTgr tgrPerTonne t - totalDeductions tgrPerTonne t - totalPriorTgr t
-      - landfillRecoveryDeduction tgrPerTonne t)
+  if t.streams.any (Stream.taxed t.annualR1Exemption) then
+    max minimumTgr (totalDue tgrPerTonne t - landfillRecoveryDeduction tgrPerTonne t)
+  else 0
+
+/-- 1 000 t in a landfill, for the examples. -/
+def landfillStream : Stream :=
+  { op := .landfillD1, tonnes := 1000, lawImposesTaxedTreatment := false, judicialOrder := false,
+    valorisedTonnes := 0, deductionSetting := false, methodologyApproved := false,
+    stateLiabilityExempt := false, priorTgrCharged := 0 }
+
+/-- 1 000 t incorporated in a kiln with 90 % of national waste, for the examples. -/
+def kilnStream : Stream :=
+  { landfillStream with
+    op := .energyR1 true 90000, valorisedTonnes := 1000, deductionSetting := true,
+    methodologyApproved := true }
+
+/-- At 35 € per tonne the landfill pays 35 000 €. A kiln that owes nothing, 1 000 t of a State
+liability and ash that already bore more TGR than it owes do not change that. -/
+example : ([[], [kilnStream], [{ landfillStream with stateLiabilityExempt := true }],
+      [{ landfillStream with tonnes := 10, priorTgrCharged := 297500 * 100000 }]].map fun others =>
+        payableTgr 3500 ⟨landfillStream :: others, 0, false⟩) =
+    List.replicate 4 (3500000 * 100000) := by
+  decide
+
+/-- Nothing, not even the minimum, for a judicial order or for a kiln under the annual exemption. -/
+example : payableTgr 3500 ⟨[{ landfillStream with judicialOrder := true }], 0, false⟩ = 0 ∧
+    payableTgr 3500 ⟨[{ kilnStream with op := .energyR1 true 0 }], 0, true⟩ = 0 := by
+  decide
 
 /-- Source: DL 102-D/2020 [anexo] art. 111 n.º 19 (vigor 2026-11-01). Municipal TGR (times 100): full compliance keeps last year's value; 75 % to below 100 % reduces the annual update by 25 %; otherwise the full update applies. -/
 def municipalTgrX100 (previous updated : Int) (fulfilment : Int) : Int :=
@@ -323,24 +381,28 @@ theorem industryR1Rate_values (s : Int) :
     industryR1Rate s = 17000 ∨ industryR1Rate s = 20000 := by
   unfold industryR1Rate; repeat' (first | omega | split)
 
-/-- The 500 € minimum is a floor that no deduction can pierce (unless an exemption applies). -/
-theorem payableTgr_ge_minimum (tgr : Int) (t : Taxpayer) (h : t.stateLiabilityExempt = false) :
+/-- The 500 € minimum is a floor that no deduction can pierce, once a stream is taxed. -/
+theorem payableTgr_ge_minimum (tgr : Int) (t : Taxpayer)
+    (h : t.streams.any (Stream.taxed t.annualR1Exemption) = true) :
     minimumTgr ≤ payableTgr tgr t := by
-  unfold payableTgr; simp only [h]; exact Int.le_max_left _ _
+  unfold payableTgr
+  rw [if_pos h]
+  exact Int.le_max_left _ _
 
-/-- Interaction of n.º 2 c) with n.º 11-12: a kiln stream whose national share exceeds 80 % owes no TGR, yet still
-earns a material-valorisation deduction at 20 %. Before the 500 € floor of n.º 14 the net amount is negative. -/
-theorem kiln_deduction_exceeds_liability (tgr : Int) (htgr : 0 < tgr) (n : Nat) (hn : 0 < n) (share : Int)
-    (hs : 80000 < share) :
-    let s : Stream := ⟨.energyR1 true share, n, false, false, n, true, true, 0⟩
-    streamTgr tgr false s = 0 ∧ 0 < streamDeduction tgr s := by
-  intro s
+/-- An untaxed stream changes nothing for the others, whatever deductions it carries. -/
+theorem untaxed_stream_changes_nothing (tgr : Int) (s : Stream) (streams : List Stream)
+    (recovered : Nat) (annual : Bool) (h : s.taxed annual = false) :
+    payableTgr tgr ⟨s :: streams, recovered, annual⟩ =
+      payableTgr tgr ⟨streams, recovered, annual⟩ := by
+  simp [payableTgr, landfillRecoveryDeduction, totalDue, streamDue, h]
+
+/-- N.º 2 c) with n.º 12: above 80 % of national waste the kiln owes no TGR, and its deduction,
+which taken alone is positive, is worth nothing. -/
+theorem kiln_deduction_worth_nothing (tgr : Int) (annual : Bool) (s : Stream) (share : Int)
+    (hop : s.op = .energyR1 true share) (hs : 80000 < share) :
+    streamDue tgr annual s = 0 := by
   have h0 : industryR1Rate share = 0 := (industryR1Rate_zero_iff share).2 hs
-  constructor
-  · simp [s, streamTgr, Stream.inScope, opRate, h0]
-  · have : (0 : Int) < (n : Int) * tgr := Int.mul_pos (by omega) htgr
-    simp [s, streamDeduction, Stream.inScope, deductionRate]
-    exact Int.mul_pos this (by omega)
+  simp [streamDue, Stream.taxed, hop, opRate, h0]
 
 /-- Municipal reduction is monotone: more compliance never raises the TGR (when the update is an increase). -/
 theorem municipalTgr_antitone (previous updated : Int) (hu : previous ≤ updated) {a b : Int} (h : a ≤ b) :
@@ -376,7 +438,19 @@ theorem eprTgr_antitone_in_collected (y : Nat) (c : Int) (hc : 0 ≤ c) (tg p : 
   · apply Int.mul_le_mul_of_nonneg_left _ hc
     omega
 
-/-! ## Art. 114 n.º 7 and art. 115 n.º 4: allocation of the revenue -/
+/-! ## Art. 114 n.os 6 and 7 and art. 115 n.º 4: allocation of the revenue -/
+
+/-- Source: DL 102-D/2020 [anexo] art. 114 n.º 6 (vigor 2026-11-01). Last day for the entities to
+send the ANR the information for the report of `year`. -/
+def tgrInformationDeadline (year : Nat) : Date := passaFim ⟨year, 3, 31⟩
+
+/-- Source: DL 102-D/2020 [anexo] art. 114 n.º 6 (vigor 2026-11-01). Last day to publish the yearly
+report. -/
+def tgrReportDeadline (year : Nat) : Date := passaFim ⟨year, 6, 30⟩
+
+/-- In 2024 the first was Easter Sunday and the second a Sunday. -/
+example : tgrInformationDeadline 2024 = ⟨2024, 4, 1⟩ ∧ tgrReportDeadline 2024 = ⟨2024, 7, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 102-D/2020 [anexo] art. 114 n.º 1 (vigor 2026-11-01). Previous year's amount indexed by the CPI variation (milli-percent; floor division since the statute is silent on rounding). -/
 def indexedAmount (previous : Int) (cpi : Int) : Int := previous * (100000 + cpi) / 100000
