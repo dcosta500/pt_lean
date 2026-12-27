@@ -1,5 +1,4 @@
-import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.Idades.Ages
 
 /-!
@@ -18,7 +17,8 @@ import Law.Idades.Ages
 * `art. 14`: eligibility of the foster-care responsible person (`candidateEligible`) and n.º 2
   extension of e)–g) to cohabitants; n.º 3 extra assessment for adoption candidates.
 * `art. 22` n.º 3: follow-up of at least six months after the measure ends.
-* `art. 28` n.º 2: deadline to claim social-security benefits = max(60 working days, regime deadline);
+* `art. 28` n.º 2: last day to claim social-security benefits = the later of the end of 60 working
+  days and the last day of the benefit regime;
   n.º 1 l) annual renewal of health and criminal-record documents.
 * `art. 30`: monthly allowance 1,2 × IAS per child, plus 15 % for a) children up to 6 or b) disability /
   chronic illness (`allowance`).
@@ -47,14 +47,30 @@ import Law.Idades.Ages
 * `DL 139/2019 [corpo] art. 34` (composition and powers of the monitoring commission): organisational.
 
 ## Modelling choices
-* Deadlines given only as "N dias" with no counting rule in the article are modelled as a count of
-  elapsed days `≤ N` supplied by the caller (the counting rule — calendar or working days — is not
-  in these articles). "Dias corridos" / "consecutivos" use `Date.addDays`; "dias úteis" are counts.
+* Counting. None of the four acts has a general rule, but three of them choose their words.
+  - DL 81/2005 art. 8 n.º 2 (a duty to report): consecutive days.
+  - DL 139/2019 says «dias úteis» in art. 28 and only «dias» in arts. 10 and 38: the latter are
+    consecutive. The other reading is in working days (CPA, art. 87 c)).
+  - DL 55/2020 says «dias corridos» in arts. 16 and 24 n.º 3 and only «dias» in arts. 14 n.º 13, 17
+    n.º 2 and 24 n.os 2 and 6: the latter are working days (CPA, art. 87 c)), since the act wrote
+    «corridos» where it wanted them. In the other reading they are consecutive, and pass: 60 days
+    from 1 April 2026 end on 1 June, and not on 30 June. The 180 days of art. 18 are a period to
+    legislate, and stay consecutive.
+  - DL 29-B/2021 says «dias consecutivos» in art. 5 and «dias úteis» in art. 10-A.
+  - «Corridos» and «consecutivos» say that every day counts, and not that the end stays where it
+    falls. A period in consecutive days, or a fixed day, for an act passes from a Sunday or holiday
+    to the next working day (Código Civil, arts. 279 e) and 296): `fimDoPrazo`, `passaFim`.
+  - It does not pass from a Saturday: art. 16 n.º 1 of DL 55/2020 ends on Saturday, 12 September
+    2020. It is a communication between public entities. The other reading (CPA, art. 87 f)) takes
+    it to Monday the 14th.
+  - Regional and municipal holidays are not in the calendar.
+* DL 139/2019 art. 28 n.º 1 l) «anualmente»: within twelve months of the last renewal. In the other
+  reading, once in each calendar year.
+* DL 29-B/2021 art. 10-A n.º 5 speaks only of direct and final beneficiaries. `collector` treats an
+  intermediate one, when it is itself the debtor, as a direct one: this is a reading, and the
+  other is that the text names no entity.
 * Dates: publication dates from the DB headers (DL 139/2019: 2019-09-16; DL 55/2020: 2020-08-12).
-  The day of the triggering event is excluded (deadline = trigger + N days); this is a modelling choice.
-* Months: corresponding day of the target month, clamped to its last day (`addMonths`), a local
-  modelling choice.
-  Notices are counted back from the act (`mesesAntes`, in `feePublicationOk`): the last day is the
+* Notices are counted back from the act (`mesesAntes`, in `feePublicationOk`): the last day is the
   corresponding one, or the end of that month.
 * Money in cents; IAS is a parameter. The art. 30 allowance is in units of 10⁻⁵ cent (exact).
 * "Até 6 anos de idade" (art. 30 n.º 3 a)) is read as completed years ≤ 6 (`upTo6Incl`); the strict
@@ -70,21 +86,19 @@ import Law.Idades.Ages
 * `firstSaleFee_mono`.
 * `allowance_bounds`: 1,2 IAS ≤ allowance ≤ 1,38 IAS; `allowance_readings_differ`;
   `upTo6_readings_differ`.
-* `benefitClaimDeadline_ge_60`; `candidate_age_R1_vs_R3`: under R1 a 25-year-old qualifies, under R3
-  only from 26.
+* `benefitClaimDeadline_ge_60_uteis`; `candidate_age_R1_vs_R3`: under R1 a 25-year-old qualifies,
+  under R3 only from 26.
+* Findings: `files_handover_no_start_to_letter`, `dgal_information_no_start_to_letter`.
 * Dates: `regulationDeadline_value`, `dl55_entry_value`, `art16_n1_value`, `art16_n3_value`,
   `art18_deadline_value`; `art16_n4_before_2022`.
-* `extension_window_after_transfer_date` (note below); `cna_paid_iff`; `recovery_interest_after_30`.
+* `extension_window_after_transfer_date` (note below); `cna_paid_iff`.
 
 ## Notes (not findings)
 * DL 81/2005 art. 8 n.º 1 keeps transmission "obrigatoriamente na lota correspondente ao porto de
   descarga", while n.º 2 allows landing elsewhere; art. 1 n.º 2 (read) makes this exception explicit
   ("sem prejuízo do disposto no n.º 2 do artigo 8.º"), so no conflict.
-* DL 55/2020 art. 14 cross-references look shifted by one number: n.º 12 "trabalhadores referidos no
-  n.º 5" and n.º 15 "prevista no n.º 5" (workers' transition is n.º 6), n.º 13 "publicitação referida no
-  n.º 9" (the publication is in n.º 10). The intended referents are evident; modelled with n.º 6 / n.º 10.
-* DL 55/2020 art. 24 n.º 3 "comunicação a que se refere o artigo anterior" means n.º 2 (art. 23 has no
-  communication).
+* DL 55/2020 art. 14 n.º 12 "trabalhadores referidos no n.º 5" and n.º 15 "prevista no n.º 5" (the
+  transition of the workers is in n.º 6): no result here depends on them.
 * DL 55/2020 art. 24 n.os 4–6: the extension communication may be made until end of February 2023, after
   the n.º 4 date 2022-03-31 by which competences "consideram-se transferidas"
   (`extension_window_after_transfer_date`). The amendment history was not read; noted only.
@@ -93,7 +107,14 @@ import Law.Idades.Ages
   articles were not read.
 
 ## Findings
-None.
+Two wrong references of DL 55/2020 that leave a period without a start. The DB has no republication
+of the act; both articles are shown as amended by DL 87-B/2022.
+* `files_handover_no_start_to_letter`: art. 14 n.º 13 counts 90 days «após a publicitação referida
+  no n.º 9», and n.º 9 is about «As situações de mobilidade». The only publication is the list of
+  n.º 10. Modelled with n.º 10.
+* `dgal_information_no_start_to_letter`: art. 24 n.º 3 counts 30 days from «termo das datas de
+  comunicação a que se refere o artigo anterior», and art. 23 has no communication. It is in n.º 2
+  of art. 24 itself. Modelled with n.º 2.
 
 ## Left out
 Numbers that no definition cites: competences, contents of documents and procedure, except where
@@ -114,14 +135,10 @@ another reason is given.
 namespace Law.Acts.Varios.P1809
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths calendario dentroDeDiasUteis fimDiasUteis fimDoPrazo mesesAntes passaFim)
 
-/-- Local helper: add `k` months, keeping the day and clamping to the last day of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- A cross-reference read as written, or as the text around it shows it was meant. -/
+inductive CrossReference | toLetter | asMeant deriving DecidableEq, Repr
 
 /-! ## DL 81/2005 art. 8 — supply contracts -/
 
@@ -155,9 +172,14 @@ theorem altLanding_only_exempt (c : CatchCase) (r f m : Bool) :
   simp [altLandingAllowed]; intro h _ _ _; exact h
 
 /-- Source: DL 81/2005 [corpo] art. 8 n.º 2 (vigor 1900-01-01). Quantity and value per species reported
-in writing within five days to the operator of the lota nearest the factory. -/
-def altLandingReportOk (inWriting : Bool) (daysElapsed : Nat) (toNearestLota : Bool) : Bool :=
-  inWriting && toNearestLota && decide (daysElapsed ≤ 5)
+in writing within five days of the landing to the operator of the lota nearest the factory. -/
+def altLandingReportOk (inWriting : Bool) (landed reported : Date) (toNearestLota : Bool) : Bool :=
+  inWriting && toNearestLota && decide (reported ≤ fimDoPrazo landed 5)
+
+/-- The fifth day from Tuesday, 26 May 2026, is Sunday the 31st. -/
+example : [1, 2].map (fun d => altLandingReportOk true ⟨2026, 5, 26⟩ ⟨2026, 6, d⟩ true) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 81/2005 [corpo] art. 8 n.º 4 (vigor 1900-01-01). The lota operator may pre-empt fish under
 a supply contract, guaranteeing the producer the contracted value. -/
@@ -195,7 +217,10 @@ theorem firstSaleFee_mono (v w : Cents) (r : Rate) (hr : 0 ≤ r) (h : v ≤ w) 
 
 /-- Source: DL 139/2019 [corpo] art. 10 n.º 1 (vigor 1900-01-01). The promotion-and-protection project is
 drawn up within at most 30 days of the application of the measure by the CPCJ or the court. -/
-def projectOnTime (daysSinceApplication : Nat) : Bool := decide (daysSinceApplication ≤ 30)
+def projectOnTime (applied drawnUp : Date) : Bool := decide (drawnUp ≤ fimDoPrazo applied 30)
+
+example : [1, 2].map (fun d => projectOnTime ⟨2026, 5, 1⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 structure Person where
   age : Law.Idades.Ages.Age
@@ -235,21 +260,39 @@ theorem candidate_age_R1_vs_R3 (a : Law.Idades.Ages.Age) :
 team keeps informed of the child's life path for at least six months. -/
 def followUpOk (cessation followUpEnd : Date) : Bool := decide (addMonths cessation 6 ≤ followUpEnd)
 
-/-- Source: DL 139/2019 [corpo] art. 28 n.º 2 (vigor 1900-01-01). Deadline (working days from
-notification of the right) to apply for the child's social-security benefits: 60 working days, or the
-benefit regime's own deadline if longer. -/
-def benefitClaimDeadline (regimeDeadline : Option Nat) : Nat :=
-  match regimeDeadline with
-  | some d => max 60 d
-  | none => 60
+/-- Source: DL 139/2019 [corpo] art. 28 n.º 2 (vigor 1900-01-01). Last day to apply for the child's
+social-security benefits: the end of 60 working days from the notification of the right, or the last
+day of the benefit's own regime (`regimeLastDay`), if later. -/
+def benefitClaimDeadline (notified : Date) (regimeLastDay : Option Date) : Date :=
+  match regimeLastDay with
+  | some own => if fimDiasUteis notified 60 < own then own else fimDiasUteis notified 60
+  | none => fimDiasUteis notified 60
 
-theorem benefitClaimDeadline_ge_60 (r : Option Nat) : 60 ≤ benefitClaimDeadline r := by
-  cases r <;> simp [benefitClaimDeadline] <;> omega
+/-- Seventy consecutive days from 2 March 2026 end on 11 May, before the 60 working days. -/
+example : benefitClaimDeadline ⟨2026, 3, 2⟩ (some ⟨2026, 5, 11⟩) = ⟨2026, 5, 27⟩ ∧
+    benefitClaimDeadline ⟨2026, 3, 2⟩ (some ⟨2026, 6, 30⟩) = ⟨2026, 6, 30⟩ := by
+  decide +kernel
+
+/-- The regime of the benefit can only extend the 60 working days. -/
+theorem benefitClaimDeadline_ge_60_uteis (notified : Date) (regimeLastDay : Option Date) :
+    fimDiasUteis notified 60 ≤ benefitClaimDeadline notified regimeLastDay := by
+  unfold benefitClaimDeadline
+  cases regimeLastDay with
+  | none => exact Nat.le_refl _
+  | some own =>
+    dsimp only
+    split
+    · next h => exact Nat.le_of_lt h
+    · exact Nat.le_refl _
 
 /-- Source: DL 139/2019 [corpo] art. 28 n.º 1 l) (vigor 1900-01-01). Health and criminal-record documents
 of every household member and cohabitant are renewed annually. -/
 def renewalOnTime (lastRenewal nextRenewal : Date) : Bool :=
-  decide (nextRenewal ≤ addMonths lastRenewal 12)
+  decide (nextRenewal ≤ passaFim (addMonths lastRenewal 12))
+
+/-- 31 May 2026 is a Sunday. -/
+example : [1, 2].map (fun d => renewalOnTime ⟨2025, 5, 31⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 139/2019 [corpo] art. 30 n.º 2 n.º 3 (vigor 1900-01-01). Monthly allowance per child, in
 10⁻⁵ cent: 1,2 × IAS, plus a 15 % majoration when a) the child is up to 6 or b) has a certified
@@ -285,7 +328,7 @@ theorem allowance_readings_differ (ias : Cents) (h : 0 < ias) (a b : Bool) :
 
 /-- Source: DL 139/2019 [corpo] art. 38 (vigor 1900-01-01). The implementing portaria is due within 60
 days of publication (2019-09-16). -/
-def regulationDeadline : Date := Date.addDays ⟨2019, 9, 16⟩ 60
+def regulationDeadline : Date := fimDoPrazo ⟨2019, 9, 16⟩ 60
 
 theorem regulationDeadline_value : regulationDeadline = ⟨2019, 11, 15⟩ := by decide +kernel
 
@@ -307,10 +350,31 @@ senior technician, or the allocation for the corresponding pay and annual charge
 def minTransferOk (seniorTechniciansTransferred : Nat) (equivalentAllocation : Bool) : Bool :=
   decide (1 ≤ seniorTechniciansTransferred) || equivalentAllocation
 
-/-- Source: DL 55/2020 [corpo] art. 14 n.º 13 (vigor 2022-12-30). Individual files handed over within 90
-days after the publication of the list (n.º 10; the text says "n.º 9"). -/
-def filesHandedOverOnTime (daysAfterListPublication : Nat) : Bool :=
-  decide (daysAfterListPublication ≤ 90)
+/-- The publication that starts the 90 days of n.º 13: that of n.º 10, as the cited n.º 9 has none.
+Source: DL 55/2020 [corpo] art. 14 n.º 10 n.º 13 (vigor 2022-12-30). -/
+def handoverStart (reading : CrossReference) (listPublished : Date) : Option Date :=
+  match reading with
+  | .toLetter => none
+  | .asMeant => some listPublished
+
+/-- Source: DL 55/2020 [corpo] art. 14 n.º 13 (vigor 2022-12-30). Last day to hand over the
+individual files: 90 working days after the publication. -/
+def handoverDeadline (reading : CrossReference) (listPublished : Date) : Option Date :=
+  (handoverStart reading listPublished).map fun start => fimDiasUteis start 90
+
+/-- **Finding.** To the letter, the 90 days to hand over the files have no start. -/
+theorem files_handover_no_start_to_letter (listPublished : Date) :
+    handoverDeadline .toLetter listPublished = none ∧
+    handoverDeadline .asMeant listPublished = some (fimDiasUteis listPublished 90) := ⟨rfl, rfl⟩
+
+/-- Source: DL 55/2020 [corpo] art. 14 n.º 13 (vigor 2022-12-30). Individual files handed over
+within 90 working days after the publication of the list. -/
+def filesHandedOverOnTime (listPublished handedOver : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz listPublished 90 handedOver
+
+example : [10, 11].map (fun d => filesHandedOverOnTime ⟨2026, 3, 2⟩ ⟨2026, 7, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 inductive StaffKind
   | transferred        -- a) transferred from central administration
@@ -327,49 +391,90 @@ def adseRegimeApplies : StaffKind → Bool
 
 /-- Source: DL 55/2020 [corpo] art. 16 n.º 1 (vigor 1900-01-01). Draft map sent to each council within 30
 calendar days of entry into force. -/
-def art16n1Deadline : Date := Date.addDays dl55Entry 30
+def art16n1Deadline : Date := fimDoPrazo dl55Entry 30
 
 theorem art16_n1_value : art16n1Deadline = ⟨2020, 9, 12⟩ := by decide +kernel
 
 /-- Source: DL 55/2020 [corpo] art. 16 n.º 2 (vigor 1900-01-01). The council has 30 calendar days from
-receipt to comment; silence within that period is presumed agreement. `none` = no comment. -/
+receipt to comment; silence within that period is presumed agreement. `none` = no comment. A comment
+made after the period does not undo the agreement. -/
 def councilAgrees (received : Date) (comment : Option (Date × Bool)) (today : Date) : Option Bool :=
+  let limit := fimDoPrazo received 30
+  let presumed := if limit < today then some true else none
   match comment with
-  | some (d, agrees) => if d ≤ Date.addDays received 30 then some agrees
-      else if Date.addDays received 30 < today then some true else none
-  | none => if Date.addDays received 30 < today then some true else none
+  | some (d, agrees) => if d ≤ limit ∧ d ≤ today then some agrees else presumed
+  | none => presumed
+
+/-- The thirtieth day from 1 May 2026 is Sunday the 31st: an objection of Monday still counts, one
+of Tuesday comes after the presumed agreement. -/
+example : councilAgrees ⟨2026, 5, 1⟩ (some (⟨2026, 6, 1⟩, false)) ⟨2026, 6, 3⟩ = some false ∧
+    councilAgrees ⟨2026, 5, 1⟩ (some (⟨2026, 6, 2⟩, false)) ⟨2026, 6, 3⟩ = some true ∧
+    councilAgrees ⟨2026, 5, 1⟩ none ⟨2026, 6, 1⟩ = none := by
+  decide +kernel
 
 /-- Source: DL 55/2020 [corpo] art. 16 n.º 3 (vigor 1900-01-01). Map of 2021 FFD amounts published within
 90 calendar days of entry into force. -/
-def art16n3Deadline : Date := Date.addDays dl55Entry 90
+def art16n3Deadline : Date := fimDoPrazo dl55Entry 90
 
 theorem art16_n3_value : art16n3Deadline = ⟨2020, 11, 11⟩ := by decide +kernel
 
 /-- Source: DL 55/2020 [corpo] art. 16 n.º 4 (vigor 1900-01-01). Map of 2022 amounts published by
-2021-05-30. -/
-def art16n4Deadline : Date := ⟨2021, 5, 30⟩
+2021-05-30, a Sunday. -/
+def art16n4Deadline : Date := passaFim ⟨2021, 5, 30⟩
 
-theorem art16_n4_before_2022 : art16n4Deadline < ⟨2022, 1, 1⟩ := by decide
+theorem art16_n4_before_2022 :
+    art16n4Deadline = ⟨2021, 5, 31⟩ ∧ art16n4Deadline < ⟨2022, 1, 1⟩ := by decide +kernel
 
 /-- Source: DL 55/2020 [corpo] art. 17 n.º 2 (vigor 1900-01-01). Approved EU-funded applications are
-reported to social security within 15 days of approval. -/
-def fundingReportOnTime (daysAfterApproval : Nat) : Bool := decide (daysAfterApproval ≤ 15)
+reported to social security within 15 working days of approval. -/
+def fundingReportOnTime (approved reported : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz approved 15 reported
+
+example : [23, 24].map (fun d => fundingReportOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 55/2020 [corpo] art. 18 (vigor 1900-01-01). Organic laws adapted within at most 180 days
 of entry into force. -/
-def art18Deadline : Date := Date.addDays dl55Entry 180
+def art18Deadline : Date := fimDoPrazo dl55Entry 180
 
 theorem art18_deadline_value : art18Deadline = ⟨2021, 2, 9⟩ := by decide +kernel
 
+/-- Source: DL 55/2020 [corpo] art. 24 n.º 2 (vigor 2022-12-30). Last day of the opt-out for 2021:
+60 working days after the publication of the art. 16 n.º 3 despacho and of the art. 10/11
+portarias (the later of them). -/
+def optOutDeadline (lastPublication : Date) : Date := fimDiasUteis lastPublication 60
+
 /-- Source: DL 55/2020 [corpo] art. 24 n.º 2 (vigor 2022-12-30). Opt-out for 2021: prior deliberation of
-the deliberative body and communication to DGAL within 60 days after the publication of the art. 16
-n.º 3 despacho and of the art. 10/11 portarias (the later of them). -/
+the deliberative body and communication to DGAL in time. -/
 def optOut2021Valid (deliberated : Bool) (lastPublication communicated : Date) : Bool :=
-  deliberated && decide (communicated ≤ Date.addDays lastPublication 60)
+  deliberated && decide (communicated ≤ optOutDeadline lastPublication)
+
+/-- From 1 April 2026: 60 working days, and the 60 consecutive ones of the other reading, whose last
+day is a Sunday. -/
+example : optOutDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 30⟩ ∧
+    fimDoPrazo ⟨2026, 4, 1⟩ 60 = ⟨2026, 6, 1⟩ := by
+  decide +kernel
+
+/-- The end of the communications that starts the 30 days of n.º 3: that of n.º 2, since the cited
+«artigo anterior» has no communication.
+Source: DL 55/2020 [corpo] art. 24 n.º 2 n.º 3 (vigor 2022-12-30). -/
+def communicationEnd (reading : CrossReference) (lastPublication : Date) : Option Date :=
+  match reading with
+  | .toLetter => none
+  | .asMeant => some (optOutDeadline lastPublication)
 
 /-- Source: DL 55/2020 [corpo] art. 24 n.º 3 (vigor 2022-12-30). DGAL informs social security within 30
 calendar days of the end of the communication period. -/
-def dgalInfoDeadline (communicationPeriodEnd : Date) : Date := Date.addDays communicationPeriodEnd 30
+def dgalInfoDeadline (communicationPeriodEnd : Date) : Date := fimDoPrazo communicationPeriodEnd 30
+
+example : dgalInfoDeadline ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
+
+/-- **Finding.** To the letter, the 30 days of DGAL have no start. -/
+theorem dgal_information_no_start_to_letter (lastPublication : Date) :
+    (communicationEnd .toLetter lastPublication).map dgalInfoDeadline = none ∧
+    (communicationEnd .asMeant lastPublication).map dgalInfoDeadline =
+      some (dgalInfoDeadline (optOutDeadline lastPublication)) := ⟨rfl, rfl⟩
 
 /-- Source: DL 55/2020 [corpo] art. 24 n.º 4 n.º 5 n.º 6 (vigor 2022-12-30). Date by which competences
 are deemed transferred: 2022-03-31, or 2023-04-03 for a municipality that deliberated and
@@ -379,9 +484,14 @@ def transferDate (deliberated : Bool) (extensionCommunicated : Option Date) : Da
   | some d => if deliberated && decide (d ≤ ⟨2023, 2, 28⟩) then ⟨2023, 4, 3⟩ else ⟨2022, 3, 31⟩
   | none => ⟨2022, 3, 31⟩
 
-/-- Source: DL 55/2020 [corpo] art. 24 n.º 6 (vigor 2022-12-30). DGAL informs ISS within 5 days of
-receipt of the extension communication. -/
-def dgalToIssOnTime (daysAfterReceipt : Nat) : Bool := decide (daysAfterReceipt ≤ 5)
+/-- Source: DL 55/2020 [corpo] art. 24 n.º 6 (vigor 2022-12-30). DGAL informs ISS within 5 working
+days of receipt of the extension communication. -/
+def dgalToIssOnTime (received informed : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz received 5 informed
+
+/-- From Friday, 24 February 2023, to Friday, 3 March. -/
+example : [3, 4].map (fun d => dgalToIssOnTime ⟨2023, 2, 24⟩ ⟨2023, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Note: an extension communicated on 2023-02-28 — eleven months after the n.º 4 date — is still
 effective. -/
@@ -397,7 +507,9 @@ def cnaOrdinaryMeetingsOk (meetingsInYear : Nat) : Bool := decide (2 ≤ meeting
 
 /-- Source: DL 29-B/2021 [corpo] art. 5 n.º 5 d) (vigor 2026-10-30). Opinion on the half-yearly, annual
 and final PRR reports within at most 30 consecutive days of receipt. -/
-def cnaOpinionDeadline (received : Date) : Date := Date.addDays received 30
+def cnaOpinionDeadline (received : Date) : Date := fimDoPrazo received 30
+
+example : cnaOpinionDeadline ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 29-B/2021 [corpo] art. 5 n.º 8 (vigor 2026-10-30). The CNA is extinguished on issuing its
 opinion on the final PRR report. -/
@@ -452,7 +564,9 @@ inductive Collector | agencia | dgtf | recuperarPortugal | intermediary deriving
 
 /-- Source: DL 29-B/2021 [corpo] art. 10-A n.º 5 n.º 6 (vigor 2023-07-25). Who carries out recovery by
 restitution: for direct beneficiaries the Agência (DGTF for loans); for final beneficiaries Recuperar
-Portugal, or the intermediary when it already collects for other EU funds or the contract assigns it. -/
+Portugal, or the intermediary when it already collects for other EU funds or the contract assigns
+it. The text does not name an entity for an intermediary's own debt; it is read as a direct one.
+-/
 def collector (b : Beneficiary) (isLoan intermediaryAssigned : Bool) : Collector :=
   match b with
   | .direct => if isLoan then .dgtf else .agencia
@@ -468,20 +582,25 @@ def recoveryMethod (compensationAvailable : Bool) : RecoveryMethod :=
 
 inductive DebtState | due | dueWithInterestAndCertificate deriving DecidableEq, Repr
 
-/-- Source: DL 29-B/2021 [corpo] art. 10-A n.º 7 n.º 8 (vigor 2023-07-25). Repayment within 30 working days
-of notification; afterwards default interest (tax-debt rate) runs and a debt certificate is issued for
-coercive collection by the AT (n.º 9). -/
-def debtState (workingDaysSinceNotification : Nat) : DebtState :=
-  if workingDaysSinceNotification ≤ 30 then .due else .dueWithInterestAndCertificate
+/-- Source: DL 29-B/2021 [corpo] art. 10-A n.º 7 n.º 8 (vigor 2023-07-25). State on `today` of a
+debt not yet repaid: 30 working days from notification; afterwards default interest (tax-debt
+rate) runs and a debt certificate is issued for coercive collection by the AT (n.º 9). -/
+def debtState (notified today : Date) : DebtState :=
+  if fimDiasUteis notified 30 < today then .dueWithInterestAndCertificate else .due
 
-theorem recovery_interest_after_30 (n : Nat) :
-    debtState n = .dueWithInterestAndCertificate ↔ 30 < n := by
-  unfold debtState; split <;> simp <;> omega
+example : [14, 15].map (fun d => debtState ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) =
+    [.due, .dueWithInterestAndCertificate] := by
+  decide +kernel
 
 /-- Source: DL 29-B/2021 [corpo] art. 10-A n.º 12 (vigor 2023-07-25). Under coercive collection the
 intermediary returns the amount to the Agência / DGTF within 180 working days of the certificate's
 delivery to the AT. -/
-def intermediaryReturnOnTime (workingDaysSinceCertificate : Nat) : Bool :=
-  decide (workingDaysSinceCertificate ≤ 180)
+def intermediaryReturnOnTime (certificateDelivered returned : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz certificateDelivered 180 returned
+
+/-- 180 working days from 3 March 2026 end on 17 November. -/
+example : [17, 18].map (fun d => intermediaryReturnOnTime ⟨2026, 3, 3⟩ ⟨2026, 11, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 end Law.Acts.Varios.P1809
