@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 255/1999 (actividade transitária): licensing, requirements, liability, contra-ordenações
@@ -23,6 +24,9 @@ import Law.Civil.GeralObrigacoes
 * Amounts are in escudos (`Escudos := Int`), exactly as in the DB text; no euro conversion is applied.
 * Periods in months/years use art. 279 c) CC via `Law.Civil.GeralObrigacoes.addMonths`/`addYears`; the 30 days of
   art. 9 n.º 2 are counted as continuous calendar days (`Date.addDays`), the text giving no other rule.
+* 16: the end of the prescription passes from a Sunday or holiday (Código Civil arts. 279 e) and
+  296, `passaFim`), because the right is claimed by an act. The other reading: a prescription is a
+  duration, and its end does not pass.
 * 6 n.º 1 leaves the content of "capacidade financeira" to a portaria: a `Bool` input.
 * 21 n.º 1: "três infracções ... durante o prazo de um ano, a contar da data da primeira decisão condenatória ... ou
   do pagamento voluntário da coima" is read in two ways: (A) the infraction that gave rise to the first decision
@@ -51,6 +55,7 @@ namespace Law.Acts.DL_255_1999.P007
 
 open Law Date
 open Law.Civil.GeralObrigacoes (addMonths addYears monthIndex monthIndex_addMonths)
+open Law.Prazos (passaFim)
 
 /-- Money in escudos, as stated in the 1999 text. -/
 abbrev Escudos := Int
@@ -146,13 +151,19 @@ theorem no_lapse_within_year (occ today : Date) (cur : Option Date) (h : ¬ cure
 
 /-! ## Article 16 — prescription -/
 
-/-- Source: DL 255/1999 [corpo] art. 16 (vigor 1900-01-01). The indemnity right arising from the transitário's
-liability prescribes 10 months after the conclusion of the contracted service; last day of the period. -/
-def prescriptionEnd (serviceConcluded : Date) : Date := addMonths serviceConcluded 10
+/-- Source: DL 255/1999 [corpo] art. 16 (vigor 1900-01-01). The indemnity right arising from the
+transitário's liability prescribes 10 months after the conclusion of the contracted service; last
+day of the period, passed from a Sunday or holiday. -/
+def prescriptionEnd (serviceConcluded : Date) : Date := passaFim (addMonths serviceConcluded 10)
 
 /-- Source: DL 255/1999 [corpo] art. 16 (vigor 1900-01-01). The right is prescribed on `today` once the period
 has ended. -/
 def prescribed (serviceConcluded today : Date) : Bool := decide (prescriptionEnd serviceConcluded < today)
+
+/-- The ten months from 9 May 2024 end on Sunday, 9 March 2025: the last day is Monday, the 10th. -/
+example : prescribed ⟨2024, 5, 9⟩ ⟨2025, 3, 10⟩ = false ∧
+    prescribed ⟨2024, 5, 9⟩ ⟨2025, 3, 11⟩ = true := by
+  decide +kernel
 
 /-! ## Article 19 — contra-ordenações -/
 

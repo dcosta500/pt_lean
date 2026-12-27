@@ -48,11 +48,16 @@ import Law.Prazos.Auxiliares
 * Art. 32 n.º 6: the usable amount is the prison account balance minus the fundo de apoio à reinserção social, never
   below zero. Art. 32 n.º 7's trigger: period elapsed, no payment, and (for a prisoner) no n.º 6 request.
 * Art. 37 n.º 1: the five years are counted as months (`addMonths`; 29 February clamps to 28). The
-  text counts the period, for both the "crédito por custas" and the right to a refund, "a contar
-  da data em que o titular foi notificado do direito a requerer a respectiva devolução"; that
-  trigger fits only the refund right. We take the start date as an input for both and record the
-  oddity as a note (the start of prescription of the custas credit is not otherwise given in this
-  article; it may be a drafting compression, not shown to change any rule).
+  end of the right to the refund passes from a Sunday or holiday (CC arts. 279 e) and 296,
+  `passaFim`), because the right is claimed by an act (`refundLastDay`); the other reading: a
+  prescription is a duration, and its end does not pass. The end of the custas credit does not
+  pass, the court fee being a tax (`custasLastDay`); the other reading: the text calls it a
+  «crédito», and its end passes like that of the refund.
+* Art. 37 n.º 1 counts the period, for both the "crédito por custas" and the right to a refund,
+  "a contar da data em que o titular foi notificado do direito a requerer a respectiva
+  devolução"; that trigger fits only the refund right. We take the start date as an input for
+  both and record the oddity as a note (the start of prescription of the custas credit is not
+  otherwise given in this article; it may be a drafting compression, not shown to change any rule).
 * Art. 37 n.º 3: simple interest on the deposited amount at the given rate (milli-percent per year) for the days from
   deposit to notification, over a parameter `dayBasis`; kept exact as numerator and denominator (no rounding rule).
 
@@ -67,7 +72,7 @@ Art. 32 n.º 8 (forms of payment by portaria). Art. 37 n.º 2 (revoked). Art. 33
 namespace Law.Acts.DL_34_2008.P014
 
 open Law
-open Law.Prazos (addMonths calendario fimProcessual roll)
+open Law.Prazos (addMonths calendario fimProcessual roll passaFim)
 
 /-! ## Art. 32 — Pagamento voluntário -/
 
@@ -237,25 +242,37 @@ theorem art33_cliff_singular (uc : Cents) (huc : 0 < uc) :
 provides otherwise. -/
 def prescriptionYears (specialLawYears : Option Nat) : Nat := specialLawYears.getD 5
 
-/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). The custas credit and the right to
-the refund of deposits prescribe five years (or the special-law period) after the notification of
-the right to request the refund. -/
-def prescriptionDate (notification : Date) (specialLawYears : Option Nat) : Date :=
+/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Last day of the custas credit:
+five years (or the special-law period) after the notification of the right to request the refund.
+The end does not pass from a Sunday or holiday. -/
+def custasLastDay (notification : Date) (specialLawYears : Option Nat) : Date :=
   addMonths notification (12 * prescriptionYears specialLawYears)
 
-/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Whether the credit/right is
+/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Last day of the right to the
+refund of deposits: the same period, with the end passed from a Sunday or holiday. -/
+def refundLastDay (notification : Date) (specialLawYears : Option Nat) : Date :=
+  passaFim (custasLastDay notification specialLawYears)
+
+/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Whether the custas credit is
 prescribed on `today`.
 
 Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
 24:00 of the corresponding day. -/
-def prescribed (notification today : Date) (specialLawYears : Option Nat) : Bool :=
-  decide (prescriptionDate notification specialLawYears < today)
+def custasPrescribed (notification today : Date) (specialLawYears : Option Nat) : Bool :=
+  decide (custasLastDay notification specialLawYears < today)
 
-/-- Notified on 10 March 2020: the last day is 10 March 2025. -/
+/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Whether the right to the refund
+of deposits is prescribed on `today`. -/
+def refundPrescribed (notification today : Date) (specialLawYears : Option Nat) : Bool :=
+  decide (refundLastDay notification specialLawYears < today)
+
+/-- Notified on 9 March 2020: the five years end on Sunday, 9 March 2025. The refund can still be
+claimed on Monday, the 10th; the custas credit is already prescribed. -/
 example :
-    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 10⟩ none = false ∧
-    prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ none = true := by
-  decide
+    custasPrescribed ⟨2020, 3, 9⟩ ⟨2025, 3, 10⟩ none = true ∧
+    refundPrescribed ⟨2020, 3, 9⟩ ⟨2025, 3, 10⟩ none = false ∧
+    refundPrescribed ⟨2020, 3, 9⟩ ⟨2025, 3, 11⟩ none = true := by
+  decide +kernel
 
 /-- Source: DL 34/2008 [anexo3] art. 37 n.º 3 (vigor 2019-04-27). Moratory interest on a returned deposit at the
 minimum legal rate (`rate` milli-percent per year, a parameter) from the deposit date to the notification: exact
@@ -281,6 +298,6 @@ theorem art37_refund_ge_deposit (deposit : Cents) (rate : Rate) (d n : Date) (b 
   have := Int.mul_nonneg h1 h2
   omega
 
-example : prescriptionDate ⟨2024, 2, 29⟩ none = ⟨2029, 2, 28⟩ := by decide
+example : custasLastDay ⟨2024, 2, 29⟩ none = ⟨2029, 2, 28⟩ := by decide
 
 end Law.Acts.DL_34_2008.P014

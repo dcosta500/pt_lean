@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 102/2000 (Estatuto da Inspecção-Geral do Trabalho), articles 9, 11, 14, 15, 16, 19, 22, 25
@@ -27,6 +28,9 @@ import Law.Prazos.Counting
 * Days are day numbers (`Date.toDays`). The statute does not say which counting regime applies to the calendar-day
   periods (10, 15, 5, 30 days), so they are added continuously; art. 19's "cinco dias úteis" uses `Cal.biz` of
   `Law.Prazos` for an arbitrary calendar.
+* 16 n.º 6: the two years end on the corresponding day, and an end on a Sunday or holiday passes to
+  the next working day (Código Civil, artigos 279 e) and 296, `passaFim`). The other reading: a
+  prescription is a duration, and its end does not pass.
 * Judgment facts (indications of an unlawful dismissal, whether documents "ainda tiverem efeito útil", whether an
   activity "possa afectar a sua independência", authorization for teaching) are `Bool` inputs.
 * 11 n.º 3 refers to Código do Trabalho art. 381 a), c), d) and arts. 382-384; those provisions were not read and
@@ -191,20 +195,24 @@ def depositOk (notifDay : Nat) (depositOn proofOn : Option Nat) : Bool :=
 worker (cheque against receipt, stamp-duty free): 30 days after the deposit. -/
 def deliveryDeadline (depositDay : Nat) : Nat := depositDay + 30
 
-/-- Source: DL 102/2000 [corpo] art. 16 n.º 6 (vigor 1900-01-01). The right to the deposited amounts is time-barred
-two years after the worker's notification (`Date` arithmetic: same day two years later); the amounts revert to the
-Instituto de Gestão Financeira da Segurança Social.
+/-- Source: DL 102/2000 [corpo] art. 16 n.º 6 (vigor 1900-01-01). The right to the deposited amounts
+is time-barred two years after the worker's notification, the end passed from a Sunday or holiday;
+the amounts revert to the Instituto de Gestão Financeira da Segurança Social.
 
-Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
-24:00 of the corresponding day. -/
+Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day, or of the next working day. -/
 def prescribed (workerNotified today : Date) : Bool :=
-  decide (({ workerNotified with y := workerNotified.y + 2 } : Date) < today)
+  decide (passaFim (addMonths workerNotified 24) < today)
 
 /-- Notified on 10 March 2023, the worker has until 10 March 2025. -/
 example :
     prescribed ⟨2023, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
     prescribed ⟨2023, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
-  decide
+  decide +kernel
+
+/-- 9 March 2025 is a Sunday: the worker still has Monday the 10th. -/
+example : [10, 11].map (fun d => prescribed ⟨2023, 3, 9⟩ ⟨2025, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-- Consequence of the deposit stage. -/
 inductive DepositNext

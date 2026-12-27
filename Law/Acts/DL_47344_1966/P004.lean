@@ -18,9 +18,10 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
 ## Modelling choices and readings
 * Periods in months and years end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)); periods in days are
   nominal (trigger + n). The transfer of an end falling on a closed day (CC 279 e) and 296) is
-  applied only to the actions of CC 1595 and 1687 and to the year of CC 1709: for an action it
-  passes from a Sunday, a holiday or the judicial holidays (`emMesesEmJuizo`). The other reading:
-  the application may be filed during the judicial holidays, so they are not equated to Sundays.
+  applied only to the actions of CC 1595 and 1687, to the year of CC 1709 and to the twenty years
+  of CC 1537: for an action it passes from a Sunday, a holiday or the judicial holidays
+  (`emMesesEmJuizo`). The other reading: the application may be filed during the judicial
+  holidays, so they are not equated to Sundays.
   An act is in time up to and including the last day; a period "has run" from the day after.
 * CC 1709: the text says «invocada», which can be done against the other party, outside an action.
   Then the end of the year passes from a Sunday or holiday and not from the judicial holidays; in an
@@ -35,6 +36,9 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
 * CC 1536 n.º 1 a): the start of the ten years is not stated; it is an input. Where the rules of prescription apply
   (1536 n.º 3, 1537 n.º 2) the extinction must be invoked (CC 303), and the start date given must already be the one
   resulting from any interruption or suspension.
+* CC 1537: the end of the twenty years passes from a Sunday or holiday (CC 279 e) and 296,
+  `passaFim`), because the instalments are claimed by an act. The other reading: a prescription is
+  a duration, and its end does not pass.
 * CC 1595 names two starting dates, the breaking of the promise and the death. When the marriage fails because of an
   incapacity (CC 1592 n.º 1, 1594 n.º 2) neither need have happened; the start is then that of CC 329.
 * CC 1608: "enquanto não tiver decorrido um ano … e não estiverem aprovadas as respectivas contas" may mean that the
@@ -479,9 +483,15 @@ def superficieExtinta (s : Superficie) (t : Date) : Bool :=
   || s.condicaoResolutivaVerificada
 
 /-- Source: DL 47344/1966 [anexo] art. 1537 n.ºs 1 and 2 (vigor 1900-01-01). Twenty years without paying the annual
-instalments extinguish the obligation to pay them; the rules of prescription apply, so it must be invoked. -/
+instalments extinguish the obligation to pay them; the rules of prescription apply, so it must be
+invoked, and the end is passed from a Sunday or holiday. -/
 def prestacoesExtintas (semPagamentoDesde : Date) (invocada : Bool) (t : Date) : Bool :=
-  invocada && decorridos semPagamentoDesde 240 t
+  invocada && decide (passaFim (addMonths semPagamentoDesde 240) < t)
+
+/-- The twenty years from 9 March 2005 end on Sunday, 9 March 2025. -/
+example : prestacoesExtintas ⟨2005, 3, 9⟩ true ⟨2025, 3, 10⟩ = false ∧
+    prestacoesExtintas ⟨2005, 3, 9⟩ true ⟨2025, 3, 11⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 47344/1966 [anexo] art. 1537 n.º 1 (vigor 1900-01-01). Not paying does not give the holder ownership of the
 land; only usucaption in his favour does. -/

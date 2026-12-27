@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 17/2018 (agências de viagens e turismo, viagens organizadas): arts. 2, 7-9, 22-27, 29, 30, 37-40, 45, 48
@@ -43,8 +44,10 @@ Triaged: art. 53 (spent one-year reassessment duty; art. 55 entry into force 201
   on 2019-03-01, the first 1 March after entry into force on 2018-07-01 per art. 55).
 * Art. 29 n.º 4 "deduzidas uma da outra": the amount due under this DL is the excess over the EU-regulation amount; the
   total received is then the larger of the two (`art29_total_is_max`).
-* Art. 29 n.º 5: the start of the two-year period is not stated; it is an input date; years are added on the date key
-  (29 February not adjusted).
+* Art. 29 n.º 5: the start of the two-year period is not stated; it is an input date. The claim is
+  in time up to the corresponding day, included (`Law.Prazos.addMonths`), and an end on a Sunday or
+  holiday passes to the next working day (Código Civil, arts. 279 e) and 296, `passaFim`). The
+  other reading: a prescription is a duration, and its end does not pass.
 * Art. 26: the article does not state when the 14 days start; the elapsed days are an input.
 * Art. 38 n.º 2: the additional contribution per turnover band is in anexo I, which the DB gives only as
   "ver documento original"; the amount is a parameter.
@@ -431,8 +434,16 @@ def art29CompensationRight (nonConformity imputableTraveller thirdParty unforese
 /-- Source: DL 17/2018 [decreto] art. 29 n.º 4 (vigor 1900-01-01). Amount due under this DL after deducting EU-regulation compensation. -/
 def art29NetDue (underDL underEU : Cents) : Cents := max 0 (underDL - underEU)
 
-/-- Source: DL 17/2018 [decreto] art. 29 n.º 5 (vigor 1900-01-01). The claim is in time before two years from its start. -/
-def art29ClaimInTime (start t : Date) : Bool := decide (t < ({ start with y := start.y + 2 } : Date))
+/-- Source: DL 17/2018 [decreto] art. 29 n.º 5 (vigor 1900-01-01). The claim is in time up to the
+end of the two years from their start, the last day included, passed from a Sunday or holiday. -/
+def art29ClaimInTime (start t : Date) : Bool :=
+  decide (t ≤ Law.Prazos.passaFim (Law.Prazos.addMonths start 24))
+
+/-- The last day counts: Tuesday, 10 March 2026. Sunday, 8 March, passes to Monday the 9th. -/
+example :
+    [10, 11].map (fun d => art29ClaimInTime ⟨2024, 3, 10⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => art29ClaimInTime ⟨2024, 3, 8⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 theorem art29_total_is_max (a b : Int) : b + art29NetDue a b = max a b := by
   unfold art29NetDue

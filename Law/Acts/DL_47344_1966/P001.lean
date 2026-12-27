@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 47344/1966: transitional rules of the approving decree; Código Civil, articles 144 to 720
@@ -22,8 +23,9 @@ import Law.Prazos.Counting
   CC 279.º b), d)). Both move to the next open day when they end on a Sunday or holiday, or, for acts
   to be done in court, also in the judicial holidays (279.º e)). `C` is the calendar. These rules apply
   to statutory periods through CC 296.º. A period "has elapsed" from the day after its last day.
-* 482: the end of the prescription is not moved, as in CC 730 (`P002`): nobody has to do an act on
-  the last day. The letter of 279.º e) and 296.º supports the other reading, in which it is moved.
+* 482: the end of the prescription passes from a Sunday or holiday, as in CC 730 (`P002`), by CC
+  279.º e) and 296.º (`Law.Prazos.passaFim`, the national calendar): the creditor has to claim. The
+  other reading: a prescription is a duration, and its end does not pass.
 * The decree's dates are written "até 31 de Maio de 1967"; the Code entered into force on the next day.
 * The decree refers to the Code as published in 1966. Several of the provisions it names were later
   rewritten or repealed (1739.º, 1817.º, 1818.º, 1820.º, 1854.º), and the database holds only the
@@ -65,7 +67,7 @@ namespace Law.Acts.DL_47344_1966.P001
 open Law Law.Date
 open Law.Civil.GeralObrigacoes (addMonths addYears WF addMonths_mono addMonths_chain_le
   addMonths_strict le_trans' end297 dmax dmin)
-open Law.Prazos (Cal ccEnd ccOpen ccJuizoOpen roll)
+open Law.Prazos (Cal ccEnd ccOpen ccJuizoOpen roll passaFim)
 
 /-! ## Shared helpers -/
 
@@ -426,21 +428,19 @@ def enrichmentTerm (enriched : Date) (knewRight knewPerson : Option Date) : Date
   | some a, some b => dmin (addYears (dmax a b) 3) ordinary
   | _, _ => ordinary
 
-/-- Source: DL 47344/1966 [anexo] arts. 482, 279 c) and 296 (vigor 1900-01-01). The claim is
-prescribed on day `t`, after the last day of the term, absent suspension or interruption.
-
-An end on a Sunday or a holiday is not moved: the prescription is a duration, and no act has to be
-done on its last day. Other reading: the letter of arts. 279 e) and 296 moves it to the first
-working day. -/
+/-- Source: DL 47344/1966 [anexo] arts. 482, 279 c), e) and 296 (vigor 1900-01-01). The claim is
+prescribed on day `t`, after the last day of the term, passed from a Sunday or holiday, absent
+suspension or interruption. -/
 def enrichmentPrescribed (enriched : Date) (knewRight knewPerson : Option Date) (t : Date) : Bool :=
-  decide (enrichmentTerm enriched knewRight knewPerson < t)
+  decide (passaFim (enrichmentTerm enriched knewRight knewPerson) < t)
 
-/-- The three years end on Sunday, 10 March 2024: the claim is prescribed on Monday, the 11th. -/
+/-- The three years end on Sunday, 10 March 2024: the claim can still be made on Monday, the 11th,
+and is prescribed on the 12th. -/
 example :
     let conhecimento : Option Date := some ⟨2021, 3, 10⟩
-    enrichmentPrescribed ⟨2020, 1, 10⟩ conhecimento conhecimento ⟨2024, 3, 10⟩ = false ∧
-    enrichmentPrescribed ⟨2020, 1, 10⟩ conhecimento conhecimento ⟨2024, 3, 11⟩ = true := by
-  decide
+    enrichmentPrescribed ⟨2020, 1, 10⟩ conhecimento conhecimento ⟨2024, 3, 11⟩ = false ∧
+    enrichmentPrescribed ⟨2020, 1, 10⟩ conhecimento conhecimento ⟨2024, 3, 12⟩ = true := by
+  decide +kernel
 
 /-! ## CC 560: interest on interest -/
 

@@ -22,8 +22,11 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
   d), treats it as two weeks, which end one day earlier.
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in
-  168 n.º 3, in the limitation of 174, in the durations of 185 and 229, in the minimum of
-  211 n.º 1, nor in the day a credit falls due (217).
+  168 n.º 3, in the durations of 185 and 229, in the minimum of 211 n.º 1, nor in the day a
+  credit falls due (217).
+* The end of the limitation of 174 passes from a Sunday or holiday too (`termo174`; Código Civil
+  arts. 279 e) and 296), because the right is claimed by an act. The other reading: a prescription
+  is a duration, and its end does not pass.
 * 183 n.º 2 and 196 n.º 1: the request is an act in court, so the judicial holidays count as Sundays
   and the end passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`). In the other
   reading a request can be filed during the judicial holidays, so they are not like Sundays and the
@@ -284,22 +287,33 @@ def meses174 (crime : Option Nat) : Nat :=
   | some c => if 60 < c then c else 60
   | none => 60
 
-/-- Source: DL 262/1986 [anexo] art. 174 n.ºs 1 a 5 (vigor 2006-06-30). Last day of the limitation period; `none` if it has
-not started. -/
-def termo174 (d : Direito174) (crime : Option Nat) : Option Date :=
+/-- Source: DL 262/1986 [anexo] art. 174 n.ºs 1 a 5 (vigor 2006-06-30). Nominal last day of the
+limitation period, before it is passed; `none` if it has not started. -/
+def ultimoDia174 (d : Direito174) (crime : Option Nat) : Option Date :=
   let t := (inicio174 d).map fun i => addMonths i (meses174 crime)
   match d with
   | .aposExtincao _ (some o) => t.map (maisCedo · o)
   | _ => t
 
+/-- Source: DL 262/1986 [anexo] art. 174 n.ºs 1 a 5 (vigor 2006-06-30). Last day of the limitation
+period, passed from a Sunday or holiday; `none` if it has not started. -/
+def termo174 (d : Direito174) (crime : Option Nat) : Option Date :=
+  (ultimoDia174 d crime).map passaFim
+
+/-- The five years from a merger registered on 9 March 2020 end on Sunday, 9 March 2025. -/
+example : ultimoDia174 (.fusao ⟨2020, 3, 9⟩) none = some ⟨2025, 3, 9⟩ ∧
+    termo174 (.fusao ⟨2020, 3, 9⟩) none = some ⟨2025, 3, 10⟩ := by
+  decide +kernel
+
 /-- Hidden conduct that was never disclosed does not start the period, however old. -/
 theorem ocultada_nao_prescreve (i : Ilicito174) (c : Option Nat) (h1 : i.ocultada = true) (h2 : i.revelacao = none) :
     termo174 (.indemnizacaoSociedade i) c = none := by
-  simp [termo174, inicio174, inicioIlicito174, h1, h2]
+  simp [termo174, ultimoDia174, inicio174, inicioIlicito174, h1, h2]
 
-/-- The criminal period can only postpone the end of the merger claim (and, by the same step, of the others). -/
-theorem crime_so_alonga (r : Date) (c : Option Nat) :
-    ∃ t, termo174 (.fusao r) c = some t ∧ addMonths r 60 ≤ t := by
+/-- The criminal period can only postpone the nominal last day of the merger claim (and, by the same
+step, of the others), before it is passed from a Sunday or holiday. -/
+theorem crime_so_alonga_nominal (r : Date) (c : Option Nat) :
+    ∃ t, ultimoDia174 (.fusao r) c = some t ∧ addMonths r 60 ≤ t := by
   refine ⟨addMonths r (meses174 c), rfl, addMonths_mono r ?_⟩
   unfold meses174; split <;> (try split) <;> omega
 
@@ -828,7 +842,7 @@ theorem entrada_sem_interpelacao_nao_prescreve (c : Option Nat) (d : Date) (n : 
     termo174 (.entradaOuPrestacaoSuplementar (inicioDaMora203 none)) c = none ∧
     termo174 (.entradaOuPrestacaoSuplementar (inicioDaMora203 (some (d, n)))) c = none := by
   have : ¬ (30 ≤ n ∧ n ≤ 60) := by omega
-  simp [termo174, inicio174, inicioDaMora203, this]
+  simp [termo174, ultimoDia174, inicio174, inicioDaMora203, this]
 
 /-! ## CSC 205 — sale of the quota of the excluded member -/
 

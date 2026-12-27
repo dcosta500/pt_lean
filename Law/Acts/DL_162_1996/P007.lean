@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 162/1996, anexo (bases of the multimunicipal effluent-system concessions), batch 007
 
-Articles formalized (all from the anexo):
+## Articles formalized (all from the anexo)
 * Base IV n.º 1 — maximum concession term of 50 years, extensions included.
 * Base XI n.os 3, 4, 6 — inventory dispatch years, quinquennial technical report, independent auditor
   that may not certify more than two consecutive documents.
@@ -23,16 +24,20 @@ Articles formalized (all from the anexo):
 * Base XLII n.os 1, 2, 5 — redemption (resgate) after half the term with one year's notice; indemnity
   set off against debts to the grantor.
 
-Modelling choices:
+## Modelling choices and readings
 * Concession time is counted in whole months from the signing of the contract (Base IV, XXVII, XLII);
   "um ano" = 12 months, "50 anos" = 600 months. Day-precise periods (60, 30 days) are counted in days
-  with `Date.addDays`. Years added to a calendar date keep month and day (29 February is not treated).
+  with `Date.addDays`.
+* Base XXIX n.º 3: the two years are added with `Law.Prazos.addMonths`, and an end on a Sunday or
+  holiday passes to the next working day (Código Civil, arts. 279 e) and 296, `passaFim`). Other
+  readings: a prescription is a duration and its end does not pass; or, for a debt claimed in court,
+  it passes also from the judicial holidays.
 * Judgment inputs (gravity of the breach, public interest, project fractioning) are `Bool` inputs.
 * Money in cents; the fine frame of Base XXXV is kept in escudos as written (the DB text was never
   converted to euros; the CPI update of n.º 4 is a parameter ratio).
 * "Exercício económico" start is a parameter (the text does not say it is the calendar year).
 
-Notes (not findings):
+## Notes (not findings)
 * Base XI n.º 3: for a concession shorter than six years the dispatch "três anos antes do termo" falls
   before the one "três anos após a outorga" (`inventory_order_reverses_short_term`); harmless, as nothing
   sets a minimum term but real concessions are long.
@@ -42,14 +47,18 @@ Notes (not findings):
   left in the current text (Base XXVII n.º 2) need only be posted by five years before the term, so before
   then the recovery path may have nothing to draw on. The rule is permissive ("poderão"), so no finding.
 * Base XXIV n.º 4 yields to the 30-day period of Base XXX n.º 2 ("salvo prazo diferente").
-* Left out: inventory contents (Base XI n.º 2, 5), Base XXV n.os 1, 2, 4, Base XLII n.os 3, 4 (valuation
-  left to an independent third party), Base XXIII n.º 1 other items (no threshold), n.º 4.
 
-Findings: none.
+## Findings
+None.
+
+## Left out
+Inventory contents (Base XI n.º 2, 5), Base XXV n.os 1, 2, 4, Base XLII n.os 3, 4 (valuation left
+to an independent third party), Base XXIII n.º 1 other items (no threshold), n.º 4.
 -/
 
 namespace Law.Acts.DL_162_1996.P007
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Base IV — term -/
 
@@ -215,8 +224,12 @@ def inArrears (invoice today : Date) (paid : Bool) : Bool :=
   !paid && decide (paymentDeadline invoice < today)
 
 /-- Source: DL 162/1996 [anexo] art. Base XXIX n.º 3 (vigor 2010-01-01). Debts prescribe two years after the
-invoice is issued (same month and day). -/
-def prescriptionDate (invoice : Date) : Date := ⟨invoice.y + 2, invoice.m, invoice.d⟩
+invoice is issued; this is the last day, passed from a Sunday or holiday. -/
+def prescriptionDate (invoice : Date) : Date := passaFim (Law.Prazos.addMonths invoice 24)
+
+/-- Invoice of 8 March 2024: 8 March 2026 is a Sunday, and the last day is Monday the 9th. -/
+example : prescriptionDate ⟨2024, 3, 8⟩ = ⟨2026, 3, 9⟩ := by
+  decide +kernel
 
 /-! ## Base XXX — operating regulations -/
 

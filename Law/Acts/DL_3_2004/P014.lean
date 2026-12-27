@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Coimas.Frames
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 3/2004 — CIRVER (hazardous-waste recovery centres): manager's rights and duties, prices,
@@ -35,22 +36,23 @@ by end of Q1, certified accounts by end of 1st semester), 88 (grounds for cassa�
 * Without the transfer, because no act is done before a service at the end of the period:
   - the 30 days of notice of art. 82 n.º 2, which are working days counted back from the day on
     which the prices are first applied: the day of the communication may be one of them, and the
-    day of application is not (`priceNoticeOk`);
-  - the two and three years of art. 83, after which a credit is prescribed; they include weekends
-    and holidays (CPA art. 72 n.º 2), and the credit is prescribed even if they end on one.
+    day of application is not (`priceNoticeOk`).
+* The two and three years of art. 83 include weekends and holidays, and their end passes from a
+  Sunday or holiday (Código Civil arts. 279 e) and 296, `passaFim`), because a credit is claimed
+  by an act. The other reading: a prescription is a duration, and its end does not pass.
 * The 90 days of default of art. 81 n.º 1 and the months of art. 88 are how long a situation lasts,
   not periods for an act: they stay in calendar time, without suspension or transfer.
 * "N meses": `addMonths` gives the same day N months later, clamped to the month's last day (modelling
-  choice). "N anos": same day N years later (`addYears`; a 29 February start is not normalised — harmless
-  for comparisons via `Date.key`).
+  choice). The "N anos" of art. 83 are `12 * N` months (`Law.Prazos.addMonths`).
 * "Período superior a N meses" (art. 88): strictly after `addMonths start N`.
 * Art. 78 n.º 4: the two-month period for the expansion project has no stated trigger; read as running from
   the licensee's manifestation of intent. n.º 5: from the presentation of the project.
 * Art. 81 n.º 1 "mora … superior a 90 dias": more than 90 days late. n.º 2: 10 days from the refusal
   to receive the waste, the last one included.
 * Art. 83 "dois anos sobre a respectiva facturação ou três anos sobre o serviço prestado": whichever comes
-  first; if never invoiced only the 3-year leg runs. `presc_invoice_governs`: when the invoice is issued no
-  more than one year after the service, the 3-year leg never matters.
+  first; if never invoiced only the 3-year leg runs. `presc_invoice_governs_nominal`: when the
+  invoice is issued no more than one year after the service, the nominal end of the 2-year leg,
+  before either end is passed, is no later than that of the 3-year leg.
 * Art. 89: no distinction dolo/negligence, so RGCO art. 17 n.º 4 (imported `Law.Coimas.n4Allows`) halves the
   maximum for negligence. Art. 89 n.º 1 a), b), d), e) refer to arts. 4, 71, 74 (not in this batch) — the
   alínea is an input.
@@ -91,12 +93,9 @@ organisational; art. 95 n.ºs 9–10 (impugnation, third-party fees) carry nothi
 namespace Law.Acts.DL_3_2004.P014
 
 open Law
-open Law.Prazos (Cal cpaEnd addC roll)
+open Law.Prazos (Cal cpaEnd addC roll passaFim)
 
 /-! ## Calendar helpers -/
-
-/-- Same day `k` years later (not normalised for 29 February). -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
 /-- Same day `k` months later, clamped to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -134,9 +133,6 @@ theorem addMonths_key_lt (t : Date) {j k : Nat} (h : j < k) :
   have h2 := daysInMonth_le (t.y + (t.m - 1 + k) / 12) ((t.m - 1 + k) % 12 + 1)
   simp only [addMonths, Date.key]
   omega
-
-theorem key_addYears (t : Date) (k : Nat) : (addYears t k).key = t.key + 10000 * k := by
-  simp only [addYears, Date.key]; rw [Nat.add_mul]; omega
 
 /-! ## Art. 78 — additional licences -/
 
@@ -291,12 +287,12 @@ def priceLawful (published detailedInvoice : Bool) (cap : Option Nat) (price : N
 have elapsed since its invoicing or three years since the service, whichever comes first (if never invoiced,
 only the three-year leg runs).
 
-Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
-24:00 of the corresponding day. -/
+Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). The period lasts
+until 24:00 of the corresponding day, passed from a Sunday or holiday. -/
 def creditPrescribed (service : Date) (invoiced : Option Date) (now : Date) : Bool :=
-  decide (addYears service 3 < now) ||
+  decide (passaFim (Law.Prazos.addMonths service 36) < now) ||
     match invoiced with
-    | some i => decide (addYears i 2 < now)
+    | some i => decide (passaFim (Law.Prazos.addMonths i 24) < now)
     | none => false
 
 /-- The two years from the invoice end on 10 March 2026, and the three from the service on 1
@@ -306,17 +302,39 @@ example :
     creditPrescribed ⟨2024, 2, 1⟩ (some ⟨2024, 3, 10⟩) ⟨2026, 3, 11⟩ = true ∧
     creditPrescribed ⟨2024, 2, 1⟩ none ⟨2027, 2, 1⟩ = false ∧
     creditPrescribed ⟨2024, 2, 1⟩ none ⟨2027, 2, 2⟩ = true := by
-  decide
+  decide +kernel
 
-/-- When the invoice is issued at most one year after the service, the two-year-from-invoice leg always runs out
-no later than the three-year leg: the latter is idle. -/
-theorem presc_invoice_governs (service inv : Date) (h : inv.key ≤ service.key + 10000) :
-    (addYears inv 2).key ≤ (addYears service 3).key := by
-  rw [key_addYears, key_addYears]; omega
+/-- The three years from 9 March 2022 end on Sunday, 9 March 2025, and so do the two from an
+invoice of 9 March 2023. -/
+example : [none, some ⟨2023, 3, 9⟩].map (fun i =>
+      (creditPrescribed ⟨2022, 3, 9⟩ i ⟨2025, 3, 10⟩,
+        creditPrescribed ⟨2022, 3, 9⟩ i ⟨2025, 3, 11⟩)) =
+    [(false, true), (false, true)] := by
+  decide +kernel
 
-/-- A late invoice cannot extend the life of the credit beyond three years from the service. -/
+/-- When the invoice is issued at most one year after the service, the nominal last day of the
+two-year leg, before it is passed from a Sunday or holiday, is no later than that of the
+three-year leg. -/
+theorem presc_invoice_governs_nominal (service inv : Date)
+    (hs : 1 ≤ service.m ∧ service.m ≤ 12 ∧ service.d ≤ 31)
+    (hi : 1 ≤ inv.m ∧ inv.m ≤ 12 ∧ inv.d ≤ 31) (h : inv.key ≤ service.key + 10000) :
+    (Law.Prazos.addMonths inv 24).key ≤ (Law.Prazos.addMonths service 36).key := by
+  have e1 : (inv.m - 1 + 24) / 12 = 2 ∧ (inv.m - 1 + 24) % 12 + 1 = inv.m := by omega
+  have e2 : (service.m - 1 + 36) / 12 = 3 ∧ (service.m - 1 + 36) % 12 + 1 = service.m := by
+    omega
+  simp only [Date.key] at h
+  simp only [Law.Prazos.addMonths, Date.key, e1.1, e1.2, e2.1, e2.2]
+  have h1 := daysInMonth_le (inv.y + 2) inv.m
+  by_cases hm : inv.y + 2 = service.y + 3 ∧ inv.m = service.m
+  · rw [hm.1, hm.2]
+    omega
+  · omega
+
+/-- A late invoice cannot extend the life of the credit beyond three years from the service, with
+the end passed from a Sunday or holiday. -/
 theorem presc_cap_three_years (service now : Date) (inv : Option Date)
-    (h : addYears service 3 < now) : creditPrescribed service inv now = true := by
+    (h : passaFim (Law.Prazos.addMonths service 36) < now) :
+    creditPrescribed service inv now = true := by
   simp [creditPrescribed, h]
 
 /-! ## Art. 86 — annual report and accounts -/

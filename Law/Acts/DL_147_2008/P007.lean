@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Ambiente
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 147/2008 (environmental liability), arts. 15, 16, 18, 19, 23, 27, 33
@@ -28,14 +29,17 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
   suspendendo em qualquer circunstância». The 10 days of art. 16, the 20 and 10 of art. 18 and the
   24 hours of art. 15 therefore run through weekends and holidays, with the day of the event
   excluded (Código Civil art. 279 b)). Days are day numbers (`Law.Date.toDays`), hours are on an
-  hour index. The transfer of an end falling on a Sunday or holiday (Código Civil 279 e)) is not
-  applied: when the last day is one of those, the date given here comes before the one that results
-  from that rule.
+  hour index. In arts. 15, 16 and 18 the transfer of an end falling on a Sunday or holiday (Código
+  Civil 279 e)) is not applied: when the last day is one of those, the date given here comes before
+  the one that results from that rule.
+* The prescription of art. 19 n.º 3 passes from a Sunday or holiday to the next working day (Código
+  Civil, arts. 279 e) and 296, `passaFim`). Other readings: art. 32 («contínuos, não se suspendendo
+  em qualquer circunstância») keeps the end where it falls, or a prescription is a duration.
 * The 24 hours of art. 15 n.º 1 a) are counted from a `trigger` passed as input: the text gives no
   start ("Sempre que ocorram danos ambientais"); occurrence or knowledge are both possible readings.
-* Year periods (arts. 19 n.º 3, 33) add years to the same month/day (`addYears`); a 29 February start
-  gives an invalid date, left as is. For art. 19 n.º 3 the right is taken as alive on the last day
-  of the 5-year period; for art. 33 "há mais de 30 anos" is strict.
+* Art. 19 n.º 3 counts the 5 years with `Law.Prazos.addMonths` (from 29 February, to 28 February);
+  the right is alive on the last day. Art. 33 adds years to the same month/day (`addYears`); a 29
+  February start gives an invalid date, left as is. There "há mais de 30 anos" is strict.
 * Judgment ("gravidade", "interesse suficiente", "adequadas", "necessário") are `Bool` inputs.
 * Art. 27 n.º 2 compares in sixths of a cent, the unit of `Law.Coimas.Ambiente.eff`, so that the
   "abstract maximum" includes arts. 23 / 23-B / 26 of Lei 50/2006 when they apply.
@@ -49,8 +53,8 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
   measures) and n.º 2 lets the authority fix the measures anyway.
 * `healthFirst_partition`: putting health-risk measures first always yields an order valid under
   art. 16 n.º 3, whatever the authority's ranking of the rest.
-* `recovery_start_ge_conclusion`, `recovery_window_unbounded`: the recovery right never prescribes
-  before 5 years after conclusion, and a late identification pushes the end arbitrarily far.
+* `recovery_start_ge_conclusion`: the 5 years start neither before the conclusion of the measures
+  nor before the identification.
 * `tax_le_cap`: the tax is at most 1 % of the guaranteed value.
 * `grave_publicity_never_at_minimum`, `grave_publicity_threshold_inside_frame`: for every grave frame
   (person, culpa, and any combination of the Lei 50/2006 modifiers), the "metade do máximo" threshold
@@ -78,6 +82,7 @@ namespace Law.Acts.DL_147_2008.P007
 
 open Law
 open Law.Coimas.Ambiente (Grav Who Cul Mods eff)
+open Law.Prazos (passaFim)
 
 /-! ## Art. 15 — duties after a damage -/
 
@@ -222,9 +227,6 @@ def decisionAllowed (operatorHeard publicHealth healthAuthorityHeard : Bool) : B
 /-- Same month and day, `n` years later. -/
 def addYears (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
 
-theorem addYears_key (t : Date) (n : Nat) : (addYears t n).key = t.key + 10000 * n := by
-  simp [addYears, Date.key]; rw [Nat.add_mul]; omega
-
 /-- Source: DL 147/2008 [decreto] art. 19 n.º 1 (vigor 1900-01-01). Costs of prevention and
 reparation measures are borne by the operator: share of `costs` charged to the operator. -/
 def operatorCostShare (costs : Cents) : Cents := costs
@@ -236,9 +238,10 @@ def recoveryStart (conclusion : Date) (identification : Date) : Date :=
   if conclusion < identification then identification else conclusion
 
 /-- Source: DL 147/2008 [decreto] art. 19 n.º 3 (vigor 1900-01-01). "prescreve no prazo de cinco
-anos": the last day on which the recovery right can be exercised. -/
+anos": the last day on which the recovery right can be exercised, passed from a Sunday or
+holiday. -/
 def recoveryEnd (conclusion identification : Date) : Date :=
-  addYears (recoveryStart conclusion identification) 5
+  passaFim (Law.Prazos.addMonths (recoveryStart conclusion identification) 60)
 
 /-- Source: DL 147/2008 [decreto] art. 19 n.º 3 (vigor 1900-01-01). The right is prescribed on `now`. -/
 def recoveryPrescribed (conclusion identification now : Date) : Bool :=
@@ -252,16 +255,13 @@ theorem recovery_start_ge_conclusion (c i : Date) :
   · simp only [h, if_false]
     exact ⟨Nat.le_refl _, Nat.le_of_not_lt h⟩
 
-/-- Never prescribed within 5 years of the identification date (whenever it falls), so a late
-identification keeps the right alive past any given date. -/
-theorem recovery_window_unbounded (c i now : Date) (h : now.key ≤ i.key + 50000) :
-    recoveryPrescribed c i now = false := by
-  unfold recoveryPrescribed recoveryEnd
-  have := (recovery_start_ge_conclusion c i).2
-  have hk := addYears_key (recoveryStart c i) 5
-  simp only [decide_eq_false_iff_not]
-  show ¬ (addYears (recoveryStart c i) 5).key < now.key
-  omega
+/-- Measures concluded and operator known on 8 March 2021: Sunday, 8 March 2026, passes to Monday.
+With the operator identified only on 8 March 2030, the right is still alive in 2035. -/
+example :
+    [9, 10].map (fun d => recoveryPrescribed ⟨2021, 3, 8⟩ ⟨2021, 3, 8⟩ ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    recoveryPrescribed ⟨2021, 3, 8⟩ ⟨2030, 3, 8⟩ ⟨2035, 3, 8⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 147/2008 [decreto] art. 19 n.º 4 (vigor 1900-01-01). The authority may decide not to
 recover the costs in full only "quando o custo da recuperação for superior ao montante a recuperar

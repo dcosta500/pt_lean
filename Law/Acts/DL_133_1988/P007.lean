@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 133/1988 (restituição de prestações de segurança social indevidamente pagas), batch 007
@@ -33,6 +34,9 @@ import Law.Prazos.Counting
   (`addYears`; 29 February not treated) and last until 24:00 of the corresponding day (Código
   Civil, art. 279 c)). In 13, where days of suspension are added to them, five years from 29
   February end on 28 February (`Law.Prazos.addMonths`).
+* 13: the end, with the days of suspension added, passes from a Sunday or holiday to the next
+  working day (Código Civil, arts. 279 e) and 296, `passaFim`). The other reading: a prescription is
+  a duration, and its end does not pass.
 * 4-B n.º 2 "nos três meses seguintes ao mês do conhecimento": reading A (months k+1..k+3, literal "seguintes")
   vs reading B (also month k); `estorno_readings_differ` shows they differ exactly in the month of knowledge.
 * 5 n.º 4-5: the extinction occurs by law after five years; n.º 5's decision only recognises it, so both are kept
@@ -254,12 +258,14 @@ def prescriptionSuspendedOn (planAuthorised planComplied : Bool) (k : BenefitKin
   (planAuthorised && planComplied) || decide (income < guaranteedFloor k false rmmg ias benefit)
 
 /-- Source: DL 133/1988 [corpo] art. 13 n.º 1-2 (vigor 2024-02-01). Prescribed when five years
-from the interpelação, plus the days of suspension, have elapsed.
+from the interpelação, plus the days of suspension, have elapsed, the end passed from a Sunday or
+holiday.
 
-Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
-24:00 of the corresponding day. -/
+Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day, or of the next working day. -/
 def prescribed (interpelacao today : Date) (suspendedDays : Nat) : Bool :=
-  decide ((Law.Prazos.addMonths interpelacao 60).toDays + suspendedDays < today.toDays)
+  decide (Law.Prazos.passaFim
+    (Date.ofDays ((Law.Prazos.addMonths interpelacao 60).toDays + suspendedDays)) < today)
 
 /-- Interpelação on 10 March 2020: the last day is 10 March 2025, or the 20th with ten days of
 suspension. -/
@@ -268,7 +274,14 @@ example :
     prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 11⟩ 0 = true ∧
     prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 20⟩ 10 = false ∧
     prescribed ⟨2020, 3, 10⟩ ⟨2025, 3, 21⟩ 10 = true := by
-  decide
+  decide +kernel
+
+/-- Sunday, 8 March 2026, is the end of five years from 8 March 2021, and also of five years from
+1 March 2021 with seven days of suspension: Monday the 9th is still in time. -/
+example :
+    [9, 10].map (fun d => prescribed ⟨2021, 3, 8⟩ ⟨2026, 3, d⟩ 0) = [false, true] ∧
+    [9, 10].map (fun d => prescribed ⟨2021, 3, 1⟩ ⟨2026, 3, d⟩ 7) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 133/1988 [corpo] art. 13 n.º 3 (vigor 2024-02-01). Art. 11 n.º 3 debts: the non-compensated part is declared prescribed administratively once the period has run. -/
 def adminPrescribedPart (isArt11n3Debt : Bool) (interpelacao today : Date) (suspendedDays : Nat)

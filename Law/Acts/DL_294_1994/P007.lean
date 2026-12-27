@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 294/1994 (multimunicipal urban-waste treatment systems, bases of the concession), part 7
@@ -21,8 +22,10 @@ Base XXXVII (rescue after half of the term with at least one year notice; indemn
   "No prazo de N dias" is read as: the decision may still be taken on day N; the tacit effect arises from day N + 1.
 * Years of the concession (Base IV, X, XXIII, XXXVII) are counted in whole months or years from the signing of the
   contract; the decree gives no counting rule, so this granularity is a modelling choice.
-* Base XX n.º 3: the two-year prescription runs from the issue date of the invoice; `addYears` clamps 29 February to
-  28 February in a non-leap target year (modelling choice).
+* Base XX n.º 3: the two-year prescription runs from the issue date of the invoice; `addMonths`
+  takes 29 February to 28 February in a non-leap target year (modelling choice). The end passes
+  from a Sunday or holiday (Código Civil arts. 279 e) and 296, `passaFim`), because the debt is
+  claimed by an act. The other reading: a prescription is a duration, and its end does not pass.
 * Base XXII: mora starts the day after the 60-day payment term of Base XX n.º 2. Whether the 60-day notice to the
   Minister may be given before the 90 days of mora have run is not settled by the text ("A decisão de suspender"); both
   readings are encoded (`suspensionAllowedEarlyNotice`, `suspensionAllowedLateNotice`) and the earliest suspension
@@ -62,6 +65,7 @@ notice), Base XXXVII n.º 3 amount of the indemnity (fixed by an independent thi
 namespace Law.Acts.DL_294_1994.P007
 
 open Law
+open Law.Prazos (addMonths passaFim)
 
 /-! ## Base IV — term -/
 
@@ -193,13 +197,14 @@ def paymentDue (issue : Date) : Date := issue.addDays paymentTermDays
 /-- Days of mora `k` days after issue (0 while the 60-day term runs). -/
 def moraDays (daysSinceIssue : Nat) : Nat := daysSinceIssue - paymentTermDays
 
-/-- Add `n` years, clamping 29 February to 28 February in a non-leap target year. -/
-def addYears (t : Date) (n : Nat) : Date :=
-  let y := t.y + n
-  ⟨y, t.m, min t.d (Date.daysInMonth y t.m)⟩
+/-- Source: DL 294/1994 [anexo] art. Base XX n.º 3 (vigor 2010-01-01). User debts prescribe two
+years after the issue of the invoice; the end is passed from a Sunday or holiday. -/
+def prescribed (issue today : Date) : Bool := decide (passaFim (addMonths issue 24) < today)
 
-/-- Source: DL 294/1994 [anexo] art. Base XX n.º 3 (vigor 2010-01-01). User debts prescribe two years after the issue of the invoice. -/
-def prescribed (issue today : Date) : Bool := decide (addYears issue 2 < today)
+/-- Invoice of 9 March 2023: the two years end on Sunday, 9 March 2025. -/
+example : prescribed ⟨2023, 3, 9⟩ ⟨2025, 3, 10⟩ = false ∧
+    prescribed ⟨2023, 3, 9⟩ ⟨2025, 3, 11⟩ = true := by
+  decide +kernel
 
 /-! ## Base XXII — suspension of reception -/
 

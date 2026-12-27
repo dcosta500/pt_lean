@@ -23,7 +23,9 @@ pension), 114 (application in time, sustainability factor).
   shorter, uses its last day (3 years from 29 Feb 2020 end on 28 Feb 2023). A term "de N anos a
   contar da data" ends on the anniversary; "after N years" (66 n.º 2) and "elapsed" (69 n.º 1, 91
   n.º 1) therefore mean a date strictly later than the anniversary, and "within" means up to and
-  including it.
+  including it. In 91 n.º 1 an anniversary on a Sunday or holiday passes first to the next working
+  day (Código Civil, artigos 279 e) and 296, `passaFim`); the other reading: a prescription is a
+  duration, and its end does not pass.
 * 66: n.º 1 allows a review on the initiative of the institution (no restriction) or of the pensioner; n.º 2 ("só pode
   ser requerida") is read as limiting the pensioner's request only.
 * 68: the DB text of n.º 3 appears twice (the 2021 wording and the older wording "exame pelas comissões de verificação
@@ -85,7 +87,7 @@ listed; 90 n.º 2 "condições a estabelecer por despacho"; the content of the f
 namespace Law.Acts.DL_187_2007.P002
 
 open Law
-open Law.Prazos (addMonths mesesAntes emFalta fimDiasUteis fimDoPrazo)
+open Law.Prazos (addMonths mesesAntes emFalta fimDiasUteis fimDoPrazo passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -475,14 +477,22 @@ theorem periodicidade_fronteira (ias : Int) (k : Int) (hk : ias = 100 * k) :
 /-! ## Art. 91 — prescription -/
 
 /-- Source: DL 187/2007 [decreto] art. 91 n.os 1 e 2 (vigor 1900-01-01). Pensions due prescribe in favour of the institution
-five years after the date they were put at payment, with the pensioner's knowledge; those legally suspended for a default
-imputable to the beneficiary count as put at payment. -/
-def prescrito (postaAPagamento : Date) (comConhecimento suspensaPorIncumprimento : Bool) (hoje : Date) : Bool :=
-  (comConhecimento || suspensaPorIncumprimento) && decide (addYears postaAPagamento 5 < hoje)
+five years after the date they were put at payment, with the pensioner's knowledge; those
+suspended for a default of the beneficiary count as put at payment. The end passes from a Sunday or
+holiday. -/
+def prescrito (postaAPagamento : Date) (comConhecimento suspensaPorIncumprimento : Bool)
+    (hoje : Date) : Bool :=
+  (comConhecimento || suspensaPorIncumprimento) &&
+    decide (passaFim (addYears postaAPagamento 5) < hoje)
 
 theorem prescricao_suspensao_dispensa_conhecimento (p h : Date) :
-    prescrito p false true h = decide (addYears p 5 < h) := by
+    prescrito p false true h = decide (passaFim (addYears p 5) < h) := by
   simp [prescrito]
+
+/-- Put at payment on 8 March 2021: the five years end on Sunday, 8 March 2026. -/
+example : [9, 10].map (fun d => prescrito ⟨2021, 3, 8⟩ true false ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## Art. 92 — coimas -/
 

@@ -25,7 +25,10 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
   Civil, art. 279 e), `passaFim`), because the Code has no rule of its own. It does not pass in
   the exercise time of 372-B n.º 3, in the notice periods of 377 n.º 4 and 378 n.º 3, in the
   durations of 387 n.º 2, 391 n.º 4, 394 n.º 1 and 398 n.º 2, in the time the security of 396
-  n.º 4 is kept, nor in the limitation of 398 n.º 5 (254 n.º 6; `prescrito398`).
+  n.º 4 is kept.
+* Both ends of the limitation of 398 n.º 5 (254 n.º 6; `prescrito398`) pass from a Sunday or
+  holiday too (Código Civil arts. 279 e) and 296), because the right is claimed by an act. The
+  other reading: a prescription is a duration, and its end does not pass.
 * 370 n.º 4: the periods of the commercial registry are continuous, and an end on a Saturday passes
   too (Código do Registo Predial, art. 155 n.º 2 and 3, through the Código do Registo Comercial,
   art. 115; `passaFimNoRegisto`).
@@ -1293,9 +1296,18 @@ and obliges the director to compensate the loss: (just cause, compensation). -/
 def consequencias398 (violacao : Bool) (prejuizo : Cents) : Bool × Cents := (violacao, if violacao then prejuizo else 0)
 
 /-- Source: DL 262/1986 [anexo] art. 398 n.º 5 (vigor 2006-06-30). By 254 n.º 6, the rights of the company lapse 90 days after all the
-shareholders know of the activity and in any case five years after it began. -/
+shareholders know of the activity and in any case five years after it began; both ends pass from a
+Sunday or holiday. -/
 def prescrito398 (conhecimentoDeTodos : Option Date) (inicioDaActividade hoje : Date) : Bool :=
-  conhecimentoDeTodos.any (fun c => !ateDias c 90 hoje) || !ate (addMonths inicioDaActividade 60) hoje
+  conhecimentoDeTodos.any (fun c => !actoEmPrazo c 90 hoje) ||
+    !ate (passaFim (addMonths inicioDaActividade 60)) hoje
+
+/-- The five years from 9 March 2020 end on Sunday, 9 March 2025, and so do the 90 days from 9
+December 2024: the last day is Monday, the 10th. -/
+example : [none, some ⟨2024, 12, 9⟩].map (fun k =>
+      (prescrito398 k ⟨2020, 3, 9⟩ ⟨2025, 3, 10⟩, prescrito398 k ⟨2020, 3, 9⟩ ⟨2025, 3, 11⟩)) =
+    [(false, true), (false, true)] := by
+  decide +kernel
 
 /-! ## CSC 400 — suspension of directors -/
 

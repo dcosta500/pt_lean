@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 171/2001 (Águas de Santo André, S. A. — concession of the Santo André water system) — batch 013
@@ -54,6 +55,10 @@ Annex (statutes, `[anexo]`, vigor 1900-01-01):
   excluded; "dias úteis" and "1.º dia útil" use the national calendar `Law.Prazos.pt`; months /
   years use CC 279 c) `addMonths`. Notices are counted back from the act (`mesesAntes`, in
   `objectivesProposalOnTime`): the last day is the corresponding one, or the end of that month.
+* Art. 6-D n.º 13: an end of the two years of prescription on a Sunday or holiday passes to the next
+  working day (Código Civil, arts. 279 e) and 296, `passaFim`). Other readings: a prescription is a
+  duration and its end does not pass; or, for a debt claimed in court, it passes also from the
+  judicial holidays.
 * All judgment calls (justified technical reasons, equity, ERSAR acceptance, force majeure, accepted
   justification, company interest) are `Bool` inputs. Index values (HICP, construction index) are parameters.
 * B shares are assumed to carry one vote each, like A shares (the text speaks of "capital social com direito a
@@ -343,9 +348,14 @@ def invoiceDeadline (y m : Nat) : Date :=
 def paymentDue (issue : Date) : Nat := issue.toDays + 60
 
 /-- Source: DL 171/2001 [decreto] art. 6-D n.º 13 (vigor 2026-02-17). Debts prescribe two years after the invoice is
-issued (outside the regime for final users that the article reserves). -/
+issued, the end passed from a Sunday or holiday (outside the regime for final users that the article
+reserves). -/
 def prescribed (issue today : Date) (finalUserSpecialRegime : Bool) : Bool :=
-  !finalUserSpecialRegime && decide (addMonths issue 24 < today)
+  !finalUserSpecialRegime && decide (passaFim (addMonths issue 24) < today)
+
+/-- Invoice of 8 March 2024: 8 March 2026 is a Sunday, and Monday the 9th is still in time. -/
+example : [9, 10].map (fun d => prescribed ⟨2024, 3, 8⟩ ⟨2026, 3, d⟩ false) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 6-F — information duties -/
 

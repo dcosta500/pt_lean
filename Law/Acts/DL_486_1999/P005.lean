@@ -1,6 +1,7 @@
 import Law.Civil.GeralObrigacoes
 import Law.Financeiro.CVM
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Código dos Valores Mobiliários (DL 486/1999, anexo) — arts. 307-B to 422 (batch 005)
@@ -30,6 +31,9 @@ import Law.Prazos.Counting
 * 322 n.º 1: "só produzem efeito três dias úteis após" is read as: effective once the third business day has ended, so
   that the whole period of n.º 2 comes before any effect.
 * 324 n.º 2: with "dolo ou culpa grave" the article gives no period (`none`); the general law then applies.
+  The end of the period passes from a Sunday or holiday (Código Civil arts. 279 e) and 296,
+  `passaFim`), because the liability is claimed by an act. The other reading: a prescription is a
+  duration, and its end does not pass.
 * 327-A n.º 1: the year has as its first day the day after receipt. An order above the maximum gets `none`, because the
   text does not say whether it is reduced or void. N.º 3 counts from the day the order is "dada", not received:
   `ordem_caducada_na_recepcao` gives the consequence if the two days differ.
@@ -484,16 +488,21 @@ def anosPrescricao : Categoria → Nat
   | .profissional | .contraparteElegivel => 2
   | .naoProfissional => 10
 
-/-- Source: DL 486/1999 [anexo] art. 324 n.º 2 (vigor 2022-01-01). Last day of the limitation period of the intermediary's
-liability for a deal in which it acted as such, from the date on which the client knows both of the conclusion of the
-deal and of its terms. `none`: the special period does not apply (wilful misconduct or gross negligence) or has not
-started (the client lacks one of the two). -/
+/-- Source: DL 486/1999 [anexo] art. 324 n.º 2 (vigor 2022-01-01). Last day of the limitation
+period of the intermediary's liability for a deal it took part in, from the day the client knows of
+its conclusion and terms, passed from a Sunday or holiday. `none`: wilful misconduct or gross
+negligence, or the client lacks one of the two. -/
 def fimPrescricao (doloOuCulpaGrave : Bool) (cat : Categoria) (conheceConclusao conheceTermos : Option Date) :
     Option Date :=
   if doloOuCulpaGrave then none
   else match conheceConclusao, conheceTermos with
-    | some a, some b => some (addYears (maisTarde a b) (anosPrescricao cat))
+    | some a, some b => some (passaFim (addYears (maisTarde a b) (anosPrescricao cat)))
     | _, _ => none
+
+/-- A professional who knew on 9 March 2023: the two years end on Sunday, 9 March 2025. -/
+example : fimPrescricao false .profissional (some ⟨2023, 3, 9⟩) (some ⟨2023, 3, 9⟩) =
+    some ⟨2025, 3, 10⟩ := by
+  decide +kernel
 
 /-! ## Art. 327-A — validity of orders -/
 

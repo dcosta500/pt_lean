@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 28/2004 (protecção social na eventualidade doença), batch 007
@@ -55,7 +56,10 @@ import Law.Common
 * 28 n.º 1 b): the hour windows are closed intervals of minutes (11:00-15:00, 18:00-21:00).
 * 33 n.º 3: "no prazo de seis meses contados a partir de" read as ending on the same day six months later (included,
   day clamped at month end); whether the first day counts under general rules is not decided here.
-* 43: the five years end on the same calendar day; for 29 February the comparison falls through to 1 March.
+* 43: the five years end on the corresponding day (`addMonths`; 29 February gives 28 February),
+  passed from a Sunday or holiday (Código Civil arts. 279 e) and 296, `passaFim`), because the
+  right is claimed by an act. The other reading: a prescription is a duration, and its end does
+  not pass.
 
 ## Findings
 * `art17_literal_reading_wider`, `art17_threshold_readings_differ`: depends on the reading. Art. 17
@@ -90,6 +94,7 @@ import Law.Common
 namespace Law.Acts.DL_28_2004.P007
 
 open Law
+open Law.Prazos (addMonths passaFim)
 
 /-- Protection regime of the beneficiary. `voluntary` = regime de inscrição facultativa (seguro social voluntário). -/
 inductive Regime | employee | independent | voluntary
@@ -578,15 +583,18 @@ def mayVerifyPermanent (duration : Nat) (invalidityGarantia : Bool) : Bool :=
 /-- Source: DL 28/2004 [corpo] art. 43 (vigor 1900-01-01). The right prescribes five years after the benefit is put to
 payment with the creditor's knowledge; without that knowledge the period does not start.
 
-Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
-24:00 of the corresponding day. -/
+Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). The period lasts
+until 24:00 of the corresponding day, passed from a Sunday or holiday. -/
 def prescribed (putToPayment : Date) (creditorKnew : Bool) (today : Date) : Bool :=
-  creditorKnew && decide (({ putToPayment with y := putToPayment.y + 5 } : Date) < today)
+  creditorKnew && decide (passaFim (addMonths putToPayment 60) < today)
 
-/-- Put to payment on 10 March 2020: the last day is 10 March 2025. -/
+/-- Put to payment on 10 March 2020: the last day is 10 March 2025. On 9 March 2020, the five
+years end on a Sunday and the last day is also Monday, 10 March 2025. -/
 example :
     prescribed ⟨2020, 3, 10⟩ true ⟨2025, 3, 10⟩ = false ∧
-    prescribed ⟨2020, 3, 10⟩ true ⟨2025, 3, 11⟩ = true := by
-  decide
+    prescribed ⟨2020, 3, 10⟩ true ⟨2025, 3, 11⟩ = true ∧
+    prescribed ⟨2020, 3, 9⟩ true ⟨2025, 3, 10⟩ = false ∧
+    prescribed ⟨2020, 3, 9⟩ true ⟨2025, 3, 11⟩ = true := by
+  decide +kernel
 
 end Law.Acts.DL_28_2004.P007
