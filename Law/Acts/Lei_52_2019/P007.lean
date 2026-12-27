@@ -36,9 +36,10 @@ import Law.Prazos.Auxiliares
   end on a Sunday or holiday passes to the next working day (Código Civil arts. 279 b), e) and 296,
   which apply for lack of a rule in this law): `Law.Prazos.fimDoPrazo`. Other reading: only art. 18
   n.º 1 says "30 dias consecutivos", so the other periods would be in working days.
-* Not passed: the three years of arts. 8 and 10, which are durations; the 30 days of art. 14 n.º 5,
-  counted before a date; and the final declaration of art. 14 n.º 4, read as a date ("três anos após
-  o fim") and not as the end of a period. Read as the end of a period, it would pass too.
+* The final declaration of art. 14 n.º 4 passes too: the law calls the three years a «prazo» (arts.
+  14 n.º 5 and 18-A n.º 3). Other reading: «três anos após o fim» is a date, which does not pass.
+* Not passed: the three years of arts. 8 and 10, which are durations; and the 30 days of art. 14
+  n.º 5, counted back from the end of the three years, before any passing.
 * Three years are 36 months (`Law.Prazos.addMonths`, counted back with `mesesAntes`): from a 29
   February they end on 28 February. The last day is within them.
 * Art. 8 n.º 1: the tie has a first and a last day (`none`: still held). It counts if it began
@@ -102,7 +103,7 @@ advantage); art. 25 n.º 4-5 (notice publication, interim register at the AR).
 namespace Law.Acts.Lei_52_2019.P007
 
 open Law
-open Law.Prazos (addMonths mesesAntes fimDoPrazo emFalta)
+open Law.Prazos (addMonths mesesAntes fimDoPrazo emFalta passaFim)
 
 /-! ## Art. 3 — high public offices -/
 
@@ -526,17 +527,19 @@ def midTermUpdateDue (smn change : Cents) (newRegistrableFact : Bool) : Bool :=
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 2 (vigor 1900-01-01). 30-day deadline from the triggering fact. -/
 def midTermDeadline (fact : Date) : Date := fimDoPrazo fact 30
 
-/-- Source: Lei 52/2019 [decreto] art. 14 n.º 4 (vigor 1900-01-01). Final declaration three years after the end of the office. -/
-def finalDeclarationDate (endOfOffice : Date) : Date := addMonths endOfOffice 36
+/-- Source: Lei 52/2019 [decreto] art. 14 n.º 4 (vigor 1900-01-01). Last day for the final
+declaration: three years after the end of the office, passed from a Sunday or holiday. -/
+def finalDeclarationDate (endOfOffice : Date) : Date := passaFim (addMonths endOfOffice 36)
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 5 (vigor 1900-01-01). The entity's prior notice must be given at least 30 days before the end of the three-year term. -/
 def noticeTimely (endOfOffice notice : Date) : Bool :=
-  decide (notice.toDays + 30 ≤ (finalDeclarationDate endOfOffice).toDays)
+  decide (notice.toDays + 30 ≤ (addMonths endOfOffice 36).toDays)
 
-/-- From 29 February 2024 the three years end on 28 February 2027, and the notice by 29 January. -/
-example : finalDeclarationDate ⟨2024, 2, 29⟩ = ⟨2027, 2, 28⟩ ∧
+/-- From 29 February 2024 the three years end on Sunday, 28 February 2027: the declaration is in
+time on 1 March, and the notice by 29 January. -/
+example : finalDeclarationDate ⟨2024, 2, 29⟩ = ⟨2027, 3, 1⟩ ∧
     noticeTimely ⟨2024, 2, 29⟩ ⟨2027, 1, 29⟩ = true ∧
-    noticeTimely ⟨2024, 2, 29⟩ ⟨2027, 1, 30⟩ = false := by decide
+    noticeTimely ⟨2024, 2, 29⟩ ⟨2027, 1, 30⟩ = false := by decide +kernel
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 6 (vigor 1900-01-01). The facts behind an increase must be stated when it exceeds 50 times the minimum wage at the date of the declaration. -/
 def mustExplainIncrease (smnAtDeclaration increase : Cents) : Bool := decide (increase > 50 * smnAtDeclaration)
