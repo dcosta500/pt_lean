@@ -28,6 +28,10 @@ vacancy), 6 (5-year collaboration agreements, extension, new agreements), 16 (fi
 ## Modelling choices and readings
 * Art. 33 n.º 3 a): «por período superior a um ano» is read from date to date (DL 47344/1966
   [anexo] art. 279 c)): from the day after the one on which the year ends.
+* Art. 3 n.º 1 c) iii) and iv): «há mais de dois anos» is read from date to date: from the day
+  after the one on which the two years end (art. 279 c)).
+* Art. 33 n.º 3 e): the ground needs the sums not paid to the INH in the period it set, and also one
+  of the two conditions, another use of the sums or the works not proved in time.
 * Art. 33 n.º 3 e) and f): the proof is missing only after the last day of the two years or 12
   months, which passes from a Sunday or holiday to the next working day (art. 279 c), e)); a late
   proof does not undo the ground. The other reading: the last day does not move.
@@ -140,16 +144,29 @@ def isDependant (rmmg : Cents) (p : DepInput) : Bool :=
 
 /-- Persons who may join the tenant's household (art. 3 n.º 1 c) i)–iv)). -/
 inductive Relation
-  | spouseNotSeparated | separatedOrExSpouse | deFactoPartner (years : Nat)
-  | ascendant | ascendantOfPartner (partnerYears : Nat) | other
+  | spouseNotSeparated | separatedOrExSpouse
+  /-- `since`: first day of the de facto union -/
+  | deFactoPartner (since : Date)
+  | ascendant
+  /-- ascendant of the de facto partner; `partnerSince`: first day of that union -/
+  | ascendantOfPartner (partnerSince : Date)
+  | other
   deriving DecidableEq, Repr
 
 /-- Source: DL 135/2004 [corpo] art. 3 n.º 1 c) (vigor 2018-06-05). Membership of the household for a person
-living with the tenant (de facto union must exceed two years). -/
-def householdMember (livesWith : Bool) : Relation → Bool
+living with the tenant (de facto union must exceed two years on `today`). -/
+def householdMember (livesWith : Bool) (today : Date) : Relation → Bool
   | .spouseNotSeparated | .separatedOrExSpouse | .ascendant => livesWith
-  | .deFactoPartner y | .ascendantOfPartner y => livesWith && decide (y > 2)
+  | .deFactoPartner d | .ascendantOfPartner d =>
+      livesWith && decide (Law.Prazos.addMonths d 24 < today)
   | .other => false
+
+/-- A union since 10 January 2024: two years to the day, on 10 January 2026, are not enough; two
+years and twenty days are. -/
+example : householdMember true ⟨2026, 1, 10⟩ (.deFactoPartner ⟨2024, 1, 10⟩) = false ∧
+    householdMember true ⟨2026, 1, 30⟩ (.deFactoPartner ⟨2024, 1, 10⟩) = true ∧
+    householdMember true ⟨2026, 1, 30⟩ (.ascendantOfPartner ⟨2024, 1, 10⟩) = true := by
+  decide
 
 /-- Source: DL 135/2004 [corpo] art. 3 n.º 1 j) (vigor 2018-06-05). Vacant dwelling: unoccupied and completed by
 18-11-1990, or (HCC) completed or under construction on 31-12-2003. -/
@@ -478,6 +495,8 @@ structure BreachFacts where
   missedArt14n3 : Bool
   ineligibleAllocation : Bool
   allocationImputable : Bool
+  /-- the sums waived under art. 28 n.º 3 were not paid to the INH in the period it set (e)) -/
+  unpaidWaivedSums : Bool
   waivedSumsMisused : Bool
   /-- day of sale of the dwelling, and day the start of the works was proved (n.º 3 e)) -/
   saleDate : Option Date
@@ -496,17 +515,23 @@ def resolutionGround (f : BreachFacts) : Bool :=
       Law.Prazos.emFalta (Law.Prazos.passaFim (Law.Prazos.addMonths d months)) f.today proof)
   f.rentNotUpdatedSince.any (fun d => decide (Law.Prazos.addMonths d 12 < f.today)) ||
   f.unpaidArt14 || f.missedArt14n3 || (f.ineligibleAllocation && f.allocationImputable) ||
-  f.waivedSumsMisused || unproved f.saleDate 24 f.worksProof ||
+  (f.unpaidWaivedSums && (f.waivedSumsMisused || unproved f.saleDate 24 f.worksProof)) ||
   (unproved f.registrationStart 12 f.registrationProof && f.registrationImputable)
 
 /-- Rents not updated since 10 January 2025: a ground from 11 January 2026 on. -/
 example : [10, 11].map (fun d => resolutionGround ⟨some ⟨2025, 1, 10⟩, false, false, false, false,
-    false, none, none, none, none, false, ⟨2026, 1, d⟩⟩) = [false, true] := by
+    false, false, none, none, none, none, false, ⟨2026, 1, d⟩⟩) = [false, true] := by
   decide +kernel
 
-/-- Sold on 10 March 2025: on 10 March 2027 the works may still be proved, the next day not. -/
-example : [10, 11].map (fun d => resolutionGround ⟨none, false, false, false, false, false,
+/-- Sold on 10 March 2025, sums not paid: on 10 March 2027 the works may still be proved, the next
+day not. -/
+example : [10, 11].map (fun d => resolutionGround ⟨none, false, false, false, false, true, false,
     some ⟨2025, 3, 10⟩, none, none, none, false, ⟨2027, 3, d⟩⟩) = [false, true] := by
+  decide +kernel
+
+/-- Sums paid to the INH: neither another use nor the missing proof is a ground under e). -/
+example : resolutionGround ⟨none, false, false, false, false, false, true,
+    some ⟨2025, 3, 10⟩, none, none, none, false, ⟨2027, 3, 11⟩⟩ = false := by
   decide +kernel
 
 /-- Source: DL 135/2004 [corpo] art. 33 n.º 4 (vigor 2018-06-05). Restitution deadline: 60 days from notification;

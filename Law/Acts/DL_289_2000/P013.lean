@@ -15,15 +15,21 @@ import Law.Prazos.Auxiliares
   after the last day of the year, which passes from a Sunday or holiday to the next working day
   (DL 47344/1966 [anexo] arts. 279 c), e) and 296); the other reading: it does not move. A late
   incorporation does not undo the lapse.
-  Elsewhere months and years are kept as counts in their own unit (months for arts. 25, 45, 50, 52;
-  years for ages). The statute does not say whether days are working days (except art. 29 n.º 1 d)); the arithmetic
-  holds in either unit.
+  Art. 28: the year of validity is read from date to date, and its end does not move.
+  Elsewhere months and years are kept as counts in their own unit (months for arts. 25, 45, 50, 52
+  and 58; years for ages). The statute does not say whether days are working days (except art. 29
+  n.º 1 d)); the arithmetic holds in either unit.
 * Facts left to judgment (doença impossibilitante, assistência indispensável, justo impedimento, motivo atendível,
   aptidão psicofísica adequada, habilitações adequadas) are `Bool` inputs.
 * Art. 4: the maximum service period is the sum of the maximum durations of Lei 30/87 art. 27 n.os 2 and 3, which
-  are not read here: they are parameters (`maxA`, `maxB`). The date of entry into force of the decree is a parameter
-  (day 0). Without a written declaration within two months the military transit automatically; an opt-out after the
-  deadline is ineffective (read: the declaration must be "apresentada no prazo máximo").
+  are not read here: they are parameters (`maxA`, `maxB`). The date of entry into force of the
+  decree is a parameter. Without a written declaration within two months the military transit
+  automatically; an opt-out after the deadline is ineffective (read: the declaration must be
+  "apresentada no prazo máximo").
+* Art. 4 n.º 3: the declaration is made to the military service, in an administrative procedure, so
+  the end of the two months passes from a Saturday, Sunday or holiday to the next working day (DL
+  4/2015 [anexo] art. 87 f)). The other reading moves it only from a Sunday or holiday (DL
+  47344/1966 [anexo] art. 279 e)).
 * Art. 16 n.º 3: monthly communication from the civil year in which the citizen turns 17 (no end year is stated);
   annual communication from the year he turns 19 to the year his military obligations end. n.º 7: the last two digits
   of the NIM are the year in which the citizen turns 20, i.e. `(birthYear + 20) % 100`.
@@ -70,18 +76,25 @@ namespace Law.Acts.DL_289_2000.P013
 
 /-! ## Decreto, art. 4.º — transitional regime -/
 
-/-- Source: DL 289/2000 [decreto] art. 4 n.º 3 (vigor 1900-01-01). The opt-out declaration is timely when filed at most
-two months after the decree's entry into force (months as counts from entry into force). -/
-def optOutTimely (monthsAfterEntry : Nat) : Bool := monthsAfterEntry ≤ 2
+/-- The end of a period of an administrative procedure, passed from a Saturday, Sunday or holiday
+to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimAdm (fim : Law.Date) : Law.Date :=
+  Law.Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn fim.toDays)
 
-/-- Source: DL 289/2000 [decreto] art. 4 n.º 1 (vigor 1900-01-01). Military serving in RV, RC or SEN destined to those
-forms at entry into force transit to the new RC unless they file a timely written declaration to the contrary
-(`declarationMonth = none` means no declaration). -/
-def transitsToNewRC (inRVorRCorSEN : Bool) (declarationMonth : Option Nat) : Bool :=
+/-- Source: DL 289/2000 [decreto] art. 4 n.º 3 (vigor 1900-01-01). The opt-out declaration is timely
+when filed by the end of the two months that follow the decree's entry into force. -/
+def optOutTimely (entryIntoForce filed : Law.Date) : Bool :=
+  decide (filed ≤ passaFimAdm (Law.Prazos.addMonths entryIntoForce 2))
+
+/-- Source: DL 289/2000 [decreto] art. 4 n.º 1 (vigor 1900-01-01). Military serving in RV, RC or SEN
+destined to those forms at entry into force transit to the new RC unless they file a timely written
+declaration to the contrary (`declared = none` means no declaration). -/
+def transitsToNewRC (inRVorRCorSEN : Bool) (entryIntoForce : Law.Date)
+    (declared : Option Law.Date) : Bool :=
   inRVorRCorSEN &&
-    match declarationMonth with
+    match declared with
     | none => true
-    | some m => !optOutTimely m
+    | some d => !optOutTimely entryIntoForce d
 
 /-- Source: DL 289/2000 [decreto] art. 4 n.º 1 (vigor 1900-01-01). Those transiting keep the possibility to serve for the
 sum of the maximum durations of Lei 30/87 art. 27 n.os 2 and 3 (`maxA`, `maxB`, parameters). -/
@@ -91,8 +104,18 @@ def transitionalMaxService (maxA maxB : Nat) : Nat := maxA + maxB
 def seniorityAfterTransition (seniority : Nat) (transits : Bool) : Option Nat :=
   if transits then some seniority else none
 
-theorem late_optout_still_transits (m : Nat) (h : 2 < m) : transitsToNewRC true (some m) = true := by
-  simp [transitsToNewRC, optOutTimely]; omega
+theorem late_optout_still_transits (entry filed : Law.Date)
+    (h : passaFimAdm (Law.Prazos.addMonths entry 2) < filed) :
+    transitsToNewRC true entry (some filed) = true := by
+  have hn : ¬ filed ≤ passaFimAdm (Law.Prazos.addMonths entry 2) := Nat.not_le.mpr h
+  simp [transitsToNewRC, optOutTimely, hn]
+
+/-- With an entry into force supposed on 20 November 2000, the two months end on Saturday, 20
+January 2001: a declaration of Monday the 22nd is in time, one of 9 February is not. -/
+example : optOutTimely ⟨2000, 11, 20⟩ ⟨2001, 1, 22⟩ = true ∧
+    optOutTimely ⟨2000, 11, 20⟩ ⟨2001, 1, 23⟩ = false ∧
+    optOutTimely ⟨2000, 11, 20⟩ ⟨2001, 2, 9⟩ = false := by
+  decide +kernel
 
 /-! ## Anexo, art. 16.º — recenseamento -/
 
@@ -165,9 +188,18 @@ theorem retest_never_awaits (b : Bool) : retestOutcome b ≠ .aguardar := by cas
 12 by default, or the period fixed by the branch. -/
 def aptoValidityMonths (branchOverride : Option Nat) : Nat := branchOverride.getD 12
 
-/-- Source: DL 289/2000 [anexo] art. 28 (vigor 1900-01-01). Is an Apto result still valid `m` months after the
-averbamento? -/
-def aptoStillValid (branchOverride : Option Nat) (m : Nat) : Bool := m ≤ aptoValidityMonths branchOverride
+/-- Source: DL 289/2000 [anexo] art. 28 (vigor 1900-01-01). Is an Apto result still valid on
+`today`, counting from the day of the averbamento? -/
+def aptoStillValid (branchOverride : Option Nat) (averbamento today : Law.Date) : Bool :=
+  decide (averbamento ≤ today) &&
+    decide (today ≤ Law.Prazos.addMonths averbamento (aptoValidityMonths branchOverride))
+
+/-- Averbado on 10 January 2025: not valid the day before, valid on 10 January 2026, and no longer
+twenty days later. -/
+example : aptoStillValid none ⟨2025, 1, 10⟩ ⟨2025, 1, 9⟩ = false ∧
+    aptoStillValid none ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ = true ∧
+    aptoStillValid none ⟨2025, 1, 10⟩ ⟨2026, 1, 30⟩ = false := by
+  decide
 
 /-- Facts relevant to justifying an absence from the tests (art. 29 n.º 1). Day offsets count backwards (days before
 the test) or forwards (days after) as named. -/

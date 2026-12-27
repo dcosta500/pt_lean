@@ -23,7 +23,11 @@ import Law.Prazos.Counting
 
 ## Modelling choices and readings
 * Judgment facts ("zelo, dedicação, disponibilidade e abnegação", "caráter relevante/excecional", fitness under
-  14 n.º 2, approval by the commander) are `Bool` inputs. Ages and service times are whole years.
+  14 n.º 2, approval by the commander) are `Bool` inputs. Ages and the «ou mais», «pelo menos» and
+  «findo» service times are whole years.
+* 15 n.º 1 a), b) and n.º 2 a): «mais de 15 anos» and «mais de 20 anos» are summed time, strict to
+  the day (`maisDeAnos`): the input has the whole years and the days left over, and the caller adds
+  up the periods that count.
 * The absences of art. 11 n.os 2 b), c) and 3 a) and of art. 14 n.º 1 b) are read from date to date
   (DL 47344/1966 [anexo] art. 279 c)): «não superior a um ano» holds up to the day the year ends,
   «superior a um ano» from the day after. No last day moves from a Sunday or holiday.
@@ -251,11 +255,18 @@ theorem comando_short_absence_unclassified (since today : Date) :
 
 /-! ## Article 15 -/
 
+/-- Summed time of more than `limit` years. `years` are all the whole years in the sum, and
+`days` what is left over, less than a year. -/
+def maisDeAnos (limit years days : Nat) : Bool :=
+  decide (limit < years) || (years == limit && decide (0 < days))
+
 structure Honra15 where
   origin : Quadro
   age : Nat
   comandoYears : Nat
+  comandoDays : Nat           -- days left over beyond `comandoYears`
   serviceYears : Nat          -- effective service counted (11 n.º 5, 14 n.º 11)
+  serviceDays : Nat           -- days left over beyond `serviceYears`
   zeal : Bool
   incapacityInService : Bool  -- for comando: in comando functions
   exceptionalServices : Bool  -- "classificados, justificadamente, como de caráter excecional"
@@ -266,11 +277,12 @@ origin quadro; exceptional services need the n.º 4 medal or distinction. -/
 def eligibleHonra15 (f : Honra15) : Bool :=
   match f.origin with
   | .comando =>
-      (40 ≤ f.age && 15 < f.comandoYears)
-        || (40 ≤ f.age && f.zeal && 20 < f.serviceYears && 10 ≤ f.comandoYears)
+      (40 ≤ f.age && maisDeAnos 15 f.comandoYears f.comandoDays)
+        || (40 ≤ f.age && f.zeal && maisDeAnos 20 f.serviceYears f.serviceDays
+          && 10 ≤ f.comandoYears)
         || f.incapacityInService || (f.exceptionalServices && f.hasMedal)
   | .ativo | .reserva =>
-      (40 ≤ f.age && f.zeal && 15 < f.serviceYears)
+      (40 ≤ f.age && f.zeal && maisDeAnos 15 f.serviceYears f.serviceDays)
         || f.incapacityInService || (f.exceptionalServices && f.hasMedal)
   | .honra => false
 
@@ -288,6 +300,13 @@ def honoraryPromotion (origin : Quadro) (requested opinionsOk : Bool) : Bool :=
 ativo (they may be appointed to the command structure). -/
 def honraMayReturnToAtivo : Bool := false
 
+/-- Fifteen years and twenty days are more than fifteen years (n.º 1 a), n.º 2 a)), and twenty
+years and twenty days more than twenty (n.º 1 b)). -/
+example : eligibleHonra15 ⟨.ativo, 45, 0, 0, 15, 20, true, false, false, false⟩ = true ∧
+    eligibleHonra15 ⟨.comando, 45, 15, 20, 15, 20, false, false, false, false⟩ = true ∧
+    eligibleHonra15 ⟨.comando, 45, 10, 0, 20, 20, true, false, false, false⟩ = true ∧
+    eligibleHonra15 ⟨.comando, 45, 10, 0, 20, 0, true, false, false, false⟩ = false := by decide
+
 /-! ### Finding: art. 9 n.º 6 against art. 15 -/
 
 /-- Finding that depends on the reading: if 9 n.º 6 states who qualifies, with exactly 15 years one
@@ -295,21 +314,22 @@ is in the quadro de honra by 9 n.º 6 and not admissible by 15 n.º 2 a). No def
 fixes the conditions. -/
 theorem honra_exactly_fifteen_years (a : Nat) (ha : 40 ≤ a) :
     inHonra9 ⟨a, 15, true, false, false, false⟩ = true ∧
-    eligibleHonra15 ⟨.ativo, a, 0, 15, true, false, false, false⟩ = false := by
-  simp [inHonra9, eligibleHonra15]; omega
+    eligibleHonra15 ⟨.ativo, a, 0, 0, 15, 0, true, false, false, false⟩ = false := by
+  simp [inHonra9, eligibleHonra15, maisDeAnos]
+  omega
 
 /-- On the same reading, a commander with 5 years of comando and 12 in the quadro ativo (17 years):
 9 n.º 6 includes the commander, 15 n.º 1 a)-b) do not. -/
 theorem honra_mixed_career_comando :
     inHonra9 ⟨45, 17, true, false, false, false⟩ = true ∧
-    eligibleHonra15 ⟨.comando, 45, 5, 17, true, false, false, false⟩ = false := by
+    eligibleHonra15 ⟨.comando, 45, 5, 0, 17, 0, true, false, false, false⟩ = false := by
   decide
 
 /-- On the same reading, punished in the last three years with 20 years of service: admissible by 15
 n.º 2 a), outside 9 n.º 6. -/
 theorem honra_punished_admitted :
     inHonra9 ⟨45, 20, true, true, false, false⟩ = false ∧
-    eligibleHonra15 ⟨.ativo, 45, 0, 20, true, false, false, false⟩ = true := by
+    eligibleHonra15 ⟨.ativo, 45, 0, 0, 20, 0, true, false, false, false⟩ = true := by
   decide
 
 /-! ## Operational activity and insurance (14 n.º 10, 15 n.º 9, 29 n.º 6-7) -/

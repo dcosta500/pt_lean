@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 154/2015 (Estatuto da Ordem dos Solicitadores e dos Agentes de Execução), arts. 75 to 175
@@ -17,7 +17,16 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Periods "no prazo de N dias" are met when the elapsed number of days is at most `N`; a deadline is missed when it is
   strictly greater. Periods "há menos de N anos" / "superior a N" are strict as written; "mínimo de cinco anos" is
-  non-strict. Years are given as months (`12 ×`) to keep the arithmetic exact.
+  non-strict. Where a period is a count of months, years are given as months (`12 ×`).
+* Arts. 101 n.º 1 («suspensos por período superior a dois anos») and 147 n.º 1 b) («suspenso por
+  período superior a seis meses») speak of one suspension: it is measured from the day it started
+  to the day it ended, or to the current day, date to date. For a suspension imposed for a fixed
+  term the other reading compares that term.
+* Art. 105 n.º 4 b) and n.º 5 d): the application is made to the Order, in an administrative
+  procedure, so the end of the five or three years passes from a Saturday, Sunday or holiday to the
+  next working day (DL 4/2015 [anexo] art. 87 f)).
+* The windows «nos últimos três anos» (art. 103 n.º 2 b)) and «nos últimos dois anos» (art. 166
+  n.º 2 b)) are counted in whole months.
 * Art. 115 n.º 2 "há menos de 10 anos" and n.º 3 "período ininterrupto superior a" run from the
   day of the cancellation, or of the start of the inactivity, to the day of the request, date to
   date (DL 47344/1966 [anexo] art. 279 c)).
@@ -232,20 +241,31 @@ structure Holder where
   incapable : Bool
   askedCessation : Bool
   definitivelyBarred : Bool
-  suspendedMonths : Nat
+  /-- the first day of the suspension; `none`: not suspended -/
+  suspendedSince : Option Date
+  /-- the day it is measured: the day the suspension ended, or the current day -/
+  today : Date
 
-/-- Source: Lei 154/2015 [anexo] art. 101 n.º 1 (vigor 2024-04-01). The Order must keep the documents when not transmitted and the holder died, became incapable, asked to cease, was definitively barred or was suspended for more than two years. -/
+/-- Source: Lei 154/2015 [anexo] art. 101 n.º 1 (vigor 2024-04-01). The Order must keep the
+documents not transmitted if the holder died, became incapable, asked to cease, was definitively
+barred or was suspended for more than two years. -/
 def mustKeepArchive (h : Holder) : Prop :=
   h.transmitted = false ∧
   (h.deceased = true ∨ h.incapable = true ∨ h.askedCessation = true ∨
-   h.definitivelyBarred = true ∨ h.suspendedMonths > 24)
+   h.definitivelyBarred = true ∨
+   h.suspendedSince.any (fun d => decide (Law.Prazos.addMonths d 24 < h.today)) = true)
 
 /-- Source: Lei 154/2015 [anexo] art. 101 n.º 5 (vigor 2024-04-01). After the mandatory periods the Order must see to destruction of documents whose archiving is useless. -/
 def mustDestroy (periodsExpired uselessToKeep : Bool) : Prop :=
   periodsExpired = true ∧ uselessToKeep = true
 
-/-- Exactly two years of suspension is not enough. -/
-example : ¬ mustKeepArchive ⟨false, false, false, false, false, 24⟩ := by simp [mustKeepArchive]
+/-- Suspended since 10 January 2025: exactly two years, on 10 January 2027, are not enough; two
+years and twenty days are. -/
+example : ¬ mustKeepArchive ⟨false, false, false, false, false, some ⟨2025, 1, 10⟩,
+      ⟨2027, 1, 10⟩⟩ ∧
+    mustKeepArchive ⟨false, false, false, false, false, some ⟨2025, 1, 10⟩, ⟨2027, 1, 30⟩⟩ := by
+  unfold mustKeepArchive
+  decide
 
 end Art101
 
@@ -299,16 +319,26 @@ def generalRequirements (a : Applicant) : Prop :=
   a.stageConcluded = true ∧ (a.degreeSolicitadoriaOrLaw = true ∨ a.foreignDegreeRecognised = true) ∧
   a.noIncompatibility = true ∧ a.notInterdictedNorInhabilitated = true ∧ a.notInidoneo = true
 
-/-- Source: Lei 154/2015 [anexo] art. 105 n.º 4 (vigor 2024-04-01). Solicitors with Portuguese qualifications also need a favourable stage report and to apply within five years (60 months) of completing the stage. -/
-def solicitorExtra (favourableReport : Bool) (monthsAfterStage : Nat) : Prop :=
-  favourableReport = true ∧ monthsAfterStage ≤ 60
+/-- The end of a period of an administrative procedure, passed from a Saturday, Sunday or holiday
+to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passaFimAdm (fim : Date) : Date :=
+  Date.ofDays (Law.Prazos.roll Law.Prazos.calendario.opn fim.toDays)
+
+/-- Source: Lei 154/2015 [anexo] art. 105 n.º 4 (vigor 2024-04-01). Solicitors with Portuguese
+qualifications also need a favourable stage report and to apply by the end of the five years after
+completing the stage. -/
+def solicitorExtra (favourableReport : Bool) (stageEnd applied : Date) : Prop :=
+  favourableReport = true ∧ applied ≤ passaFimAdm (Law.Prazos.addMonths stageEnd 60)
 
 /-- Facts for an agente de execução applicant. -/
 structure AEFacts where
   portugueseNationality : Bool
   inDebtorListLast10Years : Bool
   stagePassed : Bool
-  monthsAfterStage : Nat
+  /-- the day the stage was completed with success -/
+  stageEnd : Date
+  /-- the day the inscription was requested -/
+  applied : Date
   /-- Was an agente de execução more than three years ago. -/
   wasAEOverThreeYearsAgo : Bool
   passedExam : Bool
@@ -317,12 +347,20 @@ structure AEFacts where
 /-- Source: Lei 154/2015 [anexo] art. 105 n.º 5 (vigor 2024-04-01). Additional requirements for the agentes de execução college: nationality, no public-debtor listing in 10 years, stage passed, apply within three years (36 months), and exam plus CAAJ opinion if a former agent of over three years ago. -/
 def aeRequirements (f : AEFacts) : Prop :=
   f.portugueseNationality = true ∧ f.inDebtorListLast10Years = false ∧ f.stagePassed = true ∧
-  f.monthsAfterStage ≤ 36 ∧
+  f.applied ≤ passaFimAdm (Law.Prazos.addMonths f.stageEnd 36) ∧
   (f.wasAEOverThreeYearsAgo = true → f.passedExam = true ∧ f.caajFavourable = true)
 
 /-- Source: Lei 154/2015 [anexo] art. 105 n.º 2 to 5 (vigor 2024-04-01). A solicitor with Portuguese qualifications may enrol iff the general requirements and the n.º 4 extras hold. -/
-def solicitorMayEnrol (a : Applicant) (favourableReport : Bool) (monthsAfterStage : Nat) : Prop :=
-  generalRequirements a ∧ solicitorExtra favourableReport monthsAfterStage
+def solicitorMayEnrol (a : Applicant) (favourableReport : Bool) (stageEnd applied : Date) : Prop :=
+  generalRequirements a ∧ solicitorExtra favourableReport stageEnd applied
+
+/-- Stage completed on 10 January 2021: the five years end on Saturday, 10 January 2026, so the
+application is in time up to Monday the 12th, and no longer twenty days after the five years. -/
+example : solicitorExtra true ⟨2021, 1, 10⟩ ⟨2026, 1, 12⟩ ∧
+    ¬ solicitorExtra true ⟨2021, 1, 10⟩ ⟨2026, 1, 13⟩ ∧
+    ¬ solicitorExtra true ⟨2021, 1, 10⟩ ⟨2026, 1, 30⟩ := by
+  unfold solicitorExtra
+  decide +kernel
 
 end Art105
 
@@ -502,14 +540,20 @@ namespace Art147
 /-- Facts about a solicitor's client account. -/
 structure Case where
   deceasedOrIncapable : Bool
-  suspendedMonths : Nat
+  /-- the first day of the suspension; `none`: not suspended -/
+  suspendedSince : Option Date
+  /-- the day it is measured: the day the suspension ended, or the current day -/
+  today : Date
   barredDefinitivelyOrCancelledDisciplinary : Bool
   askedSuspensionOrCancellation : Bool
 
-/-- Source: Lei 154/2015 [anexo] art. 147 n.º 1 (vigor 2024-04-01). The account is liquidated on death, incapacity or interdiction; suspension over six months, definitive interdiction or disciplinary cancellation; or a request for suspension or cancellation. -/
+/-- Source: Lei 154/2015 [anexo] art. 147 n.º 1 (vigor 2024-04-01). The account is liquidated on
+death, incapacity or interdiction; suspension over six months, definitive interdiction or
+disciplinary cancellation; or a request for suspension or cancellation. -/
 def liquidate (c : Case) : Prop :=
-  c.deceasedOrIncapable = true ∨ c.suspendedMonths > 6 ∨ c.barredDefinitivelyOrCancelledDisciplinary = true ∨
-  c.askedSuspensionOrCancellation = true
+  c.deceasedOrIncapable = true ∨
+  c.suspendedSince.any (fun d => decide (Law.Prazos.addMonths d 6 < c.today)) = true ∨
+  c.barredDefinitivelyOrCancelledDisciplinary = true ∨ c.askedSuspensionOrCancellation = true
 
 /-- Source: Lei 154/2015 [anexo] art. 147 n.º 7 (vigor 2024-04-01). Shortfall: each creditor receives a share proportional to the claim (rounded down). -/
 def rateio (available totalClaims claim : Nat) : Nat := claim * available / totalClaims
@@ -525,8 +569,12 @@ theorem rateio_le_claim (available totalClaims claim : Nat) (h : available ≤ t
   rw [Nat.mul_comm totalClaims claim]
   exact Nat.mul_le_mul_left claim h
 
-/-- Exactly six months of suspension is not enough. -/
-example : ¬ liquidate ⟨false, 6, false, false⟩ := by simp [liquidate]
+/-- Suspended since 10 January 2026: exactly six months, on 10 July, are not enough; six months
+and twenty days are. -/
+example : ¬ liquidate ⟨false, some ⟨2026, 1, 10⟩, ⟨2026, 7, 10⟩, false, false⟩ ∧
+    liquidate ⟨false, some ⟨2026, 1, 10⟩, ⟨2026, 7, 30⟩, false, false⟩ := by
+  unfold liquidate
+  decide
 
 end Art147
 

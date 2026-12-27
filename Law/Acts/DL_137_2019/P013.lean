@@ -30,9 +30,12 @@ import Law.Prazos.Counting
   (DL 47344/1966 [anexo] art. 279 c)): from the day after the one on which the five years end. The
   experience «pelo mesmo período» is summed time: the caller adds the periods and gives the whole
   months and the days left over, so five years and one day are already more.
-* Other service time is counted in whole months; "mais de cinco anos" = more than 60 months
-  (strict), "pelo menos quatro anos" = at least 48 months. Judgment facts ("reconhecida
-  competência", "experiência relevante", "reconhecida capacidade técnica") are `Bool` inputs.
+* «mais de três», «mais de cinco» and «mais de sete anos de serviço na categoria» (arts. 54-56,
+  63, 64) are strict to the day, as summed time: the input has the whole months and the days left
+  over, and the caller adds up the periods (`maisDeMeses`). «pelo menos» (arts. 65, 67, 68, 76)
+  asks only for the whole months: "pelo menos quatro anos" = at least 48 months.
+* Judgment facts ("reconhecida competência", "experiência relevante", "reconhecida capacidade
+  técnica") are `Bool` inputs.
 * 4 n.º 7 counts the 20 days from delivery of the lists; the objects may be disposed of from day 20 on.
 * 18 n.º 10 "renovável por iguais períodos com o limite máximo de três": three periods in all (A, 3 years) or three
   renewals (B, 4 years); `interim_readings_differ`.
@@ -250,11 +253,12 @@ theorem uncc_exact_threshold_excluded : unccCompetent (.tax 50000000) false fals
 
 /-! ## Articles 52-56: managers -/
 
-/-- Professional background of a candidate; `months` is service time in the category. -/
+/-- Professional background of a candidate; `months` are the whole months of service in the
+category and `days` the days left over beyond them. -/
 inductive Background where
   | judge | prosecutor | seniorCoordinator
-  | coordinator (months : Nat)
-  | inspectorChief (months : Nat)
+  | coordinator (months days : Nat)
+  | inspectorChief (months days : Nat)
   | other
   deriving DecidableEq, Repr
 
@@ -284,11 +288,16 @@ as for the director but with an "adequate" degree (`d.field`) and recognised com
 def eligibleDeputy (b : Background) (d : Degree) (competent : Bool) : Bool :=
   isMagistrateOrSenior b || (d.ok && competent)
 
+/-- Summed time of more than `limit` months. `months` are all the whole months in the sum, and
+`days` what is left over, less than a month. -/
+def maisDeMeses (limit months days : Nat) : Bool :=
+  decide (limit < months) || (months == limit && decide (0 < days))
+
 /-- Source: DL 137/2019 [decreto] art. 54 n.º 1 (vigor 1900-01-01). Eligibility for director of a national
 criminal investigation unit or directorate: magistrates, senior coordinators, or coordinators with more than five
 years in the category. -/
 def eligibleUnitDirector : Background → Bool
-  | .coordinator m => 60 < m
+  | .coordinator m d => maisDeMeses 60 m d
   | b => isMagistrateOrSenior b
 
 /-- Groups of 1st-grade intermediate directors in art. 55. -/
@@ -315,8 +324,7 @@ structure CivilServant where
   deriving DecidableEq, Repr
 
 /-- Summed experience of more than five years. -/
-def experienceOverFiveYears (months days : Nat) : Bool :=
-  decide (60 < months) || (months == 60 && decide (0 < days))
+def experienceOverFiveYears (months days : Nat) : Bool := maisDeMeses 60 months days
 
 def CivilServant.qualified (c : CivilServant) : Bool :=
   c.permanent && decide (Law.Prazos.addMonths c.degreeSince 60 < c.today) &&
@@ -327,7 +335,7 @@ intermediate directors, by group. -/
 def eligible55 (g : Group55) (b : Background) (c : CivilServant) : Bool :=
   let coordOK := match b with
     | .seniorCoordinator => true
-    | .coordinator m => 60 < m
+    | .coordinator m d => maisDeMeses 60 m d
     | _ => false
   match g with
   | .investigative => coordOK
@@ -340,7 +348,7 @@ or director of a criminal investigation department: senior coordinators, or coor
 in the category. -/
 def eligibleSubdirector : Background → Bool
   | .seniorCoordinator => true
-  | .coordinator m => 36 < m
+  | .coordinator m d => maisDeMeses 36 m d
   | _ => false
 
 /-- Source: DL 137/2019 [decreto] art. 56 n.º 2 (vigor 1900-01-01). Eligibility for chefe de área: PJ workers
@@ -358,7 +366,14 @@ example : [10, 11].map (fun d => eligibleAreaHead true ⟨2021, 1, 10⟩ ⟨2026
 
 /-- A coordinator with exactly five years in the category may head a department (56) but not a unit (54). -/
 theorem coordinator_five_years_gap :
-    eligibleSubdirector (.coordinator 60) = true ∧ eligibleUnitDirector (.coordinator 60) = false := by decide
+    eligibleSubdirector (.coordinator 60 0) = true ∧
+      eligibleUnitDirector (.coordinator 60 0) = false := by decide
+
+/-- Five years and twenty days in the category are more than five years (arts. 54 and 55), three
+years and twenty days more than three (art. 56). -/
+example : eligibleUnitDirector (.coordinator 60 20) = true ∧
+    eligibleSubdirector (.coordinator 36 20) = true ∧
+    eligibleSubdirector (.coordinator 36 0) = false := by decide
 
 /-- An outside jurist can be director nacional but not director of a national unit. -/
 theorem outsider_dn_not_unit_director :
@@ -452,9 +467,15 @@ director: senior coordinators, coordinators with more than three years, inspetor
 years in the category. -/
 def eligibleAdjunto : Background → Bool
   | .seniorCoordinator => true
-  | .coordinator m => 36 < m
-  | .inspectorChief m => 84 < m
+  | .coordinator m d => maisDeMeses 36 m d
+  | .inspectorChief m d => maisDeMeses 84 m d
   | _ => false
+
+/-- A coordinator with three years and twenty days, or an inspetor-chefe with seven years and
+twenty days, may be adjunto; with seven years to the day the inspetor-chefe may not. -/
+example : eligibleAdjunto (.coordinator 36 20) = true ∧
+    eligibleAdjunto (.inspectorChief 84 20) = true ∧
+    eligibleAdjunto (.inspectorChief 84 0) = false := by decide
 
 /-- Readings of the qualifier "com mais de cinco anos de serviço na categoria" in art. 64. -/
 inductive UlicReading where
@@ -468,17 +489,21 @@ inductive UlicReading where
 investigation unit: senior coordinators, coordinators, or inspetores-chefe with more than five years. -/
 def eligibleUlicHead (r : UlicReading) : Background → Bool
   | .seniorCoordinator => true
-  | .coordinator m => r == .lastOnly || 60 < m
-  | .inspectorChief m => 60 < m
+  | .coordinator m d => r == .lastOnly || maisDeMeses 60 m d
+  | .inspectorChief m d => maisDeMeses 60 m d
   | _ => false
 
+example : eligibleUlicHead .lastOnly (.inspectorChief 60 20) = true ∧
+    eligibleUlicHead .both (.coordinator 60 20) = true := by decide
+
 theorem ulic_readings_differ :
-    eligibleUlicHead .lastOnly (.coordinator 24) = true ∧
-    eligibleUlicHead .both (.coordinator 24) = false := by decide
+    eligibleUlicHead .lastOnly (.coordinator 24 0) = true ∧
+    eligibleUlicHead .both (.coordinator 24 0) = false := by decide
 
 /-- Under reading A, an ULIC head may be a coordinator too junior to be adjunto (art. 63). -/
 theorem ulic_lastOnly_below_adjunto :
-    eligibleUlicHead .lastOnly (.coordinator 0) = true ∧ eligibleAdjunto (.coordinator 0) = false := by decide
+    eligibleUlicHead .lastOnly (.coordinator 0 0) = true ∧
+      eligibleAdjunto (.coordinator 0 0) = false := by decide
 
 /-- Source: DL 137/2019 [decreto] art. 65 n.º 1 (vigor 1900-01-01). Eligibility for GAJ coordinator: a jurist with
 a permanent public employment relationship and at least six years of qualified experience in public-law

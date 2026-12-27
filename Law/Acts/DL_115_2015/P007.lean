@@ -28,6 +28,9 @@ initial training, 120/60-day deadlines in the first year), 43 (entry into force 
 * Art. 7: all judgment items (health, idoneidade under Lei 113/2009, affective capacity, sociofamily stability,
   adequate hygiene and spaces) are `Bool` inputs. N.º 6 "pelo menos, um ano, nos últimos dois anos" is read as at
   least 12 months of creche experience inside the 24 months before the application.
+* Art. 11 n.º 2 e) and n.º 3: a certificate «obtido nos últimos cinco anos», counted back from the
+  day of the request and with the last day of the five years included, instructs the application.
+  An older one instructs it too, and the authorization is then conditional on continuous training.
 * Art. 12 / 41 n.º 3: the "primeiro ano de vigência" is the year starting on the entry-into-force date of art. 43,
   computed as 2015-06-22 + 60 days = 2015-08-21 (`entryIntoForce`); the first year is [2015-08-21, 2016-08-21).
 * Art. 31: applies to breaches of art. 14 and 18 "que não sejam puníveis nos termos do artigo anterior"; whether a
@@ -171,16 +174,56 @@ structure ApplicationDocs where
   experienceProof : Bool        -- f)
   deriving Repr
 
-/-- Source: DL 115/2015 [corpo] art. 11 n.º 2 (vigor 1900-01-01). Application instructed: a)-d), plus the evidence of the training route actually relied on (e or f; b covers the n.º 5 higher-education exemption). -/
-def applicationComplete (d : ApplicationDocs) (higherEdRoute : Bool) : Bool :=
-  d.identity && d.schoolCertificate && d.healthDeclarations && d.criminalRecords
-    && (d.qualificationCert.isSome || d.experienceProof || higherEdRoute)
-
 /-- Source: DL 115/2015 [corpo] art. 11 n.º 3 (vigor 1900-01-01). A qualification certificate older than five years makes the authorization conditional on the continuous training of art. 9 n.º 3. -/
 def conditionalOnContinuousTraining (d : ApplicationDocs) (today : Date) : Bool :=
   match d.qualificationCert with
   | some obtained => decide (Law.Prazos.addMonths obtained 60 < today)
   | none => false
+
+/-- Source: DL 115/2015 [corpo] art. 11 n.º 2 e) (vigor 1900-01-01). The certificate was obtained
+in the five years before the request. -/
+def certificateRecent (obtained requested : Date) : Bool :=
+  decide (obtained ≤ requested) && decide (requested ≤ Law.Prazos.addMonths obtained 60)
+
+/-- Source: DL 115/2015 [corpo] art. 11 n.º 2 e n.º 3 (vigor 1900-01-01). Application instructed:
+a)-d), plus the evidence of the training route relied on: a recent certificate (e), an older one
+(n.º 3), the experience of f), or b) for the higher-education exemption. -/
+def applicationComplete (d : ApplicationDocs) (higherEdRoute : Bool) (requested : Date) : Bool :=
+  d.identity && d.schoolCertificate && d.healthDeclarations && d.criminalRecords
+    && (d.qualificationCert.any (certificateRecent · requested)
+      || conditionalOnContinuousTraining d requested || d.experienceProof || higherEdRoute)
+
+/-- A certificate obtained only after the request does not instruct it; one of any earlier day does,
+by e) or by n.º 3. -/
+example : [⟨2026, 1, 12⟩, ⟨2026, 1, 10⟩, ⟨2020, 1, 10⟩].map (fun obtained =>
+    applicationComplete ⟨true, true, true, true, some obtained, false⟩ false ⟨2026, 1, 11⟩) =
+      [false, true, true] := by
+  decide
+
+/-- A certificate held on the day of the request is either recent or makes the authorization
+conditional, and not both. -/
+theorem certificate_routes (d : ApplicationDocs) (obtained requested : Date)
+    (h : d.qualificationCert = some obtained) (hp : obtained ≤ requested) :
+    certificateRecent obtained requested = !conditionalOnContinuousTraining d requested := by
+  simp only [certificateRecent, conditionalOnContinuousTraining, h, hp, decide_true, Bool.true_and]
+  generalize Law.Prazos.addMonths obtained 60 = fim
+  by_cases hf : fim < requested
+  · have hn : ¬ requested ≤ fim := Nat.not_le.mpr hf
+    simp [hf, hn]
+  · have hy : requested ≤ fim := Nat.le_of_not_lt hf
+    simp [hf, hy]
+
+/-- With a)-d) and a certificate of any age the application is instructed. -/
+theorem any_certificate_instructs (d : ApplicationDocs) (obtained requested : Date)
+    (hd : d.identity = true ∧ d.schoolCertificate = true ∧ d.healthDeclarations = true ∧
+      d.criminalRecords = true)
+    (h : d.qualificationCert = some obtained) (hp : obtained ≤ requested) :
+    applicationComplete d false requested = true := by
+  have hr := certificate_routes d obtained requested h hp
+  cases hc : conditionalOnContinuousTraining d requested
+  all_goals
+    rw [hc] at hr
+    simp [applicationComplete, hd.1, hd.2.1, hd.2.2.1, hd.2.2.2, h, hc, hr]
 
 /-- A certificate of 10 January 2021 makes the authorization conditional from 11 January 2026 on. -/
 example (d : ApplicationDocs) :
