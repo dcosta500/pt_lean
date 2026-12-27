@@ -110,7 +110,7 @@ def measureValid (m : TaxMeasure) (lawAllows : Bool) (national regional : Rate)
 
 /-- The deduction for reinvested profits (n.º 1) does not depend on another law; the contractual
 benefit (n.º 3) does. -/
-theorem only_n2_and_n3_need_the_law (n r : Rate) (e : Rate → Rate → Prop) :
+theorem deduction_needs_no_law_benefit_does (n r : Rate) (e : Rate → Rate → Prop) :
     measureValid .reinvestmentDeduction false n r e ∧
       ¬ measureValid .contractualBenefit false n r e :=
   ⟨trivial, Bool.false_ne_true⟩

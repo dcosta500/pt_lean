@@ -296,11 +296,13 @@ def mustPublishContract : Counterparty → Bool
   | .separatedSpouse => true
   | .unidoDeFacto => true
   | .companyControlledByRelative => true
-  | .holderCompany s => decide (0 < s.pct) && smallStake s
+  | .holderCompany s => (decide (0 < s.pct) || decide (0 < s.value)) && smallStake s
   | .other => false
 
-/-- A company with no stake of the holder is not one "em cujo capital" the holder has one. -/
+/-- A company with no stake of the holder is not one "em cujo capital" the holder has one. A stake
+of 40 000 euros in a large company, below 0,001 %, is one, though its `pct` is 0. -/
 example : mustPublishContract (.holderCompany ⟨0, 0⟩) = false ∧
+    mustPublishContract (.holderCompany ⟨0, 4000000⟩) = true ∧
     mustPublishContract (.holderCompany ⟨5000, 100000⟩) = true := by decide
 
 theorem boundary_stake_in_neither :
@@ -675,10 +677,10 @@ example : initialDeadline ⟨2026, 1, 14⟩ = ⟨2026, 3, 16⟩ ∧
     cureDeadline ⟨2026, 3, 6⟩ = ⟨2026, 4, 6⟩ := by decide +kernel
 
 /-- Source: Lei 52/2019 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Missing after notice: a notice
-dated up to `hoje`, the last day `limit` passed, and no complete and correct declaration (`filed`)
-by it or by the day of the notice. -/
+dated before `hoje` («após a notificação»), the last day `limit` passed, and no complete and correct
+declaration (`filed`) by it or by the day of the notice. -/
 def missingAfterNotice (limit : Date) (notice filed : Option Date) (hoje : Date) : Bool :=
-  notice.any (fun n => decide (n ≤ hoje) && !filed.any fun f => decide (f ≤ n)) &&
+  notice.any (fun n => decide (n < hoje) && !filed.any fun f => decide (f ≤ n)) &&
   emFalta limit hoje filed
 
 /-- Source: Lei 52/2019 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Loss of mandate, dismissal or
@@ -700,6 +702,10 @@ only after 15 April. -/
 example : removalAfterNonFiling false false false ⟨2026, 3, 16⟩ none none ⟨2026, 12, 1⟩ = false ∧
     [15, 16].map (fun d => removalAfterNonFiling false false false ⟨2026, 3, 16⟩
       (some ⟨2026, 3, 20⟩) none ⟨2026, 4, d⟩) = [false, true] := by decide +kernel
+
+/-- Notified on 1 June 2026, after the last day: the loss comes on the 2nd, not on that day. -/
+example : [1, 2].map (fun d => removalAfterNonFiling false false false ⟨2026, 3, 16⟩
+    (some ⟨2026, 6, 1⟩) none ⟨2026, 6, d⟩) = [false, true] := by decide +kernel
 
 /-- Filed late, on 20 April 2026, but before the notice of 1 May: nothing is lost. -/
 example : removalAfterNonFiling false false false ⟨2026, 3, 16⟩ (some ⟨2026, 5, 1⟩)
