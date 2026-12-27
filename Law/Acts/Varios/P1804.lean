@@ -11,33 +11,59 @@ import Law.Prazos.Auxiliares
   1 milhão de contos (n.º 5), credit only to dominated or participated companies (n.º 1 c)), cap at the book value of
   the holding for non-dominated participated companies unless by suprimentos (n.º 2), not credit for RGICSF (n.º 3),
   25 % own-funds cap on real estate for participated companies' installation (n.º 6).
-* DL 495/1988 art. 9: registrars' 30-day communication from registration (even provisional), annual inventory by
-  30 June, 10 working days after IGF notification. Art. 10 n.ºs 2-5: auditor designation, routing of infractions
-  (IGF coimas / MP dissolution), Banco de Portugal supervision trigger. Art. 13: list of sanctioned provisions, coima
-  frames (negligence 100 000$00-2 000 000$00, dolo 100 000$00-4 000 000$00), dissolution cause and its conditions,
-  interim prohibition.
+* DL 495/1988 art. 9: registrars' 30-day communication from registration (even provisional), annual
+  inventory by 30 June, 10 working days after IGF notification. Art. 10 n.ºs 2-4: auditor
+  designation, routing of infractions (IGF coimas / MP dissolution). Art. 13: list of sanctioned
+  provisions, coima frames (negligence 100 000$00-2 000 000$00, dolo 100 000$00-4 000 000$00),
+  dissolution cause and its conditions, interim prohibition.
 * DL 145/2009 (medical devices, advertising chapter) art. 49 (5-year retention of advertising records from first
   diffusion), art. 50 (per-visit documents, 180-day portaria and 60-day despacho), art. 52 (30-day benefit
-  communication, 30-day validation window, tacit validity, 5-year retention, benefit definition and exclusions,
-  attribution to the organiser), art. 55 (free samples, cumulative conditions), art. 56 n.º 4 (10-day delivery of
+  communication, 30-day validation window, tacit validity, 5-year retention, benefit definition and
+  exclusions), art. 55 (free samples, cumulative conditions), art. 56 n.º 4 (10-day delivery of
   advertising copy), art. 61 (coima frame), art. 62 (subsidiary authors, suspension at most two years).
 * DL 247-B/2008 art. 10: card issuance blocked until the fiscal declaration / NISS, cancellation after more than one
   year of suspension without refund, discretionary refusal on nullities.
-* DL 152/2009 (aquaculture animal health) art. 5 (10-day DGAV opinion, tacitly favourable; registration-only cases),
-  art. 42 (four-week transmission to the Standing Committee), art. 51 (disease-free zone: (a or b) and c); community
-  procedure above 75 % of the territory or for a shared basin), art. 56 (coima frames, halved for attempt and
-  negligence), art. 57 (accessory sanctions b)-f) at most two years from res judicata), art. 59 (10/10/20/60 split).
+* DL 152/2009 (aquaculture animal health) art. 5 (10-working-day DGAV opinion, tacitly favourable;
+  registration-only cases), art. 42 (four-week transmission to the Standing Committee), art. 51
+  (disease-free zone: (a or b) and c); community procedure above 75 % of the territory or for a
+  shared basin), art. 56 (coima frames, halved for attempt and negligence), art. 57 (accessory
+  sanctions b)-f) at most two years from res judicata), art. 59 (10/10/20/60 split).
 * DL 83/2023 art. 5: suspension of DL 40/2017 art. 3 n.º 8 only while needed and at most one year from entry into force.
 * Portaria 851/2010 art. 10-A (decision deadlines and tacit approval), art. 16 (120-day regularisation, revocation,
   lapse), art. 18 (council composition count and convocation by two thirds).
 
 ## Modelling choices and readings
-* "N dias" are counted with calendar days (`Date.addDays`) except where the text says "dias úteis" (DL 495/1988
-  art. 9 n.º 4), where the working-day calendar is a parameter `wd : Date → Bool`. "N meses/anos" use `addMonths`.
+* Counting depends on the act. A period for an act in consecutive days, weeks or months, or a fixed
+  date, ends on the next working day when it ends on a Sunday or holiday (CC arts. 279 e) and 296:
+  `fimDoPrazo`, `passaFim`). Durations, retention periods and the "previamente" of DL 145/2009 art.
+  52 n.º 1 do not move.
+  - DL 495/1988: consecutive days and months; only art. 9 n.º 4 says "dias úteis".
+  - DL 145/2009: art. 69 said «todos os prazos previstos no presente decreto-lei são fixados em dias
+    consecutivos, obedecendo o seu cômputo ao disposto no artigo 279.º do Código Civil».
+  - DL 152/2009 art. 5 n.º 4 and Portaria 851/2010 art. 10-A have no rule of their own and are
+    administrative procedure: working days (CPA art. 87, `fimDiasUteis`). The four weeks of DL
+    152/2009 art. 42 n.º 3 are a period in weeks, not in days, and move only at the end.
+  - Portaria 851/2010 art. 16 n.º 2 says "dias consecutivos"; the end moves from a Sunday or
+    holiday. Under CPA art. 87 f) it would also move from a Saturday. A grant of 8 or 15 days is
+    counted as one or two weeks (CC art. 279 d), as `fimDoPrazo` does).
+* DL 145/2009 art. 52 n.º 7: DL 29/2024 art. 53 revoked DL 145/2009, art. 69 included, and its art.
+  52 n.º 5 keeps in force only chapter xiii, art. 61 n.º 1 mm)-nn) and art. 62, «na sua redação
+  atual». The 30 days are read as still consecutive, as they were fixed. In the other reading,
+  without art. 69, the validation before INFARMED is administrative procedure and counts working
+  days (CPA art. 87).
+* DL 145/2009 art. 52 n.º 8: after tacit validity only proof of inaccuracy changes the record
+  (`provedInaccurate`); a late answer does not. The same holds for the DGAV opinion, which has no
+  such route.
+* Portaria 851/2010 art. 10-A n.º 5: a decision counts when taken by the last day. Under CPA art.
+  130 n.º 2 there is tacit approval only if the decision is not sent by the first working day after
+  it.
 * DL 495/1988 amounts are escudos (no euro conversion is in the text); "1 milhão de contos" = 10⁹ escudos.
 * DL 495/1988 art. 5 n.º 5: "o prazo previsto na parte final da alínea b)" is read as the six-month reinvestment
   window (the only period that runs from the alienation). "Exercício" is taken as the calendar year (the SGPS's
   accounting year is not in the text); the end of the second following exercise is 31 December of year + 2.
+* DL 495/1988 art. 5 n.º 1 b): the day one year after the acquisition is still «antes de decorrido
+  um ano». An alienation within the year with no exception yet is undecided while the reinvestment
+  window runs (`mayDispose` is `none`).
 * DL 495/1988 art. 5 n.º 1 b): the exchange / reinvestment / dominated-acquirer exceptions speak only of
   "alienação"; an encumbrance ("onerar") within the year has no exception (`encumbrance_within_year_never`).
 * DL 145/2009 art. 61: rate in milli-percent; the maximum is min(15 % of turnover, 180 000 €), compared exactly.
@@ -62,7 +88,7 @@ import Law.Prazos.Auxiliares
 * DL 495/1988 art. 5 n.º 1 c) and art. 3 n.º 5 are both coima offences (art. 13 n.º 1) and dissolution causes
   (art. 13 n.º 2); art. 3 n.º 6 is only a dissolution cause (`art3n6_dissolution_only`).
 * The extended reinvestment window of art. 5 n.º 5 always ends after the ordinary six months
-  (`extended_window_later`), so "alargado" is coherent.
+  (`extended_end_later`, on the ends before any passing), so "alargado" is coherent.
 * DL 152/2009 art. 58 names the "director-geral de Veterinária" and art. 5 n.º 7 the "DGV", while the rest of the act
   says DGAV: renaming artefact, no effect on any computed rule.
 * DL 247-B/2008 art. 10: n.º 2 blocks issuance while the NISS "não for atribuído", but n.º 3 cancels only for "não
@@ -72,25 +98,18 @@ import Law.Prazos.Auxiliares
 ## Left out
 DL 495/1988 art. 5 n.º 3 (qualification for RGICSF purposes, a flag) and n.º 4 (disclosure in accounts, no condition
 beyond the duty); DL 145/2009 art. 49 n.º 1, n.º 2 c)-g), art. 50 n.ºs 1, 3, art. 56 n.ºs 1-3, 5 (qualitative duties
-and competences); DL 152/2009 art. 42 n.º 4, art. 51 n.º 3 (EU procedure). Triaged: DL 247-B/2008 art. 47 (spent
-transitional rules), DL 152/2009 art. 58 (competence).
+and competences); DL 152/2009 art. 42 n.º 4, art. 51 n.º 3 (EU procedure). With nothing to compute:
+DL 495/1988 art. 10 n.º 5 (the SGPS in an RGICSF art. 117 situation is supervised by Banco de
+Portugal); DL 145/2009 art. 52 n.º 9 (a benefit passed on to those taking part in the action counts
+as given to the organiser); DL 152/2009 art. 42 n.ºs 1-2 (measures and information follow a
+judgment on the risk); DL 247-B/2008 art. 10 n.º 3 (no refund on cancellation). Triaged: DL
+247-B/2008 art. 47 (spent transitional rules), DL 152/2009 art. 58 (competence).
 -/
 
 namespace Law.Acts.Varios.P1804
 
 open Law
-open Law.Prazos (dentroDeDiasUteis porData)
-
-/-! ## Date helpers -/
-
-/-- Add `k` calendar months, keeping the day number and clamping to the end of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
+open Law.Prazos (addMonths calendario dentroDeDiasUteis emFalta fimDiasUteis fimDoPrazo passaFim)
 
 /-! ## DL 495/1988: SGPS -/
 
@@ -116,45 +135,78 @@ def participatedInstallationCapOk (acqValue ownFunds : Int) : Bool := decide (ac
 /-- One million contos, in escudos (1 conto = 1 000$00). -/
 def oneMillionContos : Int := 1000000 * 1000
 
-/-- Source: DL 495/1988 [corpo] art. 5 n.º 1 b), n.º 5 (vigor 1998-12-02). End of the reinvestment window: six months
-after the alienation, extended to the end of the second exercise after the alienation (calendar year read) when the
-alienation value is not below 1 milhão de contos. -/
-def reinvestmentDeadline (alienation : Date) (valueEscudos : Int) : Date :=
+/-- The end of the reinvestment window before any passing: six months after the alienation, or 31
+December of the second following year when the value is not below 1 milhão de contos.
+Source: DL 495/1988 [corpo] art. 5 n.º 1 b), n.º 5 (vigor 1998-12-02). -/
+def reinvestmentEnd (alienation : Date) (valueEscudos : Int) : Date :=
   if oneMillionContos ≤ valueEscudos then ⟨alienation.y + 2, 12, 31⟩ else addMonths alienation 6
+
+/-- The last day to reinvest: the end of the window, passed from a Sunday or holiday.
+Source: DL 495/1988 [corpo] art. 5 n.º 1 b), n.º 5 (vigor 1998-12-02). -/
+def reinvestmentDeadline (alienation : Date) (valueEscudos : Int) : Date :=
+  passaFim (reinvestmentEnd alienation valueEscudos)
 
 inductive Disposal | alienation | encumbrance
   deriving DecidableEq, Repr
 
-/-- Source: DL 495/1988 [corpo] art. 5 n.º 1 b), n.º 5 (vigor 1998-12-02). A qualifying holding may be alienated or
-encumbered once a year has passed since its acquisition; earlier only an alienation by exchange, to a company
-dominated by the SGPS (CSC art. 486 n.º 1), or whose proceeds are reinvested in qualifying holdings within the window. -/
-def mayDispose (kind : Disposal) (acquired dt : Date) (byExchange acquirerDominated : Bool)
-    (reinvestedOn : Option Date) (valueEscudos : Int) : Bool :=
-  decide (addYears acquired 1 ≤ dt) ||
-  (kind == .alienation &&
-    (byExchange || acquirerDominated ||
-      match reinvestedOn with
-      | some r => decide (r ≤ reinvestmentDeadline dt valueEscudos)
-      | none => false))
+/-- Source: DL 495/1988 [corpo] art. 5 n.º 1 b), n.º 5 (vigor 1998-12-02). Lawfulness, on `today`,
+of the disposal made on `dt`: `some true` lawful, `some false` a breach, `none` while the proceeds
+may still be reinvested. `reinvestedOn` is the day they were reinvested in qualifying holdings. -/
+def mayDispose (kind : Disposal) (acquired dt today : Date) (byExchange acquirerDominated : Bool)
+    (reinvestedOn : Option Date) (valueEscudos : Int) : Option Bool :=
+  let limit := reinvestmentDeadline dt valueEscudos
+  if addMonths acquired 12 < dt then some true
+  else if kind == .encumbrance then some false
+  else if byExchange || acquirerDominated ||
+      reinvestedOn.any (fun r => decide (r ≤ today ∧ r ≤ limit)) then some true
+  else if limit < today then some false
+  else none
 
-theorem encumbrance_within_year_never (acq dt : Date) (e d : Bool) (r : Option Date) (v : Int)
-    (h : dt < addYears acq 1) : mayDispose .encumbrance acq dt e d r v = false := by
-  have : ¬ (addYears acq 1 ≤ dt) := fun h' => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h h')
+theorem encumbrance_within_year_never (acq dt today : Date) (e d : Bool) (r : Option Date)
+    (v : Int) (h : dt ≤ addMonths acq 12) :
+    mayDispose .encumbrance acq dt today e d r v = some false := by
+  have : ¬ (addMonths acq 12 < dt) := Nat.not_lt.mpr h
   simp [mayDispose, this]
 
-theorem extended_window_later (t : Date) (v : Int) (hm : t.m ≤ 12) (hm1 : 1 ≤ t.m) :
-    addMonths t 6 < reinvestmentDeadline t v ∨ reinvestmentDeadline t v = addMonths t 6 := by
-  unfold reinvestmentDeadline
+/-- While the window runs, an alienation is never yet a breach. -/
+theorem no_breach_while_window_open (acq dt today : Date) (e d : Bool) (r : Option Date) (v : Int)
+    (h : ¬ reinvestmentDeadline dt v < today) :
+    mayDispose .alienation acq dt today e d r v ≠ some false := by
+  simp only [mayDispose, h, if_false]
+  split
+  · simp
+  · split
+    · rename_i hk
+      exact absurd hk (by decide)
+    · split <;> simp
+
+/-- The year ends with the anniversary: an encumbrance of 10 March 2026 on a holding acquired on
+10 March 2025 is still within it. -/
+example : [10, 11].map (fun d => mayDispose .encumbrance ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ ⟨2026, 3, d⟩
+    false false none 0) = [some false, some true] := by decide +kernel
+
+/-- Sold on 10 March 2026, within the year: open on the day of the sale and up to 10 September, a
+breach from the 11th, and lawful once reinvested. -/
+example : [⟨2026, 3, 10⟩, ⟨2026, 9, 10⟩, ⟨2026, 9, 11⟩].map (fun t =>
+      mayDispose .alienation ⟨2025, 12, 1⟩ ⟨2026, 3, 10⟩ t false false none 0) =
+      [none, none, some false] ∧
+    mayDispose .alienation ⟨2025, 12, 1⟩ ⟨2026, 3, 10⟩ ⟨2026, 9, 11⟩ false false
+      (some ⟨2026, 4, 10⟩) 0 = some true := by decide +kernel
+
+theorem extended_end_later (t : Date) (v : Int) (hm : t.m ≤ 12) (hm1 : 1 ≤ t.m) :
+    addMonths t 6 < reinvestmentEnd t v ∨ reinvestmentEnd t v = addMonths t 6 := by
+  unfold reinvestmentEnd
   split
   · left
     have hd : ∀ y m, Date.daysInMonth y m ≤ 31 := by
       intro y m; unfold Date.daysInMonth; split <;> (try split) <;> omega
     show Date.key (addMonths t 6) < Date.key ⟨t.y + 2, 12, 31⟩
-    simp only [addMonths, Date.key]
+    simp only [Law.Prazos.addMonths, Date.key]
     have h1 := hd (t.y + (t.m - 1 + 6) / 12) ((t.m - 1 + 6) % 12 + 1)
     have h2 : (t.m - 1 + 6) / 12 ≤ 1 := by omega
     have h3 : (t.m - 1 + 6) % 12 + 1 ≤ 12 := by omega
-    have h4 := Nat.min_le_right t.d (Date.daysInMonth (t.y + (t.m - 1 + 6) / 12) ((t.m - 1 + 6) % 12 + 1))
+    have h4 := Nat.min_le_right t.d
+      (Date.daysInMonth (t.y + (t.m - 1 + 6) / 12) ((t.m - 1 + 6) % 12 + 1))
     omega
   · right; rfl
 
@@ -185,19 +237,22 @@ def notRGICSFCredit (lawfulArt5Credit treasuryOpByGroupCompanyForSGPS : Bool) : 
 /-- Source: DL 495/1988 [corpo] art. 9 n.º 1 (vigor 1998-12-02). The registrar communicates the incorporation or
 amendment to IGF within 30 days of the registration, even if provisional. -/
 def registrarCommunicationTimely (registration sent : Date) : Bool :=
-  decide (sent ≤ registration.addDays 30)
+  decide (sent ≤ fimDoPrazo registration 30)
 
 /-- Source: DL 495/1988 [corpo] art. 9 n.º 2 (vigor 1998-12-02). Annual inventory of holdings sent to IGF by 30 June. -/
-def annualInventoryTimely (year : Nat) (sent : Date) : Bool := decide (sent ≤ ⟨year, 6, 30⟩)
+def annualInventoryTimely (year : Nat) (sent : Date) : Bool :=
+  decide (sent ≤ passaFim ⟨year, 6, 30⟩)
 
-/-- Source: DL 495/1988 [corpo] art. 9 n.ºs 3-4 (vigor 1998-12-02). After IGF's notification the SGPS must send the
-inventory within 10 working days from the notification. -/
-def inventoryAfterNotificationTimely (wd : Date → Bool) (notified sent : Date) : Bool :=
-  decide (notified ≤ sent) && dentroDeDiasUteis (porData wd) notified 10 sent
+/-- Source: DL 495/1988 [corpo] art. 9 n.ºs 3-4 (vigor 1998-12-02). After IGF's notification the
+SGPS must send the inventory within 10 working days; one sent before the notification is not
+late. -/
+def inventoryAfterNotificationTimely (notified sent : Date) : Bool :=
+  dentroDeDiasUteis calendario.biz notified 10 sent
 
-/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. -/
-example : [23, 24].map (fun d => inventoryAfterNotificationTimely (fun t => decide (t.weekday < 5))
-    ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) = [true, false] := by decide +kernel
+/-- From Friday, 9 January 2026, the last day is Friday the 23rd, and Saturday is late. Sent on the
+8th, before the notification, is in time. -/
+example : [8, 23, 24].map (fun d => inventoryAfterNotificationTimely ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩) =
+    [true, true, false] := by decide +kernel
 
 /-- Source: DL 495/1988 [corpo] art. 10 n.º 2 (vigor 1998-12-02). An SGPS must have an auditor (ROC or SROC) from the
 start of activity, unless already required by other provisions (then this rule adds nothing). -/
@@ -252,10 +307,6 @@ def interimProhibitionAvailable (dissolutionActionPending finalJudgment : Bool) 
 to the MP the infractions that determine dissolution. -/
 def igfRouting (p : Prov) : Bool × Bool := (coimaOffence p, dissolutionCause p)
 
-/-- Source: DL 495/1988 [corpo] art. 10 n.º 5 (vigor 1998-12-02). SGPS in an RGICSF art. 117 situation are also under
-Banco de Portugal special registration and supervision. -/
-def bdpSupervised (rgicsfArt117Situation : Bool) : Bool := rgicsfArt117Situation
-
 theorem art3n6_dissolution_only : coimaOffence .a3n6 = false ∧ dissolutionCause .a3n6 = true := by decide
 
 theorem art5n1c_both : coimaOffence .a5n1c = true ∧ dissolutionCause .a5n1c = true := by decide
@@ -272,7 +323,8 @@ theorem intent_frame_contains_negligence (p : Prov) (x : Int) (h : sgpsCoimaLawf
 
 /-- Source: DL 145/2009 [decreto] art. 49 n.º 2 a)-b) (vigor 1900-01-01). Advertising records are kept for five years
 from the date of first diffusion. -/
-def adRecordsKeptOk (firstDiffusion keptUntil : Date) : Bool := decide (addYears firstDiffusion 5 ≤ keptUntil)
+def adRecordsKeptOk (firstDiffusion keptUntil : Date) : Bool :=
+  decide (addMonths firstDiffusion 60 ≤ keptUntil)
 
 /-- Source: DL 145/2009 [decreto] art. 50 n.º 2 (vigor 1900-01-01). At each visit, for every device presented, a copy
 of the labelling and the instructions for use are presented or made available. Each entry: (labelling, instructions). -/
@@ -280,10 +332,10 @@ def visitCompliant (devices : List (Bool × Bool)) : Bool := devices.all fun d =
 
 /-- Source: DL 145/2009 [decreto] art. 50 n.ºs 4-5 (vigor 1900-01-01). The portaria is due within 180 days (start not
 stated: parameter) and the SNS-access despacho within 60 days after the portaria. -/
-def portariaDue (start : Date) : Date := start.addDays 180
+def portariaDue (start : Date) : Date := fimDoPrazo start 180
 
 /-- Source: DL 145/2009 [decreto] art. 50 n.º 5 (vigor 1900-01-01). Despacho due 60 days after the portaria. -/
-def despachoDue (portaria : Date) : Date := portaria.addDays 60
+def despachoDue (portaria : Date) : Date := fimDoPrazo portaria 60
 
 /-- Source: DL 145/2009 [decreto] art. 52 n.ºs 11-12 (vigor 2017-07-01). A benefit is any advantage valued in money,
 excluding regular pay for subordinate work and pay for non-subordinate work by an economically dependent provider. -/
@@ -293,35 +345,46 @@ def isReportableBenefit (valuedInMoney regularSubordinatePay dependentNonSubordi
 /-- Source: DL 145/2009 [decreto] art. 52 n.º 5 (vigor 2017-07-01). The grantor communicates the benefit on INFARMED's
 site within 30 days from its effective grant. -/
 def benefitCommunicationTimely (granted communicated : Date) : Bool :=
-  decide (communicated ≤ granted.addDays 30)
+  decide (communicated ≤ fimDoPrazo granted 30)
 
-inductive Validation | validated | refusedWithReasons | silent
-  deriving DecidableEq, Repr
+/-- The content of an answer that exists on `today` and was given by the last day `limit`; `answer`
+is its date and whether it is positive. -/
+def answeredInTime (limit today : Date) (answer : Option (Date × Bool)) : Option Bool :=
+  (answer.filter fun a => decide (a.1 ≤ today ∧ a.1 ≤ limit)).map Prod.snd
 
-/-- Source: DL 145/2009 [decreto] art. 52 n.ºs 6-8 (vigor 2017-07-01). Status of the record: the beneficiary validates
-or gives reasoned non-validation within 30 days of INFARMED's notification; silence makes the record tacitly valid
-(it can still be corrected when shown inaccurate). Returns `some true` valid, `some false` not validated, `none`
-pending. -/
-def recordStatus (notified today : Date) (v : Validation) : Option Bool :=
-  match v with
-  | .validated => some true
-  | .refusedWithReasons => some false
-  | .silent => if notified.addDays 30 < today then some true else none
+/-- Source: DL 145/2009 [decreto] art. 52 n.ºs 6-8 (vigor 2017-07-01). `response`: date and whether
+the beneficiary validated (else reasoned non-validation). Silence for 30 days makes the record
+tacitly valid, until shown inaccurate. `some true` valid, `some false` not, `none` pending. -/
+def recordStatus (notified today : Date) (response : Option (Date × Bool))
+    (provedInaccurate : Bool) : Option Bool :=
+  match answeredInTime (fimDoPrazo notified 30) today response with
+  | some validated => some validated
+  | none => if fimDoPrazo notified 30 < today then some (!provedInaccurate) else none
 
-theorem silence_never_invalid (n t : Date) : recordStatus n t .silent ≠ some false := by
-  simp only [recordStatus]; split <;> simp
+theorem silence_alone_never_invalid (n t : Date) : recordStatus n t none false ≠ some false := by
+  simp only [recordStatus, answeredInTime, Option.filter_none, Option.map_none]
+  split <;> simp
 
-/-- Source: DL 145/2009 [decreto] art. 52 n.º 9 (vigor 2017-07-01). A benefit transferred directly to entities
-intervening in the scientific/promotional action is deemed granted to the organising entity. -/
-def deemedBeneficiaryIsOrganiser (transferredToIntervenientsOfAction : Bool) : Bool :=
-  transferredToIntervenientsOfAction
+theorem late_response_ignored (n t d : Date) (b p : Bool) (h : fimDoPrazo n 30 < d) :
+    recordStatus n t (some (d, b)) p = recordStatus n t none p := by
+  have : ¬ d ≤ fimDoPrazo n 30 := Nat.not_le.mpr h
+  simp [recordStatus, answeredInTime, Option.filter, this]
+
+/-- Notified on 6 February 2026: the 30th day is Sunday, 8 March, so the record is still pending on
+the 9th. A refusal of June does not undo the tacit validity; proof of inaccuracy does. -/
+example : [9, 10].map (fun d => recordStatus ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩ none false) =
+      [none, some true] ∧
+    [false, true].map (recordStatus ⟨2026, 2, 6⟩ ⟨2026, 6, 30⟩ (some (⟨2026, 6, 15⟩, false))) =
+      [some true, some false] := by decide +kernel
 
 /-- Source: DL 145/2009 [decreto] art. 52 n.º 4 (vigor 2017-07-01). Event documentation kept five years from the end
 of the action or event. -/
-def eventDocsKeptOk (eventEnd keptUntil : Date) : Bool := decide (addYears eventEnd 5 ≤ keptUntil)
+def eventDocsKeptOk (eventEnd keptUntil : Date) : Bool :=
+  decide (addMonths eventEnd 60 ≤ keptUntil)
 
-/-- Source: DL 145/2009 [decreto] art. 52 n.º 1 (vigor 2017-07-01). Sponsorship of an event must be stated in the
-promotional and participants' documentation and in later publications, and be communicated to INFARMED beforehand. -/
+/-- Source: DL 145/2009 [decreto] art. 52 n.º 1 (vigor 2017-07-01). «Previamente» is read as before
+the day the event starts. `inPublications`: no publication so far omits the sponsorship, so it is
+true while there is none. -/
 def sponsorshipCompliant (inPromo inParticipantDocs inPublications communicated : Bool)
     (communicatedOn eventStart : Date) : Bool :=
   inPromo && inParticipantDocs && inPublications && communicated && decide (communicatedOn < eventStart)
@@ -346,11 +409,11 @@ theorem professional_only_never_to_public (w m l : Bool) :
 
 /-- Source: DL 145/2009 [decreto] art. 55 n.º 3 (vigor 2010-03-21). The sample control system is kept available for
 five years. -/
-def sampleControlKeptOk (from_ keptUntil : Date) : Bool := decide (addYears from_ 5 ≤ keptUntil)
+def sampleControlKeptOk (from_ keptUntil : Date) : Bool := decide (addMonths from_ 60 ≤ keptUntil)
 
 /-- Source: DL 145/2009 [decreto] art. 56 n.º 4 (vigor 2017-07-01). A copy of each advertisement is sent to INFARMED
 within at most 10 days of the request. -/
-def adCopyTimely (requested sent : Date) : Bool := decide (sent ≤ requested.addDays 10)
+def adCopyTimely (requested sent : Date) : Bool := decide (sent ≤ fimDoPrazo requested 10)
 
 /-- Source: DL 145/2009 [decreto] art. 61 n.º 1 (vigor 2024-04-06). Minimum coima, in cents (2 000 €). -/
 def dl145Min : Cents := 200000
@@ -414,22 +477,32 @@ def mayIssueCard (declDue declDelivered ssSubject nissAssigned nullities refuseF
 /-- Source: DL 247-B/2008 [corpo] art. 10 n.º 3 (vigor 1900-01-01). A request suspended for more than one year for
 missing fiscal declaration or non-promotion of the social-security enrolment is cancelled, without refund. -/
 def requestCancelled (suspendedSince today : Date) (dueToDeclOrEnrolment : Bool) : Bool :=
-  dueToDeclOrEnrolment && decide (addYears suspendedSince 1 < today)
-
-/-- Source: DL 247-B/2008 [corpo] art. 10 n.º 3 (vigor 1900-01-01). Refund on cancellation: none. -/
-def refundOnCancellation (_paid : Cents) : Cents := 0
+  dueToDeclOrEnrolment && decide (addMonths suspendedSince 12 < today)
 
 theorem no_niss_no_card (d dd n r : Bool) : mayIssueCard d dd true false n r = false := by
   cases d <;> cases dd <;> simp [mayIssueCard]
 
 /-! ## DL 152/2009: aquaculture animal health -/
 
-/-- Source: DL 152/2009 [decreto] art. 5 n.ºs 3-4 (vigor 2013-05-11). DGAV's opinion is due in 10 days; absent an
-opinion by then it is deemed favourable. `opinion = none`: not issued. -/
-def dgavOpinionFavourable (requested today : Date) (opinion : Option Bool) : Option Bool :=
-  match opinion with
-  | some b => some b
-  | none => if requested.addDays 10 < today then some true else none
+/-- Source: DL 152/2009 [decreto] art. 5 n.ºs 3-4 (vigor 2013-05-11). DGAV's opinion (date, whether
+favourable) is due in 10 working days; absent one by then it is deemed favourable, and a later one
+does not undo that. `none`: still pending. -/
+def dgavOpinionFavourable (requested today : Date) (opinion : Option (Date × Bool)) : Option Bool :=
+  match answeredInTime (fimDiasUteis requested 10) today opinion with
+  | some favourable => some favourable
+  | none => if fimDiasUteis requested 10 < today then some true else none
+
+theorem late_opinion_ignored (r t d : Date) (b : Bool) (h : fimDiasUteis r 10 < d) :
+    dgavOpinionFavourable r t (some (d, b)) = dgavOpinionFavourable r t none := by
+  have : ¬ d ≤ fimDiasUteis r 10 := Nat.not_le.mpr h
+  simp [dgavOpinionFavourable, answeredInTime, Option.filter, this]
+
+/-- Asked on 2 March 2026, the ten working days end on the 16th. An unfavourable opinion of June
+comes too late. -/
+example : [16, 17].map (fun d => dgavOpinionFavourable ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none) =
+      [none, some true] ∧
+    dgavOpinionFavourable ⟨2026, 3, 2⟩ ⟨2026, 6, 2⟩ (some (⟨2026, 6, 1⟩, false)) = some true := by
+  decide +kernel
 
 /-- Cases of art. 5 n.º 7. -/
 inductive AquaCase
@@ -445,14 +518,10 @@ def registrationOnly : AquaCase → Bool
   | .other => false
   | _ => true
 
-/-- Source: DL 152/2009 [decreto] art. 42 n.ºs 1-3 (vigor 2013-05-11). Measures are due when an emerging disease can
-compromise aquatic-animal health; the case goes to the Standing Committee within four weeks of informing the other
-Member States and EFTA. -/
-def emergingMeasuresDue (canCompromiseHealth : Bool) : Bool := canCompromiseHealth
-
-/-- Source: DL 152/2009 [decreto] art. 42 n.º 3 (vigor 2013-05-11). Transmission deadline: four weeks (28 days). -/
+/-- Source: DL 152/2009 [decreto] art. 42 n.º 3 (vigor 2013-05-11). The case goes to the Standing
+Committee within four weeks (28 days) of informing the other Member States and EFTA. -/
 def committeeTransmissionTimely (informed transmitted : Date) : Bool :=
-  decide (transmitted ≤ informed.addDays 28)
+  decide (transmitted ≤ fimDoPrazo informed 28)
 
 /-- Source: DL 152/2009 [decreto] art. 51 n.º 1 (vigor 1900-01-01). A zone or compartment may be declared free if
 (a) no susceptible species are present or (b) the pathogen cannot survive there, and (c) annex iv part ii conditions
@@ -511,7 +580,8 @@ theorem fineShares_sum_100 :
 /-- Source: DL 83/2023 [decreto] art. 5 (vigor 1900-01-01). DL 40/2017 art. 3 n.º 8 is set aside only while needed for
 platform interoperability and never beyond one year from the entry into force of DL 83/2023 (parameter). -/
 def art3n8SetAside (entryIntoForce today : Date) (neededForInteroperability : Bool) : Bool :=
-  neededForInteroperability && decide (entryIntoForce ≤ today) && decide (today ≤ addYears entryIntoForce 1)
+  neededForInteroperability && decide (entryIntoForce ≤ today) &&
+    decide (today ≤ addMonths entryIntoForce 12)
 
 /-! ## Portaria 851/2010: certification of training entities -/
 
@@ -523,8 +593,9 @@ inductive CertRequest
   | sectoralTransfer         -- n.º 3: transfer between entities established in Portugal
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 851/2010 [decreto] art. 10-A n.ºs 1-3 (vigor 2013-09-24). Decision period in days; the sectoral
-legislation's period (if any) prevails for sectoral requests. -/
+/-- Source: Portaria 851/2010 [decreto] art. 10-A n.ºs 1-3 (vigor 2013-09-24). Decision period in
+working days; the sectoral legislation's period (if any, read in the same days) prevails for
+sectoral requests. -/
 def decisionDays (r : CertRequest) (sectoralPeriod : Option Nat) : Nat :=
   match r with
   | .qualityPolicy => 90
@@ -538,7 +609,7 @@ requests, when no decision by the end of the period counted from filing with pro
 def tacitlyApproved (r : CertRequest) (sectoralPeriod : Option Nat) (filedWithFeeProof : Date)
     (decided : Option Date) (today : Date) : Bool :=
   r != .qualityPolicy &&
-  let deadline := filedWithFeeProof.addDays (decisionDays r sectoralPeriod)
+  let deadline := fimDiasUteis filedWithFeeProof (decisionDays r sectoralPeriod)
   decide (deadline < today) &&
   match decided with
   | some d => decide (deadline < d)
@@ -548,15 +619,28 @@ theorem quality_policy_never_tacit (p : Option Nat) (f : Date) (d : Option Date)
     tacitlyApproved .qualityPolicy p f d t = false := by
   simp [tacitlyApproved]
 
-/-- Source: Portaria 851/2010 [decreto] art. 16 n.ºs 1, 2, 4, 5 (vigor 2013-09-24). Revocation outcome. A first
-(non-repeated) regularisable breach gets, on request, up to 120 consecutive days; revocation then only if not
-regularised in time; opposing the audit leads to revocation. Other breaches: revocation according to gravity
-(judgment input). -/
-def revoke (repeatOfPriorAudit regularisable requestedPeriod : Bool) (grantedDays : Nat)
-    (regularisedInTime opposedAudit revokeByGravity : Bool) : Bool :=
+/-- Filed on 2 March 2026 with no decision, the sixty working days end on 27 May. -/
+example : [27, 28].map (fun d => tacitlyApproved .sectoralNational none ⟨2026, 3, 2⟩ none
+    ⟨2026, 5, d⟩) = [false, true] := by decide +kernel
+
+/-- Free provision of services: a decision of 23 March 2026 is within the fifteen working days. -/
+example : tacitlyApproved .sectoralFreeProvision none ⟨2026, 3, 2⟩ (some ⟨2026, 3, 23⟩)
+    ⟨2026, 3, 24⟩ = false := by decide +kernel
+
+/-- Source: Portaria 851/2010 [decreto] art. 16 n.ºs 1, 2, 4, 5 (vigor 2013-09-24). Revocation on
+`today`; `none` while the period to regularise runs. A period above 120 days is not one n.º 2
+allows, and the text gives it no effect: n.º 1 decides, by gravity. In another reading it counts as
+120 days. -/
+def revoke (repeatOfPriorAudit regularisable requestedPeriod : Bool) (grantedOn : Date)
+    (grantedDays : Nat) (regularisedOn : Option Date) (today : Date)
+    (opposedAudit revokeByGravity : Bool) : Option Bool :=
   if !repeatOfPriorAudit && regularisable && requestedPeriod && grantedDays ≤ 120 then
-    opposedAudit || !regularisedInTime
-  else revokeByGravity
+    let limit := fimDoPrazo grantedOn grantedDays
+    if opposedAudit then some true
+    else if regularisedOn.any (fun r => decide (r ≤ today ∧ r ≤ limit)) then some false
+    else if emFalta limit today regularisedOn then some true
+    else none
+  else some revokeByGravity
 
 /-- Source: Portaria 851/2010 [decreto] art. 16 n.º 6 (vigor 2013-09-24). Lapse of the certification. -/
 def certificationLapses (extinctWithoutTransfer foreignEntityLostLegality : Bool)
@@ -564,9 +648,14 @@ def certificationLapses (extinctWithoutTransfer foreignEntityLostLegality : Bool
   extinctWithoutTransfer || foreignEntityLostLegality ||
   (establishedInPT && 2 ≤ consecutiveYearsWithoutTraining) || banned
 
-theorem regularised_not_revoked (g : Nat) (hg : g ≤ 120) (b : Bool) :
-    revoke false true true g true false b = false := by
-  simp [revoke, hg]
+theorem regularised_not_revoked (s r t : Date) (g : Nat) (b : Bool) (hg : g ≤ 120)
+    (ht : r ≤ t) (hr : r ≤ fimDoPrazo s g) :
+    revoke false true true s g (some r) t false b = some false := by
+  simp [revoke, hg, ht, hr]
+
+/-- A 30-day period granted on 6 February 2026 ends on 9 March: no revocation until then. -/
+example : [9, 10].map (fun d => revoke false true true ⟨2026, 2, 6⟩ 30 none ⟨2026, 3, d⟩
+    false false) = [none, some true] := by decide +kernel
 
 /-- Source: Portaria 851/2010 [decreto] art. 18 n.º 2 (vigor 2013-09-24). Number of members of the council, given the
 number of ministers tutoring art. 6 n.º 3 entities and the numbers of union and employer confederations. -/
@@ -580,5 +669,25 @@ def meetingConvened (presidentInitiative : Bool) (initiators members : Nat) : Bo
 
 /-- Source: Portaria 851/2010 [decreto] art. 18 n.º 3 (vigor 2013-09-24). At most three independent experts. -/
 def expertsOk (experts : Nat) : Bool := experts ≤ 3
+
+/-! ### Ends on a Sunday or holiday -/
+
+/-- DL 495/1988: six months from 16 February 2026 end on Sunday, 16 August; the extended window of a
+2026 sale on Sunday, 31 December 2028; 30 days from 6 February on Sunday, 8 March; and 30 June 2024
+was a Sunday. -/
+example : reinvestmentDeadline ⟨2026, 2, 16⟩ 0 = ⟨2026, 8, 17⟩ ∧
+    reinvestmentDeadline ⟨2026, 2, 16⟩ oneMillionContos = ⟨2029, 1, 2⟩ ∧
+    [9, 10].map (fun d => registrarCommunicationTimely ⟨2026, 2, 6⟩ ⟨2026, 3, d⟩) =
+      [true, false] ∧
+    [1, 2].map (fun d => annualInventoryTimely 2024 ⟨2024, 7, d⟩) = [true, false] := by
+  decide +kernel
+
+/-- DL 145/2009 and DL 152/2009: ends on Sundays, and four weeks from 13 May 2026 on 10 June. -/
+example : benefitCommunicationTimely ⟨2026, 2, 6⟩ ⟨2026, 3, 9⟩ = true ∧
+    adCopyTimely ⟨2026, 3, 5⟩ ⟨2026, 3, 16⟩ = true ∧
+    portariaDue ⟨2025, 9, 9⟩ = ⟨2026, 3, 9⟩ ∧
+    despachoDue ⟨2026, 1, 14⟩ = ⟨2026, 3, 16⟩ ∧
+    committeeTransmissionTimely ⟨2026, 5, 13⟩ ⟨2026, 6, 11⟩ = true := by
+  decide +kernel
 
 end Law.Acts.Varios.P1804
