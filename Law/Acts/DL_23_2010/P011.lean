@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 23/2010 (cogeração): definitions, remuneration modalities, licensing, alterations, disqualification
@@ -13,46 +14,78 @@ content and network information deadline), 15 (procedure deadlines), 16 (decisio
 24 (EEGO audits), 26 (national potential assessment), 27 (EEGO annual report).
 
 ## Modelling choices and readings
-* Powers are `Nat` kW (1 MW = 1000 kW), months/days/hours are `Nat`, percentages are milli-percent (`Rate`, 1 % = 1000)
-  or cross-multiplied integers; no rounding is stated by the statute so none is applied.
+* Powers are `Nat` kW (1 MW = 1000 kW), terms, antecedences and hours are `Nat`, percentages are
+  milli-percent (`Rate`, 1 % = 1000) or cross-multiplied integers; no rounding is stated by the
+  statute so none is applied.
 * Judgment facts ("procura economicamente justificável", "motivo", opinions, fundamentação) are `Bool`/`Nat` inputs.
 * 2-A e): "pelo menos 10 %" is non-strict; for pequena dimensão/microcogeração any positive saving is enough ("de que
   resulte uma poupança"), read as strictly positive. d) "cogeração eficiente" is the positive-saving case that is not e).
 * 2-A a) calor útil is read as the thermal energy minus auxiliary consumption, capped by the justified demand.
 * 4 n.º 1: the special modality is available to installations meeting both requirements; whether the cogerador opts
   for it is an input (art. 18 n.º 1 b) speaks of "regime de opção"). Otherwise the general modality applies.
-* 4-B n.º 5: "primeiros 10 anos" is read as strictly fewer than 120 months after the title.
+* The diploma has no counting rule of its own. It says "dias úteis" only in arts. 10 n.º 5 and 19-B
+  n.º 4. Deadlines in days, and ends in months, are dates.
+* 4-B n.º 5: "primeiros 10 anos" runs through the last day of the 10 years after the title (CC art.
+  279 c)); it is a duration, so the end does not pass.
 * 4-C: the formula is C = P × V × Kt with Kt in milli-percent, so the result is in units of 10⁻⁵ cent (`Law.scaled`).
   VCIEG (n.º 2) is taken as an input: the DB text of its formula is garbled (summation signs lost, constants "13" and
   "4.50012" unreadable as to meaning), so the expression is not encoded. Kt thresholds: > 7,5 % gives 50 %; 5 % to 7,5 %
-  both inclusive gives 30 %; < 5 % gives 0, so there is no gap (`kt_boundaries`).
-* 5: "120 meses" means the regime runs while fewer than 120 months have elapsed since the title; the extension is
-  60 months; art. 18-A n.º 6 adds at most 36 months (`maxSpecialDuration`).
+  both inclusive gives 30 %; < 5 % gives 0, so there is no gap (`kt_boundaries`). With no installed
+  power in the SEN there is no share, and Kt is 0.
+* 4-C n.º 4 and 27 n.º 3: 30 September and 30 April are ends for an act and pass from a Sunday or
+  holiday (CC art. 279 e)). The same for the 90 days of art. 24 n.º 5. The other reading keeps the
+  date.
+* 5 n.º 1 and 18-A n.º 6: the special modality runs through the last day of 120 months after the
+  title, 60 more with the extension, plus the supplementary months granted (36 at most). The end
+  does not pass (`special_never_beyond_max`).
 * 5-A n.º 2 a): an opposition to renewal is effective only if made in writing at least 60 days before the end of the
   term; n.º 3 makes the CUR's opposition mandatory when DGEG's reasoned dispatch is homologated.
 * 6: "pelo menos dois anos" is read as at least 24 months.
-* 10 n.º 2 a): the favourable opinion must be at most 6 months old at the application.
-* 15 n.º 1/2: the 10 days run from the request and a supplement delivered on day 10 is in time.
-* 16 n.º 5-7: a license start period of at most 36 months, plus up to two extensions of 12 months each.
+* 10 n.º 2 a): the favourable opinion is dated between the same day 6 months before the application
+  and the application.
+* 10 n.º 5 and 14 n.º 4: the operator has 44 (88) working days for the opinion of art. 10 and 40
+  (90) consecutive days for the information of art. 14, with the end passing from a Sunday or
+  holiday. It is asked before the procedure, of an operator that does not license. The other reading
+  counts working days, the information being an act of an administrative procedure: asked on
+  2-3-2026, it is due on 28-4-2026 and not on 11-4-2026. The information of art. 14 n.º 2 b) and the
+  opinion of art. 10 n.º 2 a) are read as two documents, each with its own deadline, so the
+  difference is not a finding.
+* 15 n.º 1, 2 and 4, 16 n.º 1: "dias" of the licensing procedure are working days (CPA art. 87 c));
+  the other reading counts consecutive days. The request is refused only after the last of the 10
+  days.
+* 16 n.º 5-7: a license start period of at most 36 months, plus up to two extensions of 12 months
+  each. Starting operation is an act, so the end passes from a Sunday or holiday (CC art. 279 e));
+  in the other reading it does not. The license lapses only after that day.
 * 18-A n.º 1 a): the 20 % limit is inclusive ("até ao limite"). b): the exception "exceto quando ... perda de cliente"
   is read as making the zone change an ordinary alteration also when it involves relocation.
-* 19-B n.º 7-10: payments are modelled per tariff amount `T` and art. 24 DL 153/2014 value `V` (inputs); n.º 9 "a
-  diferença" is read as received minus V truncated at zero.
+* 18-A n.º 6: an alteration that costs more than 50 % of a new comparable unit is a substantial
+  renewal (art. 2-A r)), so it gives no supplementary extension. In the other reading a
+  reinforcement is not a "renovação", and its cost does not make it substantial.
+* 19-B n.º 1: a period fixed outside 3 to 8 months counts as not fixed, and the 6 months apply. The
+  other reading cuts it to the nearer limit.
+* 19-B n.º 3: the new audit comes only after the last day of the three months, which does not pass:
+  notified on 10-3-2026, from 11-6-2026, though 10-6 is a holiday. In the reading in which it
+  passes, from 12-6-2026. A conversion request or an auditor's report dated up to today prevents it;
+  in the other reading only one filed within the three months does.
+* 19-B n.º 4: the declaration comes once the cogerador has pronounced, or after the last of the five
+  working days.
+* 19-B n.º 7-10: payments are modelled per tariff amount and art. 24 DL 153/2014 value, both in
+  cents. The results are in hundredths of a cent, so 75 % is exact. n.º 9 "a diferença" is read as
+  the amount received minus that value, truncated at zero. Who reports the loss without taking
+  measures gets nothing, the suspension of n.º 6.
 * 24 n.º 2: "um terço" is read as at least ceil(N/3) audits (3 × audits ≥ N); n.º 4 "mais de cinco pontos
   percentuais" is strict on the absolute change.
+* DL 172/2006, cited in arts. 2-A g), 4 n.º 2, 19 n.º 3 and 20, was revoked by DL 15/2022 art. 305,
+  and DL 15/2022 does not apply to cogeneration (art. 2 n.º 2 a)). The references are kept as
+  written.
 
 ## Findings
-* Art. 14 n.º 4 has a wrong cross-reference: it speaks of «A informação referida na primeira parte
-  da alínea b) do número anterior», but the number before is n.º 3, which has no alíneas. The
-  information is the one of n.º 2 b).
-
-## Notes (not findings)
-* `art14_n4_stricter_than_art10_n5`: the network operator has «40 dias, ou de 90 dias» for the
-  information of art. 14 n.º 4 and «44 dias úteis, ou de 88 dias úteis» for the opinion of art. 10
-  n.º 5. The two deadlines would conflict only if the information of art. 14 n.º 2 b) («Informação
-  sobre a existência de capacidade de receção e as condições de ligação à rede») and the «parecer
-  favorável» of art. 10 n.º 2 a) were the same document. Read as different documents, each has its
-  own deadline, so this part is not a finding.
+* Art. 14 has three wrong cross-references. N.º 4 speaks of «A informação referida na primeira parte
+  da alínea b) do número anterior», but the number before is n.º 3, which has no alíneas: the
+  information is that of n.º 2 b). N.º 2 b) asks for «as condições de ligação à rede, nos termos do
+  n.º 3», but n.º 3 is about the permit of the urban operation: the network information is in n.º 4.
+  N.º 2 f) refers to «o conceito de calor útil definido no artigo 2.º», but art. 2 was revoked by DL
+  68-A/2015 art. 42 n.º 1 c), and the definition is in art. 2-A a).
 
 ## Left out
 2-A: definitions without a decidable condition (b, c, g to i, k, l, n to q, s); 4 n.º 2-3 (portaria), 4-B n.º 3-4, 6
@@ -64,6 +97,8 @@ audiência prévia, 16 n.º 3-4 (reasons and publicity), 18-A n.º 3 portaria, 1
 namespace Law.Acts.DL_23_2010.P011
 
 open Law
+open Law.Prazos (addMonths mesesAntes passaFim emFalta fimDoPrazo fimDiasUteis cpaEnd calendario
+  cpa_ge_cont)
 
 /-! ## Article 2-A -/
 
@@ -167,11 +202,21 @@ def submodalityAEligible (injectionKW : Nat) (selfConsumption : Prop) : Prop :=
 def submodalityOf (aEligible : Prop) [Decidable aEligible] (wantsCurContract : Bool) : Submodality :=
   if aEligible ∧ wantsCurContract = true then .A else .B
 
-/-- Source: DL 23/2010 [decreto] art. 4-B n.º 5 (vigor 1900-01-01). Fixed monthly compensation is due by grid-connected self-consumption units in the first 10 years (fewer than 120 months) after the operating title. -/
-def compensationDue (selfConsumptionOrAssociatedUnitConsumes connectedToRESP : Bool) (monthsSinceTitle : Nat) : Prop :=
-  selfConsumptionOrAssociatedUnitConsumes = true ∧ connectedToRESP = true ∧ monthsSinceTitle < 120
+/-- Source: DL 23/2010 [decreto] art. 4-B n.º 5 (vigor 1900-01-01). Monthly compensation of a
+grid-connected self-consumption unit, through the last day of the 10 years after the operating
+title. -/
+def compensationDue (selfConsumptionOrAssociatedUnitConsumes connectedToRESP : Bool)
+    (titulo hoje : Date) : Prop :=
+  selfConsumptionOrAssociatedUnitConsumes = true ∧ connectedToRESP = true ∧
+  titulo ≤ hoje ∧ hoje ≤ addMonths titulo 120
 
-instance (a b : Bool) (m : Nat) : Decidable (compensationDue a b m) := by unfold compensationDue; infer_instance
+instance (a b : Bool) (titulo hoje : Date) : Decidable (compensationDue a b titulo hoje) := by
+  unfold compensationDue
+  infer_instance
+
+example : compensationDue true true ⟨2016, 1, 10⟩ ⟨2026, 1, 10⟩ ∧
+    ¬ compensationDue true true ⟨2016, 1, 10⟩ ⟨2026, 1, 11⟩ := by
+  decide +kernel
 
 /-- Source: DL 23/2010 [decreto] art. 4-B n.º 4 (vigor 1900-01-01). Refusing the CUR contract places the producer in B. -/
 theorem refuses_cur_goes_B (a : Prop) [Decidable a] : submodalityOf a false = .B := by
@@ -185,37 +230,53 @@ inductive VoltageLevel | MAT | AT | MT | BTE | BTNge | BTNlt
 /-- Source: DL 23/2010 [decreto] art. 4-C n.º 1 f) (vigor 1900-01-01). Normal low voltage level: BTN(>) when contracted power is at least 20,7 kVA (20 700 VA), BTN(<) below. -/
 def btnLevel (contractedVA : Nat) : VoltageLevel := if contractedVA ≥ 20700 then .BTNge else .BTNlt
 
-/-- Source: DL 23/2010 [decreto] art. 4-C n.º 3 (vigor 1900-01-01). Kt in milli-percent from the share of associated-unit cogeneration (submodality A plus B consuming in associated units) in the SEN installed power: above 7,5 % gives 50 %; 5 % to 7,5 % gives 30 %; below 5 % gives 0. -/
+/-- Source: DL 23/2010 [decreto] art. 4-C n.º 3 (vigor 1900-01-01). Kt in milli-percent from the
+share of associated-unit cogeneration (submodality A plus B consuming in associated units) in the
+SEN installed power: above 7,5 % gives 50 %; 5 % to 7,5 % gives 30 %; below 5 % gives 0, as does a
+SEN with no installed power. -/
 def ktMilliPct (assocKW totalKW : Nat) : Nat :=
-  if assocKW * 1000 > totalKW * 75 then 50000
+  if totalKW = 0 then 0
+  else if assocKW * 1000 > totalKW * 75 then 50000
   else if assocKW * 20 ≥ totalKW then 30000
   else 0
 
 /-- Source: DL 23/2010 [decreto] art. 4-C n.º 1 (vigor 1900-01-01). Compensation C = PCOG × VCIEG × Kt (kW × cents/kW × milli-percent, units of 10⁻⁵ cent). -/
 def compensation (pKW : Nat) (vcieg : Int) (kt : Nat) : Int := scaled ((pKW : Int) * vcieg) (kt : Int)
 
-/-- Source: DL 23/2010 [decreto] art. 4-C n.º 4 (vigor 1900-01-01). The DGEG verification for year `year` is communicated to ERSE by 30 September of the previous year. -/
-def thresholdCommunicationOnTime (year : Nat) (d : Date) : Prop := d ≤ ⟨year - 1, 9, 30⟩
+/-- Source: DL 23/2010 [decreto] art. 4-C n.º 4 (vigor 1900-01-01). The DGEG verification for `year`
+is communicated to ERSE by 30 September of the previous year, passed from a Sunday or holiday. -/
+def thresholdCommunicationOnTime (year : Nat) (d : Date) : Prop := d ≤ passaFim ⟨year - 1, 9, 30⟩
 
 instance (y : Nat) (d : Date) : Decidable (thresholdCommunicationOnTime y d) := by
   unfold thresholdCommunicationOnTime; infer_instance
 
 theorem kt_values (a t : Nat) : ktMilliPct a t = 0 ∨ ktMilliPct a t = 30000 ∨ ktMilliPct a t = 50000 := by
-  unfold ktMilliPct; split <;> (try split) <;> simp
+  unfold ktMilliPct
+  repeat' split
+  all_goals simp
 
 /-- Kt always lies in the 0 % to 50 % range of art. 4-C n.º 1 d). -/
 theorem kt_in_range (a t : Nat) : ktMilliPct a t ≤ 50000 := by
-  unfold ktMilliPct; split <;> (try split) <;> omega
+  unfold ktMilliPct
+  repeat' split
+  all_goals omega
 
 theorem kt_monotone (a b t : Nat) (h : a ≤ b) : ktMilliPct a t ≤ ktMilliPct b t := by
   unfold ktMilliPct
-  split <;> (try split) <;> (try split) <;> (try split) <;> omega
+  repeat' split
+  all_goals omega
 
 /-- Exactly 7,5 % and exactly 5 % both give 30 %: the three cases of n.º 3 leave no gap. -/
 theorem kt_boundaries (t : Nat) (h : 0 < t) :
     ktMilliPct (3 * t) (40 * t) = 30000 ∧ ktMilliPct t (20 * t) = 30000 := by
   unfold ktMilliPct
-  refine ⟨?_, ?_⟩ <;> (split <;> (try split) <;> omega)
+  refine ⟨?_, ?_⟩
+  all_goals repeat' split
+  all_goals omega
+
+example : ktMilliPct 0 0 = 0 ∧ thresholdCommunicationOnTime 2030 ⟨2029, 10, 1⟩ ∧
+    ¬ thresholdCommunicationOnTime 2030 ⟨2029, 10, 2⟩ := by
+  decide +kernel
 
 theorem compensation_zero_kt (p : Nat) (v : Int) : compensation p v 0 = 0 := by
   unfold compensation scaled; simp
@@ -232,10 +293,6 @@ theorem compensation_le_half (p : Nat) (v : Int) (hv : 0 ≤ v) (kt : Nat) (hk :
 def extensionGranted (requested alreadyExtended savingsOk premiumsRevisedOrNA : Bool) : Bool :=
   requested && !alreadyExtended && savingsOk && premiumsRevisedOrNA
 
-/-- Source: DL 23/2010 [decreto] art. 5 n.º 1 (vigor 2015-05-05). Special modality in force while its conditions hold and fewer than 120 months (180 with the extension) have elapsed since the title. -/
-def specialModalityInForce (conditionsHold : Bool) (extended : Bool) (monthsSinceTitle : Nat) : Prop :=
-  conditionsHold = true ∧ monthsSinceTitle < (if extended then 120 + 60 else 120)
-
 /-- Source: DL 23/2010 [decreto] art. 18-A n.º 6 (vigor 1900-01-01). Supplementary extension of the special modality of at most three years for a qualifying non-substantial alteration. -/
 def supplementaryExtensionMonths : Nat := 36
 
@@ -245,6 +302,49 @@ def maxSpecialDuration : Nat := 120 + 60 + supplementaryExtensionMonths
 theorem maxSpecialDuration_eq : maxSpecialDuration = 216 := by decide
 
 theorem extension_only_once : extensionGranted true true true true = false := by decide
+
+/-- Source: DL 23/2010 [decreto] art. 5 n.º 1 (vigor 2015-05-05), art. 18-A n.º 6. In force while
+its conditions hold, through the last day of 120 months after the title (180 with the extension)
+plus the supplementary months granted, 36 at most. -/
+def specialModalityInForce (conditionsHold extended : Bool) (titulo hoje : Date)
+    (suplementar : Nat) : Prop :=
+  conditionsHold = true ∧ titulo ≤ hoje ∧ hoje ≤ addMonths titulo
+    ((if extended then 120 + 60 else 120) + min suplementar supplementaryExtensionMonths)
+
+instance (c e : Bool) (titulo hoje : Date) (s : Nat) :
+    Decidable (specialModalityInForce c e titulo hoje s) := by
+  unfold specialModalityInForce
+  infer_instance
+
+theorem addMonths_le_addMonths (t : Date) {j k : Nat} (h : j ≤ k) :
+    addMonths t j ≤ addMonths t k := by
+  rcases Nat.eq_or_lt_of_le h with rfl | hlt
+  · exact Nat.le_refl _
+  have hd : ∀ y m, Date.daysInMonth y m ≤ 31 := fun y m => by
+    unfold Date.daysInMonth
+    repeat' split
+    all_goals omega
+  have h1 := hd (t.y + (t.m - 1 + j) / 12) ((t.m - 1 + j) % 12 + 1)
+  have h2 := hd (t.y + (t.m - 1 + k) / 12) ((t.m - 1 + k) % 12 + 1)
+  show (addMonths t j).key ≤ (addMonths t k).key
+  simp only [addMonths, Date.key]
+  omega
+
+theorem special_never_beyond_max (conditions extended : Bool) (titulo hoje : Date)
+    (suplementar : Nat) (h : specialModalityInForce conditions extended titulo hoje suplementar) :
+    hoje ≤ addMonths titulo maxSpecialDuration := by
+  refine Nat.le_trans h.2.2 (addMonths_le_addMonths titulo ?_)
+  unfold maxSpecialDuration supplementaryExtensionMonths
+  split <;> omega
+
+/-- Title of 10-1-2016: the 120 months end on 10-1-2026. Month 200 (10-9-2032) is inside the
+extensions only with the supplementary one, which stops at 36 months. -/
+example : specialModalityInForce true false ⟨2016, 1, 10⟩ ⟨2026, 1, 10⟩ 0 ∧
+    ¬ specialModalityInForce true false ⟨2016, 1, 10⟩ ⟨2026, 1, 11⟩ 0 ∧
+    specialModalityInForce true true ⟨2016, 1, 10⟩ ⟨2032, 9, 10⟩ 36 ∧
+    ¬ specialModalityInForce true true ⟨2016, 1, 10⟩ ⟨2032, 9, 10⟩ 0 ∧
+    ¬ specialModalityInForce true true ⟨2016, 1, 10⟩ ⟨2034, 1, 11⟩ 100 := by
+  decide +kernel
 
 /-! ## Article 5-A -/
 
@@ -294,9 +394,22 @@ theorem licensor_boundary : licensor 10000 = .directorGeral ∧ licensor 10001 =
 
 /-! ## Article 10 -/
 
-/-- Source: DL 23/2010 [decreto] art. 10 n.º 2 (vigor 2015-05-05). Connection conditions exist: general modality needs a favourable operator opinion issued in the 6 months before the application; special needs DGEG's allocation of injection power. -/
-def connectionConditionsExist (special : Bool) (opinionFavourable : Bool) (opinionAgeMonths : Nat) (injectionAllocated : Bool) : Prop :=
-  if special then injectionAllocated = true else opinionFavourable = true ∧ opinionAgeMonths ≤ 6
+/-- Source: DL 23/2010 [decreto] art. 10 n.º 2 (vigor 2015-05-05). Connection conditions exist: the
+general modality needs a favourable operator opinion issued in the 6 months before the application;
+the special one needs DGEG's allocation of injection power. -/
+def connectionConditionsExist (special opinionFavourable : Bool) (parecer pedido : Date)
+    (injectionAllocated : Bool) : Prop :=
+  if special then injectionAllocated = true
+  else opinionFavourable = true ∧ mesesAntes pedido 6 ≤ parecer ∧ parecer ≤ pedido
+
+instance (s f : Bool) (parecer pedido : Date) (a : Bool) :
+    Decidable (connectionConditionsExist s f parecer pedido a) := by
+  unfold connectionConditionsExist
+  infer_instance
+
+example : ¬ connectionConditionsExist false true ⟨2026, 1, 5⟩ ⟨2026, 7, 25⟩ false ∧
+    connectionConditionsExist false true ⟨2026, 1, 25⟩ ⟨2026, 7, 25⟩ false := by
+  decide +kernel
 
 /-- Source: DL 23/2010 [decreto] art. 10 n.º 3 (vigor 2015-05-05). Receiving capacity is inadequate when injected power exceeds capacity at the connection point, unless the network can be reinforced and the cogerador bears the cost. -/
 def receptionInadequate (injectedKW capacityKW : Nat) (reinforcementPossibleAndPaid : Bool) : Prop :=
@@ -314,18 +427,23 @@ inductive GridOperator | RNT | RND
 /-- Source: DL 23/2010 [decreto] art. 10 n.º 4 (vigor 2015-05-05). Opinion issued by the transmission operator above 50 MW electric, by the distribution operator otherwise. -/
 def opinionOperator (electricKW : Nat) : GridOperator := if electricKW > 50000 then .RNT else .RND
 
-/-- Source: DL 23/2010 [decreto] art. 10 n.º 5 (vigor 2015-05-05). Opinion due within 44 working days, or 88 when the other interconnected operator must be consulted. -/
-def opinionOnTime10 (workingDays : Nat) (consultsOtherOperator : Bool) : Prop :=
-  workingDays ≤ (if consultsOtherOperator then 88 else 44)
+/-- Source: DL 23/2010 [decreto] art. 10 n.º 5 (vigor 2015-05-05). Opinion delivered on `x`, by the
+last of 44 working days after the request, or of 88 when the other interconnected operator must be
+consulted; the day of `fimDiasUteis`, compared as a day number. -/
+def opinionOnTime10 (pedido x : Date) (consultsOtherOperator : Bool) : Bool :=
+  decide (x.toDays ≤
+    cpaEnd calendario false pedido.toDays (if consultsOtherOperator then 88 else 44))
 
 /-- Source: DL 23/2010 [decreto] art. 10 n.º 6 (vigor 2015-05-05). Priority in obtaining connection: fuel emission coefficient not above that of natural gas. -/
 def hasConnectionPriority (fuelEmissionCoeff gasCoeff : Nat) : Prop := fuelEmissionCoeff ≤ gasCoeff
 
 /-! ## Article 14 -/
 
-/-- Source: DL 23/2010 [decreto] art. 14 n.º 4 (vigor 2015-05-05). Network information due within 40 calendar days, or 90 when another operator must be consulted. -/
-def infoOnTime14 (days : Nat) (consultsOtherOperator : Bool) : Prop :=
-  days ≤ (if consultsOtherOperator then 90 else 40)
+/-- Source: DL 23/2010 [decreto] art. 14 n.º 4 (vigor 2015-05-05). Network information given on `x`,
+within 40 days of the request, or 90 when another operator must be consulted; the end passes from a
+Sunday or holiday. -/
+def infoOnTime14 (pedido x : Date) (consultsOtherOperator : Bool) : Bool :=
+  decide (x ≤ fimDoPrazo pedido (if consultsOtherOperator then 90 else 40))
 
 /-- Source: DL 23/2010 [decreto] art. 14 n.º 4 (vigor 2015-05-05). Information provided by the transmission operator above 50 MW electric, by the distribution operator otherwise. -/
 def infoOperator14 (electricKW : Nat) : GridOperator := opinionOperator electricKW
@@ -354,39 +472,64 @@ def applicationComplete (a : Application) (thermalKW : Nat) (renewableApplies en
 /-- Source: DL 23/2010 [decreto] art. 14 n.º 3 (vigor 2015-05-05). When an urban operation is involved the building permit cannot issue before the production license. -/
 def permitMayIssue (urbanOperation licenseIssued : Bool) : Prop := urbanOperation = true → licenseIssued = true
 
-/-- Not a finding: the deadlines of art. 14 n.º 4 and art. 10 n.º 5 differ, so the same document
-would be late under one and on time under the other. They are read as two documents, each with its
-own deadline. -/
-theorem art14_n4_stricter_than_art10_n5 :
-    ∃ calendar working : Nat, working ≤ calendar ∧
-      ¬ infoOnTime14 calendar false ∧ opinionOnTime10 working false := by
-  refine ⟨41, 30, by omega, ?_, ?_⟩
-  · unfold infoOnTime14; simp
-  · unfold opinionOnTime10; simp
+/-- Whoever delivers within 40 consecutive days of the request is also on time under art. 10 n.º 5,
+whether or not the other operator is consulted. -/
+theorem forty_days_within_art10 (pedido x : Date) (consults : Bool)
+    (h : x.toDays ≤ pedido.toDays + 40) : opinionOnTime10 pedido x consults = true := by
+  have hn : 40 ≤ (if consults then 88 else 44) := by split <;> omega
+  have := cpa_ge_cont calendario pedido.toDays (if consults then 88 else 44)
+  simp only [opinionOnTime10, decide_eq_true_eq]
+  omega
 
-/-- Whatever is on time under art. 14 n.º 4 (no consultation) is on time under art. 10 n.º 5: the second never bites. -/
-theorem art14_implies_art10 (c w : Nat) (hw : w ≤ c) (h : infoOnTime14 c false) : opinionOnTime10 w false := by
-  unfold infoOnTime14 opinionOnTime10 at *; simp at *; omega
+/-- Asked on 2-3-2026, the information is due on Saturday, 11-4; the opinion of art. 10 is still in
+time on 13-4. -/
+example : infoOnTime14 ⟨2026, 3, 2⟩ ⟨2026, 4, 11⟩ false = true ∧
+    infoOnTime14 ⟨2026, 3, 2⟩ ⟨2026, 4, 13⟩ false = false ∧
+    opinionOnTime10 ⟨2026, 3, 2⟩ ⟨2026, 4, 13⟩ false = true := by
+  decide +kernel
 
 /-! ## Article 15 -/
 
-/-- Source: DL 23/2010 [decreto] art. 15 n.º 1 (vigor 1900-01-01). DGEG checks conformity within 20 days of receipt. -/
-def conformityCheckOnTime (daysSinceReceipt : Nat) : Prop := daysSinceReceipt ≤ 20
+/-- Source: DL 23/2010 [decreto] art. 15 n.º 1 (vigor 1900-01-01). DGEG checks conformity, on `x`,
+within 20 working days of receipt. -/
+def conformityCheckOnTime (recepcao x : Date) : Bool := decide (x ≤ fimDiasUteis recepcao 20)
 
-/-- Source: DL 23/2010 [decreto] art. 15 n.º 1 2 (vigor 1900-01-01). The application is rejected when requested missing elements are not supplied within 10 days. -/
-def rejectedForMissingElements (requested : Bool) (suppliedWithinDays : Option Nat) : Prop :=
-  requested = true ∧ (match suppliedWithinDays with | none => True | some d => d > 10)
+/-- Source: DL 23/2010 [decreto] art. 15 n.º 1 2 (vigor 1900-01-01). On `hoje`, the application is
+refused: the last of the 10 working days after DGEG's request for elements has passed and they were
+not supplied by it. -/
+def rejectedForMissingElements (pedidoElementos hoje : Date) (entrega : Option Date) : Bool :=
+  emFalta (fimDiasUteis pedidoElementos 10) hoje entrega
 
-/-- Source: DL 23/2010 [decreto] art. 15 n.º 3 4 (vigor 1900-01-01). The operator's opinion is due within 20 days of DGEG's request. -/
-def operatorOpinionOnTime (daysSinceRequest : Nat) : Prop := daysSinceRequest ≤ 20
+/-- Source: DL 23/2010 [decreto] art. 15 n.º 3 4 (vigor 1900-01-01). The operator's opinion, given
+on `x`, is due within 20 working days of DGEG's request. -/
+def operatorOpinionOnTime (pedido x : Date) : Bool := decide (x ≤ fimDiasUteis pedido 20)
 
-theorem day10_supplement_in_time : ¬ rejectedForMissingElements true (some 10) := by
-  unfold rejectedForMissingElements; simp
+theorem act_on_last_day_not_missing (limite hoje : Date) :
+    emFalta limite hoje (some limite) = false := by
+  have h : limite ≤ limite := Nat.le_refl _
+  simp [emFalta, h]
+
+theorem day10_supplement_in_time (pedidoElementos hoje : Date) :
+    rejectedForMissingElements pedidoElementos hoje
+      (some (fimDiasUteis pedidoElementos 10)) = false :=
+  act_on_last_day_not_missing _ hoje
+
+/-- From Monday, 2-3-2026: the elements by 16-3, the check and the opinion by 30-3. -/
+example : [16, 17].map (fun d => rejectedForMissingElements ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none) =
+      [false, true] ∧
+    [30, 31].map (fun d => conformityCheckOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [30, 31].map (fun d => operatorOpinionOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Article 16 -/
 
-/-- Source: DL 23/2010 [decreto] art. 16 n.º 1 (vigor 1900-01-01). The licensor decides (or drafts a decision) within 30 days of concluding the procedure. -/
-def decisionOnTime (daysSinceConclusion : Nat) : Prop := daysSinceConclusion ≤ 30
+/-- Source: DL 23/2010 [decreto] art. 16 n.º 1 (vigor 1900-01-01). The licensor decides (or drafts a
+decision), on `x`, within 30 working days of concluding the procedure. -/
+def decisionOnTime (conclusao x : Date) : Bool := decide (x ≤ fimDiasUteis conclusao 30)
+
+/-- Good Friday, 3-4-2026, is not counted. -/
+example : [14, 15].map (fun d => decisionOnTime ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 23/2010 [decreto] art. 16 n.º 2 (vigor 1900-01-01). A favourable or conditionally favourable final decision grants the license. -/
 def licenseGranted (favourable conditionallyFavourable : Bool) : Prop := favourable = true ∨ conditionallyFavourable = true
@@ -398,8 +541,19 @@ def startDeadlineMonths (fixed : Nat) (extensions : Nat) : Nat := fixed + 12 * e
 def startParametersValid (fixed extensions : Nat) (notImputable : Bool) : Prop :=
   fixed ≤ 36 ∧ extensions ≤ 2 ∧ (extensions > 0 → notImputable = true)
 
-/-- Source: DL 23/2010 [decreto] art. 16 n.º 7 (vigor 1900-01-01). The license lapses if operation has not started within the deadline. -/
-def licenseLapses (fixed extensions startedAtMonth : Nat) : Prop := startedAtMonth > startDeadlineMonths fixed extensions
+/-- Source: DL 23/2010 [decreto] art. 16 n.º 7 (vigor 1900-01-01). On `hoje`, the license has
+lapsed: the last day of the start period has passed and operation had not started by it (`inicio`,
+if it ever started). -/
+def licenseLapses (atribuicao : Date) (fixed extensions : Nat) (inicio : Option Date)
+    (hoje : Date) : Bool :=
+  emFalta (passaFim (addMonths atribuicao (startDeadlineMonths fixed extensions))) hoje inicio
+
+/-- Granted on 5-1-2023 for 36 months: a start on 25-1-2026 is late. Granted a day earlier, the
+period ends on Sunday, 4-1-2026, and passes to Monday. -/
+example : licenseLapses ⟨2023, 1, 5⟩ 36 0 (some ⟨2026, 1, 25⟩) ⟨2026, 2, 1⟩ = true ∧
+    [5, 6].map (fun d => licenseLapses ⟨2023, 1, 5⟩ 36 0 none ⟨2026, 1, d⟩) = [false, true] ∧
+    licenseLapses ⟨2023, 1, 4⟩ 36 0 (some ⟨2026, 1, 5⟩) ⟨2026, 2, 1⟩ = false := by
+  decide +kernel
 
 theorem start_deadline_max (f e : Nat) (h : startParametersValid f e true) : startDeadlineMonths f e ≤ 60 := by
   unfold startParametersValid at h; unfold startDeadlineMonths; omega
@@ -431,7 +585,10 @@ inductive ChangeKind
 inductive Treatment | authorization | priorCommunication | newControlProcedure
   deriving DecidableEq, Repr
 
-/-- Source: DL 23/2010 [decreto] art. 18-A n.º 1 2 3 (vigor 1900-01-01). Authorization for the ordinary alterations a) to c); prior communication for d); anything else (including a substantial renewal) needs a new control procedure. -/
+/-- Source: DL 23/2010 [decreto] art. 18-A n.º 1 2 3 (vigor 1900-01-01). Authorization for a) to c);
+prior communication for d); a new control procedure for the rest, a substantial renewal included. A
+reinforcement within 20 % that takes the injection above 20 MW is authorised, but the installation
+no longer meets art. 4 n.º 1 b) i), which a) leaves untouched. -/
 def treatment (c : ChangeKind) : Treatment :=
   match c with
   | .powerIncrease inc title => if inc * 100 ≤ 20 * title then .authorization else .newControlProcedure
@@ -443,9 +600,24 @@ def treatment (c : ChangeKind) : Treatment :=
 /-- Source: DL 23/2010 [decreto] art. 18-A n.º 5 (vigor 1900-01-01). Premiums are due from the month after the authorised alteration enters operation (month index of entry plus one). -/
 def premiumStartMonth (entryMonth : Nat) : Nat := entryMonth + 1
 
-/-- Source: DL 23/2010 [decreto] art. 18-A n.º 6 (vigor 1900-01-01). Non-substantial alteration raising global efficiency and costing more than 25 % of a new comparable unit allows a supplementary extension request (up to 36 months). -/
-def supplementaryExtensionAvailable (cost newUnitCost : Nat) (efficiencyIncreases : Bool) : Prop :=
+/-- Source: DL 23/2010 [decreto] art. 18-A n.º 6 (vigor 1900-01-01). An authorised, non-substantial
+alteration that raises global efficiency and costs more than 25 % of a new comparable unit allows a
+request for a supplementary extension. -/
+def supplementaryExtensionAvailable (c : ChangeKind) (cost newUnitCost : Nat)
+    (efficiencyIncreases : Bool) : Prop :=
+  treatment c = .authorization ∧ ¬ isSubstantialRenewal cost newUnitCost ∧
   4 * cost > newUnitCost ∧ efficiencyIncreases = true
+
+instance (c : ChangeKind) (cost newUnitCost : Nat) (e : Bool) :
+    Decidable (supplementaryExtensionAvailable c cost newUnitCost e) := by
+  unfold supplementaryExtensionAvailable isSubstantialRenewal
+  infer_instance
+
+/-- A reinforcement of 15 %: it qualifies at 40 % of the cost of a new unit, not at 90 %. -/
+example : supplementaryExtensionAvailable (.powerIncrease 15 100) 40 100 true ∧
+    ¬ supplementaryExtensionAvailable (.powerIncrease 15 100) 90 100 true ∧
+    ¬ supplementaryExtensionAvailable .minorTechnical 40 100 true := by
+  decide +kernel
 
 theorem power_increase_limit_inclusive :
     treatment (.powerIncrease 20 100) = .authorization ∧ treatment (.powerIncrease 21 100) = .newControlProcedure := by
@@ -466,45 +638,92 @@ def transmissionCommunicationComplete (electronic contractCopy effectiveDate tra
 def losesQualification (combinedProduction : Bool) (usefulHeatKWh : Nat) (savingsMilliPct : Int) : Prop :=
   ¬ (combinedProduction = true ∧ usefulHeatKWh > 0 ∧ savingsMilliPct > 0)
 
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 1 (vigor 1900-01-01). Restoration period in months: the period fixed by DGEG (between 3 and 8, not extendable), or 6 when none is fixed. -/
-def restorationPeriod (fixed : Option Nat) : Nat := fixed.getD 6
-
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 1 (vigor 1900-01-01). A period fixed by DGEG is valid only between 3 and 8 months. -/
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 1 (vigor 1900-01-01). A period fixed by DGEG is valid
+only between 3 and 8 months. -/
 def fixedPeriodValid (k : Nat) : Prop := 3 ≤ k ∧ k ≤ 8
 
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 3 (vigor 1900-01-01). DGEG promotes a new audit when three months after notification neither a conversion request nor an auditor's report was filed. -/
-def newAuditPromoted (monthsSinceNotification : Nat) (conversionRequested auditorReportFiled : Bool) : Prop :=
-  monthsSinceNotification ≥ 3 ∧ conversionRequested = false ∧ auditorReportFiled = false
+instance (k : Nat) : Decidable (fixedPeriodValid k) := by
+  unfold fixedPeriodValid
+  infer_instance
 
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 4 5 (vigor 1900-01-01). Disqualification is declared when non-compliance persists after the cogerador's 5-working-day pronouncement; the title then lapses at once. -/
-def disqualificationDeclared (stillNonCompliant : Bool) (pronouncementWorkingDays : Nat) : Prop :=
-  stillNonCompliant = true ∧ pronouncementWorkingDays ≥ 5
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 1 (vigor 1900-01-01). Restoration period in months:
+the one validly fixed by DGEG, not extendable, or else 6. -/
+def restorationPeriod : Option Nat → Nat
+  | some k => if fixedPeriodValid k then k else 6
+  | none => 6
+
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 3 (vigor 1900-01-01). On `hoje`, DGEG promotes a new
+audit: more than three months since the notification and neither a conversion request
+(`convolacao`) nor an auditor's report (`relatorio`) filed. -/
+def newAuditPromoted (notificacao hoje : Date) (convolacao relatorio : Option Date) : Bool :=
+  decide (addMonths notificacao 3 < hoje) && !(convolacao.any fun d => decide (d ≤ hoje)) &&
+    !(relatorio.any fun d => decide (d ≤ hoje))
+
+/-- Notified on 10-3-2026: not on the holiday of 10-6, the last day; from 11-6. -/
+example : [10, 11].map (fun d => newAuditPromoted ⟨2026, 3, 10⟩ ⟨2026, 6, d⟩ none none) =
+      [false, true] ∧
+    newAuditPromoted ⟨2026, 3, 10⟩ ⟨2026, 6, 11⟩ (some ⟨2026, 6, 11⟩) none = false := by
+  decide +kernel
+
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 4 5 (vigor 1900-01-01). On `hoje`, disqualification
+is declared: non-compliance persists and the cogerador has pronounced (`pronuncia`), or the five
+working days after being called to do so (`notificacao`) have passed. -/
+def disqualificationDeclared (stillNonCompliant : Bool) (notificacao hoje : Date)
+    (pronuncia : Option Date) : Bool :=
+  stillNonCompliant && ((pronuncia.any fun d => decide (d ≤ hoje)) ||
+    decide (fimDiasUteis notificacao 5 < hoje))
+
+/-- Called on 2-3-2026: with no answer, only after 9-3; having answered on 4-3, that day. -/
+example : [9, 10].map (fun d => disqualificationDeclared true ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none) =
+      [false, true] ∧
+    disqualificationDeclared true ⟨2026, 3, 2⟩ ⟨2026, 3, 4⟩ (some ⟨2026, 3, 4⟩) = true := by
+  decide +kernel
 
 /-- Source: DL 23/2010 [decreto] art. 19-B n.º 5 (vigor 1900-01-01). Notification of the declaration within 24 hours. -/
 def disqualificationNotifiedOnTime (hours : Nat) : Prop := hours ≤ 24
 
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 6 7 8 10 (vigor 1900-01-01). Payment during the loss period: a self-reported cogerador taking measures gets 75 % of the tariff `T`; if the loss was found by audit the electricity is paid at the art. 24 DL 153/2014 value `V`; otherwise the tariff is suspended (0). -/
-def paymentDuringLoss (T V : Nat) (reportedWithMeasures foundByAudit : Bool) : Nat :=
-  if reportedWithMeasures then 75 * T / 100 else if foundByAudit then V else 0
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 6 7 8 10 (vigor 1900-01-01). Payment in the loss
+period, in hundredths of a cent: 75 % of the tariff to who reported and is taking measures; the art.
+24 DL 153/2014 value if found by audit; otherwise nothing, the tariff being suspended (n.º 6), as
+for who reports and takes no measures. -/
+def paymentDuringLoss (tarifa valor : Nat) (reportedWithMeasures foundByAudit : Bool) : Nat :=
+  if reportedWithMeasures then 75 * tarifa else if foundByAudit then 100 * valor else 0
 
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 8 (vigor 1900-01-01). The withheld 25 % is paid the month after the requirements are shown to be recovered within the period. -/
-def withheldPaid (T : Nat) (recoveredInTime : Bool) : Nat := if recoveredInTime then T - 75 * T / 100 else 0
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 8 (vigor 1900-01-01). The withheld 25 %, in
+hundredths of a cent, paid the month after the requirements are shown to be recovered within the
+period. -/
+def withheldPaid (tarifa : Nat) (recoveredInTime : Bool) : Nat :=
+  if recoveredInTime then 25 * tarifa else 0
 
-/-- Source: DL 23/2010 [decreto] art. 19-B n.º 9 (vigor 1900-01-01). If not restored in time the cogerador returns the received tariff minus the art. 24 DL 153/2014 value (truncated at zero). -/
-def refundToCur (T V : Nat) : Nat := 75 * T / 100 - V
+/-- Source: DL 23/2010 [decreto] art. 19-B n.º 9 (vigor 1900-01-01). If not restored in time the
+cogerador returns the received tariff minus the art. 24 DL 153/2014 value, truncated at zero, in
+hundredths of a cent. -/
+def refundToCur (tarifa valor : Nat) : Nat := 75 * tarifa - 100 * valor
 
-theorem fixed_period_valid_range (k : Nat) (h : fixedPeriodValid k) : 3 ≤ restorationPeriod (some k) ∧ restorationPeriod (some k) ≤ 8 := by
-  unfold fixedPeriodValid at h; simp [restorationPeriod]; omega
+theorem restoration_period_range (fixed : Option Nat) :
+    3 ≤ restorationPeriod fixed ∧ restorationPeriod fixed ≤ 8 := by
+  cases fixed with
+  | none => decide
+  | some k =>
+    simp only [restorationPeriod, fixedPeriodValid]
+    split <;> omega
 
 /-- A cogerador who reports and recovers in time ends up with the full tariff. -/
-theorem recovered_gets_full_tariff (T V : Nat) :
-    paymentDuringLoss T V true false + withheldPaid T true = T := by
-  unfold paymentDuringLoss withheldPaid; simp; omega
+theorem recovered_gets_full_tariff (tarifa valor : Nat) :
+    paymentDuringLoss tarifa valor true false + withheldPaid tarifa true = 100 * tarifa := by
+  simp [paymentDuringLoss, withheldPaid]
+  omega
 
-/-- Reported but not restored: net amount kept is capped by V. -/
-theorem unrestored_nets_min (T V : Nat) :
-    paymentDuringLoss T V true false - refundToCur T V = min (75 * T / 100) V := by
-  unfold paymentDuringLoss refundToCur; simp; omega
+/-- Reported but not restored: net amount kept is capped by the value. -/
+theorem unrestored_nets_min (tarifa valor : Nat) :
+    paymentDuringLoss tarifa valor true false - refundToCur tarifa valor =
+      min (75 * tarifa) (100 * valor) := by
+  simp [paymentDuringLoss, refundToCur]
+  omega
+
+example : restorationPeriod (some 12) = 6 ∧ paymentDuringLoss 1 0 true false = 75 ∧
+    withheldPaid 1 true = 25 := by
+  decide
 
 /-! ## Article 24 -/
 
@@ -519,8 +738,14 @@ def mustInformEEGO (savingsNowMilliPct savingsAuditMilliPct : Int) : Prop :=
 def originGuaranteeBasisAllowed (auditedThisYear usesLicensingOrLastAuditData : Bool) : Prop :=
   auditedThisYear = true ∨ usesLicensingOrLastAuditData = true
 
-/-- Source: DL 23/2010 [decreto] art. 24 n.º 5 (vigor 1900-01-01). The procedures manual is due within 90 days of the EEGO starting functions. -/
-def manualOnTime (daysSinceStart : Nat) : Prop := daysSinceStart ≤ 90
+/-- Source: DL 23/2010 [decreto] art. 24 n.º 5 (vigor 1900-01-01). The procedures manual, ready on
+`x`, is due within 90 days of the EEGO starting functions (`inicio`). -/
+def manualOnTime (inicio x : Date) : Bool := decide (x ≤ fimDoPrazo inicio 90)
+
+/-- The 90 days after 2-3-2026 end on Sunday, 31-5, and pass to 1-6. -/
+example : manualOnTime ⟨2026, 3, 2⟩ ⟨2026, 6, 1⟩ = true ∧
+    manualOnTime ⟨2026, 3, 2⟩ ⟨2026, 6, 2⟩ = false := by
+  decide +kernel
 
 theorem five_points_strict : ¬ mustInformEEGO 15000 10000 ∧ mustInformEEGO 15001 10000 := by
   unfold mustInformEEGO; decide
@@ -536,8 +761,9 @@ def reportToCommissionOnTime (d : Date) : Prop := d ≤ ⟨2015, 12, 31⟩
 /-- Source: DL 23/2010 [decreto] art. 26 n.º 4 5 (vigor 2015-05-05). If benefits exceed costs the minister promotes measures; otherwise measures may include exempting from the cost-benefit analysis. -/
 def mustPromoteMeasures (benefits costs : Nat) : Prop := benefits > costs
 
-/-- Source: DL 23/2010 [decreto] art. 27 n.º 3 (vigor 2015-05-05). The EEGO annual report on year `y` is due by 30 April of year `y + 1`. -/
-def eegoReportOnTime (y : Nat) (d : Date) : Prop := d ≤ ⟨y + 1, 4, 30⟩
+/-- Source: DL 23/2010 [decreto] art. 27 n.º 3 (vigor 2015-05-05). The EEGO annual report on year
+`y` is due by 30 April of year `y + 1`, passed from a Sunday or holiday. -/
+def eegoReportOnTime (y : Nat) (d : Date) : Prop := d ≤ passaFim ⟨y + 1, 4, 30⟩
 
 instance (d : Date) : Decidable (assessmentOnTime d) := by unfold assessmentOnTime; infer_instance
 instance (d : Date) : Decidable (reportToCommissionOnTime d) := by unfold reportToCommissionOnTime; infer_instance
@@ -547,5 +773,9 @@ theorem assessment_precedes_report : ∀ d : Date, assessmentOnTime d → report
   intro d h; unfold assessmentOnTime reportToCommissionOnTime at *
   show d.key ≤ _; have : d.key ≤ (Date.mk 2015 10 31).key := h
   simp [Date.key] at *; omega
+
+/-- The report on 2022: 30-4-2023 is a Sunday and 1-5 a holiday. -/
+example : eegoReportOnTime 2022 ⟨2023, 5, 2⟩ ∧ ¬ eegoReportOnTime 2022 ⟨2023, 5, 3⟩ := by
+  decide +kernel
 
 end Law.Acts.DL_23_2010.P011
