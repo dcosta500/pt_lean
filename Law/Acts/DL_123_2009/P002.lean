@@ -57,8 +57,12 @@ professional associations); 103 (updating of ITED technicians).
 * 90 n.º 1 b): "primeira parte da alínea s)" is a flag. "ambos" is read as n.os 2 and 3.
 * 100 n.º 5: "entregues ... 30 dias após" is read as delivered on or after the 30th day; this makes the "sem prejuízo" of
   the end meaningful: the 30th day is covered by n.os 3 and 4 and by n.º 5 (`janela_100`).
-* 101: the period ran in 2009, but the rule on counting (art. 107) is cited in its text of 2017, the
-  only one in the base.
+* 101: the period ran in 2009, when art. 107 referred to «artigo 72.º do Código do Procedimento
+  Administrativo» (DL 258/2009 [anexo] art. 107). It is counted by the present art. 107, of 2017,
+  with the same result: that art. 72 (DL 442/1991 [anexo]) also left out «sábados, domingos e
+  feriados».
+* 79 f): «previamente» asks for a communication no later than the day of the training action, as
+  `P001` reads the same words of 49 f). Other reading: strictly before that day.
 * 103 n.º 4: the consequence "sob pena de revogação" is encoded as being liable to revocation.
 
 ## Findings
@@ -363,11 +367,11 @@ Source: DL 123/2009 [decreto] art. 79 e) (vigor 2013-09-08); DL 123/2009 [decret
 def informacaoFormandosNoPrazo (f : Formadora79) : Bool :=
   entregueNoPrazo f.fimDoCurso f.informacaoAprovados 15
 
-/-- Source: DL 123/2009 [decreto] art. 79 f) (vigor 2013-09-08). Each training action is communicated to ICP-ANACOM beforehand (strictly
-before its start), with place, date and time. -/
+/-- Source: DL 123/2009 [decreto] art. 79 f) (vigor 2013-09-08). Each training action is
+communicated to ICP-ANACOM beforehand, at the latest on its day, with place, date and time. -/
 def comunicacaoPreviaValida (f : Formadora79) : Bool :=
   match f.comunicacaoPrevia with
-  | some c => decide (c < f.inicioDaAcao) && f.indicouLocalDataHora
+  | some c => decide (c ≤ f.inicioDaAcao) && f.indicouLocalDataHora
   | none => false
 
 /-- Source: DL 123/2009 [decreto] art. 79 a), b), c), d), e), f) (vigor 2013-09-08). The training body meets all its duties. -/

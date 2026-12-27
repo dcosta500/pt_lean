@@ -765,7 +765,7 @@ inductive Leitura32
 /-- Opposition is allowed if, after the communication, the owners installed within 60 days a
 collective infrastructure giving the same services and technology.
 
-Source: DL 123/2009 [decreto] art. 32 n.º 3 a) (vigor 2017-08-01); DL 47344/1966 [anexo] art. 279
+Source: DL 123/2009 [decreto] art. 32 n.º 3 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 b) e e) (vigor 1900-01-01). -/
 def instalouColetiva32a (comunicacao : Nat) (instalacao : Option Nat)
     (mesmosServicosETecnologia : Bool) : Bool :=
