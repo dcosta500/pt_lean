@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -12,39 +13,78 @@ amount), 19 (start), 20 (period of payment), 21-A (start and duration of the pre
 apply), 32 (deadline to apply), 38 (declaration of changes), 40 (annual proof of income), 41 (effects of missing
 income proof), 42 (reduction of the amount after the annual proof), 44 (school proof deadline), 45 (effects of
 missing school proof), 46 (missing documents), 47 (fines), 52 (prescription).
+Also used: 23 n.º 4 (when a cessation takes effect), 37 (the period art. 38 n.º 2 points to) and DL
+4/2015 art. 87 f) (the end of a period at a service).
 Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spent transitional rule of 2003/2004).
 
 ## Modelling choices and readings
 * Money is an integer number of cents (`Law.Cents`). Amounts fixed by portaria (art. 17) and the IAS are parameters.
   The 50 % majoration of art. 14 n.º 4 is returned as `scaled _ 150000` (units of 10⁻⁵ cent, as in `Law.Common`).
-* Ages are completed years computed from a birth date. "Até à idade de 16 anos" is read as "until the 16th birthday",
-  so the four age bands of art. 11 n.º 2 are the half-open intervals [0,16), [16,18), [18,21), [21,24) and the limit
-  of the disabled is [0,24). Art. 20 n.º 3 (a limit reached during the school year keeps the right to its end)
-  is consistent with this reading, because the limit is reached on a birthday.
+* Ages are completed years computed from a birth date. "Até à idade de 16 anos" is read as "until
+  the 16th birthday", so the four age bands of art. 11 n.º 2 are the half-open intervals [0,16),
+  [16,18), [18,21), [21,24) and the limit of the disabled is [0,24).
 * Art. 11 n.º 1 "inferiores ao valor limite fixado na determinação do escalão de rendimentos mais elevado": the only
   fixed limit in art. 14 n.º 2 is 2,5 IAS (the 5th bracket has no upper limit), so the limit is read as 2,5 × 14 IAS
   (`incomeBelowTopLimit`). See the finding.
-* Art. 11 n.º 4: the medical declaration extends the upper limits of b) to d) by "até três anos"; the number of years
-  actually granted is an input, capped at 3. Art. 11 n.º 5 is read as also requiring that declaration.
-* Art. 20 n.º 3: the grace until the end of the school year is modelled as "the age requirement was met on the first day
-  of the school year".
-* Art. 32 n.º 1: "seis meses a partir do 1.º dia do mês seguinte" is read as ending on the 1st day of the 6th month after
-  (the CC art. 279 c) corresponding day); the other reading, the last day of the month before that, is `lastDayAlt`.
+* Art. 11 n.º 2 b) to d): an internship counts at the level of the diploma it is indispensable for
+  («do respectivo diploma»).
+* Art. 11 n.º 4: the medical declaration extends the upper limits of b) to d) by "até três anos";
+  the number of years actually granted is an input, capped at 3. Art. 11 n.º 5 extends «nos termos
+  do número anterior»: the same declaration and the same years, counted from 24.
+* Art. 15 n.º 1: «de idade compreendida entre 6 e 16 anos durante o ano civil» is read as the age
+  completed in that year (year minus birth year). The other reading, any age held during the year,
+  also gives the amount to a child who turns 17 in it, and was 16 until then.
+* Art. 20 n.º 3 and art. 12-B n.º 2: a birthday on 1 September is «no decurso do ano escolar» (art.
+  20 n.º 2), so both keep the right. The other reading: a limit reached on the first day is not
+  reached in the course of the year.
+* Art. 20 n.º 3 keeps the right only for who attends a level («em relação ao nível de ensino que
+  frequentem»). For the others the cessation takes effect from the month after (art. 23 n.º 4), so
+  `paidInMonth` decides by month.
+* Art. 21-A n.º 4: an interruption of a pregnancy of up to 40 weeks does not carry the allowance
+  beyond the six months of n.º 2. The other reading applies n.º 4 alone.
+* The diploma has no counting rule. A period that ends on an act handed in at a service (arts. 19
+  n.º 3, 32, 40, 44 and 45 n.º 2) passes from a Saturday, Sunday or holiday to the next working day
+  (DL 4/2015 art. 87 f), `passToWorkingDay`). The other reading is DL 47344/1966 art. 279 e) alone,
+  under which a Saturday does not move the end. The calendar is the national one; regional and
+  municipal holidays and tolerância de ponto are not in it.
+* Art. 32 n.º 1: "seis meses a partir do 1.º dia do mês seguinte" is read as ending on the 1st day
+  of the 6th month after (the CC art. 279 c) corresponding day); the other reading, the last day of
+  the month before that, is `lastDayAlt`.
   Where art. 32 n.ºs 2 and 3 both apply (judicial decision subject to transcription) the later trigger date is used.
 * Art. 19 n.º 3 and art. 32 n.º 3 count the six months differently (from the date of the final judgment, and from the
   1st day of the following month); `art19_n3_window_shorter` shows a request that is within time under art. 32 but late
   under art. 19 n.º 3. Both rules are kept as written; they answer different questions (deadline to apply, start of
   payment), so this is an observation, not a finding.
-* Art. 38 n.º 2 says the residence change must be declared "observando o prazo estipulado no artigo anterior"; art. 37
-  fixes no period (declaration in the application for the funeral grant), so the 10 working days of n.º 1 are used.
-* Art. 31 n.º 2 "maior de 18 anos" is read literally: older than 18 completed years (`holderMayApply_18`).
+* Art. 38 n.º 2: the period it points to does not exist (see the finding). The 10 working days of
+  n.º 1 are used, reading «artigo anterior» as a slip for «número anterior».
+* Art. 31 n.º 2 «maior de 18 anos»: who has completed 18 years (DL 47344/1966 art. 122, a minor is
+  who has not yet completed them). The other reading asks for 19 completed years.
+* Arts. 40 n.º 1 and 44 n.º 1: «no mês de Outubro» and «no mês de julho» fix the last day, so an
+  earlier proof of the same year is accepted. The other reading takes only that month.
+  `suspensionFirstMonth` counts from October even when the end passes into November; the other
+  reading starts in January.
+* Art. 45 n.º 2: 31 December is the end of a period for an act and passes. The other reading: n.º 3
+  itself fixes 1 January as the day from which the instalments are lost.
+* Art. 42 n.º 3: «o procedimento referido no número anterior» is read as the notice and the 10
+  days of n.º 1 with the effect of n.º 2.
 * Working-day periods use `Law.Prazos.addC` with a calendar given by a predicate `biz : Nat → Bool` on `Date.toDays`.
 * Art. 7: "sem prejuízo de instrumento internacional" and the conditions of the portaria of n.º 4 b) are inputs.
 * Art. 45 n.º 3 "salvo justificação atendível" is read as an exception to the loss of the suspended instalments.
-* Art. 47: the fines are given as intervals in cents for the infractions listed; art. 47 n.º 1 requires that the
-  false declaration led to an undue grant, n.º 2 does not.
+* Art. 47: the fines are given as intervals in cents for the infractions listed; art. 47 n.º 1
+  requires that the false declaration or the omission led to an undue grant. N.º 2 does not, and
+  punishes only false declarations: an omission under arts. 36, 40 or 45-A gets no frame here.
 
 ## Findings
+* `reassessment_reduction_skips_notice`: art. 42 n.º 3 extends the notice of a reduction to «as
+  situações previstas no n.º 5 do artigo 14.º». N.º 5 of art. 14 is the age majoration; the
+  reassessment of the bracket is in n.ºs 7 and 8. To the letter, a reduction by reassessment gets no
+  notice and no 10 days, and the end of the majoration does. The republication of DL 245/2008 had
+  the same n.º 3, with the majoration of the first 12 months already in n.º 5 of art. 14. It depends
+  on taking «n.º 5» as written, and not as a slip for n.º 7.
+* `residence_change_no_period_literally`: art. 38 n.º 2 asks for the change of residence «observando
+  o prazo estipulado no artigo anterior», and art. 37 («devem declarar, no requerimento, se a morte
+  foi provocada por acto de terceiro») sets no period. Both texts are the same in the republication
+  of DL 245/2008. To the letter no such declaration is ever late.
 * `bracket5_never_eligible`, `bracket4_at_cap_excluded`: depends on the reading. Art. 11 n.º 1
   grants the right to households with income «inferiores ao valor limite fixado na determinação do
   escalão de rendimentos mais elevado», and the highest bracket of art. 14 n.º 2 has no upper limit
@@ -58,27 +98,18 @@ Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spen
   - the highest bracket has no limit, so art. 11 n.º 1 excludes nobody by income. No defect.
 
 ## Left out
-Art. 7 n.º 1 "sem prejuízo" clauses, the amounts of art. 17 portaria, art. 12 (levels of vocational courses), organs and
+Art. 21 (right kept without enrolment, which `paidInMonth` does not apply), art. 22 (suspension for
+work), art. 7 n.º 1 "sem prejuízo" clauses, the amounts of art. 17 portaria, art. 12 (levels of
+vocational courses), organs and
 information exchange provisions (art. 29, 40 n.º 6, 42 n.º 4, 44 n.º 4).
 -/
 
 namespace Law.Acts.DL_176_2003.P006
 
 open Law
+open Law.Prazos (addMonths addC calendario emFalta roll)
 
 /-! ## Calendar helpers -/
-
-/-- Date `n` years later; 29 February becomes the last day of the month when the target year is not leap. -/
-def addYears (t : Date) (n : Nat) : Date :=
-  let y := t.y + n
-  if t.d ≤ Date.daysInMonth y t.m then ⟨y, t.m, t.d⟩ else ⟨y, t.m, Date.daysInMonth y t.m⟩
-
-/-- Date `k` months later, day clamped to the length of the month. -/
-def addMonthsClamp (t : Date) (k : Nat) : Date :=
-  let i := t.y * 12 + (t.m - 1) + k
-  let y := i / 12
-  let m := i % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- 1st day of the month following the one of `t`. -/
 def firstOfNextMonth (t : Date) : Date :=
@@ -90,13 +121,20 @@ def monthIdx (t : Date) : Nat := t.y * 12 + (t.m - 1)
 /-- Completed years at `t` of a person born on `birth`. -/
 def completedYears (birth t : Date) : Nat :=
   let k := t.y - birth.y
-  if addYears birth k ≤ t then k else k - 1
+  if addMonths birth (12 * k) ≤ t then k else k - 1
+
+/-- The day before `t`. -/
+def dayBefore (t : Date) : Date := Date.ofDays (t.toDays - 1)
 
 /-- First day (1 September) of the school year that contains `t`. -/
 def schoolYearStart (t : Date) : Date := if 9 ≤ t.m then ⟨t.y, 9, 1⟩ else ⟨t.y - 1, 9, 1⟩
 
 /-- Last day (31 August) of the school year that contains `t`. -/
 def schoolYearEnd (t : Date) : Date := ⟨(schoolYearStart t).y + 1, 8, 31⟩
+
+/-- The end of a period for an act handed in at a service: from a day on which it is closed it
+passes to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def passToWorkingDay (d : Date) : Date := Date.ofDays (roll calendario.opn d.toDays)
 
 /-! ## Art. 7: resident -/
 
@@ -209,8 +247,10 @@ def monoparentalTotal (base majorations bonuses : Cents) : Int :=
 def ageMajoration (portaria : Nat → Cents) (ageYears : Nat) : Cents :=
   if ageYears < 6 then portaria ageYears else 0
 
-/-- Source: DL 176/2003 [corpo] art. 14 n.º 7, n.º 8 (vigor 2023-01-01). A reassessed bracket takes effect from the month after the month of the facts (month index). -/
-def reassessmentFirstMonth (factMonth : Nat) : Nat := factMonth + 1
+/-- The bracket is reassessed only after the annual proof, with effects from the month after that of
+the facts (month indices). Source: DL 176/2003 [corpo] art. 14 n.º 7, n.º 8 (vigor 2023-01-01). -/
+def reassessmentFirstMonth (annualProofPresented : Bool) (factMonth : Nat) : Option Nat :=
+  if annualProofPresented then some (factMonth + 1) else none
 
 /-! ## Art. 11: conditions and age limits -/
 
@@ -230,8 +270,8 @@ def Level.rank : Level → Nat
 structure Study where
   /-- level of the school or vocational course (n.º 3) the child is enrolled in, if any -/
   level : Option Level
-  /-- curricular internship indispensable for the diploma -/
-  internship : Bool
+  /-- level of the diploma that the curricular internship attended, if any, is indispensable for -/
+  internship : Option Level
   /-- disability for which benefits for disability charges are due -/
   disabled : Bool
   /-- medical declaration of illness or accident that prevents normal school performance (n.º 4) -/
@@ -239,10 +279,20 @@ structure Study where
   /-- years of extension granted under n.º 4 (at most 3 count) -/
   extensionYears : Nat
 
+/-- Enrolled at level `l` or above, or in the internship for a diploma of such a level.
+Source: DL 176/2003 [corpo] art. 11 n.º 2 b), c), d) (vigor 2018-01-01). -/
 def Study.enrolledAtLeast (s : Study) (l : Level) : Bool :=
-  s.internship || (match s.level with | some k => decide (l.rank ≤ k.rank) | none => false)
+  (s.level.any fun k => decide (l.rank ≤ k.rank)) ||
+    (s.internship.any fun k => decide (l.rank ≤ k.rank))
 
-/-- Source: DL 176/2003 [corpo] art. 11 n.º 2 a), b), c), d), e), n.º 3, n.º 4, n.º 5 (vigor 2018-01-01). Age bands of the child allowance by completed years, extended up to 3 years for b) to d) with a medical declaration, and to 27 for disabled students of higher level. -/
+/-- The child attends a level of education, in a course or in an internship.
+Source: DL 176/2003 [corpo] art. 20 n.º 3 (vigor 1900-01-01). -/
+def Study.attends (s : Study) : Bool := s.level.isSome || s.internship.isSome
+
+/-- Age bands of the child allowance by completed years, b) to d) extended up to 3 years with a
+medical declaration, and likewise from 24 for disabled students of higher level.
+Source: DL 176/2003 [corpo] art. 11 n.º 2 a), b), c), d), e), n.º 3, n.º 4, n.º 5 (vigor
+2018-01-01). -/
 def ageStudyOk (age : Nat) (s : Study) : Bool :=
   let ext := if s.medicalDeclaration then min s.extensionYears 3 else 0
   decide (age < 16) ||
@@ -250,7 +300,7 @@ def ageStudyOk (age : Nat) (s : Study) : Bool :=
   (decide (18 ≤ age ∧ age < 21 + ext) && s.enrolledAtLeast .secondary) ||
   (decide (21 ≤ age ∧ age < 24 + ext) && s.enrolledAtLeast .higher) ||
   (s.disabled && decide (age < 24)) ||
-  (s.disabled && s.medicalDeclaration && decide (24 ≤ age ∧ age < 27) && s.enrolledAtLeast .higher)
+  (s.disabled && decide (24 ≤ age ∧ age < 24 + ext) && s.enrolledAtLeast .higher)
 
 /-- Source: DL 176/2003 [corpo] art. 11 n.º 1 (vigor 2018-01-01). Annual reference income strictly below 2,5 × 14 IAS, read as "o valor limite fixado na determinação do escalão de rendimentos mais elevado". -/
 def incomeBelowTopLimit (ias income : Int) : Bool := decide (income * 100 < 250 * (14 * ias))
@@ -264,7 +314,7 @@ def childAllowanceRight (ias income : Cents) (isolatedPerson bornAlive worksOuts
 
 /-- Source: DL 176/2003 [corpo] art. 12-B n.º 1, n.º 2 (vigor 2009-08-29). Study grant: holder of the child allowance in bracket 1 or 2, attending the 10th to 12th year or equivalent, under 18 (or turning 18 during the school year, which keeps the right to its end), with school progress. -/
 def bolsaRight (holder : Bool) (bracket : Nat) (attendingYears10to12 : Bool) (birth t : Date) (schoolProgress : Bool) : Bool :=
-  let limit := addYears birth 18
+  let limit := addMonths birth (12 * 18)
   holder && (bracket == 1 || bracket == 2) && attendingYears10to12 &&
     (decide (t < limit) || decide (schoolYearStart t ≤ limit)) && schoolProgress
 
@@ -305,10 +355,13 @@ def prenatalAmount (base majorationFirst12Months : Cents) (unborn : Nat) (livesA
 /-- Source: DL 176/2003 [corpo] art. 21-A n.º 1 (vigor 2009-01-01). The pre-natal allowance starts the month after the 13th week of gestation is reached. -/
 def prenatalFirstMonth (month13thWeek : Nat) : Nat := month13thWeek + 1
 
-/-- Source: DL 176/2003 [corpo] art. 21-A n.º 2, n.º 3, n.º 4 (vigor 2009-01-01). Last month paid: the month of an interruption of pregnancy; otherwise the month of birth if gestation exceeded 40 weeks, else six months from the first. -/
-def prenatalLastMonth (first gestationWeeks birthMonth : Nat) (interruptionMonth : Option Nat) : Nat :=
+/-- Last month paid: the month of birth if gestation exceeded 40 weeks, else the sixth; an
+interruption ends it in its month, within the same limit.
+Source: DL 176/2003 [corpo] art. 21-A n.º 2, n.º 3, n.º 4 (vigor 2009-01-01). -/
+def prenatalLastMonth (first gestationWeeks birthMonth : Nat)
+    (interruptionMonth : Option Nat) : Nat :=
   match interruptionMonth with
-  | some m => m
+  | some m => if 40 < gestationWeeks then m else min m (first + 5)
   | none => if 40 < gestationWeeks then birthMonth else first + 5
 
 /-- Source: DL 176/2003 [corpo] art. 21-A n.º 1, n.º 2, n.º 4 (vigor 2009-01-01). The allowance is paid for month `m` iff it lies between the first and last month inclusive. -/
@@ -321,25 +374,40 @@ def applicationTrigger (fact : Date) (transcription finalJudgment : Option Date)
   let a := match transcription with | some d => if fact ≤ d then d else fact | none => fact
   match finalJudgment with | some d => if a ≤ d then d else a | none => a
 
-/-- Source: DL 176/2003 [corpo] art. 32 n.º 1 (vigor 1900-01-01). Last day to apply: the 1st day of the 6th month after the 1st day of the month following the trigger. -/
-def applicationDeadline (trigger : Date) : Date := addMonthsClamp (firstOfNextMonth trigger) 6
+/-- The 1st day of the 6th month after the 1st day of the month following the trigger, before any
+passing. Source: DL 176/2003 [corpo] art. 32 n.º 1 (vigor 1900-01-01). -/
+def applicationTermNominal (trigger : Date) : Date := addMonths (firstOfNextMonth trigger) 6
 
-/-- Alternative reading of art. 32 n.º 1: the day before the day of `applicationDeadline`. -/
-def lastDayAlt (trigger : Date) : Date := Date.ofDays ((applicationDeadline trigger).toDays - 1)
+/-- Last day to apply: the nominal end, passed to the next working day.
+Source: DL 176/2003 [corpo] art. 32 n.º 1 (vigor 1900-01-01). -/
+def applicationDeadline (trigger : Date) : Date :=
+  passToWorkingDay (applicationTermNominal trigger)
+
+/-- Alternative reading of art. 32 n.º 1: the period ends the day before the nominal end, which
+passes in the same way. Source: DL 176/2003 [corpo] art. 32 n.º 1 (vigor 1900-01-01). -/
+def lastDayAlt (trigger : Date) : Date :=
+  passToWorkingDay (dayBefore (applicationTermNominal trigger))
 
 /-- Source: DL 176/2003 [corpo] art. 19 n.º 1, n.º 2 (vigor 1900-01-01). Start of the allowance: the month after the determining fact if applied for in time, otherwise the month after the application. -/
 def allowanceStart (fact applied deadline : Date) : Date :=
   if applied ≤ deadline then firstOfNextMonth fact else firstOfNextMonth applied
 
-/-- Source: DL 176/2003 [corpo] art. 19 n.º 3 (vigor 1900-01-01). When a court judgment is required: the start refers to the date of the final judgment if applied for within six months of it, otherwise the month after the application. -/
+/-- With a court judgment required, the start is the date it became final if applied for within six
+months of it, else the month after the application.
+Source: DL 176/2003 [corpo] art. 19 n.º 3 (vigor 1900-01-01). -/
 def allowanceStartJudicial (finalJudgment applied : Date) : Date :=
-  if applied ≤ addMonthsClamp finalJudgment 6 then finalJudgment else firstOfNextMonth applied
+  if applied ≤ passToWorkingDay (addMonths finalJudgment 6) then finalJudgment
+  else firstOfNextMonth applied
 
 /-! ## Art. 20: period of payment -/
 
-/-- Source: DL 176/2003 [corpo] art. 20 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). Monthly payment during the school year (1 September to 31 August) while the age and study conditions of art. 11 hold; a limit reached during the school year keeps the right to its end (the conditions held on its first day). -/
+/-- Paid in the month of `t`: the conditions of art. 11 still held as the month began, or the
+limit was reached during the school year by who attends a level.
+Source: DL 176/2003 [corpo] art. 20 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01).
+Source: DL 176/2003 [corpo] art. 23 n.º 4 (vigor 1900-01-01). -/
 def paidInMonth (birth t : Date) (s : Study) : Bool :=
-  ageStudyOk (completedYears birth t) s || ageStudyOk (completedYears birth (schoolYearStart t)) s
+  ageStudyOk (completedYears birth (dayBefore ⟨t.y, t.m, 1⟩)) s ||
+    (s.attends && ageStudyOk (completedYears birth (dayBefore (schoolYearStart t))) s)
 
 /-! ## Art. 31: who may apply -/
 
@@ -358,8 +426,9 @@ def mayApply (a : Applicant) : Bool :=
   ((a.suitablePersonSharingTableAndHome || a.entrustedAdministrativelyOrJudicially || a.entityHavingCustodyAndCare) &&
     a.situationProven)
 
-/-- Source: DL 176/2003 [corpo] art. 31 n.º 2 (vigor 1900-01-01). The holder may apply if older than 18 years (completed years, literal reading). -/
-def holderMayApply (ageYears : Nat) : Bool := decide (18 < ageYears)
+/-- The holder may apply from the 18th birthday, on which he is «maior».
+Source: DL 176/2003 [corpo] art. 31 n.º 2 (vigor 1900-01-01). -/
+def holderMayApply (birth today : Date) : Bool := decide (addMonths birth (12 * 18) ≤ today)
 
 /-- Source: DL 176/2003 [corpo] art. 31 n.º 3 (vigor 1900-01-01). All applications of one household with several holders are made by the same person. -/
 def sameApplicant (applicants : List Nat) : Bool :=
@@ -371,18 +440,35 @@ def sameApplicant (applicants : List Nat) : Bool :=
 
 /-- Source: DL 176/2003 [corpo] art. 38 n.º 1 (vigor 2008-07-01). Last day to declare a situation changing, suspending or ending the benefits: 10 working days after it (`Date.toDays`; `biz` says which days are working days). -/
 def declarationDeadline (biz : Nat → Bool) (occurrence : Date) : Nat :=
-  Law.Prazos.addC biz occurrence.toDays 10
+  addC biz occurrence.toDays 10
 
-/-- Source: DL 176/2003 [corpo] art. 38 n.º 2 (vigor 2008-07-01). A change of residence is declared within the period of n.º 1 (art. 37, to which it points, sets no period). -/
-def residenceChangeDeadline (biz : Nat → Bool) (occurrence : Date) : Nat := declarationDeadline biz occurrence
+/-- The period that art. 37 sets: none. It only says that the declaration goes in the application.
+Source: DL 176/2003 [corpo] art. 37 (vigor 1900-01-01). -/
+def art37Period : Option Nat := none
+
+/-- A change of residence is declared within the period of n.º 1: a reading, since art. 37, to
+which n.º 2 points, sets none. Source: DL 176/2003 [corpo] art. 38 n.º 2 (vigor 2008-07-01). -/
+def residenceChangeDeadline (biz : Nat → Bool) (occurrence : Date) : Nat :=
+  declarationDeadline biz occurrence
+
+/-- A declaration due within `period` working days of `occurrence` is missing on `today`; without a
+period it never is. Source: DL 176/2003 [corpo] art. 38 n.º 1, n.º 2 (vigor 2008-07-01). -/
+def declarationMissing (biz : Nat → Bool) (period : Option Nat) (occurrence today : Date)
+    (declared : Option Date) : Bool :=
+  match period with
+  | none => false
+  | some days => emFalta (Date.ofDays (addC biz occurrence.toDays days)) today declared
 
 /-- Source: DL 176/2003 [corpo] art. 38 n.º 3 (vigor 2008-07-01). A change in the household that alters its single-parent character is declared within the period of n.º 1. -/
 def householdChangeDeadline (biz : Nat → Bool) (occurrence : Date) : Nat := declarationDeadline biz occurrence
 
 /-! ## Arts. 40 and 41: annual income proof -/
 
-/-- Source: DL 176/2003 [corpo] art. 40 n.º 1, n.º 2 (vigor 2009-01-01). The annual proof of income, household and residence is made in October. -/
-def annualProofOnTime (presented : Date) : Bool := presented.m == 10
+/-- The proof of income, household and residence of `year` is in time until the end of October,
+passed to the next working day.
+Source: DL 176/2003 [corpo] art. 40 n.º 1, n.º 2 (vigor 2009-01-01). -/
+def annualProofOnTime (year : Nat) (presented : Date) : Bool :=
+  presented.y == year && decide (presented ≤ passToWorkingDay ⟨year, 10, 31⟩)
 
 /-- Source: DL 176/2003 [corpo] art. 40 n.º 5 (vigor 2009-01-01). The income proof refers to the previous calendar year and takes effect on 1 January of the following year. -/
 def proofReferenceYear (presented : Date) : Nat := presented.y - 1
@@ -398,22 +484,38 @@ def declarationRequired (managedByISS officialProofPossible doubts exchangeInPla
 def householdProofRequired (officialIncomeProof : Bool) : Bool := !officialIncomeProof
 
 /-- Source: DL 176/2003 [corpo] art. 41 n.º 1 (vigor 2009-01-01). Payment is suspended from the second month after the end of the October period of the year `y`. -/
-def suspensionFirstMonth (y : Nat) : Date := addMonthsClamp ⟨y, 10, 1⟩ 2
+def suspensionFirstMonth (y : Nat) : Date := addMonths ⟨y, 10, 1⟩ 2
 
-/-- Source: DL 176/2003 [corpo] art. 41 n.º 2 (vigor 2009-01-01). After notification, if the proof is not given within 10 working days and there is no valid justification, the right is lost. -/
-def rightLostForMissingProof (biz : Nat → Bool) (notified : Date) (proofGiven : Option Date) (justified : Bool) : Bool :=
-  !justified && (match proofGiven with
-    | none => true
-    | some d => decide (declarationDeadline biz notified < d.toDays))
+/-- The right is lost when, without valid justification, the 10 working days after notification
+have passed without the proof. Source: DL 176/2003 [corpo] art. 41 n.º 2 (vigor 2009-01-01). -/
+def rightLostForMissingProof (biz : Nat → Bool) (notified today : Date) (proofGiven : Option Date)
+    (justified : Bool) : Bool :=
+  !justified && emFalta (Date.ofDays (declarationDeadline biz notified)) today proofGiven
 
-/-- Source: DL 176/2003 [corpo] art. 41 n.º 2 (vigor 2009-01-01). Months without right: from 1 January of the year the proof would take effect to the end of the month in which it is given (month indices). -/
-def lostMonth (effectYear : Nat) (proofGiven : Date) (m : Nat) : Bool :=
-  decide (effectYear * 12 ≤ m ∧ m ≤ monthIdx proofGiven)
+/-- With the right lost, month `m` is without it from January of the year the proof takes effect to
+the month in which it is given, with no end while it is not (month indices).
+Source: DL 176/2003 [corpo] art. 41 n.º 2 (vigor 2009-01-01). -/
+def lostMonth (effectYear : Nat) (proofGiven : Option Date) (m : Nat) : Bool :=
+  decide (effectYear * 12 ≤ m) && proofGiven.all fun d => decide (m ≤ monthIdx d)
 
 /-! ## Art. 42: reduction after the annual proof -/
 
-/-- Source: DL 176/2003 [corpo] art. 42 n.º 1, n.º 3 (vigor 2009-01-01). The managing entity must notify and allow rectification only when the new amount is lower than the one being paid. -/
-def mustNotifyReduction (old new : Cents) : Bool := decide (new < old)
+/-- What brings the amount of the allowance down.
+Source: DL 176/2003 [corpo] art. 42 n.º 1, n.º 3 (vigor 2009-01-01). -/
+inductive ReductionCause where
+  /-- another bracket out of the annual proof (art. 42 n.º 1) -/
+  | annualProof
+  /-- reassessment of the bracket after the annual proof (art. 14 n.º 7) -/
+  | reassessment
+  /-- end of the age majoration (art. 14 n.º 5) -/
+  | ageMajorationEnd
+  deriving DecidableEq, Repr
+
+/-- Notice and rectification cover a reduction out of the annual proof and, by the letter of n.º 3,
+one under art. 14 n.º 5 (age majoration), not one under n.º 7 (reassessment).
+Source: DL 176/2003 [corpo] art. 42 n.º 1, n.º 3 (vigor 2009-01-01). -/
+def mustNotifyReduction (cause : ReductionCause) (old new : Cents) : Bool :=
+  decide (cause ≠ .reassessment ∧ new < old)
 
 /-- Source: DL 176/2003 [corpo] art. 42 n.º 1 a) (vigor 2009-01-01). The reduction applies from the calendar year after the year of the proof. -/
 def reductionFirstYear (proofYear : Nat) : Nat := proofYear + 1
@@ -421,13 +523,21 @@ def reductionFirstYear (proofYear : Nat) : Nat := proofYear + 1
 /-- Source: DL 176/2003 [corpo] art. 42 n.º 1 b) (vigor 2009-01-01). Last day to ask for rectification of the bracket: 10 working days after notification. -/
 def rectificationDeadline (biz : Nat → Bool) (notified : Date) : Nat := declarationDeadline biz notified
 
-/-- Source: DL 176/2003 [corpo] art. 42 n.º 2 (vigor 2009-01-01). Without a rectification request in time, the allowance is paid at the amounts previously determined. -/
-def amountAfterWindow (determined : Cents) (rectified : Option Cents) : Cents := rectified.getD determined
+/-- The amount once the 10 working days have run: the rectified one only if rectification was asked
+within them. Source: DL 176/2003 [corpo] art. 42 n.º 1 b), n.º 2 (vigor 2009-01-01). -/
+def amountAfterWindow (biz : Nat → Bool) (notified : Date) (determined : Cents)
+    (rectification : Option (Date × Cents)) : Cents :=
+  match rectification with
+  | some (asked, rectified) =>
+    if asked.toDays ≤ rectificationDeadline biz notified then rectified else determined
+  | none => determined
 
 /-! ## Arts. 44 and 45: school proof -/
 
-/-- Source: DL 176/2003 [corpo] art. 44 n.º 1 (vigor 2012-07-01). School proofs are presented in July. -/
-def schoolProofOnTime (presented : Date) : Bool := presented.m == 7
+/-- The school proof of `year` is in time until the end of July, passed to the next working day.
+Source: DL 176/2003 [corpo] art. 44 n.º 1 (vigor 2012-07-01). -/
+def schoolProofOnTime (year : Nat) (presented : Date) : Bool :=
+  presented.y == year && decide (presented ≤ passToWorkingDay ⟨year, 7, 31⟩)
 
 /-- Source: DL 176/2003 [corpo] art. 44 n.º 2 (vigor 2012-07-01). The medical declaration of art. 11 n.º 4 is presented with the school proof of the year in which the situation occurs. -/
 def medicalDeclarationYearN4 (occurrenceYear : Nat) : Nat := occurrenceYear
@@ -442,22 +552,25 @@ inductive Status where
   | lost
   deriving DecidableEq, Repr
 
-/-- Source: DL 176/2003 [corpo] art. 45 n.º 1, n.º 2, n.º 3 (vigor 2012-07-01). Status of the instalment of month index `m` (from September of year `y`) when the school proof due in year `y` was not presented in July: suspended if never presented; paid with arrears if presented by 31 December of `y`; if presented from 1 January of the next year, lost up to the month of presentation unless justified, paid again from the 1st of the month after. -/
+/-- The instalment of month index `m` when the school proof due in year `y` was not given in July;
+months before September of `y` are untouched, and 31 December passes to the next working day.
+Source: DL 176/2003 [corpo] art. 45 n.º 1, n.º 2, n.º 3 (vigor 2012-07-01). -/
 def instalmentStatus (y : Nat) (presented : Option Date) (justified : Bool) (m : Nat) : Status :=
-  match presented with
-  | none => .suspended
-  | some d =>
-    if d.y ≤ y then .paid
-    else if justified then .paid
-    else if m < monthIdx (firstOfNextMonth d) then .lost else .paid
+  if m < monthIdx ⟨y, 9, 1⟩ then .paid
+  else match presented with
+    | none => .suspended
+    | some d =>
+      if d ≤ passToWorkingDay ⟨y, 12, 31⟩ then .paid
+      else if justified then .paid
+      else if m < monthIdx (firstOfNextMonth d) then .lost else .paid
 
 /-! ## Art. 46: missing documents -/
 
-/-- Source: DL 176/2003 [corpo] art. 46 n.º 1, n.º 2 (vigor 1900-01-01). The procedure is suspended if the missing document is not delivered within 10 working days of the communication. -/
-def procedureSuspended (biz : Nat → Bool) (communicated : Date) (delivered : Option Date) : Bool :=
-  match delivered with
-  | none => true
-  | some d => decide (declarationDeadline biz communicated < d.toDays)
+/-- The procedure is suspended once the 10 working days after the communication have passed without
+the missing document. Source: DL 176/2003 [corpo] art. 46 n.º 1, n.º 2 (vigor 1900-01-01). -/
+def procedureSuspended (biz : Nat → Bool) (communicated today : Date)
+    (delivered : Option Date) : Bool :=
+  emFalta (Date.ofDays (declarationDeadline biz communicated)) today delivered
 
 /-! ## Art. 47: fines -/
 
@@ -467,10 +580,12 @@ inductive Declaration where
   | art36 | art40 | art45A
   deriving DecidableEq, Repr
 
-/-- Source: DL 176/2003 [corpo] art. 47 n.º 1, n.º 2 (vigor 2009-01-01). Fine frame in cents for a false declaration or omission: 100 to 250 euros if it led to an undue grant (art. 21-A n.º 4, 33 to 35, 37 to 39); 250 to 2494 euros for false declarations under arts. 36, 40 and 45-A. -/
-def fineFrame (d : Declaration) (undueGrant : Bool) : Option (Cents × Cents) :=
+/-- Fine frame in cents. N.º 1 punishes false declarations and omissions that led to an undue grant;
+n.º 2 (arts. 36, 40 and 45-A) only false declarations.
+Source: DL 176/2003 [corpo] art. 47 n.º 1, n.º 2 (vigor 2009-01-01). -/
+def fineFrame (d : Declaration) (omission undueGrant : Bool) : Option (Cents × Cents) :=
   match d with
-  | .art36 | .art40 | .art45A => some (25000, 249400)
+  | .art36 | .art40 | .art45A => if omission then none else some (25000, 249400)
   | _ => if undueGrant then some (10000, 25000) else none
 
 /-! ## Art. 52: prescription -/
@@ -481,7 +596,7 @@ def countsAsPutToPayment (putToPayment suspendedForHolderDefault : Bool) : Bool 
 
 /-- Source: DL 176/2003 [corpo] art. 52 n.º 1, n.º 2 (vigor 1900-01-01). An instalment is prescribed (and reverts to the managing entity) once five years counted from the day after it was put to payment have run. -/
 def prescribed (putToPayment today : Date) : Bool :=
-  decide (addYears putToPayment 5 < today)
+  decide (addMonths putToPayment (12 * 5) < today)
 
 /-! ## Theorems -/
 
@@ -524,7 +639,8 @@ theorem n6_majora_o_conjunto (base maj : Cents) :
 /-- A student of higher level has no gap in the allowance before 24. -/
 theorem higher_student_no_gap (age : Nat) (h : age < 24) (s : Study) (hs : s.level = some .higher) :
     ageStudyOk age s = true := by
-  have : s.enrolledAtLeast .higher = true ∧ s.enrolledAtLeast .secondary = true ∧ s.enrolledAtLeast .basic = true := by
+  have : s.enrolledAtLeast .higher = true ∧ s.enrolledAtLeast .secondary = true ∧
+      s.enrolledAtLeast .basic = true := by
     simp [Study.enrolledAtLeast, hs, Level.rank]
   obtain ⟨h3, h2, h1⟩ := this
   unfold ageStudyOk
@@ -536,29 +652,106 @@ theorem higher_student_no_gap (age : Nat) (h : age < 24) (s : Study) (hs : s.lev
   · simp [a, h2]; omega
   · simp [a, h3]; omega
 
-/-- Art. 31 n.º 2: at exactly 18 completed years the literal reading denies the holder the right to apply. -/
-theorem holderMayApply_18 : holderMayApply 18 = false ∧ holderMayApply 19 = true := by decide
+/-- Art. 31 n.º 2: born on 1 September 2007, the holder may apply from 1 September 2025. -/
+example : holderMayApply ⟨2007, 9, 1⟩ ⟨2025, 8, 31⟩ = false ∧
+    holderMayApply ⟨2007, 9, 1⟩ ⟨2025, 9, 1⟩ = true ∧
+    holderMayApply ⟨2007, 9, 1⟩ ⟨2026, 3, 1⟩ = true := by decide +kernel
+
+/-- Art. 20 n.º 3 with art. 23 n.º 4: not enrolled and born on 10 December 2009, paid until December
+2025; the same at 24 for a disabled young person who does not study. -/
+example :
+    let outOfSchool : Study := ⟨none, none, false, false, 0⟩
+    paidInMonth ⟨2009, 12, 10⟩ ⟨2025, 12, 20⟩ outOfSchool = true ∧
+    paidInMonth ⟨2009, 12, 10⟩ ⟨2026, 1, 1⟩ outOfSchool = false ∧
+    paidInMonth ⟨2009, 12, 10⟩ ⟨2026, 3, 1⟩ outOfSchool = false ∧
+    paidInMonth ⟨2001, 12, 10⟩ ⟨2025, 12, 20⟩ { outOfSchool with disabled := true } = true ∧
+    paidInMonth ⟨2001, 12, 10⟩ ⟨2026, 1, 1⟩ { outOfSchool with disabled := true } = false := by
+  decide +kernel
+
+/-- A birthday on 1 September keeps both the study grant and the allowance to the end of the school
+year. -/
+example :
+    let basic : Study := ⟨some .basic, none, false, false, 0⟩
+    bolsaRight true 1 true ⟨2007, 9, 1⟩ ⟨2025, 10, 1⟩ true = true ∧
+    paidInMonth ⟨2007, 9, 1⟩ ⟨2025, 10, 1⟩ basic = true ∧
+    paidInMonth ⟨2007, 9, 1⟩ ⟨2026, 8, 31⟩ basic = true ∧
+    paidInMonth ⟨2007, 9, 1⟩ ⟨2026, 9, 1⟩ basic = false := by
+  decide +kernel
+
+/-- Art. 11 n.º 2 and n.º 5: a secondary internship is not enough at 22, and one year of extension
+takes a disabled student of higher level to 25, not to 27. -/
+example :
+    ageStudyOk 22 ⟨none, some .secondary, false, false, 0⟩ = false ∧
+    ageStudyOk 22 ⟨none, some .higher, false, false, 0⟩ = true ∧
+    ageStudyOk 24 ⟨some .higher, none, true, true, 1⟩ = true ∧
+    ageStudyOk 26 ⟨some .higher, none, true, true, 1⟩ = false := by
+  decide
 
 /-- Art. 12-B n.º 2: a pupil born 2007-03-10 turns 18 on 2025-03-10, still receives the grant on 2025-08-31 but not on 2025-09-01. -/
 theorem bolsa_idade_termo :
     bolsaRight true 1 true ⟨2007, 3, 10⟩ ⟨2025, 8, 31⟩ true = true ∧
-    bolsaRight true 1 true ⟨2007, 3, 10⟩ ⟨2025, 9, 1⟩ true = false := by decide
+    bolsaRight true 1 true ⟨2007, 3, 10⟩ ⟨2025, 9, 1⟩ true = false := by decide +kernel
 
-/-- Art. 45: presenting the school proof on 31 December saves every instalment, one day later loses the instalments
-from September to the month of presentation. -/
+/-- Art. 21-A n.º 2 and n.º 4: with the first month 100, an interruption at 35 weeks in month 108
+does not go past month 105. -/
+example : prenatalLastMonth 100 35 0 (some 108) = 105 ∧
+    prenatalLastMonth 100 20 0 (some 102) = 102 := by decide
+
+/-- Art. 45: presenting the school proof on 31 December 2024 saves every instalment, one day later
+loses the instalments from September to the month of presentation. -/
 theorem school_proof_cliff :
     instalmentStatus 2024 (some ⟨2024, 12, 31⟩) false (2024 * 12 + 8) = .paid ∧
     instalmentStatus 2024 (some ⟨2025, 1, 1⟩) false (2024 * 12 + 8) = .lost ∧
-    instalmentStatus 2024 (some ⟨2025, 1, 1⟩) false (2025 * 12 + 1) = .paid := by decide
+    instalmentStatus 2024 (some ⟨2025, 1, 1⟩) false (2025 * 12 + 1) = .paid := by decide +kernel
+
+/-- 31 December 2023 was a Sunday: the proof of 2 January 2024 is still in time. August 2023 is not
+suspended by a proof that never comes. -/
+example :
+    instalmentStatus 2023 (some ⟨2024, 1, 2⟩) false (2023 * 12 + 8) = .paid ∧
+    instalmentStatus 2023 (some ⟨2024, 1, 3⟩) false (2023 * 12 + 8) = .lost ∧
+    instalmentStatus 2023 none false (2023 * 12 + 7) = .paid := by decide +kernel
+
+/-- Arts. 40 n.º 1 and 44 n.º 1: 31 October 2026 and 31 July 2027 are Saturdays. -/
+example : annualProofOnTime 2026 ⟨2026, 9, 30⟩ = true ∧
+    annualProofOnTime 2026 ⟨2026, 11, 2⟩ = true ∧
+    annualProofOnTime 2026 ⟨2026, 11, 3⟩ = false ∧
+    schoolProofOnTime 2027 ⟨2027, 6, 30⟩ = true ∧
+    schoolProofOnTime 2027 ⟨2027, 8, 2⟩ = true ∧
+    schoolProofOnTime 2027 ⟨2027, 8, 3⟩ = false := by decide +kernel
+
+/-- Arts. 41 n.º 2 and 46 n.º 2: notified on 2 March 2026, the ten working days end on the 16th. -/
+example : [2, 16, 17].map (fun day =>
+      rightLostForMissingProof calendario.biz ⟨2026, 3, 2⟩ ⟨2026, 3, day⟩ none false) =
+      [false, false, true] ∧
+    [2, 16, 17].map (fun day =>
+      procedureSuspended calendario.biz ⟨2026, 3, 2⟩ ⟨2026, 3, day⟩ none) =
+      [false, false, true] := by decide +kernel
+
+/-- Art. 42 n.º 2: notified on 2 March 2026, a rectification asked on the 16th counts and one asked
+on the 17th does not. -/
+example : [16, 17].map (fun day => amountAfterWindow calendario.biz ⟨2026, 3, 2⟩ 100
+      (some (⟨2026, 3, day⟩, 120))) = [120, 100] := by decide +kernel
+
+/-- Art. 32 n.º 1: six months that end on 1 January 2026 run to Friday the 2nd, and the allowance
+goes back to the month after the fact. -/
+example : applicationDeadline ⟨2025, 6, 10⟩ = ⟨2026, 1, 2⟩ ∧
+    allowanceStart ⟨2025, 6, 10⟩ ⟨2026, 1, 2⟩ (applicationDeadline ⟨2025, 6, 10⟩) =
+      ⟨2025, 7, 1⟩ := by decide +kernel
+
+/-- Art. 19 n.º 3: final on 28 August 2025, the six months end on Saturday, 28 February 2026, so an
+application of Monday, 2 March, is still in time. -/
+example : allowanceStartJudicial ⟨2025, 8, 28⟩ ⟨2026, 3, 2⟩ = ⟨2025, 8, 28⟩ ∧
+    allowanceStartJudicial ⟨2025, 8, 28⟩ ⟨2026, 3, 3⟩ = ⟨2026, 4, 1⟩ := by decide +kernel
 
 /-- Art. 19 n.º 3 against art. 32 n.º 3: judgment final 2020-03-10, application 2020-09-20. Within time under art. 32
 (deadline 2020-10-01), but beyond the six months of art. 19 n.º 3 (2020-09-10), so payment starts the month after the
 application. -/
 theorem art19_n3_window_shorter :
     (⟨2020, 9, 20⟩ : Date) ≤ applicationDeadline (applicationTrigger ⟨2020, 3, 10⟩ none (some ⟨2020, 3, 10⟩)) ∧
-    allowanceStartJudicial ⟨2020, 3, 10⟩ ⟨2020, 9, 20⟩ = ⟨2020, 10, 1⟩ := by decide
+    allowanceStartJudicial ⟨2020, 3, 10⟩ ⟨2020, 9, 20⟩ = ⟨2020, 10, 1⟩ := by decide +kernel
 
-/-- The two readings of the deadline of art. 32 n.º 1 differ by one day (fact on 2020-03-10: 2020-10-01 vs 2020-09-30). -/
+/-- The two readings of the deadline of art. 32 n.º 1 differ (fact on 2020-03-10: 2020-10-01 vs
+2020-09-30). -/
 theorem deadline_readings :
     applicationDeadline ⟨2020, 3, 10⟩ = ⟨2020, 10, 1⟩ ∧ lastDayAlt ⟨2020, 3, 10⟩ = ⟨2020, 9, 30⟩ := by decide +kernel
 
@@ -573,11 +766,34 @@ theorem funeral_low_benefit (minimum b : Cents) (h : 2 * b < minimum) :
     funeralRight true true (some b) minimum = true := by
   simp [funeralRight, h]
 
-/-- The maximum of the n.º 1 frame equals the minimum of the n.º 2 frame (250 euros): the frames touch, no gap or overlap. -/
-theorem fine_frames_touch (d : Declaration) (u : Bool) (lo hi lo' hi' : Cents)
-    (h1 : fineFrame d u = some (lo, hi)) (h2 : fineFrame .art36 true = some (lo', hi')) (hd : d ≠ .art36 ∧ d ≠ .art40 ∧ d ≠ .art45A) :
-    hi = lo' := by
-  cases d <;> simp [fineFrame] at h1 h2 hd <;> (try split at h1) <;> simp_all
-  all_goals omega
+/-- An omission is never fined above 250 euros, and only if it led to an undue grant. -/
+theorem omission_fined_only_under_n1 (d : Declaration) (undue : Bool) (lo hi : Cents)
+    (h : fineFrame d true undue = some (lo, hi)) : hi = 25000 ∧ undue = true := by
+  unfold fineFrame at h
+  cases d <;> cases undue
+  all_goals simp at h ⊢
+  all_goals exact h.2.symm
+
+/-- **Finding.** Art. 42 n.º 3 points to art. 14 n.º 5, the age majoration, and the reassessment is
+in n.ºs 7 and 8: the same fall in euros is notified when a child loses the majoration at 6, and not
+when the bracket is reassessed. -/
+theorem reassessment_reduction_skips_notice (portaria : Nat → Cents) (base : Cents)
+    (h : 0 < portaria 5) :
+    mustNotifyReduction .ageMajorationEnd (base + ageMajoration portaria 5)
+        (base + ageMajoration portaria 6) = true ∧
+      mustNotifyReduction .reassessment (base + ageMajoration portaria 5)
+        (base + ageMajoration portaria 6) = false := by
+  have fall : base + 0 < base + portaria 5 := Int.add_lt_add_left h base
+  simpa [mustNotifyReduction, ageMajoration] using fall
+
+/-- **Finding.** Art. 38 n.º 2 points to the period of art. 37, which sets none. To the letter no
+change of residence is ever late; with the ten working days of n.º 1, one of 2 March 2026 is
+missing on the 17th. -/
+theorem residence_change_no_period_literally :
+    (∀ biz occurrence today declared,
+      declarationMissing biz art37Period occurrence today declared = false) ∧
+    declarationMissing calendario.biz (some 10) ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ none = true := by
+  refine ⟨fun _ _ _ _ => rfl, ?_⟩
+  decide +kernel
 
 end Law.Acts.DL_176_2003.P006
