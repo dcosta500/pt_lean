@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Portaria 229/2016 (PDR 2020, regadio: aproveitamentos hidroagrícolas), batch 007
@@ -26,8 +27,12 @@ import Law.Prazos.Counting
 * Month periods (art. 9 c), h), art. 24) use `Law.Prazos.addMonths` (CC 279 c)); five years = 60 months. Art. 9
   counts from the "data de aceitação da concessão do apoio", art. 24 from the "submissão autenticada do termo de
   aceitação"; by art. 23 n.º 1 acceptance is that submission, so both are the same date here.
-* Art. 25 n.º 9: "90 dias" (not "úteis") is a calendar-day count from the conclusion; the CC 279 e) transfer of an
-  end on a Sunday/holiday is not modelled.
+* Art. 25 n.º 9: "90 dias" (not "úteis") are calendar days from the conclusion.
+* The last days of arts. 9 n.º 1 m), 24 and 25 n.ºs 9-10, dates fixed by extension included, pass
+  from a Sunday or holiday to the next working day (CC 279 e), `Law.Prazos.passaFim`). Other
+  reading: periods of the administrative procedure, where a Saturday also moves the end (CPA art.
+  87.º f)); not encoded. The retention of art. 9 c), h) and the five years of art. 9 n.º 2 do not
+  pass. The calendar has the national holidays; the regional and municipal ones are not in it.
 * Art. 6 n.º 4 disapplies "o disposto no número anterior", i.e. the whole of n.º 3, including the
   environmental-impact test of n.º 3 b), although n.º 3 a) alone carries "sem prejuízo do disposto no n.º 4"
   (`n4_dispensa_teste_impacto`). The impact assessment and licensing regimes still apply through n.º 1 b); kept
@@ -63,6 +68,7 @@ and n.º 6 (recovery under other acts).
 namespace Law.Acts.Portaria_229_2016.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- `a ≤ r % of b`, exact (r in milli-percent). -/
 def leqPct (a b : Cents) (r : Rate) : Bool := decide (a * 100000 ≤ b * r)
@@ -209,11 +215,11 @@ def violacaoH (aceitacao conclusao t : Date) (locadoOuAlienado autorizacao : Boo
 
 /-- Source: Portaria 229/2016 [decreto] art. 9 n.º 1 m), n.º 4 (vigor 2018-11-27). Start of execution proved by a
 payment claim (not an advance) within the deadline (art. 24 n.º 2), possibly extended by the gestor. -/
-def inicioComprovado (pedidoPagamentoNaoAdiantamento : Option Date) (prazo : Date) (prorrogado : Option Date) :
-    Bool :=
+def inicioComprovado (pedidoPagamentoNaoAdiantamento : Option Date) (prazo : Date)
+    (prorrogado : Option Date) : Bool :=
   match pedidoPagamentoNaoAdiantamento with
   | none => false
-  | some d => decide (d ≤ prorrogado.getD prazo)
+  | some d => decide (d ≤ passaFim (prorrogado.getD prazo))
 
 /-- Source: Portaria 229/2016 [decreto] art. 9 n.º 2 (vigor 2018-11-27). For art. 6 n.º 5 a) operations, the
 effective reduction of consumption, verified within 5 years of physical conclusion, must be ≥ 50 % of the ex-ante
@@ -234,23 +240,25 @@ def cumpreReducao18 (aumentoLiquido : Bool) (poupancaPotencial : Option Rate) (r
 theorem dim_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth; split <;> (try split) <;> omega
 
-/-- 36 months after any date fall strictly before 60 months after it. -/
-theorem addMonths_36_lt_60 (t : Date) :
-    Law.Prazos.addMonths t 36 < Law.Prazos.addMonths t 60 := by
-  show (Law.Prazos.addMonths t 36).key < (Law.Prazos.addMonths t 60).key
+/-- 48 months after any date fall strictly before 60 months after it. -/
+theorem addMonths_48_lt_60 (t : Date) :
+    Law.Prazos.addMonths t 48 < Law.Prazos.addMonths t 60 := by
+  show (Law.Prazos.addMonths t 48).key < (Law.Prazos.addMonths t 60).key
   simp only [Law.Prazos.addMonths, Date.key]
-  have h1 := Nat.min_le_right t.d (Date.daysInMonth (t.y + (t.m - 1 + 36) / 12) ((t.m - 1 + 36) % 12 + 1))
-  have h2 := dim_le (t.y + (t.m - 1 + 36) / 12) ((t.m - 1 + 36) % 12 + 1)
+  have h1 := Nat.min_le_right t.d
+    (Date.daysInMonth (t.y + (t.m - 1 + 48) / 12) ((t.m - 1 + 48) % 12 + 1))
+  have h2 := dim_le (t.y + (t.m - 1 + 48) / 12) ((t.m - 1 + 48) % 12 + 1)
   omega
 
-/-- Art. 9 c)/h) with art. 24 n.º 2: without an extension of the 36-month execution period, the "se esta
-ultrapassar os cinco anos" branch is unreachable: retention always ends 60 months after acceptance. -/
+/-- Art. 9 c)/h) with art. 24 n.º 2: without an extension of the 36-month execution period, the "se
+esta ultrapassar os cinco anos" branch is unreachable: retention ends 60 months after acceptance.
+The bound of 48 months leaves room for the end of the 36 to pass from a Sunday or holiday. -/
 theorem retencao_sem_prorrogacao (aceitacao conclusao : Date)
-    (h : conclusao ≤ Law.Prazos.addMonths aceitacao 36) :
+    (h : conclusao ≤ Law.Prazos.addMonths aceitacao 48) :
     fimRetencao aceitacao conclusao = Law.Prazos.addMonths aceitacao 60 := by
-  have h2 : (Law.Prazos.addMonths aceitacao 36).key < (Law.Prazos.addMonths aceitacao 60).key :=
-    addMonths_36_lt_60 aceitacao
-  have h1 : conclusao.key ≤ (Law.Prazos.addMonths aceitacao 36).key := h
+  have h2 : (Law.Prazos.addMonths aceitacao 48).key < (Law.Prazos.addMonths aceitacao 60).key :=
+    addMonths_48_lt_60 aceitacao
+  have h1 : conclusao.key ≤ (Law.Prazos.addMonths aceitacao 48).key := h
   unfold fimRetencao
   have hn : ¬ (Law.Prazos.addMonths aceitacao 60 < conclusao) := by
     show ¬ ((Law.Prazos.addMonths aceitacao 60).key < conclusao.key)
@@ -324,12 +332,16 @@ accepted by the management authority. -/
 def caducaAprovacao (submissao : Option Nat) (motivoJustificadoAceite : Bool) : Bool :=
   !motivoJustificadoAceite && (match submissao with | none => true | some k => decide (30 < k))
 
-/-- Source: Portaria 229/2016 [decreto] art. 24 n.ºs 2, 3 (vigor 2018-07-12). Latest start and conclusion: 6 and 36
-months from the authenticated submission of the termo de aceitação, unless extended by the gestor. -/
+/-- Source: Portaria 229/2016 [decreto] art. 24 n.ºs 2, 3 (vigor 2018-07-12). Latest start and
+conclusion: 6 and 36 months from the authenticated submission of the termo de aceitação, unless
+extended by the gestor. -/
 def prazoInicio (aceitacao : Date) (prorrogacao : Option Date) : Date :=
-  prorrogacao.getD (Law.Prazos.addMonths aceitacao 6)
+  passaFim (prorrogacao.getD (Law.Prazos.addMonths aceitacao 6))
 def prazoConclusao (aceitacao : Date) (prorrogacao : Option Date) : Date :=
-  prorrogacao.getD (Law.Prazos.addMonths aceitacao 36)
+  passaFim (prorrogacao.getD (Law.Prazos.addMonths aceitacao 36))
+
+/-- Six months from 1 June 2026 end on the holiday of 1 December. -/
+example : prazoInicio ⟨2026, 6, 1⟩ none = ⟨2026, 12, 2⟩ := by decide +kernel
 
 /-! ## Art. 25: payment claims -/
 
@@ -367,10 +379,16 @@ instalment is at least 5 % of the total eligible expenditure. -/
 def ultimaPrestacaoValida (privado : Bool) (ultima despesaTotalElegivel : Cents) : Bool :=
   !privado || decide (despesaTotalElegivel * 5000 ≤ ultima * 100000)
 
-/-- Source: Portaria 229/2016 [decreto] art. 25 n.ºs 9, 10 (vigor 2025-05-27). The last claim within 90 days of the
-conclusion, under penalty of rejection, unless IFAP authorised an extension (new limit in days). -/
-def ultimoPedidoIndeferido (diasDesdeConclusao : Nat) (prorrogacao : Option Nat) : Bool :=
-  decide (prorrogacao.getD 90 < diasDesdeConclusao)
+/-- Source: Portaria 229/2016 [decreto] art. 25 n.ºs 9, 10 (vigor 2025-05-27). The last claim within
+90 days of the conclusion, under penalty of rejection, unless IFAP authorised an extension (new
+limit in days). -/
+def ultimoPedidoIndeferido (conclusao submissao : Date) (prorrogacao : Option Nat) : Bool :=
+  decide (passaFim (conclusao.addDays (prorrogacao.getD 90)) < submissao)
+
+/-- The 90th day after 2 September 2026 is the holiday of 1 December. -/
+example : ultimoPedidoIndeferido ⟨2026, 9, 2⟩ ⟨2026, 12, 2⟩ none = false ∧
+    ultimoPedidoIndeferido ⟨2026, 9, 2⟩ ⟨2026, 12, 3⟩ none = true := by
+  decide +kernel
 
 /-! ## Art. 29: reductions and exclusions -/
 

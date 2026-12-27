@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DLR 5/2021/M batch 007 — Madeira special career of "vigilante da natureza"
@@ -28,7 +29,7 @@ import Law.Common
 * art. 27: hardship supplement € 45 / € 35 per day, not cumulative on one day (`dailyHardship`).
 * arts. 29, 31: repositioning at transition and on consolidation (`reposition29`, `reposition31`),
   consolidation without the age limit (`consolidationOk`).
-* art. 38: portarias due one year after entry into force (2022-05-01) (`portariaDeadline`).
+* art. 38: portarias due one year after entry into force (2022-05-02) (`portariaDeadline`).
 
 ## Modelling choices and readings
 * Evaluations are recorded as `Bool` "not lower than adequado"; the batch names no other mention.
@@ -41,8 +42,14 @@ import Law.Common
 * Art. 26: "trabalhadores integrados na carreira" is an input `inCareer`; a coordenador geral from
   another career (art. 13 n.º 5 b), c)) is outside art. 26 but inside art. 27.
 * Entry into force from art. 40 (read from the DB) and publication 2021-03-11 (DB header).
+* "Dias úteis" of art. 17 n.º 6 (in the working-day reading) and the end of the year of art. 38
+  n.º 1, passed from a Sunday or holiday (CC art. 279 e)), follow the national calendar; Madeira
+  regional and municipal holidays are not in it.
 * Judgment facts (LTFP art. 17 requirements, "outros elementos", "manifesta impossibilidade",
   recovery-adequate rest, LTFP art. 99.º-A conditions) are `Bool` inputs.
+
+## Findings
+None.
 
 ## Notes (not findings)
 * Art. 17 n.º 2 lifts "os limites" of LTFP art. 120 n.º 2 "até ao limite de 250 horas por ano";
@@ -50,7 +57,7 @@ import Law.Common
   regional cap is 100 h above the LTFP base and 50 h above the IRCT maximum
   (`regional_cap_exceeds_ltfp`).
 * Art. 17 n.º 6 "cinco dias úteis" sits uneasily with art. 15 n.º 2 (every day is a normal working
-  day): calendar-day and Monday–Friday readings differ (`dias_uteis_readings_differ`).
+  day): calendar-day and working-day readings differ (`dias_uteis_readings_differ`).
 * Art. 29 n.º 2 bumps once only: when the next positions are close, the final gain can still be
   under € 28 (`bump_once_below_28`). Art. 31 n.º 5 has no € 28 rule (`consolidation_no_bump`).
 * Art. 10 puts the course (≥ 6 months) inside the 12-month probation, so the art. 11 stay starts
@@ -69,6 +76,7 @@ import Law.Common
 namespace Law.Acts.DLR_5_2021_M.P007
 
 open Law
+open Law.Prazos (passaFim calendario addC)
 
 /-! ## Date helpers -/
 
@@ -320,26 +328,22 @@ theorem regional_cap_exceeds_ltfp (b : Bool) :
     overtimeAnnualOk 251 false = false := by
   cases b <;> decide
 
-/-- Next Monday–Friday day after `t`. -/
-def nextWeekday (t : Date) : Date :=
-  let t1 := t.addDays 1
-  if t1.weekday = 5 then t.addDays 3 else if t1.weekday = 6 then t.addDays 2 else t1
-
-def addWeekdays (t : Date) : Nat → Date
-  | 0 => t
-  | n + 1 => nextWeekday (addWeekdays t n)
-
 /-- Source: DLR 5/2021/M [decreto] art. 17 n.º 6 (vigor 1900-01-01). Compensatory rest for overtime on a
 mandatory rest day in the Desertas, Selvagens or Porto Santo: taken consecutively within the five
 "dias úteis" after return to Madeira. `calendar = true`: every day is útil (art. 15 n.º 2);
-otherwise Monday–Friday (holidays ignored). Returns the last day of the window. -/
+otherwise the working days of the national calendar. Returns the last day of the window. -/
 def compRestDeadline (ret : Date) (calendar : Bool) : Date :=
-  if calendar then ret.addDays 5 else addWeekdays ret 5
+  if calendar then ret.addDays 5 else Date.ofDays (addC calendario.biz ret.toDays 5)
 
 /-- Return on Friday 2026-12-11: the window closes on the 16th or on the 18th. -/
 theorem dias_uteis_readings_differ :
     compRestDeadline ⟨2026, 12, 11⟩ true = ⟨2026, 12, 16⟩ ∧
     compRestDeadline ⟨2026, 12, 11⟩ false = ⟨2026, 12, 18⟩ := by decide +kernel
+
+/-- Return on Friday 2026-12-04: 8 December is a holiday, so the fifth working day is the 14th. -/
+example : compRestDeadline ⟨2026, 12, 4⟩ true = ⟨2026, 12, 9⟩ ∧
+    compRestDeadline ⟨2026, 12, 4⟩ false = ⟨2026, 12, 14⟩ := by
+  decide +kernel
 
 /-! ## Art. 26 — risk supplement -/
 
@@ -435,10 +439,12 @@ def entryIntoForce (pub : Date) : Date := addMonths ⟨pub.y, pub.m, 1⟩ 2
 def publication : Date := ⟨2021, 3, 11⟩
 
 /-- Source: DLR 5/2021/M [decreto] art. 38 n.º 1 (vigor 1900-01-01). Portarias of arts. 9, 10, 12, 13 and
-35 due one year after entry into force. -/
-def portariaDeadline : Date := addMonths (entryIntoForce publication) 12
+35 due one year after entry into force, the end passed from a Sunday or holiday. -/
+def portariaDeadline : Date := passaFim (addMonths (entryIntoForce publication) 12)
 
+/-- 1 May 2022 was a Sunday and a holiday. -/
 theorem portaria_deadline_value :
-    entryIntoForce publication = ⟨2021, 5, 1⟩ ∧ portariaDeadline = ⟨2022, 5, 1⟩ := by decide
+    entryIntoForce publication = ⟨2021, 5, 1⟩ ∧ portariaDeadline = ⟨2022, 5, 2⟩ := by
+  decide +kernel
 
 end Law.Acts.DLR_5_2021_M.P007

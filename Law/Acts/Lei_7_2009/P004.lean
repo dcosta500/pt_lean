@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Trabalho.Tempo
 import Law.Trabalho.Compensacao
 import Law.Trabalho.Contraordenacoes
@@ -23,6 +24,10 @@ forbidden acts, crimes), 317 (unpaid leave), 318, 320, 321 (pre-retirement), 324
   The 15 days of 312 n.º 3 are counted as 15 calendar days, not as the two weeks of CC art. 279.º d).
 * Short periods for acts ("no prazo de cinco dias") follow CC art. 279.º: first day excluded, an end
   on a Sunday or holiday moves on (`ccEnd`). Minimum advance notices are plain calendar days.
+* The calendar is the input `C`; `Law.Prazos.calendario` has the national holidays, and the
+  municipal ones are not in it.
+* The 15 December of 263 n.º 1 does not pass to a later day: art. 278 n.º 4 asks for the money on
+  the due date or on a working day before it (`ultimoDiaPagamento`).
 * 263 n.º 2: "proporcional ao tempo de serviço" is by days of the civil year; days of a suspension
   due to the worker are taken out.
 * 269 n.º 2: the value of the time off is compared at the hourly pay.
@@ -43,8 +48,9 @@ forbidden acts, crimes), 317 (unpaid leave), 318, 320, 321 (pre-retirement), 324
   reference date is an input.
 * 331 n.º 6 b): the 12 months are applied to the indemnity that replaces reinstatement (n.º 4).
 * 337 n.º 1: "a partir do dia seguinte" is read as saying what CC art. 279.º b) says (the day of the end
-  is not counted), so the last day is the anniversary of the end (`ultimoDiaCredito`). Interruption,
-  suspension and the transfer of an end falling on a Sunday or holiday are not modelled.
+  is not counted), so the last day is the anniversary of the end (`ultimoDiaCredito`). Interruption
+  and suspension are not modelled. The end of this limitation period is kept on a Sunday or
+  holiday; other reading: Código Civil art. 279 e), applied by art. 296.º, moves it on.
 * 324 n.º 1 makes the whole of art. 313.º applicable, including its n.º 3 (coima for negligence).
 * 348 n.º 3: for a worker who turns 70 the 30 days are counted from the birthday.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
@@ -253,6 +259,11 @@ theorem pagamento_ate_ultimo_dia (C : Cal) (v d : Nat) (b : Bool)
     (h : pagamentoRegular C v d b = true) : d ≤ ultimoDiaPagamento C v := by
   simp only [pagamentoRegular, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ultimo_maior _ _ _ _ h.1.1 h.1.2
+
+/-- 15 December 2024 was a Sunday: the Christmas allowance is due by Friday the 13th. -/
+example : ultimoDiaPagamento calendario (prazoNatal 2024).toDays =
+    (⟨2024, 12, 13⟩ : Date).toDays := by
+  decide +kernel
 
 /-! ## Arts. 289, 293 — cedência ocasional -/
 
@@ -725,6 +736,10 @@ def aplicacaoValida (C : Cal) (decisao : Date) (aplicacao : Nat) (proporcional :
 /-- Source: Lei 7/2009 [anexo] art. 330 n.ºs 2, 3, 4 (vigor 1900-01-01). A sanction applied out of time, or a pecuniary sanction not handed over in full to the social-security budget, is a serious contra-ordenação. -/
 def sancao330 (C : Cal) (decisao : Date) (aplicacao sancaoPecuniaria entregue : Nat) : Option Grav :=
   if aplicacao ≤ prazoAplicacao C decisao ∧ sancaoPecuniaria ≤ entregue then none else some .grave
+
+/-- Three months from 1 September 2026 end on the holiday of 1 December. -/
+example : prazoAplicacao calendario ⟨2026, 9, 1⟩ = (⟨2026, 12, 2⟩ : Date).toDays := by
+  decide +kernel
 
 /-! ## Art. 331 — abusive sanctions -/
 

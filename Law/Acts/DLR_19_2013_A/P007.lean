@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DLR 19/2013/A (FUNDOPESCA, Azores fishers' wage-compensation fund), batch 007
@@ -32,8 +33,12 @@ Triaged: none.
   civil": if "desse ano civil" were the year of the September window, the late-start interval (after 30 September,
   up to 30 June of the same year) would be empty (`art7A_late_window_empty_if_same_year`); it is read as the
   activation year (the September window is in the year before it).
-* Art. 7-A n.º 6 and art. 11: business days skip weekends only (holidays not modelled); the three days of
-  art. 11 are counted as calendar days (the counting rule of general administrative law is not read here).
+* The days of art. 7-A n.os 3, 5 and 6 and of art. 11 n.º 2 are days of an administrative procedure
+  with no rule of its own: CPA art. 87, working days of the national calendar (`fimDiasUteis`). Art.
+  7-A n.º 6 writes "dias úteis"; for n.os 3 and 5 and art. 11, which write only "dias", the other
+  reading counts calendar days. Azores regional and municipal holidays are not in the calendar.
+* Art. 7-A n.º 1: the last day of the window, 30 September, passes from a Sunday or holiday (Código
+  Civil art. 279 e)); in 2018 it was a Sunday. A late starter still has to start after 30 September.
 * Art. 8 n.º 3: four members (d) to g)) but only two nominating bodies "respetivamente" (unions, Federação das
   Pescas): the pairing for e) and f) is unclear. Note only; designation is not modelled.
 * Art. 8 n.º 6: "maioria dos membros presentes" read literally (votes in favour > half of those present, so
@@ -67,17 +72,9 @@ amounts; art. 14 n.º 3 criminal liability (penal law).
 namespace Law.Acts.DLR_19_2013_A.P007
 
 open Law
+open Law.Prazos (passaFim fimDiasUteis)
 
 /-! ## Date helpers -/
-
-/-- Add `k` business days (Monday to Friday; holidays not modelled). -/
-def addBusinessDays (t : Date) : Nat → Date
-  | 0 => t
-  | k + 1 =>
-    let n := Date.addDays t 1
-    if Date.weekday n < 5 then addBusinessDays n k
-    else if Date.weekday n = 5 then addBusinessDays (Date.addDays t 3) k
-    else addBusinessDays (Date.addDays t 2) k
 
 /-- Add `k` calendar months, clamping the day to the end of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -202,15 +199,15 @@ theorem art7_sum_within_cap (c others rmmg : Cents) (d : Nat) :
 /-! ## Art. 7-A — applications -/
 
 /-- Source: DLR 19/2013/A [corpo] art. 7-A n.º 1 (vigor 2024-01-01). Applications from 1 to 30 September of the
-year before the activation year. -/
+year before the activation year, the last day passed from a Sunday or holiday. -/
 def inWindow (activationYear : Nat) (t : Date) : Bool :=
-  decide (⟨activationYear - 1, 9, 1⟩ ≤ t) && decide (t ≤ (⟨activationYear - 1, 9, 30⟩ : Date))
+  decide (⟨activationYear - 1, 9, 1⟩ ≤ t) && decide (t ≤ passaFim ⟨activationYear - 1, 9, 30⟩)
 
 /-- Source: DLR 19/2013/A [corpo] art. 7-A n.º 3 (vigor 2024-01-01). A professional who started after the window
-and by 30 June of the activation year may apply within 30 days of the start date. -/
+and by 30 June of the activation year may apply within 30 working days of the start date. -/
 def lateStarterMayApply (activationYear : Nat) (start t : Date) : Bool :=
   decide ((⟨activationYear - 1, 9, 30⟩ : Date) < start) && decide (start ≤ (⟨activationYear, 6, 30⟩ : Date)) &&
-    decide (start ≤ t) && decide (t ≤ Date.addDays start 30)
+    decide (start ≤ t) && decide (t ≤ fimDiasUteis start 30)
 
 /-- Source: DLR 19/2013/A [corpo] art. 7-A n.os 1, 3 (vigor 2024-01-01). The application is in time. -/
 def applicationInTime (activationYear : Nat) (start t : Date) : Bool :=
@@ -264,15 +261,15 @@ theorem art7A_late_starter_cannot_have_180_days (y : Nat) (s : Date) (hv : s.val
   exact ⟨hle, by unfold insuranceCoverOk; simp only [decide_eq_false_iff_not]; omega⟩
 
 /-- Source: DLR 19/2013/A [corpo] art. 7-A n.os 4, 5 (vigor 2024-01-01). Documents a)-e), h) come with the
-application; f), g) within five days of the activation date. -/
-def insuranceDocsDeadline (activation : Date) : Date := Date.addDays activation 5
+application; f), g) within five working days of the activation date. -/
+def insuranceDocsDeadline (activation : Date) : Date := fimDiasUteis activation 5
 
 /-- Source: DLR 19/2013/A [corpo] art. 7-A n.º 6 (vigor 2024-01-01). The council decides within 15 business days
 of the last of: instruction complete, f)/g) delivered, impediments validated. -/
 def decisionDeadline (instructed docsFG validated : Date) : Date :=
   let start := if instructed.key ≥ docsFG.key then instructed else docsFG
   let start := if start.key ≥ validated.key then start else validated
-  addBusinessDays start 15
+  fimDiasUteis start 15
 
 /-! ## Art. 8 — council -/
 
@@ -319,8 +316,14 @@ def travelAllowance (m : Member) (councilMeeting : Bool) (topTierAllowance : Cen
 /-! ## Art. 11 — homologation -/
 
 /-- Source: DLR 19/2013/A [corpo] art. 11 n.os 1, 2 (vigor 2024-01-01). Deliberations on compensations must be
-homologated by the regional minister within three days of the deliberation. -/
-def homologationDeadline (deliberation : Date) : Date := Date.addDays deliberation 3
+homologated by the regional minister within three working days of the deliberation. -/
+def homologationDeadline (deliberation : Date) : Date := fimDiasUteis deliberation 3
+
+/-- 30 September 2018 was a Sunday, so the window for 2019 closed on 1 October; a decision period
+that starts on 10 April 2025 skips Easter, 25 April and 1 May and ends on 6 May. -/
+example : inWindow 2019 ⟨2018, 10, 1⟩ = true ∧ inWindow 2019 ⟨2018, 10, 2⟩ = false ∧
+    decisionDeadline ⟨2025, 4, 10⟩ ⟨2025, 4, 10⟩ ⟨2025, 4, 10⟩ = ⟨2025, 5, 6⟩ := by
+  decide +kernel
 
 /-! ## Art. 13 — revenues -/
 

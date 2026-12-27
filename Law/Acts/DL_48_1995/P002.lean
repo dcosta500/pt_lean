@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.Penal.Frames
 import Law.Penal.ExecucaoPenas
 
@@ -17,7 +18,16 @@ import Law.Penal.ExecucaoPenas
 
 ## Modelling choices and readings
 * Periods fixed by a court are in months. Periods that run from a date use `Law.Prazos.addMonths`
-  (corresponding day, or last day of the month); transfers of a last day off a holiday are not modelled.
+  (corresponding day, or last day of the month).
+* Only last days of periods for an act pass to the next working day (Código Civil art. 279 e),
+  `Law.Prazos.calendario`). The date fixed to give the bond (90-D n.º 4), the next report to the
+  court (90-E n.º 4) and the 20 days of the court office (art. 69.º n.º 4) are read as acts in
+  court, where the judicial holidays count as Sundays. The 10 days to hand in the title are not:
+  any police station may receive it. Other readings: the judicial holidays do not count for the
+  first three; or these periods follow criminal procedure (CPP art. 104.º n.º 1, CPC art. 138.º),
+  suspended in the judicial holidays and with a Saturday moving the end too. Not encoded.
+* Durations, minimum periods, periods of good conduct or probation, the year of art. 96.º and
+  limitation do not pass. The calendar has the national holidays, not the municipal ones.
 * Prison arithmetic (arts. 99, 106) is in days with 30-day months and 360-day years, as in
   `Law.Penal.Frames`; `Law.Penal.ExecucaoPenas` counts half-days, so its predicates take doubled values.
 * Judgments of the court ("fundado receio", "adequado e suficiente", "compatível com a defesa da ordem
@@ -197,12 +207,18 @@ def caucaoPerdida (l : Leitura90D) (inicio : Date) (meses : Nat) (c : NovoCrime)
 inductive FormaCaucao | deposito | penhor | hipoteca | fiancaBancaria | fianca
   deriving DecidableEq, Repr
 
-/-- Source: DL 48/1995 [corpo] art. 90-D n.ºs 3 e 4 (vigor 2007-09-15). The bond is given in one of the five forms by the date
-fixed; otherwise it is revoked and the fine of the judgment must be paid. -/
+/-- Source: DL 48/1995 [corpo] art. 90-D n.ºs 3 e 4 (vigor 2007-09-15). The bond is given in one of
+the five forms by the date fixed; otherwise it is revoked and the fine of the judgment must be paid.
+The date passes from a Sunday, a holiday or the judicial holidays. -/
 def revogadaPorFaltaDeCaucao (prazo : Date) (prestada : Option (FormaCaucao × Date)) : Bool :=
   match prestada with
   | none => true
-  | some (_, d) => decide (prazo < d)
+  | some (_, d) => !ateFimEmJuizo prazo d
+
+/-- A date fixed for 25 December 2026 ends on Monday, 4 January 2027. -/
+example : [4, 5].map (fun d =>
+    revogadaPorFaltaDeCaucao ⟨2026, 12, 25⟩ (some (.deposito, ⟨2027, 1, d⟩))) = [false, true] := by
+  decide +kernel
 
 /-- The two readings of "no decurso do prazo" differ exactly for a crime committed within the period
 and followed by a conviction after it: only the first reading forfeits the bond. -/
@@ -235,9 +251,15 @@ def vigilanciaAdmissivel (l : Leitura90E) (f : Fundamento90E) (diasMulta meses :
 management powers. -/
 def representantePodeGerir : Bool := false
 
-/-- Source: DL 48/1995 [corpo] art. 90-E n.º 4 (vigor 2022-03-21). Latest date of the next report to the court: six months
-after the last one (or after the start). An earlier report is always possible. -/
-def proximoRelatorio (ultimo : Date) : Date := addMonths ultimo 6
+/-- Source: DL 48/1995 [corpo] art. 90-E n.º 4 (vigor 2022-03-21). Latest date of the next report to
+the court: six months after the last one (or after the start), passed from a Sunday, a holiday or
+the judicial holidays. An earlier report is always possible. -/
+def proximoRelatorio (ultimo : Date) : Date := passaFimEmJuizo (addMonths ultimo 6)
+
+/-- Six months from 1 June end on 1 December, a holiday; from 5 February, in August. -/
+example : proximoRelatorio ⟨2026, 6, 1⟩ = ⟨2026, 12, 2⟩ ∧
+    proximoRelatorio ⟨2026, 2, 5⟩ = ⟨2026, 9, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 48/1995 [corpo] art. 90-E n.º 5 (vigor 2022-03-21). Supervision is revoked, and the fine becomes due, on a) a
 later crime with conviction that also shows the purposes of supervision could not be reached, or
@@ -674,10 +696,20 @@ earlier ban. Extension, counting and suspension follow `prorrogacaoAdmissivel`, 
 def periodo101Admissivel (interdicaoAnterior : Bool) (meses : Nat) : Bool :=
   entre (if interdicaoAnterior then 24 else 12) 60 meses
 
-/-- Source: DL 48/1995 [corpo] art. 101 n.º 3 (vigor 2023-09-05). Through art. 69.º n.ºs 3 and 4: the holder hands in the title within 10 days of the final judgment, unless already
-seized, and the court office notifies the issuing authority within 20 days. Nominal dates. -/
+/-- Source: DL 48/1995 [corpo] art. 101 n.º 3 (vigor 2023-09-05). Through art. 69.º n.ºs 3 and 4:
+the holder hands in the title within 10 days of the final judgment, unless already seized, and the
+court office notifies the issuing authority within 20 days. The pair of last days. -/
 def prazosDeEntregaEComunicacao (transito : Date) (jaApreendido : Bool) : Option Date × Date :=
-  (if jaApreendido then none else some (transito.addDays 10), transito.addDays 20)
+  (if jaApreendido then none else some (passaFim (transito.addDays 10)),
+    passaFimEmJuizo (transito.addDays 20))
+
+/-- The 10th day after 21 November 2026 is the holiday of 1 December. After 15 July, the 10th is a
+Saturday, which stays, and the 20th, in August, goes to 1 September. -/
+example : prazosDeEntregaEComunicacao ⟨2026, 11, 21⟩ false =
+      (some ⟨2026, 12, 2⟩, ⟨2026, 12, 11⟩) ∧
+    prazosDeEntregaEComunicacao ⟨2026, 7, 15⟩ false =
+      (some ⟨2026, 7, 25⟩, ⟨2026, 9, 1⟩) := by
+  decide +kernel
 
 inductive Autoridade | imt | anac
   deriving DecidableEq, Repr

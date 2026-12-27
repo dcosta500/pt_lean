@@ -24,7 +24,8 @@ specialties), 58 (good-practice prize), 59 (QUAR common objectives), 62 (service
 * Art. 10: n.º 2 requires both the prior measures in the General Assembly (CSC art. 35) and the authorisation;
   n.º 2 and n.º 3 can apply cumulatively (`art10_cumulative`), read as cumulative requirements, not a conflict.
 * Art. 24 n.º 1: "último dia útil de fevereiro de 2024" is 29 February 2024 (leap year), a Thursday
-  (`art24_deadline_thursday`); holidays are not modelled.
+  (`art24_deadline_thursday`), a working day, so it does not move, nor does the 31 January 2024 of
+  n.º 2, a Wednesday. Madeira regional and municipal holidays are not in the national calendar.
 * Art. 28 n.º 2: the 10 % is of the initial competence limit, so a body can authorise up to 110 % of its limit
   (`art28_total_over_limit`). n.º 3 sends larger extras to the n.º 1 body competent for the total; n.º 1 names nobody
   above € 300 000 (`art28_noBodyAbove`): `none`, note only (the general powers of art. 27 are outside the
@@ -40,8 +41,11 @@ specialties), 58 (good-practice prize), 59 (QUAR common objectives), 62 (service
   b) is never triggered (`art52_n2b_subsumed`): redundancy, note. n.º 7 makes null the acts done without the n.º 1
   or n.º 2 control, read literally including n.º 2 e) (social balances, which are not really acts): note.
   n.º 4 (transfer of the amount of art. 22 n.º 3), n.º 5 and n.º 6 (amounts fixed by other acts) are not modelled.
-* Art. 54: "31 de dezembro do ano letivo seguinte" read as the 31 December falling in the next school year, i.e. of
-  the calendar year in which that school year starts; payment from the next 1 January (n.º 2).
+* Art. 54: "31 de dezembro do ano letivo seguinte" read as the 31 December falling in the next
+  school year, i.e. of the calendar year in which that school year starts; payment from the next 1
+  January (n.º 2). The date does not move from a Sunday or holiday, as n.º 2 pays from 1 January.
+  The other reading passes the last day for signing the contract (CC art. 279 e)); 31 December 2023,
+  for one, was a Sunday.
 * Art. 62: same structure as the 2024 rule but the ceilings are the 2022 values with no margin. n.º 2 a) «sempre que
   a mesma contraparte preste mais do que um serviço» is read as qualifying only the aggregation; read literally as a
   condition of the whole of a), a single-service contract without a determinable unit price escapes n.º 2

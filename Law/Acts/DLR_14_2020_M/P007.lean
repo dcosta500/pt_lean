@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DLR 14/2020/M (Madeira adaptation of the RJTVDE, Lei 45/2018), batch 007
@@ -16,15 +17,25 @@ contingent), 14 (three-year evaluation), 15 (transitional deadlines).
   constrained to the art. 4 n.º 2 band.
 * Allocation rounding (art. 4 n.º 8, art. 5 n.º 2) is not stated: the named shares are floored and the remainder goes
   to the Região, so the parts always add up to the amount (`art4_alloc_sum`, `art5_split_sum`).
-* Decision periods in arts. 6 and 10 are in working days ("dias úteis"); they are modelled as working-day counts,
-  since regional holidays are not modelled. A decision issued after the period is too late: the request is already
-  tacitly approved, even when a requirement is missing (`art6_tacit_despite_unmet`). This is the ordinary effect of
-  tacit approval, not a finding.
-* Art. 3 n.º 3: suspension is a power ("constitui fundamento"), a `Bool` input; revocation only after the 60-day
-  notice ran out and the prior hearing took place. The text does not say that delivering the missing documents
-  lifts the suspension; modelled as "suspended" (not revoked).
-* Dates: publication 2020-10-02 (DB header); entry into force the next day, 2020-10-03 (art. 16, read from the DB).
-  Day periods of art. 15 are counted as calendar days from the start date (`Date.addDays`).
+* Decision periods in arts. 6 and 10 are in working days ("dias úteis"); the number of working days
+  until the decision is an input. A decision issued after the period is too late: the request is
+  already tacitly approved, even when a requirement is missing (`art6_tacit_despite_unmet`). This is
+  the ordinary effect of tacit approval, not a finding.
+* Art. 3 n.º 3: suspension is a power ("constitui fundamento"), a `Bool` input; revocation only
+  after the 60-day notice ran out and the prior hearing took place. The text does not say that
+  delivering the missing documents lifts the suspension; modelled as "suspended" (not revoked).
+  The 60 days are days of an administrative procedure (CPA art. 87), so working days:
+  `deliveredOnDay` and `daysElapsed` of `art3_status` count working days. The other reading,
+  calendar days, rests on arts. 6 and 10 writing "dias úteis" where art. 3 n.º 3 writes only
+  "no prazo de 60 dias".
+* Dates: publication 2020-10-02 (DB header); entry into force the next day, 2020-10-03 (art. 16,
+  read from the DB). Day periods of art. 15 are counted as calendar days from the start date.
+* The ends of arts. 3 n.º 2 b), 4 n.os 3 and 4 and 15 pass from a Sunday or holiday to the next
+  working day (`passaFim`, Código Civil art. 279 e)). The entry into force and the licence terms do
+  not pass. Other reading for art. 15 n.os 3 to 5, deadlines of the Administration: working days of
+  the Código do Procedimento Administrativo, art. 87; not encoded.
+* The calendar (`Law.Prazos.calendario`) has the national holidays. The regional holidays of
+  Madeira and the municipal ones are not in it.
 * Art. 4 vs RJTVDE: Lei 45/2018 art. 15 n.º 3 (read from the DB, vigor 2026-09-01) caps the intermediation fee at
   25 % of the trip value, so the regional contribution is at most 0,5 % of the trip value (`art4_contribution_le_half_pct_trip`).
   Lei 45/2018 art. 30 n.º 2 (same version) sets the national contribution at a single 5 %; the regional maximum 2 %
@@ -66,6 +77,7 @@ n.os 3 to 5 (course contents fixed by despacho), art. 11 n.º 2, art. 14 n.os 2 
 namespace Law.Acts.DLR_14_2020_M.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Dates -/
 
@@ -94,16 +106,22 @@ def art3_requiredDocs (form : IncomeForm) (seatInRegion : Bool) : List Art3Doc :
    .modelo10DMR, .iesAnexosQR] ++
   (if seatInRegion then [] else [.ivaAnexoR, .alteracaoAtividade])
 
-/-- Source: DLR 14/2020/M [corpo] art. 3 n.º 2 b) (vigor 1900-01-01). Deadline: end of the month after the one in which the legal filing period ends. -/
-def art3_proofDeadline (legalFilingDeadline : Date) : Date := endOfNextMonth legalFilingDeadline
+/-- Source: DLR 14/2020/M [corpo] art. 3 n.º 2 b) (vigor 1900-01-01).
+Last day to send the proof: the end of the month after the one in which the legal filing period
+ends, passed from a Sunday or holiday. -/
+def art3ProofDeadline (legalFilingDeadline : Date) : Date :=
+  passaFim (endOfNextMonth legalFilingDeadline)
 
-/-- Source: DLR 14/2020/M [corpo] art. 3 n.º 3 (vigor 1900-01-01). Days given to the defaulting operator to deliver the missing elements. -/
+/-- Source: DLR 14/2020/M [corpo] art. 3 n.º 3 (vigor 1900-01-01). Working days
+given to the defaulting operator to deliver the missing elements. -/
 def art3_cureDays : Nat := 60
 
 inductive LicenceStatus | active | suspended | revoked
   deriving DecidableEq, Repr
 
-/-- Source: DLR 14/2020/M [corpo] art. 3 n.º 3 (vigor 1900-01-01). Effect of breach of n.º 2: optional suspension, notice of 60 days, revocation only after expiry and prior hearing. `deliveredOnDay` counts days after notification. -/
+/-- Source: DLR 14/2020/M [corpo] art. 3 n.º 3 (vigor 1900-01-01). Effect of breach of n.º 2:
+optional suspension, notice of 60 days, revocation only after expiry and prior hearing.
+`deliveredOnDay` and `daysElapsed` count working days after notification. -/
 def art3_status (breach drettSuspends : Bool) (deliveredOnDay : Option Nat) (daysElapsed : Nat)
     (priorHearingHeld : Bool) : LicenceStatus :=
   if !breach || !drettSuspends then .active
@@ -142,8 +160,14 @@ def art4_rateValid (r : Rate) : Prop := art4_rateMin ≤ r ∧ r ≤ art4_rateMa
 def art4_contribution (feesPrevMonth : List Cents) (r : Rate) : Int :=
   scaled feesPrevMonth.sum r
 
-/-- Source: DLR 14/2020/M [corpo] art. 4 n.os 3, 4 (vigor 1900-01-01). Payment and activity report for month (y, m) are due by the last day of the following month. -/
-def art4_dueDate (y m : Nat) : Date := endOfNextMonth ⟨y, m, 1⟩
+/-- Source: DLR 14/2020/M [corpo] art. 4 n.os 3, 4 (vigor 1900-01-01).
+Last day for the payment and the activity report of month (y, m): the last day of the following
+month, passed from a Sunday or holiday. -/
+def art4DueDate (y m : Nat) : Date := passaFim (endOfNextMonth ⟨y, m, 1⟩)
+
+/-- For September 2021 the month ends on Sunday, 31 October, and 1 November is a holiday. -/
+example : art4DueDate 2021 9 = ⟨2021, 11, 2⟩ := by
+  decide +kernel
 
 /-- Source: DLR 14/2020/M [corpo] art. 4 n.º 8 a) (vigor 1900-01-01). 40 % to the Fundo Regional de Apoio ao Transporte Público de Passageiros (floored). -/
 def art4_fundShare (a : Cents) : Cents := a * 40 / 100
@@ -370,30 +394,42 @@ theorem art11_full_needs_14 (fleet : List Nat) (h : art11_admissible fleet = tru
 /-- Source: DLR 14/2020/M [corpo] art. 14 n.º 1 (vigor 1900-01-01). Evaluation by DRETT once three years have passed since entry into force. -/
 def art14_evaluationDate : Date := ⟨entryIntoForce.y + 3, entryIntoForce.m, entryIntoForce.d⟩
 
-/-- Source: DLR 14/2020/M [corpo] art. 15 n.º 1 (vigor 1900-01-01). Activities already running must conform within 180 days of entry into force. -/
-def art15_conformDeadline : Date := Date.addDays entryIntoForce 180
+/-- Source: DLR 14/2020/M [corpo] art. 15 n.º 1 (vigor 1900-01-01).
+Activities already running must conform within 180 days of entry into force. -/
+def art15ConformDeadline : Date := passaFim (Date.addDays entryIntoForce 180)
 
-/-- Source: DLR 14/2020/M [corpo] art. 15 n.º 2 (vigor 1900-01-01). DRETT may extend by up to 180 more days, by reasoned decision on justifying facts. -/
-def art15_deadline (justified : Bool) (extensionDays : Nat) : Date :=
-  if justified then Date.addDays entryIntoForce (180 + min extensionDays 180) else art15_conformDeadline
+/-- Source: DLR 14/2020/M [corpo] art. 15 n.º 2 (vigor 1900-01-01).
+DRETT may extend by up to 180 more days, by reasoned decision on justifying facts. -/
+def art15Deadline (justified : Bool) (extensionDays : Nat) : Date :=
+  if justified then passaFim (Date.addDays entryIntoForce (180 + min extensionDays 180))
+  else art15ConformDeadline
 
-/-- Source: DLR 14/2020/M [corpo] art. 15 n.os 3, 4 (vigor 1900-01-01). Forms, vehicle specifications and the despachos (contribution rate, fees, certificate model, course, contingents): 60 days from publication. -/
-def art15_despachoDeadline : Date := Date.addDays publication 60
+/-- Source: DLR 14/2020/M [corpo] art. 15 n.os 3, 4 (vigor 1900-01-01).
+Forms, vehicle specifications and the despachos (contribution rate, fees, certificate model,
+course, contingents): 60 days from publication. -/
+def art15DespachoDeadline : Date := passaFim (Date.addDays publication 60)
 
-/-- Source: DLR 14/2020/M [corpo] art. 15 n.º 5 (vigor 1900-01-01). Regulation of the regional passenger-transport fund: 90 days from publication. -/
-def art15_fundDeadline : Date := Date.addDays publication 90
+/-- Source: DLR 14/2020/M [corpo] art. 15 n.º 5 (vigor 1900-01-01).
+Regulation of the regional passenger-transport fund: 90 days from publication. -/
+def art15FundDeadline : Date := passaFim (Date.addDays publication 90)
 
 theorem art15_dates :
-    entryIntoForce = ⟨2020, 10, 3⟩ ∧ art15_conformDeadline = ⟨2021, 4, 1⟩ ∧
-    art15_deadline true 1000 = ⟨2021, 9, 28⟩ ∧ art15_despachoDeadline = ⟨2020, 12, 1⟩ ∧
-    art15_fundDeadline = ⟨2020, 12, 31⟩ ∧ art14_evaluationDate = ⟨2023, 10, 3⟩ := by
+    entryIntoForce = ⟨2020, 10, 3⟩ ∧ art15ConformDeadline = ⟨2021, 4, 1⟩ ∧
+    art15Deadline true 1000 = ⟨2021, 9, 28⟩ ∧ art15DespachoDeadline = ⟨2020, 12, 2⟩ ∧
+    art15FundDeadline = ⟨2020, 12, 31⟩ ∧ art14_evaluationDate = ⟨2023, 10, 3⟩ := by
+  decide +kernel
+
+/-- An extension of 3 days would end on Easter Sunday, 4 April 2021. -/
+example : art15Deadline true 3 = ⟨2021, 4, 5⟩ := by
   decide +kernel
 
 /-- The longest transitional deadline ends before the three-year evaluation. -/
-theorem art15_before_evaluation (j : Bool) (e : Nat) : art15_deadline j e < art14_evaluationDate := by
-  have h : ∀ k : Fin 181, Date.addDays entryIntoForce (180 + k.val) < art14_evaluationDate := by
+theorem art15_before_evaluation (j : Bool) (e : Nat) :
+    art15Deadline j e < art14_evaluationDate := by
+  have h : ∀ k : Fin 181,
+      passaFim (Date.addDays entryIntoForce (180 + k.val)) < art14_evaluationDate := by
     decide +kernel
-  unfold art15_deadline
+  unfold art15Deadline
   cases j
   · exact h ⟨0, by omega⟩
   · exact h ⟨min e 180, by omega⟩

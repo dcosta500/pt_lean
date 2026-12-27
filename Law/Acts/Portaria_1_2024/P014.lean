@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Portaria 1/2024 — driving-school director exam, EU recognition, transitional rules (arts. 31, 32, 34, 35)
@@ -14,9 +15,11 @@ import Law.Common
 * art. 35 — entry into force 30 days after publication (published 2024-01-02, per the DB header).
 
 ## Modelling choices
-* Business-day ("dias úteis") periods are taken over an input `businessDaysElapsed : Nat` counted by the caller
-  (holidays are outside the text). Calendar periods in arts. 34/35 use `Date.addDays`, which excludes the start day;
-  the weekend/holiday carry-over of a period ending on a non-working day is not modelled.
+* Business-day ("dias úteis") periods are taken over an input `businessDaysElapsed : Nat` counted by
+  the caller. Calendar periods in arts. 34/35 use `Date.addDays`, which excludes the start day. The
+  last day of the two periods of art. 34 passes from a Sunday or holiday to the next working day
+  (Código Civil art. 279 e), `Law.Prazos.passaFim`); neither of them falls on one. The entry into
+  force does not pass.
 * Art. 13 n.º 5 (viewing the wrong answers "no prazo de dois dias úteis") gives no trigger; we read it as counted
   from the failure, the same trigger as n.º 6.
 * "medidas de compensação ... a) ... e/ou b)" (art. 32 n.º 2): IMT may impose none, one or both; measure a) only
@@ -47,6 +50,7 @@ The exam medium (multimedia, random generation, one right answer, 2–4 options)
 namespace Law.Acts.Portaria_1_2024.P014
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 31 — director exam -/
 
@@ -181,8 +185,9 @@ def publicationDate : Date := ⟨2024, 1, 2⟩
 /-- Source: Portaria 1/2024 [decreto] art. 35 (vigor 1900-01-01). Entry into force 30 days after the publication date. -/
 def entryIntoForce : Date := publicationDate.addDays 30
 
-/-- Source: Portaria 1/2024 [decreto] art. 34 n.º 1 (vigor 1900-01-01). Last day for training entities authorised at entry into force to adapt: 60 days from entry into force. -/
-def adaptationDeadline : Date := entryIntoForce.addDays 60
+/-- Source: Portaria 1/2024 [decreto] art. 34 n.º 1 (vigor 1900-01-01). Last day for training
+entities authorised at entry into force to adapt: 60 days from entry into force. -/
+def adaptationDeadline : Date := passaFim (entryIntoForce.addDays 60)
 
 /-- Source: Portaria 1/2024 [decreto] art. 34 n.º 1 (vigor 1900-01-01). An entity already authorised at entry into force complies iff it adapted by the 60-day deadline; entities authorised later are subject to the regime from the start. -/
 def adaptationCompliant (authorisedBefore : Bool) (adaptedOn : Option Date) (today : Date) : Bool :=
@@ -191,8 +196,9 @@ def adaptationCompliant (authorisedBefore : Bool) (adaptedOn : Option Date) (tod
     | some d => decide (d ≤ adaptationDeadline)
     | none => decide (today ≤ adaptationDeadline)
 
-/-- Source: Portaria 1/2024 [decreto] art. 34 n.º 2 (vigor 1900-01-01). Deadline for designing the UC/UFCD and integrating them in the CNQ: 180 days from entry into force. -/
-def ucDeadline : Date := entryIntoForce.addDays 180
+/-- Source: Portaria 1/2024 [decreto] art. 34 n.º 2 (vigor 1900-01-01). Last day for designing the
+UC/UFCD and integrating them in the CNQ: 180 days from entry into force. -/
+def ucDeadline : Date := passaFim (entryIntoForce.addDays 180)
 
 /-- Training content source. -/
 inductive ContentSource where

@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 130/1999 (Estatuto Político-Administrativo da Região Autónoma da Madeira) — batch 001
@@ -19,15 +20,21 @@ Triaged: decreto arts. 20, 34, 40 (same text as anexo arts. 23, 50, 64, formaliz
   Statute gives no counting rule, so Código Civil arts. 279 and 296 apply. An act that presupposes
   the event cannot come before it. By art. 279 d), «em caso de dúvida», eight and fifteen days are
   one and two weeks: both counts are written (`DayReading`), for arts. 84 n.ºs 1 and 2 and 99 n.º 2.
-  The "15.º dia posterior" of art. 42 n.º 1 is a day, not a period of fifteen days. An end on a
-  Sunday or holiday (279 e)) is not modelled.
+  The "15.º dia posterior" of art. 42 n.º 1 is a day, not a period of fifteen days.
+* The last day for an act, that 15th day included, passes from a Sunday or holiday to the next
+  working day (279 e), `ultimoDia`); art. 99 n.º 2 has its own rule, below. The seven days of art.
+  61 n.º 2 and the thirty of art. 29 are not periods for an act and do not pass. The calendar
+  (`Law.Prazos.calendario`) has the national holidays; the regional holidays of Madeira and the
+  municipal ones are not in it.
 * Art. 99 n.º 2: Lei 28/1982 has special rules for the request to the Tribunal Constitucional. Its
   art. 56 n.º 1 says that the periods «são contínuos», and n.º 4 adds «de 2 dias quando os actos
   respeitem a órgão ou entidade sediados fora do continente da República». Whether the two days
   reach this request depends on the reading: n.º 4 speaks of «os mesmos prazos» after n.º 3, which
   names only secções III and IV (`dilacaoLiteral` and `dilacaoAll` in
   `Law/CRP/LeiTribunalConstitucional.lean`). `preventiveRequestOnTime` has the eight days of the
-  Statute only, without the two days nor the transfer of n.º 2.
+  Statute, without the two days. Their end passes under n.º 2 of art. 56, from a «dia em que o
+  Tribunal esteja encerrado» (read as a Saturday, Sunday or holiday; closures for tolerância de
+  ponto are not in the calendar).
 * "Maioria" of members is strictly more than half. "Maioria absoluta dos deputados em efectividade
   de funções" is strictly more than half of the deputies in office; "maioria absoluta dos deputados
   presentes" (art. 23 n.º 6) is strictly more than half of those present.
@@ -67,9 +74,13 @@ encoded. Art. 75 n.º 19 (reference to Lei 4/85) is not encoded. Art. 84 n.º 4 
 namespace Law.Acts.Lei_130_1999.P001
 
 open Law
-open Law.Prazos (ccEff)
+open Law.Prazos (ccEff ccOpen roll roll_ge roll_self firstFrom_le_of calendario)
 
 /-! ## Helpers (not tied to one article) -/
+
+/-- Day number of the last day for an act that falls on day `n`: a Sunday or holiday passes to the
+next working day. Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def ultimoDia (n : Nat) : Nat := roll (ccOpen calendario) n
 
 /-- Strictly more than half. -/
 def moreThanHalf (part whole : Nat) : Prop := whole < 2 * part
@@ -239,10 +250,16 @@ instance (r : Bool) (l : List Nat) : Decidable (replacementRequestValid r l) := 
 /-- Source: Lei 130/1999 [anexo] art. 42 n.º 1 (vigor 1900-01-01). The Assembly meets by right up to
 the 15th day after the election results are tallied, and not before that. -/
 def firstMeetingOnTime (resultsTallied firstMeeting : Date) : Prop :=
-  resultsTallied.toDays ≤ firstMeeting.toDays ∧ firstMeeting.toDays ≤ resultsTallied.toDays + 15
+  resultsTallied.toDays ≤ firstMeeting.toDays ∧
+    firstMeeting.toDays ≤ ultimoDia (resultsTallied.toDays + 15)
 
 instance (a b : Date) : Decidable (firstMeetingOnTime a b) :=
   inferInstanceAs (Decidable (_ ∧ _))
+
+/-- The 15th day after 10 April 2026 is Saturday, 25 April, a holiday: it goes to Monday. -/
+example : firstMeetingOnTime ⟨2026, 4, 10⟩ ⟨2026, 4, 27⟩ ∧
+    ¬ firstMeetingOnTime ⟨2026, 4, 10⟩ ⟨2026, 4, 28⟩ := by
+  decide +kernel
 
 /-- Source: Lei 130/1999 [anexo] art. 42 n.º 2 (vigor 1900-01-01). A legislature lasts four legislative sessions. -/
 def legislatureSessions : Nat := 4
@@ -396,7 +413,7 @@ instance (p m : Nat) : Decidable (plenaryConstituted p m) := inferInstanceAs (De
 presented within 30 days of the President of the Government taking office, not before it, and as a
 confidence motion. -/
 def programmeOnTime (taking presented : Date) (asConfidenceMotion : Bool) : Prop :=
-  taking.toDays ≤ presented.toDays ∧ presented.toDays ≤ taking.toDays + 30 ∧
+  taking.toDays ≤ presented.toDays ∧ presented.toDays ≤ ultimoDia (taking.toDays + 30) ∧
     asConfidenceMotion = true
 
 instance (a b : Date) (c : Bool) : Decidable (programmeOnTime a b c) := by
@@ -632,7 +649,7 @@ def signOrVetoOnTime (l : DayReading) (received : Date) (s : ReviewState) (acted
   match signingStart received s with
   | none => False
   | some start => received.toDays ≤ start.toDays ∧ start.toDays ≤ acted.toDays ∧
-      acted.toDays ≤ start.toDays + periodLength l 15
+      acted.toDays ≤ ultimoDia (start.toDays + periodLength l 15)
 
 instance (l : DayReading) (r : Date) (s : ReviewState) (a : Date) :
     Decidable (signOrVetoOnTime l r s a) := by
@@ -661,7 +678,12 @@ go by. -/
 def signingPeriodOver (l : DayReading) (received : Date) (s : ReviewState) (today : Date) : Prop :=
   match signingStart received s with
   | none => False
-  | some start => start.toDays + periodLength l 15 < today.toDays
+  | some start => ultimoDia (start.toDays + periodLength l 15) < today.toDays
+
+/-- The 15th day after Monday, 16 November 2026, is the holiday of 1 December. -/
+example : signOrVetoOnTime .literal ⟨2026, 11, 16⟩ .notRequested ⟨2026, 12, 2⟩ ∧
+    ¬ signOrVetoOnTime .literal ⟨2026, 11, 16⟩ .notRequested ⟨2026, 12, 3⟩ := by
+  decide +kernel
 
 /-- While the Tribunal has not decided, the Minister is never late. -/
 theorem pending_never_over (l : DayReading) (received today : Date) :
@@ -682,7 +704,7 @@ of receiving it again. -/
 def mustSignAfterConfirmation (l : DayReading) (confirmationVotes deputiesInOffice : Nat)
     (reReceived signed : Date) : Prop :=
   moreThanHalf confirmationVotes deputiesInOffice ∧ reReceived.toDays ≤ signed.toDays ∧
-    signed.toDays ≤ reReceived.toDays + periodLength l 8
+    signed.toDays ≤ ultimoDia (reReceived.toDays + periodLength l 8)
 
 instance (l : DayReading) (v d : Nat) (r s : Date) :
     Decidable (mustSignAfterConfirmation l v d r s) := by
@@ -692,7 +714,7 @@ instance (l : DayReading) (v d : Nat) (r s : Date) :
 signed or refused (in writing, to the Government) within 20 days of receipt. -/
 def governmentDecreeActedOnTime (received acted : Date)
     (refusalCommunicatedInWriting refused : Bool) : Prop :=
-  received.toDays ≤ acted.toDays ∧ acted.toDays ≤ received.toDays + 20 ∧
+  received.toDays ≤ acted.toDays ∧ acted.toDays ≤ ultimoDia (received.toDays + 20) ∧
     (refused = true → refusalCommunicatedInWriting = true)
 
 instance (r a : Date) (w f : Bool) : Decidable (governmentDecreeActedOnTime r a w f) := by
@@ -746,21 +768,34 @@ theorem review_threshold_matches_art22 (s t : Nat) :
 /-! ## Art. 99 -/
 
 /-- Source: Lei 130/1999 [anexo] art. 99 n.ºs 1, 2 (vigor 1900-01-01). The Minister may request
-preventive review of a decree sent for signature, within eight days of receipt. -/
+preventive review of a decree sent for signature, within eight days of receipt.
+Source: Lei 28/1982 [corpo] art. 56 n.º 2 (vigor 1998-02-27). An end on a day the Tribunal is
+closed passes to the next working day. -/
 def preventiveRequestOnTime (l : DayReading) (received requested : Date) : Prop :=
-  received.toDays ≤ requested.toDays ∧ requested.toDays ≤ received.toDays + periodLength l 8
+  received.toDays ≤ requested.toDays ∧
+    requested.toDays ≤ roll calendario.opn (received.toDays + periodLength l 8)
 
 instance (l : DayReading) (a b : Date) : Decidable (preventiveRequestOnTime l a b) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-/-- The two counts differ: a request on the eighth day is in time to the letter, and late if the
-eight days are one week. This is without the two days of Lei 28/1982 art. 56 n.º 4: if they are
-added, that day is in time in both counts. -/
-theorem readings_differ_on_eighth_day (received requested : Date)
+/-- The 8th day after Friday, 20 November 2026, is a Saturday: the request of Monday is in time. -/
+example : preventiveRequestOnTime .literal ⟨2026, 11, 20⟩ ⟨2026, 11, 30⟩ ∧
+    ¬ preventiveRequestOnTime .literal ⟨2026, 11, 20⟩ ⟨2026, 12, 1⟩ := by
+  decide +kernel
+
+/-- The two counts differ when the seventh day is a working day: a request on the eighth is in time
+to the letter, and late if the eight days are one week. This is without the two days of Lei 28/1982
+art. 56 n.º 4: if they are added, that day is in time in both counts. -/
+theorem readings_differ_if_seventh_day_open (received requested : Date)
+    (ho : calendario.opn (received.toDays + 7) = true)
     (h : requested.toDays = received.toDays + 8) :
     preventiveRequestOnTime .literal received requested ∧
       ¬ preventiveRequestOnTime .weeks received requested := by
-  simp [preventiveRequestOnTime, periodLength, ccEff, h]
+  have h7 : roll calendario.opn (received.toDays + 7) = received.toDays + 7 := roll_self _ _ ho
+  have h8 := roll_ge calendario.opn (received.toDays + 8)
+  simp only [preventiveRequestOnTime, periodLength, ccEff, h]
+  simp [h7]
+  omega
 
 /-- Source: Lei 130/1999 [anexo] art. 99 n.º 3 (vigor 1900-01-01). If the Court finds a norm unconstitutional the Minister must veto and return the decree to the Assembly. -/
 def mustVetoAndReturn (courtFoundUnconstitutional : Bool) : Prop := courtFoundUnconstitutional = true
@@ -776,11 +811,20 @@ instance (a b : Bool) : Decidable (mayBeSigned a b) := by
 def mayRequestAgain (reformulated : Bool) : Prop := reformulated = true
 
 /-- In either count, a request in time (art. 99 n.º 2) comes while the Minister can still sign or
-veto (art. 84 n.º 1): both periods run from receipt. -/
-theorem request_window_inside_signing_window (l : DayReading) (received d : Date)
-    (h : preventiveRequestOnTime l received d) : signOrVetoOnTime l received .notRequested d := by
-  unfold preventiveRequestOnTime at h
-  cases l <;> simp [signOrVetoOnTime, signingStart, periodLength, ccEff] at h ⊢
-  all_goals omega
+veto (art. 84 n.º 1): both periods run from receipt. The day `k` is a working day between the 8th
+and the 14th, which bounds how far the end of the eight days can pass. -/
+theorem request_window_inside_signing_window_of_open_day (l : DayReading) (received d : Date)
+    (k : Nat) (hk : received.toDays + 8 ≤ k) (hk' : k ≤ received.toDays + 14)
+    (ho : calendario.opn k = true) (h : preventiveRequestOnTime l received d) :
+    signOrVetoOnTime l received .notRequested d := by
+  have h8 : periodLength l 8 ≤ 8 := by cases l <;> decide
+  have h15 : 14 ≤ periodLength l 15 := by cases l <;> decide
+  have hr : roll calendario.opn (received.toDays + periodLength l 8) ≤ k :=
+    firstFrom_le_of _ _ _ _ (by omega) ho
+  have hs : received.toDays + periodLength l 15 ≤
+      ultimoDia (received.toDays + periodLength l 15) := roll_ge _ _
+  refine ⟨Nat.le_refl _, h.1, ?_⟩
+  have := h.2
+  omega
 
 end Law.Acts.Lei_130_1999.P001

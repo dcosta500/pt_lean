@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DL 11/2014 (Lei Orgânica do Ministério da Economia), batch 007
@@ -21,7 +22,8 @@ import Law.Common
   to the promoter's own figure (turnover for companies, budget for non-business entities).
 * Entry into force: art. 38.º ("dia seguinte ao da sua publicação"); publication date 2014-01-22 is the DR date in
   the DB header of the act. Periods "a contar da data da entrada em vigor": start day excluded (CC 279 b) style),
-  so the last day is entry + 60 days; transfer of an end falling on a weekend/holiday is not modelled.
+  so the last day is entry + 60 days, passed from a Sunday or holiday of the national calendar (CC
+  279 e)). Here it is Monday 24 March 2014 and does not move.
 * Art. 14 n.º 3: the optional vogal is a `Bool` (whether it is appointed); "não executivo e não remunerado" is
   recorded as fields that must hold when it exists.
 
@@ -31,13 +33,17 @@ none.
 ## Notes (not findings)
 * Art. 11 n.º 2 (DB text, vigor 2014-05-21) has two alíneas labelled "c)"; a drafting slip with no effect.
 * Art. 14 n.º 2 h) is "(Revogada)" and art. 14 n.º 2 i) refers back to the scope of b); no separate rule.
-* Art. 34 n.º 2 (DGAE follow-up of defence offset contracts) is a competence rule, not modelled.
-* Arts. 9, 10, 11, 12, 13 (missions/attributions and directorate composition) are triaged as organisational.
+
+## Left out
+* Art. 34 n.º 2 (DGAE follow-up of defence offset contracts), a competence rule.
+* Arts. 9, 10, 11, 12, 13 (missions/attributions and directorate composition), triaged as
+  organisational.
 -/
 
 namespace Law.Acts.DL_11_2014.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Art. 14 n.º 2 b): IAPMEI investment-project competence -/
 
@@ -142,7 +148,7 @@ def mergerPeriodDays : Nat := 60
 
 /-- Source: DL 11/2014 [decreto] art. 34 n.º 1 (vigor 1900-01-01). Last day for the CPEC merger (start day
 excluded). -/
-def mergerDeadline : Date := entryIntoForce.addDays mergerPeriodDays
+def mergerDeadline : Date := passaFim (entryIntoForce.addDays mergerPeriodDays)
 
 /-- Source: DL 11/2014 [decreto] art. 34 n.º 1 (vigor 1900-01-01). Whether a merger completed on `d` is timely. -/
 def mergerTimely (d : Date) : Bool := decide (d.toDays ≤ mergerDeadline.toDays)
@@ -152,7 +158,7 @@ days after entry into force. -/
 def organicPeriodDays : Nat := 60
 
 /-- Source: DL 11/2014 [decreto] art. 36 n.º 1 (vigor 1900-01-01). Last day for approving the organic diplomas. -/
-def organicDeadline : Date := entryIntoForce.addDays organicPeriodDays
+def organicDeadline : Date := passaFim (entryIntoForce.addDays organicPeriodDays)
 
 /-- Source: DL 11/2014 [decreto] art. 36 n.º 1 (vigor 1900-01-01). Whether approval on `d` is timely. -/
 def organicTimely (d : Date) : Bool := decide (d.toDays ≤ organicDeadline.toDays)
@@ -172,6 +178,11 @@ def applicableRegime (diplomaInForce : Option Date) (today : Date) : Regime :=
 
 /-- Both 60-day periods end on 2014-03-24. -/
 theorem deadlines_2014_03_24 : mergerDeadline = ⟨2014, 3, 24⟩ ∧ organicDeadline = ⟨2014, 3, 24⟩ := by
+  decide +kernel
+
+/-- The 60th day is a Monday, so passing the end moves nothing. -/
+example : mergerDeadline = entryIntoForce.addDays mergerPeriodDays ∧
+    mergerDeadline.weekday = 0 := by
   decide +kernel
 
 /-- Missing the art. 36 n.º 1 deadline has no effect on the applicable regime: without a diploma in force, the

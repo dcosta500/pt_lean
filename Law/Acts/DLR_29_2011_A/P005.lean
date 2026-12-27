@@ -1,8 +1,10 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Decreto Legislativo Regional n.º 29/2011/A (resíduos, Açores) — batch 005
 
+## Formalized
 Articles formalized (context `decreto`): 229 (n.º 1 to 5 and 7), 230 (n.º 1 to 4), 231, 235, 237 (n.º 1 to 5), 238 n.º 1,
 239, 241, 246.
 Nothing is triaged: every article of the batch has a decidable condition, deadline, amount or classification.
@@ -27,12 +29,17 @@ Nothing is triaged: every article of the batch has a decidable condition, deadli
   the four sanctions are available only for breaches of Reg. (CE) 1069/2009 or of título III, and only when, in view of
   gravity and guilt, the authority decides so (Bool input). N.º 4: b) to d) last at most two years from the final
   conviction, encoded as the last day `addYears decision 2` (same month and day two years later), counted inclusive.
-* Art. 231 n.º 2: "no prazo de 20 dias a contar da sua notificação": payment on day 20 is on time; days are an input.
-  N.º 3: the bond covers unpaid costs up to its amount; the remainder is collected as in n.º 2.
-* Art. 235 / 237 / 246: "entrada em vigor" is computed from art. 246: the 30th business day after the publication day
-  (the day of publication is not counted). Which days are business days (holidays of the Region) is an input
-  `isBusinessDay`; the search gives up after 400 calendar days (never reached for any calendar that has a business day
-  every fortnight). A year / six months "após" is the same day of the month later, clamped to the last day of the month.
+* Art. 231 n.º 2: "no prazo de 20 dias a contar da sua notificação": payment on day 20 is on time;
+  days are an input. N.º 3: the bond covers unpaid costs up to its amount; the remainder is
+  collected as in n.º 2. Here and in art. 241 n.º 2 the days are an input: passing an end from a
+  Sunday or holiday (CC art. 279 e)) is for whoever counts them.
+* Art. 235 / 237 / 246: "entrada em vigor" is computed from art. 246: the 30th working day after the
+  publication day (the day of publication is not counted), in the national calendar; the holidays of
+  the Azores and the municipal ones are not in it. A year / six months "após" is the same day of the
+  month later, clamped to the last day of the month. The year of art. 235 is a deadline for an act
+  and passes from a Sunday or holiday (CC art. 279 e)); the six months of art. 237 n.º 5 are a lapse
+  and do not move. The fixed dates of art. 237 n.os 3 and 4, 238 and 239 do not move either: they
+  are working days, except 30 June 2012, a Saturday, which art. 279 e) leaves where it is.
 * Art. 235 vigor 2016-10-07: the text in force says "no prazo máximo de um ano contado daquela data".
 * Art. 237 n.º 1: licences "emitidas ou outorgadas até à data de entrada em vigor" include the day itself. N.º 2 the
   calendar is set by the authority only "no caso de serem necessárias alterações" (Bool input). N.º 3, 4: "até" is inclusive.
@@ -55,6 +62,7 @@ and of the Código da Estrada is not.
 namespace Law.Acts.DLR_29_2011_A.P005
 
 open Law
+open Law.Prazos (passaFim calendario addC)
 
 /-! ## Calendar helpers -/
 
@@ -69,29 +77,19 @@ def addMonths (t : Date) (n : Nat) : Date :=
   let m := k % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- Monday to Friday, ignoring holidays. -/
-def weekdayOnly (d : Date) : Bool := d.weekday < 5
-
-private def bdLoop (isBD : Date → Bool) : Nat → Nat → Date → Date
-  | 0, _, d => d
-  | _ + 1, 0, d => d
-  | f + 1, r + 1, d =>
-    let d' := d.addDays 1
-    if isBD d' then bdLoop isBD f r d' else bdLoop isBD f (r + 1) d'
-
-/-- The `n`-th business day strictly after `t` (the day `t` itself is not counted). -/
-def addBusinessDays (isBD : Date → Bool) (t : Date) (n : Nat) : Date := bdLoop isBD 400 n t
-
 /-! ## Art. 246: entry into force -/
 
-/-- Source: DLR 29/2011/A [decreto] art. 246 (vigor 1900-01-01). Entry into force: 30 business days after the publication date. -/
-def entryInForce (isBD : Date → Bool) (publication : Date) : Date := addBusinessDays isBD publication 30
+/-- Source: DLR 29/2011/A [decreto] art. 246 (vigor 1900-01-01). Entry into force: 30 working days
+after the publication date. -/
+def entryInForce (publication : Date) : Date :=
+  Date.ofDays (addC calendario.biz publication.toDays 30)
 
 /-- The diploma was published on 2011-11-16 (DR n.º 220/2011, Série I). -/
 def publication : Date := ⟨2011, 11, 16⟩
 
-/-- With a Monday-to-Friday calendar and no holidays the diploma enters into force on 2011-12-28. -/
-theorem entry_weekdays_only : entryInForce weekdayOnly publication = ⟨2011, 12, 28⟩ := by decide +kernel
+/-- 1 and 8 December 2011 do not count, so the diploma enters into force on 2011-12-30. -/
+theorem entry_date : entryInForce publication = ⟨2011, 12, 30⟩ := by
+  decide +kernel
 
 /-! ## Art. 229: classification of contra-ordenações -/
 
@@ -446,8 +444,13 @@ def isExecutiveTitle (documentsExpensesUnderN2 : Bool) : Bool := documentsExpens
 
 /-! ## Art. 235: action plans -/
 
-/-- Source: DLR 29/2011/A [decreto] art. 235 (vigor 2016-10-07). Deadline for the plans of art. 23: one year from entry into force of the diploma. -/
-def planDeadline (entryInForce : Date) : Date := addYears entryInForce 1
+/-- Source: DLR 29/2011/A [decreto] art. 235 (vigor 2016-10-07). Deadline for the plans of art. 23:
+one year from entry into force of the diploma, passed from a Sunday or holiday. -/
+def planDeadline (entryInForce : Date) : Date := passaFim (addYears entryInForce 1)
+
+/-- 30 December 2012 was a Sunday. -/
+example : planDeadline (entryInForce publication) = ⟨2012, 12, 31⟩ := by
+  decide +kernel
 
 /-- Source: DLR 29/2011/A [decreto] art. 235 (vigor 2016-10-07). A waste-management entity (municipalities and municipal companies included) active at entry into force owes the plans; they are on time if produced by the deadline. -/
 def planOnTime (activeAtEntry : Bool) (entry produced : Date) : Prop :=
@@ -483,9 +486,10 @@ def hospitalLicenceLapse (entry : Date) : Date := addMonths entry 6
 def hospitalLicenceLapsed (issuedByDRS : Bool) (entry today : Date) : Prop :=
   issuedByDRS = true ∧ hospitalLicenceLapse entry ≤ today
 
-/-- With a weekday-only calendar, hospital licences lapse on 2012-06-28. -/
+/-- Hospital licences lapse on 2012-06-30, a Saturday: a lapse does not move. -/
 theorem hospital_lapse_example :
-    hospitalLicenceLapse (entryInForce weekdayOnly publication) = ⟨2012, 6, 28⟩ := by decide +kernel
+    hospitalLicenceLapse (entryInForce publication) = ⟨2012, 6, 30⟩ := by
+  decide +kernel
 
 /-! ## Art. 238: biodegradable municipal waste to landfill -/
 

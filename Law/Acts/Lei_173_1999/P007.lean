@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Frames
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 173/1999 (Lei de Bases Gerais da Caça), batch 007
@@ -35,8 +36,14 @@ publication).
   "no prazo de um ano a contar da data da publicação": the year is counted with CC art. 279 c) (corresponding
   day). Whether the law is in force on that day or the day after is not settled by the text; both are encoded
   (`vigorStart`) and `regulation_deadline_le_vigor` holds under either.
-* Art. 50: 90 days counted per CC art. 279 b) (day of publication excluded) from the (unknown) publication of
-  the development diplomas; art. 279 e) (weekend/holiday shift) is not modelled.
+* Art. 50: 90 days from the (unknown) publication of the development diplomas. The act has no
+  counting rule, and the request is made to the Administration: working days, the day of
+  publication excluded (Código do Procedimento Administrativo of 1991, art. 72.º, the same as art.
+  87.º of that of 2015; `Law.Prazos.cpaEnd`). Other reading, not encoded: calendar days, the end
+  passed from a Sunday or holiday (CC art. 279).
+* The last day of art. 46 passes from a Sunday or holiday to the next working day (art. 279 e),
+  `Law.Prazos.passaFim`); the entry into force of art. 53 does not. The calendar has the
+  national holidays; the regional and municipal ones are not in it.
 
 ## Notes (not findings)
 * Art. 34 n.º 2 c) maxima (750 000$ / 9 000 000$) are exactly the escudo equivalents of the RGCO art. 17
@@ -57,6 +64,8 @@ graduation of coimas and penalties within the frames.
 -/
 
 namespace Law.Acts.Lei_173_1999.P007
+
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-! ## Art. 6 — prohibitions -/
 
@@ -382,22 +391,28 @@ def addYears (t : Date) (n : Nat) : Date :=
 /-- Source: Lei 173/1999 [corpo] art. 53 (vigor 1900-01-01). Publication date (DR n.º 221/1999 of 1999-09-21). -/
 def publication : Date := ⟨1999, 9, 21⟩
 
-/-- Source: Lei 173/1999 [corpo] art. 46 (vigor 1900-01-01). Government must regulate within one year of
-publication. -/
-def regulationDeadline : Date := addYears publication 1
+/-- Source: Lei 173/1999 [corpo] art. 46 (vigor 1900-01-01). Government must regulate within one
+year of publication; the last day. -/
+def regulationDeadline : Date := passaFim (addYears publication 1)
 
 /-- Source: Lei 173/1999 [corpo] art. 53 (vigor 1900-01-01). In force one year after publication; `dayAfter`
 selects the reading that starts on the day after the year ends. -/
 def vigorStart (dayAfter : Bool) : Date :=
   if dayAfter then (addYears publication 1).addDays 1 else addYears publication 1
 
-/-- Source: Lei 173/1999 [corpo] art. 50 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01).
-Conversion requests are timely up to 90 days after publication of the development diplomas. -/
+/-- Source: Lei 173/1999 [corpo] art. 50 (vigor 1900-01-01). Conversion requests are timely up to 90
+working days after publication of the development diplomas.
+Source: DL 442/1991 [anexo] art. 72 n.º 1 (vigor 2015-04-07). The count of working days. -/
 def conversionTimely (devPub request : Date) : Bool :=
-  decide (devPub < request) && decide (request ≤ devPub.addDays 90)
+  decide (devPub < request) && decide (request.toDays ≤ cpaEnd calendario false devPub.toDays 90)
+
+/-- From 26 January 2000, with Good Friday and the holidays of 25 April and 1 May left out. -/
+example : conversionTimely ⟨2000, 1, 26⟩ ⟨2000, 6, 5⟩ = true ∧
+    conversionTimely ⟨2000, 1, 26⟩ ⟨2000, 6, 6⟩ = false := by
+  decide +kernel
 
 /-- The regulation deadline never falls after the start of vigor, under either reading. -/
 theorem regulation_deadline_le_vigor (b : Bool) : regulationDeadline ≤ vigorStart b := by
-  cases b <;> decide
+  cases b <;> decide +kernel
 
 end Law.Acts.Lei_173_1999.P007
