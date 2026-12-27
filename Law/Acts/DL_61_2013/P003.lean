@@ -1,4 +1,7 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 61/2013 (troca de informações em matéria fiscal), batch 003
@@ -7,9 +10,18 @@ import Law.Common
 arts. 4-R, 5, 6, 6-A, 6-F.
 
 ## Modelling choices and readings
-* Months: `addMonths` adds calendar months and clamps the day to the last day of the target month (art. 279 CC style);
-  `addMonths_mono` shows that a longer period never ends earlier. "A contar da data da receção" is read as: the
-  period ends on `addMonths receipt n`.
+* Counting: the act says "dias úteis" only in art. 5 n.º 7. Its other periods are consecutive, and
+  an end on a Sunday or holiday passes to the next working day (Código Civil, DL 47344/1966
+  [anexo], art. 279 b), c), e); `Law.Prazos.addMonths` and `passaFim`), and so do the fixed dates
+  for an act (art. 6-A n.º 4). These are periods between authorities of Member States, from
+  Directive 2011/16/UE: on the other reading Regulation (CEE, Euratom) n.º 1182/71 applies and the
+  end passes from a Saturday too. The act does not refer to it.
+* Art. 5 n.º 11: "não devendo este prazo exceder seis meses" is a ceiling on an announced date, not
+  the end of a period for an act, so it does not pass; on the other reading it passes. Art. 6-F n.º
+  7: the law itself fixes the date of the exchange, "o mais tardar, três meses após", so that end
+  passes; on the other reading it is a ceiling too.
+* Art. 6-A n.º 5: 31 December 2017, a Sunday, is the date by which the directory is ready, not a
+  period for an act before someone, and it does not pass; on the other reading it is 2 January 2018.
 * Dias úteis (art. 5 n.º 7): the business-day calendar is an input (`isBD : Nat → Bool` on day numbers
   `Law.Date.toDays`); `addBD` counts forward and is only meaningful when 7 business days occur within the fuel given.
 * Art. 5 n.º 8-10: the answer period is 3 months, or 2 months when the information is already available; n.º 9 lets
@@ -23,7 +35,9 @@ arts. 4-R, 5, 6, 6-A, 6-F.
   to be reported (n.º 20-21), the fiat-currency rule (n.º 30-32) and the Pillar Two disclosure approach (n.º 33-34).
   n.º 11 "exceda 1 500 000 €" is strict and "após 1 de janeiro de 2026" excludes 2026-01-01 itself. The n.º 26
   carve-out ("não obstante ... alínea b)") is applied only to the residence limb b), not to the amount limb a).
-  n.º 25: the amount of a series of operations counts each asset once (identical (asset, value) pairs are one asset).
+  n.º 25: the amount of a series of operations counts each asset once. The text does not say which
+  value counts for an asset traded several times at different prices; the highest one is used here.
+  Other readings: the last one, or the one that the ruling states.
   n.º 34 is applied to a jurisdiction that would receive under n.º 33 c) i) with a zero UTPR share, and a UPE
   jurisdiction (n.º 33 d)) still receives everything.
 * Art. 6-A n.º 2: for third-country bilateral or multilateral APAs the text covers "instrument forbids disclosure"
@@ -34,38 +48,22 @@ arts. 4-R, 5, 6, 6-A, 6-F.
 None.
 
 ## Left out
-Art. 4-R n.º 1 a), b), e) (pure definitions needing external concepts) except g) and h); art. 5 n.º 2, 5 (relevance,
-"as if on own initiative"); art. 6 n.º 3-6, 8, 9, 12, 15-18, 22-24, 27-29 (lists of data items and
-cross-references), art. 6 n.º 31 only as a conjunction of Bool inputs; art. 6-F "sem demora injustificada" has no
-number and is not modelled as a date.
+Art. 4-R n.º 1 a), b), e) (pure definitions needing external concepts) except g) and h); art. 5
+n.º 2, 5 (relevance, "as if on own initiative"); art. 6 n.º 3-6, 8, 9, 12, 15-18, 22-24, 27-29
+(lists of data items and cross-references), art. 6 n.º 31 only as a conjunction of Bool inputs;
+art. 6-F "sem demora injustificada" has no number and is not modelled as a date. Art. 6 n.º 29
+also has a condition: when the provider relied on an identification service, the Member State that
+issued the identifier receives only the name, the identifier, that State and the roles of the
+controlling persons. Art. 6 n.º 21: the days by which the AT informs the Commission, 1 January
+2024 and 1 January 2026, are not encoded, only the numbers of types.
 -/
 
 namespace Law.Acts.DL_61_2013.P003
 
 open Law (Cents)
+open Law.Prazos (addMonths fimDoPrazo passaFim)
 
 /-! ## Calendar helpers -/
-
-/-- Add `k` calendar months, clamping the day to the length of the target month. -/
-def addMonths (t : Law.Date) (k : Nat) : Law.Date :=
-  let tot := t.y * 12 + (t.m - 1) + k
-  let y := tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Law.Date.daysInMonth y m)⟩
-
-theorem dim_le (y m : Nat) : Law.Date.daysInMonth y m ≤ 31 := by
-  unfold Law.Date.daysInMonth
-  split <;> (try split) <;> omega
-
-/-- A longer number of months never gives an earlier date. -/
-theorem addMonths_mono (t : Law.Date) {a b : Nat} (h : a ≤ b) :
-    (addMonths t a).key ≤ (addMonths t b).key := by
-  have h1 := dim_le ((t.y * 12 + (t.m - 1) + a) / 12) ((t.y * 12 + (t.m - 1) + a) % 12 + 1)
-  have h2 := dim_le ((t.y * 12 + (t.m - 1) + b) / 12) ((t.y * 12 + (t.m - 1) + b) % 12 + 1)
-  rcases Nat.eq_or_lt_of_le h with rfl | hlt
-  · exact Nat.le_refl _
-  · simp only [addMonths, Law.Date.key]
-    omega
 
 /-- Count `n` business days forward from day number `t` (`isBD` says which day numbers are dias úteis); `fuel` bounds the
 search. -/
@@ -185,13 +183,14 @@ def ackOnTime (isBD : Nat → Bool) (receipt sent : Law.Date) : Bool := decide (
 theorem ack_all_business_days (t : Nat) : addBD (fun _ => true) 100 7 t = t + 7 :=
   addBD_allBD 100 7 t (by omega)
 
-/-- Source: DL 61/2013 [decreto] art. 5 n.º 10 (vigor 2023-07-27). Anchor of the answer periods. `gap = some (notifiedOn,
-additionalReceivedOn)` is the notification of gaps to the requesting authority and the receipt of what it supplied. The
-restart applies only if the notification was within one month of receipt; otherwise the period runs from the original
-receipt. -/
+/-- Source: DL 61/2013 [decreto] art. 5 n.º 10 (vigor 2023-07-27). Anchor of the answer periods.
+The restart needs a notification by the end of the month after receipt. `gap = some (notifiedOn,
+additionalReceivedOn)`: the notification of the gaps and the receipt of what was supplied, given
+only once that has arrived. -/
 def anchor (receipt : Law.Date) (gap : Option (Law.Date × Law.Date)) : Law.Date :=
   match gap with
-  | some (notifiedOn, additional) => if notifiedOn ≤ addMonths receipt 1 then additional else receipt
+  | some (notifiedOn, additional) =>
+    if notifiedOn ≤ passaFim (addMonths receipt 1) then additional else receipt
   | none => receipt
 
 /-- Source: DL 61/2013 [decreto] art. 5 n.º 8 (vigor 2023-07-27). Number of months allowed: two if the information is already
@@ -199,40 +198,48 @@ available, three otherwise. -/
 def answerMonths (alreadyAvailable : Bool) : Nat := if alreadyAvailable then 2 else 3
 
 /-- Source: DL 61/2013 [decreto] art. 5 n.º 8, 9 and 10 (vigor 2023-07-27). Last day to transmit the information: the date
-agreed between the authorities (n.º 9) if any, else the anchor plus two or three months. -/
+agreed between the authorities (n.º 9) if any, else the end, passed, of two or three months from the
+anchor. -/
 def answerDue (receipt : Law.Date) (alreadyAvailable : Bool) (gap : Option (Law.Date × Law.Date))
     (agreed : Option Law.Date) : Law.Date :=
   match agreed with
   | some d => d
-  | none => addMonths (anchor receipt gap) (answerMonths alreadyAvailable)
+  | none => passaFim (addMonths (anchor receipt gap) (answerMonths alreadyAvailable))
 
-/-- Source: DL 61/2013 [decreto] art. 5 n.º 8 (vigor 2023-07-27). Information already available is due no later than other
-information. -/
-theorem available_not_later (receipt : Law.Date) :
-    (answerDue receipt true none none).key ≤ (answerDue receipt false none none).key := by
-  simp only [answerDue, anchor, answerMonths]
-  exact addMonths_mono receipt (by decide)
+/-- Three months from 10 March 2026 end on a holiday, and two from 8 December 2025 on a Sunday. -/
+example : answerDue ⟨2026, 3, 10⟩ false none none = ⟨2026, 6, 11⟩ ∧
+    answerDue ⟨2025, 12, 8⟩ true none none = ⟨2026, 2, 9⟩ := by
+  decide +kernel
+
+/-- A request of 8 January 2026: gaps notified on Monday, 9 February, are in time, because the 8th
+is a Sunday, and the three months restart from 20 March. Notified on the 10th, they do not. -/
+example : [9, 10].map (fun d => answerDue ⟨2026, 1, 8⟩ false
+    (some (⟨2026, 2, d⟩, ⟨2026, 3, 20⟩)) none) = [⟨2026, 6, 20⟩, ⟨2026, 4, 8⟩] := by
+  decide +kernel
 
 /-- Source: DL 61/2013 [decreto] art. 5 n.º 11 (vigor 2023-07-27). Latest day to tell the requesting authority that the answer
 is not possible within the n.º 8 periods (reasons and expected date), counted from receipt of the request. -/
-def delayNoticeDue (receipt : Law.Date) : Law.Date := addMonths receipt 3
+def delayNoticeDue (receipt : Law.Date) : Law.Date := passaFim (addMonths receipt 3)
 
 /-- Source: DL 61/2013 [decreto] art. 5 n.º 11 (vigor 2023-07-27). The expected date of reply may not exceed six months from
-receipt of the request. -/
+receipt of the request, a ceiling that does not pass. -/
 def expectedDateOk (receipt expected : Law.Date) : Bool := decide (expected ≤ addMonths receipt 6)
+
+/-- Six months from 20 March 2026 end on a Sunday, and Monday the 21st is already beyond them. -/
+example : [20, 21].map (fun d => expectedDateOk ⟨2026, 3, 20⟩ ⟨2026, 9, d⟩) = [true, false] := by
+  decide
 
 /-- Source: DL 61/2013 [decreto] art. 5 n.º 12 (vigor 2023-07-27). Latest day to communicate the reasons of impossibility or
 refusal (art. 13): one month from receipt. -/
-def refusalNoticeDue (receipt : Law.Date) : Law.Date := addMonths receipt 1
+def refusalNoticeDue (receipt : Law.Date) : Law.Date := passaFim (addMonths receipt 1)
 
-/-- The n.º 12 notice (1 month) is never later than the n.º 11 notice or any n.º 8 deadline without restart or agreement. -/
-theorem refusal_notice_first (receipt : Law.Date) (av : Bool) :
-    (refusalNoticeDue receipt).key ≤ (answerDue receipt av none none).key ∧
-    (refusalNoticeDue receipt).key ≤ (delayNoticeDue receipt).key := by
-  refine ⟨?_, ?_⟩
-  · simp only [refusalNoticeDue, answerDue, anchor, answerMonths]
-    cases av <;> simp <;> exact addMonths_mono receipt (by decide)
-  · exact addMonths_mono receipt (by decide)
+/-- For a request of 10 March 2026, in this order: the refusal, the answer already available and the
+delay notice. For one of 8 January, the refusal passes from Sunday, 8 February, to Monday. -/
+example : refusalNoticeDue ⟨2026, 3, 10⟩ = ⟨2026, 4, 10⟩ ∧
+    answerDue ⟨2026, 3, 10⟩ true none none = ⟨2026, 5, 11⟩ ∧
+    delayNoticeDue ⟨2026, 3, 10⟩ = ⟨2026, 6, 11⟩ ∧
+    refusalNoticeDue ⟨2026, 1, 8⟩ = ⟨2026, 2, 9⟩ := by
+  decide +kernel
 
 /-- Without restart or agreement, a request for information not yet available has its n.º 8 deadline on the same day the
 n.º 11 delay notice is due. -/
@@ -256,27 +263,31 @@ databases and obtainable by the AT's collection and processing procedures. -/
 def isAvailable (inRecordsOrDatabases obtainableByAT : Bool) : Bool := inRecordsOrDatabases && obtainableByAT
 
 /-- Source: DL 61/2013 [decreto] art. 6 n.º 1 (vigor 2026-06-08). The AT must send the available information on a resident of
-another Member State for the listed income types. -/
-def mustSendIncomeInfo (residentInOtherMemberState available : Bool) : Bool := residentInOtherMemberState && available
+another Member State for the listed income types; `income` is `none` for any other type. -/
+def mustSendIncomeInfo (income : Option IncomeType) (residentInOtherMemberState available : Bool) :
+    Bool :=
+  income.isSome && residentInOtherMemberState && available
 
 /-- Source: DL 61/2013 [decreto] art. 6 n.º 7 a) (vigor 2026-06-08). Latest date for the exchange of the n.º 1 income and
 capital information: six months after the end of the taxation period in which it became available. -/
-def incomeInfoDue (periodEnd : Law.Date) : Law.Date := addMonths periodEnd 6
+def incomeInfoDue (periodEnd : Law.Date) : Law.Date := passaFim (addMonths periodEnd 6)
 
 /-- Source: DL 61/2013 [decreto] art. 6 n.º 7 b) (vigor 2026-06-08). Latest date for the financial-institution information
 of n.º 3 to 5: nine months after the end of the calendar year it relates to. -/
-def financialInfoDue (year : Nat) : Law.Date := addMonths ⟨year, 12, 31⟩ 9
+def financialInfoDue (year : Nat) : Law.Date := passaFim (addMonths ⟨year, 12, 31⟩ 9)
 
-theorem financialInfoDue_eq (year : Nat) : financialInfoDue year = ⟨year + 1, 9, 30⟩ := by
-  have h1 : (year * 12 + (12 - 1) + 9) / 12 = year + 1 := by omega
-  have h2 : (year * 12 + (12 - 1) + 9) % 12 + 1 = 9 := by omega
-  simp [financialInfoDue, addMonths, h1, h2, Law.Date.daysInMonth]
+/-- The nine months end on 30 September, before the end passes. -/
+theorem financialInfoDue_eq (year : Nat) :
+    financialInfoDue year = passaFim ⟨year + 1, 9, 30⟩ := by
+  have h : addMonths ⟨year, 12, 31⟩ 9 = ⟨year + 1, 9, 30⟩ := by
+    simp [addMonths, Law.Date.daysInMonth]
+  rw [financialInfoDue, h]
 
-/-- Source: DL 61/2013 [decreto] art. 6 n.º 7 (vigor 2026-06-08). For a calendar-year taxation period the financial
-information deadline is three months after the income information deadline of the same period. -/
-theorem financial_after_income (periodEnd : Law.Date) :
-    (incomeInfoDue periodEnd).key ≤ (addMonths periodEnd 9).key :=
-  addMonths_mono periodEnd (by decide)
+/-- 30 June 2024 and 30 September 2029 are Sundays. For 2023 the financial information is due three
+months after the income information. -/
+example : incomeInfoDue ⟨2023, 12, 31⟩ = ⟨2024, 7, 1⟩ ∧
+    financialInfoDue 2023 = ⟨2024, 9, 30⟩ ∧ financialInfoDue 2028 = ⟨2029, 10, 1⟩ := by
+  decide +kernel
 
 /-- Fields of the cross-border ruling information (art. 6 n.º 12 a)-l). -/
 inductive RulingField | a | b | c | d | e | f | g | h | i | j | k | l
@@ -294,7 +305,11 @@ theorem commission_receives_eight : (allRulingFields.filter sentToCommission).le
 
 /-- Source: DL 61/2013 [decreto] art. 6 n.º 14 (vigor 2026-06-08). Latest day to acknowledge receipt, until the central
 directory is operational, when Portugal is an identified Member State: seven days after receipt. -/
-def ackN14Due (receipt : Law.Date) : Law.Date := receipt.addDays 7
+def ackN14Due (receipt : Law.Date) : Law.Date := fimDoPrazo receipt 7
+
+/-- Seven days from 27 March 2026 end on Good Friday, and pass to Saturday. -/
+example : ackN14Due ⟨2026, 3, 27⟩ = ⟨2026, 4, 4⟩ := by
+  decide +kernel
 
 /-- Source: DL 61/2013 [decreto] art. 6 n.º 14 (vigor 2026-06-08). The acknowledgment duty exists only while the central
 directory is not operational. -/
@@ -314,9 +329,12 @@ structure Ruling where
 /-- 1 500 000 € in cents. -/
 def amountThreshold : Cents := 150000000
 
-/-- Source: DL 61/2013 [decreto] art. 6 n.º 25 (vigor 2026-06-08). The amount of a series of operations on different
-assets is the total underlying value; an asset traded several times counts once (items are `(asset, value)`). -/
-def seriesAmount (items : List (Nat × Cents)) : Cents := (items.eraseDups.map (·.2)).foldl (· + ·) 0
+/-- Source: DL 61/2013 [decreto] art. 6 n.º 25 (vigor 2026-06-08). The amount of a series of
+operations on different assets is the total underlying value; an asset traded several times counts
+once, by its highest value (items are `(asset, value)`). -/
+def seriesAmount (items : List (Nat × Cents)) : Cents :=
+  ((items.map (·.1)).eraseDups.map fun asset =>
+    ((items.filter (·.1 == asset)).map (·.2)).foldl max 0).foldl (· + ·) 0
 
 theorem seriesAmount_example : seriesAmount [(1, 100), (2, 50), (1, 100)] = 150 := by decide
 
@@ -331,11 +349,17 @@ def amountExceeds (r : Ruling) : Bool :=
 issuing Member State, except for the withholding rulings of n.º 26. -/
 def residenceLimb (r : Ruling) : Bool := r.determinesResidence && !r.withholdingOfNonResidents
 
-/-- Source: DL 61/2013 [decreto] art. 6 n.º 10, 11, 25 and 26 (vigor 2026-06-08). A ruling is reportable unless it concerns
-only natural persons; those are reportable only if issued, amended or renewed after 2026-01-01 and the amount limb a) or
-the residence limb b) holds. -/
+/-- Source: DL 61/2013 [decreto] art. 6 n.º 10, 11 and 26 (vigor 2026-06-08). A ruling is
+reportable unless it concerns only natural persons; those are reportable only if issued, amended
+or renewed after 2026-01-01 and the amount limb a) or the residence limb b) holds. -/
 def reportable (r : Ruling) : Bool :=
   !r.individualsOnly || (decide ((⟨2026, 1, 1⟩ : Law.Date) < r.date) && (amountExceeds r || residenceLimb r))
+
+/-- The same asset sold for 1 000 000 € and then for 1 000 001 € does not pass 1 500 000 €; two
+different assets with those values do. -/
+example : [1, 2].map (fun second => reportable ⟨true, ⟨2026, 6, 1⟩,
+    some (seriesAmount [(1, 100000000), (second, 100000100)]), false, false⟩) = [false, true] := by
+  decide
 
 /-- An individuals-only ruling dated on or before 2026-01-01 is never reportable, whatever the amount. -/
 theorem old_individual_ruling_not_reportable (r : Ruling) (h1 : r.individualsOnly = true)
@@ -490,22 +514,32 @@ def mustSendRequestInfo (instrumentAllowsDisclosure : Bool) : Bool := excludedFr
 /-- End of the semester of the calendar year in which the ruling was issued (first semester ends 30 June). -/
 def semesterEnd (issued : Law.Date) : Law.Date := if issued.m ≤ 6 then ⟨issued.y, 6, 30⟩ else ⟨issued.y, 12, 31⟩
 
-/-- Source: DL 61/2013 [decreto] art. 6-A n.º 4 a) (vigor 2023-07-27). Communication of rulings under n.º 1 a) is due by 2018-01-01. -/
-def dueOldRulings : Law.Date := ⟨2018, 1, 1⟩
+/-- Source: DL 61/2013 [decreto] art. 6-A n.º 4 a) (vigor 2023-07-27). Communication of rulings
+under n.º 1 a) is due by 1 January 2018, a holiday, which passes. -/
+def dueOldRulings : Law.Date := passaFim ⟨2018, 1, 1⟩
 
 /-- Source: DL 61/2013 [decreto] art. 6-A n.º 4 b) (vigor 2023-07-27). Rulings under n.º 1 b): immediately, and at the latest
 three months after the end of the semester in which they were issued, amended or renewed. -/
-def dueNewRulings (issued : Law.Date) : Law.Date := addMonths (semesterEnd issued) 3
+def dueNewRulings (issued : Law.Date) : Law.Date := passaFim (addMonths (semesterEnd issued) 3)
 
-theorem due_first_semester (y m d : Nat) (h : m ≤ 6) : dueNewRulings ⟨y, m, d⟩ = ⟨y, 9, 30⟩ := by
-  have h1 : (y * 12 + (6 - 1) + 3) / 12 = y := by omega
-  have h2 : (y * 12 + (6 - 1) + 3) % 12 + 1 = 9 := by omega
-  simp [dueNewRulings, semesterEnd, h, addMonths, h1, h2, Law.Date.daysInMonth]
+theorem due_first_semester (y m d : Nat) (h : m ≤ 6) :
+    dueNewRulings ⟨y, m, d⟩ = passaFim ⟨y, 9, 30⟩ := by
+  have hs : semesterEnd ⟨y, m, d⟩ = ⟨y, 6, 30⟩ := if_pos h
+  have hm : addMonths ⟨y, 6, 30⟩ 3 = ⟨y, 9, 30⟩ := by
+    simp [addMonths, Law.Date.daysInMonth]
+  rw [dueNewRulings, hs, hm]
 
-theorem due_second_semester (y m d : Nat) (h : ¬ m ≤ 6) : dueNewRulings ⟨y, m, d⟩ = ⟨y + 1, 3, 31⟩ := by
-  have h1 : (y * 12 + (12 - 1) + 3) / 12 = y + 1 := by omega
-  have h2 : (y * 12 + (12 - 1) + 3) % 12 + 1 = 3 := by omega
-  simp [dueNewRulings, semesterEnd, h, addMonths, h1, h2, Law.Date.daysInMonth]
+theorem due_second_semester (y m d : Nat) (h : ¬ m ≤ 6) :
+    dueNewRulings ⟨y, m, d⟩ = passaFim ⟨y + 1, 3, 31⟩ := by
+  have hs : semesterEnd ⟨y, m, d⟩ = ⟨y, 12, 31⟩ := if_neg h
+  have hm : addMonths ⟨y, 12, 31⟩ 3 = ⟨y + 1, 3, 31⟩ := by
+    simp [addMonths, Law.Date.daysInMonth]
+  rw [dueNewRulings, hs, hm]
+
+/-- 31 March 2024 is a Sunday. -/
+example : dueOldRulings = ⟨2018, 1, 2⟩ ∧ dueNewRulings ⟨2023, 10, 2⟩ = ⟨2024, 4, 1⟩ ∧
+    dueNewRulings ⟨2023, 3, 1⟩ = ⟨2023, 9, 30⟩ := by
+  decide +kernel
 
 /-- Source: DL 61/2013 [decreto] art. 6-A n.º 5 (vigor 2023-07-27). The central directory must be developed by 2017-12-31. -/
 def directoryDeadline : Law.Date := ⟨2017, 12, 31⟩
@@ -551,13 +585,19 @@ def mustNotifyMissing (informedFiledAbroad qualifyingAgreement received : Bool) 
 
 /-- Source: DL 61/2013 [decreto] art. 6-F n.º 6 (vigor 2026-06-08). Latest day to tell the notifying authority the reason for
 the delay and the planned date: one month after receipt of the notification. -/
-def replyDelayDue (notificationReceived : Law.Date) : Law.Date := addMonths notificationReceived 1
+def replyDelayDue (notificationReceived : Law.Date) : Law.Date :=
+  passaFim (addMonths notificationReceived 1)
 
 /-- Source: DL 61/2013 [decreto] art. 6-F n.º 7 (vigor 2026-06-08). The planned date of the exchange is deemed fixed at the
 latest three months after receipt of the notification. -/
-def plannedExchangeCap (notificationReceived : Law.Date) : Law.Date := addMonths notificationReceived 3
+def plannedExchangeCap (notificationReceived : Law.Date) : Law.Date :=
+  passaFim (addMonths notificationReceived 3)
 
-theorem reply_before_cap (d : Law.Date) : (replyDelayDue d).key ≤ (plannedExchangeCap d).key :=
-  addMonths_mono d (by decide)
+/-- One month from 28 January 2027 ends on Sunday, 28 February; three from 20 March 2026 end on
+Saturday, 20 June, which does not move. -/
+example : replyDelayDue ⟨2027, 1, 28⟩ = ⟨2027, 3, 1⟩ ∧
+    plannedExchangeCap ⟨2026, 3, 20⟩ = ⟨2026, 6, 20⟩ ∧
+    plannedExchangeCap ⟨2026, 3, 10⟩ = ⟨2026, 6, 11⟩ := by
+  decide +kernel
 
 end Law.Acts.DL_61_2013.P003

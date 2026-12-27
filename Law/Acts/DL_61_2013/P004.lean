@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 61/2013 (administrative cooperation in tax matters, DAC): spontaneous exchange, presence of officials, simultaneous
@@ -20,9 +20,26 @@ import Law.Common
   undocumented accounts, exceptions) and art. 7 (31 December 2017)
 
 ## Modelling choices and readings
-* A period of `n` days from a trigger ends on `trigger + n` days; a period of `k` months ends on the corresponding day of the
-  target month, clamped to the end of the month (so one month from 31 January 2025 ends on 28 February 2025). A deadline is met
-  when the act is done on or before the last day.
+* A period of `n` days from a trigger ends on `trigger + n` days; a period of `k` months ends on the
+  corresponding day of the target month, or on its last one (one month from 31 January 2025 ends on
+  28 February 2025). The decree says "dias úteis" when it wants them (art. 5 n.º 7), so these
+  periods are continuous (Código Civil art. 279; Lei Geral Tributária art. 57 n.º 3). A deadline is
+  met when the act is done on or before the end.
+* Periods of the authority towards another State or towards the audited person (arts. 7, 8, 9, 9-A,
+  11, 12 and the exchanges of art. 20): an end on a Sunday or holiday passes to the next working day
+  (Código Civil art. 279 e), `Law.Prazos.passaFim`), and a Saturday does not move it. The other
+  reading, for the periods between States of Directive 2011/16/EU, is that of Regulation (EEC,
+  Euratom) No 1182/71, which passes the end from a Saturday too; the decree does not refer to it.
+  For the notification of art. 9-A n.º 11, the Código de Procedimento e de Processo Tributário
+  art. 20 n.º 1 would also pass it from a Saturday.
+* Reports to the Autoridade Tributária e Aduaneira (AT) by financial institutions (art. 20 n.º 3 a)
+  and platform operators (n.º 8): the end also passes from a Saturday, when the services are closed
+  (Código de Procedimento e de Processo Tributário art. 20 n.º 1, `Law.Prazos.passaFimDiaUtil`).
+* Art. 12 n.º 11: the 15 days are counted as 15 days. Código Civil art. 279 d) would read "quinze
+  dias" as two weeks.
+* Annex II art. 7: the end of the review (31 December 2017, a Sunday) does not pass: it is internal
+  work that must be ready on that date, and not an act towards another. The other reading passes it
+  to the next working day. The retention periods of art. 16 are durations and do not pass either.
 * Art. 7 n.º 1: obligation = (information is "previsivelmente relevante" for the other State's legislation on the taxes of
   art. 2 [Bool inputs]) and at least one of the circumstances a) to e). Without any circumstance there is no obligation
   (n.º 2 only allows it). Art. 7 n.º 4 "se possível por via eletrónica" does not condition the 7-day deadline.
@@ -38,10 +55,19 @@ import Law.Common
   may be deleted is the day after the end of that 5-year period. Art. 16 n.º 8: the maximum starts when the AT receives or
   transmits the data (the statute names no start; the caller supplies it); the suspension under art. 46 LGT is an input in days.
 * Art. 16 n.º 5: "ou" between a) and b) is read as an alternative.
-* Art. 20 n.º 3 a): periods starting in 2016 report by 31 July 2017; periods starting 2017 to 2021 by 31 July of the next year; later
-  periods by 31 May of the next year. Periods before 2016 have no deadline in that paragraph. Art. 20 n.os 4, 5: "último dia do
-  exercício fiscal" plus 15 (first report: 18) months. Art. 20 n.º 11, 13: the filing deadline of the top-up tax information return
-  (art. 46 RIMG) is not in this batch and is an input; n.º 13 is modelled as a window with a lower and an upper bound.
+* Art. 20 n.º 3 a): periods starting in 2016 report by 31 July 2017; periods starting 2017 to 2021
+  by 31 July of the next year; later periods by 31 May of the next year (`institutionReportingDate`,
+  before any passing). Periods before 2016 have no deadline in that paragraph. Art. 20 n.os 4, 5:
+  "último dia do exercício fiscal" plus 15 (first report: 18) months. Art. 20 n.º 11, 13: the
+  filing deadline of the top-up tax information return (art. 46 RIMG) is not in this batch and is an
+  input, given as the last day already passed; n.º 13 is modelled as a window with a lower and an
+  upper bound.
+* Art. 20 n.os 4 to 7, 9 and 10 are periods of the AT towards the other States, as art. 6 n.os 17,
+  22 and 27 show: the AT sends on what the group, the platform operators and the crypto-asset
+  service providers report to it.
+* Annex II art. 6 n.º 7 d) "exceto para uma conta de depósito" is read as the type of the account
+  under review (n.º 11 a): "contas financeiras que não são contas de depósito"). The other reading
+  is the account that receives the order.
 * Annex II art. 6 is modelled per Member State for the indicia of n.º 7 (the account holder is treated as resident of each State
   for which an indicium is found). In n.º 11 the exemption applies when every indicium present is covered by its own exception
   (a: all of address, phone, standing order, with self-certification AND documents; b: power of attorney, with self-certification OR
@@ -73,23 +99,16 @@ Bool evidence fields, not as free-text definitions.
 namespace Law.Acts.DL_61_2013.P004
 
 open Law
+open Law.Prazos (addMonths passaFim passaFimDiaUtil)
 
-/-- Date `k` months later; the day is clamped to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- `act` is on or before the end of a `n`-day period counted from `trigger`; an end on a Sunday or
+holiday passes to the next working day. -/
+def withinDays (trigger act : Date) (n : Nat) : Bool :=
+  decide (act ≤ passaFim (trigger.addDays n))
 
-/-- `act` is on or before the last day of a `n`-day period counted from `trigger`. -/
-def withinDays (trigger act : Date) (n : Nat) : Bool := decide (act ≤ trigger.addDays n)
-
-/-- `act` is on or before the last day of a `k`-month period counted from `trigger`. -/
-def withinMonths (trigger act : Date) (k : Nat) : Bool := decide (act ≤ addMonths trigger k)
-
-theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
-  unfold Date.daysInMonth
-  split <;> (try split) <;> omega
+/-- The same for a `k`-month period. -/
+def withinMonths (trigger act : Date) (k : Nat) : Bool :=
+  decide (act ≤ passaFim (addMonths trigger k))
 
 /-! ## Art. 7: spontaneous exchange -/
 
@@ -142,8 +161,14 @@ theorem no_circumstance_no_obligation (f : Facts) (h : anyCircumstance f = false
   unfold mustTransmit; simp [h]
 
 /-- Month clamping: information obtained on 31 January 2025 must be sent by 28 February 2025. -/
-example : transmissionOnTime ⟨2025, 1, 31⟩ ⟨2025, 2, 28⟩ = true := by decide
-example : transmissionOnTime ⟨2025, 1, 31⟩ ⟨2025, 3, 1⟩ = false := by decide
+example : transmissionOnTime ⟨2025, 1, 31⟩ ⟨2025, 2, 28⟩ = true := by decide +kernel
+example : transmissionOnTime ⟨2025, 1, 31⟩ ⟨2025, 3, 1⟩ = false := by decide +kernel
+
+/-- One month from 15 February 2026 ends on Sunday, 15 March, so Monday the 16th is in time; seven
+days from 1 March end on Sunday the 8th. -/
+example : [16, 17].map (fun d => transmissionOnTime ⟨2026, 2, 15⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => acknowledgementOnTime ⟨2026, 3, 1⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 end Art7
 
@@ -183,8 +208,15 @@ theorem unreasoned_rejection_invalid (received d : Date) :
   simp [validAnswer]
 
 /-- The last day for an answer to a request received on 2024-01-01 is 2024-03-01 (leap year, 60 days). -/
-example : withinDays ⟨2024, 1, 1⟩ ⟨2024, 3, 1⟩ 60 = true := by decide
-example : withinDays ⟨2024, 1, 1⟩ ⟨2024, 3, 2⟩ 60 = false := by decide
+example : withinDays ⟨2024, 1, 1⟩ ⟨2024, 3, 1⟩ 60 = true := by decide +kernel
+example : withinDays ⟨2024, 1, 1⟩ ⟨2024, 3, 2⟩ 60 = false := by decide +kernel
+
+/-- Sixty days from 14 January 2026 end on Sunday, 15 March, and pass to Monday the 16th. -/
+example : [16, 17].map (fun d => validAnswer ⟨2026, 1, 14⟩ ⟨true, false, ⟨2026, 3, d⟩⟩) =
+      [true, false] ∧
+    [16, 17].map (fun d => auditResultNotificationOnTime ⟨2026, 1, 14⟩ ⟨2026, 3, d⟩) =
+      [true, false] := by
+  decide +kernel
 
 end Cooperation
 
@@ -200,6 +232,10 @@ def yearlyResultsSent (dispatches : List Date) (year : Nat) : Bool := dispatches
 
 /-- Without any dispatch, the yearly duty is never met. -/
 theorem no_dispatch_not_met (year : Nat) : yearlyResultsSent [] year = false := rfl
+
+/-- Three months from 15 December 2025 end on Sunday, 15 March 2026. -/
+example : [16, 17].map (fun d => feedbackOnTime ⟨2025, 12, 15⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 end Art11
 
@@ -282,11 +318,19 @@ theorem cbc_purposes_need_cbc (u : Use) (h : u.purpose = .cbcRiskAssessment) (hn
     permittedWithoutAuthorisation u = false := by
   simp [permittedWithoutAuthorisation, h, hn, h1, h2]
 
-/-- An objection filed after 15 days from receipt of the notice does not block the sharing. -/
-theorem late_objection_ineffective (r o : Date) (h : r.addDays 15 < o) :
+/-- An objection filed after the end of the 15 days, passed from a Sunday or holiday, does not block
+the sharing. -/
+theorem late_objection_ineffective (r o : Date) (h : passaFim (r.addDays 15) < o) :
     mayShareWithThirdState true true r (some o) = true := by
-  have : ¬ (o ≤ r.addDays 15) := fun hle => absurd (Nat.lt_of_lt_of_le h hle) (Nat.lt_irrefl _)
+  have : ¬ (o ≤ passaFim (r.addDays 15)) :=
+    fun hle => absurd (Nat.lt_of_lt_of_le h hle) (Nat.lt_irrefl _)
   simp [mayShareWithThirdState, withinDays, this]
+
+/-- Fifteen days from 28 February 2026 end on Sunday, 15 March: an objection of the 16th blocks the
+sharing, and one of the 17th does not. -/
+example : [16, 17].map (fun d =>
+    mayShareWithThirdState true true ⟨2026, 2, 28⟩ (some ⟨2026, 3, d⟩)) = [false, true] := by
+  decide +kernel
 
 end Art12
 
@@ -314,15 +358,11 @@ def atRetentionWithinMaximum (start : Date) (suspendedDays : Nat) (keptUntil : D
 /-- Source: DL 61/2013 [decreto] art. 16 n.º 9 (vigor 2026-06-08). The AT keeps the records of information received by automatic exchange at least five years from receipt: the last day of the minimum period. -/
 def atMinimumRetentionEnd (received : Date) : Date := addMonths received 60
 
-/-- The minimum (n.º 9) and the maximum (n.º 8, before any suspension) are compatible: for any date the 5-year minimum ends
-before the 12-year maximum, so a lawful retention window exists. -/
+/-- The minimum (n.º 9) and the maximum (n.º 8, before any suspension) are compatible: for any date
+the 5-year minimum ends before the 12-year maximum, so a lawful retention window exists. -/
 theorem atMinimum_before_maximum (d : Date) :
-    atMinimumRetentionEnd d < addMonths d 144 := by
-  have h1 := daysInMonth_le ((d.y * 12 + (d.m - 1) + 60) / 12) ((d.y * 12 + (d.m - 1) + 60) % 12 + 1)
-  have h2 := daysInMonth_le ((d.y * 12 + (d.m - 1) + 144) / 12) ((d.y * 12 + (d.m - 1) + 144) % 12 + 1)
-  show Date.key _ < Date.key _
-  simp only [atMinimumRetentionEnd, addMonths, Date.key]
-  omega
+    atMinimumRetentionEnd d < addMonths d 144 :=
+  Law.Prazos.addMonths_lt d (by decide)
 
 end Art16
 
@@ -346,55 +386,100 @@ def periodCovered (c : Coverage) (periodStart : Date) : Bool :=
   | .otherParticipatingJurisdictions => decide ((⟨2017, 1, 1⟩ : Date) ≤ periodStart)
   | .art6n3e_h => decide ((⟨2026, 1, 1⟩ : Date) ≤ periodStart)
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.º 3 a) (vigor 2026-06-08). Deadline for financial institutions to report an account, by the calendar year in which the tax period starts: 2016 gives 2017-07-31; 2017 to 2021 give 31 July of the next year; later periods give 31 May of the next year. Earlier periods have no deadline in this paragraph. -/
-def institutionReportingDeadline (periodStartYear : Nat) : Option Date :=
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 3 a) (vigor 2026-06-08). The date written for the
+institutions' report, by the calendar year in which the tax period starts: 2016 gives 2017-07-31;
+2017 to 2021 give 31 July of the next year; later periods give 31 May. No date before 2016. -/
+def institutionReportingDate (periodStartYear : Nat) : Option Date :=
   if periodStartYear < 2016 then none
   else if periodStartYear = 2016 then some ⟨2017, 7, 31⟩
   else if periodStartYear ≤ 2021 then some ⟨periodStartYear + 1, 7, 31⟩
   else some ⟨periodStartYear + 1, 5, 31⟩
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.º 3 b) (vigor 2026-06-08). Deadline for the AT to exchange the information: 2016 gives 2017-09-30; later periods give 30 September of the next year. -/
-def atExchangeDeadline (periodStartYear : Nat) : Option Date :=
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 3 a) (vigor 2026-06-08). Source: DL 433/1999 [anexo]
+art. 20 n.º 1 (vigor 2021-02-27). Last day for a financial institution to report to the AT: an end
+on a Saturday, Sunday or holiday passes to the next working day. -/
+def institutionReportingDeadline (periodStartYear : Nat) : Option Date :=
+  (institutionReportingDate periodStartYear).map passaFimDiaUtil
+
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 3 b) (vigor 2026-06-08). The date written for the AT's
+exchange: 2016 gives 2017-09-30; later periods give 30 September of the next year. -/
+def atExchangeDate (periodStartYear : Nat) : Option Date :=
   if periodStartYear < 2016 then none
   else if periodStartYear = 2016 then some ⟨2017, 9, 30⟩
   else some ⟨periodStartYear + 1, 9, 30⟩
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.os 4, 5 (vigor 2026-06-08). The country-by-country report is due 15 months after the last day of the group's fiscal year (18 months for the first report, for a fiscal year starting on or after 2016-01-01). -/
-def cbcReportDeadline (fiscalYearLastDay : Date) (isFirstReport : Bool) : Date :=
-  addMonths fiscalYearLastDay (if isFirstReport then 18 else 15)
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 3 b) (vigor 2026-06-08). Last day for the AT to
+exchange the information with the other States: a Sunday or holiday passes to the next working
+day. -/
+def atExchangeDeadline (periodStartYear : Nat) : Option Date :=
+  (atExchangeDate periodStartYear).map passaFim
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.os 6, 7 (vigor 2026-06-08). Platform operators report within two months of the end of the reporting period, for reporting periods starting on or after 2023-01-01. -/
-def platformReportDeadline (periodEnd : Date) : Date := addMonths periodEnd 2
+/-- Source: DL 61/2013 [decreto] art. 20 n.os 4, 5 (vigor 2026-06-08). Last day for the AT to send
+the country-by-country report to the other States (art. 6 n.º 17): 15 months after the last day of
+the group's fiscal year, 18 for the first report (fiscal year starting on or after 2016-01-01). -/
+def cbcReportDeadline (fiscalYearLastDay : Date) (isFirstReport : Bool) : Date :=
+  passaFim (addMonths fiscalYearLastDay (if isFirstReport then 18 else 15))
+
+/-- Source: DL 61/2013 [decreto] art. 20 n.os 6, 7 (vigor 2026-06-08). Last day for the AT to send
+the platform information to the other States (art. 6 n.os 22 to 24): two months after the end of
+the reporting period, for periods starting on or after 2023-01-01. -/
+def platformReportDeadline (periodEnd : Date) : Date := passaFim (addMonths periodEnd 2)
 
 /-- First reporting period of the platform regime (n.º 7). -/
 def platformPeriodCovered (periodStart : Date) : Bool := decide ((⟨2023, 1, 1⟩ : Date) ≤ periodStart)
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.º 8 (vigor 2026-06-08). Platform operators must report the information of art. 12 of annex II by 31 January of the year after the calendar year in which the seller was identified as a reportable seller. -/
-def platformSellerInfoDeadline (identificationYear : Nat) : Date := ⟨identificationYear + 1, 1, 31⟩
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 8 (vigor 2026-06-08). Source: DL 433/1999 [anexo]
+art. 20 n.º 1 (vigor 2021-02-27). Last day for a platform operator to report to the AT on a seller
+identified in a calendar year: 31 January of the next one, passed from a Saturday, Sunday or
+holiday. -/
+def platformSellerInfoDeadline (identificationYear : Nat) : Date :=
+  passaFimDiaUtil ⟨identificationYear + 1, 1, 31⟩
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.os 9, 10 (vigor 2026-06-08). Crypto-asset service providers report within nine months of the end of the calendar year, the first for calendar years starting on or after 2026-01-01. -/
-def cryptoReportDeadline (year : Nat) : Date := addMonths ⟨year, 12, 31⟩ 9
+/-- Source: DL 61/2013 [decreto] art. 20 n.os 9, 10 (vigor 2026-06-08). Last day for the AT to send
+the crypto-asset information to the other States (art. 6 n.º 27): nine months after the end of the
+calendar year, the first being 2026. -/
+def cryptoReportDeadline (year : Nat) : Date := passaFim (addMonths ⟨year, 12, 31⟩ 9)
 
 /-- First calendar year of the crypto-asset regime (n.º 10). -/
 def cryptoYearCovered (year : Nat) : Bool := decide (2026 ≤ year)
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.º 11 (vigor 2026-06-08). The AT communicates the top-up tax information return three months after the filing deadline when the return was filed on time, and three months after the filing date when it was filed late. -/
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 11 (vigor 2026-06-08). The AT communicates the top-up
+tax information return three months after the filing deadline when the return was filed on time,
+and three months after the filing date when it was filed late. -/
 def topUpCommunicationDeadline (filingDeadline filed : Date) : Date :=
-  if filed ≤ filingDeadline then addMonths filingDeadline 3 else addMonths filed 3
+  passaFim (addMonths (if filed ≤ filingDeadline then filingDeadline else filed) 3)
 
 /-- Source: DL 61/2013 [decreto] art. 20 n.º 12 (vigor 2026-06-08). The top-up tax rules (art. 6 n.os 33, 34) apply to reporting fiscal years starting after 2023-12-31. -/
 def topUpApplies (fiscalYearStart : Date) : Bool := decide ((⟨2023, 12, 31⟩ : Date) < fiscalYearStart)
 
-/-- Source: DL 61/2013 [decreto] art. 20 n.º 13 (vigor 2026-06-08). First exchange of the top-up information: at the latest six months after the filing deadline, but not before 2026-12-01. -/
+/-- Source: DL 61/2013 [decreto] art. 20 n.º 13 (vigor 2026-06-08). First exchange of the top-up
+information: at the latest six months after the filing deadline, but not before 2026-12-01. -/
 def firstTopUpExchangeOk (filingDeadline exchanged : Date) : Bool :=
-  decide ((⟨2026, 12, 1⟩ : Date) ≤ exchanged) && decide (exchanged ≤ addMonths filingDeadline 6)
+  decide ((⟨2026, 12, 1⟩ : Date) ≤ exchanged) &&
+    decide (exchanged ≤ passaFim (addMonths filingDeadline 6))
 
-/-- Every period from 2016 on has a deadline and the AT's exchange deadline never precedes the institutions' reporting deadline. -/
-theorem exchange_after_reporting (y : Nat) (a b : Date) (hy : 2016 ≤ y)
-    (ha : institutionReportingDeadline y = some a) (hb : atExchangeDeadline y = some b) : a ≤ b := by
+/-- The reports to the AT pass from a Saturday too: periods starting in 2021, 2025 and 2024. The
+exchange of the 2017 periods passes from a Sunday, and that of 2022 stays on a Saturday. -/
+example : [2021, 2025, 2024].map institutionReportingDeadline =
+      [some ⟨2022, 8, 1⟩, some ⟨2026, 6, 1⟩, some ⟨2025, 6, 2⟩] ∧
+    [2017, 2022].map atExchangeDeadline = [some ⟨2018, 10, 1⟩, some ⟨2023, 9, 30⟩] := by
+  decide +kernel
+
+/-- The other ends of art. 20 that fall on a Saturday or a Sunday. -/
+example : cbcReportDeadline ⟨2022, 12, 31⟩ false = ⟨2024, 4, 1⟩ ∧
+    platformReportDeadline ⟨2026, 12, 31⟩ = ⟨2027, 3, 1⟩ ∧
+    [2026, 2025].map platformSellerInfoDeadline = [⟨2027, 2, 1⟩, ⟨2026, 2, 2⟩] ∧
+    cryptoReportDeadline 2028 = ⟨2029, 10, 1⟩ ∧
+    topUpCommunicationDeadline ⟨2026, 6, 30⟩ ⟨2026, 8, 15⟩ = ⟨2026, 11, 16⟩ ∧
+    [1, 2].map (fun d => firstTopUpExchangeOk ⟨2026, 7, 31⟩ ⟨2027, 2, d⟩) = [true, false] := by
+  decide +kernel
+
+/-- The date written for the AT's exchange never precedes that of the institutions' report. -/
+theorem exchange_date_after_reporting_date (y : Nat) (a b : Date) (hy : 2016 ≤ y)
+    (ha : institutionReportingDate y = some a) (hb : atExchangeDate y = some b) : a ≤ b := by
   show Date.key a ≤ Date.key b
-  unfold institutionReportingDeadline at ha
-  unfold atExchangeDeadline at hb
+  unfold institutionReportingDate at ha
+  unfold atExchangeDate at hb
   have h0 : ¬ y < 2016 := by omega
   by_cases h : y = 2016
   · simp [h] at ha hb
@@ -405,10 +490,17 @@ theorem exchange_after_reporting (y : Nat) (a b : Date) (hy : 2016 ≤ y)
     · simp [h0, h, h2] at ha hb
       subst ha; subst hb; simp [Date.key]
 
-/-- The institutions' deadline always falls in the year after the period starts, (proved only for the year). -/
-theorem institution_deadline_year (y : Nat) (a : Date) (hy : 2016 ≤ y)
-    (ha : institutionReportingDeadline y = some a) : a.y = y + 1 := by
-  unfold institutionReportingDeadline at ha
+/-- The passed deadlines keep that order for the periods starting from 2016 to 2035. -/
+example : (List.range' 2016 20).all (fun y =>
+    match institutionReportingDeadline y, atExchangeDeadline y with
+    | some a, some b => decide (a ≤ b)
+    | _, _ => false) = true := by
+  decide +kernel
+
+/-- The date written for the institutions falls in the year after the period starts. -/
+theorem institution_date_year (y : Nat) (a : Date) (hy : 2016 ≤ y)
+    (ha : institutionReportingDate y = some a) : a.y = y + 1 := by
+  unfold institutionReportingDate at ha
   have h0 : ¬ y < 2016 := by omega
   by_cases h : y = 2016
   · simp [h] at ha; subst ha; simp [h]
@@ -416,34 +508,39 @@ theorem institution_deadline_year (y : Nat) (a : Date) (hy : 2016 ≤ y)
     · simp [h0, h, h2] at ha; subst ha; rfl
     · simp [h0, h, h2] at ha; subst ha; rfl
 
-/-- From periods starting in 2022 the institutions' deadline is two months earlier than it was for 2021 (31 May vs 31 July). -/
-example : institutionReportingDeadline 2021 = some ⟨2022, 7, 31⟩ := by decide
-example : institutionReportingDeadline 2022 = some ⟨2023, 5, 31⟩ := by decide
+/-- From periods starting in 2022 the institutions' date is two months earlier than it was for 2021
+(31 May vs 31 July). -/
+example : institutionReportingDate 2021 = some ⟨2022, 7, 31⟩ := by decide
+example : institutionReportingDate 2022 = some ⟨2023, 5, 31⟩ := by decide
 
-/-- n.º 13 has an empty window when the filing deadline is before 1 June 2026: the upper bound (six months after it) is
-before the lower bound (1 December 2026). Whether such a deadline occurs depends on art. 46 RIMG (not in this batch). -/
-theorem first_window_empty_before (deadline exchanged : Date) (hd : deadline.y = 2026 ∧ deadline.m ≤ 5) :
+/-- Every date from July to November 2026, passed, is still before 1 December. -/
+theorem passaFim_before_december_2026 :
+    ∀ m ∈ List.range' 7 5, ∀ d ∈ List.range (Date.daysInMonth 2026 m + 1),
+      passaFim ⟨2026, m, d⟩ < ⟨2026, 12, 1⟩ := by
+  decide +kernel
+
+/-- n.º 13 has an empty window when the filing deadline is before 1 June 2026: the upper bound (six
+months after it) is before the lower bound (1 December 2026). Whether such a deadline occurs depends
+on art. 46 RIMG (not in this batch). -/
+theorem first_window_empty_before (deadline exchanged : Date)
+    (hd : deadline.y = 2026 ∧ deadline.m ≤ 5) :
     firstTopUpExchangeOk deadline exchanged = false := by
-  have h1 := daysInMonth_le ((deadline.y * 12 + (deadline.m - 1) + 6) / 12)
-    ((deadline.y * 12 + (deadline.m - 1) + 6) % 12 + 1)
   obtain ⟨hy, hm⟩ := hd
-  simp only [firstTopUpExchangeOk, addMonths]
-  cases hc : decide ((⟨2026, 12, 1⟩ : Date) ≤ exchanged) with
-  | false => simp
-  | true =>
-    have h2 : (⟨2026, 12, 1⟩ : Date) ≤ exchanged := of_decide_eq_true hc
-    have h3 : ¬ (exchanged ≤ (⟨(deadline.y * 12 + (deadline.m - 1) + 6) / 12, (deadline.y * 12 + (deadline.m - 1) + 6) % 12 + 1,
-        min deadline.d (Date.daysInMonth ((deadline.y * 12 + (deadline.m - 1) + 6) / 12)
-          ((deadline.y * 12 + (deadline.m - 1) + 6) % 12 + 1))⟩ : Date)) := by
-      intro h4
-      have h5 : Date.key ⟨2026, 12, 1⟩ ≤ Date.key exchanged := h2
-      have h6 : Date.key exchanged ≤ Date.key ⟨(deadline.y * 12 + (deadline.m - 1) + 6) / 12,
-        (deadline.y * 12 + (deadline.m - 1) + 6) % 12 + 1,
-        min deadline.d (Date.daysInMonth ((deadline.y * 12 + (deadline.m - 1) + 6) / 12)
-          ((deadline.y * 12 + (deadline.m - 1) + 6) % 12 + 1))⟩ := h4
-      simp only [Date.key] at h5 h6
+  have hu : passaFim (addMonths deadline 6) < ⟨2026, 12, 1⟩ := by
+    have h1 : (deadline.m - 1 + 6) / 12 = 0 := by omega
+    have h2 : (deadline.m - 1 + 6) % 12 + 1 ∈ List.range' 7 5 := by
+      rw [List.mem_range'_1]
       omega
-    simp [h3]
+    simp only [addMonths, h1, hy, Nat.add_zero]
+    exact passaFim_before_december_2026 _ h2 _
+      (List.mem_range.mpr (Nat.lt_succ_of_le (Nat.min_le_right _ _)))
+  rw [Bool.eq_false_iff]
+  intro h
+  simp only [firstTopUpExchangeOk, Bool.and_eq_true, decide_eq_true_eq] at h
+  have h3 : Date.key ⟨2026, 12, 1⟩ ≤ Date.key exchanged := h.1
+  have h4 : Date.key exchanged ≤ Date.key (passaFim (addMonths deadline 6)) := h.2
+  have h5 : Date.key (passaFim (addMonths deadline 6)) < Date.key ⟨2026, 12, 1⟩ := hu
+  omega
 
 end Art20
 
@@ -564,7 +661,8 @@ structure Indicia where
   addressInState : Bool
   /-- c) one or more phone numbers there and none in Portugal -/
   phoneInStateNoneNational : Bool
-  /-- d) standing transfer orders, other than to a deposit account, to an account held there -/
+  /-- d) standing transfer orders, of an account that is not a deposit account, to an account held
+  there -/
   standingOrderToState : Bool
   /-- e) valid power of attorney or signing authority granted to a person with an address there -/
   powerOfAttorneyInState : Bool
@@ -609,11 +707,22 @@ inductive HoldMailOutcome
   /-- the search or request resolved the residence -/
   | resolved
 
-/-- Source: DL 61/2013 [anexo2] art. 6 n.os 9, 10 (vigor 2017-08-25). If only indicium f) is found, the institution searches the paper records or asks for self-certification / documents; if the paper search finds no indicium and the attempt to obtain them fails, the account is reported as undocumented. -/
-def holdMailOutcome (paperSearchFoundIndicium selfCertOrDocsObtained attempted : Bool) : HoldMailOutcome :=
+/-- Source: DL 61/2013 [anexo2] art. 6 n.os 9, 10 (vigor 2017-08-25). With only indicium f), the
+account is undocumented when the paper search was done and found no indicium and the attempt to
+obtain a self-certification or documents failed: n.º 10 asks for both. -/
+def holdMailOutcome
+    (paperSearchDone paperSearchFoundIndicium selfCertOrDocsObtained requestFailed : Bool) :
+    HoldMailOutcome :=
   if paperSearchFoundIndicium || selfCertOrDocsObtained then .resolved
-  else if attempted then .undocumented
+  else if paperSearchDone && requestFailed then .undocumented
   else .seekFurtherEvidence
+
+/-- A failed request alone does not make the account undocumented, and neither does a paper search
+alone. -/
+example : holdMailOutcome false false false true = .seekFurtherEvidence ∧
+    holdMailOutcome true false false false = .seekFurtherEvidence ∧
+    holdMailOutcome true false false true = .undocumented :=
+  ⟨rfl, rfl, rfl⟩
 
 /-- Source: DL 61/2013 [anexo2] art. 7 (vigor 2016-10-16). The review of pre-existing lower-value accounts of individuals must be concluded by 2017-12-31. -/
 def reviewOnTime (concluded : Date) : Bool := decide (concluded ≤ (⟨2017, 12, 31⟩ : Date))

@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 61/2013, anexo II (CRS): enhanced review of high-value accounts, deadlines, change of circumstances, self-certifications
@@ -16,15 +16,32 @@ import Law.Common
 ## Modelling choices and readings
 * Member States are an abstract type `MS`; the indicia of art. 6 n.º 7 a) to e) are one `Bool` per Member State, and
   indicium f) ("posta restante" / "ao cuidado de") is a separate flag (art. 8 n.º 8 treats it apart).
+  It is an indicium only when no other address is on record (art. 6 n.º 7 f)).
 * Facts left to judgment are `Bool` inputs: that the "condicionalismos" of art. 6 n.º 11 are met and the institution
   chose that procedure (`optsArt6n11`), that a self-certification is "incorreto ou não fiável", that circumstances are
   "exceptional and duly proven", that the self-certification is obtained "em tempo oportuno".
-* Art. 8 n.º 3 a)-e): the five-year look-back is applied to the date the document was obtained, counted back from the
-  review date by calendar years (a 29 February edge is ignored).
+* Art. 8 n.º 3 a)-e): the five-year look-back is applied to the date the document was obtained,
+  counted back from the review date as 60 months (`Law.Prazos.mesesAntes`): from 29 February 2028
+  it reaches 28 February 2023.
+* Art. 8 n.º 3 e) "exceto para uma conta de depósito" is read as the type of the account under
+  review, as art. 6 n.º 11 a) puts it ("contas financeiras que não são contas de depósito"). The
+  other reading is the account that receives the order.
 * Art. 19 n.º 2 and art. 29 n.º 2 say "até ao último dia do ano civil ... ou até 90 dias após" the notice. The text does
   not say whether the earlier or later date applies. Both are defined (`deadlineEarlier`, `deadlineLater`); the
   `...Reading` definitions use the later one (the reading that gives the institution more time), and
   `deadline_readings_differ` / `deadline_earlier_le_later` show where they differ. The "ano civil relevante" is a parameter.
+* The 90 days of art. 19 n.º 2, art. 23 n.º 2 and art. 29 n.º 2 are consecutive (the decree says
+  "dias úteis" when it wants them, art. 5 n.º 7), and an end on a Sunday or holiday passes to the
+  next working day (Código Civil art. 279 e), `Law.Prazos.fimDoPrazo`). The end of the calendar year
+  in art. 19 n.º 2 and art. 29 n.º 2 is not passed, like the ends of the reviews below; the other
+  reading passes it too.
+* The ends of the reviews do not pass: 31 December 2016 (art. 9) and 2017 (art. 18 n.º 1), and "no
+  decurso do ano civil subsequente" (art. 8 n.º 10, art. 18 n.º 2). They are internal work that must
+  be ready on that date, and not an act towards another. The other reading passes an end on a Sunday
+  or holiday (31 December 2017 is a Sunday) to the next working day.
+* Art. 23 n.º 3 applies only once the self-certification can no longer be obtained in time for the
+  duties of the opening period; while it can, n.º 2 rules and the account keeps the procedures for
+  new accounts.
 * Amounts for art. 18 are USD in minor units (cents of a dollar); "exceda" is strict.
 * Not modelled: the content of the definitions of "conta de elevado valor", "pessoa sujeita a comunicação", etc. (other
   articles); those are `Bool` inputs.
@@ -41,6 +58,7 @@ procedures).
 namespace Law.Acts.DL_61_2013.P005
 
 open Law
+open Law.Prazos (fimDoPrazo mesesAntes)
 
 /-! ### Shared deadline helper (art. 19 n.º 2, art. 29 n.º 2) -/
 
@@ -53,28 +71,38 @@ def maxDate (a b : Date) : Date := if a ≤ b then b else a
 /-- Last day of the given calendar year. -/
 def endOfYear (y : Nat) : Date := ⟨y, 12, 31⟩
 
-/-- Deadline reading 1: the earlier of the end of the relevant calendar year and 90 days after notice/detection. -/
+/-- Deadline reading 1: the earlier of the end of the relevant calendar year and the end of the 90
+days after notice/detection. -/
 def deadlineEarlier (relevantYear : Nat) (notice : Date) : Date :=
-  minDate (endOfYear relevantYear) (notice.addDays 90)
+  minDate (endOfYear relevantYear) (fimDoPrazo notice 90)
 
-/-- Deadline reading 2: the later of the end of the relevant calendar year and 90 days after notice/detection. -/
+/-- Deadline reading 2: the later of the end of the relevant calendar year and the end of the 90
+days after notice/detection. -/
 def deadlineLater (relevantYear : Nat) (notice : Date) : Date :=
-  maxDate (endOfYear relevantYear) (notice.addDays 90)
+  maxDate (endOfYear relevantYear) (fimDoPrazo notice 90)
 
-theorem deadline_earlier_le_later (y : Nat) (n : Date) :
-    deadlineEarlier y n ≤ deadlineLater y n := by
-  unfold deadlineEarlier deadlineLater minDate maxDate
-  by_cases h : endOfYear y ≤ n.addDays 90
+theorem minDate_le_maxDate (a b : Date) : minDate a b ≤ maxDate a b := by
+  unfold minDate maxDate
+  by_cases h : a ≤ b
   · simp [h]
-  · have h2 : ¬ (endOfYear y).key ≤ (n.addDays 90).key := h
-    have h' : n.addDays 90 ≤ endOfYear y := by
-      show (n.addDays 90).key ≤ (endOfYear y).key
+  · have h2 : ¬ a.key ≤ b.key := h
+    have h' : b ≤ a := by
+      show b.key ≤ a.key
       omega
     simp [h, h']
 
+theorem deadline_earlier_le_later (y : Nat) (n : Date) :
+    deadlineEarlier y n ≤ deadlineLater y n :=
+  minDate_le_maxDate _ _
+
+/-- Ninety days from 8 December 2025 end on Sunday, 8 March 2026, and pass to Monday the 9th. -/
+example : deadlineLater 2025 ⟨2025, 12, 8⟩ = ⟨2026, 3, 9⟩ ∧
+    deadlineEarlier 2026 ⟨2025, 12, 8⟩ = ⟨2026, 3, 9⟩ := by
+  decide +kernel
+
 /-- The two readings give different deadlines: notice on 2020-03-01 for calendar year 2020. -/
 theorem deadline_readings_differ :
-    deadlineEarlier 2020 ⟨2020, 3, 1⟩ ≠ deadlineLater 2020 ⟨2020, 3, 1⟩ := by decide
+    deadlineEarlier 2020 ⟨2020, 3, 1⟩ ≠ deadlineLater 2020 ⟨2020, 3, 1⟩ := by decide +kernel
 
 /-! ### Art. 8: enhanced review of high-value accounts -/
 
@@ -98,7 +126,11 @@ structure PaperItem where
 
 /-- Source: DL 61/2013 [anexo2] art. 8 n.º 3 (vigor 2016-10-16). Obtained within the last five years before the review date. -/
 def withinFiveYears (obtained reviewOn : Date) : Bool :=
-  decide (Date.mk (reviewOn.y - 5) reviewOn.m reviewOn.d ≤ obtained) && decide (obtained ≤ reviewOn)
+  decide (mesesAntes reviewOn 60 ≤ obtained) && decide (obtained ≤ reviewOn)
+
+/-- Reviewed on 29 February 2028, the five years reach back to 28 February 2023. -/
+example : [27, 28].map (fun d => withinFiveYears ⟨2023, 2, d⟩ ⟨2028, 2, 29⟩) = [false, true] := by
+  decide
 
 /-- Source: DL 61/2013 [anexo2] art. 8 n.º 3 a) a e) (vigor 2016-10-16). A paper document must be examined for a
 high-value account: not already in the master file, obtained in the last five years, most recent/valid, and standing
@@ -159,10 +191,18 @@ State `s` when an indicium points to `s`, unless the institution opts for the ar
 def reportableForState {MS : Type} (fi : Findings MS) (optsArt6n11 : MS → Bool) (s : MS) : Bool :=
   fi.indicium s && !optsArt6n11 s
 
-/-- Source: DL 61/2013 [anexo2] art. 8 n.º 6 (vigor 2016-10-16). No further measures are needed when the enhanced review
-finds none of the indicia of art. 6 n.º 7 (including f) and n.º 5 does not apply, until a change of circumstances. -/
+/-- Source: DL 61/2013 [anexo2] art. 8 n.º 6 (vigor 2016-10-16). No further measures are needed when
+the enhanced review finds none of the indicia of art. 6 n.º 7 (f) being one only with no other
+address on record) and n.º 5 does not apply, until a change of circumstances. -/
 def noFurtherMeasures {MS : Type} (fi : Findings MS) (states : List MS) (managerRule : Bool) : Bool :=
-  noIndiciaAtoE fi states && !fi.careOfOrHoldMail && !managerRule
+  noIndiciaAtoE fi states && !(fi.careOfOrHoldMail && !fi.otherAddress) && !managerRule
+
+/-- With the "posta restante" mention and another address on record, nothing more is needed; without
+that address, the account is not dispensed. -/
+example : [true, false].map (fun other =>
+    noFurtherMeasures (⟨fun _ => false, true, other⟩ : Findings Unit) [()] false) =
+      [true, false] := by
+  decide
 
 /-- Source: DL 61/2013 [anexo2] art. 8 n.º 8 (vigor 2016-10-16). Only the "posta restante"/"ao cuidado de" indicium is
 found, with no other address and no indicium a) to e): a self-certification or supporting document must be obtained. -/
@@ -241,13 +281,21 @@ theorem undocumented_implies_selfCertRequired {MS : Type} (fi : Findings MS) (st
   simp only [Bool.and_eq_true] at h
   exact h.1
 
-/-- n.º 6 and n.º 8 do not overlap: "posta restante" blocks the no-further-measures case. -/
+/-- n.º 6 and n.º 8 do not overlap: "posta restante" with no other address blocks the
+no-further-measures case. -/
 theorem selfCert_not_noFurtherMeasures {MS : Type} (fi : Findings MS) (states : List MS) (m : Bool)
     (h : selfCertRequired fi states = true) : noFurtherMeasures fi states m = false := by
   unfold selfCertRequired at h
   unfold noFurtherMeasures
   simp only [Bool.and_eq_true] at h
-  simp [h.1.1]
+  simp [h.1.1, h.1.2]
+
+/-- With no indicium a) to e) and no knowledge of the manager, an account either needs nothing more
+(n.º 6) or needs the self-certification of n.º 8: none is left without an outcome. -/
+theorem noFurtherMeasures_eq_not_selfCert {MS : Type} (fi : Findings MS) (states : List MS)
+    (h : noIndiciaAtoE fi states = true) :
+    noFurtherMeasures fi states false = !selfCertRequired fi states := by
+  simp [noFurtherMeasures, selfCertRequired, h]
 
 /-- Standing orders are never reviewed on paper for deposit accounts. -/
 theorem standingOrder_never_in_scope_for_deposit (reviewOn : Date) (it : PaperItem)
@@ -375,7 +423,13 @@ as possible and in any case within 90 days of opening and in time to meet the du
 the reporting period in which the account was opened. -/
 def newAccountSelfCertDeadlineMet (exceptionalProven : Bool) (openedOn obtainedAndValidatedOn : Date)
     (inTimeForReporting : Bool) : Bool :=
-  exceptionalProven && decide (obtainedAndValidatedOn ≤ openedOn.addDays 90) && inTimeForReporting
+  exceptionalProven && decide (obtainedAndValidatedOn ≤ fimDoPrazo openedOn 90) &&
+    inTimeForReporting
+
+/-- Opened on 8 December 2025, the 90 days end on Monday, 9 March 2026. -/
+example : [9, 10].map (fun d =>
+    newAccountSelfCertDeadlineMet true ⟨2025, 12, 8⟩ ⟨2026, 3, d⟩ true) = [true, false] := by
+  decide +kernel
 
 /-- Which set of due-diligence procedures applies to a new account. -/
 inductive Procedures
@@ -383,18 +437,27 @@ inductive Procedures
   | preExistingAccount
   deriving DecidableEq, Repr
 
-/-- Source: DL 61/2013 [anexo2] art. 23 n.º 3 (vigor 2026-06-08). In exceptional, duly proven circumstances in which a
-self-certification cannot be obtained in time for the due-diligence and reporting obligations of the opening period, the
-pre-existing account procedures apply until it is obtained and validated. -/
-def proceduresForNewAccount (exceptionalProven selfCertObtainedAndValid : Bool) : Procedures :=
-  if exceptionalProven && !selfCertObtainedAndValid then .preExistingAccount else .newAccount
+/-- Source: DL 61/2013 [anexo2] art. 23 n.º 3 (vigor 2026-06-08). The pre-existing account
+procedures apply when, in exceptional, duly proven circumstances, the self-certification cannot be
+obtained in time for the duties of the opening period (`obtainableInTime` false), until it is
+obtained and validated. -/
+def proceduresForNewAccount
+    (exceptionalProven obtainableInTime selfCertObtainedAndValid : Bool) : Procedures :=
+  if exceptionalProven && !obtainableInTime && !selfCertObtainedAndValid then .preExistingAccount
+  else .newAccount
 
-/-- The 90-day limit of n.º 2 is a hard bound: a later validation never meets it. -/
-theorem selfCert_after_90_days_fails (o v : Date) (e t : Bool) (h : o.addDays 90 < v) :
+/-- While it can still be obtained in time, the account keeps the procedures for new accounts. -/
+example : proceduresForNewAccount true true false = .newAccount ∧
+    proceduresForNewAccount true false false = .preExistingAccount ∧
+    proceduresForNewAccount true false true = .newAccount := by
+  decide
+
+/-- A validation after the end of the 90 days never meets n.º 2. -/
+theorem selfCert_after_90_day_end_fails (o v : Date) (e t : Bool) (h : fimDoPrazo o 90 < v) :
     newAccountSelfCertDeadlineMet e o v t = false := by
-  have : ¬ v ≤ o.addDays 90 := by
-    have h2 : (o.addDays 90).key < v.key := h
-    show ¬ v.key ≤ (o.addDays 90).key
+  have : ¬ v ≤ fimDoPrazo o 90 := by
+    have h2 : (fimDoPrazo o 90).key < v.key := h
+    show ¬ v.key ≤ (fimDoPrazo o 90).key
     omega
   simp [newAccountSelfCertDeadlineMet, this]
 
