@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 import Law.Saude.Medicamento
 
 /-!
@@ -20,13 +21,24 @@ definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5
   decreto-lei são fixados em dias consecutivos, obedecendo o seu cômputo ao disposto no artigo
   279.º do Código Civil» (art. 196 n.º 1). Month and year periods use `addMonths` from
   `Law.Saude.Medicamento` (CC art. 279 c)).
-* The periods for an act end on `actEnd` (days) or `movedEnd` (months): an end on a Sunday or a
-  holiday moves to the first working day (CC art. 279 e)), and a Saturday counts as one. The
-  calendar is the national one. The five-year retentions do not move, and `transmissionOnTime`
-  takes days already counted.
-* The 15 days of arts. 172 n.º 7 and 173-C n.º 5 are two weeks (CC art. 279 d)); counted to the
-  letter, they end one day later. Those of art. 171 n.º 1 c), «a contar do dia
-  seguinte», are counted to the letter; read as two weeks, they would end one day earlier.
+* The periods for an act end on `actEnd` (days) or `Law.Prazos.passaFim` (months): an end on a
+  Sunday or a holiday moves to the first working day (CC art. 279 e)), and a Saturday counts as
+  one. The calendar is the national one, without the four holidays suspended from 2013 to 2015
+  (`Law.Prazos.calendario`). The five-year retentions do not move.
+* The 15 days of arts. 156 n.º 3, 172 n.º 7 and 173-C n.º 5 are two weeks (CC art. 279 d));
+  counted to the letter, they end one day later, before any move of the end
+  (`transmissionOnTimeToTheLetter` for art. 156 n.º 3). Those of art. 171 n.º 1 c), «a contar do
+  dia seguinte», are counted to the letter; read as two weeks, they would end one day earlier.
+* Art. 159 n.os 7 and 8: the `notified` of `validationDeadline` is the day on which the electronic
+  notification is deemed made. N.º 8 applies CPA arts. 112 and 113 to it; their rules on that day
+  are not modelled.
+* Art. 198 n.º 4 asks for invoices with «os elementos referidos no n.º 4 do artigo 100.º». In the
+  republication (DL 20/2013 [anexo2] art. 100) that n.º 4 lists what the registers contain («Os
+  registos a que se refere a alínea e) do n.º 1 contêm, pelo menos, as seguintes indicações»). In
+  the consolidated text (vigor 2019-08-17) n.º 4 is about the contracts («Os contratos referidos na
+  alínea d) do n.º 1 contêm todos os elementos essenciais à certificação») and that list is in a
+  n.º 5. An observation, not a finding: the elements meant are clear and no definition depends on
+  them.
 * Art. 196 n.º 2 suspends the periods of INFARMED in the authorisation procedures while the
   applicant is asked for further elements. None of the dates here is one of a procedure to
   authorise a medicine; whether it reaches the 60 days of art. 175-E (approval of a protocol) is
@@ -44,7 +56,9 @@ definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5
 * 142 n.º 2 m) and 4 b): completeness requires 30 years of use in total; the 15 Member-State years are not a condition of
   completeness because n.º 4 b) provides for referral to the Committee when use in a Member State is below 15 years
   (`longUseProven` states the strict n.º 2 m) proof).  n.º 3 adds no input: marketing without a specific authorisation
-  or reduced substances do not affect the proof.  Art. 144 n.º 3 waives j), l), m) for Community-list substances.
+  or reduced substances do not affect the proof.  For Community-list substances art. 144 n.º 3
+  waives j), l), m) and switches off the refusal grounds of art. 143 n.º 1 d) and e)
+  (`fundamentoAplicavel`).
 * 171 n.º 2: clinical-trial reactions are outside the holder's Eudravigilance duty here (Lei 46/2004).
 * Boundary-only theorems are kept; restatements of definitions were removed.
 * Facts such as "a publicidade é proibida", "o risco é grave" are Boolean inputs.
@@ -61,14 +75,9 @@ Art. 181-C (criteria for fixing the coima, all open-textured) is in the triage f
 namespace Law.Acts.DL_176_2006.P002
 
 open Law Law.Saude.Medicamento
-open Law.Prazos (ccEnd ccOpen pt roll)
+open Law.Prazos (fimDoPrazo passaFim)
 
 /-! ## Helpers -/
-
-/-- An end of a period for an act, moved from a Sunday or a holiday to the first working day.
-
-Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
-def movedEnd (nominal : Date) : Date := Date.ofDays (roll (ccOpen pt) nominal.toDays)
 
 /-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
 holiday moves to the first working day.
@@ -76,7 +85,7 @@ holiday moves to the first working day.
 Source: DL 176/2006 [decreto] art. 196 n.º 1 (vigor 1900-01-01).
 
 Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
-def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
+def actEnd (trigger : Date) (n : Nat) : Date := fimDoPrazo trigger n
 
 /-! ## Art. 142 and 144: traditional-use registration -/
 
@@ -112,20 +121,43 @@ structure Application where
   isCombination : Bool
   /-- n.º 2 j): the data on the combination (and, if needed, on each substance) are supplied. -/
   combinationData : Bool
-  /-- n.º 2 l): other authorisations or refusals obtained abroad. -/
+  /-- n.º 2 l): there is an authorisation, registration or refusal obtained in another State. -/
+  foreignDecisionExists : Bool
+  /-- n.º 2 l): those obtained abroad are supplied. -/
   foreignAuthorisations : Bool
   /-- n.º 2 m): years of therapeutic use proven by the bibliographic data or expert opinions. -/
   yearsOfUse : Nat
   /-- n.º 2 m): of those years, how many in a Member State. -/
   yearsInMemberState : Nat
 
-/-- Items of art. 142 n.º 2 and art. 141 n.º 1 that art. 144 n.º 3 may waive. -/
+/-- Items of art. 142 n.º 2 that art. 144 n.º 3 waives. -/
 inductive WaivableItem
-  | art142_2_j | art142_2_l | art142_2_m | art141_1_d | art141_1_e
+  | art142_2_j | art142_2_l | art142_2_m
   deriving DecidableEq, Repr
 
-/-- Source: DL 176/2006 [decreto] art. 144 n.º 3 (vigor 1900-01-01). For an application concerning a substance, preparation or combination on the Community list, items j), l), m) of art. 142 n.º 2 and d), e) of art. 141 n.º 1 do not apply. -/
+/-- Source: DL 176/2006 [decreto] art. 144 n.º 3 (vigor 1900-01-01). For an application concerning
+a substance, preparation or combination on the Community list, items j), l), m) of art. 142 n.º 2
+do not apply. -/
 def itemRequired (onCommunityList : Bool) (_ : WaivableItem) : Bool := !onCommunityList
+
+/-- The refusal grounds of art. 143 n.º 1 that art. 144 n.º 3 switches off. -/
+inductive FundamentoIndeferimento
+  /-- d): «O medicamento pode ser nocivo em condições normais de utilização». -/
+  | nocivo
+  /-- e): «Os dados relativos à utilização tradicional são insuficientes». -/
+  | dadosInsuficientes
+  deriving DecidableEq, Repr
+
+/-- Source: DL 176/2006 [decreto] art. 144 n.º 3 (vigor 1900-01-01). Whether the ground of d) or
+e) of art. 143 n.º 1 applies: not for a substance, preparation or combination on the Community
+list. -/
+def fundamentoAplicavel (onCommunityList : Bool) (_ : FundamentoIndeferimento) : Bool :=
+  !onCommunityList
+
+example : fundamentoAplicavel true .nocivo = false ∧
+    fundamentoAplicavel true .dadosInsuficientes = false ∧
+    fundamentoAplicavel false .nocivo = true := by
+  decide
 
 /-- Source: DL 176/2006 [decreto] art. 142 n.os 1 and 2 (vigor 1900-01-01). The application contains every element required by n.º 1 a) to e) (b) except for applicants seated in another Member State, c) only if a name is applicable) and the documents of n.º 2 (g) manufacturing certificate unless made in Portugal; j) only for combinations; j), l), m) not required when the application concerns a substance, preparation or combination on the Community list, art. 144 n.º 3; m) thirty years of use in total, the fifteen Member-State years being checked by art. 142 n.º 4 b)). -/
 def applicationComplete (onCommunityList : Bool) (a : Application) : Prop :=
@@ -137,9 +169,22 @@ def applicationComplete (onCommunityList : Bool) (a : Application) : Prop :=
   a.manufacturingData = true ∧
   (a.manufacturedInPortugal = true ∨ a.manufacturingCertificate = true) ∧
   (itemRequired onCommunityList .art142_2_j = false ∨ a.isCombination = false ∨ a.combinationData = true) ∧
-  (itemRequired onCommunityList .art142_2_l = false ∨ a.foreignAuthorisations = true) ∧
+  (itemRequired onCommunityList .art142_2_l = false ∨ a.foreignDecisionExists = false ∨
+    a.foreignAuthorisations = true) ∧
   (itemRequired onCommunityList .art142_2_m = false ∨
     (30 ≤ a.yearsOfUse ∧ a.yearsInMemberState ≤ a.yearsOfUse))
+
+/-- With no authorisation or refusal in another State there is nothing to supply under l). -/
+example : applicationComplete false
+    { identification := true, taxNumber := true, seatInOtherMemberState := false,
+      nameApplicable := false, nameProposed := false, formAndComposition := true,
+      indications := true, plainDocuments := true, pharmacovigilance := true,
+      manufacturingData := true, manufacturedInPortugal := true,
+      manufacturingCertificate := false, isCombination := false, combinationData := false,
+      foreignDecisionExists := false, foreignAuthorisations := false, yearsOfUse := 30,
+      yearsInMemberState := 15 } := by
+  unfold applicationComplete
+  decide
 
 /-- Source: DL 176/2006 [decreto] art. 142 n.os 2 m) and 3 (vigor 1900-01-01). The proof of therapeutic use: at least thirty years before, of which fifteen mandatorily in a Member State; per n.º 3 it is irrelevant whether the product was marketed under a specific authorisation or whether its substances were reduced, so neither is an input. -/
 def longUseProven (a : Application) : Prop :=
@@ -159,7 +204,7 @@ def analogousProcedure (monographExists onCommunityList : Bool) : Prop :=
   monographExists = true ∨ onCommunityList = true
 
 /-- Source: DL 176/2006 [decreto] art. 144 n.º 4 (vigor 1900-01-01). Last day to submit the data of art. 142 n.º 2 j) to n): three months from the withdrawal of the substance from the Community list. -/
-def resubmissionDeadline (withdrawal : Date) : Date := movedEnd (addMonths withdrawal 3)
+def resubmissionDeadline (withdrawal : Date) : Date := passaFim (addMonths withdrawal 3)
 
 /-- Source: DL 176/2006 [decreto] art. 144 n.º 4 (vigor 1900-01-01). The registration is revoked when, on `today`, the deadline has passed without the data having been submitted by then. -/
 def registrationRevoked (withdrawal today : Date) (submitted : Option Date) : Prop :=
@@ -191,12 +236,39 @@ def adRecordsKeptLongEnough (firstDiffusion keptUntil : Date) : Prop :=
 instance (a b : Date) : Decidable (adRecordsKeptLongEnough a b) := by
   unfold adRecordsKeptLongEnough; infer_instance
 
-/-- Source: DL 176/2006 [decreto] art. 156 n.º 3 (vigor 1900-01-01). A company promoting a medicine passes on to the holder the information needed for the holder's duties immediately (zero days after receipt, reading) if it concerns adverse reactions, and in any case within fifteen days otherwise. -/
-def transmissionOnTime (adverseReaction : Bool) (daysAfterReceipt : Nat) : Prop :=
-  if adverseReaction then daysAfterReceipt = 0 else daysAfterReceipt ≤ 15
+/-- Source: DL 176/2006 [decreto] art. 156 n.º 3 (vigor 1900-01-01). A promoting company passes
+the information on to the holder immediately (the day of receipt, reading) for adverse reactions,
+and otherwise within fifteen days, read as two weeks.
 
-instance (b : Bool) (d : Nat) : Decidable (transmissionOnTime b d) := by
+Source: DL 176/2006 [decreto] art. 196 n.º 1 (vigor 1900-01-01). -/
+def transmissionOnTime (adverseReaction : Bool) (received transmitted : Date) : Prop :=
+  if adverseReaction then transmitted ≤ received else transmitted ≤ actEnd received 15
+
+instance (b : Bool) (r t : Date) : Decidable (transmissionOnTime b r t) := by
   unfold transmissionOnTime; infer_instance
+
+/-- Source: DL 176/2006 [decreto] art. 156 n.º 3 (vigor 1900-01-01). The other reading of the
+«quinze dias»: fifteen days counted one by one, the end passed from a Sunday or holiday. -/
+def transmissionOnTimeToTheLetter (adverseReaction : Bool) (received transmitted : Date) : Prop :=
+  if adverseReaction then transmitted ≤ received
+  else transmitted ≤ passaFim (received.addDays 15)
+
+instance (b : Bool) (r t : Date) : Decidable (transmissionOnTimeToTheLetter b r t) := by
+  unfold transmissionOnTimeToTheLetter; infer_instance
+
+/-- Received on Saturday, 28 February 2026: two weeks end on Saturday, 14 March; fifteen days to
+the letter end on Sunday the 15th and pass to Monday the 16th. -/
+example : transmissionOnTime false ⟨2026, 2, 28⟩ ⟨2026, 3, 14⟩ ∧
+    ¬ transmissionOnTime false ⟨2026, 2, 28⟩ ⟨2026, 3, 16⟩ ∧
+    transmissionOnTimeToTheLetter false ⟨2026, 2, 28⟩ ⟨2026, 3, 16⟩ := by
+  decide +kernel
+
+/-- Received on Sunday, 20 September 2026: the two weeks end on Sunday, 4 October, and pass over
+the holiday of the 5th to Tuesday the 6th. -/
+example : transmissionOnTime false ⟨2026, 9, 20⟩ ⟨2026, 10, 6⟩ ∧
+    ¬ transmissionOnTime false ⟨2026, 9, 20⟩ ⟨2026, 10, 7⟩ ∧
+    ¬ transmissionOnTime true ⟨2026, 9, 20⟩ ⟨2026, 9, 21⟩ := by
+  decide +kernel
 
 /-- Source: DL 176/2006 [decreto] art. 156 n.os 4 and 5 (vigor 1900-01-01). The holder and the promoting company are jointly and severally liable for recruitment, training and acts of the medical sales representatives who have a contract; the liability does not depend on fault (the `atFault` input is ignored). -/
 def jointlyLiable (hasContract : Bool) (_atFault : Bool) : Prop := hasContract = true
@@ -224,21 +296,40 @@ inductive BenefitStatus
   | validated | notValidatedWithReasons | tacitlyValid | pending
   deriving DecidableEq, Repr
 
-/-- Source: DL 176/2006 [decreto] art. 159 n.os 6, 7 and 8 (vigor 2017-02-05). Status of the register entry on `today`: the beneficiary's timely validation or reasoned non-validation stands; if no reaction has been made by the 30th day after notification the entry is tacitly valid (and may later be corrected if inaccurate); before the deadline it is pending. `reaction` is `none` or the date and kind of the reaction (`true` = validation). -/
-def benefitStatus (notified today : Date) (reaction : Option (Date × Bool)) : BenefitStatus :=
-  match reaction with
+/-- State of the entry when `fim` is the last day to react. A reaction dated after `today` does
+not exist yet. -/
+def benefitStatusAt (fim today : Date) (reaction : Option (Date × Bool)) : BenefitStatus :=
+  match reaction.filter fun r => decide (r.1 ≤ today) with
   | some (d, v) =>
-      if d ≤ validationDeadline notified then (if v then .validated else .notValidatedWithReasons)
-      else .tacitlyValid
-  | none => if today ≤ validationDeadline notified then .pending else .tacitlyValid
+      if d ≤ fim then (if v then .validated else .notValidatedWithReasons) else .tacitlyValid
+  | none => if today ≤ fim then .pending else .tacitlyValid
+
+/-- Source: DL 176/2006 [decreto] art. 159 n.os 6, 7 and 8 (vigor 2017-02-05). The register entry
+on `today`: a reaction made by the 30th day stands; without one it is pending until then and
+tacitly valid after. `reaction` is its date and kind (`true` = validation). -/
+def benefitStatus (notified today : Date) (reaction : Option (Date × Bool)) : BenefitStatus :=
+  benefitStatusAt (validationDeadline notified) today reaction
+
+theorem last_day_reaction_not_tacit (fim t : Date) (v : Bool) :
+    benefitStatusAt fim t (some (fim, v)) ≠ .tacitlyValid := by
+  unfold benefitStatusAt
+  by_cases h : fim ≤ t
+  · have hf : fim ≤ fim := Nat.le_refl _
+    cases v <;> simp [Option.filter, h, hf]
+  · have ht : t ≤ fim := Nat.le_of_lt (Nat.lt_of_not_le h)
+    simp [Option.filter, h, ht]
 
 /-- A reaction on the last day is in time. -/
 theorem reaction_on_last_day_counts (n t : Date) (v : Bool) :
-    benefitStatus n t (some (validationDeadline n, v)) ≠ .tacitlyValid := by
-  unfold benefitStatus
-  have : validationDeadline n ≤ validationDeadline n := Nat.le_refl _
-  simp [this]
-  cases v <;> simp
+    benefitStatus n t (some (validationDeadline n, v)) ≠ .tacitlyValid :=
+  last_day_reaction_not_tacit _ t v
+
+/-- Notified on 1 May 2026, seen on the 5th: a reaction dated 20 May or 10 June is not there yet. -/
+example :
+    benefitStatus ⟨2026, 5, 1⟩ ⟨2026, 5, 5⟩ (some (⟨2026, 5, 20⟩, true)) = .pending ∧
+    benefitStatus ⟨2026, 5, 1⟩ ⟨2026, 5, 5⟩ (some (⟨2026, 6, 10⟩, true)) = .pending ∧
+    benefitStatus ⟨2026, 5, 1⟩ ⟨2026, 5, 20⟩ (some (⟨2026, 5, 20⟩, true)) = .validated := by
+  decide +kernel
 
 /-- Source: DL 176/2006 [decreto] art. 159 n.º 9 (vigor 2017-02-05). A benefit transferred directly to entities taking part in the scientific or promotional action is deemed granted to the organising entity. -/
 def benefitRecipient (transferredDirectlyToParticipant : Bool) (participant organiser : α) : α :=
@@ -318,7 +409,7 @@ instance (r : Reaction) (a b : Bool) : Decidable (holderMustNotifyEudra r a b) :
 
 /-- Source: DL 176/2006 [decreto] art. 171 n.º 1 c), d) (vigor 2013-02-15). Last day for the holder's Eudravigilance report, when one is due. -/
 def holderEudraDeadline (r : Reaction) (aware : Date) : Option Date :=
-  (holderEudraDays r).map fun n => movedEnd (aware.addDays n)
+  (holderEudraDays r).map fun n => passaFim (aware.addDays n)
 
 /-- A non-serious reaction in a third country has no deadline and so no Eudravigilance duty under n.º 1 d). -/
 theorem nonserious_third_country_no_duty (aware : Date) :
@@ -385,7 +476,7 @@ instance (a b c : Cents) : Decidable (paymentPermitted a b c) := by
 
 /-- Source: DL 176/2006 [decreto] art. 175-C n.º 6 (vigor 2013-02-15). Last day to send the final report: twelve months after the end of data collection. -/
 def finalReportDeadline (endOfDataCollection : Date) : Date :=
-  movedEnd (addMonths endOfDataCollection 12)
+  passaFim (addMonths endOfDataCollection 12)
 
 /-- Source: DL 176/2006 [decreto] art. 175-E n.º 2 (vigor 2013-02-15). Last day for INFARMED to decide on the draft protocol: 60 days from its submission. -/
 def protocolDecisionDeadline (submitted : Date) : Date := actEnd submitted 60
@@ -400,6 +491,9 @@ example :
     assessmentReportDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ ∧
     protocolDecisionDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ := by
   decide +kernel
+
+/-- 1 December 2014 was not a holiday: the 30 days from 1 November end on it. -/
+example : benefitCommunicationDeadline ⟨2014, 11, 1⟩ = ⟨2014, 12, 1⟩ := by decide +kernel
 
 /-- Monday, 2 March 2026: the holder has until the 17th, 15 days counted from the 3rd; INFARMED,
 which counts two weeks from the receipt, until the 16th. Known on the 7th, the 22nd is a Sunday. -/
