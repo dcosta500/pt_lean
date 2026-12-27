@@ -1,23 +1,35 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Decreto-Lei n.º 92/2014 (private vocational schools) — batch 007
 
+## Formalized
 Articles formalized (context `corpo`): 13, 16, 20, 25, 36, 38, 57, 67. Nothing triaged
 (`results/triage/DL_92_2014_007.jsonl` is empty).
 
 ## Modelling choices and readings
-* Administrative deadlines (art. 13 n.º 2, art. 16 n.º 4, art. 20 n.º 3, art. 36 n.º 3, art. 67 n.º 2) are
-  modelled on a count of elapsed days supplied by the caller: the act does not say how days are counted, and the
-  general counting rules live outside this batch. "No prazo de N dias ... decorrido o prazo" is read as: the
-  silence effect arises once more than N days have elapsed without a decision; a decision on day N is in time.
+* Art. 13 n.º 2, art. 16 n.º 4, art. 20 n.º 3 and art. 36 n.º 3 are modelled on a count of elapsed
+  days supplied by the caller. The act has no counting rule; a decision period of the
+  Administration is counted in working days (Código do Procedimento Administrativo, art. 87.º c)),
+  and the caller counts them. "No prazo de N dias ... decorrido o prazo" is read as: the silence
+  effect arises once more than N days have elapsed without a decision; a decision on day N is in
+  time. The count of art. 20 n.º 3 (calendar days) does not say on which day the 90th falls, so
+  its end is not passed from a Sunday or holiday here.
 * Art. 13: silence on a request to change the school's name is a tacit refusal; art. 16 n.º 4: silence on a request
   for authorization to operate is a tacit approval (90 days, or 120 days for "escolas profissionais de referência
   empresarial" under art. 36 n.º 3). `silence_opposite_effects` shows the two regimes side by side.
-* Art. 16 n.º 2: the request must be filed by 28 February for the following school year; art. 67 n.º 2 opens an
-  extra 30-day window after entry into force for school year 2014-2015. Entry into force (art. 70, read from the DB:
-  "1.º dia útil seguinte ao da sua publicação"; publication 2014-06-20 per the DB header) is a parameter, since
-  holidays are not modelled.
+* Art. 16 n.º 2: the request must be filed by 28 February for the following school year; art. 67
+  n.º 2 opens an extra 30-day window after entry into force for school year 2014-2015. The act has
+  no counting rule, and the request is made to the Administration: the 30 days are working days
+  (Código do Procedimento Administrativo of 1991, art. 72.º, the same as art. 87.º of that of
+  2015; `Law.Prazos.cpaEnd`). Other reading: calendar days, which end on 23 July 2014. The fixed
+  date passes from a Sunday or holiday to the next working day (Código Civil art. 279 e),
+  `Law.Prazos.passaFim`). Other reading: also from a Saturday, when the service is closed. The
+  other readings are not encoded.
+* Entry into force (art. 70, read from the DB: "1.º dia útil seguinte ao da sua publicação";
+  publication 2014-06-20 per the DB header) is a parameter; in `Law.Prazos.calendario` that day is
+  2014-06-23. The calendar has the national holidays; the municipal ones are not in it.
 * Art. 25 n.º 4: "habilitações académicas de nível superior e qualificações profissionais adequadas ou, em
   substituição destas últimas, experiência pedagógica de, pelo menos, três anos" is read as
   higher education ∧ (adequate qualifications ∨ experience ≥ 3 years). "Adequadas" is a `Bool` input.
@@ -27,6 +39,9 @@ Articles formalized (context `corpo`): 13, 16, 20, 25, 36, 38, 57, 67. Nothing t
 * Art. 57 n.º 2: "valor correspondente à parte por ele investido" is taken as an input (the State's share value);
   "mais de 20 anos" is strict: alienation date after the 20th anniversary of the grant date.
 
+## Findings
+None.
+
 ## Notes (not findings)
 * Art. 57 n.º 2: the 20-year exception is worded on "o momento de atribuição do apoio ... e o de alienação"; in the
   case of extinction of the school's activity there is no alienation date, so read literally the time exception
@@ -35,14 +50,17 @@ Articles formalized (context `corpo`): 13, 16, 20, 25, 36, 38, 57, 67. Nothing t
 * Art. 67 n.º 2: with the 90-day tacit approval of art. 16 n.º 4, a request filed at the end of the 30-day window
   in mid-2014 could be decided well into the 2014-2015 school year; a practical consequence of a spent transitional
   rule, not an inconsistency.
+
+## Left out
 * Art. 67 n.º 1 (old regulations stay in force where not contradicted) has nothing to compute.
-* Art. 36 n.os 1 and 2 (requirements of art. 14 plus a judgment-based relevance test; ANQEP hearings) are encoded
-  as `Bool` inputs only to the extent needed for the deadline of n.º 3.
+* Art. 36 n.os 1 and 2 (requirements of art. 14 plus a judgment-based relevance test; ANQEP
+  hearings), except the `Bool` inputs that the deadline of n.º 3 needs.
 -/
 
 namespace Law.Acts.DL_92_2014.P007
 
 open Law
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-! ## Art. 13 — change of name -/
 
@@ -86,13 +104,17 @@ def art16_status (referenciaEmpresarial : Bool) (daysElapsed : Nat) (decision : 
 communicate the start date to DGEstE. -/
 def art16_mustNotifyStart (s : Status) : Bool := s == .tacitlyGranted
 
-/-- Source: DL 92/2014 [corpo] art. 16 n.º 2 (vigor 1900-01-01). A request for school year starting in
-`startYear` (i.e. year `startYear`/`startYear+1`) is in time iff filed by 28 February of `startYear`.
-Source: DL 92/2014 [corpo] art. 67 n.º 2 (vigor 1900-01-01). For 2014-2015, new private schools may also file
-within 30 days after the entry into force (`entry`). -/
-def art16_requestInTime (entry : Date) (newSchool : Bool) (startYear : Nat) (filed : Date) : Bool :=
-  decide (filed ≤ ⟨startYear, 2, 28⟩) ||
-  (newSchool && startYear == 2014 && decide (filed ≤ entry.addDays 30))
+/-- Source: DL 92/2014 [corpo] art. 16 n.º 2 (vigor 1900-01-01). A request for the school year
+`startYear`/`startYear+1` is in time iff filed by 28 February of `startYear`, or the next working
+day if that is a Sunday or holiday.
+Source: DL 92/2014 [corpo] art. 67 n.º 2 (vigor 1900-01-01). For 2014-2015, new private schools may
+also file within 30 working days after the entry into force (`entry`).
+Source: DL 442/1991 [anexo] art. 72 n.º 1 (vigor 2015-04-07). The count of working days. -/
+def art16RequestInTime (entry : Date) (newSchool : Bool) (startYear : Nat) (filed : Date) :
+    Bool :=
+  decide (filed ≤ passaFim ⟨startYear, 2, 28⟩) ||
+  (newSchool && startYear == 2014 &&
+    decide (filed.toDays ≤ cpaEnd calendario false entry.toDays 30))
 
 /-- Silence means refusal for a name change but approval for operation: from day 31 to day 90 the name
 change is refused while the operation request is still pending, and after day 90 the two point in opposite directions. -/
@@ -117,15 +139,22 @@ theorem art13_pending_iff (d : Nat) : art13_status d none = .pending ↔ d ≤ 3
 
 /-- Art. 67 n.º 2 only extends the deadline for new schools and only for 2014-2015. -/
 theorem art67_only_2014 (entry filed : Date) (y : Nat) (hy : y ≠ 2014) (nw : Bool) :
-    art16_requestInTime entry nw y filed = decide (filed ≤ ⟨y, 2, 28⟩) := by
-  unfold art16_requestInTime
+    art16RequestInTime entry nw y filed = decide (filed ≤ passaFim ⟨y, 2, 28⟩) := by
+  unfold art16RequestInTime
   have : (y == 2014) = false := by simp [hy]
   simp [this]
 
-/-- With entry into force on 2014-06-23 (first weekday after the 2014-06-20 publication, holidays ignored), a new
-school filing on 2014-07-23 is in time for 2014-2015, one filing on 2014-07-24 is not. -/
-example : art16_requestInTime ⟨2014, 6, 23⟩ true 2014 ⟨2014, 7, 23⟩ = true ∧
-    art16_requestInTime ⟨2014, 6, 23⟩ true 2014 ⟨2014, 7, 24⟩ = false := by decide
+/-- With entry into force on 2014-06-23 (the first working day after the publication of Friday,
+2014-06-20), a new school filing on 2014-08-04 is in time for 2014-2015, one filing on 2014-08-05
+is not. -/
+example : [21, 22, 23].map (fun d => calendario.biz (Date.toDays ⟨2014, 6, d⟩)) =
+      [false, false, true] ∧
+    art16RequestInTime ⟨2014, 6, 23⟩ true 2014 ⟨2014, 8, 4⟩ = true ∧
+    art16RequestInTime ⟨2014, 6, 23⟩ true 2014 ⟨2014, 8, 5⟩ = false := by decide +kernel
+
+/-- 28 February 2016 was a Sunday: the request of Monday the 29th is in time. -/
+example : art16RequestInTime ⟨2014, 6, 23⟩ false 2016 ⟨2016, 2, 29⟩ = true ∧
+    art16RequestInTime ⟨2014, 6, 23⟩ false 2016 ⟨2016, 3, 1⟩ = false := by decide +kernel
 
 /-! ## Art. 20 — transfer of the authorization -/
 

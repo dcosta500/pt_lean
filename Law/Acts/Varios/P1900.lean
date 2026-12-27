@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios — batch 1900
@@ -22,10 +23,17 @@ Nothing triaged.
 ## Modelling choices and readings
 * Money in cents, percentages in `Rate` (milli-percent) or in plain integer ratios; alcohol strength in
   hundredths of % vol (92 % vol = `9200`).
-* "Dias úteis" are modelled by `addWorkdays` on a day index whose weekday is `(n + 2) % 7`
-  (0 = Monday, the convention of `Law.Date.weekday`); public holidays are ignored, which can only make
-  a working-day deadline earlier than the real one (so lower bounds proved here are conservative).
-  Elsewhere working days elapsed are a caller input.
+* The decision period of Portaria 328/2018 art. 7 n.º 6 ("dias úteis") is counted under the Código
+  do Procedimento Administrativo, art. 87 (`Law.Prazos.cpaEnd` with `Law.Prazos.calendario`, without
+  tolerância de ponto). Elsewhere working days elapsed are a caller input.
+* The dates of Portaria 207-A/2017 art. 14 n.ºs 3 and 6 (15 July) and the three months of art. 15
+  n.ºs 1, 3, 4 pass from a Sunday or holiday to the next working day (Código Civil art. 279 e),
+  `Law.Prazos.passaFim`). Other reading: periods of the administrative procedure, where a Saturday
+  also moves the end (CPA art. 87 f)); not encoded. The ends of a period or regime do not pass: 31
+  December 2017 (Portaria 145/2017 arts. 18, 19) and the last day of the campaign (art. 14 n.º 8).
+  The calendar has the national holidays; the regional and municipal ones are not in it.
+* The days of Portaria 287/2017 art. 7-C n.º 9 and Portaria 291/2017 art. 3 n.º 1 are counts
+  supplied by the caller: a count does not say on which day the period ends, so no end is passed.
 * Month and year periods use `addMonths` / `addYears` (same day, clamped to the month's last day).
   Notices are counted back from the act (`mesesAntes`, in `renovacaoTempestiva`): the last day is
   the corresponding one, or the end of that month.
@@ -98,7 +106,7 @@ Numbers that no definition cites: forms, contents of documents and exchange of i
 namespace Law.Acts.Varios.P1900
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim calendario cpaEnd cpa_weekend_floor)
 
 /-! ## Calendar helpers -/
 
@@ -112,47 +120,6 @@ def addMonths (t : Date) (k : Nat) : Date :=
 /-- Same day `k` years later, clamped (29 February → 28 February). -/
 def addYears (t : Date) (k : Nat) : Date :=
   ⟨t.y + k, t.m, min t.d (Date.daysInMonth (t.y + k) t.m)⟩
-
-/-- Day index `n` (as `Date.toDays`) is a weekday (Mon–Fri). Holidays ignored. -/
-def isWorkday (n : Nat) : Bool := (n + 2) % 7 < 5
-
-/-- First weekday strictly after day `n`. -/
-def nextWorkday (n : Nat) : Nat :=
-  if isWorkday (n + 1) then n + 1 else if isWorkday (n + 2) then n + 2 else n + 3
-
-/-- The day on which a period of `k` working days counted from day `n` ends. -/
-def addWorkdays : Nat → Nat → Nat
-  | n, 0 => n
-  | n, k + 1 => addWorkdays (nextWorkday n) k
-
-theorem nextWorkday_shift (n : Nat) : nextWorkday (n + 7) = nextWorkday n + 7 := by
-  have h1 : isWorkday (n + 7 + 1) = isWorkday (n + 1) := by
-    simp only [isWorkday]; rw [show (n + 7 + 1 + 2) % 7 = (n + 1 + 2) % 7 by omega]
-  have h2 : isWorkday (n + 7 + 2) = isWorkday (n + 2) := by
-    simp only [isWorkday]; rw [show (n + 7 + 2 + 2) % 7 = (n + 2 + 2) % 7 by omega]
-  unfold nextWorkday; rw [h1, h2]; split <;> (try split) <;> omega
-
-theorem addWorkdays_shift (k : Nat) : ∀ n, addWorkdays (n + 7) k = addWorkdays n k + 7 := by
-  induction k with
-  | zero => intro n; rfl
-  | succ k ih => intro n; simp only [addWorkdays]; rw [nextWorkday_shift, ih]
-
-theorem addWorkdays_shiftMul (k r : Nat) : ∀ q, addWorkdays (r + 7 * q) k = addWorkdays r k + 7 * q := by
-  intro q
-  induction q with
-  | zero => rfl
-  | succ q ih =>
-    have : r + 7 * (q + 1) = (r + 7 * q) + 7 := by omega
-    rw [this, addWorkdays_shift, ih]; omega
-
-/-- 25 working days always end at least 33 calendar days after the start. -/
-theorem addWorkdays25_ge (n : Nat) : n + 33 ≤ addWorkdays n 25 := by
-  have base : ∀ r, r < 7 → r + 33 ≤ addWorkdays r 25 := by decide +kernel
-  have h := addWorkdays_shiftMul 25 (n % 7) (n / 7)
-  have hn : n % 7 + 7 * (n / 7) = n := Nat.mod_add_div n 7
-  rw [hn] at h
-  have := base (n % 7) (Nat.mod_lt _ (by decide))
-  omega
 
 /-! ## Portaria 145/2017 — e-GAR transition -/
 
@@ -444,27 +411,32 @@ def inicioCampanha (n : Nat) : Date := ⟨n, 8, 1⟩
 /-- Source: Portaria 207-A/2017 [decreto] art. 14 n.º 2 (vigor 2021-03-27). End of wine campaign N: 31 July of year N+1. -/
 def fimCampanha (n : Nat) : Date := ⟨n + 1, 7, 31⟩
 
-/-- Source: Portaria 207-A/2017 [decreto] art. 14 n.º 3 (vigor 2021-03-27). Aid applications for campaign N run from its start to 15 July of N+1. -/
+/-- Source: Portaria 207-A/2017 [decreto] art. 14 n.º 3 (vigor 2021-03-27). Aid applications for
+campaign N run from its start to 15 July of N+1. -/
 def pedidoTempestivo (n : Nat) (d : Date) : Bool :=
-  decide (inicioCampanha n ≤ d) && decide (d ≤ (⟨n + 1, 7, 15⟩ : Date))
+  decide (inicioCampanha n ≤ d) && decide (d ≤ passaFim ⟨n + 1, 7, 15⟩)
+
+/-- 15 July 2018 was a Sunday: the application of Monday the 16th is in time. -/
+example : pedidoTempestivo 2017 ⟨2018, 7, 16⟩ = true ∧
+    pedidoTempestivo 2017 ⟨2018, 7, 17⟩ = false := by
+  decide +kernel
 
 /-- Source: Portaria 207-A/2017 [decreto] art. 14 n.ºs 6-7 (vigor 2021-03-27). An amendment is admissible: at most the second per application, by 15 July, no increase of the amount, before notice of any control and before preparation for hospital/pharmaceutical use. -/
 def alteracaoAdmissivel (n : Nat) (d : Date) (alteracoesAnteriores : Nat) (montanteNovo montanteAnterior : Cents)
     (controloNotificado preparacaoIniciada : Bool) : Bool :=
-  decide (alteracoesAnteriores < 2) && decide (d ≤ (⟨n + 1, 7, 15⟩ : Date)) &&
+  decide (alteracoesAnteriores < 2) && decide (d ≤ passaFim ⟨n + 1, 7, 15⟩) &&
     decide (montanteNovo ≤ montanteAnterior) && !controloNotificado && !preparacaoIniciada
 
 /-- Source: Portaria 207-A/2017 [decreto] art. 14 n.º 8 (vigor 2021-03-27). Denaturation is allowed only after five working days from the application/amendment and no later than the last day of the campaign. -/
 def desnaturacaoPermitida (n : Nat) (diasUteisDesdeFormalizacao : Nat) (d : Date) : Bool :=
   decide (5 ≤ diasUteisDesdeFormalizacao) && decide (d ≤ fimCampanha n)
 
-/-- Source: Portaria 207-A/2017 [decreto] art. 15 n.ºs 1, 3, 4 (vigor 2021-03-27). Payment deadline for hospital/pharmaceutical applications: three months from receipt, from the last amendment if any, or from the control report if sampled on site. -/
-def prazoPagamentoHospitalar (rececao : Date) (ultimaAlteracao relatorioControlo : Option Date) : Date :=
-  match relatorioControlo with
-  | some r => addMonths r 3
-  | none => match ultimaAlteracao with
-    | some a => addMonths a 3
-    | none => addMonths rececao 3
+/-- Source: Portaria 207-A/2017 [decreto] art. 15 n.ºs 1, 3, 4 (vigor 2021-03-27). Payment deadline
+for hospital/pharmaceutical applications: three months from receipt, from the last amendment if any,
+or from the control report if sampled on site. -/
+def prazoPagamentoHospitalar (rececao : Date) (ultimaAlteracao relatorioControlo : Option Date) :
+    Date :=
+  passaFim (addMonths (relatorioControlo.getD (ultimaAlteracao.getD rececao)) 3)
 
 /-- Source: Portaria 207-A/2017 [decreto] art. 15 n.º 1 (vigor 2021-03-27). Hospital/pharmaceutical applications are paid by order of entry until the allocation runs out: amount paid given what earlier applications already used. -/
 def pagamentoPorOrdem (dotacao jaPago pedido : Cents) : Cents :=
@@ -586,9 +558,15 @@ def prazoDecisao (renovacao : Bool) : Nat := if renovacao then 25 else 20
 /-- Source: Portaria 328/2018 [corpo] art. 7 n.º 6 (vigor 2022-01-29). Working days to make the decision available on the platform. -/
 def prazoDisponibilizacao : Nat := 3
 
-/-- Source: Portaria 328/2018 [corpo] art. 7 n.º 6 (vigor 2022-01-29). Last day (day index) for the decision on an application submitted on day `submissao`. -/
+/-- Source: Portaria 328/2018 [corpo] art. 7 n.º 6 (vigor 2022-01-29). Last day (day index) for the
+decision on an application submitted on day `submissao`.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). The count of working days. -/
 def dataLimiteDecisao (submissao : Nat) (renovacao : Bool) : Nat :=
-  addWorkdays submissao (prazoDecisao renovacao)
+  cpaEnd calendario false submissao (prazoDecisao renovacao)
+
+/-- The holidays of 1 and 8 December 2026 do not count in the 20 working days. -/
+example : dataLimiteDecisao (Date.toDays ⟨2026, 11, 20⟩) false = Date.toDays ⟨2026, 12, 22⟩ := by
+  decide +kernel
 
 /-- Source: Portaria 328/2018 [corpo] art. 7 n.º 9 (vigor 2022-01-29). Issuing a term of responsibility without the art. 3 requirements or on false information excludes the company for 5 years. -/
 def exclusaoAte (emissaoIrregular : Date) : Date := addYears emissaoIrregular 5
@@ -616,7 +594,7 @@ def limiteRenovacao (trabalhadoresPrograma totalERSSRenovacao colaboradoresInter
 deadline of art. 7 n.º 6, only after the certification has ended. -/
 theorem renovacao_um_mes_insuficiente (pedido fim : Nat) (h : fim ≤ pedido + 31) :
     fim < dataLimiteDecisao pedido true := by
-  have := addWorkdays25_ge pedido
+  have := cpa_weekend_floor calendario pedido 25 (by decide)
   simp only [dataLimiteDecisao, prazoDecisao, if_pos]
   omega
 

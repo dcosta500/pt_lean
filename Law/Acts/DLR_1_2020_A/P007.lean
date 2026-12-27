@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Azores Regional Budget 2020 (DLR 1/2020/A), batch 007: OPRAA, freezes, staff regularisation, debt,
@@ -23,13 +24,15 @@ Triaged: art. 78 (superseded).
   share + 25 % × the island's share of n-1 public investment. Kept exact as a numerator over the common denominator
   `4·n·P·A·100000` (share of investment in milli-percent). `art2_shares_sum` proves the four parts exhaust the pool
   for two islands; the general n-island sum is not proved here.
-* Art. 8: periods counted in days; "dois anos" (n.º 1) and "vinte e quatro meses" (n.º 3) are the same length but
-  the tolerated interruptions differ: n.º 2 tolerates interruptions in the last two years up to 5 % of the whole
-  period of service (plus any interruption the law equates to service), n.º 4 tolerates interruptions totalling at
-  most 30 days, n.º 7 tolerates gaps of at most 120 days between each pair of programmes (each gap separately).
-  `art8_tolerance_differs` shows a 35-day interruption over two years passes n.º 2 and fails n.º 4.
-  N.º 11: ten business days (holidays not modelled). N.º 15: the 45 days are counted as a plain number of days
-  from the opening of the procedure; the counting rule (calendar or business days) is not read here.
+* Art. 8: periods counted in days; "dois anos" (n.º 1) and "vinte e quatro meses" (n.º 3) are the
+  same length but the tolerated interruptions differ: n.º 2 tolerates interruptions in the last two
+  years up to 5 % of the whole period of service (plus any interruption the law equates to service),
+  n.º 4 tolerates interruptions totalling at most 30 days, n.º 7 tolerates gaps of at most 120 days
+  between each pair of programmes (each gap separately). `art8_tolerance_differs` shows a 35-day
+  interruption over two years passes n.º 2 and fails n.º 4. N.º 11: ten working days of the national
+  calendar (CPA art. 87). N.º 15: the input of `concludedInTime` counts working days (CPA art. 87:
+  the article sets no rule of its own, and n.º 11 writes "dias úteis"); the other reading counts
+  calendar days.
 * Art. 21 n.º 2: "alienação parcial até 49 %" of the indirect holding in SATA Internacional, read as cumulative.
 * Art. 29: limits read inclusive ("até"); the council of the Government has no limit.
 * Art. 32 with DLR 27/2015/A art. 43 n.º 2 (read from the DB): no caução below € 200 000, otherwise 2 % of the
@@ -39,8 +42,13 @@ Triaged: art. 78 (superseded).
   R&D on Terceira or on Flores), read the most favourable (lowest) one; n.º 3 is excluded for a delocalisation
   (n.º 4). The islands of n.º 2 a) do not include Terceira, so a) and n.º 3 never overlap. Theorem
   `art39_terceira_jobs_never_decisive_for_biotech`: for a qualifying biotech project n.º 3 never matters.
-* Art. 55: "31 de dezembro do ano letivo seguinte" read as 31 December of the calendar year in which the next
-  school year starts (given as input); payment from the next 1 January (n.º 2).
+* Art. 55: "31 de dezembro do ano letivo seguinte" read as 31 December of the calendar year in which
+  the next school year starts (given as input); payment from the next 1 January (n.º 2). The date
+  does not move from a Sunday or holiday, as n.º 2 pays from 1 January. The other reading passes the
+  last day for signing the contract (CC art. 279 e)); 31 December 2023, for one, was a Sunday.
+* Art. 56 n.º 3: the three years end on the corresponding day (CC art. 279 c)), passed from a Sunday
+  or holiday (art. 279 e)).
+* Azores regional and municipal holidays are not in the calendar.
 * Art. 69: base limit 60 days (DLR 19/2013/A art. 6 n.º 2 as it reads in the DB, vigor 2024-01-01; the 2020 wording
   is not in the DB, so this comparison rests on the current text), extended to 120 days in 2020 for Lorenzo-affected
   beneficiaries, still subject to the fund's budget.
@@ -68,15 +76,7 @@ art. 21 n.º 3 (organisational); art. 29 n.º 2; art. 39 n.º 5; art. 56 n.º 4;
 namespace Law.Acts.DLR_1_2020_A.P007
 
 open Law
-
-/-- Add `k` business days (Monday to Friday; holidays not modelled). -/
-def addBusinessDays (t : Date) : Nat → Date
-  | 0 => t
-  | k + 1 =>
-    let n := Date.addDays t 1
-    if Date.weekday n < 5 then addBusinessDays n k
-    else if Date.weekday n = 5 then addBusinessDays (Date.addDays t 3) k
-    else addBusinessDays (Date.addDays t 2) k
+open Law.Prazos (passaFim cpaEnd calendario addMonths)
 
 /-- Publication date of DLR 1/2020/A (DB header: Diário da República n.º 5/2020, 2020-01-08). -/
 def publication : Date := ⟨2020, 1, 8⟩
@@ -174,12 +174,13 @@ def n8_notBarred (programEnded : Date) (selectionPublished : Date) (otherReqs co
   if programEnded.y = 2020 && decide (programEnded ≤ selectionPublished) then otherReqs && continuouslyUnemployed
   else otherReqs
 
-/-- Source: DLR 1/2020/A [decreto] art. 8 n.º 11 (vigor 1900-01-01). Applications: ten business days from the
-start date. -/
-def applicationDeadline (start : Date) : Date := addBusinessDays start 10
+/-- Source: DLR 1/2020/A [decreto] art. 8 n.º 11 (vigor 1900-01-01). Applications: ten working days
+from the start date (CPA art. 87). -/
+def applicationDeadline (start : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false start.toDays 10)
 
 /-- Source: DLR 1/2020/A [decreto] art. 8 n.º 15 (vigor 1900-01-01). Regularisation finished within 45 days of the
-opening of the procedure. -/
+opening of the procedure; `daysSinceOpening` counts working days. -/
 def concludedInTime (daysSinceOpening : Nat) : Bool := decide (daysSinceOpening ≤ 45)
 
 /-! ## Art. 12 — labour inspectorate -/
@@ -372,8 +373,15 @@ def internshipEligible (residentStudyingOutside sameParishDomicile azoresTaxDomi
   !holdsTeachingQualification && !costsCoveredByInstitution
 
 /-- Source: DLR 1/2020/A [decreto] art. 56 n.º 3 (vigor 1900-01-01). Repayment: the full amount spent, within
-three years of completing the master's. -/
-def repaymentDeadline (completion : Date) : Date := ⟨completion.y + 3, completion.m, completion.d⟩
+three years of completing the master's, the end passed from a Sunday or holiday. -/
+def repaymentDeadline (completion : Date) : Date := passaFim (addMonths completion 36)
+
+/-- Applications opened on 6 April 2020 close on 21 April, after Good Friday. A master's completed
+on 1 May 2020 is repaid by 2 May 2023, and one completed on 29 February 2024 by 1 March 2027. -/
+example : applicationDeadline ⟨2020, 4, 6⟩ = ⟨2020, 4, 21⟩ ∧
+    repaymentDeadline ⟨2020, 5, 1⟩ = ⟨2023, 5, 2⟩ ∧
+    repaymentDeadline ⟨2024, 2, 29⟩ = ⟨2027, 3, 1⟩ := by
+  decide +kernel
 
 /-! ## Art. 69 — FUNDOPESCA -/
 

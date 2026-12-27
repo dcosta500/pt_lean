@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Suspensos
 
 /-!
 # Lei 9/2009 (recognition of professional qualifications): midwives, pharmacists, architects, common training,
@@ -32,7 +33,11 @@ distribute tasks between authorities are not encoded.
   exceptions. Arts. 51.º n.º 5 and 52.º-B n.º 3 give a period without saying from when it runs
   (`proofIssuedOnTime`, `changeReportedOnTime` check only the end). For art. 47.º n.º 4, when the
   start is the date of the complete file, `decisionOnTime` also accepts a decision between the
-  request and that date. The transfer of a term that ends on a Sunday or holiday is not modelled.
+  request and that date.
+* The last day of a period for an act passes from a Sunday or holiday to the next working day
+  (Código Civil art. 279.º e), `Law.Prazos.passaFim`; a Saturday stays). Other reading: art. 54.º,
+  «em dias corridos», leaves no transfer. The age of a document (art. 47.º n.º 2) does not pass.
+  The calendar has the national holidays; the regional and municipal ones are not in it.
 * Periods in days (52.º-A n.ºs 1 and 6, 52.º-B n.º 3) are counted in calendar days: «A contagem dos
   prazos previstos na presente lei é efetuada em dias corridos» (Lei 9/2009 [decreto] art. 54.º,
   vigor 2021-06-01). The working days of the CPA (art. 87.º c)) do not apply.
@@ -96,6 +101,7 @@ namespace Law.Acts.Lei_9_2009.P003
 open Law
 open Law.Civil.GeralObrigacoes
   (addMonths addMonths_strict addMonths_chain_le addMonths_zero valid_addMonths)
+open Law.Prazos (passaFim)
 
 /-! ## Helpers -/
 
@@ -123,20 +129,20 @@ theorem consecutive_years_by_date :
     Practice.consecutiveWithin ⟨⟨2020, 7, 1⟩, ⟨2022, 7, 1⟩, ⟨2024, 1, 1⟩⟩ 2 5 = true ∧
     Practice.consecutiveWithin ⟨⟨2018, 7, 1⟩, ⟨2021, 7, 1⟩, ⟨2024, 1, 1⟩⟩ 3 5 = false := by decide
 
-/-- `done` is not before `start`, and a period of `k` months counted from `start` has not ended on
-`done` (the last day still counts). -/
+/-- `done` is not before `start`, and a period of `k` months counted from `start` for an act has not
+ended on `done` (the last day still counts, passed from a Sunday or holiday). -/
 def withinMonths (start done : Date) (k : Nat) : Bool :=
-  decide (start ≤ done) && decide (done ≤ addMonths start k)
+  decide (start ≤ done) && decide (done ≤ passaFim (addMonths start k))
 
 /-- Same, for a period of two weeks (14 days in a row). -/
 def withinTwoWeeks (start done : Date) : Bool :=
-  decide (start ≤ done) && decide (done ≤ start.addDays 14)
+  decide (start ≤ done) && decide (done ≤ passaFim (start.addDays 14))
 
 /-- Same, for a period of `k` calendar days.
 
 Source: Lei 9/2009 [decreto] art. 54 (vigor 2021-06-01). -/
 def withinDays (start done : Date) (k : Nat) : Bool :=
-  decide (start ≤ done) && decide (done ≤ start.addDays k)
+  decide (start ≤ done) && decide (done ≤ passaFim (start.addDays k))
 
 /-- "Pelo menos um terço" of `n` Member States: `k` of them. -/
 def atLeastOneThird (k n : Nat) : Bool := decide (n ≤ 3 * k)
@@ -675,9 +681,10 @@ training conditions, the authority may ask, besides the title, for the home auth
 secção iii. -/
 def mayRequestHomeCertificate (basedOnMinimumTrainingCoordination : Bool) : Bool := basedOnMinimumTrainingCoordination
 
-/-- Source: Lei 9/2009 [decreto] art. 47 n.º 2 (vigor 2021-06-01). The documents of items d) to f) must have been issued at most
-three months before they are presented. -/
-def documentFresh (issued presented : Date) : Bool := withinMonths issued presented 3
+/-- Source: Lei 9/2009 [decreto] art. 47 n.º 2 (vigor 2021-06-01). The documents of items d) to f)
+must have been issued at most three months before they are presented. -/
+def documentFresh (issued presented : Date) : Bool :=
+  decide (issued ≤ presented) && decide (presented ≤ addMonths issued 3)
 
 /-- Source: Lei 9/2009 [decreto] art. 47 n.º 3 (vigor 2021-06-01). The authority acknowledges receipt and asks for missing documents
 within one month. -/
@@ -691,10 +698,11 @@ def decisionDeadline (start : Date) (extendable extended : Bool) : Date :=
   if extendable && extended then addMonths (addMonths start 3) 1 else addMonths start 3
 
 /-- Source: Lei 9/2009 [decreto] art. 47 n.º 4 (vigor 2021-06-01). The decision is not before the
-request and is on time. `start` may be later than the request
-(the complete file), and a decision between the two is on time. -/
+request and is on time, the end of the period passed from a Sunday or holiday. `start` may be later
+than the request (the complete file), and a decision between the two is on time. -/
 def decisionOnTime (requested start decided : Date) (extendable extended : Bool) : Bool :=
-  decide (requested ≤ decided) && decide (decided ≤ decisionDeadline start extendable extended)
+  decide (requested ≤ decided) &&
+    decide (decided ≤ passaFim (decisionDeadline start extendable extended))
 
 /-- The extension moves the deadline strictly later, whatever the start date. -/
 theorem extension_strictly_later (start : Date) (h : 1 ≤ start.d) :
@@ -708,24 +716,31 @@ theorem extended_deadline_le_four_months (start : Date) :
     decisionDeadline start true true ≤ addMonths start 4 :=
   addMonths_chain_le start 3 1
 
-/-- The two ways of counting the extension may differ: from 30 November 2023 the period ends on 29
-March 2024 month by month, and on 30 March counted at once. -/
+/-- The two ways of counting the extension may differ: from 30 November 2022 the period ends on 28
+March 2023 month by month, and on 30 March counted at once. -/
 theorem extended_deadline_counts_differ :
-    decisionDeadline ⟨2023, 11, 30⟩ true true = ⟨2024, 3, 29⟩ ∧
-    addMonths ⟨2023, 11, 30⟩ 4 = ⟨2024, 3, 30⟩ := by decide
+    passaFim (decisionDeadline ⟨2022, 11, 30⟩ true true) = ⟨2023, 3, 28⟩ ∧
+    passaFim (addMonths ⟨2022, 11, 30⟩ 4) = ⟨2023, 3, 30⟩ := by decide +kernel
+
+/-- From 30 November 2023 the end month by month is Good Friday, 29 March 2024: it passes to the
+30th, and the decision of that day is on time. -/
+example : decisionOnTime ⟨2023, 11, 30⟩ ⟨2023, 11, 30⟩ ⟨2024, 3, 30⟩ true true = true ∧
+    decisionOnTime ⟨2023, 11, 30⟩ ⟨2023, 11, 30⟩ ⟨2024, 3, 31⟩ true true = false := by
+  decide +kernel
 
 /-- Source: Lei 9/2009 [decreto] art. 47 n.º 5 (vigor 2021-06-01). The decision, or the lack of one
 in the period, can be appealed in the national courts: appeal is available once a decision exists or
 the period has run out. -/
 def judicialAppealAvailable (decision : Option Date) (start today : Date)
     (extendable extended : Bool) : Bool :=
-  decision.isSome || decide (decisionDeadline start extendable extended < today)
+  decision.isSome || decide (passaFim (decisionDeadline start extendable extended) < today)
 
 /-- In a case that could be extended, silence can be appealed in the fourth month unless the period
 was in fact extended. -/
 theorem appeal_in_fourth_month :
     judicialAppealAvailable none ⟨2024, 1, 10⟩ ⟨2024, 4, 20⟩ true false = true ∧
-    judicialAppealAvailable none ⟨2024, 1, 10⟩ ⟨2024, 4, 20⟩ true true = false := by decide
+    judicialAppealAvailable none ⟨2024, 1, 10⟩ ⟨2024, 4, 20⟩ true true = false := by
+  decide +kernel
 
 /-- Source: Lei 9/2009 [decreto] art. 47 n.º 6 (vigor 2021-06-01). Where the training was received in whole or in part in a Member
 State other than the one that issued the title, the authority may, in case of doubt, check with the issuing State that the title
@@ -747,7 +762,7 @@ def mayUseIMI (justifiedDoubt : Bool) : Bool := justifiedDoubt
 the requirements of artigo 47.º n.º 1 d) and e) for proceedings in another Member State (counted from the request, which the
 text does not state). -/
 def proofIssuedOnTime (requested issued : Date) : Bool :=
-  decide (issued ≤ addMonths requested 2)
+  decide (issued ≤ passaFim (addMonths requested 2))
 
 /-- Source: Lei 9/2009 [decreto] art. 51 n.º 6 (vigor 2021-06-01). Where practice in another Member State depends on the absence of
 misconduct or serious professional fault and there is no competent national authority, the professional may prove it by a
@@ -777,7 +792,7 @@ def supportOnTime (isBiennialReportRequest : Bool) (requested provided : Date) :
 
 /-- Source: Lei 9/2009 [decreto] art. 52 n.º 1 d) (vigor 2021-06-01). The report to the European Commission is presented every
 two years; the next one is due two years after the previous one. -/
-def nextBiennialReportDue (previous : Date) : Date := addMonths previous 24
+def nextBiennialReportDue (previous : Date) : Date := passaFim (addMonths previous 24)
 
 /-! ## Art. 52.º-A — alert mechanism -/
 
@@ -856,7 +871,7 @@ def portalName : String := "Portal ePortugal"
 the information and report any change to the portal's administrator within 15 calendar days (counted
 from the change, which the text does not state). -/
 def changeReportedOnTime (changed reported : Date) : Bool :=
-  decide (reported ≤ changed.addDays 15)
+  decide (reported ≤ passaFim (changed.addDays 15))
 
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 5 (vigor 2021-06-01). The authorities answer users' requests for information within
 two weeks (14 days) of the request. -/

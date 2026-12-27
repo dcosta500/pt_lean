@@ -1,17 +1,26 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto Legislativo Regional n.º 29/2011/A (resíduos, Açores) — batch 004
 
+## Formalized
 Articles formalized (context `decreto`): 178, 179, 185 (n.º 1 to 3, 7, 8, 10), 187, 193, 194, 201, 202, 203, 206, 219,
 221, 222, 223, 226, 227 (n.º 5 only).
 Triaged: 228 (organisational: allocation of competence to instruct processes).
 
 ## Modelling choices and readings
-* All periods in "dias" are calendar days counted from the day after the trigger (the trigger day is not counted); a
-  period that ends on a given day is met by acting on that day. "Dias úteis" use an input calendar `isBusinessDay`
-  (holidays of the Region are not in the text). The statute gives no rule on how days are counted, so this is a reading.
+* Periods in "dias" start on the day after the trigger; a period that ends on a given day is met by
+  acting on that day. The diploma gives no rule on which days count, so this is a reading. "Dias
+  úteis" (art. 194 n.º 6, 202 n.º 5) and the periods of the administrative procedure (art. 194
+  n.º 2, 221 n.os 2 to 4, 223 n.º 3) are working days of the national calendar (CPA art. 87;
+  `fimDiasUteis`). The other reading counts calendar days where the text writes only "dias".
+* The other periods and dates for an act (art. 178 n.º 2, 201 n.os 5 to 7, 203 n.º 5, 219 n.º 2, 226
+  n.º 2, 227 n.º 5) are calendar days, the end passed from a Sunday or holiday (Código Civil
+  art. 279 e)). For the fees the other reading is that of the tax procedure (LGT art. 57 n.º 3, CPPT
+  art. 20 n.º 1), where a Saturday also passes; for art. 226 n.º 2, working days (CPA art. 87).
+* Advance notices (art. 187 n.º 2, 206 n.º 3, 222 n.º 2), the five years of art. 219 n.º 1 and 1
+  March (art. 193) do not move. Azores regional and municipal holidays are not in the calendar.
 * Amounts in cents (`Cents`). Where a rate or a unit price is set by another instrument (portaria, despacho, ERSARA) it
   is an input parameter. Where the statute does not say how to round, the result is exact or the truncation is stated.
 * Art. 178: costs are the five heads named ("nomeadamente" makes the list open; `outros` collects the rest). The
@@ -37,12 +46,14 @@ Triaged: 228 (organisational: allocation of competence to instruct processes).
   N.º 7 refers to art. 201 n.º 4 to 7: the same deadlines are used. N.º 9: 50 % off, on request, up to 50 t/year.
 * Art. 202: the rate per package is not in the text. Only liability, due moment, document, and the 1 % retention and
   30-business-day transfer are encoded.
-* Art. 221 n.º 3: the period of n.º 2 is suspended from the notification of the request for further elements until
-  they are delivered; the suspended days are counted as the difference of the two dates. The text gives no consequence
-  to the lack of decision within 60 days (contrast with art. 223 n.º 4); none is invented.
+* Art. 221 n.º 3: the period of n.º 2 is suspended from the notification of the request for further
+  elements until they are delivered; the suspended days are the working days between the two dates.
+  The text gives no consequence to the lack of decision within 60 days (contrast with art. 223
+  n.º 4); none is invented.
 * Art. 222 n.º 2: "no prazo de 120 dias antes do termo" has two readings: a request filed at least 120 days before
   expiry (`antecedenciaMinima`), or at any time in the 120 days before expiry (`janela`). `leituras_222_diferem`.
-* Art. 223: silence for 15 days after the joint request is deferral (n.º 4); on the 15th day it is still pending.
+* Art. 223: silence for 15 working days after the joint request is deferral (n.º 4); on the 15th day
+  it is still pending.
 * Art. 226 n.º 1: "podem ficar dispensados": only the necessary conditions are encoded (non-hazardous recovery,
   adhesion to an authorized platform, the four certifications). The conditions of art. 78 n.º 2 are not in this batch.
   The 5 days of n.º 2 are counted from the day ERSARA accepts the certification (not stated, a reading).
@@ -59,7 +70,7 @@ natural resolution.)
 namespace Law.Acts.DLR_29_2011_A.P004
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (mesesAntes passaFim fimDiasUteis calendario uteisEntre)
 
 /-! ## Calendar helpers -/
 
@@ -80,19 +91,6 @@ def addMonths (t : Date) (n : Nat) : Date :=
 /-- Same month and day `n` years later, clamped to the last day of that month. -/
 def addYears (t : Date) (n : Nat) : Date :=
   ⟨t.y + n, t.m, min t.d (Date.daysInMonth (t.y + n) t.m)⟩
-
-/-- Monday to Friday, ignoring holidays. -/
-def weekdayOnly (d : Date) : Bool := d.weekday < 5
-
-private def bdGo (isBD : Date → Bool) : Nat → Nat → Date → Date
-  | 0, _, d => d
-  | _ + 1, 0, d => d
-  | f + 1, r + 1, d =>
-    let d' := d.addDays 1
-    if isBD d' then bdGo isBD f r d' else bdGo isBD f (r + 1) d'
-
-/-- The `n`-th business day after `d` (`d` itself not counted); gives up after `50 n + 50` calendar days. -/
-def nthBusinessDay (isBD : Date → Bool) (n : Nat) (d : Date) : Date := bdGo isBD (50 * n + 50) n d
 
 /-- `a` is on or before `b`. -/
 def onTime (a b : Date) : Bool := decide (a ≤ b)
@@ -137,8 +135,9 @@ def taxaSirercaValida (taxa : Cents) (c : CustosSirerca) : Bool := decide (taxa 
 /-- Source: DLR 29/2011/A [decreto] art. 178 n.º 3 (vigor 1900-01-01). Slaughterhouses are exempt for animals from holdings meeting art. 177 n.º 4; otherwise the fee is the fixed one. -/
 def taxaSirercaDevida (taxa : Cents) (explorHabilitada : Bool) : Cents := if explorHabilitada then 0 else taxa
 
-/-- Source: DLR 29/2011/A [decreto] art. 178 n.º 2 (vigor 1900-01-01). Last day to pay: 60 days after the last day of the month of slaughter. -/
-def prazoTaxaSirerca (abate : Date) : Date := (endOfMonth abate).addDays 60
+/-- Source: DLR 29/2011/A [decreto] art. 178 n.º 2 (vigor 1900-01-01). Last day to pay: 60 days
+after the last day of the month of slaughter, passed from a Sunday or holiday. -/
+def prazoTaxaSirerca (abate : Date) : Date := passaFim ((endOfMonth abate).addDays 60)
 
 /-- Source: DLR 29/2011/A [decreto] art. 178 n.º 2 (vigor 1900-01-01). Payment on or before the last day is on time. -/
 def pagoNoPrazoSirerca (abate pagamento : Date) : Bool := onTime pagamento (prazoTaxaSirerca abate)
@@ -149,8 +148,14 @@ theorem prazoSirerca_mesmo_mes (a b : Date) (hy : a.y = b.y) (hm : a.m = b.m) :
   unfold prazoTaxaSirerca endOfMonth; rw [hy, hm]
 
 /-- A slaughter on the last day of a month has exactly 60 days; on the first day of a 31-day month, 90 days. -/
-example : (prazoTaxaSirerca ⟨2025, 1, 31⟩) = (Date.addDays ⟨2025, 1, 31⟩ 60) := rfl
-example : (prazoTaxaSirerca ⟨2025, 1, 1⟩).toDays - (Date.toDays ⟨2025, 1, 1⟩) = 90 := by decide
+example : (prazoTaxaSirerca ⟨2025, 1, 31⟩) = (Date.addDays ⟨2025, 1, 31⟩ 60) := by
+  decide +kernel
+example : (prazoTaxaSirerca ⟨2025, 1, 1⟩).toDays - (Date.toDays ⟨2025, 1, 1⟩) = 90 := by
+  decide +kernel
+
+/-- For a slaughter of April 2025 the 60th day is Sunday 29 June. -/
+example : prazoTaxaSirerca ⟨2025, 4, 10⟩ = ⟨2025, 6, 30⟩ := by
+  decide +kernel
 
 /-- The exempt fee is never positive and never above the fixed fee (when it is non-negative). -/
 theorem taxaSirerca_limites (t : Int) (h : 0 ≤ t) (e : Bool) :
@@ -304,11 +309,13 @@ theorem taxaActualizada_ipc_zero (taxa : Int) : taxaActualizada taxa 0 1 = taxa 
 
 /-! ## Art. 194 — Pagamento das taxas -/
 
-/-- Source: DLR 29/2011/A [decreto] art. 194 n.º 1 n.º 2 (vigor 1900-01-01). A licensing request is rejected outright without proof of payment, except a vistoria request, where proof may follow up to 10 days after the payment slip is issued. -/
+/-- Source: DLR 29/2011/A [decreto] art. 194 n.º 1 n.º 2 (vigor 1900-01-01). A licensing request is
+rejected outright without proof of payment, except a vistoria request, where proof may follow up to
+10 working days after the payment slip is issued. -/
 def requerimentoRejeitado (vistoria : Bool) (comprovativo : Option Date) (emissaoGuia hoje : Date) : Bool :=
   match comprovativo with
   | some _ => false
-  | none => if vistoria then !onTime hoje (emissaoGuia.addDays 10) else true
+  | none => if vistoria then !onTime hoje (fimDiasUteis emissaoGuia 10) else true
 
 /-- Source: DLR 29/2011/A [decreto] art. 194 n.º 3 (vigor 1900-01-01). Licensing fees have no exemptions and are due in full on transmission, renewal or extension, with no separate fee for annotation. -/
 def taxaLicencaDevida (base : Cents) (_isencaoSubjectiva _isencaoObjectiva _averbamento : Bool) : Cents := base
@@ -318,7 +325,7 @@ def naoReembolsavel (servicoNaoPrestadoNaData : Bool) (razoesImputaveisRequerent
   servicoNaoPrestadoNaData && razoesImputaveisRequerente
 
 /-- Source: DLR 29/2011/A [decreto] art. 194 n.º 6 (vigor 1900-01-01). Last day to pay an overdue fee: the 8th business day after the registered-letter notification. -/
-def prazoPagamentoDivida (isBD : Date → Bool) (notificacao : Date) : Date := nthBusinessDay isBD 8 notificacao
+def prazoPagamentoDivida (notificacao : Date) : Date := fimDiasUteis notificacao 8
 
 /-- Source: DLR 29/2011/A [decreto] art. 194 n.º 7 (vigor 1900-01-01). A certidão de dívida is extracted when the full amount is not paid by the deadline. -/
 def extraiCertidao (devido pago : Cents) (dataPagamento : Option Date) (prazo : Date) : Bool :=
@@ -342,14 +349,18 @@ def certidaoCompleta (e : ElementosCertidao) : Bool :=
 /-- Source: DLR 29/2011/A [decreto] art. 194 n.º 8 (vigor 1900-01-01). A complaint or appeal against the assessment does not suspend the payment deadline. -/
 def prazoAposImpugnacao (prazo : Date) (_reclamou : Bool) : Date := prazo
 
-/-- Without any proof of payment a plain licensing request is always rejected; a vistoria request only after the 10 days. -/
+/-- Without any proof of payment a plain licensing request is always rejected; a vistoria request
+only after the 10 working days. -/
 theorem requerimento_sem_prova :
     requerimentoRejeitado false none ⟨2025, 1, 1⟩ ⟨2025, 1, 1⟩ = true ∧
-    requerimentoRejeitado true none ⟨2025, 1, 1⟩ ⟨2025, 1, 11⟩ = false ∧
-    requerimentoRejeitado true none ⟨2025, 1, 1⟩ ⟨2025, 1, 12⟩ = true := by decide
+    requerimentoRejeitado true none ⟨2025, 1, 1⟩ ⟨2025, 1, 15⟩ = false ∧
+    requerimentoRejeitado true none ⟨2025, 1, 1⟩ ⟨2025, 1, 16⟩ = true := by
+  decide +kernel
 
-/-- Eight business days after Monday 2025-01-06 (no holidays) is Wednesday 2025-01-16. -/
-theorem oito_dias_uteis : prazoPagamentoDivida weekdayOnly ⟨2025, 1, 6⟩ = ⟨2025, 1, 16⟩ := by
+/-- Eight working days after Monday 6 January 2025 end on Thursday 16 January; after 14 April, with
+Good Friday and 25 April not counting, on 28 April. -/
+theorem oito_dias_uteis : prazoPagamentoDivida ⟨2025, 1, 6⟩ = ⟨2025, 1, 16⟩ ∧
+    prazoPagamentoDivida ⟨2025, 4, 14⟩ = ⟨2025, 4, 28⟩ := by
   decide +kernel
 
 /-- Paying in full on the last day avoids the certidão; one cent short or one day late does not. -/
@@ -374,17 +385,19 @@ def taxaGestaoDevida (o : Operacao) (inicioTitulo hoje : Date) (emFuncionamento 
 def taxaGestaoAnual (taxaPorTonelada : Nat) (kgNaoReciclavel kgReciclavel : Nat) : Nat :=
   taxaPorTonelada * (2 * kgNaoReciclavel + 3 * kgReciclavel)
 
-/-- Source: DLR 29/2011/A [decreto] art. 201 n.º 5 (vigor 1900-01-01). Liquidation and electronic notification by the end of May of the year following the one assessed. -/
-def prazoLiquidacao (anoReferencia : Nat) : Date := ⟨anoReferencia + 1, 5, 31⟩
+/-- Source: DLR 29/2011/A [decreto] art. 201 n.º 5 (vigor 1900-01-01). Liquidation and electronic
+notification by the end of May of the year following the one assessed, passed from a Sunday or
+holiday. -/
+def prazoLiquidacao (anoReferencia : Nat) : Date := passaFim ⟨anoReferencia + 1, 5, 31⟩
 
 /-- Source: DLR 29/2011/A [decreto] art. 201 n.º 5 (vigor 1900-01-01). Notification is on time up to the end of May. -/
 def liquidacaoAtempada (anoReferencia : Nat) (notificacao : Date) : Bool := onTime notificacao (prazoLiquidacao anoReferencia)
 
 /-- Source: DLR 29/2011/A [decreto] art. 201 n.º 6 (vigor 1900-01-01). Fee assessed by indirect methods: payment within 30 days of notification. -/
-def prazoIndireto (notificacao : Date) : Date := notificacao.addDays 30
+def prazoIndireto (notificacao : Date) : Date := passaFim (notificacao.addDays 30)
 
 /-- Source: DLR 29/2011/A [decreto] art. 201 n.º 7 (vigor 1900-01-01). Payment up to the end of the month after the liquidation. -/
-def prazoGeral (liquidacao : Date) : Date := endOfNextMonth liquidacao
+def prazoGeral (liquidacao : Date) : Date := passaFim (endOfNextMonth liquidacao)
 
 /-- Source: DLR 29/2011/A [decreto] art. 201 n.º 6 n.º 7 (vigor 1900-01-01). Payment deadline, with n.º 6 as special rule for indirect assessment (reading, see header); the liquidation and its notification are taken as the same day. -/
 def prazoPagamento201 (indireto : Bool) (liquidacao : Date) : Date :=
@@ -406,7 +419,8 @@ theorem taxaGestao_exige_funcionamento (o : Operacao) (i h : Date) :
 theorem n6_n7_differ :
     prazoIndireto ⟨2025, 6, 1⟩ = ⟨2025, 7, 1⟩ ∧ prazoGeral ⟨2025, 6, 1⟩ = ⟨2025, 7, 31⟩ ∧
     prazoIndireto ⟨2025, 6, 30⟩ = ⟨2025, 7, 30⟩ ∧ prazoGeral ⟨2025, 6, 30⟩ = ⟨2025, 7, 31⟩ ∧
-    prazoIndireto ⟨2025, 1, 31⟩ = ⟨2025, 3, 2⟩ ∧ prazoGeral ⟨2025, 1, 31⟩ = ⟨2025, 2, 28⟩ := by decide
+    prazoIndireto ⟨2025, 1, 31⟩ = ⟨2025, 3, 3⟩ ∧ prazoGeral ⟨2025, 1, 31⟩ = ⟨2025, 2, 28⟩ := by
+  decide +kernel
 
 /-! ## Art. 202 — Taxas aplicáveis a categorias específicas de embalagens -/
 
@@ -425,8 +439,9 @@ def retencaoCobranca (receita : Cents) : Cents := receita / 100
 /-- Source: DLR 29/2011/A [decreto] art. 202 n.º 5 n.º 6 (vigor 1900-01-01). Amount transferred to the Region: revenue less the retention. -/
 def montanteTransferido (receita : Cents) : Cents := receita - retencaoCobranca receita
 
-/-- Source: DLR 29/2011/A [decreto] art. 202 n.º 5 (vigor 1900-01-01). Last day for the transfer: the 30th business day after receipt. -/
-def prazoTransferencia (isBD : Date → Bool) (recebimento : Date) : Date := nthBusinessDay isBD 30 recebimento
+/-- Source: DLR 29/2011/A [decreto] art. 202 n.º 5 (vigor 1900-01-01). Last day for the transfer:
+the 30th working day after receipt. -/
+def prazoTransferencia (recebimento : Date) : Date := fimDiasUteis recebimento 30
 
 /-- Retention plus transfer is always the whole revenue, and the retention is at most 1 %. -/
 theorem retencao_soma (r : Int) (_h : 0 ≤ r) :
@@ -457,7 +472,7 @@ def prestacoes (total : Cents) (umaPrestacao : Bool) : List (Nat × Cents) :=
   if umaPrestacao then [(1, total)] else [(1, total - total / 2), (7, total / 2)]
 
 /-- Source: DLR 29/2011/A [decreto] art. 203 n.º 5 (vigor 1900-01-01). Each instalment is paid within 30 days of notification. -/
-def prazoPrestacao (notificacao : Date) : Date := notificacao.addDays 30
+def prazoPrestacao (notificacao : Date) : Date := passaFim (notificacao.addDays 30)
 
 /-- Source: DLR 29/2011/A [decreto] art. 203 n.º 7 (vigor 1900-01-01). Quantity-based fee: liquidation and payment follow art. 201 n.º 4 to 7. -/
 def prazoPagamentoRegulacaoQuantidade (indireto : Bool) (liquidacao : Date) : Date := prazoPagamento201 indireto liquidacao
@@ -529,12 +544,15 @@ def conservacaoCumprida (registo hoje : Date) (formatoElectronico : Bool) (ainda
   formatoElectronico && (aindaConservado || decide (conservadoAte registo < hoje))
 
 /-- Source: DLR 29/2011/A [decreto] art. 219 n.º 2 (vigor 1900-01-01). Records are supplied electronically to ERSARA within five days of the request. -/
-def entregaRegistosAtempada (pedido entrega : Date) : Bool := onTime entrega (pedido.addDays 5)
+def entregaRegistosAtempada (pedido entrega : Date) : Bool :=
+  onTime entrega (passaFim (pedido.addDays 5))
 
 theorem conservacao_29_fevereiro : conservadoAte ⟨2024, 2, 29⟩ = ⟨2029, 2, 28⟩ := by decide
 
 theorem entrega_fronteira :
-    entregaRegistosAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 6⟩ = true ∧ entregaRegistosAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 7⟩ = false := by decide
+    entregaRegistosAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 6⟩ = true ∧
+    entregaRegistosAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 7⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 221 — Autorização de acesso ao mercado regional -/
 
@@ -557,30 +575,37 @@ def cadernoCompleto (c : CadernoEncargos) (fluxosAplicavel : Bool) : Bool :=
     c.controloTransaccoes && (!fluxosAplicavel || c.articulacaoFluxos) && c.planoPromocao && c.minutaContrato &&
     c.propostaValidade
 
-/-- Source: DLR 29/2011/A [decreto] art. 221 n.º 2 n.º 3 (vigor 1900-01-01). Last day for ERSARA's decision: 60 days after the request, plus the days between the notification asking for more elements and their delivery (`suspensao`). -/
+/-- Source: DLR 29/2011/A [decreto] art. 221 n.º 2 n.º 3 (vigor 1900-01-01). Last day for ERSARA's
+decision: 60 working days after the request, plus the working days between the notification asking
+for more elements and their delivery (`suspensao`). -/
 def prazoDecisao (pedido : Date) (suspensao : Option (Date × Date)) : Date :=
   match suspensao with
-  | none => pedido.addDays 60
-  | some (notif, entrega) => pedido.addDays (60 + (entrega.toDays - notif.toDays))
+  | none => fimDiasUteis pedido 60
+  | some (notif, entrega) =>
+    fimDiasUteis pedido (60 + uteisEntre calendario.biz notif.toDays entrega.toDays)
 
-/-- Source: DLR 29/2011/A [decreto] art. 221 n.º 4 (vigor 1900-01-01). Outright rejection if the elements requested are not delivered within 60 days of the notification, or are deficient. -/
+/-- Source: DLR 29/2011/A [decreto] art. 221 n.º 4 (vigor 1900-01-01). Outright rejection if the
+elements requested are not delivered within 60 working days of the notification, or are
+deficient. -/
 def indeferidoLiminarmente (notificacao hoje : Date) (entrega : Option Date) (deficiente : Bool) : Bool :=
   match entrega with
-  | none => !onTime hoje (notificacao.addDays 60)
-  | some e => !onTime e (notificacao.addDays 60) || deficiente
+  | none => !onTime hoje (fimDiasUteis notificacao 60)
+  | some e => !onTime e (fimDiasUteis notificacao 60) || deficiente
 
 /-- Source: DLR 29/2011/A [decreto] art. 221 n.º 5 (vigor 1900-01-01). Authorization depends on compliance with the diploma and on the adequacy of the model to the waste management plans (judgment, Bool). -/
 def autorizacaoConcedivel (cumpreDiploma modeloAdequado : Bool) : Bool := cumpreDiploma && modeloAdequado
 
 theorem decisao_sem_suspensao_e_com_suspensao :
-    prazoDecisao ⟨2025, 1, 1⟩ none = ⟨2025, 3, 2⟩ ∧
-    prazoDecisao ⟨2025, 1, 1⟩ (some (⟨2025, 1, 10⟩, ⟨2025, 1, 20⟩)) = ⟨2025, 3, 12⟩ := by decide
+    prazoDecisao ⟨2025, 1, 1⟩ none = ⟨2025, 3, 26⟩ ∧
+    prazoDecisao ⟨2025, 1, 1⟩ (some (⟨2025, 1, 10⟩, ⟨2025, 1, 20⟩)) = ⟨2025, 4, 3⟩ := by
+  decide +kernel
 
 theorem indeferimento_fronteira :
-    indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 3, 3⟩ (some ⟨2025, 3, 2⟩) false = false ∧
-    indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 3, 3⟩ (some ⟨2025, 3, 3⟩) false = true ∧
+    indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 3, 27⟩ (some ⟨2025, 3, 26⟩) false = false ∧
+    indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 3, 27⟩ (some ⟨2025, 3, 27⟩) false = true ∧
     indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 1, 2⟩ (some ⟨2025, 1, 2⟩) true = true ∧
-    indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 3, 3⟩ none false = true := by decide
+    indeferidoLiminarmente ⟨2025, 1, 1⟩ ⟨2025, 3, 27⟩ none false = true := by
+  decide +kernel
 
 /-! ## Art. 222 — Validade e renovação da autorização -/
 
@@ -614,16 +639,18 @@ inductive EstadoTransmissao | pendente | deferido | indeferido
 def transmissaoAdmissivel (plataformaContinua requerimentoConjunto declaracao identificacao : Bool) : Bool :=
   plataformaContinua && requerimentoConjunto && declaracao && identificacao
 
-/-- Source: DLR 29/2011/A [decreto] art. 223 n.º 3 n.º 4 (vigor 1900-01-01). ERSARA decides within 15 days of the joint request; silence after that is deferral. -/
+/-- Source: DLR 29/2011/A [decreto] art. 223 n.º 3 n.º 4 (vigor 1900-01-01). ERSARA decides within
+15 working days of the joint request; silence after that is deferral. -/
 def estadoTransmissao (requerimento hoje : Date) (decisao : Option Bool) : EstadoTransmissao :=
   match decisao with
   | some true => .deferido
   | some false => .indeferido
-  | none => if onTime hoje (requerimento.addDays 15) then .pendente else .deferido
+  | none => if onTime hoje (fimDiasUteis requerimento 15) then .pendente else .deferido
 
 theorem silencio_defere :
-    estadoTransmissao ⟨2025, 1, 1⟩ ⟨2025, 1, 16⟩ none = .pendente ∧
-    estadoTransmissao ⟨2025, 1, 1⟩ ⟨2025, 1, 17⟩ none = .deferido := by decide
+    estadoTransmissao ⟨2025, 1, 1⟩ ⟨2025, 1, 22⟩ none = .pendente ∧
+    estadoTransmissao ⟨2025, 1, 1⟩ ⟨2025, 1, 23⟩ none = .deferido := by
+  decide +kernel
 
 /-- Silence never produces a refusal. -/
 theorem silencio_nunca_indefere (r h : Date) : estadoTransmissao r h none ≠ .indeferido := by
@@ -637,7 +664,8 @@ def dispensaPossivel (residuoNaoPerigoso aderiuPlataformaAutorizada normas opera
   residuoNaoPerigoso && aderiuPlataformaAutorizada && normas && operacoes && caracteristicas && salvaguardas
 
 /-- Source: DLR 29/2011/A [decreto] art. 226 n.º 2 (vigor 1900-01-01). ERSARA tells the environmental authority within 5 days (from acceptance). -/
-def comunicacaoAutoridadeAtempada (aceitacao comunicacao : Date) : Bool := onTime comunicacao (aceitacao.addDays 5)
+def comunicacaoAutoridadeAtempada (aceitacao comunicacao : Date) : Bool :=
+  onTime comunicacao (passaFim (aceitacao.addDays 5))
 
 theorem dispensa_exclui_perigosos (a b c d : Bool) :
     dispensaPossivel false true a b c d = false := by simp [dispensaPossivel]
@@ -645,9 +673,13 @@ theorem dispensa_exclui_perigosos (a b c d : Bool) :
 /-! ## Art. 227 — Fiscalização e inspecção -/
 
 /-- Source: DLR 29/2011/A [decreto] art. 227 n.º 5 (vigor 1900-01-01). Authorities that learn of facts pointing to a contra-ordenação must report to the competent inspectorate within 10 days. -/
-def noticiaAtempada (conhecimento noticia : Date) : Bool := onTime noticia (conhecimento.addDays 10)
+def noticiaAtempada (conhecimento noticia : Date) : Bool :=
+  onTime noticia (passaFim (conhecimento.addDays 10))
 
 theorem noticia_fronteira :
-    noticiaAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 11⟩ = true ∧ noticiaAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 12⟩ = false := by decide
+    noticiaAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 11⟩ = true ∧
+    noticiaAtempada ⟨2025, 1, 1⟩ ⟨2025, 1, 12⟩ = false ∧
+    noticiaAtempada ⟨2025, 1, 2⟩ ⟨2025, 1, 13⟩ = true := by
+  decide +kernel
 
 end Law.Acts.DLR_29_2011_A.P004

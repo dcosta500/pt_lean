@@ -2,11 +2,13 @@ import Law.Common
 import Law.Civil.GeralObrigacoes
 import Law.IRC.Regimes
 import Law.IMT.Rates
+import Law.Prazos.Suspensos
 
 /-!
 # EBF (DL 215/1989, anexo): Madeira free zone, municipal property tax exemptions, controlled-cost
 # housing, rents, shipping, sports clubs, intellectual property, baldios, majorated costs, cinema
 
+## Formalized
 Articles formalized: 36-A, 42, 44, 44-B, 45-B, 45-C, 47, 50, 51, 54, 58, 59, 59-A, 59-E, 59-F, 59-I,
 59-J. None triaged.
 
@@ -31,8 +33,18 @@ the lapse of 44-B, 51, 54, 58, 59-A, 59-E, 59-I and 59-J see `Law.EBF.Sunset`.
 * 36-A n.º 6: the 50 % deduction applies to the whole IRC coleta. The comparison of n.º 3 is made
   against tax at the general rate `g`, an argument (17 % in artigo 87.º n.º 1 CIRC).
 * 36-A n.º 14: "na proporção da taxa de IRC aplicável" is read as applicable rate / general rate.
-* Periods in days are counted from the day after the event (artigo 279.º b) CC). The move of a deadline
-  falling on a weekend or holiday to the next working day is not modelled.
+* Periods in days are counted from the day after the event (artigo 279.º b) CC). Deadlines follow
+  the national calendar; Madeira regional and municipal holidays are not in it.
+* The 60 and 90-day requests to the tax office (44, 44-B, 47, 50) and the refund of 59-F n.º 12 are
+  periods of the tax procedure and also pass from a Saturday (`fimEmDiaAberto`; LGT art. 57 n.º 3,
+  CPPT art. 20 n.º 1, applied to every date: the DB has only the wording in force since 27 February
+  2021). The other reading, Código Civil art. 279 e) alone, leaves a Saturday.
+* The start of activity of 36-A n.º 2, the application of income of 59 n.º 1 and the request to the
+  ICA of 59-F n.º 10 pass from a Sunday or holiday (Código Civil art. 279 e)). Other readings: the
+  first is a fact and the second ends with the tax year, so neither moves; the third is an end in an
+  administrative procedure, which also passes from a Saturday (CPA art. 87 f)).
+* The month for notifying an impediment (59 n.º 1) is counted from the end of the fourth year, not
+  from the moved day. Its "último dia útil" keeps the holidays as an input (`feriado`).
 * 44 n.º 2 has no start rule for alínea o): the general rule of EBF artigo 12.º (the date on which the
   conditions are met) fills it. N.º 10 has no cessation rule for alínea a); the general artigo 14.º
   applies and the function returns `none`.
@@ -71,6 +83,13 @@ EU aid intensity, regulation). 59-I n.º 3 and 42 n.º 2 (evidence) appear as co
 namespace Law.Acts.DL_215_1989.P002
 open Law Law.Date Law.Civil.GeralObrigacoes
 open Law.IRC.Regimes (lastDayMonthAfter)
+open Law.Prazos (calendario passaFim roll)
+
+/-- A last day that falls on a Saturday, Sunday or holiday, passed to the next working day.
+Source: DL 433/1999 [anexo] art. 20 n.º 1 (vigor 2021-02-27) "transferindo-se o seu termo, quando os
+prazos terminarem em dia em que os serviços ou os tribunais estiverem encerrados, para o primeiro
+dia útil seguinte". -/
+def fimEmDiaAberto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
 
 /-- Linear arithmetic after unfolding the unit abbreviations `Cents` and `Rate` to `Int`. -/
 local macro "lin" : tactic => `(tactic| ((try simp only [Cents, Rate] at *); omega))
@@ -131,7 +150,7 @@ def rendimentoAbrangido : EntidadeZFM → RendimentoZFM → Bool
 
 /-- Source: DL 215/1989 [anexo] art. 36-A n.º 2 (vigor 2026-01-01). Last day to start activity: six months from the date of the licence, or one year for industrial activities and sea or air transport. -/
 def limiteInicioAtividade (industrialOuTransporte : Bool) (licenca : Date) : Date :=
-  addMonths licenca (if industrialOuTransporte then 12 else 6)
+  passaFim (addMonths licenca (if industrialOuTransporte then 12 else 6))
 
 /-- Source: DL 215/1989 [anexo] art. 36-A n.º 2 a), b) and n.º 18 (vigor 2026-01-01). Eligibility requirement: one to five jobs created in the first six months of activity and at least €75,000 invested in tangible or intangible fixed assets in the first two years; or six or more jobs in the first six months. `uta6m` in hundredths of UTA (n.º 18 sends the count to n.º 5). -/
 def requisitoElegibilidade (uta6m : Nat) (investimento2anos : Cents) : Bool :=
@@ -543,9 +562,9 @@ def reconhecimentoOficioso (inscritoEmNomeDaEntidade destinoDireto provaNatureza
   inscritoEmNomeDaEntidade && destinoDireto && provaNaturezaJuridica
 
 /-- First year of a benefit that depends on a request: `anoNormal` if filed within `prazo` days of
-`gatilho`, otherwise the year after the year of filing. -/
+`gatilho` (the last day passed to an open day), otherwise the year after the year of filing. -/
 def primeiroAnoComPedido (prazo anoNormal : Nat) (gatilho pedido : Date) : Nat :=
-  if pedido ≤ gatilho.addDays prazo then anoNormal else pedido.y + 1
+  if pedido ≤ fimEmDiaAberto (gatilho.addDays prazo) then anoNormal else pedido.y + 1
 
 /-- Source: DL 215/1989 [anexo] art. 44 n.os 2, 7, 8 and 9 (vigor 2023-01-01). First exempt year. `anoMarco`: year of the event of n.º 2 (for o), EBF artigo 12.º). For requests under n.os 7 and 8, filed within 60 days of `gatilho` (the determining fact or, in n.º 8 where applicable, the entry into force of the exemption), that year; filed later, the year after filing; never filed, `none`. The other routes have no filing deadline. -/
 def primeiroAnoIsento (interesseMunicipal : Bool) (al : Alinea44) (anoMarco : Nat) (gatilho : Date)
@@ -565,7 +584,7 @@ theorem um_dia_dois_anos :
 
 /-- A late request always loses at least the year of the fact. -/
 theorem atraso_perde_o_ano (prazo : Nat) (gatilho pedido : Date) (h : gatilho.y ≤ pedido.y)
-    (tarde : ¬ pedido ≤ gatilho.addDays prazo) :
+    (tarde : ¬ pedido ≤ fimEmDiaAberto (gatilho.addDays prazo)) :
     gatilho.y + 1 ≤ primeiroAnoComPedido prazo gatilho.y gatilho pedido := by
   unfold primeiroAnoComPedido; rw [if_neg tarde]; omega
 
@@ -831,7 +850,8 @@ def isencao50 (exclusivoEstacionamentoSubterraneoPublico utilidadeMunicipal : Bo
 
 /-- Under these articles delay shortens the exemption: a late request leaves nothing exactly when it is
 filed in the last exempt year or after. -/
-theorem atraso_esgota (duracao prazo a : Nat) (g p : Date) (tarde : ¬ p ≤ g.addDays prazo) :
+theorem atraso_esgota (duracao prazo a : Nat) (g p : Date)
+    (tarde : ¬ p ≤ fimEmDiaAberto (g.addDays prazo)) :
     (janelaIsencao duracao prazo a g p).anos = 0 ↔ a + duracao ≤ p.y + 1 := by
   unfold janelaIsencao Janela.anos primeiroAnoComPedido
   rw [if_neg tarde]; simp only; omega
@@ -915,7 +935,7 @@ inductive OrigemBaldio
   deriving DecidableEq, Repr
 
 /-- Source: DL 215/1989 [anexo] art. 59 n.º 1 (vigor 1900-01-01). Last day to apply income obtained in year `y` (calendar tax years): end of the fourth year after it. -/
-def limiteAfetacao (y : Nat) : Date := ⟨y + 4, 12, 31⟩
+def limiteAfetacao (y : Nat) : Date := passaFim ⟨y + 4, 12, 31⟩
 
 /-- Last working day at or before day `d` of a month (0 if none). `feriado`: public holidays. -/
 def ultimoUtilAte (feriado : Date → Bool) (y m : Nat) : Nat → Nat
@@ -1120,13 +1140,24 @@ theorem incentivo_conservado (s : Int) (cs : List Int) :
 
 /-- Source: DL 215/1989 [anexo] art. 59-F n.º 10 (vigor 1900-01-01). Last day to ask the ICA for final recognition, after completion and certification of the accounts by a statutory auditor: end of January of the year after completion, or, for taxpayers with a different tax period (artigo 8.º n.os 2 and 3 CIRC), end of the month after the end of the period. `fimPeriodo`: last day of the tax period of completion. -/
 def limiteReconhecimentoDefinitivo (conclusao : Date) (periodoDiferente : Bool) (fimPeriodo : Date) : Date :=
-  if periodoDiferente then lastDayMonthAfter fimPeriodo 1 else ⟨conclusao.y + 1, 1, 31⟩
+  passaFim (if periodoDiferente then lastDayMonthAfter fimPeriodo 1 else ⟨conclusao.y + 1, 1, 31⟩)
 
 /-- Source: DL 215/1989 [anexo] art. 59-F n.º 12 (vigor 1900-01-01). Last day to refund the part that could not be deducted: 60 days after the ICA's decision on final recognition is communicated to the tax authority. -/
-def limiteReembolso (comunicacao : Date) : Date := comunicacao.addDays 60
+def limiteReembolso (comunicacao : Date) : Date := fimEmDiaAberto (comunicacao.addDays 60)
 
 /-- Source: DL 215/1989 [anexo] art. 59-F n.º 11 (vigor 1900-01-01). Amount added to the IRC of the period of completion when more was deducted than the final recognition supports: the IRC not assessed because of the excess, plus compensatory interest `juros`. -/
 def reposicao59F (deduzido definitivo juros : Int) : Int :=
   if definitivo < deduzido then deduzido - definitivo + juros else 0
+
+/-- Deadlines that move. A fact of 2 November 2025 has its 60th day on 1 January 2026, so a request
+of 2 January is in time; a licence of 25 June 2025 gives until 26 December; income of 2019 until 2
+January 2024; 31 January 2027 is a Sunday and 17 January 2026 a Saturday. -/
+example : primeiroAnoIsento false .h 2025 ⟨2025, 11, 2⟩ (some ⟨2026, 1, 2⟩) = some 2025 ∧
+    primeiroAnoIsento false .h 2025 ⟨2025, 11, 2⟩ (some ⟨2026, 1, 3⟩) = some 2027 ∧
+    limiteInicioAtividade false ⟨2025, 6, 25⟩ = ⟨2025, 12, 26⟩ ∧
+    limiteAfetacao 2019 = ⟨2024, 1, 2⟩ ∧
+    limiteReconhecimentoDefinitivo ⟨2026, 6, 1⟩ false ⟨2026, 12, 31⟩ = ⟨2027, 2, 1⟩ ∧
+    limiteReembolso ⟨2025, 11, 18⟩ = ⟨2026, 1, 19⟩ := by
+  decide +kernel
 
 end Law.Acts.DL_215_1989.P002

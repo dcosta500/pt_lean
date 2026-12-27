@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Madeira Regional Budget 2025 (DLR 2/2025/M), batch 013: debt, freezes, spending powers, subsidies, staff
@@ -17,7 +18,8 @@ teachers), 60 (teachers' caducity compensation).
   Amounts fixed by other acts (the State-Budget net-debt amount in art. 7, the reference rate of DL 359/89 in art. 36,
   the overtime pay in art. 58) are parameters.
 * Dates: published 2 July 2025 (DB header), in force the next day, 3 July 2025, with effects from 1 January 2025
-  (art. 128, read from the DB). Holidays are not modelled in business-day counts.
+  (art. 128, read from the DB). Periods use the national calendar; Madeira regional and municipal
+  holidays are not in it.
 * Year-on-year comparison (values read from DLR 6/2024/M in the DB and defined locally): the art. 11 ceiling rises
   from € 225 M to € 250 M (`art11_up_vs_2024`); the SESARAM dispensation of art. 34 n.º 2 from € 500 000 to € 750 000
   (`art34_sesaram_up_vs_2024`). Art. 52 n.º 2 changes from "cujo termo ocorra a 31 de dezembro de 2023" (2024) to
@@ -29,12 +31,16 @@ teachers), 60 (teachers' caducity compensation).
   co-financed projects. Read h) as the special rule prevailing (`art23_rate`); the cumulative reading would freeze
   75 % (`art23_overlap`). Note, not a finding: lex specialis resolves it.
 * Art. 24 n.º 1: "último dia útil de fevereiro de 2026" is Friday 27 February 2026, since the 28th is a Saturday
-  (`art24_deadline_is_friday_27`).
+  (`art24_deadline_is_friday_27`). N.º 2: 31 January 2026 is a Saturday and stays, as Código Civil
+  art. 279 e) passes only Sundays and holidays; the other reading (CPA art. 87 f)) passes it to 2
+  February.
 * Art. 28 n.º 2: the 10 % is of the initial competence limit, so a body can authorise up to 110 % of its limit.
   Art. 28 n.º 3 sends larger extras to the n.º 1 body competent for the total; n.º 1 names nobody above € 300 000
   (`art28_extrasAuthority` gives `none`): note only, the general powers of art. 27 sit outside n.º 3's reference.
 * Art. 48: "mais de metade dos deputados em efetividade de funções" is `2 * votes > inOffice`; four-year term,
-  at most two renewals of equal length, so at most 12 years (`art48_maxYears`).
+  at most two renewals of equal length, so at most 12 years (`art48_maxYears`). N.º 6: the 60 days
+  are calendar days, the end passed from a Sunday or holiday (CC art. 279 e)); the other reading is
+  CPA art. 87, in working days.
 * Art. 51 n.º 1 "prescrevendo apenas se não forem gozadas até final deste último ano": days lapse after 2025-12-31.
 * Art. 52: n.º 1 says "podem ser prorrogadas" but n.º 3 makes the extension automatic unless expressly opposed; read
   as automatic. The worker's opposition counts only where his agreement was needed for the constitution.
@@ -44,8 +50,11 @@ teachers), 60 (teachers' caducity compensation).
 * Art. 58 n.º 4: pay = the overtime pay for the same time plus 50 %, exact in 10⁻⁵ cent.
 * Art. 59 n.º 5: "dois dias úteis após a publicitação" of a list published on entry into force (Thursday 3 July 2025):
   Monday 7 July 2025 (`art59_acceptance_deadline`).
-* Art. 60: "31 de dezembro do ano letivo seguinte" read as the 31 December falling in the next school year, i.e. of
-  the calendar year in which that school year starts; payment from the next 1 January (n.º 2).
+* Art. 60: "31 de dezembro do ano letivo seguinte" read as the 31 December falling in the next
+  school year, i.e. of the calendar year in which that school year starts; payment from the next 1
+  January (n.º 2). The date does not move from a Sunday or holiday, as n.º 2 pays from 1 January.
+  The other reading passes the last day for signing the contract (CC art. 279 e)); 31 December 2023,
+  for one, was a Sunday.
 
 ## Findings
 Both points of art. 52 (mobility extension) depend on the reading.
@@ -69,21 +78,13 @@ art. 54 n.os 5, 6 (amounts fixed by other acts), art. 58 n.os 3, 5, 6, art. 59 n
 namespace Law.Acts.DLR_2_2025_M.P013
 
 open Law
+open Law.Prazos (passaFim cpaEnd calendario)
 
 /-- Source: DLR 2/2025/M [decreto] art. 128 (vigor 1900-01-01). Entry into force: the day after publication
 (2 July 2025, DB header). -/
 def entryIntoForce : Date := ⟨2025, 7, 3⟩
 
 theorem entryIntoForce_thursday : Date.weekday entryIntoForce = 3 := by decide
-
-/-- Add `k` business days (Monday to Friday; holidays not modelled). -/
-def addBusinessDays (t : Date) : Nat → Date
-  | 0 => t
-  | k + 1 =>
-    let n := Date.addDays t 1
-    if Date.weekday n < 5 then addBusinessDays n k
-    else if Date.weekday n = 5 then addBusinessDays (Date.addDays t 3) k
-    else addBusinessDays (Date.addDays t 2) k
 
 /-! ## Art. 3 — OPRAM -/
 
@@ -433,8 +434,15 @@ theorem art48_maxYears (t : Nat) (h : art48_termAllowed t = true) : art48_years 
   unfold art48_termAllowed at h; unfold art48_years; simp at h; omega
 
 /-- Source: DLR 2/2025/M [decreto] art. 48 n.º 6 (vigor 2025-12-31). Declaration of no incompatibility within 60 days
-of the election. -/
-def art48_declarationOnTime (election filed : Date) : Bool := decide (filed ≤ Date.addDays election 60)
+of the election, the end passed from a Sunday or holiday. -/
+def art48DeclarationOnTime (election filed : Date) : Bool :=
+  decide (filed ≤ passaFim (Date.addDays election 60))
+
+/-- Elected on 2 September 2025: the 60th day, Saturday 1 November, is a holiday, so 3 November is
+in time. -/
+example : art48DeclarationOnTime ⟨2025, 9, 2⟩ ⟨2025, 11, 3⟩ = true ∧
+    art48DeclarationOnTime ⟨2025, 9, 2⟩ ⟨2025, 11, 4⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 49 — Portal da Transparência -/
 
@@ -565,11 +573,12 @@ def art59_tenured (t : Art59Teacher) : Bool :=
   t.annualFull2024_25 &&
   (decide (3 ≤ t.consecutiveSameGroup) || decide (4 ≤ t.consecutiveAnyGroup) || decide (5 ≤ t.serviceYears))
 
-/-- Source: DLR 2/2025/M [decreto] art. 59 n.º 4, n.º 5 (vigor 1900-01-01). Acceptance deadline: two business days
-after the list is published on entry into force. -/
-def art59_acceptanceDeadline : Date := addBusinessDays entryIntoForce 2
+/-- Source: DLR 2/2025/M [decreto] art. 59 n.º 4, n.º 5 (vigor 1900-01-01). Acceptance deadline: two
+working days after the list is published on entry into force. -/
+def art59AcceptanceDeadline : Date :=
+  Date.ofDays (cpaEnd calendario false entryIntoForce.toDays 2)
 
-theorem art59_acceptance_deadline : art59_acceptanceDeadline = ⟨2025, 7, 7⟩ := by decide +kernel
+theorem art59_acceptance_deadline : art59AcceptanceDeadline = ⟨2025, 7, 7⟩ := by decide +kernel
 
 /-! ## Art. 60 — teachers' caducity compensation -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 127/2014 — licensing of health-care establishments (ERS), batch 007
@@ -16,8 +17,19 @@ periods in the first six months; mandatory inspection until the art. 5 regulatio
 period; DL 279/2009 portarias kept meanwhile).
 
 ## Modelling choices and readings
-* Time is an abstract day index (`Nat`): a period of `k` days from day `t` ends on day `t + k`. The counting rule
-  for administrative periods (working days, holidays) is not stated in these articles and is not modelled.
+* A day is its day number (`Date.toDays`). No article of the diploma says how a period is counted.
+* The periods of the licensing procedure (art. 6 n.º 1, art. 8 n.os 1 and 2, art. 9 n.os 1 and 4,
+  art. 21 n.º 3) are read as periods of the administrative procedure: CPA art. 87, in working days
+  of the national calendar (`fimPrazo`; the suspended days of art. 8 n.º 2 are working days too).
+  The other reading, calendar days with the end passed (Código Civil art. 279 e)), never gives a
+  later deadline. Regional and municipal holidays are not in the calendar.
+* Art. 6 n.º 2, at least 10 days' notice, is an advance notice and stays in calendar days; the other
+  reading counts working days.
+* Art. 12 n.º 1, 30 days to report a change, is a duty to report: calendar days, the end passed from
+  a Sunday or holiday (`ccEnd`). The other reading is CPA art. 87, in working days.
+* The periods from entry into force (art. 18 n.º 1, 19 n.os 2 and 3, 20 n.º 2, 25 n.º 1) stay as
+  days from 1 September 2014 (art. 27: first working day of the month after publication): 30, 120
+  and 365 days end on 1 October 2014, 30 December 2014 and 1 September 2015, all working days.
 * Art. 8 n.º 2 suspension: the number of suspended days (request to registration of the answer) is an input `susp`
   and is added to every decision period, including the tacit-approval periods of art. 9 n.º 4, which are expressly
   "sem prejuízo do disposto no n.º 2 do artigo anterior".
@@ -33,11 +45,14 @@ period; DL 279/2009 portarias kept meanwhile).
   days for "um ano" (a calendar year from a non-leap start).
 
 ## Notes (not findings)
-* Art. 9 n.º 4 b): the 60-day tacit period runs from the request, while the decision period runs 30 days from the
-  inspection. When the ERS holds the inspection on time (≤ day 30) the decision deadline never passes the tacit
-  date (`decision_deadline_le_tacit_if_on_time`); if the ERS is late with the inspection, tacit approval can arrive
-  before the decision deadline and even before the inspection (`late_inspection_tacit_first`). This is the
-  consequence of the ERS breaching art. 6 n.º 1, so it is noted, not reported.
+* Art. 9 n.º 4 b): the 60-day tacit period runs from the request, while the decision period runs 30
+  days from the inspection. When the ERS holds the inspection on time the decision deadline never
+  passes the tacit date (`decision_deadline_le_tacit_if_on_time`); if the ERS is late with the
+  inspection (and holds it on a working day), tacit approval arrives before the decision deadline,
+  and can arrive before the inspection (`late_inspection_tacit_first`). This is the consequence of
+  the ERS breaching art. 6 n.º 1, so it is noted, not reported. Both theorems assume that the
+  calendar has a working day in every window of `W` days (`Adequate`), as
+  `Law/Acts/Lei_7_2009/P003.lean` does.
 * The transitional regime of art. 22 keeps the same arithmetic: 60 + 30 = 90, as 30 + 30 = 60
   (`periods_chain_exact`).
 * Art. 6 n.º 2: if the notice cannot predate the request, the inspection cannot take place before day 10
@@ -60,10 +75,17 @@ portarias, the procedure of art. 17 n.º 3, art. 19 n.º 4-5 (revoked).
 namespace Law.Acts.DL_127_2014.P007
 
 open Law
+open Law.Prazos (Adequate Cal W addC addC_add addC_mono_s addC_lt addC_hit roll roll_mono roll_self
+  firstFrom_le_of cpaEnd ccEnd calendario uteisEntre)
+
+/-- Last day of a period of `days` days of the licensing procedure that starts on day `start`.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01): working days. -/
+def fimPrazo (start days : Nat) : Nat := cpaEnd calendario false start days
 
 /-! ### Art. 6 — prior inspection -/
 
-/-- Source: DL 127/2014 [corpo] art. 6 n.º 1 (vigor 1900-01-01). Inspection period (days from the licence request), ordinary procedure without the compliance certificate. -/
+/-- Source: DL 127/2014 [corpo] art. 6 n.º 1 (vigor 1900-01-01). Inspection period (working days
+from the licence request), ordinary procedure without the compliance certificate. -/
 def inspectionPeriod : Nat := 30
 
 /-- Source: DL 127/2014 [corpo] art. 6 n.º 1 (vigor 1900-01-01). An establishment is subject to prior ERS inspection iff its licence follows the ordinary procedure and it did not attach the art. 5 n.º 3 d) certificate. -/
@@ -72,7 +94,7 @@ def subjectToInspection (ordinaryProcedure certificateAttached : Bool) : Bool :=
 
 /-- Source: DL 127/2014 [corpo] art. 6 n.º 1 (vigor 1900-01-01). Inspection on time: within `period` days of the request (30, or 60 under art. 22 n.º 1). -/
 def inspectionOnTime (period request inspection : Nat) : Bool :=
-  request ≤ inspection && inspection ≤ request + period
+  request ≤ inspection && inspection ≤ fimPrazo request period
 
 /-- Source: DL 127/2014 [corpo] art. 6 n.º 2 (vigor 1900-01-01). The inspection date must be notified at least 10 days in advance. -/
 def noticeOk (noticeDay inspection : Nat) : Bool := noticeDay + 10 ≤ inspection
@@ -93,13 +115,14 @@ theorem inspection_not_before_day10 (request noticeDay inspection : Nat)
 
 /-- Source: DL 127/2014 [corpo] art. 8 n.º 1 (vigor 1900-01-01). The ERS may ask for further information only once and within 15 days of receiving the complete request. -/
 def infoRequestAllowed (received requestDay : Nat) (alreadyAsked : Bool) : Bool :=
-  !alreadyAsked && received ≤ requestDay && requestDay ≤ received + 15
+  !alreadyAsked && received ≤ requestDay && requestDay ≤ fimPrazo received 15
 
 /-- Source: DL 127/2014 [corpo] art. 8 n.º 1 (vigor 1900-01-01). The applicant has 30 days to answer. -/
-def answerDeadline (requestDay : Nat) : Nat := requestDay + 30
+def answerDeadline (requestDay : Nat) : Nat := fimPrazo requestDay 30
 
 /-- Source: DL 127/2014 [corpo] art. 8 n.º 2 (vigor 1900-01-01). Decision periods are suspended from the request until registration of the satisfying answer: number of suspended days. -/
-def suspendedDays (requestDay answerRegistered : Nat) : Nat := answerRegistered - requestDay
+def suspendedDays (requestDay answerRegistered : Nat) : Nat :=
+  uteisEntre calendario.biz requestDay answerRegistered
 
 /-- Source: DL 127/2014 [corpo] art. 8 n.º 3 (vigor 1900-01-01). Refusal when the request is not completed / corrected or the information is not given within the period fixed by the ERS (`answer = none`: never answered). -/
 def refusedForMissingInfo (deadline : Nat) (answer : Option Nat) : Bool :=
@@ -116,8 +139,8 @@ inductive Route | certificate | inspection
 /-- Source: DL 127/2014 [corpo] art. 9 n.º 1 (vigor 1900-01-01). Decision deadline: 30 days from the request (route a) or from the inspection (route b), plus suspended days (art. 8 n.º 2). -/
 def decisionDeadline (r : Route) (request inspection susp : Nat) : Nat :=
   match r with
-  | .certificate => request + 30 + susp
-  | .inspection => inspection + 30 + susp
+  | .certificate => fimPrazo request (30 + susp)
+  | .inspection => fimPrazo inspection (30 + susp)
 
 /-- Source: DL 127/2014 [corpo] art. 22 n.º 1 (vigor 1900-01-01). In the first six months the inspection period becomes 60 days and the art. 9 n.º 4 b) period 90 days. -/
 def periods (firstSixMonths : Bool) : Nat × Nat :=
@@ -127,7 +150,7 @@ def periods (firstSixMonths : Bool) : Nat × Nat :=
 def tacitDay (r : Route) (firstSixMonths : Bool) (request inspection susp : Nat) : Nat :=
   match r with
   | .certificate => decisionDeadline .certificate request inspection susp
-  | .inspection => request + (periods firstSixMonths).2 + susp
+  | .inspection => fimPrazo request ((periods firstSixMonths).2 + susp)
 
 /-- Source: DL 127/2014 [corpo] art. 9 n.º 4 (vigor 1900-01-01). Tacit approval on day `today` iff no decision was issued by the tacit day and that day has passed. -/
 def tacitlyApproved (r : Route) (firstSixMonths : Bool) (request inspection susp today : Nat)
@@ -156,22 +179,67 @@ def sufficientTitle (licenceOrTacitInfo ersRegistration : Bool) : Bool :=
 def mayOperate (titleOk filedWithPermitApplication permitObtained : Bool) : Bool :=
   titleOk && (!filedWithPermitApplication || permitObtained)
 
-/-- With a timely inspection, the express decision deadline never passes the tacit-approval day. -/
-theorem decision_deadline_le_tacit_if_on_time (six : Bool) (request inspection susp : Nat)
-    (h : inspectionOnTime (periods six).1 request inspection = true) :
-    decisionDeadline .inspection request inspection susp ≤ tacitDay .inspection six request inspection susp := by
-  cases six <;> simp [inspectionOnTime, periods, decisionDeadline, tacitDay] at * <;> omega
-
-/-- With a late inspection, tacit approval falls strictly before the decision deadline, and even before an
-inspection held after the tacit day. -/
-theorem late_inspection_tacit_first (six : Bool) (request inspection susp : Nat)
-    (h : request + (periods six).1 < inspection) :
-    tacitDay .inspection six request inspection susp < decisionDeadline .inspection request inspection susp := by
-  cases six <;> simp [periods, decisionDeadline, tacitDay] at * <;> omega
-
-/-- Latest on-time inspection plus the 30-day decision period exactly reaches the tacit day, in both regimes. -/
+/-- Latest on-time inspection plus the 30-day decision period exactly reaches the tacit day, in both
+regimes. -/
 theorem periods_chain_exact (six : Bool) : (periods six).1 + 30 = (periods six).2 := by
   cases six <;> decide
+
+theorem fimPrazo_eq_addC (hA : Adequate calendario.biz) (start days : Nat) (h : 0 < days) :
+    fimPrazo start days = addC calendario.biz start days := by
+  obtain ⟨k, rfl⟩ : ∃ k, days = k + 1 := ⟨days - 1, by omega⟩
+  have hit := addC_hit calendario.biz hA start k
+  have noTol : calendario.tol = fun _ => false := rfl
+  have isOpen : calendario.opn (addC calendario.biz start (k + 1)) = true := by
+    simp only [Cal.opn, hit, noTol, Bool.not_false, Bool.and_self]
+  simp only [fimPrazo, cpaEnd, Bool.false_eq_true, if_false]
+  exact roll_self _ _ isOpen
+
+/-- With a timely inspection, the express decision deadline never passes the tacit-approval day. -/
+theorem decision_deadline_le_tacit_if_on_time (hA : Adequate calendario.biz) (six : Bool)
+    (request inspection susp : Nat)
+    (h : inspectionOnTime (periods six).1 request inspection = true) :
+    decisionDeadline .inspection request inspection susp ≤
+      tacitDay .inspection six request inspection susp := by
+  have hp : 0 < (periods six).1 := by cases six <;> decide
+  have hsum : (periods six).2 + susp = (periods six).1 + (30 + susp) := by
+    have := periods_chain_exact six; omega
+  simp only [inspectionOnTime, Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [fimPrazo_eq_addC hA _ _ hp] at h
+  change roll calendario.opn (addC calendario.biz inspection (30 + susp)) ≤
+    roll calendario.opn (addC calendario.biz request ((periods six).2 + susp))
+  rw [hsum, addC_add calendario.biz request]
+  exact roll_mono _ (addC_mono_s _ h.2 _)
+
+private theorem addC_lt_of_lt (c : Nat → Bool) {a b : Nat} (h : a < b) (hb : c b = true)
+    (k : Nat) : addC c a (k + 1) < addC c b (k + 1) := by
+  have step : addC c a 1 ≤ b := firstFrom_le_of c W (a + 1) b h hb
+  rw [Nat.add_comm k 1, addC_add, Nat.add_comm 1 k]
+  exact Nat.lt_of_le_of_lt (addC_mono_s c step k) (addC_lt c b k)
+
+/-- With a late inspection held on a working day, tacit approval falls strictly before the decision
+deadline. -/
+theorem late_inspection_tacit_first (hA : Adequate calendario.biz) (six : Bool)
+    (request inspection susp : Nat) (h : fimPrazo request (periods six).1 < inspection)
+    (util : calendario.biz inspection = true) :
+    tacitDay .inspection six request inspection susp <
+      decisionDeadline .inspection request inspection susp := by
+  have hp : 0 < (periods six).1 := by cases six <;> decide
+  have hsum : (periods six).2 + susp = (periods six).1 + (29 + susp + 1) := by
+    have := periods_chain_exact six; omega
+  have h30 : 30 + susp = 29 + susp + 1 := by omega
+  rw [fimPrazo_eq_addC hA _ _ hp] at h
+  change fimPrazo request ((periods six).2 + susp) < fimPrazo inspection (30 + susp)
+  rw [hsum, h30, fimPrazo_eq_addC hA _ _ (by omega), fimPrazo_eq_addC hA _ _ (by omega),
+    addC_add calendario.biz request]
+  exact addC_lt_of_lt _ h util _
+
+/-- A request of 1 April 2025: Good Friday, 25 April and 1 May do not count, so the 30 days for the
+inspection end on 16 May and the 60 days of art. 9 n.º 4 b) on 1 July. -/
+example : inspectionOnTime 30 (Date.toDays ⟨2025, 4, 1⟩) (Date.toDays ⟨2025, 5, 16⟩) = true ∧
+    inspectionOnTime 30 (Date.toDays ⟨2025, 4, 1⟩) (Date.toDays ⟨2025, 5, 19⟩) = false ∧
+    tacitDay .inspection false (Date.toDays ⟨2025, 4, 1⟩) 0 0 = Date.toDays ⟨2025, 7, 1⟩ ∧
+    suspendedDays (Date.toDays ⟨2025, 4, 15⟩) (Date.toDays ⟨2025, 4, 29⟩) = 8 := by
+  decide +kernel
 
 /-- A decision on the last day prevents tacit approval. -/
 theorem decision_on_last_day_blocks (r : Route) (six : Bool) (request inspection susp today : Nat) :
@@ -184,7 +252,7 @@ theorem decision_on_last_day_blocks (r : Route) (six : Bool) (request inspection
 def changeReportLate (changeDay : Nat) (reportDay : Option Nat) : Bool :=
   match reportDay with
   | none => true
-  | some d => changeDay + 30 < d
+  | some d => ccEnd calendario changeDay 30 < d
 
 /-- Source: DL 127/2014 [corpo] art. 12 n.º 2 (vigor 1900-01-01). For ordinary-procedure licences the ERS requires a new certificate or inspection when adequate to the change. -/
 def mustRerunOrdinary (ordinaryProcedure adequate : Bool) : Bool := ordinaryProcedure && adequate
@@ -295,7 +363,7 @@ def waiverEligible (existing structuralOrTechnical impossibleOrUnviable endanger
   existing && structuralOrTechnical && impossibleOrUnviable && !endangersSafety
 
 /-- Source: DL 127/2014 [corpo] art. 21 n.º 3 (vigor 1900-01-01). The ERS decides within 30 days of the application. -/
-def waiverDecisionDeadline (applicationDay : Nat) : Nat := applicationDay + 30
+def waiverDecisionDeadline (applicationDay : Nat) : Nat := fimPrazo applicationDay 30
 
 theorem waiver_never_if_unsafe (a b c : Bool) : waiverEligible a b c true = false := by
   cases a <;> cases b <;> cases c <;> rfl

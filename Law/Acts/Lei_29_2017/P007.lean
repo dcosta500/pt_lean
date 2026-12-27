@@ -1,10 +1,12 @@
 import Law.Common
 import Law.Trabalho.Contraordenacoes
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 29/2017 (posting of workers; cross-border enforcement) — batch 007
 
+## Formalized
 Articles formalized (`corpo`): 3 n.º 2 (ACT as requesting / requested authority), 3-C (long-term
 posting: 12/18 months, exclusions, notice, replacement chains, outbound workers, contra-ordenação),
 7 (deadlines for answering information requests), 9 (control measures: declaration, documents,
@@ -26,10 +28,20 @@ Triaged: art. 5 (information duties), art. 6 (administrative cooperation) — or
 * Art. 3-C n.º 6: outbound workers are entitled to the n.º 1 conditions with no duration condition
   (the text refers to "as condições de trabalho referidas no n.º 1", not to its 12-month trigger);
   "regime mais favorável" = maximum of the levels, on one numeric scale.
-* Art. 7 "dias úteis": Monday–Friday (public holidays outside the text, not modelled), counted from
-  the day after receipt. Urgency requires both "devidamente fundamentados" and "requerem a consulta
-  de registos".
-* Art. 9 n.º 1 c): presentation is due when the notification falls on or before cessation + 1 year.
+* Art. 7 "dias úteis": the working days of the Código do Procedimento Administrativo, art. 87
+  (`Law.Prazos.cpaEnd`), counted from the day after receipt, without tolerância de ponto. Urgency
+  requires both "devidamente fundamentados" and "requerem a consulta de registos".
+* The month of art. 14 n.º 4 and the 10 days of art. 22 n.º 3 (calendar days: art. 7 says «dias
+  úteis» when it means them, and art. 22 does not) are periods for an act: their last day passes
+  from a Sunday or holiday to the next working day (Código Civil art. 279 e),
+  `Law.Prazos.passaFim`). Other readings, not encoded: periods of the administrative or of the
+  contra-ordenação procedure, where a Saturday also moves the end (CPA art. 87.º f); Lei 107/2009
+  art. 6.º), and the 10 days count working days under the CPA. The advance of art. 3-C n.º 4, the
+  thresholds of art. 3-C, the declaration "até ao início" of art. 9 n.º 1 a) and the year of art.
+  9 n.º 1 c) do not pass. The calendar has the national holidays; the regional and municipal ones
+  are not in it.
+* Art. 9 n.º 1 c): presentation is due when the notification falls on or before cessation + 1 year,
+  read as the limit of the duty. Read as the last day to present, it would pass as above.
   Each paragraph violated is a separate offence (n.º 6); n.º 5 extends the same duties to providers
   from non-member States, so the provider's origin is not an input.
 * Art. 17 n.º 2 b) "inferior a (euro) 350 ou ao equivalente": the equivalent is computed with the
@@ -37,7 +49,7 @@ Triaged: art. 5 (information duties), art. 6 (administrative cooperation) — or
   names no rate. Exchange rates are euro-cents per 10⁶ minor units (parameter), truncated.
 * Art. 22 n.º 3 "no prazo de 10 dias": calendar days from the return of the file to the ACT.
 
-## Theorems (no findings)
+## Theorems
 * `extension_implies_base`: an 18-month threshold is never reached before the 12-month one.
 * `timely_extension_example` / `late_communication_example`: a 400-day posting starting 2025-01-15 is
   outside the n.º 1 conditions with a timely communication, inside them with one sent 10 days before
@@ -59,6 +71,9 @@ Triaged: art. 5 (information duties), art. 6 (administrative cooperation) — or
   with sufficient assets.
 * `art22_addressee_is_act`: see notes.
 
+## Findings
+None.
+
 ## Notes (not findings)
 * Art. 22 n.º 3 tells the ACT to re-send the file "à autoridade competente requerente … para os efeitos
   previstos no artigo 16.º". In the situation of art. 16 n.º 1 (foreign provider posting into Portugal)
@@ -71,8 +86,10 @@ Triaged: art. 5 (information duties), art. 6 (administrative cooperation) — or
 * Art. 9 n.º 4 ties the place of conservation to the posting period, while n.º 1 c) requires
   presentation up to one year after cessation; n.º 1 b) (conservation) itself has no end date, so
   there is no conflict.
-* Left out: art. 3 n.º 1 (definitions, used only as labels), art. 14 n.º 5 and art. 19 n.ºs 1 and 4
-  (reporting, allocation of proceeds, waiver of costs — nothing to decide).
+
+## Left out
+Art. 3 n.º 1 (definitions, used only as labels), art. 14 n.º 5 and art. 19 n.ºs 1 and 4 (reporting,
+allocation of proceeds, waiver of costs: nothing to decide).
 -/
 
 namespace Law.Acts.Lei_29_2017.P007
@@ -80,6 +97,7 @@ namespace Law.Acts.Lei_29_2017.P007
 open Law Law.Date
 open Law.Trabalho.Contraordenacoes (Grav)
 open Law.Civil.GeralObrigacoes (addMonths addYears)
+open Law.Prazos (passaFim cpaEnd calendario)
 
 /-! ## Art. 3 n.º 2 — role of the ACT -/
 
@@ -193,17 +211,6 @@ theorem excluded_never_covered (p : LongPosting) (m : Matter) (hm : m ≠ .gener
 
 /-! ## Art. 7 — answer periods -/
 
-def isWorkingDay (t : Date) : Bool := t.weekday < 5
-
-/-- First working day on or after `t` (Monday–Friday). -/
-def onOrNextWorking (t : Date) : Date :=
-  if isWorkingDay t then t else if t.weekday = 5 then t.addDays 2 else t.addDays 1
-
-/-- The `n`-th working day after `t`. -/
-def addWorkingDays : Date → Nat → Date
-  | t, 0 => t
-  | t, n + 1 => addWorkingDays (onOrNextWorking (t.addDays 1)) n
-
 /-- Source: Lei 29/2017 [corpo] art. 7 n.º 1 (vigor 2020-12-09). Working days to answer: 2 for duly
 reasoned urgent requests needing a register check (a); otherwise 25, unless a shorter period is mutually
 agreed (b). -/
@@ -213,11 +220,18 @@ def respDays (urgent dulyReasoned needsRegisters : Bool) (agreed : Option Nat) :
     | some k => min k 25
     | none => 25
 
-/-- Source: Lei 29/2017 [corpo] art. 7 n.º 1 (vigor 2020-12-09). Last day to answer, counted from receipt. -/
-def respDeadline (receipt : Date) (urgent dulyReasoned needsRegisters : Bool) (agreed : Option Nat) : Date :=
-  addWorkingDays receipt (respDays urgent dulyReasoned needsRegisters agreed)
+/-- Source: Lei 29/2017 [corpo] art. 7 n.º 1 (vigor 2020-12-09). Last day to answer, counted from
+receipt.
+Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). The count of working days. -/
+def respDeadline (receipt : Date) (urgent dulyReasoned needsRegisters : Bool)
+    (agreed : Option Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false receipt.toDays
+    (respDays urgent dulyReasoned needsRegisters agreed))
 
 example : respDeadline ⟨2026, 12, 11⟩ true true true none = ⟨2026, 12, 15⟩ := by decide +kernel
+
+/-- Two working days after Friday, 4 December 2026: Tuesday the 8th is a holiday. -/
+example : respDeadline ⟨2026, 12, 4⟩ true true true none = ⟨2026, 12, 9⟩ := by decide +kernel
 
 theorem respDays_le_25 (u r g : Bool) (a : Option Nat) : respDays u r g a ≤ 25 := by
   unfold respDays
@@ -308,9 +322,12 @@ structure Request14 where
 information required. -/
 def complete14 (r : Request14) : Bool := r.uniformInstrument && r.commonItems && r.typeItems
 
-/-- Source: Lei 29/2017 [corpo] art. 14 n.º 4 (vigor 1900-01-01). Maximum one month from receipt for the
-requested authority to notify (a) or send the collection request to the courts (b). -/
-def deadline14 (receipt : Date) : Date := addMonths receipt 1
+/-- Source: Lei 29/2017 [corpo] art. 14 n.º 4 (vigor 1900-01-01). Last day for the requested
+authority to notify (a) or send the collection request to the courts (b): one month from receipt. -/
+def deadline14 (receipt : Date) : Date := passaFim (addMonths receipt 1)
+
+/-- One month from 1 November 2026 ends on the holiday of 1 December. -/
+example : deadline14 ⟨2026, 11, 1⟩ = ⟨2026, 12, 2⟩ := by decide +kernel
 
 /-! ## Art. 19 n.ºs 2–3 — conversion into euros -/
 
@@ -373,7 +390,8 @@ def courtExecutes (assetsKnownSufficient : Bool) (amount probableCosts : Cents) 
 returns to the ACT, which must re-send it within 10 days (re-sending = declaration of impossibility). -/
 def resendDeadline (assetsKnownSufficient : Bool) (amount probableCosts : Cents) (returned : Date) :
     Option Date :=
-  if courtExecutes assetsKnownSufficient amount probableCosts then none else some (returned.addDays 10)
+  if courtExecutes assetsKnownSufficient amount probableCosts then none
+  else some (passaFim (returned.addDays 10))
 
 theorem court_abstains_below_costs (a : Bool) (x c : Cents) (h : x < c) :
     courtExecutes a x c = false := by
