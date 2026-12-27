@@ -1,6 +1,6 @@
 import Law.Common
 import Law.Processo.Administrativo
-import Law.Prazos.Suspensos
+import Law.Prazos.Auxiliares
 
 /-!
 # CPTA (Lei 15/2002 [anexo]), arts. 123–173: cautelares, recursos, execução de sentenças
@@ -21,6 +21,22 @@ import Law.Prazos.Suspensos
   `Cal.emJuizo`). The request of 161 n.º 3 goes to the public entity, and they do not count. The
   other reading: the application may be filed during the judicial holidays, so they are not equated
   to Sundays.
+* 123 n.º 2: whether the 90 days are suspended in férias (`susp`) is a parameter: they are a period
+  for bringing an action, or one of the cautelar process, which is urgent.
+* 134, 165 and 171: whether the anticipated evidence is urgent is a parameter (`urg`); the execution
+  is counted as not urgent.
+* 161 n.º 4: the three months are the Administration's, so the end passes from a Saturday, Sunday or
+  holiday (CPA 87 f)) and silence exists only after it. The two months run from the notification of
+  the refusal (CPA 160, CPTA 59 n.º 2); on the letter («Indeferida a pretensão»), from the refusal.
+* 126 n.º 2 fixes when the claim is late; one made before the notification of 125 n.º 1, once the
+  measure has ceased, is accepted.
+* 128: when the court finds the reasons of the resolution unfounded, the prohibition and the duty to
+  prevent the execution return from that moment (n.º 3). On the letter of n.º 1, the resolution sent
+  lifts them for good and only the execution is undue.
+* 166 n.º 3: the 30 days to order the payment are the Administration's, for a fixed sum, and count
+  in dias úteis like those of 170 n.º 1. Two other readings: a period of the process, suspended in
+  férias, or consecutive days. Notified on 1 July 2026, the last day is 12 August, 16 September or
+  31 July.
 * "Prazo procedimental" (162, 170) is counted in dias úteis (CPA 87 b), c) and f),
   `Law.Prazos.cpaEnd`), with the national calendar (`Law.Prazos.calendario`): municipal holidays and
   tolerância de ponto are left out.
@@ -146,6 +162,7 @@ structure Estado123 where
   direitoExtinto : Bool
   /-- final (transitada) decision ending the main process, unfavourable to the applicant -/
   decisaoFinalDesfavoravel : Bool
+  /-- last day of the measure, when it was granted until a fixed day -/
   termoFinal : Option Nat
   condicaoResolutiva : Bool
 
@@ -172,7 +189,7 @@ def causaC (c : Cal) (e : Estado123) (t : Nat) : Prop :=
 and decreed measures lapse in any of cases a) to f) (g) is revoked). -/
 def caduca123 (c : Cal) (susp : Bool) (e : Estado123) (t : Nat) : Prop :=
   causaA c susp e t ∨ causaB e t ∨ causaC c e t ∨ e.direitoExtinto = true ∨
-    e.decisaoFinalDesfavoravel = true ∨ (∃ f, e.termoFinal = some f ∧ f ≤ t) ∨
+    e.decisaoFinalDesfavoravel = true ∨ (∃ f, e.termoFinal = some f ∧ f < t) ∨
     e.condicaoResolutiva = true
 
 /-- Source: Lei 15/2002 [anexo] art. 123 n.º 3 (vigor 2015-12-01). The court recognises the extinction or
@@ -195,50 +212,78 @@ theorem semPrazo_sem_transito (c : Cal) (susp : Bool) (e : Estado123) (t : Nat)
     (h : e.prazo = .semPrazo none) : ¬ causaA c susp e t := by
   intro hA; apply hA.1; rw [h]; trivial
 
-/-- Source: Lei 15/2002 [anexo] art. 126 n.º 1 (vigor 2015-12-01). The applicant answers for the damage
-caused, with dolo or gross negligence, to the respondent and the contrainteressados (without
-prejudice to the taxa sancionatória excecional of CPC 531). -/
+/-- Source: Lei 15/2002 [anexo] art. 126 n.º 1 (vigor 2015-12-01). The applicant answers for the
+damage caused, with dolo or gross negligence, to the respondent and the contrainteressados
+(without prejudice to the taxa sancionatória excecional of CPC 531). `podePedir126` checks only
+the time of the claim, not these conditions. -/
 def responde126 (danoAoRequeridoOuContrainteressado dolo negligenciaGrosseira : Bool) : Bool :=
   danoAoRequeridoOuContrainteressado && (dolo || negligenciaGrosseira)
 
-/-- Source: Lei 15/2002 [anexo] art. 126 n.º 2 (vigor 2015-12-01). When the measures ceased for a cause
-other than the execution of a main decision favourable to the applicant, the Administration or the
-injured third parties may claim the compensation within one year from the notification of 125 n.º 1
-(day `notif`). -/
-def podePedir126 (c : Cal) (cessouPorExecucaoFavoravel : Bool) (notif t : Nat) : Prop :=
-  cessouPorExecucaoFavoravel = false ∧ notif ≤ t ∧ aTempoFim c.emJuizo (fimMeses notif 12) t
+/-- Source: Lei 15/2002 [anexo] art. 126 n.º 2 (vigor 2015-12-01). When the measures ceased (day
+`cessacao`) for a cause other than the execution of a main decision favourable to the applicant, the
+Administration or the injured third parties may claim the compensation within one year from the
+notification of 125 n.º 1 (`notif`; `none`: not notified yet). -/
+def podePedir126 (c : Cal) (cessouPorExecucaoFavoravel : Bool) (cessacao : Nat)
+    (notif : Option Nat) (t : Nat) : Prop :=
+  cessouPorExecucaoFavoravel = false ∧ cessacao ≤ t ∧
+    ∀ n, notif = some n → aTempoFim c.emJuizo (fimMeses n 12) t
 
-/-- Source: Lei 15/2002 [anexo] art. 126 n.º 3 (vigor 2015-12-01). Once the year of n.º 2 has passed with
-no compensation claimed, the release of the guarantee, if there is one, is authorised. -/
-def levantaGarantia126 (c : Cal) (garantia pedida cessouPorExecucaoFavoravel : Bool) (notif t : Nat) :
-    Prop :=
-  garantia = true ∧ pedida = false ∧ cessouPorExecucaoFavoravel = false ∧
-    ¬ aTempoFim c.emJuizo (fimMeses notif 12) t
+/-- Source: Lei 15/2002 [anexo] art. 126 n.º 3 (vigor 2015-12-01). Once the year of n.º 2 has
+passed with no compensation claimed in it (`pedido`: the day of the claim), the release of the
+guarantee, if there is one, is authorised. -/
+def levantaGarantia126 (c : Cal) (garantia cessouPorExecucaoFavoravel : Bool) (cessacao : Nat)
+    (pedido notif : Option Nat) (t : Nat) : Prop :=
+  garantia = true ∧ cessouPorExecucaoFavoravel = false ∧ cessacao ≤ t ∧
+    ∃ n, notif = some n ∧ ¬ aTempoFim c.emJuizo (fimMeses n 12) t ∧
+      ∀ u, pedido = some u → ¬ aTempoFim c.emJuizo (fimMeses n 12) u
 
 /-- The guarantee is never released on a day on which compensation can still be claimed. -/
-theorem garantia_e_pedido_exclusivos (c : Cal) (g p x : Bool) (notif t : Nat) :
-    ¬ (podePedir126 c x notif t ∧ levantaGarantia126 c g p x notif t) :=
-  fun h => h.2.2.2.2 h.1.2.2
+theorem garantia_e_pedido_exclusivos (c : Cal) (garantia favoravel : Bool) (cessacao : Nat)
+    (pedido notif : Option Nat) (t : Nat) :
+    ¬ (podePedir126 c favoravel cessacao notif t ∧
+      levantaGarantia126 c garantia favoravel cessacao pedido notif t) := by
+  rintro ⟨⟨_, _, hprazo⟩, _, _, _, n, hn, hfora, _⟩
+  exact hfora (hprazo n hn)
 
-/-- Source: Lei 15/2002 [anexo] art. 128 n.º 1 (vigor 2019-11-16). After the citação (moment
-`citacao`) neither the authority nor the beneficiaries may start or continue execution at moment
-`t`, unless a reasoned resolution recognising grave harm to the public interest has been sent to
-the court. The prohibition is read as lasting while the cautelar process is pending (`fimProcesso`:
-its last moment, `none` if still pending), which is also when the resolution may be sent. -/
-def proibida128 (citacao : Nat) (remessa fimProcesso : Option Nat) (t : Nat) : Prop :=
-  citacao < t ∧ (∀ f, fimProcesso = some f → t ≤ f) ∧ ¬ ∃ r, remessa = some r ∧ r ≤ t
+/-- The measure ceased on 2 March 2026 and the lapse was notified on 20 April: a claim of 1 April is
+in time. -/
+example (c : Cal) : podePedir126 c false (Date.toDays ⟨2026, 3, 2⟩)
+    (some (Date.toDays ⟨2026, 4, 20⟩)) (Date.toDays ⟨2026, 4, 1⟩) := by
+  refine ⟨rfl, by decide +kernel, fun n hn u hu hf => ?_⟩
+  cases hn
+  have hfim : Date.toDays ⟨2026, 4, 1⟩ ≤ fimMeses (Date.toDays ⟨2026, 4, 20⟩) 12 := by
+    decide +kernel
+  omega
 
-/-- Source: Lei 15/2002 [anexo] art. 128 n.º 2 (vigor 2019-11-16). The authority must urgently prevent the
-services or the interested persons from executing the act whenever execution is prohibited. -/
-def deveImpedir128 (citacao : Nat) (remessa fimProcesso : Option Nat) (t : Nat) : Prop :=
-  proibida128 citacao remessa fimProcesso t
+/-- After the citação (moment `citacao`) neither the authority nor the beneficiaries may start or
+continue execution at moment `t`, unless a reasoned resolution has been sent to the court
+(`remessa`) and its reasons have not been found unfounded (`improcedencia`). It lasts while the
+cautelar process is pending (`fimProcesso`: its last moment, `none` if pending).
+
+Source: Lei 15/2002 [anexo] art. 128 n.º 1 e n.º 3 (vigor 2019-11-16). -/
+def proibida128 (citacao : Nat) (remessa fimProcesso improcedencia : Option Nat) (t : Nat) : Prop :=
+  citacao < t ∧ (∀ f, fimProcesso = some f → t ≤ f) ∧
+    ¬ ∃ r, remessa = some r ∧ r ≤ t ∧ ∀ i, improcedencia = some i → t < i
+
+/-- Source: Lei 15/2002 [anexo] art. 128 n.º 2 (vigor 2019-11-16). The authority must urgently
+prevent the services or the interested persons from executing the act whenever execution is
+prohibited. -/
+def deveImpedir128 (citacao : Nat) (remessa fimProcesso improcedencia : Option Nat) (t : Nat) :
+    Prop :=
+  proibida128 citacao remessa fimProcesso improcedencia t
 
 /-- Source: Lei 15/2002 [anexo] art. 128 n.º 3 (vigor 2019-11-16). Execution after the citação is undue
-when the resolution is missing or the court finds its reasons unfounded. -/
-def indevida128 (citacao : Nat) (remessa fimProcesso : Option Nat) (razoesImprocedentes : Bool)
-    (t : Nat) : Prop :=
-  proibida128 citacao remessa fimProcesso t ∨
-    (citacao < t ∧ (∀ f, fimProcesso = some f → t ≤ f) ∧ razoesImprocedentes = true)
+when the resolution is missing or the court finds its reasons unfounded, also for what was executed
+before that finding. -/
+def indevida128 (citacao : Nat) (remessa fimProcesso improcedencia : Option Nat) (t : Nat) : Prop :=
+  proibida128 citacao remessa fimProcesso improcedencia t ∨
+    (citacao < t ∧ (∀ f, fimProcesso = some f → t ≤ f) ∧ improcedencia.isSome = true)
+
+/-- Resolution sent at moment 5 and found unfounded at moment 8: at 7 there is no prohibition,
+though the execution turns out undue; at 10 the authority must prevent it again. -/
+example : ¬ proibida128 1 (some 5) none (some 8) 7 ∧ indevida128 1 (some 5) none (some 8) 7 ∧
+    deveImpedir128 1 (some 5) none (some 8) 10 := by
+  simp [proibida128, indevida128, deveImpedir128]
 
 /-- Source: Lei 15/2002 [anexo] art. 128 n.º 4 (vigor 2019-11-16). The interested person may ask the court
 of the suspension process to declare acts of undue execution ineffective, until the decision of that
@@ -254,10 +299,12 @@ def audicao128 (c : Cal) (notif t : Nat) : Prop := aTempo c true notif 5 t
 between the citação and the sending, even if its reasons are upheld. -/
 theorem resolucao_tardia_nao_sana (cit r t : Nat) (f : Option Nat) (h1 : cit < t) (h2 : t < r)
     (h3 : ∀ x, f = some x → t ≤ x) :
-    indevida128 cit (some r) f false t := by
-  left; refine ⟨h1, h3, ?_⟩
-  rintro ⟨r', hr, hle⟩
-  cases hr; omega
+    indevida128 cit (some r) f none t := by
+  left
+  refine ⟨h1, h3, ?_⟩
+  rintro ⟨r', hr, hle, _⟩
+  cases hr
+  omega
 
 /-- When the provisional measure is being considered. -/
 inductive Momento131 | despachoLiminar | pendencia (alteracaoSuperveniente : Bool)
@@ -271,7 +318,8 @@ def podeDecretarProvisorio (urgenciaEspecial riscoFactoConsumado : Bool) : Momen
   | .pendencia alt => urgenciaEspecial && riscoFactoConsumado && alt
 
 /-- Source: Lei 15/2002 [anexo] art. 131 n.º 1 (vigor 2015-12-01). The provisional decree is due within 48
-hours (both moments in hours). -/
+hours (both moments in hours). Counted to the letter; CC 279 d) and CPA 87 e) read 48 hours as two
+days. -/
 def decreto131ATempo (inicioHoras tHoras : Nat) : Prop := tHoras ≤ inicioHoras + 48
 
 /-- Decisions taken under art. 131. -/
@@ -509,12 +557,14 @@ inductive Tribunal | sta | tca
 all the judges of the section sit when necessary or convenient for uniform case law. -/
 def podeAmpliar148 (necessario conveniente : Bool) : Bool := necessario || conveniente
 
-/-- Source: Lei 15/2002 [anexo] art. 148 n.º 2 (vigor 2019-11-16). The extended judgment may be requested by
-the parties; the relator or the adjuntos must propose it, namely when a solution contrary to
-earlier case law on the same legislation and fundamental question may prevail. -/
-def devemPropor148 (possivelVencimentoContraJurisprudencia mesmaLegislacao mesmaQuestao : Bool) :
-    Bool :=
-  possivelVencimentoContraJurisprudencia && mesmaLegislacao && mesmaQuestao
+/-- Source: Lei 15/2002 [anexo] art. 148 n.º 2 (vigor 2019-11-16). The extended judgment may be
+requested by the parties; the relator or the adjuntos must propose it whenever n.º 1 is met,
+«designadamente» when a solution contrary to earlier case law on the same legislation and
+fundamental question may prevail. -/
+def devemPropor148 (necessario conveniente possivelVencimentoContraJurisprudencia mesmaLegislacao
+    mesmaQuestao : Bool) : Bool :=
+  podeAmpliar148 necessario conveniente ||
+    (possivelVencimentoContraJurisprudencia && mesmaLegislacao && mesmaQuestao)
 
 /-- Source: Lei 15/2002 [anexo] art. 148 n.º 1 (vigor 2019-11-16). Quorum of two thirds of the `n` judges
 of the section, as a least number of judges present. -/
@@ -688,24 +738,45 @@ executed. -/
 def podeUsarN3N4_161 (processoImpugnatorioPendente atoAnuladoNoutroProcesso : Bool) : Bool :=
   processoImpugnatorioPendente && atoAnuladoNoutroProcesso
 
-/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Event that opens access to the court for
-a request made on day `pedido`: the refusal (day `indeferimento`), or three months without a
+/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Last day of the three months
+for the Administration to decide a request made on day `pedido`.
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def fimDecisao161 (pedido : Nat) : Nat := Prazos.roll Prazos.calendario.opn (fimMeses pedido 3)
+
+/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Day from which the two months
+run: the notification of the refusal (`notificacao`), or the end of the three months without a
 decision, whichever is first. -/
-def abertura161 (pedido : Nat) (indeferimento : Option Nat) : Nat :=
-  match indeferimento with
-  | some d => min d (fimMeses pedido 3)
-  | none => fimMeses pedido 3
+def abertura161 (pedido : Nat) (notificacao : Option Nat) : Nat :=
+  match notificacao with
+  | some d => min d (fimDecisao161 pedido)
+  | none => fimDecisao161 pedido
 
-/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Within two months of that event he may ask
-the court that gave the judgment for the extension of its effects and its execution in his favour. -/
-def acao161ATempo (c : Cal) (pedido : Nat) (indeferimento : Option Nat) (t : Nat) : Prop :=
-  abertura161 pedido indeferimento ≤ t ∧
-    aTempoFim c.emJuizo (fimMeses (abertura161 pedido indeferimento) 2) t
+/-- Source: Lei 15/2002 [anexo] art. 161 n.º 4 (vigor 2019-11-16). Once the refusal is notified, or
+after the last day of the three months, he may ask the court that gave the judgment, within two
+months, for the extension of its effects and its execution in his favour. -/
+def acao161ATempo (c : Cal) (pedido : Nat) (notificacao : Option Nat) (t : Nat) : Prop :=
+  ((∃ d, notificacao = some d ∧ d ≤ t) ∨ fimDecisao161 pedido < t) ∧
+    aTempoFim c.emJuizo (fimMeses (abertura161 pedido notificacao) 2) t
 
-/-- Refused on 9 June 2025: the two months end on 9 August, in the férias judiciais, and the request
-may still be made on 1 September. -/
+/-- A request of 9 February 2026 is decided until Monday, 11 May: on that day there is no silence
+yet. -/
+example (c : Cal) : Date.ofDays (fimDecisao161 (Date.toDays ⟨2026, 2, 9⟩)) = ⟨2026, 5, 11⟩ ∧
+    ¬ acao161ATempo c (Date.toDays ⟨2026, 2, 9⟩) none (Date.toDays ⟨2026, 5, 11⟩) := by
+  refine ⟨by decide +kernel, fun h => ?_⟩
+  rcases h.1 with ⟨d, hd, _⟩ | hfim
+  · cases hd
+  · exact absurd hfim (by decide +kernel)
+
+/-- Asked on 10 February 2026, refused on 2 March and notified on the 20th: the two months end on 20
+May. -/
+example : Date.ofDays (fimMeses (abertura161 (Date.toDays ⟨2026, 2, 10⟩)
+    (some (Date.toDays ⟨2026, 3, 20⟩))) 2) = ⟨2026, 5, 20⟩ := by
+  decide +kernel
+
+/-- Notified of the refusal on 9 June 2025: the two months end on 9 August, in the férias judiciais,
+and the request may still be made on 1 September. -/
 theorem pedido161_depois_das_ferias (c : Cal) (pedido : Nat)
-    (hp : Date.toDays ⟨2025, 6, 9⟩ ≤ fimMeses pedido 3)
+    (hp : Date.toDays ⟨2025, 6, 9⟩ ≤ fimDecisao161 pedido)
     (h : ∀ d, Date.toDays ⟨2025, 8, 9⟩ ≤ d → d < Date.toDays ⟨2025, 9, 1⟩ → c.ferias d = true) :
     acao161ATempo c pedido (some (Date.toDays ⟨2025, 6, 9⟩)) (Date.toDays ⟨2025, 9, 1⟩) := by
   have a : abertura161 pedido (some (Date.toDays ⟨2025, 6, 9⟩)) = Date.toDays ⟨2025, 6, 9⟩ :=
@@ -713,7 +784,7 @@ theorem pedido161_depois_das_ferias (c : Cal) (pedido : Nat)
   have e : fimMeses (Date.toDays ⟨2025, 6, 9⟩) 2 = Date.toDays ⟨2025, 8, 9⟩ := by decide +kernel
   unfold acao161ATempo
   rw [a, e]
-  refine ⟨by decide +kernel, fun u hu hf => ?_⟩
+  refine ⟨.inl ⟨_, rfl, by decide +kernel⟩, fun u hu hf => ?_⟩
   simp [Cal.emJuizo, h u hf hu]
 
 /-- n.º 2 a) and n.º 3 together: if the year counted from a given judgment has already expired on the
@@ -754,17 +825,33 @@ was the author or the values of 9 n.º 2 are at stake. -/
 def legitimidade164 (interessado mp mpAutor valores9n2 : Bool) : Bool :=
   interessado || (mp && (mpAutor || valores9n2))
 
-/-- Source: Lei 15/2002 [anexo] art. 164 n.º 2 (vigor 2015-12-01). Start of the year for the petition: the
-notification that a legitimate cause is invoked, if there was one, otherwise the end of the period
-of 162 n.º 1. -/
-def inicio164 (fim : Nat) (invocacaoNotificada : Option Nat) : Nat := invocacaoNotificada.getD fim
+/-- Source: Lei 15/2002 [anexo] art. 164 n.º 2 (vigor 2015-12-01). Start of the year for the
+petition: the notification that a legitimate cause is invoked, if made within the period of 162
+n.º 1 (last day `fim`), otherwise the end of that period.
+Source: Lei 15/2002 [anexo] art. 163 n.º 3 (vigor 2015-12-01). -/
+def inicio164 (fim : Nat) (invocacaoNotificada : Option Nat) : Nat :=
+  match invocacaoNotificada with
+  | some d => if d ≤ fim then d else fim
+  | none => fim
 
-/-- Source: Lei 15/2002 [anexo] art. 164 n.º 2 (vigor 2015-12-01). The petition is filed within one year from
-that start, unless a special law provides otherwise. The same period applies to the request for
-compensation by an exequente who accepts the legitimate cause (n.º 6). -/
+/-- Source: Lei 15/2002 [anexo] art. 164 n.º 2 (vigor 2015-12-01). The petition is filed within
+one year from that start, unless a special law provides otherwise: from the day of the
+notification on, or once the period has passed. It supposes that the judgment is not executed. The
+same year applies to the request for compensation by an exequente who accepts the legitimate cause
+(n.º 6). -/
 def peticao164ATempo (c : Cal) (fim : Nat) (invocacaoNotificada : Option Nat) (t : Nat) : Prop :=
-  inicio164 fim invocacaoNotificada < t ∧
+  ((∃ d, invocacaoNotificada = some d ∧ d ≤ fim ∧ d ≤ t) ∨ fim < t) ∧
     aTempoFim c.emJuizo (fimMeses (inicio164 fim invocacaoNotificada) 12) t
+
+/-- Period ended on 10 July 2026: a cause invoked on 1 October changes nothing for a petition of 1
+September. -/
+example (c : Cal) : peticao164ATempo c (Date.toDays ⟨2026, 7, 10⟩)
+    (some (Date.toDays ⟨2026, 10, 1⟩)) (Date.toDays ⟨2026, 9, 1⟩) := by
+  refine ⟨.inr (by decide +kernel), fun u hu hf => ?_⟩
+  have hfim : Date.toDays ⟨2026, 9, 1⟩ ≤ fimMeses (inicio164 (Date.toDays ⟨2026, 7, 10⟩)
+      (some (Date.toDays ⟨2026, 10, 1⟩))) 12 := by
+    decide +kernel
+  omega
 
 /-- Because 163 n.º 3 requires the cause to be notified within the period of 162 n.º 1, invoking it
 never delays the start of the creditor's year: it brings it forward, by up to 90 dias úteis counted
@@ -776,8 +863,9 @@ theorem invocacao_antecipa (inicio i : Nat) (h0 : inicio ≤ i)
     inicio164 (fimCumprimento162 inicio none) none ≤
       Prazos.cpaEnd Prazos.calendario false
         (inicio164 (fimCumprimento162 inicio none) (some i)) 90 := by
-  simp only [inicio164, fimCumprimento162, Option.getD_some, Option.getD_none, Prazos.cpaEnd,
-    Bool.false_eq_true, ↓reduceIte] at *
+  simp only [inicio164, if_pos h]
+  simp only [fimCumprimento162, Option.getD_none, Prazos.cpaEnd, Bool.false_eq_true,
+    ↓reduceIte] at *
   exact ⟨h, Prazos.roll_mono _ (Prazos.addC_mono_s _ h0 90)⟩
 
 /-- What was ordered by the judgment, for the requests of 164 n.º 4. -/
@@ -823,14 +911,21 @@ replies within 10 days. -/
 def replica165 (c : Cal) (notif t : Nat) : Prop := aTempo c false notif 10 t
 
 /-- What follows the opposition. -/
-inductive Seguimento | indemnizacao | instrucaoEDecisao
+inductive Seguimento
+  | indemnizacao
+  | instrucaoEDecisao
+  /-- he agrees and asks for no compensation, or there is none to ask for -/
+  | semSeguimento
   deriving DecidableEq
 
-/-- Source: Lei 15/2002 [anexo] art. 165 n.º 3 (vigor 1900-01-01). If the exequente agrees with the opposition
-he may at once ask for the compensation to be fixed (art. 166); if he replies, or lets the period
-pass without agreeing, the court orders the inquiries it considers necessary (n.º 4). -/
-def seguimento165 (concorda pedeIndemnizacao : Bool) : Seguimento :=
-  if concorda && pedeIndemnizacao then .indemnizacao else .instrucaoEDecisao
+/-- Source: Lei 15/2002 [anexo] art. 165 n.º 3 e n.º 4 (vigor 1900-01-01). An exequente who agrees
+with the opposition may at once ask for the compensation of art. 166, which supposes a legitimate
+cause of non-execution (`invocaCausa`), not a judgment already executed; if he replies, or lets
+the period pass without agreeing, the court orders the inquiries it considers necessary. -/
+def seguimento165 (invocaCausa concorda pedeIndemnizacao : Bool) : Seguimento :=
+  if !concorda then .instrucaoEDecisao
+  else if invocaCausa && pedeIndemnizacao then .indemnizacao
+  else .semSeguimento
 
 /-- Source: Lei 15/2002 [anexo] art. 165 n.º 5 (vigor 1900-01-01). The opposition is decided within 20 days. -/
 def decisao165 (c : Cal) (inicio t : Nat) : Prop := aTempo c false inicio 20 t
@@ -847,12 +942,19 @@ def acordo166 (c : Cal) (oposicaoCausaLegitimaProcedente acordoPrevisivel : Bool
 inquiries the court fixes the compensation within at most 20 days. -/
 def fixacao166 (c : Cal) (inicio t : Nat) : Prop := aTempo c false inicio 20 t
 
-/-- Source: Lei 15/2002 [anexo] art. 166 n.º 3 (vigor 1900-01-01). If payment is not ordered within 30 days from
-the agreement or from the notification of the decision fixing the compensation (day `s`), execution
-for payment of a fixed sum follows. The text does not call this period "procedimental" (contrast 162 and
-170), so it is counted like the other periods of the article. -/
-def converte166 (c : Cal) (s : Nat) (pagamentoOrdenado : Option Nat) (t : Nat) : Prop :=
-  ¬ aTempo c false s 30 t ∧ ∀ p, pagamentoOrdenado = some p → ¬ aTempo c false s 30 p
+/-- Source: Lei 15/2002 [anexo] art. 166 n.º 3 (vigor 1900-01-01). Last of the 30 dias úteis for the
+Administration to order the payment, from the agreement or from the notification of the decision
+fixing the compensation (day `inicio`). -/
+def fimPagamento166 (inicio : Nat) : Nat := Prazos.cpaEnd Prazos.calendario false inicio 30
+
+/-- Source: Lei 15/2002 [anexo] art. 166 n.º 3 (vigor 1900-01-01). If payment is not ordered in that
+period, execution for payment of a fixed sum follows. -/
+def converte166 (inicio : Nat) (pagamentoOrdenado : Option Nat) (t : Nat) : Prop :=
+  fimPagamento166 inicio < t ∧ ∀ p, pagamentoOrdenado = some p → fimPagamento166 inicio < p
+
+/-- Notified on 1 July 2026: the payment is ordered until 12 August. -/
+example : Date.ofDays (fimPagamento166 (Date.toDays ⟨2026, 7, 1⟩)) = ⟨2026, 8, 12⟩ := by
+  decide +kernel
 
 /-- Source: Lei 15/2002 [anexo] art. 169 n.º 2 (vigor 2015-12-01). Admissible daily amount `x` of the compulsory
 sanction: between 5% and 10% of the highest national minimum wage in force (`rmmg`, cents), fixed by
@@ -868,7 +970,8 @@ def cessa169 (execucaoIntegral desistencia cessacaoOuSuspensaoFuncoes : Option N
 
 /-- Source: Lei 15/2002 [anexo] art. 169 n.º 1 (vigor 2015-12-01). Amount owed by each individually identified
 holder of the organ on day `t`: `x` per day of delay beyond the time limit `limite`, until
-cessation. -/
+cessation. `limite` is a period fixed by the court: its last day, already passed from a Sunday, a
+holiday or the férias. -/
 def devido169 (x : Cents) (limite : Nat) (cessacao : Option Nat) (t : Nat) : Cents :=
   ((min t (cessacao.getD t) - limite : Nat) : Int) * x
 
@@ -975,14 +1078,18 @@ def provimento172 (executou deduziuOposicao alegacaoImprocedente : Bool) : Bool 
 inductive Devedor | estado | indiretaOuAutonoma
   deriving DecidableEq
 
-/-- Source: Lei 15/2002 [anexo] art. 172 n.º 4 (vigor 2015-12-01). The CSTAF has to issue the payment order: for
-the State, only if no set-off was requested; for an entity of the indirect or autonomous
-Administration, once execution under the civil procedure law has been tried without obtaining
-payment (n.º 7), in which case the registry notifies the CSTAF at once, even if not asked (n.º 8). -/
-def ordemCSTAF (d : Devedor) (compensacaoRequerida execucaoCivilEsgotada : Bool) : Bool :=
-  match d with
-  | .estado => !compensacaoRequerida
-  | .indiretaOuAutonoma => execucaoCivilEsgotada
+/-- The CSTAF has to issue the payment order: for the State, only if no set-off was requested; for
+an entity of the indirect or autonomous Administration, once execution under the civil procedure
+law has been tried without obtaining payment, and the registry then notifies the CSTAF at once,
+even if not asked. `creditoPorPagar`: some credit is left after any set-off.
+
+Source: Lei 15/2002 [anexo] art. 172 n.º 4, n.º 7 e n.º 8 (vigor 2015-12-01). -/
+def ordemCSTAF (d : Devedor) (compensacaoRequerida execucaoCivilEsgotada creditoPorPagar : Bool) :
+    Bool :=
+  creditoPorPagar &&
+    match d with
+    | .estado => !compensacaoRequerida
+    | .indiretaOuAutonoma => execucaoCivilEsgotada
 
 /-- Source: Lei 15/2002 [anexo] art. 172 n.º 4 (vigor 2015-12-01). Last day for the CSTAF to issue the order: 30
 days from being informed, in dias úteis or calendar days according to the reading.
@@ -1006,7 +1113,7 @@ positive balance, and n.º 4, if closed for the whole credit, gives no payment o
 is closed only for the part set off, 170 n.º 2 b) lets him ask for the execution of the rest. -/
 theorem remanescente_sem_ordem_literal (credito divida : Int) (civil : Bool)
     (h : divida < credito) :
-    0 < credito - compensado172 credito divida ∧ ordemCSTAF .estado true civil = false := by
+    0 < credito - compensado172 credito divida ∧ ordemCSTAF .estado true civil true = false := by
   refine ⟨?_, rfl⟩
   unfold compensado172; omega
 

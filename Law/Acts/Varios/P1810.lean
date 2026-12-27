@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios batch 1810 — DL 29-B/2021 (PRR), Lei 4/2009, DLR 14/2010/M, DL 178/94 (SIFIT III),
@@ -31,16 +32,41 @@ import Law.Common
 * Money in cents, rates in milli-percent (`Law.Common`); percentages kept exact (units of 10⁻⁵ cent) unless the text
   rounds. Areas in m² (50 ha = 500 000 m²). Judgments ("viabilidade", "capacidade técnica", "devidamente fundamentado",
   "custos médios do mercado") are `Bool` inputs.
-* Working days: Monday–Friday minus a caller-supplied holiday predicate (holidays are outside the texts); the search for
-  the next working day uses a 60-day fuel bound. "N dias" are calendar days (`Date.addDays`). Month / year periods use
-  the corresponding day, clamped to the last day of the month (`addMonths`).
-* DL 29-B/2021 art. 11 n.º 9 "nos três meses seguintes à data em que o beneficiário intermediário comunique": from the
-  communication date to the corresponding day three months later, inclusive.
+* Counting. Periods the text gives in «dias úteis», and those of an administrative procedure (DL
+  178/94 art. 8 n.º 2; Lei 65/2019 art. 7-C n.º 5 c), whose n.º 8 sends to the CPA), run in working
+  days of the national calendar (`fimDiasUteis`). The other reading of these two counts consecutive
+  days, as the texts do not say «úteis».
+* The other periods for an act run in consecutive days or months and pass from a Sunday or holiday
+  to the next working day (Código Civil arts. 279 e) and 296): DL 29-B/2021 art. 11 n.º 9, DL
+  178/94 art. 13 n.º 2, DL 113/2011 arts. 7 n.º 3 and 8-A n.os 1 and 5. «Dias seguidos» excludes a
+  pause at the weekend, not the passing of the last day. Before the land registry (Lei 65/2019
+  arts. 7-D n.º 6 and 7-F) the end also passes from a Saturday (Código do Registo Predial art. 155
+  n.º 3).
+* Durations and time limits that are not for an act do not pass: DL 29-B/2021 art. 12-A, DL 113/2011
+  art. 6 n.º 4.
+* A failure exists only after the last day: `hoje` / `today` is an input, and an act dated after it
+  does not exist yet.
+* DL 29-B/2021 art. 11 n.º 9 «nos três meses seguintes à data em que o beneficiário intermediário
+  comunique»: this sets the last day; publicity made earlier is accepted. On the other reading it
+  must come after the communication.
+* DLR 14/2010/M arts. 4 and 6: who is covered (art. 20 n.º 1 of Lei Orgânica 1/2010, main activity,
+  duty to make payments on account) are inputs; `lucro` is the profit subject to IRC and not exempt.
 * DLR 14/2010/M art. 6 n.º 2: the 2 % is read as the total of the three additional payments of art. 5 n.º 1 a) (art. 5
   read: "Em três pagamentos adicionais por conta"); under a per-instalment reading the three would add up to 6 %, more
   than the 2,5 % derrama itself, which art. 5 n.º 2 (read) would refund.
 * DL 178/94 art. 6 d) "há menos de três anos": measured at the application date. Art. 7 n.º 2 a): the exclusion of
-  art. 4 n.º 1 c) expenses is applied to both executed and total fixed-capital investment.
+  art. 4 n.º 1 c) expenses is applied to both executed and total fixed-capital investment. «Há mais
+  de três meses à data da apresentação» compares the two dates: works begun on 28-2-2026 are more
+  than three months old after 28-5. On the other reading the three months are counted back from the
+  application, and one of 31-5-2026 still accepts works begun on 28-2.
+* DL 178/94 art. 13 n.º 1 c): the ground is that the development was not kept in tourism for the
+  portaria period, the commitment of art. 7 n.º 1 g). To the letter, it could also be a
+  non-affectation that itself lasts that period.
+* DL 178/94 art. 8 n.º 3: the suspension is read as ending with the answer. The text speaks of the
+  «prazo estabelecido», so on the other reading it lasts the whole period.
+* DL 113/2011 art. 8-A n.º 5: the 15 days for the second letter are consecutive, like those of n.º 1
+  for the same collection, and counted to the letter; the other readings are working days, or two
+  weeks (Código Civil art. 279 d)).
 * DL 113/2011 art. 8-A n.º 6: the RGCO ceilings are those of DL 433/82 art. 17 (read): 3 740,98 € for natural persons,
   44 891,81 € for legal persons; n.º 7 halves the maximum resulting from n.º 6 (cap included). Negligent maxima are
   halved with integer division (the text does not say how to round). The art. 6 n.º 4 bar is applied to the benefit
@@ -68,10 +94,6 @@ import Law.Common
   governs, so the update is bounded by it.
 * DLR 14/2010/M art. 4 n.º 2: the threshold applies per company of a group, so splitting profit across group companies
   lowers the derrama (`group_split_lowers_derrama`); this is what the text chooses.
-* DL 178/94 art. 13 n.º 1 c) makes non-affectation a rescission ground only «por um período igual ou superior ao
-  prazo» of the portaria, while art. 7 n.º 1 g) asks the promoter to commit for a period «não inferior» to it; a
-  shorter de-affectation is not a ground under c) (`groundC_needs_full_period`). Likely a drafting slip; other grounds
-  (h, the contract) may cover it, so it is not claimed as a finding.
 * DLR 14/2010/M arts. 10, 15, 16 are 2010 measures (spent); formalized as rules with the date as input.
 * Lei 65/2019 art. 14: the free regime ends on 2026-09-30 and the fee starts on 2026-10-01: no overlap
   (`free_fee_disjoint`); the fee total is 15 € × n up to 9 RGGs and 135 € + 10 € × (n − 9) after (`rggFeeTotal_closed`).
@@ -79,12 +101,18 @@ import Law.Common
 * Lei 4/2009: for public employees with a real date the two regimes partition the population (`public_partition`).
 
 ## Left out
-DL 29-B/2021 art. 11 n.os 1–5, 7 and art. 12-A n.os 1–2, 5 (organisational duties); DL 113/2011 art. 8-A n.os 8–11,
-13, 15–17 (competences, procedure); Lei 65/2019 art. 7-C n.os 7–9, 7-F n.º 6 (competences, subsidiary law).
+DL 29-B/2021 art. 11 n.os 1–5, 7 and art. 12-A n.os 1–2, 5 (organisational duties); DL 178/94 art.
+7 n.º 4 (complementary projects: viability and regional interest, judgments); DL 113/2011 art. 6
+n.º 2 (yearly proof, on the income of the previous year) and art. 8-A n.os 8–11, 13, 15–17
+(competences, procedure); Lei 65/2019 art. 7-C n.os 7–9, 7-F n.º 6 (competences, subsidiary law),
+art. 14 n.º 2 (acts whose title also covers urban property are equally free), n.º 6 (an area
+change does not count for taxes) and n.º 8 (technicians who validate the RGG).
 -/
 
 namespace Law.Acts.Varios.P1810
 open Law
+open Law.Prazos (addMonths calendario emFalta fimDiasUteis fimDoPrazo fimNoRegisto passaFim
+  passaFimNoRegisto roll)
 
 /-! ## Calendar helpers -/
 
@@ -106,39 +134,16 @@ theorem le_dmax_right (a b : Date) : b ≤ dmax a b := by
     have : ¬ a.key ≤ b.key := h
     omega
 
-/-- Same day `k` months later, clamped to the last day of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.m - 1 + k
-  let y := t.y + n / 12
-  let m := n % 12 + 1
-  ⟨y, m, Nat.min t.d (Date.daysInMonth y m)⟩
-
-def isWorkingDay (hol : Date → Bool) (t : Date) : Bool := decide (t.weekday < 5) && !hol t
-
-def firstWorkingFrom (hol : Date → Bool) (t : Date) : Nat → Date
-  | 0 => t
-  | fuel + 1 => if isWorkingDay hol t then t else firstWorkingFrom hol (t.addDays 1) fuel
-
-/-- First working day strictly after `t`. -/
-def nextWorkingDayAfter (hol : Date → Bool) (t : Date) : Date := firstWorkingFrom hol (t.addDays 1) 60
-
-/-- `n` working days after `t`. -/
-def addWorkingDays (hol : Date → Bool) (t : Date) : Nat → Date
-  | 0 => t
-  | n + 1 => nextWorkingDayAfter hol (addWorkingDays hol t n)
-
-def noHolidays : Date → Bool := fun _ => false
-
 /-! ## DL 29-B/2021 art. 11 — Mecanismo de informação e transparência -/
 
 /-- Source: DL 29-B/2021 [corpo] art. 11 n.º 6 b) (vigor 2024-09-10). Half-yearly and annual monitoring reports are
 published «no prazo máximo de 10 dias úteis após a sua apreciação pela Comissão Interministerial». -/
-def art11ReportDeadline (hol : Date → Bool) (appreciated : Date) : Date := addWorkingDays hol appreciated 10
+def art11ReportDeadline (appreciated : Date) : Date := fimDiasUteis appreciated 10
 
-def art11ReportOnTime (hol : Date → Bool) (appreciated published : Date) : Bool :=
-  decide (published ≤ art11ReportDeadline hol appreciated)
+def art11ReportOnTime (appreciated published : Date) : Bool :=
+  decide (published ≤ art11ReportDeadline appreciated)
 
-example : art11ReportDeadline noHolidays ⟨2026, 12, 15⟩ = ⟨2026, 12, 29⟩ := by decide +kernel
+example : art11ReportDeadline ⟨2026, 12, 15⟩ = ⟨2026, 12, 30⟩ := by decide +kernel
 
 /-- How an approved PRR application was publicised. -/
 structure Publicity where
@@ -152,8 +157,13 @@ structure Publicity where
 of the two most-read local/regional newspapers and in a national one, within the three months after the intermediary
 beneficiary communicates the signature of the acceptance term or contract. -/
 def art11PublicityOk (communicated : Date) (p : Publicity) : Bool :=
-  p.topLocalOrRegional && p.national && decide (communicated ≤ p.published) &&
-    decide (p.published ≤ addMonths communicated 3)
+  p.topLocalOrRegional && p.national &&
+    decide (p.published ≤ passaFim (addMonths communicated 3))
+
+/-- Communicated on 5-1-2026: the three months end on Sunday, 5-4, and pass to the 6th. -/
+example : [6, 7].map (fun d => art11PublicityOk ⟨2026, 1, 5⟩ ⟨true, true, ⟨2026, 4, d⟩⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## DL 29-B/2021 art. 12-A — retention of data -/
 
@@ -163,16 +173,38 @@ def retentionFloor : Date := ⟨2031, 12, 31⟩
 data do respetivo pagamento final e, em qualquer caso, pelo menos até 31 de dezembro de 2031». -/
 def keepUntilN3 (finalPayment : Date) : Date := dmax (addMonths finalPayment 60) retentionFloor
 
-/-- Source: DL 29-B/2021 [corpo] art. 12-A n.º 4 (vigor 2026-10-30). Records of audits, appeals, litigation, claims or
-OLAF enquiries are kept until those procedures end, when that is later than the n.º 3 date. -/
-def keepUntilN4 (finalPayment : Date) (procedureEnd : Option Date) : Date :=
-  match procedureEnd with
-  | none => keepUntilN3 finalPayment
-  | some e => dmax (keepUntilN3 finalPayment) e
+/-- An audit, appeal, litigation, claim or OLAF enquiry about the records. -/
+inductive ProcedureStatus
+  | none
+  | pending
+  | concluded (fim : Date)
+  deriving DecidableEq, Repr
+
+/-- Source: DL 29-B/2021 [corpo] art. 12-A n.º 4 (vigor 2026-10-30). Records of audits, appeals,
+litigation, claims or OLAF enquiries are kept until those procedures end, when that is later than
+the n.º 3 date. `none`: the procedure is pending, and the last day is not known yet. -/
+def keepUntilN4 (finalPayment : Date) (procedure : ProcedureStatus) : Option Date :=
+  match procedure with
+  | .none => some (keepUntilN3 finalPayment)
+  | .pending => none
+  | .concluded fim => some (dmax (keepUntilN3 finalPayment) fim)
+
+/-- Source: DL 29-B/2021 [corpo] art. 12-A n.os 3 e 4 (vigor 2026-10-30). On the day `today` the
+records must still be kept. -/
+def mustKeep (finalPayment today : Date) (procedure : ProcedureStatus) : Bool :=
+  (keepUntilN4 finalPayment procedure).all fun fim => decide (today ≤ fim)
+
+/-- Final payment on 1-6-2026: a litigation still pending in 2032 keeps the records. -/
+example : [ProcedureStatus.none, .pending, .concluded ⟨2032, 5, 3⟩].map
+    (mustKeep ⟨2026, 6, 1⟩ ⟨2032, 3, 1⟩) = [false, true, true] := by
+  decide +kernel
 
 theorem addMonths_d_le (t : Date) (k : Nat) : (addMonths t k).d ≤ 31 := by
   have h31 : ∀ y m, Date.daysInMonth y m ≤ 31 := by
-    intro y m; unfold Date.daysInMonth; split <;> (try split) <;> omega
+    intro y m
+    unfold Date.daysInMonth
+    split
+    all_goals (try split) <;> omega
   exact Nat.le_trans (Nat.min_le_right _ _) (h31 _ _)
 
 /-- For any final payment made up to 2026, the 2031-12-31 floor is what binds. -/
@@ -197,10 +229,17 @@ theorem n3_five_years_bind (p : Date) (hy : 2027 ≤ p.y) :
   simp [keepUntilN3, dmax, h]
 
 /-- n.º 4 never shortens the n.º 3 period. -/
-theorem n4_never_shorter (p : Date) (e : Option Date) : keepUntilN3 p ≤ keepUntilN4 p e := by
-  cases e with
-  | none => exact Nat.le_refl _
-  | some e => exact le_dmax_left _ _
+theorem n4_never_shorter (p : Date) (procedure : ProcedureStatus) :
+    ∀ fim ∈ keepUntilN4 p procedure, keepUntilN3 p ≤ fim := by
+  intro fim h
+  cases procedure with
+  | none =>
+    cases h
+    exact Nat.le_refl _
+  | pending => cases h
+  | concluded dia =>
+    cases h
+    exact le_dmax_left _ _
 
 /-! ## Lei 4/2009 arts. 7 and 11 -/
 
@@ -251,28 +290,64 @@ def derramaThreshold : Cents := 200000000
 
 def excessProfit (p : Cents) : Cents := if p > derramaThreshold then p - derramaThreshold else 0
 
-/-- Source: DLR 14/2010/M [corpo] art. 4 n.º 1 (vigor 1900-01-01). Additional rate of 2,5 % on the part of taxable
-profit above 2 000 000 € (exact, units of 10⁻⁵ cent). -/
-def derrama (p : Cents) : Int := scaled (excessProfit p) 2500
+structure SujeitoPassivo where
+  /-- covered by art. 20 n.º 1 of Lei Orgânica 1/2010 -/
+  enquadradoArt20 : Bool
+  /-- its main activity is commercial, industrial or agricultural -/
+  atividadePrincipal : Bool
+  /-- taxable profit subject to IRC and not exempt -/
+  lucro : Cents
 
-/-- Source: DLR 14/2010/M [corpo] art. 4 n.º 2 (vigor 1900-01-01). In a group, the rate applies to each company's
-individual taxable profit, the dominant one included. -/
-def derramaGroup (ps : List Cents) : Int := (ps.map derrama).sum
+/-- Source: DLR 14/2010/M [corpo] art. 4 n.º 1 (vigor 1900-01-01). Additional rate of 2,5 % on the
+part of taxable profit above 2 000 000 € (exact, units of 10⁻⁵ cent), for the covered taxpayers
+whose main activity is commercial, industrial or agricultural. -/
+def derrama (s : SujeitoPassivo) : Int :=
+  if s.enquadradoArt20 && s.atividadePrincipal then scaled (excessProfit s.lucro) 2500 else 0
 
-/-- Source: DLR 14/2010/M [corpo] art. 6 n.º 1 e n.º 2 (vigor 1900-01-01). Additional payments on account are due when
-derrama was due in the previous period; their value is 2 % of the previous period's profit above 2 000 000 €. -/
-def additionalPaymentsTotal (prev : Cents) : Int :=
-  if derrama prev > 0 then scaled (excessProfit prev) 2000 else 0
+/-- Source: DLR 14/2010/M [corpo] art. 4 n.º 2 (vigor 1900-01-01). In a group, the rate applies to
+each company's individual taxable profit, the dominant one included. -/
+def derramaGroup (ss : List SujeitoPassivo) : Int := (ss.map derrama).sum
+
+/-- Source: DLR 14/2010/M [corpo] art. 6 n.º 1 e n.º 2 (vigor 1900-01-01). Additional payments on
+account are due from who must make payments on account and special payments on account (`obrigada`),
+when derrama was due in the previous period; their value is 2 % of that period's profit above
+2 000 000 €. -/
+def additionalPaymentsTotal (obrigada : Bool) (prev : SujeitoPassivo) : Int :=
+  if obrigada && decide (derrama prev > 0) then scaled (excessProfit prev.lucro) 2000 else 0
+
+/-- 3 000 000 € of profit: 25 000 € of derrama for a company, none for an association whose main
+activity is not commercial. -/
+example : derrama ⟨true, true, 300000000⟩ = 2500000 * 100000 ∧
+    derrama ⟨true, false, 300000000⟩ = 0 ∧
+    additionalPaymentsTotal true ⟨true, false, 300000000⟩ = 0 := by
+  decide
 
 theorem group_split_lowers_derrama :
-    derramaGroup [200000000, 200000000] = 0 ∧ derrama 400000000 > 0 := by decide
+    derramaGroup [⟨true, true, 200000000⟩, ⟨true, true, 200000000⟩] = 0 ∧
+      derrama ⟨true, true, 400000000⟩ > 0 := by
+  decide
 
-/-- If profit does not fall, the additional payments never exceed the derrama finally due. -/
-theorem additionalPayments_le_derrama (prev cur : Cents) (h : prev ≤ cur) :
-    additionalPaymentsTotal prev ≤ derrama cur := by
-  unfold additionalPaymentsTotal derrama excessProfit scaled derramaThreshold
-  unfold Cents at *
-  split <;> split <;> split <;> omega
+/-- If a taxpayer still covered does not see its profit fall, the additional payments never exceed
+the derrama finally due. -/
+theorem additionalPayments_le_derrama (obrigada : Bool) (prev cur : SujeitoPassivo)
+    (hcur : (cur.enquadradoArt20 && cur.atividadePrincipal) = true) (h : prev.lucro ≤ cur.lucro) :
+    additionalPaymentsTotal obrigada prev ≤ derrama cur := by
+  have hprofit : scaled (excessProfit prev.lucro) 2000 ≤ scaled (excessProfit cur.lucro) 2500 := by
+    unfold excessProfit scaled derramaThreshold
+    unfold Cents at *
+    split
+    all_goals split <;> omega
+  have hzero : (0 : Int) ≤ scaled (excessProfit cur.lucro) 2500 := by
+    unfold excessProfit scaled derramaThreshold
+    unfold Cents at *
+    split <;> omega
+  have hderrama : derrama cur = scaled (excessProfit cur.lucro) 2500 := by
+    simp only [derrama, hcur, if_true]
+  rw [hderrama]
+  unfold additionalPaymentsTotal
+  split
+  · exact hprofit
+  · exact hzero
 
 inductive Rubric
   | horasExtraordinarias      -- 01.02.02
@@ -434,24 +509,37 @@ def projectOk (minInvestment : Cents) (app : Date) (p : ProjectFacts) : Bool :=
   p.viable && p.adequateEquity && decide (minInvestment ≤ p.overallFixed)
 
 inductive Art8Outcome
+  | pending
   | proceeds
   | withdrawn
   | reinstated
   deriving DecidableEq, Repr
 
-/-- Source: DL 178/1994 [corpo] art. 8 n.º 2 (vigor 1997-12-24). Clarifications must be given within 20 days. -/
-def clarificationDeadline (requested : Date) : Date := requested.addDays 20
+/-- Source: DL 178/1994 [corpo] art. 8 n.º 2 (vigor 1997-12-24). Last day for the clarifications: 20
+working days, the maximum the Fundo may give. -/
+def clarificationDeadline (requested : Date) : Date := fimDiasUteis requested 20
 
-/-- Source: DL 178/1994 [corpo] art. 8 n.º 4 (vigor 1997-12-24). Outcome after the 20 days: answered in time →
-proceeds; otherwise deemed withdrawn, unless a reasoned justification is accepted by the Fundo. -/
-def art8Outcome (requested : Date) (answered : Option Date) (justificationAccepted : Bool) : Art8Outcome :=
-  match answered with
-  | some a => if a ≤ clarificationDeadline requested then .proceeds
-              else if justificationAccepted then .reinstated else .withdrawn
-  | none => if justificationAccepted then .reinstated else .withdrawn
+/-- Source: DL 178/1994 [corpo] art. 8 n.º 4 (vigor 1997-12-24). Outcome on the day `today`:
+answered in time → proceeds; after the last day, deemed withdrawn, unless a reasoned justification
+is accepted by the Fundo. -/
+def art8Outcome (requested today : Date) (answered : Option Date) (justificationAccepted : Bool) :
+    Art8Outcome :=
+  if answered.any (fun a => decide (a ≤ today) && decide (a ≤ clarificationDeadline requested)) then
+    .proceeds
+  else if !emFalta (clarificationDeadline requested) today answered then .pending
+  else if justificationAccepted then .reinstated
+  else .withdrawn
 
-/-- Source: DL 178/1994 [corpo] art. 8 n.º 3 (vigor 1997-12-24). The clarification period suspends the final
-decision: days of suspension, from the request to the answer or the end of the period. -/
+/-- Asked on 2-3-2026: the last day is 30-3, and the withdrawal comes only after it. -/
+example : [30, 31].map (fun d => art8Outcome ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none false) =
+      [.pending, .withdrawn] ∧
+    art8Outcome ⟨2026, 3, 2⟩ ⟨2026, 4, 9⟩ (some ⟨2026, 3, 30⟩) false = .proceeds ∧
+    art8Outcome ⟨2026, 3, 2⟩ ⟨2026, 4, 9⟩ (some ⟨2026, 4, 8⟩) true = .reinstated := by
+  decide +kernel
+
+/-- Source: DL 178/1994 [corpo] art. 8 n.º 3 (vigor 1997-12-24). The clarification period suspends
+the final decision: calendar days of suspension, from the request to the answer or the end of the
+period, here the 20 days (the Fundo may give fewer). -/
 def suspensionDays (requested : Date) (answered : Option Date) : Nat :=
   let endD := (clarificationDeadline requested).toDays
   let stop := match answered with
@@ -462,7 +550,8 @@ def suspensionDays (requested : Date) (answered : Option Date) : Nat :=
 structure RescissionFacts where
   notExecutedByPromoter : Bool          -- a)
   missedRepaymentOrInterest : Bool      -- b)
-  nonAffectationMonths : Nat            -- c)
+  /-- c) months in tourism when the affectation ceased (0: never began); `none`: not ceased -/
+  affectedMonths : Option Nat
   timeshare : Bool                      -- d)
   falsifiedData : Bool                  -- e)
   legalTaxDefault : Bool                -- f)
@@ -470,30 +559,30 @@ structure RescissionFacts where
   art15Breach : Bool                    -- h)
   tourismInterestRevoked : Bool         -- i) (when required by art. 5)
 
-/-- Source: DL 178/1994 [corpo] art. 13 n.º 1 (vigor 1997-12-24). Grounds for rescission (c: non-affectation for a
-period equal to or longer than the portaria period `prazoMonths`). -/
+/-- Source: DL 178/1994 [corpo] art. 13 n.º 1 (vigor 1997-12-24). Grounds for rescission (c: the
+affectation to tourism ceased before the portaria period `prazoMonths` was complete). -/
 def rescissionGround (prazoMonths : Nat) (f : RescissionFacts) : Bool :=
-  f.notExecutedByPromoter || f.missedRepaymentOrInterest || decide (prazoMonths ≤ f.nonAffectationMonths) ||
-  f.timeshare || f.falsifiedData || f.legalTaxDefault || f.unapprovedFinancialChanges || f.art15Breach ||
-  f.tourismInterestRevoked
+  f.notExecutedByPromoter || f.missedRepaymentOrInterest ||
+  f.affectedMonths.any (fun months => decide (months < prazoMonths)) ||
+  f.timeshare || f.falsifiedData || f.legalTaxDefault || f.unapprovedFinancialChanges ||
+  f.art15Breach || f.tourismInterestRevoked
+
+/-- Portaria period of 60 months: ceasing after 24 is a ground, after 60 it is not. -/
+example : [some 24, some 60, none].map (fun months =>
+    rescissionGround 60 ⟨false, false, months, false, false, false, false, false, false⟩) =
+      [true, false, false] := by
+  decide
 
 /-- Source: DL 178/1994 [corpo] art. 13 n.º 2 (vigor 1997-12-24). Restitution within 90 days of receiving the
 notification. -/
-def restitutionDeadline (notificationReceived : Date) : Date := notificationReceived.addDays 90
+def restitutionDeadline (notificationReceived : Date) : Date := fimDoPrazo notificationReceived 90
+
+/-- Notified on 2-3-2026: the 90 days end on Sunday, 31-5. -/
+example : restitutionDeadline ⟨2026, 3, 2⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 178/1994 [corpo] art. 13 n.º 2 (vigor 1997-12-24). Interest at the Fundo's maximum active rate plus
 six percentage points, from receipt of the amounts. -/
 def restitutionRate (maxActiveRate : Rate) : Rate := maxActiveRate + 6000
-
-/-- A de-affectation shorter than the portaria period is not, on its own, a ground under c). -/
-theorem groundC_needs_full_period (prazo : Nat) (f : RescissionFacts) (h : f.nonAffectationMonths < prazo)
-    (hOthers : f.notExecutedByPromoter = false ∧ f.missedRepaymentOrInterest = false ∧ f.timeshare = false ∧
-      f.falsifiedData = false ∧ f.legalTaxDefault = false ∧ f.unapprovedFinancialChanges = false ∧
-      f.art15Breach = false ∧ f.tourismInterestRevoked = false) :
-    rescissionGround prazo f = false := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hOthers
-  have : decide (prazo ≤ f.nonAffectationMonths) = false := by simp; omega
-  simp [rescissionGround, h1, h2, h3, h4, h5, h6, h7, h8, this]
 
 /-! ## DL 113/2011 — taxas moderadoras -/
 
@@ -537,7 +626,8 @@ cannot prove insufficiency. -/
 def qualifyingUnemployed (ias : Cents) (u : Utente) : Bool :=
   u.unemployedRegistered && decide (2 * u.unemploymentBenefit ≤ 3 * ias) && u.cannotProveInsufficiency
 
-/-- Source: DL 113/2011 [corpo] art. 4 n.º 1 (vigor 2016-03-31). Exemptions a) to n). -/
+/-- Source: DL 113/2011 [corpo] art. 4 n.º 1 (vigor 2016-03-31). Exemptions a) to n), before art.
+6 n.º 4: a benefit under that bar (`benefitBarred`) is not granted. -/
 def exempt (ias : Cents) (u : Utente) : Bool :=
   u.pregnantOrParturient || decide (u.age < 18) || decide (60 ≤ u.incapacityPct) ||
   insufficient ias u.householdMonthlyIncome || u.dependentInInsufficientHousehold ||
@@ -547,8 +637,13 @@ def exempt (ias : Cents) (u : Utente) : Bool :=
   u.asylumRefugeeOrFamily
 
 /-- Source: DL 113/2011 [corpo] art. 6 n.º 4 (vigor 1900-01-01). After an improper benefit imputable to the utente,
-the benefit cannot be granted for 24 months after the authorities learn of it. -/
-def benefitBarred (known today : Date) : Bool := decide (known ≤ today) && decide (today < addMonths known 24)
+the benefit cannot be granted for 24 months after the authorities learn of it, the last day
+included. -/
+def benefitBarred (known today : Date) : Bool :=
+  decide (known ≤ today) && decide (today ≤ addMonths known 24)
+
+example : [11, 12].map (fun d => benefitBarred ⟨2024, 3, 11⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 113/2011 [corpo] art. 7 n.º 1 (vigor 1900-01-01). Charged at the time of the act, unless the utente
 cannot pay because of health or lack of means, or internal organisation rules say otherwise. -/
@@ -556,28 +651,42 @@ def chargedAtAct (healthImpossible noMeans internalRule : Bool) : Bool := !(heal
 
 /-- Source: DL 113/2011 [corpo] art. 7 n.º 3 (vigor 1900-01-01). Otherwise the utente pays within the 10 days after
 notification. -/
-def paymentDeadline (notified : Date) : Date := notified.addDays 10
+def paymentDeadline (notified : Date) : Date := fimDoPrazo notified 10
 
-/-- Source: DL 113/2011 [corpo] art. 8-A n.º 1 (vigor 1900-01-01). Contraordenação: non-payment within 10 consecutive
-days after notification. -/
-def infraction (notified today : Date) (paid : Bool) : Bool := !paid && decide (notified.addDays 10 < today)
+/-- Source: DL 113/2011 [corpo] art. 8-A n.º 1 (vigor 1900-01-01). Contraordenação on the day
+`today`: no payment (`paid`, its date) within the 10 consecutive days after notification. A later
+payment does not undo it. -/
+def infraction (notified today : Date) (paid : Option Date) : Bool :=
+  emFalta (paymentDeadline notified) today paid
 
-/-- Source: DL 113/2011 [corpo] art. 8-A n.º 4 (vigor 1900-01-01). Notification presumed on the 3rd day after
-registration, or the next working day if that is not one. -/
-def presumedNotification (hol : Date → Bool) (registered : Date) : Date :=
-  let d3 := registered.addDays 3
-  if isWorkingDay hol d3 then d3 else nextWorkingDayAfter hol d3
+/-- Notified on 5-3-2026: the 10 days end on Sunday, 15-3, and pass to the 16th. -/
+example : [16, 17].map (fun d => infraction ⟨2026, 3, 5⟩ ⟨2026, 3, d⟩ none) = [false, true] ∧
+    infraction ⟨2026, 3, 5⟩ ⟨2026, 4, 30⟩ (some ⟨2026, 3, 16⟩) = false ∧
+    infraction ⟨2026, 3, 2⟩ ⟨2026, 4, 30⟩ (some ⟨2026, 4, 15⟩) = true := by
+  decide +kernel
 
-/-- Source: DL 113/2011 [corpo] art. 8-A n.º 5 (vigor 1900-01-01). Second registered letter within 15 days of the
-return. -/
-def secondNotificationDeadline (returned : Date) : Date := returned.addDays 15
+/-- Source: DL 113/2011 [corpo] art. 8-A n.º 4 (vigor 1900-01-01). Notification presumed on the 3rd
+day after registration, or the next working day if that is not one. -/
+def presumedNotification (registered : Date) : Date :=
+  Date.ofDays (roll calendario.biz (registered.addDays 3).toDays)
+
+/-- Source: DL 113/2011 [corpo] art. 8-A n.º 5 (vigor 1900-01-01). Second registered letter within
+15 days of the return. -/
+def secondNotificationDeadline (returned : Date) : Date := passaFim (returned.addDays 15)
+
+/-- A letter registered on Wednesday, 1-4-2026, counts from Monday, 6-4; one returned on 2-3 is sent
+again by 17-3, and one returned on 14-3, whose 15 days end on a Sunday, by 30-3. -/
+example : presumedNotification ⟨2026, 4, 1⟩ = ⟨2026, 4, 6⟩ ∧
+    secondNotificationDeadline ⟨2026, 3, 2⟩ = ⟨2026, 3, 17⟩ ∧
+    secondNotificationDeadline ⟨2026, 3, 14⟩ = ⟨2026, 3, 30⟩ := by
+  decide +kernel
 
 /-- RGCO maxima. Source: DL 433/1982 [corpo] art. 17 n.º 1 e n.º 2 (vigor 2002-01-01). 3 740,98 € (natural persons),
 44 891,81 € (legal persons). -/
 def rgcoMax (legalPerson : Bool) : Cents := if legalPerson then 4489181 else 374098
 
 /-- Source: DL 113/2011 [corpo] art. 8-A n.º 6 (vigor 1900-01-01). Minimum coima: five times the debt, never below
-30 €. -/
+30 €. `debt` is that of one 90-day period in a single entity (n.º 1), not a sum over several. -/
 def coimaMin (debt : Cents) : Cents := if 5 * debt < 3000 then 3000 else 5 * debt
 
 /-- Source: DL 113/2011 [corpo] art. 8-A n.º 6 e n.º 7 (vigor 1900-01-01). Maximum: five times the minimum, within
@@ -625,30 +734,37 @@ theorem coimaSplit_exhaustive (c : Cents) :
 
 /-- Source: Lei 65/2019 [decreto] art. 7-C n.º 2 (vigor 2026-04-16). The consultation notice stays online for 60
 working days. -/
-def consultationEnd (hol : Date → Bool) (start : Date) : Date := addWorkingDays hol start 60
+def consultationEnd (start : Date) : Date := fimDiasUteis start 60
 
 /-- Source: Lei 65/2019 [decreto] art. 7-C n.º 3 (vigor 2026-04-16). Claims are decided within 90 working days
 (counted from the end of the consultation). -/
-def claimsDecisionDeadline (hol : Date → Bool) (start : Date) : Date :=
-  addWorkingDays hol (consultationEnd hol start) 90
+def claimsDecisionDeadline (start : Date) : Date := fimDiasUteis (consultationEnd start) 90
 
 structure Neighbour where
   identifiedInConsultation : Bool
   describedInLandRegistry : Bool
   inscribedInMatrix : Bool
-  /-- date the matrix holders were notified by the Centro de Coordenação Técnica -/
+  /-- date the matrix holders were notified by the Centro de Coordenação Técnica; if they name
+  another owner (n.º 6), the date that person was notified, which starts a new period -/
   notified : Option Date
-  /-- registered / obtained the RGG or declared the owner -/
+  /-- by the day asked, even after the 90 days, the person notified registered or obtained the RGG,
+  or declared the owner (and, under n.º 6, the person named did) -/
   acted : Bool
 
 /-- Source: Lei 65/2019 [decreto] art. 7-C n.º 5 (vigor 2026-04-16). The unknown-owner procedure of DL 15/2019 starts
 if the neighbour was not identified and not described, is inscribed in the matrix, and its holders, notified, did not
-act within 90 days. -/
+act within 90 working days. -/
 def startUnknownOwner (today : Date) (n : Neighbour) : Bool :=
   !n.identifiedInConsultation && !n.describedInLandRegistry && n.inscribedInMatrix &&
   match n.notified with
   | none => false
-  | some d => decide (d.addDays 90 < today) && !n.acted
+  | some d => decide (fimDiasUteis d 90 < today) && !n.acted
+
+/-- Notified on 2-3-2026: the 90 working days end on 10-7. -/
+example : [10, 13].map (fun d =>
+    startUnknownOwner ⟨2026, 7, d⟩ ⟨false, false, true, some ⟨2026, 3, 2⟩, false⟩) =
+      [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 65/2019 [decreto] art. 7-D n.º 1 (vigor 2026-04-16). Applies only in municipalities with no cadastre
 regime in force. -/
@@ -661,25 +777,28 @@ def inscriptionFilingOk (pendingRgg declaration rggValidated : Bool) (acceptingN
 
 /-- Source: Lei 65/2019 [decreto] art. 7-D n.º 5 (vigor 2026-04-16). The RGG must be concluded within 30 working days
 of the matrix inscription, else the provisional RGG and article are cancelled. -/
-def cancelledN5 (hol : Date → Bool) (inscribed today : Date) (concluded : Option Date) : Bool :=
-  let dl := addWorkingDays hol inscribed 30
-  match concluded with
-  | some c => decide (dl < c)
-  | none => decide (dl < today)
+def cancelledN5 (inscribed today : Date) (concluded : Option Date) : Bool :=
+  emFalta (fimDiasUteis inscribed 30) today concluded
 
 /-- Source: Lei 65/2019 [decreto] art. 7-D n.º 6 (vigor 2026-04-16). Registration must be requested within one year of
 the RGG's conclusion, else RGG and matrix inscription are cancelled. -/
 def cancelledN6 (rggConcluded today : Date) (requested : Option Date) : Bool :=
-  let dl := addMonths rggConcluded 12
-  match requested with
-  | some r => decide (dl < r)
-  | none => decide (dl < today)
+  emFalta (fimNoRegisto rggConcluded 12) today requested
+
+/-- Concluded on 14-3-2026: the year ends on Sunday, 14-3-2027, and passes to the 15th. -/
+example : [15, 16].map (fun d => cancelledN6 ⟨2026, 3, 14⟩ ⟨2027, 3, d⟩ none) = [false, true] ∧
+    cancelledN6 ⟨2026, 3, 14⟩ ⟨2027, 5, 3⟩ (some ⟨2027, 3, 15⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 65/2019 [decreto] art. 7-F n.º 1 (vigor 2026-04-16). With an RGG in BUPi, the registry starts the
 special annexation procedure within 90 days of the request. -/
-def annexationStartDeadline (requested : Date) : Date := requested.addDays 90
+def annexationStartDeadline (requested : Date) : Date :=
+  passaFimNoRegisto (requested.addDays 90)
+
+example : annexationStartDeadline ⟨2026, 1, 5⟩ = ⟨2026, 4, 6⟩ := by decide +kernel
 
 inductive AnnexOutcome
+  | pending
   | registered
   | ended
   | extinguished
@@ -688,13 +807,21 @@ inductive AnnexOutcome
 /-- Source: Lei 65/2019 [decreto] art. 7-F n.º 2 a n.º 5 (vigor 2026-04-16). A general request extinguishes the
 procedure; defects not curable ex officio must be cured within 10 days of the communication; then registration,
 otherwise the procedure ends and the RGG is cancelled. -/
-def annexOutcome (generalRequest defects curableExOfficio : Bool) (communicated : Date) (cured : Option Date) :
-    AnnexOutcome :=
+def annexOutcome (generalRequest defects curableExOfficio : Bool) (communicated today : Date)
+    (cured : Option Date) : AnnexOutcome :=
+  let limite := passaFimNoRegisto (communicated.addDays 10)
   if generalRequest then .extinguished
   else if !defects || curableExOfficio then .registered
-  else match cured with
-    | some c => if c ≤ communicated.addDays 10 then .registered else .ended
-    | none => .ended
+  else if cured.any (fun c => decide (c ≤ today) && decide (c ≤ limite)) then .registered
+  else if emFalta limite today cured then .ended
+  else .pending
+
+/-- Defects communicated on 4-3-2026: the 10 days end on Saturday, 14-3, and pass to the 16th. -/
+example : [5, 16, 17].map (fun d =>
+      annexOutcome false true false ⟨2026, 3, 4⟩ ⟨2026, 3, d⟩ none) = [.pending, .pending, .ended] ∧
+    annexOutcome false true false ⟨2026, 3, 4⟩ ⟨2026, 3, 20⟩ (some ⟨2026, 3, 16⟩) =
+      .registered := by
+  decide +kernel
 
 /-- Source: Lei 65/2019 [decreto] art. 7-F n.º 7 (vigor 2026-04-16). A general registration request precludes the
 challenge (or counts as withdrawal of a pending one). -/
@@ -743,12 +870,14 @@ theorem rggFeeTotal_closed (n : Nat) :
 
 def evaluationReportDeadline : Date := ⟨2025, 7, 31⟩
 
-/-- Source: Lei 65/2019 [decreto] art. 17 n.º 1 e n.º 2 (vigor 2023-11-02). Annual report on the regime; the
-evaluation report to the Assembleia da República by 2025-07-31. -/
-def art17Compliant (annualReportYears : List Nat) (year : Nat) (evaluationPresented : Option Date) : Bool :=
-  annualReportYears.contains year &&
-  match evaluationPresented with
-  | some d => decide (d ≤ evaluationReportDeadline)
-  | none => false
+/-- Source: Lei 65/2019 [decreto] art. 17 n.º 1 e n.º 2 (vigor 2023-11-02). On the day `today`:
+annual report on the regime (`year`, one whose report is already due: the text gives no date), and
+the evaluation report to the Assembleia da República, missing only after 2025-07-31. -/
+def art17Compliant (annualReportYears : List Nat) (year : Nat) (evaluationPresented : Option Date)
+    (today : Date) : Bool :=
+  annualReportYears.contains year && !emFalta evaluationReportDeadline today evaluationPresented
+
+example : [⟨2025, 7, 31⟩, ⟨2025, 8, 1⟩].map (art17Compliant [2024] 2024 none) = [true, false] := by
+  decide +kernel
 
 end Law.Acts.Varios.P1810
