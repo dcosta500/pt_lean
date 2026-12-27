@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 123/2009 (ITED / ITUR): opposition to individual infrastructures, ITED professionals, training bodies,
@@ -26,10 +26,10 @@ professional associations); 103 (updating of ITED technicians).
   between the interested person and the owners (CC art. 279 b) and e), `ccEnd`), the five days
   before the meeting of art. 64 n.º 4, and the 30 days of art. 100, which bound the application of
   a regime.
-* The six months of art. 94-A n.º 4 keep the day of the month (`addMonths`), which only serves to
-  compare dates: «decorridos seis meses sobre 31 de Agosto» is reached on 1 March. The year of art.
-  103, counted in days, ends on the last day of the month when the day does not exist (DL 47344/1966
-  [anexo] art. 279 c), `Law.Prazos.addMonths`).
+* The six months of art. 94-A n.º 4 and the year of art. 103 end on the same day of the month, or on
+  its last day when that day does not exist (DL 47344/1966 [anexo] art. 279 c),
+  `Law.Prazos.addMonths`). The six months are over when that day has passed: from 31 August, on 1
+  March.
 * Facts that the text leaves to judgment ("mesmos serviços e mesma tecnologia", "gravidade da infracção e a culpa",
   "danos para terceiros", habilitation of the technician) are `Bool` inputs.
 * Data the statute takes from elsewhere (date of the "aviso" of artigo 106 n.º 2, date of entry into force) are parameters.
@@ -42,7 +42,8 @@ professional associations); 103 (updating of ITED technicians).
 * 67 n.º 2: the restriction to works up to class 2 applies to the technician who qualifies only through alínea d).
 * 75 n.º 3: a refusal given after the 20 working days does not undo the tacit grant, which exists
   from the day after the last day of the period. An express grant gives the title from its own
-  date.
+  date. Other reading, of the CPA (DL 4/2015 [anexo] art. 130 n.º 2): there is no tacit grant if
+  the notice of the decision is sent by the first working day after the end of the period.
 * 90 n.º 2: the 60 days to claim seized objects are read as an administrative period, because the
   objects are claimed from ICP-ANACOM. If they are not one, they are continuous days.
 * 89: the classification of n.os 5 and 6 is encoded as lists of (n.º, alínea); the alíneas "(Revogada.)" are not
@@ -50,11 +51,14 @@ professional associations); 103 (updating of ITED technicians).
   the matter: "capítulos ii, iii e iv" and "v e vi" are read as the chapters of this decree-law in which the provision
   concerned lies (artigo 87 is in chapter VII, artigo 105 in chapter VIII). The n.º 8 for n.º 1 is taken without chapter
   condition; all of artigos 6 to 26 lie in chapters II to IV, so both readings agree.
-* 89 n.os 11 to 14 (autarquias subject to the regime, duty not dispensed, attempt and negligence punishable, saving of
-  other regimes) are not computations and are left out.
+* 89 n.º 13: attempt and negligence halve both limits of the frame (Lei 99/2009 [corpo] art. 4,
+  `quadroPorForma`). N.ºs 11, 12 and 14 (autarquias subject to the regime, duty not dispensed,
+  saving of other regimes) are not computations and are left out.
 * 90 n.º 1 b): "primeira parte da alínea s)" is a flag. "ambos" is read as n.os 2 and 3.
 * 100 n.º 5: "entregues ... 30 dias após" is read as delivered on or after the 30th day; this makes the "sem prejuízo" of
   the end meaningful: the 30th day is covered by n.os 3 and 4 and by n.º 5 (`janela_100`).
+* 101: the period ran in 2009, but the rule on counting (art. 107) is cited in its text of 2017, the
+  only one in the base.
 * 103 n.º 4: the consequence "sob pena de revogação" is encoded as being liable to revocation.
 
 ## Findings
@@ -63,6 +67,12 @@ professional associations); 103 (updating of ITED technicians).
   content (`privacao_refere_alinea_revogada`). The other cited alíneas still exist, so the sanction
   stays attached to them. The republication in DL 92/2017 (anexo 2) has the same text in both
   articles.
+
+## Notes (not findings)
+* 90 n.º 1 a) punishes with the loss of «objectos, equipamentos e dispositivos ilícitos» the offence
+  of 89 n.º 2 z), which is now the connection to the network without the statement of
+  responsibility. The equipment that does not conform is in alínea cc). The reference exists and has
+  content, and the text does not prove that another alínea was meant.
 
 ## Left out
 64 n.º 3 as to the Código Civil rules of convocation; 67 n.os 4, 5, 69, 76 n.os 3 (approval of the model), 78 n.os 1, 4,
@@ -73,21 +83,17 @@ deadline (who must train, associations' duty).
 namespace Law.Acts.DL_123_2009.P002
 
 open Law
-open Law.Prazos (ccEnd cpaEnd pt roll)
+open Law.Prazos (addMonths calendario ccEnd cpaEnd emFalta roll)
 
 /-- `n` euros in cents. -/
 def eur (n : Nat) : Cents := (n : Int) * 100
-
-/-- `d` plus `n` months, day kept (may be a day that does not exist; only used for comparisons by `Date.key`). -/
-def addMonths (d : Date) (n : Nat) : Date :=
-  let t := d.y * 12 + (d.m - 1) + n
-  ⟨t / 12, t % 12 + 1, d.d⟩
 
 /-- Last day of an administrative period of `n` days that starts with an event on `inicio`.
 
 Source: DL 123/2009 [decreto] art. 107 (vigor 2017-08-01);
 DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
-def fimPrazo (inicio : Date) (n : Nat) : Date := Date.ofDays (cpaEnd pt false inicio.toDays n)
+def fimPrazo (inicio : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays n)
 
 /-- Delivery on `entrega` is within an administrative period of `n` days that starts on `inicio`. -/
 def noPrazoDias (inicio entrega : Date) (n : Nat) : Bool := decide (entrega ≤ fimPrazo inicio n)
@@ -135,7 +141,7 @@ b) e e) (vigor 1900-01-01). -/
 def oposicaoAlineaA (p : Pedido64) : Bool :=
   match p.instalada with
   | some (c, d) =>
-      c.equivalente && decide (d ≤ Date.ofDays (ccEnd pt p.comunicacao.toDays 60))
+      c.equivalente && decide (d ≤ Date.ofDays (ccEnd calendario p.comunicacao.toDays 60))
   | none => false
 
 /-- Source: DL 123/2009 [decreto] art. 64 n.º 1 b) (vigor 1900-01-01). Opposition is allowed when the building already has a collective
@@ -587,6 +593,40 @@ def quadro (g : Gravidade) (par : Nat) (capitulo : Nat) (p : Porte) : Option Int
   | .muitoGrave, 3 => some (quadroN10 p)
   | _, _ => none
 
+/-- How the offence was committed (89 n.º 13). -/
+inductive Forma
+  | dolo
+  | negligencia
+  | tentativa
+  deriving DecidableEq, Repr
+
+/-- The frame for the form of the offence: attempt and negligence halve the minimum and the maximum.
+Every limit is a whole number of euros, so the halves are exact in cents.
+
+Source: DL 123/2009 [decreto] art. 89 n.º 13 (vigor 2017-08-01); Lei 99/2009 [corpo] art. 4 (vigor
+1900-01-01). -/
+def quadroPorForma (f : Forma) (g : Gravidade) (par capitulo : Nat) (p : Porte) :
+    Option Intervalo :=
+  match f with
+  | .dolo => quadro g par capitulo p
+  | .negligencia | .tentativa => (quadro g par capitulo p).map fun q => ⟨q.min / 2, q.max / 2⟩
+
+/-- A very serious offence of n.º 2 by a small company: 4000 € to 50 000 € with intent, 2000 € to
+25 000 € by negligence. -/
+theorem negligencia_reduz_a_metade :
+    quadroPorForma .dolo .muitoGrave 2 0 .pequenaEmpresa = some ⟨eur 4000, eur 50000⟩ ∧
+      quadroPorForma .negligencia .muitoGrave 2 0 .pequenaEmpresa =
+        some ⟨eur 2000, eur 25000⟩ := by
+  decide
+
+/-- The halves lose no cent in any of the four tables. -/
+theorem metades_exatas :
+    ∀ q ∈ [quadroN7, quadroN8, quadroN9, quadroN10], ∀ p : Porte,
+      2 * ((q p).min / 2) = (q p).min ∧ 2 * ((q p).max / 2) = (q p).max := by
+  intro q hq p
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl <;> cases p <;> decide
+
 /-- Source: DL 123/2009 [decreto] art. 89 n.º 3 i), n.º 1 (vigor 2017-08-01). Opposing an individual infrastructure outside the
 situations of artigo 64 (n.º 1 a), b) and n.º 2) is the offence of 89 n.º 3 i). -/
 def contraOrdenacaoOposicaoIndevida (p : Pedido64) (opos : Bool) : Bool := opos && !podeOporSe p
@@ -675,12 +715,24 @@ def duracaoAdmissivel (s : Sancao) (meses : Nat) : Bool :=
   | _ => decide (meses ≤ 24)
 
 /-- Seized objects that, after notification of the interested parties, are not claimed within 60
-days are lost to the State. `hoje` is later than the last day.
+days are lost to the State. `reclamacao` is the date of the claim; one made after the last day does
+not prevent the loss.
 
 Source: DL 123/2009 [decreto] art. 90 n.º 2 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
 (vigor 2017-08-01). -/
-def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamado : Bool) : Bool :=
-  !reclamado && decide (fimPrazo notificacao 60 < hoje)
+def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamacao : Option Date) : Bool :=
+  emFalta (fimPrazo notificacao 60) hoje reclamacao
+
+/-- A claim inside the period keeps the objects, whatever the day. -/
+theorem reclamacao_no_prazo_evita_perda (n hoje r : Date) (h : r ≤ fimPrazo n 60) :
+    perdidoPorNaoReclamacao n hoje (some r) = false := by
+  simp [perdidoPorNaoReclamacao, emFalta, h]
+
+/-- Notified on 2 March 2026: the 60th working day is 27 May. A claim of the 28th is late. -/
+example :
+    fimPrazo ⟨2026, 3, 2⟩ 60 = ⟨2026, 5, 27⟩ ∧
+      perdidoPorNaoReclamacao ⟨2026, 3, 2⟩ ⟨2026, 6, 8⟩ (some ⟨2026, 5, 28⟩) = true := by
+  decide +kernel
 
 /-- Source: DL 123/2009 [decreto] art. 90 n.º 4 (vigor 2013-09-08). A title attributed by ICP-ANACOM is suspended for the same period as
 the interdiction applied to its holder (in months; none if there is no such title). -/
@@ -739,9 +791,11 @@ def medidaAdmissivel (grave reiterado : Bool) (artigoViolado : Nat) (m : Medida9
      | .suspensao n => decide (n ≤ 6)
      | _ => true)
 
-/-- Source: DL 123/2009 [decreto] art. 94-A n.º 4 (vigor 2013-09-08). After a revocation no new title may be issued before six months
-have elapsed from the date of the revocation (`hoje` on or after the same day six months later). -/
-def novoTituloPermitido (revogacao hoje : Date) : Bool := decide (addMonths revogacao 6 ≤ hoje)
+/-- After a revocation no new title may be issued before six months have elapsed from its date. The
+same day six months later is still inside them.
+
+Source: DL 123/2009 [decreto] art. 94-A n.º 4 (vigor 2013-09-08). -/
+def novoTituloPermitido (revogacao hoje : Date) : Bool := decide (addMonths revogacao 6 < hoje)
 
 /-- Source: DL 123/2009 [decreto] art. 94-A n.º 1, n.º 2, n.º 5 (vigor 2013-09-08). The infringer is notified to hand in the title
 voluntarily at ICP-ANACOM, under pain of seizure, when it is revoked for falsity or a measure of n.º 2 is applied. -/
@@ -752,11 +806,12 @@ theorem suspensao_max_seis_meses :
     medidaAdmissivel true false 76 (.suspensao 6) = true ∧ medidaAdmissivel true false 76 (.suspensao 7) = false ∧
     medidaAdmissivel true false 70 .revogacaoTotal = false ∧ medidaAdmissivel false false 76 .revogacaoTotal = false := by decide
 
-/-- Revoked on 31 August 2020: a new title is possible on 1 March 2021 but not on 28 February 2021 (reading in the header);
-revoked on 15 March: possible on 15 September, not on 14 September. -/
+/-- Revoked on 31 August 2020: a new title is possible on 1 March 2021 but not on 28 February;
+revoked on 15 March: possible on 16 September, not on the 15th. -/
 theorem seis_meses_exatos :
     novoTituloPermitido ⟨2020, 8, 31⟩ ⟨2021, 2, 28⟩ = false ∧ novoTituloPermitido ⟨2020, 8, 31⟩ ⟨2021, 3, 1⟩ = true ∧
-    novoTituloPermitido ⟨2020, 3, 15⟩ ⟨2020, 9, 14⟩ = false ∧ novoTituloPermitido ⟨2020, 3, 15⟩ ⟨2020, 9, 15⟩ = true := by decide
+    novoTituloPermitido ⟨2020, 3, 15⟩ ⟨2020, 9, 15⟩ = false ∧
+    novoTituloPermitido ⟨2020, 3, 15⟩ ⟨2020, 9, 16⟩ = true := by decide
 
 /-! ## Artigo 100: transitional regime of the ITUR -/
 
@@ -820,26 +875,28 @@ Source: DL 123/2009 [decreto] art. 103 n.ºs 3 e 4 (vigor 1900-01-01); DL 123/20
 (vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01); DL 47344/1966 [anexo]
 art. 279 c) (vigor 1900-01-01). -/
 def prazoFormacaoFim (aviso : Date) : Date :=
-  Date.ofDays (roll pt.opn (Law.Prazos.addMonths aviso 12).toDays)
+  Date.ofDays (roll calendario.opn (addMonths aviso 12).toDays)
 
 /-- Aviso of 29 February 2024: the year ends on Friday, 28 February 2025. -/
 example : prazoFormacaoFim ⟨2024, 2, 29⟩ = ⟨2025, 2, 28⟩ := by
   decide +kernel
 
-/-- Source: DL 123/2009 [decreto] art. 103 n.º 3, n.º 4 (vigor 1900-01-01). A technician not covered by a professional association must prove
-to ICP-ANACOM, within that year, that he did the training, otherwise his registration is liable to revocation. `prova` is the date of
-the proof, `hoje` the date of the assessment. -/
-def inscricaoSujeitaARevogacao (naoAbrangidoPorAssociacao : Bool) (aviso hoje : Date) (prova : Option Date) : Bool :=
-  naoAbrangidoPorAssociacao &&
-    (match prova with
-     | none => decide (prazoFormacaoFim aviso < hoje)
-     | some p => decide (prazoFormacaoFim aviso < p))
+/-- A technician not covered by a professional association must prove to ICP-ANACOM, within that
+year, that the training was done, otherwise the registration is liable to revocation. `prova` is the
+date of the proof, `hoje` the date of the assessment: nothing is missing before the year has ended.
+
+Source: DL 123/2009 [decreto] art. 103 n.ºs 3 e 4 (vigor 1900-01-01). -/
+def inscricaoSujeitaARevogacao (naoAbrangidoPorAssociacao : Bool) (aviso hoje : Date)
+    (prova : Option Date) : Bool :=
+  naoAbrangidoPorAssociacao && emFalta (prazoFormacaoFim aviso) hoje prova
 
 /-- Aviso of 10 January 2020: the year ends on Sunday, 10 January 2021, so the proof of the 11th is
-in time and that of the 12th is not. Without proof the registration is exposed from the 12th. -/
+in time and that of the 12th is not. Without proof, or with one of a later day, the registration is
+exposed from the 12th. -/
 theorem prazo_um_ano :
     inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ none = false ∧
     inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 12⟩ none = true ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ (some ⟨2021, 1, 12⟩) = false ∧
     inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 11⟩) = false ∧
     inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 12⟩) = true := by
   decide +kernel
