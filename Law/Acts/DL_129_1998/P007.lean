@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 
@@ -83,6 +84,7 @@ import Law.Prazos.Suspensos
 namespace Law.Acts.DL_129_1998.P007
 open Law Date
 open Law.Civil.GeralObrigacoes (addMonths addYears)
+open Law.Prazos (maisDeMeses)
 
 /-! ## Decreto art. 13 — entry into force -/
 
@@ -127,23 +129,19 @@ law degree, assigned to the DS RNPC, classification "não inferior à de Bom". -
 def art4Base (c : ConservadorCandidate) : Bool :=
   c.tecnicoSuperiorGEPMJ && c.licenciadoDireito && c.afectoDSRNPC && c.classificacaoAtLeastBom
 
-/-- More than `limit` months, for a time given as whole months and the days beyond them. -/
-def moreThanMonths (limit months days : Nat) : Bool :=
-  decide (limit < months) || (months == limit && decide (0 < days))
-
 /-- Source: DL 129/1998 [decreto] art. 4 n.º 1 a)-b) (vigor 1900-01-01). 2.ª classe: "mais de oito
 anos" of legal support to the RNPC; 3.ª classe: "mais de três anos"; regardless of current
 category. -/
 def art4Eligible (c : ConservadorCandidate) : ConservadorClass → Bool
   | .segunda =>
-    art4Base c && moreThanMonths (8 * 12) c.monthsLegalSupportRNPC c.daysLegalSupportRNPC
+    art4Base c && maisDeMeses (8 * 12) c.monthsLegalSupportRNPC c.daysLegalSupportRNPC
   | .terceira =>
-    art4Base c && moreThanMonths (3 * 12) c.monthsLegalSupportRNPC c.daysLegalSupportRNPC
+    art4Base c && maisDeMeses (3 * 12) c.monthsLegalSupportRNPC c.daysLegalSupportRNPC
 
 /-- Eligibility for the 2.ª classe implies eligibility for the 3.ª classe. -/
 theorem art4_segunda_implies_terceira (c : ConservadorCandidate) :
     art4Eligible c .segunda = true → art4Eligible c .terceira = true := by
-  simp [art4Eligible, moreThanMonths]
+  simp [art4Eligible, maisDeMeses]
   intro h1 h2
   exact ⟨h1, by omega⟩
 
@@ -151,7 +149,7 @@ theorem art4_segunda_implies_terceira (c : ConservadorCandidate) :
 theorem art4_exactly_three_years_ineligible (c : ConservadorCandidate)
     (h : c.monthsLegalSupportRNPC = 36) (hd : c.daysLegalSupportRNPC = 0) :
     art4Eligible c .terceira = false ∧ art4Eligible c .segunda = false := by
-  simp [art4Eligible, moreThanMonths, h, hd]
+  simp [art4Eligible, maisDeMeses, h, hd]
 
 /-- Three years and twenty days already qualify for the 3.ª classe. -/
 example : art4Eligible ⟨true, true, true, true, 36, 0⟩ .terceira = false ∧

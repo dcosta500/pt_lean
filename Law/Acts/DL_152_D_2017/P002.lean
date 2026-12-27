@@ -83,7 +83,8 @@ use (art. 13 n.º 3); producers of oils entirely consumed in the process may be 
 namespace Law.Acts.DL_152_D_2017.P002
 
 open Law
-open Law.Prazos (calendario cpaEnd dentroDeDiasUteis emFalta fimDiasUteis fimDoPrazo passaFim)
+open Law.Prazos (calendario dentroDeDiasUteis emFalta fimDiasSeguidos fimDiasUteis fimDoPrazo
+  passaFim)
 
 /-! ## Helpers -/
 
@@ -93,12 +94,6 @@ def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, min t.d (Date.daysI
 /-- `t` is not before `start` nor after the last of `n` consecutive days, passed from a Sunday or
 holiday. -/
 def withinDays (start t : Date) (n : Nat) : Bool := decide (start ≤ t ∧ t ≤ fimDoPrazo start n)
-
-/-- Last of `n` consecutive days of a period of the administrative procedure. If the service is
-closed on it, it passes to the next working day.
-Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
-def fimConsecutivos (inicio : Date) (n : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario true inicio.toDays n)
 
 /-- `t` is not before `start` nor after the last of the `n` working days that follow it. -/
 def withinWorkingDays (cal : Nat → Bool) (start t : Date) (n : Nat) : Bool :=
@@ -448,10 +443,10 @@ def applicationComplete (electronic : Bool) (provided : CadernoItem → Bool) (s
   electronic && requiredCadernoItems.all provided && stakeholdersConsulted
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 7 (vigor 2024-05-18). APA and DGAE give their view within 150 consecutive days. -/
-def opinionDeadline (submitted : Date) : Date := fimConsecutivos submitted 150
+def opinionDeadline (submitted : Date) : Date := fimDiasSeguidos submitted 150
 
 /-- Source: DL 152-D/2017 [decreto] art. 16 n.º 9 (vigor 2024-05-18). The licence decision is issued within 190 days of submission. -/
-def licenceDecisionDeadline (submitted : Date) : Date := fimConsecutivos submitted 190
+def licenceDecisionDeadline (submitted : Date) : Date := fimDiasSeguidos submitted 190
 
 /-- Both periods end on Saturday, 14 March 2026, and pass to Monday the 16th. -/
 example : opinionDeadline ⟨2025, 10, 15⟩ = ⟨2026, 3, 16⟩ ∧

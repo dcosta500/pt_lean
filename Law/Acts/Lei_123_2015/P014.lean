@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Profissoes.Ordens
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 123/2015, Anexo (Estatuto da Ordem dos Engenheiros): vacancies, elections, referendum, discipline (batch 014)
@@ -89,6 +90,7 @@ import Law.Profissoes.Ordens
 namespace Law.Acts.Lei_123_2015.P014
 
 open Law
+open Law.Prazos (maisDeMeses)
 
 /-! ## Vacancies and mandates (arts. 62, 63, 67, 68) -/
 
@@ -178,17 +180,13 @@ theorem no_extraordinary_for_bastonario_organ (v s d : Nat) :
 the months they serve, entering at month `m`. -/
 def substituteServes (m : Nat) : Nat := mandateMonths - m
 
-/-- More than `limit` months: `days` are the days beyond the whole `months`. -/
-def moreThanMonths (limit months days : Nat) : Bool :=
-  decide (limit < months) || (months == limit && decide (0 < days))
-
 /-- Source: Lei 123/2015 [anexo] art. 68 n.º 1 (vigor 2024-04-01). Mandates of suplentes, of members
 elected in extraordinary elections, appointed or co-opted, not exceeding 18 months, do not count for
 art. 63.
 
 `days`: days served beyond the whole months. -/
 def countsForRenewal (substitute : Bool) (served days : Nat) : Bool :=
-  !substitute || moreThanMonths 18 served days
+  !substitute || maisDeMeses 18 served days
 
 /-- A mandate of 18 months and ten days exceeds 18 months; one of 18 months to the day does not. -/
 example : countsForRenewal true 18 10 = true ∧ countsForRenewal true 18 0 = false := by decide
@@ -197,7 +195,7 @@ example : countsForRenewal true 18 10 = true ∧ countsForRenewal true 18 0 = fa
 whole months) counts for art. 63 only if `m` is before the half (month 18). -/
 theorem substitute_counts_iff_first_half (m : Nat) (hm : m ≤ 36) :
     countsForRenewal true (substituteServes m) 0 = true ↔ m < 18 := by
-  unfold countsForRenewal moreThanMonths substituteServes mandateMonths
+  unfold countsForRenewal maisDeMeses substituteServes mandateMonths
   simp
   omega
 
@@ -465,7 +463,7 @@ years of effective practice without sanction.
 
 `daysWithoutSanction`: days beyond the whole months. -/
 def attenuatingPractice (monthsWithoutSanction daysWithoutSanction : Nat) : Bool :=
-  moreThanMonths 60 monthsWithoutSanction daysWithoutSanction
+  maisDeMeses 60 monthsWithoutSanction daysWithoutSanction
 
 /-- Five years and twenty days are more than five years; five years to the day are not. -/
 example : attenuatingPractice 60 20 = true ∧ attenuatingPractice 60 0 = false := by decide

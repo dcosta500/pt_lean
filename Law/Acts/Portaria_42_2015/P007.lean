@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 
 /-!
@@ -48,7 +49,7 @@ Art. 4 b)/c) and 10 b)/c) "sem prejuízo de outras distâncias previstas em legi
 namespace Law.Acts.Portaria_42_2015.P007
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths addMonths_lt)
 
 /-! ## Art. 2 — categories -/
 
@@ -114,19 +115,6 @@ def isSmallSire (a : Animal) : Bool :=
 
 /-- Source: Portaria 42/2015 [corpo] art. 2 y) (vigor 1900-01-01). Sanitary barrier: outer fence at least 1,2 m high (mm). -/
 def barrierFenceOk (heightMm : Nat) : Bool := decide (1200 ≤ heightMm)
-
-/-- A longer period ends on a later day. -/
-theorem addMonths_lt (t : Date) {a b : Nat} (h : a < b) : addMonths t a < addMonths t b := by
-  have dim : ∀ y m, min t.d (Date.daysInMonth y m) ≤ 31 := by
-    intro y m
-    unfold Date.daysInMonth
-    (repeat' split) <;> omega
-  show Date.key _ < Date.key _
-  simp only [addMonths, Date.key]
-  have h1 := dim (t.y + (t.m - 1 + a) / 12) ((t.m - 1 + a) % 12 + 1)
-  generalize min t.d (Date.daysInMonth _ _) = x at h1 ⊢
-  generalize min t.d (Date.daysInMonth _ _) = z
-  omega
 
 /-- On the day it completes 24 months, an uncalved bovine falls in no adult/young bovine category
 (vitelo, novilho, vaca, touro, boi), whatever its sex or purpose. -/

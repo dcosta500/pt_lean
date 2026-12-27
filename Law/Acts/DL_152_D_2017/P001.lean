@@ -83,13 +83,7 @@ it (RGGR), which is a fact and not a test.
 namespace Law.Acts.DL_152_D_2017.P001
 
 open Law
-open Law.Prazos (addMonths calendario cpaEnd emFalta fimDoPrazo passaFim)
-
-/-- Last of `n` consecutive days of a period of the administrative procedure. If the service is
-closed on it, it passes to the next working day.
-Source: DL 4/2015 [anexo] art. 87 b), f) (vigor 1900-01-01). -/
-def fimConsecutivos (inicio : Date) (n : Nat) : Date :=
-  Date.ofDays (cpaEnd calendario true inicio.toDays n)
+open Law.Prazos (addMonths emFalta fimDiasSeguidos fimDoPrazo passaFim)
 
 /-! ## Art. 3: definitions with a decidable content -/
 
@@ -523,7 +517,7 @@ def mustGrantAuthorisation (technicalCapacity financialCapacity : Bool) : Bool :
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.º 15 (vigor 2024-03-27). Latest date of the joint opinion of APA and DGAE: 120
 consecutive days from the application (second paragraph numbered 15 in the text). -/
-def opinionLatest (applied : Date) : Date := fimConsecutivos applied 120
+def opinionLatest (applied : Date) : Date := fimDiasSeguidos applied 120
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 16, 17 (vigor 2024-03-27). Decision period in days: 120 consecutive days, 90 for a
 renewal. -/
@@ -532,12 +526,12 @@ def decisionDays (renewal : Bool) : Nat := if renewal then 90 else 120
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 16, 17 (vigor 2024-03-27). Decision deadline if the period runs from the
 application (parallel reading). -/
 def decisionLatestParallel (applied : Date) (renewal : Bool) : Date :=
-  fimConsecutivos applied (decisionDays renewal)
+  fimDiasSeguidos applied (decisionDays renewal)
 
 /-- Source: DL 152-D/2017 [decreto] art. 9 n.ºs 15, 16, 17 (vigor 2024-03-27). Decision deadline if the period runs from the
 joint opinion, issued at the latest deadline (sequential reading). -/
 def decisionLatestSequential (applied : Date) (renewal : Bool) : Date :=
-  fimConsecutivos (opinionLatest applied) (decisionDays renewal)
+  fimDiasSeguidos (opinionLatest applied) (decisionDays renewal)
 
 theorem decision_readings_differ :
     decisionLatestParallel ⟨2024, 1, 1⟩ false ≠ decisionLatestSequential ⟨2024, 1, 1⟩ false := by
