@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Decreto-Lei n.º 34/2008, Anexo III (Regulamento das Custas Processuais), batch 014
@@ -28,11 +29,17 @@ import Law.Common
   So the floor and the minimum instalments are coherent; no value is eligible yet unable to use its regime.
 * `art33_colectiva_fewer_instalments`: between 12 UC and 20 UC a pessoa colectiva may have only 6 instalments while a
   pessoa singular may have 12 — a deliberate difference of the text, recorded, not a finding.
-* Art. 33 n.º 3: the first instalment's deadline is counted as 10 calendar days with `Date.addDays` (how procedural
-  periods are counted is not stated in this article). Later instalments fall "no dia correspondente" of each month;
-  `art33_corresponding_day_may_not_exist` shows that a first payment on 31 January gives a nonexistent 31 February.
-  The article does not say what happens then; recorded as a note (general period-computation rules, not read here,
-  may resolve it).
+* Art. 33 n.º 3, first instalment: the 10 days follow the CPC (`fimProcessual`), art. 138:
+  continuous days, suspended in the judicial holidays unless the process is urgent (`urgente`, an
+  input), and an end on a day the courts are closed moves to the next working day. The three days
+  with a fine of CPC art. 139 n.º 5 do not apply to payments (RCP art. 40). The calendar is
+  `Law.Prazos.calendario`; regional and municipal holidays and tolerância de ponto (art. 138
+  n.º 3) are not in it.
+* Art. 33 n.º 3, later instalments: «no dia correspondente» is read with CC arts. 279 c) and 296, so
+  a month without that day ends on its last day, and the date then moves to a working day (CPC
+  art. 138 n.º 2). Each is counted from the first payment, not from the previous date, so the 31st
+  comes back. These are dates and not periods in days: they are not suspended in the judicial
+  holidays; the other reading suspends them.
 * Art. 32 n.º 2: "valor igual ou superior ao valor em dívida" is `transferred ≥ due`, with the proof in the process
   as a Bool input.
 * Art. 32 n.º 3: for a pessoa colectiva the procedure is mandatory; we read this as: the court pays a pessoa
@@ -40,11 +47,12 @@ import Law.Common
 * Art. 32 n.º 5: an insufficient deposit still allows the request if the shortfall is paid in the same period.
 * Art. 32 n.º 6: the usable amount is the prison account balance minus the fundo de apoio à reinserção social, never
   below zero. Art. 32 n.º 7's trigger: period elapsed, no payment, and (for a prisoner) no n.º 6 request.
-* Art. 37 n.º 1: the five years are added to the year of the notification (29 February clamped to 28). The text
-  counts the period, for both the "crédito por custas" and the right to a refund, "a contar da data em que o titular
-  foi notificado do direito a requerer a respectiva devolução"; that trigger fits only the refund right. We take the
-  start date as an input for both and record the oddity as a note (the start of prescription of the custas credit is
-  not otherwise given in this article; it may be a drafting compression, not shown to change any rule).
+* Art. 37 n.º 1: the five years are counted as months (`addMonths`; 29 February clamps to 28). The
+  text counts the period, for both the "crédito por custas" and the right to a refund, "a contar
+  da data em que o titular foi notificado do direito a requerer a respectiva devolução"; that
+  trigger fits only the refund right. We take the start date as an input for both and record the
+  oddity as a note (the start of prescription of the custas credit is not otherwise given in this
+  article; it may be a drafting compression, not shown to change any rule).
 * Art. 37 n.º 3: simple interest on the deposited amount at the given rate (milli-percent per year) for the days from
   deposit to notification, over a parameter `dayBasis`; kept exact as numerator and denominator (no rounding rule).
 
@@ -59,6 +67,13 @@ Art. 32 n.º 8 (forms of payment by portaria). Art. 37 n.º 2 (revoked). Art. 33
 namespace Law.Acts.DL_34_2008.P014
 
 open Law
+open Law.Prazos (addMonths calendario cpcEnd roll)
+
+/-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Last day of a period of
+`dias` days after `inicio`, without the three days with a fine of CPC art. 139 n.º 5, which RCP art.
+40 keeps out of payments. -/
+def fimProcessual (urgente : Bool) (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpcEnd calendario urgente inicio.toDays dias)
 
 /-! ## Art. 32 — Pagamento voluntário -/
 
@@ -152,15 +167,34 @@ def planValid (uc : Cents) (p : Person) (value : Cents) (reasoned : Bool) (reque
     decide (1 ≤ k) && decide (k ≤ maxInstalments uc p value) &&
     minInstalmentOk uc p value m && decide ((k : Int) * m ≤ value)
 
-/-- Source: DL 34/2008 [anexo3] art. 33 n.º 3 (vigor 2020-04-01). The first instalment is due within 10 days of the
-notification of the order granting the request. -/
-def firstInstalmentDeadline (notification : Date) : Date := notification.addDays 10
+/-- Source: DL 34/2008 [anexo3] art. 33 n.º 3 (vigor 2020-04-01). The first instalment is due within
+10 days of the notification of the order granting the request. -/
+def firstInstalmentDeadline (urgente : Bool) (notification : Date) : Date :=
+  fimProcessual urgente notification 10
 
-/-- Source: DL 34/2008 [anexo3] art. 33 n.º 3 (vigor 2020-04-01). Instalment `i` (0 = first) falls on the day of the
-month corresponding to the first payment, `i` months later (the date may not exist; see the theorem below). -/
+/-- Notified on 10 July 2026: the last day is 7 September, and 20 July in an urgent process. -/
+example : firstInstalmentDeadline false ⟨2026, 7, 10⟩ = ⟨2026, 9, 7⟩ ∧
+    firstInstalmentDeadline true ⟨2026, 7, 10⟩ = ⟨2026, 7, 20⟩ := by
+  decide +kernel
+
+/-- Source: DL 34/2008 [anexo3] art. 33 n.º 3 (vigor 2020-04-01). Day of instalment `i` (0 = the
+first payment itself): the corresponding day `i` months after the first payment, passed to a working
+day.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) e 296 (vigor 1900-01-01). A month without that day ends
+on its last day.
+
+Source: Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). An end on a day the courts are closed
+moves to the next working day. -/
 def instalmentDueDate (firstPayment : Date) (i : Nat) : Date :=
-  let mm := firstPayment.m - 1 + i
-  ⟨firstPayment.y + mm / 12, mm % 12 + 1, firstPayment.d⟩
+  if i = 0 then firstPayment
+  else Date.ofDays (roll calendario.opn (addMonths firstPayment i).toDays)
+
+/-- First payment on 31 January 2026: 28 February is a Saturday, so the second instalment is due on
+2 March; the third is due on 31 March. -/
+example : [0, 1, 2].map (instalmentDueDate ⟨2026, 1, 31⟩) =
+    [⟨2026, 1, 31⟩, ⟨2026, 3, 2⟩, ⟨2026, 3, 31⟩] := by
+  decide +kernel
 
 /-- Source: DL 34/2008 [anexo3] art. 33 n.º 4 (vigor 2020-04-01). Failure to pay one instalment makes all the
 following ones due: the instalments due at once after a default on instalment `j` of `k`. -/
@@ -203,25 +237,17 @@ theorem art33_cliff_singular (uc : Cents) (huc : 0 < uc) :
     · have : ¬ (uc + 1) / 2 ≥ uc := by omega
       simp [h1, this]
 
-/-- "No dia correspondente" can name a nonexistent date: first payment on 31 January gives 31 February. -/
-theorem art33_corresponding_day_may_not_exist :
-    (instalmentDueDate ⟨2027, 1, 31⟩ 1).valid = false := by decide
-
 /-! ## Art. 37 — Prescrição -/
 
 /-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Prescription period in years, unless a special law
 provides otherwise. -/
 def prescriptionYears (specialLawYears : Option Nat) : Nat := specialLawYears.getD 5
 
-/-- Add whole years, clamping 29 February to 28 February in a common year. -/
-def addYears (t : Date) (n : Nat) : Date :=
-  let y := t.y + n
-  ⟨y, t.m, min t.d (Date.daysInMonth y t.m)⟩
-
-/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). The custas credit and the right to the refund of
-deposits prescribe five years (or the special-law period) after the notification of the right to request the refund. -/
+/-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). The custas credit and the right to
+the refund of deposits prescribe five years (or the special-law period) after the notification of
+the right to request the refund. -/
 def prescriptionDate (notification : Date) (specialLawYears : Option Nat) : Date :=
-  addYears notification (prescriptionYears specialLawYears)
+  addMonths notification (12 * prescriptionYears specialLawYears)
 
 /-- Source: DL 34/2008 [anexo3] art. 37 n.º 1 (vigor 2019-04-27). Whether the credit/right is
 prescribed on `today`.

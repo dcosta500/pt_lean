@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 34/2008 and its Anexo III (Regulamento das Custas Processuais, RCP), batch 013
@@ -20,9 +20,17 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
 ## Modelling choices and readings
 * Money in cents (`Nat`); the UC, tables i-A to v and the transport rates are parameters (the tables are not part of
   these articles). Where the text uses ½ UC, 1/10 UC or 0,30 €, amounts are returned in tenths of a cent (`deci`).
-* Days are day numbers; a term of `k` days counted from day `t` ends on day `t + k` (raw last day; procedural
-  counting and transfer to the next working day are not applied). Art. 14 n.ºs 7-8 use `Law.Date` with
-  `Law.Prazos.addMonths` (CC 279 c)) for the six months.
+* The periods are counted by CPC art. 138 (`fimProcessual`): continuous days, suspended in the
+  judicial holidays unless the process is urgent (`urgente`, an input), and an end on a day the
+  courts are closed moves to the next working day. Art. 13 n.º 1 applies the CPC to the payment of
+  the taxa, also in criminal, contra-ordenação, administrative and tax processes; we count the other
+  periods of the Regulation the same way. The calendar is `Law.Prazos.calendario`; regional and
+  municipal holidays and tolerância de ponto (art. 138 n.º 3) are not in it. A default exists only
+  after the last day (`emFalta`).
+* Art. 40 of the Regulation («aos prazos previstos para pagamentos no presente Regulamento não se
+  aplica o disposto no n.º 5 do artigo 139.º do Código de Processo Civil») speaks of payments only.
+  So the three working days with a fine do not apply to payments. For the other acts (the nota, the
+  complaints, the appeal of art. 27 n.º 6) they may apply, and they are not modelled.
 * Judgments left to the judge or the registry ("especial complexidade", "manifesta improcedência", "culpa grave",
   "insuficiência económica") are `Bool` inputs.
 * Art. 26 n.º 3 a): "na proporção do vencimento" is `winnerTaxa * wonNum / wonDen` with floor division; 50 % in
@@ -34,18 +42,44 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
   reductions are encoded.
 * Art. 13 n.º 3 vs n.º 7: a heavy-litigant company that is also a coligada falls under table i-C (n.º 3) and i-B
   (n.º 7); no priority is stated. Both selectors are given; `art13_heavy_coligada_conflict` shows they differ.
-* Art. 23 n.º 3: "o prazo referido no número anterior" may be the 10-day term of art. 20 n.º 1 (the other party's
-  window then coincides with the late-payment window of n.º 2) or the 5-day grace period (it follows it).
-  Both readings are given (`OtherPartyReading`).
+* Art. 23 n.º 3: "o prazo referido no número anterior" may be the 10-day term of art. 20 n.º 1 (the
+  other party then has until the end of the late-payment window of n.º 2) or the 5-day grace period
+  (it has five days more). Both readings are given (`OtherPartyReading`).
+* Art. 23 n.ºs 2-3: a term and the days that follow it are counted as one period from the notice:
+  10, 15 and, under `afterGracePeriod`, 20 days. In the other reading the five days start at the
+  term already moved to a working day (CPC art. 138 n.º 2); they then never end earlier, and
+  sometimes end later.
+* Art. 23 n.º 3: the other party has only an upper limit, so paying earlier is never worse. In the
+  other reading «nos cinco dias posteriores» is a window that opens only after the term.
 * Art. 29 n.º 1: the list of dispensations ends "c) ... ; e d)". Read conjunctively it can never apply: b) needs an
   insolvency process and c) an enforcement process (`art29_conjunctive_unreachable`). It is read disjunctively.
   Drafting slip, not a finding.
 * Art. 4 n.º 1 l) (menores, maiores acompanhados, ausentes e incertos) and p) (incapazes, ausentes e incertos) overlap;
-  redundant, harmless. Art. 13 n.º 2 cites "n.º 3 do artigo 13.º" of the table i-A/C; kept as written.
+  redundant, harmless.
+* Art. 13 n.º 2: «na parte relativa ao n.º 3 do artigo 13.º» limits table i-C to the filings of
+  n.º 3. A i-C applied by the judge under art. 6 n.º 5 is not paid in two instalments.
 * Art. 4 n.º 1 n) (exempt below 20 UC) and art. 15 n.º 1 d) (dispensed from prior payment at 20 UC or more) split
   every civil claim in criminal proceedings exactly in two: `civilClaim_partition`.
 * Art. 25 n.º 2 d) and art. 26 n.º 3 c), n.º 5: when the fees exceed the 26 c) value they need not be listed and the
   cap of n.º 5 does not apply; the "nota referida na alínea d)" is read as the nota justificativa itself.
+* Art. 14 n.º 4 is decided on the day of the hearing or evidentiary step. The additional 10 days of
+  n.º 3 prevail («Sem prejuízo do prazo adicional»): before they have ended no evidence is lost,
+  and a payment after them but by that day keeps it. In the other reading only the day of the
+  hearing counts, and a hearing within the 10 days bars the evidence.
+* Art. 14 n.º 5: the «artigo seguinte» is read as art. 14-A («Não pagamento da segunda prestação»).
+* Art. 14 n.º 8: the six months end on a day the IGFEJ is open (CPA art. 87 f)). The 90 days of
+  n.º 7 are how long the proof is valid, and do not move.
+* Art. 14 n.º 9: the Acórdão do Tribunal Constitucional n.º 69/2024 (the database keeps its note on
+  art. 14 of the Decreto) declared unconstitutional the «norma que impõe a obrigatoriedade de
+  pagamento do remanescente da taxa de justiça ao réu que venceu totalmente o processo», resulting
+  from n.º 9. The text used here dispenses whoever is not condemned (`remainderPayer`), in line with
+  the ruling.
+* Art. 26-A n.º 2: the Acórdão do Tribunal Constitucional n.º 269/2025 declared unconstitutional,
+  with força obrigatória geral and «efeitos a partir de 27 de abril de 2019», the reading «segundo a
+  qual o tribunal não pode dispensar o depósito do valor integral do valor das notas justificativas
+  quando o considere excessivamente oneroso ou arbitrário». What the judge dispenses is an input.
+* Art. 27 n.º 6: the 15 days are counted as days of the CPC. The other reading, two weeks (CC
+  art. 279 d), «quinze dias»), is not followed.
 
 ## Findings
 * `art13_exactly200_heavy_but_unlisted` (Anexo III art. 13 n.ºs 3 and 5): n.º 3 applies the
@@ -58,15 +92,26 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
   does not).
 
 ## Left out
-Art. 4 n.º 1 / n.º 2 grounds other than h), j), n) are enumerated as tags (their conditions are qualitative).
-Art. 13 n.º 1 (subsidiary application of the CPC), art. 17 n.ºs 1-3 and 7 (who fixes, modalities, medical
-examinations under another diploma), art. 20 n.º 4, art. 25 n.º 2 a)-c), e) (contents of the nota), art. 29 n.ºs 2-5
-and art. 31 n.º 2, 4 (procedure). Tables i-A to v.
+Art. 4 n.º 1 / n.º 2 grounds other than h), j), n) are enumerated as tags (their conditions are
+qualitative). Art. 5 n.º 1; art. 6 n.ºs 1, 2 and 5; art. 7 n.ºs 1, 3-5, 8 and 9; art. 13 n.º 1
+(subsidiary application of the CPC); art. 14 n.º 1; art. 17 n.ºs 1-3 and 7 (who fixes, modalities,
+medical examinations under another diploma); art. 20 n.º 4; art. 25 n.º 2 a)-c), e) (contents of
+the nota) and n.º 4; art. 26 n.ºs 1 and 2; art. 26-A n.º 4; art. 27 n.º 4; art. 29 n.ºs 2-5 and
+art. 31 n.ºs 2 and 4 (procedure). Tables i-A to v.
 -/
 
 namespace Law.Acts.DL_34_2008.P013
 
 open Law
+open Law.Prazos (addMonths calendario cpcEnd emFalta roll)
+
+/-! ## The periods of the process -/
+
+/-- Source: Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). Last day of a period of
+`dias` days after `inicio`, without the three days with a fine of CPC art. 139 n.º 5, which RCP art.
+40 keeps out of payments. -/
+def fimProcessual (urgente : Bool) (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpcEnd calendario urgente inicio.toDays dias)
 
 /-! ## Decreto art. 17 -/
 
@@ -141,9 +186,10 @@ def exemptPaysPartyCosts (economicInsufficiency : Bool) : Bool := !economicInsuf
 inductive Charge | taxaJustica | encargo | multaOuPenalidade
   deriving DecidableEq
 
-/-- Source: DL 34/2008 [anexo3] art. 5 n.ºs 3-4 (vigor 2026-12-01). The UC applicable to the taxa de justiça is the
-one in force when the process starts (whenever the taxa is paid); for encargos, multas and penalties, the one in
-force when the taxable or penalised act is done. -/
+/-- Source: DL 34/2008 [anexo3] art. 5 n.ºs 3-4 (vigor 2026-12-01). The UC of the taxa de justiça is
+that of the start of the process (whenever it is paid); for encargos, multas and penalties, that of
+the day of the taxable or penalised act. `processStart` is the start of each acção, execução,
+incidente, procedimento cautelar or recurso with its own taxation (art. 1 n.º 2). -/
 def ucReferenceDay : Charge → (processStart actDay : Nat) → Nat
   | .taxaJustica, s, _ => s
   | _, _, a => a
@@ -194,11 +240,13 @@ alegações; the respondent pays only if it files contra-alegações, with them.
 def appealTaxaDue (isAppellant filesCounterAllegations : Bool) : Bool :=
   isAppellant || filesCounterAllegations
 
-/-- Source: DL 34/2008 [anexo3] art. 7 n.º 6 (vigor 2026-12-01). Injunction that continues as an action: author and
-defendant pay the taxa within 10 days of distribution; the author deducts what it paid for the injunction (n.º 4).
-Returns (last day, amount due). -/
-def injunctionAsActionDue (distributionDay taxaAction paidForInjunction : Nat) (isAuthor : Bool) : Nat × Nat :=
-  (distributionDay + 10, if isAuthor then taxaAction - paidForInjunction else taxaAction)
+/-- Source: DL 34/2008 [anexo3] art. 7 n.º 6 (vigor 2026-12-01). Injunction that continues as an
+action: author and defendant pay the taxa within 10 days of distribution; the author deducts what it
+paid for the injunction (n.º 4). Returns (last day, amount due). -/
+def injunctionAsActionDue (urgente : Bool) (distribution : Date)
+    (taxaAction paidForInjunction : Nat) (isAuthor : Bool) : Date × Nat :=
+  (fimProcessual urgente distribution 10,
+    if isAuthor then taxaAction - paidForInjunction else taxaAction)
 
 /-- Source: DL 34/2008 [anexo3] art. 7 n.º 7 (vigor 2026-12-01). For incidents or procedures of special complexity
 the judge may set a higher value at the end, within the limits of table ii (parameters). -/
@@ -211,36 +259,39 @@ def incidentTaxaAllowed (base chosen tableMax : Nat) (specialComplexity : Bool) 
 or for an instruction requested by the assistente may be corrected at the end to a value from 1 UC to 10 UC. -/
 def assistenteFeeInFrame (uc fee : Nat) : Bool := decide (uc ≤ fee ∧ fee ≤ 10 * uc)
 
-/-- Source: DL 34/2008 [anexo3] art. 8 n.º 3 (vigor 2026-12-01). The payment proof must come with the request when
-filed at the registry, or within 10 days when the request is made in the proceedings. -/
-def assistenteProofOnTime (filedAtRegistry : Bool) (requestDay : Nat) : Option Nat → Bool
-  | none => false
-  | some p => if filedAtRegistry then decide (p ≤ requestDay) else decide (p ≤ requestDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 8 n.º 3 (vigor 2026-12-01). On `hoje`, the payment proof is
+missing: it comes with a request filed at the registry, or within 10 days of a request made in the
+proceedings. `junto`: the day the proof was filed. -/
+def assistenteProofMissing (urgente filedAtRegistry : Bool) (request hoje : Date)
+    (junto : Option Date) : Bool :=
+  emFalta (if filedAtRegistry then request else fimProcessual urgente request 10) hoje junto
 
-/-- Source: DL 34/2008 [anexo3] art. 8 n.ºs 4-5 (vigor 2026-12-01). Without the proof, the registry gives 10 days
-to pay the 1 UC plus an equal surcharge (2 UC in all); if not paid the request is without effect. -/
-def assistenteRequestStands (uc : Nat) (proofOnTime : Bool) (noticeDay : Nat)
-    (latePayment : Option (Nat × Nat)) : Bool :=
-  proofOnTime ||
-    match latePayment with
-    | none => false
-    | some (day, amount) => decide (day ≤ noticeDay + 10 ∧ 2 * uc ≤ amount)
+/-- Source: DL 34/2008 [anexo3] art. 8 n.ºs 4-5 (vigor 2026-12-01). Without the proof, the registry
+gives 10 days to pay the 1 UC plus an equal surcharge (2 UC in all). The request is without effect
+only when those days have ended without that payment; a smaller one does not count. -/
+def assistenteRequestStands (urgente : Bool) (uc : Nat) (proofMissing : Bool) (notice hoje : Date)
+    (latePayment : Option (Date × Nat)) : Bool :=
+  let paid := (latePayment.filter fun p => decide (2 * uc ≤ p.2)).map (·.1)
+  !proofMissing || !emFalta (fimProcessual urgente notice 10) hoje paid
 
 /-- Source: DL 34/2008 [anexo3] art. 8 n.º 6 (vigor 2026-12-01). A complainant liable for costs under CPP art. 520
 pays a value set by the judge between 1 UC and 5 UC. -/
 def denuncianteFeeInFrame (uc fee : Nat) : Bool := decide (uc ≤ fee ∧ fee ≤ 5 * uc)
 
-/-- Source: DL 34/2008 [anexo3] art. 8 n.ºs 7-8 (vigor 2026-12-01). Challenging an administrative decision in a
-contra-ordenação costs 1 UC when the coima was not paid beforehand, due within 10 days of the notice of the hearing
-date (or of the order dispensing it). `none`: no fee. Returns (amount, last day). -/
-def impugnacaoFee (uc : Nat) (coimaPaid : Bool) (noticeDay : Nat) : Option (Nat × Nat) :=
-  if coimaPaid then none else some (uc, noticeDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 8 n.ºs 7-8 (vigor 2026-12-01). Challenging an administrative
+decision in a contra-ordenação costs 1 UC when the coima was not paid beforehand, due within 10 days
+of the notice of the hearing date (or of the order dispensing it). `none`: no fee. Returns (amount,
+last day). -/
+def impugnacaoFee (urgente : Bool) (uc : Nat) (coimaPaid : Bool) (notice : Date) :
+    Option (Nat × Date) :=
+  if coimaPaid then none else some (uc, fimProcessual urgente notice 10)
 
-/-- Source: DL 34/2008 [anexo3] art. 8 n.ºs 9-10 (vigor 2026-12-01). In the other cases the taxa is paid at the
-end, set by the judge within table iii; if the judge does not set it, it is twice the table minimum. -/
-def otherCriminalTaxa (tableMin : Nat) : Option Nat → Nat
-  | some fixed => fixed
-  | none => 2 * tableMin
+/-- Source: DL 34/2008 [anexo3] art. 8 n.ºs 9-10 (vigor 2026-12-01). In the other cases the taxa is
+paid at the end, set by the judge within the limits of table iii; if the judge does not set it, it
+is twice the table minimum. `none`: the value set is outside the limits. -/
+def otherCriminalTaxa (tableMin tableMax : Nat) : Option Nat → Option Nat
+  | some fixed => if tableMin ≤ fixed ∧ fixed ≤ tableMax then some fixed else none
+  | none => some (2 * tableMin)
 
 /-! ## Anexo III art. 9: separate acts and certificates (tenths of a cent) -/
 
@@ -258,7 +309,8 @@ def certificateFeeDeci (uc tableV printedDocPages : Nat) (automated : Bool) : Na
 
 /-- Source: DL 34/2008 [anexo3] art. 9 n.ºs 7 e 9 (vigor 2026-12-01). The n.º 4 fees are paid in advance within 10
 days of notification (or at once in person); a download of digital copies from the electronic file is free. -/
-def certificatePaymentDeadline (notifiedDay : Nat) : Nat := notifiedDay + 10
+def certificatePaymentDeadline (urgente : Bool) (notified : Date) : Date :=
+  fimProcessual urgente notified 10
 
 /-! ## Anexo III arts. 10, 27: taxa sancionatória and multas -/
 
@@ -281,14 +333,17 @@ def multaInFrame (uc : Nat) (c : MultaCase) (m : Nat) : Bool :=
 the taxa sancionatória; an autonomous appeal against an unlawful sanction is filed within 15 days of notice. -/
 def sanctionsLawful (multa taxaSancionatoria : Bool) : Bool := !(multa && taxaSancionatoria)
 
-/-- Source: DL 34/2008 [anexo3] art. 27 n.º 6 (vigor 2012-03-29). Last day of the autonomous appeal. -/
-def sanctionAppealEnd (notifiedDay : Nat) : Nat := notifiedDay + 15
+/-- Source: DL 34/2008 [anexo3] art. 27 n.º 6 (vigor 2012-03-29). Last day of the autonomous
+appeal. -/
+def sanctionAppealEnd (urgente : Bool) (notified : Date) : Date :=
+  fimProcessual urgente notified 15
 
-/-- Source: DL 34/2008 [anexo3] art. 28 n.ºs 1-3 (vigor 1900-01-01). Multas are due 10 days after the decision
-becomes final (for an unrepresented party or mere intervener, only after a written notice: the term then runs from
-it); unpaid, the multa moves to the conta with a 50 % surcharge (amount in half-cents). -/
-def multaDue (unrepresented : Bool) (finalDay : Nat) (noticeDay : Option Nat) : Option Nat :=
-  if unrepresented then noticeDay.map (· + 10) else some (finalDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 28 n.ºs 1-2 (vigor 1900-01-01). Multas are due 10 days after
+the decision becomes final (for an unrepresented party or mere intervener, only after a written
+notice: the term then runs from it). -/
+def multaDue (urgente unrepresented : Bool) (final : Date) (notice : Option Date) : Option Date :=
+  if unrepresented then notice.map (fimProcessual urgente · 10)
+  else some (fimProcessual urgente final 10)
 
 /-- Source: DL 34/2008 [anexo3] art. 28 n.º 3 (vigor 1900-01-01). Amount carried into the conta, in half-cents. -/
 def unpaidMultaInContaHalf (multa : Nat) : Nat := 3 * multa
@@ -302,10 +357,11 @@ def multaPayerIsCauser (_exempt _legalAid _won : Bool) : Bool := true
 inductive Table | iA | iB | iC | ii | iiB
   deriving DecidableEq, Repr
 
-/-- Source: DL 34/2008 [anexo3] art. 13 n.º 2 (vigor 2011-05-13). Under tables i-A and i-C the taxa is paid by each
-party in two equal instalments, unless legal-aid law provides otherwise. -/
-def instalments (t : Table) (legalAidOtherwise : Bool) : Nat :=
-  if (t == .iA || t == .iC) && !legalAidOtherwise then 2 else 1
+/-- Source: DL 34/2008 [anexo3] art. 13 n.º 2 (vigor 2011-05-13). The taxa is paid by each party in
+two equal instalments under table i-A, and under table i-C in a case of art. 13 n.º 3 (`n3Case`),
+unless legal-aid law provides otherwise. -/
+def instalments (t : Table) (n3Case legalAidOtherwise : Bool) : Nat :=
+  if (t == .iA || (t == .iC && n3Case)) && !legalAidOtherwise then 2 else 1
 
 /-- Source: DL 34/2008 [anexo3] art. 13 n.ºs 3-4 (vigor 2011-05-13). A commercial company that filed 200 or more
 precautionary measures, actions, procedures or enforcements in the previous year. -/
@@ -328,10 +384,16 @@ adopting the pleadings of the party it joins, and assistentes in civil, administ
 def tableN7 (coligadaOrAdoptingOrAssistente : Bool) (base : Table) : Table :=
   if coligadaOrAdoptingOrAssistente then .iB else base
 
-/-- Source: DL 34/2008 [anexo3] art. 13 n.º 6 (vigor 2011-05-13). When the payer is a commercial company found to be
-under n.º 3, it is notified to pay the remainder within 10 days, failing which the taxa counts as unpaid. -/
-def heavyRemainderPaid (noticeDay : Nat) (paidDay : Option Nat) : Bool :=
-  match paidDay with | none => false | some d => decide (d ≤ noticeDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 13 n.º 6 (vigor 2011-05-13). A commercial company found to be
+under n.º 3 is notified to pay the remainder within 10 days. On `hoje`, the taxa counts as unpaid
+(«sob pena de não se considerar paga») only once those days have ended without payment. -/
+def heavyRemainderMissing (urgente : Bool) (notice hoje : Date) (paid : Option Date) : Bool :=
+  emFalta (fimProcessual urgente notice 10) hoje paid
+
+/-- Notice on 2 March 2026: nothing is missing on the 12th, the last day; it is on the 13th. -/
+example : [12, 13].map (fun d => heavyRemainderMissing false ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩ none) =
+    [false, true] := by
+  decide +kernel
 
 /-- Finding: with exactly 200 filings in the previous year the company owes the aggravated table (n.º 3) but is not on
 the annual list (n.º 5). -/
@@ -355,49 +417,71 @@ def secondInstalmentFine (uc instalment : Nat) : Nat := max uc (min instalment (
 
 /-- Second-instalment situation (art. 14 n.ºs 2-4). -/
 structure SecondInstalment where
-  hearingNoticeDay : Nat
-  paidDay : Option Nat
+  urgente : Bool
+  hearingNotice : Date
+  paid : Option Date
   legalAid : Bool
   /-- day of the registry's notice under n.º 3 -/
-  registryNoticeDay : Nat
+  registryNotice : Date
   /-- day the instalment plus fine was paid after that notice -/
-  latePaidDay : Option Nat
+  latePaid : Option Date
   /-- day of the final hearing or other evidentiary step -/
-  hearingDay : Nat
+  hearing : Date
 
-/-- Source: DL 34/2008 [anexo3] art. 14 n.º 2 (vigor 2026-12-01). Second instalment due within 10 days of the
-notice of the final hearing. -/
-def secondInstalmentOnTime (s : SecondInstalment) : Bool :=
-  s.legalAid || match s.paidDay with | none => false | some d => decide (d ≤ s.hearingNoticeDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 14 n.º 2 (vigor 2026-12-01). On `hoje`, the second instalment,
+due within 10 days of the notice of the final hearing, is missing. -/
+def secondInstalmentMissing (s : SecondInstalment) (hoje : Date) : Bool :=
+  !s.legalAid && emFalta (fimProcessual s.urgente s.hearingNotice 10) hoje s.paid
 
-/-- Source: DL 34/2008 [anexo3] art. 14 n.ºs 3-4 (vigor 2026-12-01). The party keeps its evidence unless, on the day
-of the hearing or evidentiary step, the second instalment and fine are still unpaid (after the 10-day notice) and no
-legal aid is shown; then the evidence it requested cannot be produced. -/
+/-- Source: DL 34/2008 [anexo3] art. 14 n.ºs 3-4 (vigor 2026-12-01). On the day of the hearing or
+evidentiary step, the party loses the evidence it requested if the second instalment was not paid in
+time, no legal aid is shown, the additional 10 days ended before that day, and instalment and fine
+are still unpaid. -/
 def evidenceBarred (s : SecondInstalment) : Bool :=
-  !secondInstalmentOnTime s &&
-    match s.latePaidDay with
-    | none => true
-    | some d => !decide (d ≤ s.registryNoticeDay + 10 ∧ d ≤ s.hearingDay)
+  secondInstalmentMissing s s.hearing &&
+    decide (fimProcessual s.urgente s.registryNotice 10 < s.hearing) &&
+    !(s.latePaid.any fun d => decide (d ≤ s.hearing))
 
-/-- Source: DL 34/2008 [anexo3] art. 14 n.º 5 (vigor 2026-12-01). Without a final hearing, the second instalment
-(unless dispensed under art. 15) goes into the final account. -/
-def secondInstalmentInFinalAccount (hasHearing dispensed : Bool) : Bool := !hasHearing && !dispensed
+/-- Registry notice on 16 March 2026, so the additional days end on the 26th. Paid on the 28th, the
+evidence stays for a hearing on 20 April. It is lost with no payment, or one of the 21st. A hearing
+on 25 March, within the additional days, bars nothing. -/
+example : [(some ⟨2026, 3, 28⟩, ⟨2026, 4, 20⟩), (none, ⟨2026, 4, 20⟩),
+      (some ⟨2026, 4, 21⟩, ⟨2026, 4, 20⟩), (none, (⟨2026, 3, 25⟩ : Date))].map
+    (fun p => evidenceBarred
+      ⟨false, ⟨2026, 2, 20⟩, none, false, ⟨2026, 3, 16⟩, p.1, p.2⟩) =
+    [false, true, true, false] := by
+  decide +kernel
 
-/-- Source: DL 34/2008 [anexo3] art. 14 n.º 6 (vigor 2026-12-01). In a cause without compulsory lawyer, where the
-party acts directly, payment is due only after a notice giving 10 days and the sanctions. -/
-def directPartyDeadline (noticeDay : Option Nat) : Option Nat := noticeDay.map (· + 10)
+/-- Source: DL 34/2008 [anexo3] art. 14 n.º 5 (vigor 2026-12-01). Without a final hearing, the
+second instalment (unless dispensed under art. 14-A) goes into the final account. -/
+def secondInstalmentInFinalAccount (hasHearing dispensed : Bool) : Bool :=
+  !hasHearing && !dispensed
 
-/-- Source: DL 34/2008 [anexo3] art. 14 n.º 7 (vigor 2026-12-01). An unused payment proof loses validity 90 days
-after issue. -/
+/-- Source: DL 34/2008 [anexo3] art. 14 n.º 6 (vigor 2026-12-01). In a cause without compulsory
+lawyer, where the party acts directly, payment is due only after a notice giving 10 days and the
+sanctions. -/
+def directPartyDeadline (urgente : Bool) (notice : Option Date) : Option Date :=
+  notice.map (fimProcessual urgente · 10)
+
+/-- Source: DL 34/2008 [anexo3] art. 14 n.º 7 (vigor 2026-12-01). An unused payment proof loses
+validity 90 days after issue. -/
 def proofValid (issued day : Date) (used : Bool) : Bool :=
   used || decide (day.toDays ≤ issued.toDays + 90)
 
-/-- Source: DL 34/2008 [anexo3] art. 14 n.ºs 7-8 (vigor 2026-12-01). Refund (or reissue) of an unused proof must be
-requested to the IGFEJ within six months of issue; otherwise the amount reverts to the IGFEJ. -/
-def revertsToIGFEJ (issued : Date) (requestDay : Option Date) : Bool :=
-  match requestDay with
-  | none => true
-  | some r => !decide (r.toDays ≤ (Law.Prazos.addMonths issued 6).toDays)
+/-- Source: DL 34/2008 [anexo3] art. 14 n.ºs 7-8 (vigor 2026-12-01). On `hoje`, the amount of an
+unused proof has reverted to the IGFEJ: six months from issue ended with no request for refund or
+reissue.
+
+Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). An end on a day the service is closed moves
+to the next working day. -/
+def revertsToIGFEJ (issued hoje : Date) (request : Option Date) : Bool :=
+  emFalta (Date.ofDays (roll calendario.opn (addMonths issued 6).toDays)) hoje request
+
+/-- Issued on 1 February 2026: the six months end on Saturday, 1 August, so a request of Monday the
+3rd is in time, and one of the 4th is not. -/
+example : [3, 4].map (fun d =>
+      revertsToIGFEJ ⟨2026, 2, 1⟩ ⟨2026, 8, 31⟩ (some ⟨2026, 8, d⟩)) = [false, true] := by
+  decide +kernel
 
 /-! ## Anexo III art. 15: dispensation of prior payment -/
 
@@ -422,11 +506,12 @@ theorem civilClaim_partition (v uc : Nat) :
   unfold civilClaimExempt civilClaimDispensed
   by_cases h : v < 20 * uc <;> simp [h] <;> omega
 
-/-- Source: DL 34/2008 [anexo3] art. 15 n.ºs 2-3 (vigor 2026-12-01). A dispensed party condemned at the end is
-notified with the decision to pay within 10 days (even if appealable); if not condemned, the taxa goes to the losing
-party in the final account. Returns the last day for the dispensed party, if it pays. -/
-def dispensedPayment (condemned : Bool) (decisionNoticeDay : Nat) : Option Nat :=
-  if condemned then some (decisionNoticeDay + 10) else none
+/-- Source: DL 34/2008 [anexo3] art. 15 n.ºs 2-3 (vigor 2026-12-01). A dispensed party condemned at
+the end is notified with the decision to pay within 10 days (even if appealable); if not condemned,
+the taxa goes to the losing party in the final account. Returns the last day for the dispensed
+party, if it pays. -/
+def dispensedPayment (urgente condemned : Bool) (decisionNotice : Date) : Option Date :=
+  if condemned then some (fimProcessual urgente decisionNotice 10) else none
 
 /-! ## Anexo III art. 17: fixed remunerations -/
 
@@ -442,9 +527,12 @@ def providerRemuneration (indicated tableMin tableMax transport : Nat)
 /-- Source: DL 34/2008 [anexo3] art. 17 n.º 5 (vigor 2026-12-01). A witness is paid (table iv) only on request. -/
 def witnessPaid (requested : Bool) : Bool := requested
 
-/-- Source: DL 34/2008 [anexo3] art. 17 n.º 6 (vigor 2026-12-01). Cap, in units of 1/20 cent (5 %), for liquidators,
-administrators and sellers: 5 % of the value of the cause or of the goods sold or administered, if that is lower. -/
-def liquidatorCapTwentieths (causeValue goodsValue : Nat) : Nat := min causeValue goodsValue
+/-- Source: DL 34/2008 [anexo3] art. 17 n.º 6 (vigor 2026-12-01). Cap, in units of 1/20 cent, for
+liquidators, administrators and sellers: 5 % of the value of the cause or of the goods sold or
+administered, if that is lower, plus the table iv travel (`travel`, cents) when neither the parties
+nor the court provide transport. -/
+def liquidatorCapTwentieths (causeValue goodsValue travel : Nat) (transportProvided : Bool) : Nat :=
+  min causeValue goodsValue + (if transportProvided then 0 else 20 * travel)
 
 /-- Source: DL 34/2008 [anexo3] art. 17 n.º 8 (vigor 2026-12-01). In work-accident and occupational-disease actions
 the legally responsible person pays experts and diagnostic diligences even if exempt from costs. -/
@@ -452,34 +540,53 @@ def accidentExpertsPayer (_responsibleExempt : Bool) : Bool := true
 
 /-! ## Anexo III arts. 20, 23: encargos -/
 
-/-- Source: DL 34/2008 [anexo3] art. 20 n.º 1 (vigor 2026-12-01). Encargos are paid by the requesting party,
-immediately or within 10 days of notice of the order. -/
-def encargosDeadline (orderNoticeDay : Nat) : Nat := orderNoticeDay + 10
+/-- Source: DL 34/2008 [anexo3] art. 20 n.º 1 (vigor 2026-12-01). Encargos are paid by the
+requesting party, immediately or within 10 days of notice of the order. -/
+def encargosDeadline (urgente : Bool) (orderNotice : Date) : Date :=
+  fimProcessual urgente orderNotice 10
+
+/-- Notified on 10 July 2026: ten days end on 7 September, after the judicial holidays, and on 20
+July in an urgent process. -/
+example : encargosDeadline false ⟨2026, 7, 10⟩ = ⟨2026, 9, 7⟩ ∧
+    encargosDeadline true ⟨2026, 7, 10⟩ = ⟨2026, 7, 20⟩ := by
+  decide +kernel
 
 /-- Source: DL 34/2008 [anexo3] art. 20 n.º 2 (vigor 2026-12-01). The IGFEJ advances third-party expenses for ex
 officio steps and where the requesting party is exempt or has legal aid. -/
 def igfejAdvances (exOfficio exemptOrLegalAid : Bool) : Bool := exOfficio || exemptOrLegalAid
 
-/-- Source: DL 34/2008 [anexo3] art. 23 n.º 2 (vigor 2012-03-29). Sanction for paying encargos in the 5 days after
-the term: equal to the amount missing, at most 3 UC. -/
+/-- Source: DL 34/2008 [anexo3] art. 23 n.º 2 (vigor 2012-03-29). Sanction for paying encargos in
+the five days of art. 23 n.º 2, after the term of art. 20 n.º 1: equal to the amount missing, at
+most 3 UC. -/
 def lateEncargoSanction (uc missing : Nat) : Nat := min missing (3 * uc)
 
 inductive OtherPartyReading | fromArt20Term | afterGracePeriod
   deriving DecidableEq
 
-/-- Source: DL 34/2008 [anexo3] art. 23 n.ºs 1-3 (vigor 2012-03-29). Is the diligence carried out, given the day the
-requesting party paid (with the sanction if late) and the day the other party paid instead? `noticeDay` is the
-notice of art. 20 n.º 1. -/
-def diligenceProceeds (r : OtherPartyReading) (noticeDay : Nat)
-    (partyPaid otherPaid : Option Nat) (stillOpportune : Bool) : Bool :=
-  let term := encargosDeadline noticeDay
-  let otherStart := match r with | .fromArt20Term => term | .afterGracePeriod => term + 5
-  (match partyPaid with
-    | none => false
-    | some d => decide (d ≤ term) || (stillOpportune && decide (d ≤ term + 5))) ||
-  (match otherPaid with
-    | none => false
-    | some d => decide (otherStart < d ∧ d ≤ otherStart + 5))
+/-- Source: DL 34/2008 [anexo3] art. 23 n.ºs 1-3 (vigor 2012-03-29). Is the diligence carried out,
+given the day the requesting party paid (with the sanction if late) and the day the other party paid
+instead? `notice` is that of art. 20 n.º 1. `false` while the windows are open says only that nobody
+has paid yet, not that there is a default. -/
+def diligenceProceeds (r : OtherPartyReading) (urgente : Bool) (notice : Date)
+    (partyPaid otherPaid : Option Date) (stillOpportune : Bool) : Bool :=
+  let term := encargosDeadline urgente notice
+  let grace := fimProcessual urgente notice 15
+  let otherEnd := match r with
+    | .fromArt20Term => grace
+    | .afterGracePeriod => fimProcessual urgente notice 20
+  (partyPaid.any fun d => decide (d ≤ term) || (stillOpportune && decide (d ≤ grace))) ||
+    (otherPaid.any fun d => decide (d ≤ otherEnd))
+
+/-- Notice on 2 March 2026: the other party pays on the 10th and the diligence is carried out. -/
+example : diligenceProceeds .fromArt20Term false ⟨2026, 3, 2⟩ none (some ⟨2026, 3, 10⟩) true =
+    true := by
+  decide +kernel
+
+/-- Notice on 4 March 2026. The 10 days end on Saturday the 14th and pass to Monday the 16th. One
+period of 15 days ends on the 19th; five days from the moved term would end on the 23rd. -/
+example : fimProcessual false ⟨2026, 3, 4⟩ 15 = ⟨2026, 3, 19⟩ ∧
+    fimProcessual false (encargosDeadline false ⟨2026, 3, 4⟩) 5 = ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 theorem lateEncargoSanction_le (uc m : Nat) :
     lateEncargoSanction uc m ≤ m ∧ lateEncargoSanction uc m ≤ 3 * uc := by
@@ -487,10 +594,12 @@ theorem lateEncargoSanction_le (uc m : Nat) :
 
 /-! ## Anexo III arts. 25, 26, 26-A: custas de parte -/
 
-/-- Source: DL 34/2008 [anexo3] art. 25 n.º 1 (vigor 2018-10-30). The nota justificativa is sent within 10 days of
-the decision becoming final (or of notice of full payment / proceeds of seizure); it can be rectified up to 10 days
-after notice of the conta. Returns (send deadline, rectification deadline). -/
-def notaDeadlines (triggerDay contaNoticeDay : Nat) : Nat × Nat := (triggerDay + 10, contaNoticeDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 25 n.º 1 (vigor 2018-10-30). The nota justificativa is sent
+within 10 days of the decision becoming final (or of notice of full payment / proceeds of seizure);
+it can be rectified up to 10 days after notice of the conta. Returns (send deadline, rectification
+deadline). -/
+def notaDeadlines (urgente : Bool) (trigger contaNotice : Date) : Date × Date :=
+  (fimProcessual urgente trigger 10, fimProcessual urgente contaNotice 10)
 
 /-- Source: DL 34/2008 [anexo3] art. 25 n.º 2 d) (vigor 2018-10-30). Lawyer's fees must be listed in the nota unless
 they exceed the 26 n.º 3 c) value. -/
@@ -560,11 +669,18 @@ the winner has full legal aid; otherwise the winner. -/
 def partyCostsRecipient (winnerLegalAid : Bool) : Party :=
   if winnerLegalAid then .igfej else .winner
 
-/-- Source: DL 34/2008 [anexo3] art. 26-A n.ºs 1-3 (vigor 2019-04-27). Complaint against the nota: filed within 10
-days of notice to the other party, with deposit of the full nota; the judge decides within 10 days; one level of
-appeal if the nota exceeds 50 UC. -/
-def notaComplaintAdmissible (noticeDay filedDay deposit notaValue : Nat) : Bool :=
-  decide (filedDay ≤ noticeDay + 10 ∧ notaValue ≤ deposit)
+/-- Source: DL 34/2008 [anexo3] art. 26-A n.ºs 1-2 (vigor 2019-04-27). Complaint against the nota:
+filed within 10 days of notice to the other party, with deposit of the full nota, less what the
+judge dispensed (`depositDispensed`, all or part) as excessively onerous or arbitrary (Acórdão do
+Tribunal Constitucional n.º 269/2025). -/
+def notaComplaintAdmissible (urgente : Bool) (notice filed : Date)
+    (deposit depositDispensed notaValue : Nat) : Bool :=
+  decide (filed ≤ fimProcessual urgente notice 10 ∧ notaValue ≤ deposit + depositDispensed)
+
+/-- A complaint with no deposit is admissible only if the judge dispensed it. -/
+example : [0, 5000].map (fun w =>
+      notaComplaintAdmissible false ⟨2026, 3, 2⟩ ⟨2026, 3, 9⟩ 0 w 5000) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 34/2008 [anexo3] art. 26-A n.º 3 (vigor 2019-04-27). Appeal from the decision on the nota. -/
 def notaAppealable (uc notaValue : Nat) : Bool := decide (notaValue > 50 * uc)
@@ -588,10 +704,11 @@ def dispB (f : ContaFacts) : Bool := f.kind == .insolvency && !f.massHasFunds
 def dispC (f : ContaFacts) : Bool := f.kind == .enforcement && !f.agentIsOficial && f.nothingToAccount
 def dispD (f : ContaFacts) : Bool := f.responsibleHasLegalAid
 
-/-- Source: DL 34/2008 [anexo3] art. 29 n.º 1 (vigor 2022-04-11). The conta is drawn up within 10 days of the
-trigger, unless one of a)-d) applies. `none`: dispensed. -/
-def contaDeadline (f : ContaFacts) (triggerDay : Nat) : Option Nat :=
-  if dispA f || dispB f || dispC f || dispD f then none else some (triggerDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 29 n.º 1 (vigor 2022-04-11). The conta is drawn up within 10
+days of the trigger, unless one of a)-d) applies. `none`: dispensed. -/
+def contaDeadline (urgente : Bool) (f : ContaFacts) (trigger : Date) : Option Date :=
+  if dispA f || dispB f || dispC f || dispD f then none
+  else some (fimProcessual urgente trigger 10)
 
 theorem art29_conjunctive_unreachable (f : ContaFacts) :
     (dispA f && dispB f && dispC f && dispD f) = false := by
@@ -601,13 +718,14 @@ theorem art29_conjunctive_unreachable (f : ContaFacts) :
 inductive Complainant | responsible | intervener | mp
   deriving DecidableEq
 
-/-- Source: DL 34/2008 [anexo3] art. 31 n.º 3 (vigor 2012-03-29). Who may complain against the conta and until when:
-the responsible party within the voluntary payment period while not paid; any intervener up to 10 days after
-receiving any sum; the MP within 10 days of the n.º 1 notice. -/
-def contaComplaintOnTime : Complainant → (day voluntaryEnd receiptDay noticeDay : Nat) → (paid : Bool) → Bool
+/-- Source: DL 34/2008 [anexo3] art. 31 n.º 3 (vigor 2012-03-29). Who may complain against the conta
+and until when: the responsible party within the voluntary payment period while not paid; any
+intervener up to 10 days after receiving any sum; the MP within 10 days of the n.º 1 notice. -/
+def contaComplaintOnTime (urgente : Bool) :
+    Complainant → (day voluntaryEnd receipt notice : Date) → (paid : Bool) → Bool
   | .responsible, d, v, _, _, paid => !paid && decide (d ≤ v)
-  | .intervener, d, _, r, _, _ => decide (d ≤ r + 10)
-  | .mp, d, _, _, n, _ => decide (d ≤ n + 10)
+  | .intervener, d, _, r, _, _ => decide (d ≤ fimProcessual urgente r 10)
+  | .mp, d, _, _, n, _ => decide (d ≤ fimProcessual urgente n 10)
 
 /-- Source: DL 34/2008 [anexo3] art. 31 n.ºs 1, 4, 5 e 6 (vigor 2012-03-29). The conta is notified for reform,
 complaint or payment within 10 days; the clerk answers a complaint within 5 days; a second complaint needs the
@@ -618,10 +736,10 @@ def secondComplaintAdmissible (isSecond depositedOwed : Bool) : Bool := !isSecon
 clerk's doubts when the amount exceeds 50 UC. -/
 def contaAppealable (uc amount : Nat) : Bool := decide (amount > 50 * uc)
 
-/-- Source: DL 34/2008 [anexo3] art. 31 n.ºs 8-9 (vigor 2012-03-29). A repayment due after reform is deducted from
-next month's transfers to the debtor entity; if impossible, it is returned within 10 days of notice. `none`:
-deducted. -/
-def repaymentDeadline (deductible : Bool) (noticeDay : Nat) : Option Nat :=
-  if deductible then none else some (noticeDay + 10)
+/-- Source: DL 34/2008 [anexo3] art. 31 n.ºs 8-9 (vigor 2012-03-29). A repayment due after reform is
+deducted from next month's transfers to the debtor entity; if impossible, it is returned within 10
+days of notice. `none`: deducted. -/
+def repaymentDeadline (urgente deductible : Bool) (notice : Date) : Option Date :=
+  if deductible then none else some (fimProcessual urgente notice 10)
 
 end Law.Acts.DL_34_2008.P013
