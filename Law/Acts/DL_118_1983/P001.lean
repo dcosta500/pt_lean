@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 118/83 (ADSE), batch 001
@@ -13,11 +14,21 @@ import Law.Common
 * art. 65 (cooperation, protocols): organisational; the 30 day protocol deadline has no trigger in the text.
 
 ## Modelling choices and readings
-* Judgment facts are `Bool` inputs (e.g. "incapacidade total e permanente ou doença prolongada que obstem à
-  angariação de meios de subsistência"). Values outside the text are parameters: the age of majority (art. 9 "menores")
-  and the minimum wage RMMG (art. 10); the business-day calendar (art. 63 n.º 4) is a predicate `Date → Bool`.
-* Months and years are added calendar-wise (`addMonths`), clamping the day to the end of a shorter month; a deadline
-  "no prazo de 3 meses a contar de X" is met when the act is on or before X plus 3 months.
+* Judgment facts are `Bool` inputs (e.g. "incapacidade total e permanente ou doença prolongada que
+  obstem à angariação de meios de subsistência"). Values outside the text are parameters: the age of
+  majority (art. 9 "menores") and the minimum wage RMMG (art. 10).
+* The act has no counting rule of its own. Requests, enrolments and documents are acts before ADSE:
+  their periods in months end on the corresponding day (`addMonths`), and an end on a Saturday,
+  Sunday or holiday passes to the next working day (`fimPeranteAdse`; CPA art. 87 f)). The 30 days
+  of art. 14 n.º 3 are a duty to report, in consecutive days, and pass from a Sunday or holiday
+  (`fimDoPrazo`; CC arts. 279 e) and 296); the other reading counts working days. The calendar is
+  `Law.Prazos.calendario`; regional and municipal holidays are not in it.
+* art. 62 n.º 1: «nunca superior a 6 meses» is read as a period for an act, whose end passes. In the
+  other reading it is a limit that does not move.
+* art. 11 n.º 4: the first three months of the newborn are a duration, and do not pass.
+* arts. 7 n.º 2 and 15 n.º 1: a family member covered by another social protection regime cannot
+  enrol (`inscricaoFamiliarVedada`, an input of every family condition). For children only their own
+  cover counts; art. 9 n.º 3 also looks at the parents of descendants beyond the 1st degree.
 * art. 9 n.º 2 a) "Até aos 26 anos" is read as age in completed years `≤ 26` (the text does not say whether the 26th
   year is included); `idade26_leituras_diferem` shows the two readings differ exactly at age 26.
 * art. 9 n.º 4: "que estejam a seu cargo" is read as qualifying only stepchildren and the partner's children; wards,
@@ -25,67 +36,88 @@ import Law.Common
 * art. 10: the income test of a couple of ascendants compares their (combined) income with the full minimum wage.
 * art. 12 n.º 3 b): the proviso "desde que não tenham caráter industrial ou comercial" is read as qualifying only the
   public business entities.
-* art. 12 n.º 8: the three months run from the later of the marriage and the acquisition of worker status.
+* art. 12 n.º 8: the three months run from the later of the marriage and the acquisition of worker
+  status. They are those of spouses only: for de facto unions n.º 9 leaves the period to a portaria.
 * art. 12-A n.º 3: "salvo se vierem a celebrar um contrato sem termo" is read as qualifying only the failure to exercise
   the faculty on the first three contracts.
-* art. 14 n.º 3: the 30 days run from the occurrence or, when the obliged party only learnt of it later, from knowledge.
+* art. 14 n.º 3: the 30 days run from the occurrence or, when the obliged party only learnt of it
+  later, from knowledge. The pension payer of b) communicates for the retired person only: the
+  survivors, which n.º 2 b) names and n.º 3 b) does not, fall under c) and communicate themselves.
 * art. 17 n.º 1: the "salvo se mantiverem os descontos" exception qualifies only alínea b).
-* art. 25: "pelo período mínimo de 12 dias seguidos" is the minimum number of covered days per year per type of spa.
+* art. 25: «pelo período mínimo de 12 dias seguidos» goes with «efectuados»: only treatments of at
+  least 12 consecutive days are covered. In the other reading it is the minimum number of covered
+  days, whatever the length of the treatment.
+* art. 63 n.º 2: a second copy also needs the document that proves the reasons («de harmonia com a
+  última parte do n.º 2 do artigo anterior»).
 * art. 47: exact arithmetic in units of 10⁻⁵ cent (see `Law.Common`).
 
 ## Theorems
 * `art10_monotone`, `art10_single_implies_couple`: the ascendant income test is monotone and the single limit is stricter.
 * `art47_*`: the pension contribution never takes the pension below 635 €, and the net pension is monotone (no cliff
   at 635 €).
-* `idade26_leituras_diferem`, `addMonths_clamp`.
+* `idade26_leituras_diferem`.
 
 ## Findings
 None.
 
 ## Left out
-art. 8 n.º 4, art. 12 n.os 9 and 10, art. 47 n.º 3, art. 63 n.os 6 and 7 (portarias, lists, protocols: no decidable
-condition), the consignment of revenue in art. 46 n.º 2.
+art. 8 n.º 4, art. 12 n.os 9 and 10, art. 47 n.º 3, art. 63 n.os 6 and 7 (portarias, lists,
+protocols: no decidable condition), art. 12-A n.º 4 (remission to art. 12 n.os 7 to 9), art. 14 n.os
+1, 2 and 4 (form, confirmation and requests for information), the consignment of revenue in art. 46
+n.º 2.
 -/
 
 namespace Law.Acts.DL_118_1983.P001
 
 open Law
+open Law.Prazos (addMonths calendario emFalta fimDiasUteis fimDoPrazo roll)
 
 /-! ### Calendar helpers -/
 
-/-- Add `k` calendar months, clamping the day to the last day of the resulting month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + k
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-/-- Add `k` calendar years (Feb 29 clamps to Feb 28). -/
-def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
+/-- Last day of a period of `meses` months for an act before ADSE, passed from a Saturday, Sunday or
+holiday to the next working day. Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def fimPeranteAdse (inicio : Date) (meses : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths inicio meses).toDays)
 
 /-- The later of two dates. -/
 def laterOf (a b : Date) : Date := if a ≤ b then b else a
 
-theorem addMonths_clamp : addMonths ⟨2026, 8, 31⟩ 6 = ⟨2027, 2, 28⟩ := by decide
+/-! ### Arts. 7 and 15 n.º 1 -/
+
+/-- Family members who benefit from another social protection regime cannot be enrolled.
+Source: DL 118/1983 [corpo] art. 7 n.º 2 (vigor 2006-01-01).
+Source: DL 118/1983 [corpo] art. 15 n.º 1 (vigor 1900-01-01). -/
+def inscricaoFamiliarVedada (beneficiaOutroRegime : Bool) : Bool := beneficiaOutroRegime
 
 /-! ### Art. 8 -/
 
-/-- Source: DL 118/1983 [corpo] art. 8 n.º 1 (vigor 2006-01-01). A spouse is a beneficiary if not legally separated, the
-titular being active or retired; the surviving spouse of a titular who died active or retired, only while remaining a
-widow(er) and without legal separation. -/
-def conjugeBeneficiario (titularActivoOuAposentado titularFaleceu separadoDeDireito mantemViuvez : Bool) : Bool :=
-  titularActivoOuAposentado && (if titularFaleceu then mantemViuvez && !separadoDeDireito else !separadoDeDireito)
+/-- Source: DL 118/1983 [corpo] art. 8 n.º 1 (vigor 2006-01-01). Whether a spouse meets the
+conditions: not legally separated and, after the titular's death, still a widow(er). The status is
+acquired only by enrolment (art. 11 n.º 1), barred by another regime. -/
+def conjugeBeneficiario (outroRegime titularActivoOuAposentado titularFaleceu separadoDeDireito
+    mantemViuvez : Bool) : Bool :=
+  !inscricaoFamiliarVedada outroRegime && titularActivoOuAposentado &&
+    (if titularFaleceu then mantemViuvez && !separadoDeDireito else !separadoDeDireito)
 
-/-- Source: DL 118/1983 [corpo] art. 8 n.º 2 (vigor 2006-01-01). A person living in a recognised de facto union (Lei 7/2001)
-with the titular is a beneficiary; after the titular's death, while living with them at the date of death and not having
-married or entered a new union. -/
-def uniaoFactoBeneficiario (uniaoReconhecida titularFaleceu casouOuNovaUniao : Bool) : Bool :=
-  uniaoReconhecida && (if titularFaleceu then !casouOuNovaUniao else true)
+/-- Source: DL 118/1983 [corpo] art. 8 n.º 2 (vigor 2006-01-01). A person living in a recognised de
+facto union (Lei 7/2001) with the titular; after the titular's death, one living with them at that
+date who has not married or entered a new union. Another regime bars the enrolment. -/
+def uniaoFactoBeneficiario (outroRegime uniaoReconhecida titularFaleceu casouOuNovaUniao : Bool) :
+    Bool :=
+  !inscricaoFamiliarVedada outroRegime && uniaoReconhecida &&
+    (if titularFaleceu then !casouOuNovaUniao else true)
 
-/-- Source: DL 118/1983 [corpo] art. 8 n.º 3 (vigor 2006-01-01). The surviving spouse or partner, in the conditions of
-art. 7 and n.os 1-2 but not enrolled, may request enrolment up to one year after the titular's death. -/
-def pedidoInscricaoSobrevivo (condicoesArt7ENumeros1e2 jaInscrito : Bool) (morte pedido : Date) : Bool :=
-  condicoesArt7ENumeros1e2 && !jaInscrito && pedido ≤ addYears morte 1
+/-- Source: DL 118/1983 [corpo] art. 8 n.º 3 (vigor 2006-01-01). The surviving spouse or partner, in
+the conditions of art. 7 and n.os 1-2 but not enrolled, may request enrolment up to one year after
+the titular's death. -/
+def pedidoInscricaoSobrevivo (condicoesArt7ENumeros1e2 jaInscrito : Bool) (morte pedido : Date) :
+    Bool :=
+  condicoesArt7ENumeros1e2 && !jaInscrito && pedido ≤ fimPeranteAdse morte 12
+
+/-- Death on 10 May 2025: 10 May 2026 is a Sunday, and Monday is the last day. -/
+example : [11, 12].map (fun d => pedidoInscricaoSobrevivo true false ⟨2025, 5, 10⟩ ⟨2026, 5, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ### Art. 9 -/
 
@@ -101,8 +133,9 @@ inductive Vinculo
 
 /-- A candidate descendant. `frequentaCurso`: attends secondary or equivalent or higher education until the conclusion of
 the licenciatura, mestrado or doutoramento. `incapacidade`: total and permanent incapacity or prolonged illness that
-prevents earning a living. `aCargo`: dependent on the titular, spouse or de facto partner. `outroSistema`: the candidate
-or one of the parents is covered by another social protection system. -/
+prevents earning a living. `aCargo`: dependent on the titular, spouse or de facto partner.
+`outroSistema`, `outroSistemaProgenitor`: the candidate, or one of the parents, is covered by
+another social protection system. -/
 structure Descendente where
   vinculo : Vinculo
   idade : Nat
@@ -110,6 +143,7 @@ structure Descendente where
   incapacidade : Bool
   aCargo : Bool
   outroSistema : Bool
+  outroSistemaProgenitor : Bool
   deriving DecidableEq, Repr
 
 /-- Source: DL 118/1983 [corpo] art. 9 n.º 2 (vigor 2009-01-01). Conditions for adult descendants: up to 26 years while
@@ -117,17 +151,24 @@ studying, or total and permanent incapacity or prolonged illness. -/
 def maiorElegivel (d : Descendente) : Bool :=
   (d.idade ≤ 26 && d.frequentaCurso) || d.incapacidade
 
-/-- Source: DL 118/1983 [corpo] art. 9 n.os 1 a 4 (vigor 2009-01-01). Whether the candidate may enrol as a family
-beneficiary; `maioridade` is the age of majority (not in the article). Children: minors, or adults meeting n.º 2;
-descendants beyond the 1st degree: dependent and not covered, themselves or through a parent, by another system;
-stepchildren and the partner's children: dependent, and as in n.os 1-2; wards, adoptees and entrusted minors: as in n.os 1-2. -/
+/-- Source: DL 118/1983 [corpo] art. 9 n.os 1 a 4 (vigor 2009-01-01). Whether the candidate may
+enrol as a family beneficiary; `maioridade` is the age of majority (not in the article). Children:
+minors, or adults meeting n.º 2; beyond the 1st degree: dependent, with no parent covered by
+another system; stepchildren and the partner's children: also dependent. Another regime of the
+candidate bars all. -/
 def descendenteElegivel (maioridade : Nat) (d : Descendente) : Bool :=
   let n1n2 := d.idade < maioridade || maiorElegivel d
-  match d.vinculo with
-  | .filho => n1n2
-  | .descendenteAlemDoPrimeiroGrau => d.aCargo && !d.outroSistema
-  | .enteadoOuFilhoDeUniaoDeFacto => d.aCargo && n1n2
-  | .tutelado | .adotado | .menorConfiado => n1n2
+  !inscricaoFamiliarVedada d.outroSistema &&
+    match d.vinculo with
+    | .filho => n1n2
+    | .descendenteAlemDoPrimeiroGrau => d.aCargo && !d.outroSistemaProgenitor
+    | .enteadoOuFilhoDeUniaoDeFacto => d.aCargo && n1n2
+    | .tutelado | .adotado | .menorConfiado => n1n2
+
+/-- A child of 10 covered by another system cannot enrol; one whose parent is covered can. -/
+example : descendenteElegivel 18 ⟨.filho, 10, false, false, true, true, false⟩ = false ∧
+    descendenteElegivel 18 ⟨.filho, 10, false, false, true, false, true⟩ = true := by
+  decide
 
 /-- The alternative reading of art. 9 n.º 2 a): "até aos 26 anos" excludes the 26th year (`age < 26`). -/
 def maiorElegivelEstrito (d : Descendente) : Bool :=
@@ -144,24 +185,34 @@ theorem idade26_leituras_diferem (d : Descendente) (h1 : d.frequentaCurso = true
 of the ascendant or of their household. -/
 def rendimentoProprio (componentes : List Int) : Int := componentes.foldl (· + ·) 0
 
-/-- Source: DL 118/1983 [corpo] art. 10 n.º 1 (vigor 2006-01-01). An ascendant may enrol if monthly own income is below
-60 % of the RMMG (a single ascendant) or below the RMMG (a couple of ascendants); `rmmg` in cents. -/
-def ascendenteElegivel (rmmg : Int) (casal : Bool) (rendimentoMensal : Int) : Bool :=
-  if casal then decide (rendimentoMensal < rmmg) else decide (rendimentoMensal * 100 < 60 * rmmg)
+/-- Source: DL 118/1983 [corpo] art. 10 n.º 1 (vigor 2006-01-01). An ascendant may enrol if monthly
+own income is below 60 % of the RMMG (a single ascendant) or below the RMMG (a couple of
+ascendants); `rmmg` in cents. Another regime bars the enrolment. -/
+def ascendenteElegivel (outroRegime : Bool) (rmmg : Int) (casal : Bool) (rendimentoMensal : Int) :
+    Bool :=
+  !inscricaoFamiliarVedada outroRegime &&
+    if casal then decide (rendimentoMensal < rmmg) else decide (rendimentoMensal * 100 < 60 * rmmg)
 
-/-- Source: DL 118/1983 [corpo] art. 10 n.º 3 (vigor 2006-01-01). Adopters of the titular are equivalent to ascendants,
-under the same conditions. -/
-def adotanteElegivel (rmmg : Int) (casal : Bool) (rendimentoMensal : Int) : Bool :=
-  ascendenteElegivel rmmg casal rendimentoMensal
+/-- Source: DL 118/1983 [corpo] art. 10 n.º 3 (vigor 2006-01-01). Adopters of the titular are
+equivalent to ascendants, under the same conditions. -/
+def adotanteElegivel (outroRegime : Bool) (rmmg : Int) (casal : Bool) (rendimentoMensal : Int) :
+    Bool :=
+  ascendenteElegivel outroRegime rmmg casal rendimentoMensal
 
-theorem art10_monotone (rmmg : Int) (casal : Bool) (a b : Int) (h : a ≤ b)
-    (hb : ascendenteElegivel rmmg casal b = true) : ascendenteElegivel rmmg casal a = true := by
-  cases casal <;> simp only [ascendenteElegivel, decide_eq_true_eq, if_true, if_false, Bool.false_eq_true] at hb ⊢ <;> omega
+theorem art10_monotone (outro : Bool) (rmmg : Int) (casal : Bool) (a b : Int) (h : a ≤ b)
+    (hb : ascendenteElegivel outro rmmg casal b = true) :
+    ascendenteElegivel outro rmmg casal a = true := by
+  cases casal <;> simp only [ascendenteElegivel, Bool.and_eq_true, decide_eq_true_eq, if_true,
+    if_false, Bool.false_eq_true] at hb ⊢
+  · exact ⟨hb.1, by omega⟩
+  · exact ⟨hb.1, by omega⟩
 
-theorem art10_single_implies_couple (rmmg : Int) (hpos : 0 < rmmg) (r : Int)
-    (h : ascendenteElegivel rmmg false r = true) : ascendenteElegivel rmmg true r = true := by
-  simp only [ascendenteElegivel, decide_eq_true_eq, if_true, if_false, Bool.false_eq_true] at h ⊢
-  omega
+theorem art10_single_implies_couple (outro : Bool) (rmmg : Int) (hpos : 0 < rmmg) (r : Int)
+    (h : ascendenteElegivel outro rmmg false r = true) :
+    ascendenteElegivel outro rmmg true r = true := by
+  simp only [ascendenteElegivel, Bool.and_eq_true, decide_eq_true_eq, if_true, if_false,
+    Bool.false_eq_true] at h ⊢
+  exact ⟨h.1, by omega⟩
 
 /-! ### Art. 11 -/
 
@@ -201,9 +252,16 @@ entity of n.º 3 are enrolled as titulars, unless they previously renounced. -/
 def titularContratoSemTermo (contratoSemTermo entidadeN3 renunciou : Bool) : Bool :=
   contratoSemTermo && entidadeN3 && !renunciou
 
-/-- Source: DL 118/1983 [corpo] art. 12 n.º 4 (vigor 2021-01-09). The payroll entity communicates the enrolment within one
-month of the first definitive public employment relationship or first open-ended contract. -/
-def comunicacaoInscricaoTempestiva (inicio comunicacao : Date) : Bool := comunicacao ≤ addMonths inicio 1
+/-- Source: DL 118/1983 [corpo] art. 12 n.º 4 (vigor 2021-01-09). The payroll entity communicates
+the enrolment within one month of the first definitive public employment relationship or first
+open-ended contract. -/
+def comunicacaoInscricaoTempestiva (inicio comunicacao : Date) : Bool :=
+  comunicacao ≤ fimPeranteAdse inicio 1
+
+/-- From 31 January 2026 the month ends on 28 February, a Saturday: the last day is 2 March. -/
+example : [2, 3].map (fun d => comunicacaoInscricaoTempestiva ⟨2026, 1, 31⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 118/1983 [corpo] art. 12 n.º 5 (vigor 2021-01-09). The right to enrolment is kept when further open-ended
 contracts follow without interruption and with entities of n.º 3. -/
@@ -212,11 +270,21 @@ def mantemDireitoNovosContratos (semInterrupcao todasEntidadesN3 : Bool) : Bool 
 /-- The later of marriage and acquisition of worker status (the reading of art. 12 n.º 8 used here). -/
 def marcoOpcao (casamento aquisicaoQualidade : Date) : Date := laterOf casamento aquisicaoQualidade
 
-/-- Source: DL 118/1983 [corpo] art. 12 n.os 7 e 8 (vigor 2021-01-09). Workers married to, or in a de facto union with, a
-titular of another health subsystem for State servants may opt for that subsystem (as extraordinary beneficiaries) within
-three months of the marriage or of acquiring worker status. -/
-def opcaoOutroSubsistemaTempestiva (conjugeOuUniaoDeTitularOutroSubsistema : Bool) (casamento aquisicaoQualidade opcao : Date) : Bool :=
-  conjugeOuUniaoDeTitularOutroSubsistema && opcao ≤ addMonths (marcoOpcao casamento aquisicaoQualidade) 3
+/-- Source: DL 118/1983 [corpo] art. 12 n.os 7 e 8 (vigor 2021-01-09). Workers married to a
+titular of another health subsystem for State servants may opt for that subsystem (as
+extraordinary beneficiaries) within three months of the marriage or of acquiring worker status. It
+does not decide for de facto unions, whose period is in a portaria (n.º 9). -/
+def opcaoOutroSubsistemaTempestiva (conjugeDeTitularOutroSubsistema : Bool)
+    (casamento aquisicaoQualidade opcao : Date) : Bool :=
+  conjugeDeTitularOutroSubsistema &&
+    opcao ≤ fimPeranteAdse (marcoOpcao casamento aquisicaoQualidade) 3
+
+/-- Married on 10 February 2026, already a worker: 10 May is a Sunday, and Monday is the last day.
+-/
+example : [11, 12].map (fun d =>
+      opcaoOutroSubsistemaTempestiva true ⟨2026, 2, 10⟩ ⟨2020, 1, 1⟩ ⟨2026, 5, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 118/1983 [corpo] art. 12-A n.º 3 (vigor 2021-01-09). Definitive renunciation: on request; by not exercising the
 faculty on the first three fixed-term contracts (unless an open-ended contract is later signed); or when the contract ends
@@ -224,23 +292,30 @@ for a cause attributable to the worker. -/
 def renunciaArt12A (requereuRenuncia naoExerceuNosTresPrimeiros celebrouSemTermoDepois cessouPorFactoImputavel : Bool) : Bool :=
   requereuRenuncia || (naoExerceuNosTresPrimeiros && !celebrouSemTermoDepois) || cessouPorFactoImputavel
 
-/-- Source: DL 118/1983 [corpo] art. 12-A n.º 1 (vigor 2021-01-09). Fixed-term workers (public employment or contracts with
-entities of art. 12 n.º 3) may enrol if they have not renounced and the end of previous contracts is involuntary
-(art. 9 DL 220/2006). -/
+/-- Source: DL 118/1983 [corpo] art. 12-A n.º 1 (vigor 2021-01-09). Fixed-term workers (public
+employment or contracts with entities of art. 12 n.º 3) may enrol if they have not renounced and the
+end of previous contracts is involuntary (art. 9 DL 220/2006). `causaCessacaoInvoluntaria` is `true`
+in a first contract, which has no previous one. -/
 def podeInscreverTermoResolutivo (termoResolutivoComEntidadeAdmissivel renunciou causaCessacaoInvoluntaria : Bool) : Bool :=
   termoResolutivoComEntidadeAdmissivel && !renunciou && causaCessacaoInvoluntaria
 
-/-- Source: DL 118/1983 [corpo] art. 12-A n.º 2 (vigor 2021-01-09). The faculty is exercised within three months of the
-contract (including renewals), by request communicated by the payroll entity. -/
+/-- Source: DL 118/1983 [corpo] art. 12-A n.º 2 (vigor 2021-01-09). The faculty is exercised within
+three months of the contract (including renewals), by request communicated by the payroll entity. -/
 def pedidoTermoTempestivo (celebracaoOuRenovacao comunicacao : Date) : Bool :=
-  comunicacao ≤ addMonths celebracaoOuRenovacao 3
+  comunicacao ≤ fimPeranteAdse celebracaoOuRenovacao 3
+
+/-- A contract of 10 February 2026: the last day is Monday, 11 May. -/
+example : [11, 12].map (fun d => pedidoTermoTempestivo ⟨2026, 2, 10⟩ ⟨2026, 5, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ### Art. 14 -/
 
-/-- Who must communicate a change, art. 14 n.º 3. -/
+/-- Whose situation changed, art. 14 n.º 3. The active staff of a), with their family, include the
+survivors of one who died before enrolling (n.º 2 a)). The other survivors are in `outros`. -/
 inductive CategoriaComunicante
   | activoEFamiliares
-  | aposentadoOuSobreviventes
+  | aposentado
   | outros
   deriving DecidableEq, Repr
 
@@ -250,34 +325,40 @@ inductive Comunicante
   | proprio
   deriving DecidableEq, Repr
 
-/-- Source: DL 118/1983 [corpo] art. 14 n.º 3 (vigor 1900-01-01). Changes are communicated by the enrolment entity (active
-staff and their family), by the pension payer (retired staff), or otherwise by the beneficiary. -/
+/-- Source: DL 118/1983 [corpo] art. 14 n.º 3 (vigor 1900-01-01). Changes are communicated by the
+enrolment entity (active staff and their family), by the pension payer (retired staff), or otherwise
+by the beneficiary. -/
 def comunicanteDe : CategoriaComunicante → Comunicante
   | .activoEFamiliares => .entidadeInscricaoActivos
-  | .aposentadoOuSobreviventes => .entidadePagadoraPensao
+  | .aposentado => .entidadePagadoraPensao
   | .outros => .proprio
 
-/-- Source: DL 118/1983 [corpo] art. 14 n.º 3 (vigor 1900-01-01). Changes are communicated to ADSE within 30 days of the
-occurrence, or of knowledge when the obliged party learnt later (`conhecimento`). -/
-def comunicacaoAlteracaoTempestiva (ocorrencia : Date) (conhecimento : Option Date) (comunicacao : Date) : Bool :=
-  comunicacao ≤ Date.addDays (conhecimento.getD ocorrencia) 30
+/-- Source: DL 118/1983 [corpo] art. 14 n.º 3 (vigor 1900-01-01). Changes are communicated to ADSE
+within 30 days of the occurrence, or of knowledge when the obliged party learnt later
+(`conhecimento`). -/
+def comunicacaoAlteracaoTempestiva (ocorrencia : Date) (conhecimento : Option Date)
+    (comunicacao : Date) : Bool :=
+  comunicacao ≤ fimDoPrazo (conhecimento.getD ocorrencia) 30
 
-/-! ### Art. 15 -/
+/-- A change of 2 January 2026: 1 February is a Sunday, and Monday is the last day. -/
+example : [2, 3].map (fun d => comunicacaoAlteracaoTempestiva ⟨2026, 1, 2⟩ none ⟨2026, 2, d⟩) =
+    [true, false] := by
+  decide +kernel
 
-/-- Source: DL 118/1983 [corpo] art. 15 n.º 1 (vigor 1900-01-01). Family members who benefit from other social protection
-regimes cannot be enrolled. -/
-def inscricaoFamiliarVedada (beneficiaOutroRegime : Bool) : Bool := beneficiaOutroRegime
+/-! ### Art. 15 n.os 2 and 3 -/
 
 /-- Source: DL 118/1983 [corpo] art. 15 n.º 2 (vigor 1900-01-01). Last day to regularise by new enrolment form: 90 days after
 publication of the decree-law (Diário da República of 1983-02-25). -/
 def prazoRegularizacaoDupla : Date := Date.addDays ⟨1983, 2, 25⟩ 90
 
-/-- Source: DL 118/1983 [corpo] art. 15 n.os 2 e 3 (vigor 1900-01-01). A titular with family members enrolled against n.º 1
-incurs liability under art. 45 unless a new form was filed by the deadline (`novoBoletim`). -/
+/-- Source: DL 118/1983 [corpo] art. 15 n.os 2 e 3 (vigor 1900-01-01). A titular with family members
+enrolled against n.º 1 incurs liability under art. 45 unless a new form was filed by the deadline
+(`novoBoletim`). There is no current day as input, because the period ended on 26 May 1983. -/
 def incorreResponsabilidadeArt45 (temFamiliaresIndevidos : Bool) (novoBoletim : Option Date) : Bool :=
   temFamiliaresIndevidos && !(novoBoletim.any (· ≤ prazoRegularizacaoDupla))
 
-theorem prazoRegularizacao_expirado : prazoRegularizacaoDupla < snapshot := by decide
+example : prazoRegularizacaoDupla = ⟨1983, 5, 26⟩ := by
+  decide
 
 /-! ### Art. 17 -/
 
@@ -312,10 +393,12 @@ theorem licenca_manter_descontos (l : Licenca) :
 
 /-! ### Art. 25 -/
 
-/-- Source: DL 118/1983 [corpo] art. 25 (vigor 1900-01-01). Spa treatment, when clinically justified and at a recognised spa,
-is covered for at least 12 consecutive days per year in each type of establishment; returns the guaranteed minimum days. -/
-def termasDiasMinimosComparticipados (clinicamenteJustificado estanciaReconhecida : Bool) : Nat :=
-  if clinicamenteJustificado && estanciaReconhecida then 12 else 0
+/-- Source: DL 118/1983 [corpo] art. 25 (vigor 1900-01-01). Spa treatment is covered when clinically
+justified and done at a recognised spa for at least 12 consecutive days in the year, in each type of
+establishment (`diasSeguidos`). -/
+def termasComparticipadas (clinicamenteJustificado estanciaReconhecida : Bool)
+    (diasSeguidos : Nat) : Bool :=
+  clinicamenteJustificado && estanciaReconhecida && decide (12 ≤ diasSeguidos)
 
 /-! ### Art. 46 and 47 -/
 
@@ -345,13 +428,20 @@ theorem art47_monotona (p q : Int) (h : p ≤ q) : pensaoLiquida p ≤ pensaoLiq
 
 /-- Source: DL 118/1983 [corpo] art. 60 (vigor 1900-01-01). Reimbursements prescribe one year after the date they were put
 up for payment (prescribed once `hoje` is after the same date a year later). -/
-def comparticipacaoPrescrita (postaAPagamento hoje : Date) : Bool := addYears postaAPagamento 1 < hoje
+def comparticipacaoPrescrita (postaAPagamento hoje : Date) : Bool :=
+  addMonths postaAPagamento 12 < hoje
 
-/-- Source: DL 118/1983 [corpo] art. 62 n.os 1 e 2 (vigor 2018-05-16). ADSE only covers expenses whose documents reach it within
-6 months of the act, or later when the beneficiary could not obtain them in time for reasons beyond their will and
-sends proof of the reasons. -/
-def documentosAceites (dataActo dataEntrada : Date) (motivosAlheios comprovativoAnexo : Bool) : Bool :=
-  dataEntrada ≤ addMonths dataActo 6 || (motivosAlheios && comprovativoAnexo)
+/-- Source: DL 118/1983 [corpo] art. 62 n.os 1 e 2 (vigor 2018-05-16). ADSE only covers expenses
+whose documents reach it within 6 months of the act, or later when the beneficiary could not
+obtain them in time for reasons beyond their will and sends proof of the reasons. -/
+def documentosAceites (dataActo dataEntrada : Date) (motivosAlheios comprovativoAnexo : Bool) :
+    Bool :=
+  dataEntrada ≤ fimPeranteAdse dataActo 6 || (motivosAlheios && comprovativoAnexo)
+
+/-- An act of 10 November 2025: 10 May 2026 is a Sunday, and Monday is the last day. -/
+example : [11, 12].map (fun d => documentosAceites ⟨2025, 11, 10⟩ ⟨2026, 5, d⟩ false false) =
+    [true, false] := by
+  decide +kernel
 
 /-- Document kinds for art. 63 n.º 2. -/
 inductive ViaDocumento
@@ -359,31 +449,35 @@ inductive ViaDocumento
   | segundaVia
   deriving DecidableEq, Repr
 
-/-- Source: DL 118/1983 [corpo] art. 63 n.os 1 a 3 (vigor 2020-04-01). Payment requires an invoice (or invoice-receipt or simplified
-invoice) with the beneficiary's NIF printed and compliant with the fiscal rules; the original is required (no second copies
-unless the beneficiary is clearly not at fault), unless a digital request tool dispensing with originals is used. -/
-def pagamentoPermitido (via : ViaDocumento) (nifImpresso cumpreNormas semResponsabilidadeDoBeneficiario ferramentaDigital : Bool) : Bool :=
+/-- Source: DL 118/1983 [corpo] art. 63 n.os 1 a 3 (vigor 2020-04-01). Payment requires an invoice
+with the beneficiary's NIF printed and compliant with the fiscal rules, in the original. A second
+copy serves only when the beneficiary is clearly not at fault and proves the reasons. A digital
+request tool dispenses with originals. -/
+def pagamentoPermitido (via : ViaDocumento) (nifImpresso cumpreNormas
+    semResponsabilidadeDoBeneficiario comprovativoAnexo ferramentaDigital : Bool) : Bool :=
   nifImpresso && cumpreNormas &&
-    (ferramentaDigital || via == .original || semResponsabilidadeDoBeneficiario)
+    (ferramentaDigital || via == .original ||
+      (semResponsabilidadeDoBeneficiario && comprovativoAnexo))
+
+/-- A second copy without the proof of the reasons is not paid. -/
+example : [false, true].map (pagamentoPermitido .segundaVia true true true · false) =
+    [false, true] := by
+  decide
 
 /-- Source: DL 118/1983 [corpo] art. 63 n.º 3 (vigor 2020-04-01). With digital tools, the beneficiary keeps the originals for five
 years (returns the years). -/
 def anosConservacaoOriginais : Nat := 5
 
-/-- Next business day on or after `d` (`isBD` is the calendar; gives up after `fuel` days). -/
-def proximoDiaUtil (isBD : Date → Bool) (d : Date) : Nat → Date
-  | 0 => d
-  | f + 1 => if isBD d then d else proximoDiaUtil isBD (d.addDays 1) f
+/-- Source: DL 118/1983 [corpo] art. 63 n.º 4 (vigor 2020-04-01). When ADSE asks for supporting
+documents, they must be sent within 60 business days, otherwise the reimbursement obligation
+prescribes. `envio` is `none` while they were not sent. -/
+def reembolsoPrescritoPorFaltaDeDocumentos (pedidoADSE hoje : Date) (envio : Option Date) : Bool :=
+  emFalta (fimDiasUteis pedidoADSE 60) hoje envio
 
-/-- The date `n` business days after `d` (the day of `d` is not counted). -/
-def somaDiasUteis (isBD : Date → Bool) (d : Date) : Nat → Date
-  | 0 => d
-  | n + 1 => somaDiasUteis isBD (proximoDiaUtil isBD (d.addDays 1) 400) n
-
-/-- Source: DL 118/1983 [corpo] art. 63 n.º 4 (vigor 2020-04-01). When ADSE asks for supporting documents, they must be sent within
-60 business days, otherwise the reimbursement obligation prescribes. -/
-def reembolsoPrescritoPorFaltaDeDocumentos (isBD : Date → Bool) (pedidoADSE envio : Date) : Bool :=
-  somaDiasUteis isBD pedidoADSE 60 < envio
+/-- Asked on 2 March 2026 and never sent: the last day is 27 May. -/
+example : [27, 28].map (fun d =>
+      reembolsoPrescritoPorFaltaDeDocumentos ⟨2026, 3, 2⟩ ⟨2026, 5, d⟩ none) = [false, true] := by
+  decide +kernel
 
 /-- Source: DL 118/1983 [corpo] art. 63 n.º 5 (vigor 2020-04-01). Foreign-language documents need an authenticated translation,
 which the ADSE board may waive in justified cases. -/
