@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 2072: SSAP socio-economic support, Julgado de Paz hours, CSI health benefits financing,
@@ -33,6 +34,11 @@ import Law.Common
   `weekday < 5` (0 = Monday).
 * 1391/2009 art. 3: business days exclude Saturdays, Sundays and a caller-supplied holiday predicate.
   50 % shares are exact (`scaled`, units of 10⁻⁵ cent).
+* 1391/2009 arts. 3 and 3-A: the fixed dates for an act (day 15, penultimate day) pass from a Sunday
+  or holiday to the next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a
+  Saturday does not move them. The other reading, that the named day is the last one even then, is
+  not followed. Municipal holidays are not in the calendar, and the periods in days of the other
+  diplomas are not moved.
 * 1179/2009 art. 12: n.º 1 grounds are computed; n.º 3 makes the loss effective only on the comandante-geral's
   decision, which is a `Bool` input (n.º 1 is read as the list of grounds, n.º 3 as the constitutive act).
 * 1371/2009 art. 7 n.º 3: at most three of the six curators may be renewed, and only once (max 10 years).
@@ -45,15 +51,19 @@ import Law.Common
 * 199/2011 art. 2 n.º 7: the 90 days run from the publication date 2011-05-19 (DB header).
 
 ## Findings
-* `art3A_communication_precedes_payments`, `art3A_transfer_precedes_last_day_payments` (depends on
-  the reading): by Portaria 1391/2009 art. 3-A b), ACSS «comunica até ao dia 15 de cada mês ao
-  IGFSS, I. P., o valor dos pagamentos efetuados no próprio mês»; by a), IGFSS «transfere, até ao
-  penúltimo dia de cada mês», 50 % of the benefits «pagos nesse mesmo mês pelo orçamento da saúde».
-  If these are all the payments of the month, those made after day 15 cannot be in the
-  communication, nor those of the last day in the transfer. If they are payments of the health
-  budget already processed for that month by those dates, the value is known in time and the defect
-  disappears. No paragraph says which. Art. 3, for the other regime, uses «o valor dos pagamentos
-  efectuados no mês anterior».
+* `art3A_communication_named_day_precedes_payments`,
+  `art3A_transfer_named_day_precedes_last_day_payments` (depends on the reading): by Portaria
+  1391/2009 art. 3-A b), ACSS «comunica até ao dia 15 de cada mês ao IGFSS, I. P., o valor dos
+  pagamentos efetuados no próprio mês»; by a), IGFSS «transfere, até ao penúltimo dia de cada mês»,
+  50 % of the benefits «pagos nesse mesmo mês pelo orçamento da saúde». If these are all the
+  payments of the month, those made after day 15 cannot be in the communication, nor those of the
+  last day in the transfer. If they are payments of the health budget already processed for that
+  month by those dates, the value is known in time and the defect disappears. No paragraph says
+  which. Art. 3, for the other regime, uses «o valor dos pagamentos efectuados no mês anterior». The
+  theorems are about the days the article names. When one is a Sunday or holiday the act may still
+  be done on the next working day, which in that month shortens the gap, and closes it for the
+  transfer when that day is the last of the month (August 2026); in September 2026 both named days
+  stand.
 
 ## Notes (not findings)
 * 1488/2008: the two kinds of support are mutually exclusive (`support_kinds_exclusive`). A beneficiary who is not
@@ -214,43 +224,63 @@ def nextMonth (y m : Nat) : Nat × Nat := if m = 12 then (y + 1, 1) else (y, m +
 
 /-- Source: Portaria 1391/2009 [corpo] art. 3 (vigor 1900-01-01). IGFSS communicates the payments of month (y, m) by day 15 of the following month. -/
 def art3CommunicationDeadline (y m : Nat) : Date :=
-  let n := nextMonth y m; ⟨n.1, n.2, 15⟩
+  let n := nextMonth y m; Law.Prazos.passaFim ⟨n.1, n.2, 15⟩
 
 /-- Source: Portaria 1391/2009 [corpo] art. 3 (vigor 1900-01-01). ACSS transfers by the penultimate business day of that following month. -/
 def art3TransferDeadline (holiday : Date → Bool) (y m : Nat) : Option Date :=
   let n := nextMonth y m; penultimateBusinessDay holiday n.1 n.2
 
+/-- The day art. 3-A b) names for the communication of month `(y, m)`. -/
+def art3ACommunicationNamedDay (y m : Nat) : Date := ⟨y, m, 15⟩
+
+/-- The day art. 3-A a) names for the transfer: the penultimate (calendar) day of the month. -/
+def art3ATransferNamedDay (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m - 1⟩
+
 /-- Source: Portaria 1391/2009 [corpo] art. 3-A b) (vigor 2023-03-07). ACSS communicates by day 15 of each month the payments made in that same month. -/
-def art3ACommunicationDeadline (y m : Nat) : Date := ⟨y, m, 15⟩
+def art3ACommunicationDeadline (y m : Nat) : Date :=
+  Law.Prazos.passaFim (art3ACommunicationNamedDay y m)
 
 /-- Source: Portaria 1391/2009 [corpo] art. 3-A a) (vigor 2023-03-07). IGFSS transfers to ACSS, by the penultimate (calendar) day of the month, 50 % of the benefits paid that month by the health budget. -/
-def art3ATransferDeadline (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m - 1⟩
+def art3ATransferDeadline (y m : Nat) : Date :=
+  Law.Prazos.passaFim (art3ATransferNamedDay y m)
 
 /-- Source: Portaria 1391/2009 [corpo] art. 3-A a) (vigor 2023-03-07). Amount of the art. 3-A transfer: 50 % (exact, 10⁻⁵ cent). -/
 def art3ATransfer (paidByHealth : Cents) : Int := scaled paidByHealth 50000
 
 /-- Finding (depends on the reading): in every month, some day of the month (day 16) falls after the
-art. 3-A communication deadline. There is no defect if the payments of the month are already
-processed by day 15. -/
-theorem art3A_communication_precedes_payments (y m : Nat) (hm : 1 ≤ m ∧ m ≤ 12) :
+day art. 3-A names for the communication. There is no defect if the payments of the month are
+already processed by day 15. -/
+theorem art3A_communication_named_day_precedes_payments (y m : Nat) (hm : 1 ≤ m ∧ m ≤ 12) :
     let d : Date := ⟨y, m, 16⟩
-    d.valid = true ∧ art3ACommunicationDeadline y m < d := by
+    d.valid = true ∧ art3ACommunicationNamedDay y m < d := by
   obtain ⟨h1, h2⟩ := hm
   refine ⟨?_, ?_⟩
   · simp only [Date.valid, Date.daysInMonth]
     split <;> (try split) <;> simp <;> omega
-  · show (art3ACommunicationDeadline y m).key < (⟨y, m, 16⟩ : Date).key
-    simp [art3ACommunicationDeadline, Date.key]
+  · show (art3ACommunicationNamedDay y m).key < (⟨y, m, 16⟩ : Date).key
+    simp [art3ACommunicationNamedDay, Date.key]
 
 /-- Finding (depends on the reading, as the previous one): the last day of every month falls after
-the art. 3-A transfer deadline. There is no defect if no payment of the month is left for that
-day. -/
-theorem art3A_transfer_precedes_last_day_payments (y m : Nat) :
-    art3ATransferDeadline y m < ⟨y, m, Date.daysInMonth y m⟩ := by
-  show (art3ATransferDeadline y m).key < (⟨y, m, Date.daysInMonth y m⟩ : Date).key
+the day art. 3-A names for the transfer. There is no defect if no payment of the month is left for
+that day. -/
+theorem art3A_transfer_named_day_precedes_last_day_payments (y m : Nat) :
+    art3ATransferNamedDay y m < ⟨y, m, Date.daysInMonth y m⟩ := by
+  show (art3ATransferNamedDay y m).key < (⟨y, m, Date.daysInMonth y m⟩ : Date).key
   have : 28 ≤ Date.daysInMonth y m := by
     unfold Date.daysInMonth; split <;> (try split) <;> omega
-  simp [art3ATransferDeadline, Date.key]; omega
+  simp [art3ATransferNamedDay, Date.key]; omega
+
+/-- September 2026: both named days are working days, and payments of the 16th and of the 30th come
+after them. -/
+example : art3ACommunicationDeadline 2026 9 = ⟨2026, 9, 15⟩ ∧
+    art3ATransferDeadline 2026 9 = ⟨2026, 9, 29⟩ := by
+  decide +kernel
+
+/-- 15 November 2026 and 30 August 2026 are Sundays; the transfer then reaches the last day. -/
+example : art3CommunicationDeadline 2026 10 = ⟨2026, 11, 16⟩ ∧
+    art3ACommunicationDeadline 2026 11 = ⟨2026, 11, 16⟩ ∧
+    art3ATransferDeadline 2026 8 = ⟨2026, 8, 31⟩ := by
+  decide +kernel
 
 /-- Art. 3 example: payments of November 2026, transfer by Wednesday 2026-12-30 (no holidays assumed). -/
 example : art3TransferDeadline (fun _ => false) 2026 11 = some ⟨2026, 12, 30⟩ := by decide

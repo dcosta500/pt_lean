@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # DL 62/2020 (national gas system): registo prévio of renewable gas production (art. 70), private-use and
@@ -30,6 +31,10 @@ Nothing is triaged.
   exclusion of the trigger day.
 * Art. 87 n.º 1: the annual case "previsto no n.º 3 do artigo anterior" is a `Bool` input (art. 86 is not in
   this batch and is not described here).
+* The fixed dates for an act (arts. 87 n.º 1, 89 n.º 1, 93 n.º 1 and 4, 96 n.º 8, 102 n.º 1 c) and
+  102-G n.º 2) pass from a Sunday or holiday to the next working day (`passaFim`; DL 47344/1966
+  [anexo] arts. 279 e) and 296); municipal holidays are not in the calendar. The periods in days,
+  months and years are not moved.
 * Art. 91 n.º 2: "antes de 30 de setembro" is strict. Arts. 92 n.º 3 and 94 n.º 4 (four-yearly update) share
   one definition; earlier updates (circumstances, Commission request) are allowed.
 * Art. 98 n.º 1: the 20 % condition is on the a)/b) clients of Reg. (UE) 2017/1938 taken together; if it fails,
@@ -201,11 +206,11 @@ def recordKeepingCompliant (isDerivative guidelinesApproved : Bool) (transaction
 
 /-- Source: DL 62/2020 [decreto] art. 87 n.º 1 (vigor 1900-01-01). PDIRG proposal due by the end of Q1 of each odd year, or of each year in the annual case. -/
 def pdirgDue (y : Nat) (annualCase : Bool) : Option Date :=
-  if annualCase || y % 2 == 1 then some ⟨y, 3, 31⟩ else none
+  if annualCase || y % 2 == 1 then some (Law.Prazos.passaFim ⟨y, 3, 31⟩) else none
 
 /-- Source: DL 62/2020 [decreto] art. 89 n.º 1 (vigor 1900-01-01). PDIRD proposals due by the end of April of each even year. -/
 def pdirdDue (y : Nat) : Option Date :=
-  if y % 2 == 0 then some ⟨y, 4, 30⟩ else none
+  if y % 2 == 0 then some (Law.Prazos.passaFim ⟨y, 4, 30⟩) else none
 
 /-- Source: DL 62/2020 [decreto] art. 87 n.º 2, 3, 7, 8, 9, 10 (vigor 1900-01-01). Latest compliant decision day for the PDIRG: 22 days to open the consultation, 30 of consultation, 22 for the report, 30 for opinions, 60 for the final proposal, 15 for DGEG, 15 for the minister, the AR time, 30 to decide. -/
 def latestDecision (R : Regime) (receipt arDays : Nat) : Nat :=
@@ -269,10 +274,10 @@ def laterRiskUpdateOnTime (previousYear : Nat) (d : Date) : Bool :=
 def planUpdateDeadline (lastUpdate : Date) : Date := Law.Prazos.addMonths lastUpdate 48
 
 /-- Source: DL 62/2020 [decreto] art. 93 n.º 1 (vigor 1900-01-01). The RMSA goes to the minister by 15 July of each year. -/
-def rmsaToMinisterDeadline (y : Nat) : Date := ⟨y, 7, 15⟩
+def rmsaToMinisterDeadline (y : Nat) : Date := Law.Prazos.passaFim ⟨y, 7, 15⟩
 
 /-- Source: DL 62/2020 [decreto] art. 93 n.º 4 (vigor 1900-01-01). The RMSA is published and sent to the Commission and ERSE by 31 July of each year. -/
-def rmsaPublicationDeadline (y : Nat) : Date := ⟨y, 7, 31⟩
+def rmsaPublicationDeadline (y : Nat) : Date := Law.Prazos.passaFim ⟨y, 7, 31⟩
 
 /-- Source: DL 62/2020 [decreto] art. 94 n.º 1 (vigor 1900-01-01). Transitional safeguard measures need a sudden market crisis and a threat to the safety of persons, equipment, installations or networks. -/
 def maySafeguard (suddenCrisis threat : Bool) : Bool := suddenCrisis && threat
@@ -296,10 +301,18 @@ def reservesAbroadAllowed (authorised operatorHeard bilateralAgreement : Bool) :
   authorised && operatorHeard && bilateralAgreement
 
 /-- Source: DL 62/2020 [decreto] art. 96 n.º 8, art. 102 n.º 1 c) (vigor 1900-01-01). Monthly information on the previous month is due by day 15. -/
-def monthlyReserveReportDeadline (refYear refMonth : Nat) : Date := fifteenthOfNextMonth refYear refMonth
+def monthlyReserveReportDeadline (refYear refMonth : Nat) : Date :=
+  Law.Prazos.passaFim (fifteenthOfNextMonth refYear refMonth)
 
 /-- Source: DL 62/2020 [decreto] art. 102-G n.º 2 (vigor 2022-10-15). ENSE makes the strategic-reserve information available by day 15 of each month. -/
-def enseMonthlyDeadline (y m : Nat) : Date := ⟨y, m, 15⟩
+def enseMonthlyDeadline (y m : Nat) : Date := Law.Prazos.passaFim ⟨y, m, 15⟩
+
+/-- 15 November 2026 and 15 July 2029 are Sundays; 30 April 2028 is one too, before 1 May. -/
+example : monthlyReserveReportDeadline 2026 10 = ⟨2026, 11, 16⟩ ∧
+    enseMonthlyDeadline 2026 11 = ⟨2026, 11, 16⟩ ∧
+    rmsaToMinisterDeadline 2029 = ⟨2029, 7, 16⟩ ∧
+    pdirdDue 2028 = some ⟨2028, 5, 2⟩ := by
+  decide +kernel
 
 /-- Source: DL 62/2020 [decreto] art. 98 n.º 1, n.º 2 (vigor 1900-01-01). Consumption base: domestic clients connected to a distribution network, the Reg. 2017/1938 a)/b) clients only if together ≤ 20 % of total final consumption, and all non-interruptible consumption of ordinary-regime power plants. -/
 def protectedBase (domestic abClients totalFinal plantsNonInterruptible : Nat) : Nat :=

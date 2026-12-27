@@ -1,9 +1,11 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Suspensos
 
 /-!
 # DL 173/1992 (batch 007): shipyard concession granted by the JAPC — bases V, X, XV to XVII, XXV to XXVIII
 
+## Articles formalized
 Formalized (9): annex bases V, X, XV, XVI, XVII, XXV, XXVI, XXVII, XXVIII. None triaged.
 
 ## Units and time
@@ -13,6 +15,10 @@ Formalized (9): annex bases V, X, XV, XVI, XVII, XXV, XXVI, XXVII, XXVIII. None 
 * Positions inside the concession term (bases XVI n.os 6, 7, 9 and XVII) are counted in completed months since the
   start of the term (approval of the regulamento de exploração, base XV n.º 1). `T` is the total term in years
   (30, or 30 + 10·n after n extensions).
+* The fixed dates for an act (Base XVII n.º 8 and Base XXVII) pass from a Sunday or holiday to the
+  next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does not
+  move them. The other reading, that the named day is the last one even then, is not followed.
+  Municipal holidays are not in the calendar. The periods in days, months and years are not moved.
 * Judgments ("quando necessário", "consoante a gravidade", "que tiver por convenientes", "inadequado") and the facts
   of approvals or authorisations are `Bool` inputs.
 
@@ -278,7 +284,7 @@ def valorBensResgate (valorNaData amortizacoesTecnicas : Escudos) : Escudos := v
 
 /-- Source: DL 173/1992 [anexo] art. Base XVII n.º 8 (vigor 1900-01-01). The inventory of year `ano` is due by
 31 May of that year. -/
-def prazoInventario (ano : Nat) : Date := ⟨ano, 5, 31⟩
+def prazoInventario (ano : Nat) : Date := Law.Prazos.passaFim ⟨ano, 5, 31⟩
 
 /-- Source: DL 173/1992 [anexo] art. Base XVII n.º 8 (vigor 1900-01-01). It refers to 31 December of the previous
 year. -/
@@ -367,9 +373,13 @@ theorem multa_base_limites (v : Escudos) :
 
 /-- Source: DL 173/1992 [anexo] art. Base XXVII (vigor 1900-01-01). Statistics and accounting data for month `mes`
 of `ano` are due by the 15th of the following month. -/
-def prazoEstatisticas (ano mes : Nat) : Date := addMonths ⟨ano, mes, 15⟩ 1
+def prazoEstatisticas (ano mes : Nat) : Date :=
+  Law.Prazos.passaFim (addMonths ⟨ano, mes, 15⟩ 1)
 
-example : prazoEstatisticas 2024 12 = ⟨2025, 1, 15⟩ := by decide
+/-- 15 January 2025 is a Wednesday; 15 November 2026 and 31 May 2026 are Sundays. -/
+example : prazoEstatisticas 2024 12 = ⟨2025, 1, 15⟩ ∧
+    prazoEstatisticas 2026 10 = ⟨2026, 11, 16⟩ ∧ prazoInventario 2026 = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-! ## Base XXVIII — arbitral tribunal -/
 

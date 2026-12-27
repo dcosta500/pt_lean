@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Decreto-Lei n.º 339-D/2001 (reservas estratégicas de produtos de petróleo; estatutos da ENMC/ENSE), batch 007
@@ -32,6 +33,10 @@ import Law.Common
   (a `Bool` input). Mobilization requires express instructions of both members and a sale below average cost to face a
   crisis or serious disruption.
 * 26 n.º 2: the last business day excludes Saturdays, Sundays and a holiday predicate supplied by the caller.
+* The fixed dates for an act (23 n.ºs 2 and 4, 26 n.ºs 1 and 2) pass from a Sunday or holiday to the
+  next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does not
+  move them. The other reading, that the named day is the last one even then, is not followed.
+  Municipal holidays are not in the calendar.
 * 26 n.º 3: the interest amount is kept as the exact numerator `principal × rate × days` over `365 × 100000`
   (actual/365 is our choice: the text gives only an annual rate).
 * 26 n.º 6: "por um período de um ano" is read as 365 days held without any late payment ("satisfizer regularmente");
@@ -48,6 +53,9 @@ import Law.Common
   (`exactly_45_days_triggers_nothing`).
 * The revoked anexo I art. 10 n.º 6 said the caução "podendo ser perdida"; anexo II art. 26 n.º 6 says "sendo
   perdida" (automatic). Not modelled, the old text being revoked.
+
+## Findings
+None.
 
 ## Left out
 * Pure competence lists of 15 (other than n.º 2 f)), 20 n.º 1-3, 23 n.º 1 and 3 (equilibrium objective, judgment).
@@ -180,30 +188,46 @@ theorem reserves_by_energy_alone_fund_needs_both :
 
 /-! ## Art. 23: plan and accounts deadlines -/
 
+/-- The day art. 23 n.º 2 names for the plan of year `y`. -/
+def planNamedDay (y : Nat) : Date := ⟨y - 1, 11, 30⟩
+
+/-- The day art. 23 n.º 4 names for the accounts of year `y`. -/
+def accountsNamedDay (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+
 /-- Source: DL 339-D/2001 [anexo2] art. 23 n.º 2 (vigor 2013-12-17). The plan and budget for year `y` are submitted to
 the finance and energy members by 30 November of `y - 1`. -/
-def planDeadline (y : Nat) : Date := ⟨y - 1, 11, 30⟩
+def planDeadline (y : Nat) : Date := Law.Prazos.passaFim (planNamedDay y)
 
 /-- Source: DL 339-D/2001 [anexo2] art. 23 n.º 4 (vigor 2013-12-17). The report and accounts as of 31 December of `y`,
 with the conselho fiscal's opinions, are submitted by 31 March of `y + 1`. -/
-def accountsDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+def accountsDeadline (y : Nat) : Date := Law.Prazos.passaFim (accountsNamedDay y)
 
-/-- The plan for `y + 1` is due after the accounts of `y - 1` but before those of `y`: each plan is prepared with
-the accounts of two years earlier as the latest closed accounts. -/
-theorem plan_between_accounts (y : Nat) (hy : 1 ≤ y) :
-    accountsDeadline (y - 1) < planDeadline (y + 1) ∧ planDeadline (y + 1) < accountsDeadline y := by
-  unfold accountsDeadline planDeadline
+/-- The day named for the plan for `y + 1` is after the one named for the accounts of `y - 1` but
+before that of `y`: each plan is prepared with the accounts of two years earlier as the latest
+closed ones. -/
+theorem plan_between_accounts_named (y : Nat) (hy : 1 ≤ y) :
+    accountsNamedDay (y - 1) < planNamedDay (y + 1) ∧
+      planNamedDay (y + 1) < accountsNamedDay y := by
+  unfold accountsNamedDay planNamedDay
   constructor <;> show Date.key _ < Date.key _ <;> simp only [Date.key] <;> omega
+
+/-- 30 November 2025 is a Sunday before a holiday, and 31 March 2024 is Easter Sunday. -/
+example : planDeadline 2026 = ⟨2025, 12, 2⟩ ∧ accountsDeadline 2023 = ⟨2024, 4, 1⟩ := by
+  decide +kernel
 
 /-! ## Art. 26: liquidation of the prestações -/
 
 /-- Source: DL 339-D/2001 [anexo2] art. 26 n.º 1 (vigor 2013-12-17). Obliged operators report, by day 15 of each
 month, the quantities introduced in the national market in the previous month. -/
-def dataDeadline (y m : Nat) : Date := ⟨y, m, 15⟩
+def dataDeadline (y m : Nat) : Date := Law.Prazos.passaFim ⟨y, m, 15⟩
 
 /-- Source: DL 339-D/2001 [anexo2] art. 26 n.º 2 (vigor 2013-12-17). The URP issues the invoice by day 20 of that
 month. -/
-def invoiceDeadline (y m : Nat) : Date := ⟨y, m, 20⟩
+def invoiceDeadline (y m : Nat) : Date := Law.Prazos.passaFim ⟨y, m, 20⟩
+
+/-- 15 November 2026 and 20 September 2026 are Sundays. -/
+example : dataDeadline 2026 11 = ⟨2026, 11, 16⟩ ∧ invoiceDeadline 2026 9 = ⟨2026, 9, 21⟩ := by
+  decide +kernel
 
 /-- Search backwards from day `d` for a business day (Monday-Friday, not a holiday). -/
 def lastBusinessDayFrom (isHoliday : Date → Bool) (y m : Nat) : Nat → Option Nat

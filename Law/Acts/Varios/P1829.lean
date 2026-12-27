@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Varios 1829: Lei 36/2003 (EUROJUST national member), Lei 56/2012 (Lisbon parish reform), Lei 3/2015 (técnico de
@@ -31,6 +32,10 @@ fees)
 * Money in cents; the contrastaria per-weight fees (0,5724 € etc.) are in 10⁻⁴ € (`DeciCents`), verification fees
   (half of those) in 10⁻⁵ € so nothing is rounded. Weights in milligrams; «por cada grama ou fração» = ceiling.
 * Calendar months / years are added with a local `addMonths` (day clamped to the month's length); hours are `Nat`.
+* The fixed date for an act of Lei 56/2012 art. 17 n.º 4 passes from a Sunday or holiday to the next
+  working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does not move it.
+  The other reading, that the named day is the last one even then, is not followed. Municipal
+  holidays are not in the calendar, and the periods in days, months and years are not moved.
 * Entry-into-force dates of Lei 3/2015 and Lei 46/2020, mandate end dates, the CPI rate and the Lei 3/2015 art. 9
   fees, and the Portaria art. 7 / 8 fees are parameters (not read in this session).
 * Lei 36/2003 art. 8 n.º 4 and 5: the urgency powers exist only when there is urgency AND the competent authority
@@ -202,7 +207,10 @@ def montanteAtualizadoX100000 (i : Nat) (ipc : Rate) : Int :=
   ((recursos17_1.getD i 0) + (reforco17_2.getD i 0)) * (100000 + ipc)
 
 /-- Source: Lei 56/2012 [corpo] art. 17 n.º 4 (vigor 2024-01-01). Monthly transfer by the 15th of each month. -/
-def prazoTransferencia17 (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazoTransferencia17 (ano mes : Nat) : Date := Law.Prazos.passaFim ⟨ano, mes, 15⟩
+
+/-- 15 November 2026 is a Sunday. -/
+example : prazoTransferencia17 2026 11 = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- Source: Lei 56/2012 [corpo] art. 18 n.º 1 (vigor 1900-01-01). In force five days after publication
 (DR 2012-11-08). -/

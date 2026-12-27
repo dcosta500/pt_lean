@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1905: DL 140/2013, DL 146/2014, DL 26-A/2014, DL 121/2015, DL 246/2015, DL 19/2017
@@ -34,7 +35,10 @@ import Law.Prazos.Counting
   "até ao final do segundo mês anterior ao do sorteio" = communication month + 2 ≤ draw month; "no prazo de um ano
   após o termo do mês da sua emissão" = communication month ≤ issue month + 12.
 * DL 146/2014 art. 16 n.º 1: 5 years = 10 semesters; the penultimate semester ends 54 months
-  after issue.
+  after issue. The request is an act, so that end passes from a Sunday or holiday to the next
+  working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); the validity of the card
+  does not move. The other reading: the end of the semester does not move either. Municipal holidays
+  are not in the calendar.
 * Months and years are added with `Law.Prazos.addMonths`: where the target month has no
   corresponding day, the period ends on its last day (Código Civil, art. 279 c)).
 * DL 146/2014 art. 21 and DL 121/2015 art. 23: "N dias após a publicação" = publication date + N calendar days
@@ -182,17 +186,25 @@ def cardExpiry (issue : Date) : Date := addMonths issue 60
 
 /-- Source: DL 146/2014 [corpo] art. 16 n.º 1 (vigor 1900-01-01). Renewal must be requested by the end of the
 penultimate semester of validity (the 9th of 10 semesters, ending 54 months after issue). -/
-def renewalTimely (issue request : Date) : Bool := request.key ≤ (addMonths issue 54).key
+def renewalTimely (issue request : Date) : Bool :=
+  request.key ≤ (Law.Prazos.passaFim (addMonths issue 54)).key
 
 theorem renewal_deadline_before_expiry :
     renewalTimely ⟨2024, 3, 15⟩ ⟨2028, 9, 15⟩ = true ∧ renewalTimely ⟨2024, 3, 15⟩ ⟨2028, 9, 16⟩ = false ∧
-    cardExpiry ⟨2024, 3, 15⟩ = ⟨2029, 3, 15⟩ := by decide
+    cardExpiry ⟨2024, 3, 15⟩ = ⟨2029, 3, 15⟩ := by decide +kernel
+
+/-- 54 months after 1 October 2024 is Easter Sunday, 1 April 2029; the card still expires on
+1 October 2029. -/
+example : renewalTimely ⟨2024, 10, 1⟩ ⟨2029, 4, 2⟩ = true ∧
+    renewalTimely ⟨2024, 10, 1⟩ ⟨2029, 4, 3⟩ = false ∧
+    cardExpiry ⟨2024, 10, 1⟩ = ⟨2029, 10, 1⟩ := by
+  decide +kernel
 
 /-- From 29 February 2024 and from 31 August 2024: the absent day is the last of February. -/
 example : cardExpiry ⟨2024, 2, 29⟩ = ⟨2029, 2, 28⟩ ∧
     commissionEnd ⟨2024, 2, 29⟩ 0 (Date.toDays ⟨2034, 1, 1⟩) = Date.toDays ⟨2027, 2, 28⟩ ∧
     renewalTimely ⟨2024, 8, 31⟩ ⟨2029, 2, 28⟩ = true ∧
-    renewalTimely ⟨2024, 8, 31⟩ ⟨2029, 3, 1⟩ = false := by decide
+    renewalTimely ⟨2024, 8, 31⟩ ⟨2029, 3, 1⟩ = false := by decide +kernel
 
 /-- Source: DL 146/2014 [corpo] art. 16 n.º 3 e 4 (vigor 1900-01-01). A card of a departing worker is overdue
 when not returned to ANSR within the 10 days of art. 5 n.º 2 (counted from `trigger`). -/

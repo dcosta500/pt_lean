@@ -24,6 +24,12 @@ Arts. 8, 12, 16, 18 (serviços municipalizados), 19, 22, 25, 44, 54, 55 n.º 5, 
   runs to the end of its last day (art. 279.º c)); the 30 days of art. 44 n.º 1; the 12 months of
   art. 62 n.º 9 (the other reading: a period to open the competition, which passes); the year of
   art. 62 n.º 11, counted back from the deliberation (`Law.Prazos.mesesAntes`).
+* The six months of art. 68 n.os 2 and 3 and of art. 70 n.os 1 and 6 only have an end set by the
+  law, so an act done before the entry into force fulfils the duty (`ateSeisMeses`). The other
+  reading: «No prazo de seis meses após a entrada em vigor» is a window that opens on the entry
+  into force, and an earlier act does not count.
+* Art. 68 n.º 3 asks each of its two acts only of the empresa local that has what to sell or what
+  to leave.
 * Facts left to judgment or to other articles (whether a society is under "influência dominante",
   whether a study is adequate, whether art. 66 applies) are `Bool` inputs.
 * Art. 62 n.º 1 says "nos últimos três anos" in each of a) to d). `Leitura.soma` reads the three
@@ -511,28 +517,48 @@ theorem art62_a_exige_exploracao (l : Leitura) (t : Trienio) (b c : Bool)
 def art68ConsideradaEmpresaLocal (posicaoDominante liquidacaoEncerrada posicoesAlienadas : Bool) : Bool :=
   posicaoDominante && !liquidacaoEncerrada && !posicoesAlienadas
 
-/-- Source: Lei 50/2012 [corpo] art. 68 n.º 2 (vigor 1900-01-01). Within six months of entry into force those companies are dissolved or the holdings sold in full. -/
-def art68DissolvidaOuAlienada (entrada : Date) (dissolucao alienacao : Option Date) : Bool :=
-  (match dissolucao with | some d => withinMonths entrada d 6 | none => false) ||
-  (match alienacao with | some d => withinMonths entrada d 6 | none => false)
+/-- Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). The act was done by the end of
+the six months from the entry into force, before it included. -/
+def ateSeisMeses (entrada : Date) (ato : Option Date) : Bool :=
+  ato.any fun d => decide (d ≤ passaFim (addMonths entrada 6))
 
-/-- The six months from the entry into force end on Friday, 1 March 2013. -/
-example : art68DissolvidaOuAlienada entradaEmVigor (some ⟨2013, 3, 1⟩) none = true ∧
-    art68DissolvidaOuAlienada entradaEmVigor (some ⟨2013, 3, 2⟩) none = false := by
+/-- Source: Lei 50/2012 [corpo] art. 68 n.º 2 (vigor 1900-01-01). Within six months of entry into
+force those companies are dissolved or the holdings sold in full. -/
+def art68DissolvidaOuAlienada (entrada : Date) (dissolucao alienacao : Option Date) : Bool :=
+  ateSeisMeses entrada dissolucao || ateSeisMeses entrada alienacao
+
+/-- The six months from the entry into force end on Friday, 1 March 2013. A sale of 31 August 2012,
+before the law was in force, fulfils the duty. -/
+example : [⟨2012, 8, 31⟩, ⟨2013, 3, 1⟩, ⟨2013, 3, 2⟩].map (fun d =>
+    art68DissolvidaOuAlienada entradaEmVigor none (some d)) = [true, true, false] := by
   decide +kernel
 
-/-- Source: Lei 50/2012 [corpo] art. 68 n.º 3 (vigor 1900-01-01). Within the same six months the empresas locais sell in full their holdings in other companies and leave associations, foundations and cooperatives. -/
-def art68Desinvestimento (entrada : Date) (alienacaoSociedades saidaAssociacoes : Option Date) : Bool :=
-  (match alienacaoSociedades with | some d => withinMonths entrada d 6 | none => false) &&
-  (match saidaAssociacoes with | some d => withinMonths entrada d 6 | none => false)
+/-- Source: Lei 50/2012 [corpo] art. 68 n.º 3 (vigor 1900-01-01). Within the same six months the
+empresas locais sell in full their holdings in other companies and leave associations, foundations
+and cooperatives. -/
+def art68Desinvestimento (entrada : Date) (temParticipacoes participaEmAssociacoes : Bool)
+    (alienacaoSociedades saidaAssociacoes : Option Date) : Bool :=
+  (!temParticipacoes || ateSeisMeses entrada alienacaoSociedades) &&
+    (!participaEmAssociacoes || ateSeisMeses entrada saidaAssociacoes)
+
+/-- With no holding to sell, leaving the associations is enough; with one, it is not. -/
+example : art68Desinvestimento entradaEmVigor false true none (some ⟨2013, 3, 1⟩) = true ∧
+    art68Desinvestimento entradaEmVigor true true none (some ⟨2013, 3, 1⟩) = false ∧
+    art68Desinvestimento entradaEmVigor false false none none = true := by
+  decide +kernel
 
 /-- Source: Lei 50/2012 [corpo] art. 68 n.º 4 (vigor 1900-01-01). Acquisition by the public entity of a holding in the empresa local: may be for value or free, gives no third-party pre-emption right, and leaves the company's contracts and licences unaffected. -/
 def art68AquisicaoDaLugarAPreferencia : Bool := false
 
 /-! ## Artigo 70 -/
 
-/-- Source: Lei 50/2012 [corpo] art. 70 n.º 1 (vigor 1900-01-01). Pre-existing entities and companies adapt their statutes within six months of entry into force. -/
-def art70EstatutosAdequados (entrada adequacao : Date) : Bool := withinMonths entrada adequacao 6
+/-- Source: Lei 50/2012 [corpo] art. 70 n.º 1 (vigor 1900-01-01). Pre-existing entities and
+companies adapt their statutes within six months of entry into force. -/
+def art70EstatutosAdequados (entrada adequacao : Date) : Bool :=
+  ateSeisMeses entrada (some adequacao)
+
+/-- Statutes adapted on the eve of the entry into force are adapted. -/
+example : art70EstatutosAdequados entradaEmVigor ⟨2012, 8, 31⟩ = true := by decide +kernel
 
 /-- Source: Lei 50/2012 [corpo] art. 70 n.º 2 (vigor 1900-01-01). On the day `hoje` the participant
 must dissolve or sell in full: the period is over and the statutes were not adapted within it
@@ -560,8 +586,13 @@ example : [2008, 2009, 2010, 2011, 2012].map (fun ano =>
     art70ExercicioAbrangido ⟨ano, 1, 1⟩ entradaEmVigor) = [false, true, true, true, false] := by
   decide
 
-/-- Source: Lei 50/2012 [corpo] art. 70 n.º 6 (vigor 1900-01-01). Municipalities adapt their municipalized services to chapter II within six months of entry into force. -/
-def art70ServicosAdaptados (entrada adaptacao : Date) : Bool := withinMonths entrada adaptacao 6
+/-- Source: Lei 50/2012 [corpo] art. 70 n.º 6 (vigor 1900-01-01). Municipalities adapt their
+municipalized services to chapter II within six months of entry into force. -/
+def art70ServicosAdaptados (entrada adaptacao : Date) : Bool :=
+  ateSeisMeses entrada (some adaptacao)
+
+/-- The same for the municipalized services. -/
+example : art70ServicosAdaptados entradaEmVigor ⟨2012, 8, 31⟩ = true := by decide +kernel
 
 /-- Source: Lei 50/2012 [corpo] art. 70 n.º 7 (vigor 1900-01-01). The workers of art. 62 n.º 8 do not count towards the hiring limits of the State Budget law. -/
 def art70ContaParaLimitesContratacao : Bool := false

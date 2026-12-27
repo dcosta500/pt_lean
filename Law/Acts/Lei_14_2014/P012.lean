@@ -26,8 +26,8 @@ import Law.Prazos.Counting
   day is still in time). The longest year of arts. 59 n.º 2 b) and 65 n.º 1 ends on the
   corresponding day, or on the last day of the month when there is none (DL 47344/1966 [anexo]
   art. 279 c), `Law.Prazos.addMonths`). It is a duration, so it does not pass from a Sunday or
-  holiday. The other years are only compared as dates: the same calendar date (`addYears` in arts.
-  59 n.º 1 f) and 75 n.º 11).
+  holiday. So do the five years of art. 59 n.º 1 f): from 29 February they end on 28 February.
+  The year of art. 75 n.º 11 is only compared as a date: the same calendar date (`addYears`).
 * "Com a antecedência de 10 e de 3 dias" (art. 59 n.º 1 c)) is read as at least that many days between the
   communication and the start.
 * Art. 57 n.º 1 c): the "ou" gives two alternative routes (12.º ano plus instructor competences, or an adequate
@@ -148,9 +148,15 @@ def noticeDays : NoticeKind → Nat
 def noticeOnTime (k : NoticeKind) (communicated start : Date) : Bool :=
   communicated.toDays + noticeDays k ≤ start.toDays
 
-/-- Source: Lei 14/2014 [corpo] art. 59 n.º 1 f) (vigor 1900-01-01). Records and trainee files kept for five years. -/
+/-- Source: Lei 14/2014 [corpo] art. 59 n.º 1 f) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01). Records and trainee files kept for five years. -/
 def recordsRetentionOk (actionDate keptUntil : Date) : Bool :=
-  addYears actionDate 5 ≤ keptUntil
+  Law.Prazos.addMonths actionDate 60 ≤ keptUntil
+
+/-- The five years from 29 February 2024 end on 28 February 2029. -/
+example : [27, 28].map (fun d => recordsRetentionOk ⟨2024, 2, 29⟩ ⟨2029, 2, d⟩) =
+    [false, true] := by
+  decide
 
 /-- Source: Lei 14/2014 [corpo] art. 59 n.º 1 g) (vigor 1900-01-01). Change of seat communicated to the IMT within 10
 days (where applicable). -/
@@ -294,7 +300,12 @@ def executionMaySuspend (finePaid : Bool) (decision : Date) (lastConviction : Op
   finePaid &&
     (match lastConviction with
      | none => true
-     | some c => c < (⟨decision.y - 3, decision.m, decision.d⟩ : Date))
+     | some c => c < Law.Prazos.mesesAntes decision 36)
+
+/-- Three years before 29 February 2028 is 28 February 2025: a conviction of that day counts. -/
+example : [27, 28].map (fun d => executionMaySuspend true ⟨2028, 2, 29⟩ (some ⟨2025, 2, d⟩)) =
+    [true, false] := by
+  decide
 
 /-- Source: Lei 14/2014 [corpo] art. 65 n.º 3 (vigor 1900-01-01). A suspended title must be delivered to the IMT, under
 penalty of seizure. -/

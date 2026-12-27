@@ -39,12 +39,14 @@ the lapse of 44-B, 51, 54, 58, 59-A, 59-E, 59-I and 59-J see `Law.EBF.Sunset`.
   periods of the tax procedure and also pass from a Saturday (`fimEmDiaAberto`; LGT art. 57 n.º 3,
   CPPT art. 20 n.º 1, applied to every date: the DB has only the wording in force since 27 February
   2021). The other reading, Código Civil art. 279 e) alone, leaves a Saturday.
-* The start of activity of 36-A n.º 2, the application of income of 59 n.º 1 and the request to the
-  ICA of 59-F n.º 10 pass from a Sunday or holiday (Código Civil art. 279 e)). Other readings: the
-  first is a fact and the second ends with the tax year, so neither moves; the third is an end in an
-  administrative procedure, which also passes from a Saturday (CPA art. 87 f)).
-* The month for notifying an impediment (59 n.º 1) is counted from the end of the fourth year, not
-  from the moved day. Its "último dia útil" keeps the holidays as an input (`feriado`).
+* The start of activity of 36-A n.º 2 and the request to the ICA of 59-F n.º 10 pass from a Sunday
+  or holiday (Código Civil art. 279 e)). Other readings: the first is a fact, so it does not move;
+  the second is an end in an administrative procedure, which also passes from a Saturday (CPA art.
+  87 f)).
+* The application of income of 59 n.º 1 ends with the fourth tax year, on 31 December, and the month
+  for notifying an impediment is counted from that end; its "último dia útil" keeps the holidays as
+  an input (`feriado`). The other reading: the application is an act, so a last day on a Sunday or
+  holiday passes to the next working day (Código Civil art. 279 e)).
 * 44 n.º 2 has no start rule for alínea o): the general rule of EBF artigo 12.º (the date on which the
   conditions are met) fills it. N.º 10 has no cessation rule for alínea a); the general artigo 14.º
   applies and the function returns `none`.
@@ -934,8 +936,10 @@ inductive OrigemBaldio
   | alienacaoDePartes
   deriving DecidableEq, Repr
 
-/-- Source: DL 215/1989 [anexo] art. 59 n.º 1 (vigor 1900-01-01). Last day to apply income obtained in year `y` (calendar tax years): end of the fourth year after it. -/
-def limiteAfetacao (y : Nat) : Date := passaFim ⟨y + 4, 12, 31⟩
+/-- Source: DL 215/1989 [anexo] art. 59 n.º 1 (vigor 1900-01-01). Last day to apply income obtained
+in year `y` (calendar tax years): end of the fourth year after it, the end of a tax year, which does
+not move. -/
+def limiteAfetacao (y : Nat) : Date := ⟨y + 4, 12, 31⟩
 
 /-- Last working day at or before day `d` of a month (0 if none). `feriado`: public holidays. -/
 def ultimoUtilAte (feriado : Date → Bool) (y m : Nat) : Nat → Nat
@@ -1149,13 +1153,14 @@ def limiteReembolso (comunicacao : Date) : Date := fimEmDiaAberto (comunicacao.a
 def reposicao59F (deduzido definitivo juros : Int) : Int :=
   if definitivo < deduzido then deduzido - definitivo + juros else 0
 
-/-- Deadlines that move. A fact of 2 November 2025 has its 60th day on 1 January 2026, so a request
-of 2 January is in time; a licence of 25 June 2025 gives until 26 December; income of 2019 until 2
-January 2024; 31 January 2027 is a Sunday and 17 January 2026 a Saturday. -/
+/-- Deadlines that move, and one that does not. A fact of 2 November 2025 has its 60th day on 1
+January 2026, so a request of 2 January is in time; a licence of 25 June 2025 gives until 26
+December; income of 2019 until Sunday 31 December 2023; 31 January 2027 is a Sunday and 17 January
+2026 a Saturday. -/
 example : primeiroAnoIsento false .h 2025 ⟨2025, 11, 2⟩ (some ⟨2026, 1, 2⟩) = some 2025 ∧
     primeiroAnoIsento false .h 2025 ⟨2025, 11, 2⟩ (some ⟨2026, 1, 3⟩) = some 2027 ∧
     limiteInicioAtividade false ⟨2025, 6, 25⟩ = ⟨2025, 12, 26⟩ ∧
-    limiteAfetacao 2019 = ⟨2024, 1, 2⟩ ∧
+    limiteAfetacao 2019 = ⟨2023, 12, 31⟩ ∧
     limiteReconhecimentoDefinitivo ⟨2026, 6, 1⟩ false ⟨2026, 12, 31⟩ = ⟨2027, 2, 1⟩ ∧
     limiteReembolso ⟨2025, 11, 18⟩ = ⟨2026, 1, 19⟩ := by
   decide +kernel

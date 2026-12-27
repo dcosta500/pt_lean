@@ -33,9 +33,18 @@ years), XLIV (rescue after 15 years with one year's notice; net book value).
 * Tacit approvals (Base X n.º 2, XII n.º 5, XIII n.º 3) and art. 135 n.º 3 share one model, `tacitOutcome`:
   an express reply inside the window decides; a refusal / objection after the window is too late; silence until the
   window closes means approval.
+  The last day of the window is inside it, so a silence approves only from the next day (day `w + 1`
+  of consecutive days). The other reading: on the last day itself.
+* Art. 135 n.º 10: «durante um período de quatro anos após o termo» includes the fourth anniversary
+  (Código Civil, art. 279 c)). The other reading: the ban is over on that day.
 * Base XL n.º 7: that the sequestro lasts «por seis meses» is time elapsed, so the option arises the
   day after the last one (Código Civil, art. 279 c)); a Sunday or holiday does not move it. The
   other reading applies art. 279 e) and waits for the next working day.
+* A lapse, a release after a waiting period and a silence count only once the last day has passed
+  (Código Civil, art. 279 c)): the approval of art. 152 n.º 9, the release of the caução «um ano
+  após a data da extinção» (Base XXXII n.º 6) and the quitação presumed when, «decorrido um ano»,
+  there is no contrary declaration (Base XLI n.º 3). The other reading: they arise on the
+  anniversary itself.
 * Art. 135 n.º 4 lists the only grounds of objection; an objection on other grounds is treated as not raised.
   "Maioria" (n.º 5) is read as strictly more than half.
 * "Nos três anos seguintes" (art. 139 n.º 2, art. 141 n.º 1) read as planned year p with y < p ≤ y + 3.
@@ -95,23 +104,28 @@ inductive Reply
   | silence
   deriving DecidableEq, Repr
 
-/-- Outcome of a request on day `t` (days counted since receipt), given a window of `w` days in which silence
-means approval. `some true` = approved, `some false` = refused, `none` = still pending. -/
+/-- Outcome of a request on day `t` (days counted since receipt), given a window of `w` days; a
+silence approves once the last of them has passed. `some true` = approved, `some false` = refused,
+`none` = still pending. -/
 def tacitOutcome (w : Nat) (r : Reply) (t : Nat) : Option Bool :=
   match r with
-  | .approve d => if d ≤ t then some true else if w ≤ t then some true else none
-  | .refuse d => if d ≤ w ∧ d ≤ t then some false else if w ≤ t then some true else none
-  | .silence => if w ≤ t then some true else none
+  | .approve d => if d ≤ t then some true else if w < t then some true else none
+  | .refuse d => if d ≤ w ∧ d ≤ t then some false else if w < t then some true else none
+  | .silence => if w < t then some true else none
+
+/-- No approval on the thirtieth day; there is one on the thirty-first. -/
+example : [30, 31].map (tacitOutcome 30 .silence) = [none, some true] := by decide
 
 /-- A refusal sent after the window never defeats the tacit approval. -/
-theorem late_refusal_ineffective (w d t : Nat) (hd : w < d) (ht : w ≤ t) :
+theorem late_refusal_ineffective (w d t : Nat) (hd : w < d) (ht : w < t) :
     tacitOutcome w (.refuse d) t = some true := by
   unfold tacitOutcome
   have : ¬ (d ≤ w ∧ d ≤ t) := by omega
   simp [this, ht]
 
 /-- Once the window has closed, the request is never pending. -/
-theorem decided_after_window (w t : Nat) (r : Reply) (ht : w ≤ t) : (tacitOutcome w r t).isSome := by
+theorem decided_after_window (w t : Nat) (r : Reply) (ht : w < t) :
+    (tacitOutcome w r t).isSome := by
   cases r with
   | approve d => unfold tacitOutcome; by_cases h : d ≤ t <;> simp [h, ht]
   | refuse d => unfold tacitOutcome; by_cases h : d ≤ w ∧ d ≤ t <;> simp [h, ht]
@@ -141,7 +155,7 @@ def otiDecisionEffect (objectionDay : Option Nat) (independenceDoubt earlyTermin
   | none => tacitOutcome oti135Window .silence t
 
 /-- An objection without one of the n.º 4 grounds cannot stop the decision. -/
-theorem objection_without_ground (d : Option Nat) (t : Nat) (ht : 21 ≤ t) :
+theorem objection_without_ground (d : Option Nat) (t : Nat) (ht : 21 < t) :
     otiDecisionEffect d false false t = some true := by
   cases d <;> simp [otiDecisionEffect, validObjectionGround, tacitOutcome, oti135Window] <;> omega
 
@@ -189,7 +203,11 @@ theorem half_is_not_majority :
 /-- Source: DL 62/2020 [decreto] art. 135 n.º 10 e n.º 11 (vigor 1900-01-01). Managers, board members, executive
 managers and their direct reports on network matters may not enter any relation with the VIU, its group
 companies or majority shareholders until four years after the end of their contract / mandate. -/
-def postTermBanned (termEnd today : Date) : Bool := decide (today < addMonths termEnd 48)
+def postTermBanned (termEnd today : Date) : Bool := decide (today ≤ addMonths termEnd 48)
+
+/-- A term that ended on 10 March 2022: the ban still holds on 10 March 2026. -/
+example : [10, 11].map (fun d => postTermBanned ⟨2022, 3, 10⟩ ⟨2026, 3, d⟩) = [true, false] := by
+  decide
 
 /-- Source: DL 62/2020 [decreto] art. 135 n.º 7 e n.º 8 (vigor 1900-01-01). While in office (managers, board and all
 OTI staff): no functions, ties, interests or remuneration from the VIU side (OTI excluded), and pay not dependent on
@@ -299,8 +317,13 @@ after adoption if construction has not started, or five years after if not opera
 attributes the delay to major obstacles beyond the holder's control. -/
 def approvalLapsed (adoption today : Date) (constructionStarted operational excusedDelay : Bool) : Bool :=
   !excusedDelay &&
-    ((!constructionStarted && decide (addMonths adoption 24 ≤ today)) ||
-     (!operational && decide (addMonths adoption 60 ≤ today)))
+    ((!constructionStarted && decide (addMonths adoption 24 < today)) ||
+     (!operational && decide (addMonths adoption 60 < today)))
+
+/-- Adopted on 4 March 2024, without construction: on 4 March 2026 the approval has not lapsed. -/
+example : [4, 5].map (fun d => approvalLapsed ⟨2024, 3, 4⟩ ⟨2026, 3, d⟩ false false false) =
+    [false, true] := by
+  decide
 
 /-- An operational infrastructure (hence started) never lapses. -/
 theorem operational_never_lapses (a t : Date) (e : Bool) :
@@ -481,18 +504,24 @@ def caucaoRestoredInTime (daysSinceUse : Nat) : Bool := decide (daysSinceUse ≤
 /-- Source: DL 62/2020 [anexo] art. Base XXXII n.º 6 (vigor 1900-01-01). Release only after extinction: one year
 after it, or earlier by express determination of the minister. -/
 def caucaoReleasable (extinction today : Date) (expressDetermination : Bool) : Bool :=
-  decide (extinction < today) && (expressDetermination || decide (addMonths extinction 12 ≤ today))
+  decide (extinction < today) &&
+    (expressDetermination || decide (addMonths extinction 12 < today))
 
 /-- Source: DL 62/2020 [anexo] art. Base XLI n.º 3 (vigor 1900-01-01). Quitação presumed one year after extinction
 absent a contrary declaration. -/
 def quitacaoPresumed (extinction today : Date) (contraryDeclared : Bool) : Bool :=
-  !contraryDeclared && decide (addMonths extinction 12 ≤ today)
+  !contraryDeclared && decide (addMonths extinction 12 < today)
+
+/-- Extinct on 10 March 2025: on 10 March 2026 the caução is still held and nothing is presumed. -/
+example : [10, 11].map (fun d => (caucaoReleasable ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ false,
+    quitacaoPresumed ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ false)) = [(false, false), (true, true)] := by
+  decide
 
 theorem caucao_release_with_quitacao (e t : Date) (he : e.key < (addMonths e 12).key) :
     quitacaoPresumed e t false = caucaoReleasable e t false := by
-  simp only [quitacaoPresumed, caucaoReleasable, LE.le, LT.lt, Bool.not_false, Bool.true_and,
+  simp only [quitacaoPresumed, caucaoReleasable, LT.lt, Bool.not_false, Bool.true_and,
     Bool.false_or]
-  by_cases h : (addMonths e 12).key ≤ t.key
+  by_cases h : (addMonths e 12).key < t.key
   · have : e.key < t.key := by omega
     simp [h, this]
   · simp [h]

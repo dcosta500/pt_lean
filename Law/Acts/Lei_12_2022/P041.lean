@@ -69,7 +69,9 @@ Triaged: art. 256 (programme mandate with an aspirational 15 % target; nothing d
 * Arts. 266, 280 n.os 3 and 4 and 327 n.º 4: a last day on a Sunday or holiday passes to the next
   working day (Código Civil, art. 279 e), `passaFim`). So do the ends of the periods of arts. 258
   n.º 4, 300 n.os 6 and 7 and 314, all consecutive days. For art. 300 the other reading: working
-  days (Código do Procedimento Administrativo, art. 87). Art. 321 n.º 1: 31 August does not pass,
+  days (Código do Procedimento Administrativo, art. 87). The release of art. 300 n.os 6 and 7 is
+  illegal only once that period has passed, on the day `hoje`, without a request in time for an
+  allowed destination. Art. 321 n.º 1: 31 August does not pass,
   because the text says "independentemente de ser útil". The 25 August of n.º 2 is written
   without passing, because the rule is for August 2022, when it is a Thursday. In a year in which it
   is a Sunday, `prazoDeclaracaoRemuneracoes` would have to pass it.
@@ -100,7 +102,7 @@ of each category (inputs); 270 n.º 1, 2, 4 (programmatic); 285 b) reference to 
 namespace Law.Acts.Lei_12_2022.P041
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (emFalta passaFim)
 
 /-! ## Art. 247 -/
 
@@ -543,17 +545,24 @@ def destinoPermitido (p : Papel300) (dest : Destino300) (autorizacaoResidenciaSE
   | .detentor, .c | .detentor, .d => autorizadoProprietario
   | .detentor, _ => false
 
-/-- Source: Lei 12/2022 [corpo] art. 300 n.º 6, n.º 7 (vigor 1900-01-01). Illegal release for consumption if no allowed
-destination is requested within 30 days of cessation. -/
-def introducaoIlegal (p : Papel300) (cessacao : Date) (pedido : Option (Date × Destino300))
+/-- Source: Lei 12/2022 [corpo] art. 300 n.º 6, n.º 7 (vigor 1900-01-01). On the day `hoje` the
+release for consumption is illegal: 30 days from cessation have passed without a request for an
+allowed destination. -/
+def introducaoIlegal (p : Papel300) (cessacao hoje : Date) (pedido : Option (Date × Destino300))
     (sef docs aut : Bool) : Bool :=
-  match pedido with
-  | none => true
-  | some (dt, dest) => !(decide (dt ≤ prazo300 cessacao) && destinoPermitido p dest sef docs aut)
+  emFalta (prazo300 cessacao) hoje
+    ((pedido.filter fun x => destinoPermitido p x.2 sef docs aut).map Prod.fst)
 
-/-- Permit ended on 2 December 2022: the 30th day is Sunday, 1 January 2023, a holiday. -/
+/-- Permit ended on 2 December 2022: the 30th day is Sunday, 1 January 2023, a holiday. Without a
+request, nothing is illegal on 2 January. -/
 example : [⟨2023, 1, 2⟩, ⟨2023, 1, 3⟩].map
-    (fun d => introducaoIlegal .proprietario ⟨2022, 12, 2⟩ (some (d, .a)) false false false) =
+    (fun h => introducaoIlegal .proprietario ⟨2022, 12, 2⟩ h none false false false) =
+    [false, true] := by
+  decide +kernel
+
+/-- Seen on 1 February: a request of 2 January was in time, one of 3 January was not. -/
+example : [⟨2023, 1, 2⟩, ⟨2023, 1, 3⟩].map (fun d =>
+    introducaoIlegal .proprietario ⟨2022, 12, 2⟩ ⟨2023, 2, 1⟩ (some (d, .a)) false false false) =
     [false, true] := by
   decide +kernel
 

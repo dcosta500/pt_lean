@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DL 165/2013 (reservas de segurança de petróleo), batch 001
@@ -41,7 +42,12 @@ import Law.Common
 * Art. 20: authorisation by the receiving State, contract terms and the despacho limits are `Bool`/`Option` inputs.
   "Até 30 dias antes do termo" is read as inclusive.
 * Business days (art. 24, annex V art. 26) need the list of holidays: it is a predicate input. Weekends are Saturday and
-  Sunday. The 15th of a month has no extension if it falls on a weekend (the text gives none).
+  Sunday.
+* The fixed dates for an act (art. 24 n.º 2, art. 25 n.º 2 a), annex V art. 23 n.ºs 2, 4 and art. 26
+  n.ºs 1, 2) pass from a Sunday or holiday to the next working day (`passaFim`; DL 47344/1966
+  [anexo] arts. 279 e) and 296); a Saturday does not move them. The decree has no rule of its own;
+  the other reading, that the named day is the last one even then, is not followed. Municipal
+  holidays are not in the calendar.
 * Art. 26: coimas are in cents. Negligence halves both limits; the special attenuation of the attempt is not defined in
   this decree (it comes from the general regime, DL 433/82), so it is a function input.
 * Art. 27 n.º 2: shares use integer division; the cent left over by rounding is exposed (`proceeds_remainder`).
@@ -393,13 +399,13 @@ theorem state_loss_bounds (cost rev fund : Int) (hf : 0 ≤ fund) (hr : 0 ≤ re
 def reserveInfoDeadline (hol : Date → Bool) (y m : Nat) : Date := lastBusinessDay hol y m
 
 /-- Source: DL 165/2013 [decreto] art. 24 n.º 2 (vigor 2020-01-01). Deadline, in month `m` of `y`, to report the quantities introduced on the market in the previous month: day 15. -/
-def introductionsReportDeadline (y m : Nat) : Date := ⟨y, m, 15⟩
+def introductionsReportDeadline (y m : Nat) : Date := Law.Prazos.passaFim ⟨y, m, 15⟩
 
 /-- Source: DL 165/2013 [decreto] art. 24 n.ºs 1, 2 (vigor 2020-01-01). A submission is in time iff made on or before its deadline. -/
 def submissionInTime (deadline sent : Date) : Bool := decide (sent ≤ deadline)
 
 /-- Source: DL 165/2013 [decreto] art. 25 n.º 2 a) (vigor 2020-01-01). Date by which DGEG sends the Commission the summary of the register for the last day of the preceding year: 25 February. -/
-def annualSummaryDeadline (year : Nat) : Date := ⟨year, 2, 25⟩
+def annualSummaryDeadline (year : Nat) : Date := Law.Prazos.passaFim ⟨year, 2, 25⟩
 
 /-- Source: DL 165/2013 [decreto] art. 25 n.º 3 (vigor 2020-01-01). A record must be kept five years: it may be discarded only on or after the fifth anniversary of its creation. -/
 def mayDiscardRecord (created today : Date) : Bool := decide (addMonths created 60 ≤ today)
@@ -414,8 +420,9 @@ theorem reserve_deadline_2026 :
 /-- The report on introductions (day 15) always falls before the reserve report (last business day) of the same month in 2026. -/
 theorem introductions_before_reserves_2026 :
     (List.range 12).all (fun i =>
-      decide (introductionsReportDeadline 2026 (i + 1) ≤ reserveInfoDeadline (fun _ => false) 2026 (i + 1))) = true := by
-  decide
+      decide (introductionsReportDeadline 2026 (i + 1) ≤
+        reserveInfoDeadline (fun _ => false) 2026 (i + 1))) = true := by
+  decide +kernel
 
 /-! ### Art. 26: coimas -/
 
@@ -526,16 +533,16 @@ def cncExtraordinaryMeetingHeld (chairCalls boardChairRequests : Bool) (requeste
 def provisionFundMet (fund acquisitionCost : Cents) : Bool := decide (25 * acquisitionCost ≤ 100 * fund)
 
 /-- Source: DL 165/2013 [anexo5] art. 23 n.º 2 (vigor 1900-01-01). The activity plan and budget for year `y` are due on 30 November of the previous year. -/
-def activityPlanDeadline (y : Nat) : Date := ⟨y - 1, 11, 30⟩
+def activityPlanDeadline (y : Nat) : Date := Law.Prazos.passaFim ⟨y - 1, 11, 30⟩
 
 /-- Source: DL 165/2013 [anexo5] art. 23 n.º 4 (vigor 1900-01-01). The report and accounts for year `y`, with the fiscal council's opinions, are due on 31 March of the following year. -/
-def accountsDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+def accountsDeadline (y : Nat) : Date := Law.Prazos.passaFim ⟨y + 1, 3, 31⟩
 
 /-- Source: DL 165/2013 [anexo5] art. 26 n.º 1 (vigor 1900-01-01). Operators give the previous month's introductions by day 15. -/
-def paymentInfoDeadline (y m : Nat) : Date := ⟨y, m, 15⟩
+def paymentInfoDeadline (y m : Nat) : Date := Law.Prazos.passaFim ⟨y, m, 15⟩
 
 /-- Source: DL 165/2013 [anexo5] art. 26 n.º 2 (vigor 1900-01-01). ENMC issues the invoice by day 20 of the month. -/
-def invoiceDeadline (y m : Nat) : Date := ⟨y, m, 20⟩
+def invoiceDeadline (y m : Nat) : Date := Law.Prazos.passaFim ⟨y, m, 20⟩
 
 /-- Source: DL 165/2013 [anexo5] art. 26 n.º 2 (vigor 1900-01-01). The invoice is to be paid by the last business day of the same month. -/
 def paymentDeadline (hol : Date → Bool) (y m : Nat) : Date := lastBusinessDay hol y m
@@ -574,10 +581,22 @@ theorem forty_five_days_boundary :
 theorem forfeit_overrides_return (d : Nat) (h : 45 < d) : cautionOutcome d true = .forfeitable := by
   simp [cautionOutcome, h]
 
-/-- In 2026 (no holidays) the invoice deadline (day 20) precedes the payment deadline in every month. -/
+/-- In 2026, with no holidays before the payment date, the invoice deadline precedes the payment
+deadline in every month. -/
 theorem invoice_before_payment_2026 :
     (List.range 12).all (fun i =>
-      decide (invoiceDeadline 2026 (i + 1) ≤ paymentDeadline (fun _ => false) 2026 (i + 1))) = true := by
-  decide
+      decide (invoiceDeadline 2026 (i + 1) ≤
+        paymentDeadline (fun _ => false) 2026 (i + 1))) = true := by
+  decide +kernel
+
+/-- 15 November 2026, 25 February 2024 and 20 September 2026 are Sundays; 30 November 2025 and 31
+March 2024 are too, the first before a holiday. -/
+example : introductionsReportDeadline 2026 11 = ⟨2026, 11, 16⟩ ∧
+    paymentInfoDeadline 2026 11 = ⟨2026, 11, 16⟩ ∧
+    annualSummaryDeadline 2024 = ⟨2024, 2, 26⟩ ∧
+    invoiceDeadline 2026 9 = ⟨2026, 9, 21⟩ ∧
+    activityPlanDeadline 2026 = ⟨2025, 12, 2⟩ ∧
+    accountsDeadline 2023 = ⟨2024, 4, 1⟩ := by
+  decide +kernel
 
 end Law.Acts.DL_165_2013.P001

@@ -29,7 +29,9 @@ import Law.Prazos.Suspensos
 * 40: transfers to the autonomous regions (LFRA arts. 48 and 49).
 * 41: borrowing of the autonomous regions (no net increase, exempt loans while debt ≤ 50 % of GDP n-1,
   75 000 000 € consolidation debt).
-* 44: municipal and parish shares in State taxes (FEF, FSM, IRS, parish general grant and its breakdown).
+* 44: municipal and parish shares in State taxes (FEF, FSM, IRS, parish general grant and its
+  breakdown), and the deadline of n.º 6 d) to request the pay of parish presidents on the permanent
+  regime.
 * 46 n.º 2: cap on own-revenue forecasts (85 % of the two-year average) for entities with arrears.
 * 47: debt-settlement plans of local authorities (60 days, at most five years, FAM exception for
   municipalities). N.º 3 is stated here only: agreements between municipalities and creditors to pay
@@ -78,6 +80,8 @@ import Law.Prazos.Suspensos
   the deliberated percentage over 5 %. The database does not have the figures of map XIX. The words
   "indicada na coluna 7" can go with "percentagem" or with "participação"; with the second, the
   amount to use is the one in column 7, and the calculation is the same.
+* 44 n.º 6 d): «até ao final do 2.º trimestre de 2016» is 30 June, a Thursday, for an act
+  (`passaFim`). Which parishes are those of Lei 169/99 art. 27 n.os 1 and 2 is not decided here.
 * 46 n.º 2: the extraordinary revenue is deducted from each year's homologous revenue before averaging.
 * 47 n.º 1: "no prazo de 60 dias" has no stated trigger; it is counted from the entry into force (2016-03-31),
   in calendar days, the end passing from a Sunday or holiday (`settlementPlanDeadline`; the other
@@ -566,6 +570,17 @@ n.º 2), permanent-regime parish presidents. -/
 def parishTotal : Int := 266822891
 /-- Source: Lei 7-A/2016 [corpo] art. 44 n.º 6 a) a d) (vigor 1900-01-01). Components of the parish general grant. -/
 def parishComponents : List Int := [186296969, 3105577, 69650361, 7769984]
+
+/-- Source: Lei 7-A/2016 [corpo] art. 44 n.º 6 d) (vigor 1900-01-01). The pay of a president who
+opted for the permanent regime is requested from DGAL, by the electronic form, by the end of the
+second quarter of 2016. -/
+def pedidoPermanenciaValido (optouPermanencia : Bool) (pedido : Option Date) : Bool :=
+  optouPermanencia && pedido.any fun d => decide (d ≤ Law.Prazos.passaFim ⟨2016, 6, 30⟩)
+
+/-- A request of 30 June is in time, one of 1 July is not. -/
+example : [⟨2016, 6, 30⟩, ⟨2016, 7, 1⟩].map (fun d => pedidoPermanenciaValido true (some d)) =
+    [true, false] := by
+  decide +kernel
 
 /-- The four components of n.º 6 add up exactly to the global parish grant. -/
 theorem parish_components_sum : parishComponents.foldl (· + ·) 0 = parishTotal := by decide

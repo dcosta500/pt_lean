@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1946: Portaria 300-A/2018 (credit lines), Portaria 63-A/2023 (control and certification bodies for
@@ -55,6 +56,14 @@ Triaged: DLR 1/2005/A art. 25 (organisational).
   «adequadamente») are `Bool` inputs.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
   starts on the corresponding day, or at the end of a shorter month.
+
+* The fixed dates for an act (Portaria 63-A/2023 art. 6 n.º 2; Portaria 322-A/2024 art. 10 n.os 3 c)
+  and 4 and art. 11 n.º 2; DLR 3/2014/A art. 8 n.º 1) pass from a Sunday or holiday to the next
+  working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does not move
+  them. The periods that follow a passed date (art. 10 n.º 3 c), art. 11 n.os 3 and 5) count from
+  it, and their ends pass too. The other reading, that the named day is the last one even then and
+  the periods count from it, is not followed. Regional and municipal holidays are not in the
+  calendar, and the other periods are not moved.
 
 ## Findings
 None.
@@ -160,10 +169,10 @@ def biodiversePasture (yearsUnderGrass : Nat) (inRotation : Bool) (tallShrubShar
   decide (25000 ≤ legumeShare)
 
 /-- Source: Portaria 63-A/2023 [decreto] art. 6 n.º 2 a) (vigor 1900-01-01). Annual activity report on the previous year's controls due by 30 April. -/
-def ocReportDeadline (year : Nat) : Date := ⟨year, 4, 30⟩
+def ocReportDeadline (year : Nat) : Date := Law.Prazos.passaFim ⟨year, 4, 30⟩
 
 /-- Source: Portaria 63-A/2023 [decreto] art. 6 n.º 2 b) (vigor 1900-01-01). List of contracted farmers as at 30 June due by 31 July of the same year. -/
-def ocContractListDeadline (year : Nat) : Date := ⟨year, 7, 31⟩
+def ocContractListDeadline (year : Nat) : Date := Law.Prazos.passaFim ⟨year, 7, 31⟩
 
 /-- Source: Portaria 63-A/2023 [decreto] art. 6 n.º 3 (vigor 1900-01-01). Changes to the recognition conditions must be notified within 10 business days, under penalty of revocation or suspension. -/
 def ocChangeNotifiedInTime (isBD : Date → Bool) (change notified : Date) : Bool :=
@@ -338,28 +347,47 @@ example :
 def accessBarred (incomeUndeterminable imputableToApplicant : Bool) : Bool :=
   incomeUndeterminable && imputableToApplicant
 
-/-- Source: Portaria 322-A/2024 [corpo] art. 10 n.º 4 (vigor 1900-01-01). Monthly data for a month are due to the AM/CIM by the 15th day of the following month. -/
-def emitterReportDeadline (month : Date) : Date :=
+/-- The day art. 10 n.º 4 names for the data of a month: the 15th of the following month. -/
+def emitterReportNamedDay (month : Date) : Date :=
   let n := nextMonthStart month
   ⟨n.y, n.m, 15⟩
+
+/-- Source: Portaria 322-A/2024 [corpo] art. 10 n.º 4 (vigor 1900-01-01). Monthly data for a month
+are due to the AM/CIM by the 15th day of the following month. -/
+def emitterReportDeadline (month : Date) : Date :=
+  Law.Prazos.passaFim (emitterReportNamedDay month)
 
 /-- Source: Portaria 322-A/2024 [corpo] art. 10 n.º 3 a) (vigor 1900-01-01). Computer record of monthly sales kept for five years. -/
 def recordRetentionUntil (sale : Date) : Date := addMonths sale 60
 
 /-- Source: Portaria 322-A/2024 [corpo] art. 10 n.º 3 c) (vigor 1900-01-01). Forecast of next year's compensation due by 30 June to the art. 6 n.º 1 entities, which forward it to IMT within at most ten days. -/
-def forecastDeadlines (year : Nat) : Date × Date := (⟨year, 6, 30⟩, Date.addDays ⟨year, 6, 30⟩ 10)
+def forecastDeadlines (year : Nat) : Date × Date :=
+  let due := Law.Prazos.passaFim ⟨year, 6, 30⟩
+  (due, Law.Prazos.passaFim (due.addDays 10))
 
 /-- Source: Portaria 322-A/2024 [corpo] art. 11 n.os 2, 3 and 5 (vigor 1900-01-01). Payment chain for a month's sales: AM/CIM send to IMT by the last day of the following month; IMT has 20 days; DGTF transfers within 30 days; AM/CIM pay each emitter within 5 days. Returns the latest payment date to an emitter (CP is paid under its contract, n.º 4). -/
 def latestEmitterPayment (month : Date) : Date :=
-  Date.addDays (endOfMonth (nextMonthStart month)) (20 + 30 + 5)
+  let sent := Law.Prazos.passaFim (endOfMonth (nextMonthStart month))
+  let aggregated := Law.Prazos.passaFim (sent.addDays 20)
+  let transferred := Law.Prazos.passaFim (aggregated.addDays 30)
+  Law.Prazos.passaFim (transferred.addDays 5)
+
+/-- 15 November 2026, 30 June 2024, 30 April 2028 and 31 January 2027 are Sundays. For January 2026
+sales the last day is 27 April: day 25, a Saturday, is a holiday. -/
+example : emitterReportDeadline ⟨2026, 10, 1⟩ = ⟨2026, 11, 16⟩ ∧
+    forecastDeadlines 2024 = (⟨2024, 7, 1⟩, ⟨2024, 7, 11⟩) ∧
+    ocReportDeadline 2028 = ⟨2028, 5, 2⟩ ∧
+    latestEmitterPayment ⟨2026, 1, 1⟩ = ⟨2026, 4, 27⟩ := by
+  decide +kernel
 
 /-- For January 2025 sales the emitter is paid at the latest on 2025-04-24. -/
 theorem circula_january_chain : latestEmitterPayment ⟨2025, 1, 1⟩ = ⟨2025, 4, 24⟩ := by decide +kernel
 
-/-- The emitter's own reporting deadline always falls before the AM/CIM's deadline to IMT. -/
-theorem emitter_before_am (t : Date) :
-    emitterReportDeadline t < endOfMonth (nextMonthStart t) := by
-  unfold emitterReportDeadline endOfMonth
+/-- The day named for the emitter's report comes before the end of the month named for the
+AM/CIM. -/
+theorem emitter_named_before_am (t : Date) :
+    emitterReportNamedDay t < endOfMonth (nextMonthStart t) := by
+  unfold emitterReportNamedDay endOfMonth
   generalize nextMonthStart t = n
   have : 28 ≤ Date.daysInMonth n.y n.m := by
     unfold Date.daysInMonth; split <;> (try split) <;> omega
@@ -463,7 +491,12 @@ def extraExpensesEligible (ownSeat regularActivity conductorWorksThere : Bool) :
   (ownSeat && regularActivity, conductorWorksThere && regularActivity)
 
 /-- Source: DLR 3/2014/A [corpo] art. 8 n.º 1 (vigor 2020-04-02). The despacho setting the yearly application deadline is issued by 31 January. -/
-def despachoInTime (year : Nat) (despacho : Date) : Bool := decide (despacho ≤ ⟨year, 1, 31⟩)
+def despachoInTime (year : Nat) (despacho : Date) : Bool :=
+  decide (despacho ≤ Law.Prazos.passaFim ⟨year, 1, 31⟩)
+
+/-- 31 January 2027 is a Sunday. -/
+example : [⟨2027, 2, 1⟩, ⟨2027, 2, 2⟩].map (despachoInTime 2027) = [true, false] := by
+  decide +kernel
 
 structure SorefilApplication where
   late : Bool

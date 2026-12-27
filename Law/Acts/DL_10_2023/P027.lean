@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DL 10/2023 (execução do Orçamento do Estado para 2023), batch 027
@@ -44,9 +45,15 @@ import Law.Common
 * Judgment facts ("relevante interesse público", "particular relevância social", authorisations, opinions) are
   `Bool` inputs. Values outside the text (the art. 115 n.º 3 a) unit-value table, which the DB omits, the legal
   bonus amount, working-day counts) are parameters.
+* The fixed dates and periods for an act in arts. 98, 99, 101, 102, 105 and 108 pass from a Sunday
+  or holiday to the next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296), the
+  end of a month included; a Saturday does not move them. The other reading, that the named day is
+  the last one even then, is not followed. Municipal holidays are not in the calendar. The other
+  periods are not moved.
 * 98 n.º 4: "até ao dia 15 do mês a que se refere o mesmo número" is read as the month in which the n.º 2 deadline
-  falls (the month after the reported month). The other reading (the reported month itself) would put ACSS's
-  deadline before the institutions' (`art98_reported_month_reading_impossible`), so it is rejected.
+  falls (the month after the reported month). The other reading (the reported month itself) would
+  name for ACSS a day before the institutions' one (`art98_reported_month_named_day_too_early`), so
+  it is rejected.
 * 107 n.º 1: "previamente ao início" is modelled at day granularity (payment date ≤ start date).
 * 126 n.º 6 a): "limite de 5 % do total de trabalhadores" read as `changes * 100 ≤ workers * 5` (no rounding up).
 * 128 n.º 4: "prazo de um ano" counted on calendar dates (same day and month of the following year).
@@ -98,30 +105,46 @@ def endOfMonthAfterQuarter (y q : Nat) : Date :=
 
 /-! ## Art. 98 -/
 
+/-- The day art. 98 n.º 2 names for the accounts of month `(y, m)`: day 10 of the
+following month. -/
+def art98MonthlyAccountsNamedDay (y m : Nat) : Date := dayOfNextMonth y m 10
+
+/-- The day art. 98 n.º 4 names for ACSS: day 15 of the month of the n.º 2 deadline. -/
+def art98AcssToDgoNamedDay (y m : Nat) : Date := dayOfNextMonth y m 15
+
 /-- Source: DL 10/2023 [decreto] art. 98 n.º 2 (vigor 1900-01-01). Monthly accounts of MS institutions for month
 `(y, m)`: due at ACSS by day 10 of the following month. -/
-def art98MonthlyAccountsDeadline (y m : Nat) : Date := dayOfNextMonth y m 10
+def art98MonthlyAccountsDeadline (y m : Nat) : Date :=
+  Law.Prazos.passaFim (art98MonthlyAccountsNamedDay y m)
 
 /-- Source: DL 10/2023 [decreto] art. 98 n.º 4 (vigor 1900-01-01). ACSS → DGO on SNS financial execution for month
 `(y, m)`: by day 15 of the month of the n.º 2 deadline (reading: the month after the reported month). -/
-def art98AcssToDgoDeadline (y m : Nat) : Date := dayOfNextMonth y m 15
+def art98AcssToDgoDeadline (y m : Nat) : Date :=
+  Law.Prazos.passaFim (art98AcssToDgoNamedDay y m)
 
 /-- The rejected reading: day 15 of the reported month itself. -/
-def art98AcssToDgoDeadlineAlt (y m : Nat) : Date := ⟨y, m, 15⟩
+def art98AcssToDgoNamedDayAlt (y m : Nat) : Date := ⟨y, m, 15⟩
 
-/-- Under the rejected reading ACSS would have to report before the institutions must report to it. -/
-theorem art98_reported_month_reading_impossible (y m : Nat) :
-    art98AcssToDgoDeadlineAlt y m < art98MonthlyAccountsDeadline y m := by
+/-- Under the rejected reading the day named for ACSS comes before the one named for the
+institutions. -/
+theorem art98_reported_month_named_day_too_early (y m : Nat) :
+    art98AcssToDgoNamedDayAlt y m < art98MonthlyAccountsNamedDay y m := by
   show Date.key _ < Date.key _
-  unfold art98AcssToDgoDeadlineAlt art98MonthlyAccountsDeadline dayOfNextMonth nextMonth Date.key
+  unfold art98AcssToDgoNamedDayAlt art98MonthlyAccountsNamedDay dayOfNextMonth nextMonth Date.key
   by_cases h : m = 12 <;> simp [h] <;> omega
 
-/-- Under the adopted reading ACSS has 5 days after the institutions' deadline. -/
-theorem art98_acss_after_institutions (y m : Nat) :
-    art98MonthlyAccountsDeadline y m < art98AcssToDgoDeadline y m := by
+/-- Under the adopted reading the day named for ACSS comes after the one named for the
+institutions. -/
+theorem art98_acss_named_after_institutions (y m : Nat) :
+    art98MonthlyAccountsNamedDay y m < art98AcssToDgoNamedDay y m := by
   show Date.key _ < Date.key _
-  unfold art98MonthlyAccountsDeadline art98AcssToDgoDeadline Date.key
+  unfold art98MonthlyAccountsNamedDay art98AcssToDgoNamedDay Date.key
   simp [dayOfNextMonth]
+
+/-- 10 May and 15 November 2026 are Sundays. -/
+example : art98MonthlyAccountsDeadline 2026 4 = ⟨2026, 5, 11⟩ ∧
+    art98AcssToDgoDeadline 2026 10 = ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 /-- Sector of an MS institution. -/
 inductive MsSector | publicAdministrative | stateEnterprise
@@ -172,57 +195,73 @@ inductive RegionalInfo | monthlyExecution | reclassifiedEntities | equilibriumAn
 month for b), the quarter for d), ignored for e) (year `y`): day 15 of the following month; end of the month after
 the quarter; 15 February of the following year. -/
 def art99Deadline : RegionalInfo → Nat → Nat → Date
-  | .monthlyExecution, y, m => dayOfNextMonth y m 15
-  | .reclassifiedEntities, y, q => endOfMonthAfterQuarter y q
-  | .equilibriumAndDebt, y, _ => ⟨y + 1, 2, 15⟩
+  | .monthlyExecution, y, m => Law.Prazos.passaFim (dayOfNextMonth y m 15)
+  | .reclassifiedEntities, y, q => Law.Prazos.passaFim (endOfMonthAfterQuarter y q)
+  | .equilibriumAndDebt, y, _ => Law.Prazos.passaFim ⟨y + 1, 2, 15⟩
 
 /-! ## Art. 101 -/
 
 /-- Source: DL 10/2023 [decreto] art. 101 n.º 1 d) (vigor 1900-01-01). FSM eligible semester expenditure for semester
 `s` (1 or 2) of year `y`: end of July for the first, end of January of the following year for the second. -/
 def art101FsmDeadline (y s : Nat) : Date :=
-  if s = 1 then endOfMonth y 7 else endOfMonth (y + 1) 1
+  Law.Prazos.passaFim (if s = 1 then endOfMonth y 7 else endOfMonth (y + 1) 1)
 
 /-- Source: DL 10/2023 [decreto] art. 101 n.º 3 (vigor 1900-01-01). Monthly arrears/commitments data for month
 `(y, m)`: by day 10 of the following month. -/
-def art101ArrearsDeadline (y m : Nat) : Date := dayOfNextMonth y m 10
+def art101ArrearsDeadline (y m : Nat) : Date := Law.Prazos.passaFim (dayOfNextMonth y m 10)
 
 /-- Source: DL 10/2023 [decreto] art. 101 n.º 4 (vigor 1900-01-01). Intermunicipal loans and debt: within the 10 days
 following the end of the quarter. -/
-def art101IntermunicipalDeadline (quarterEnd : Date) : Date := quarterEnd.addDays 10
+def art101IntermunicipalDeadline (quarterEnd : Date) : Date :=
+  Law.Prazos.passaFim (quarterEnd.addDays 10)
 
 /-- Each FSM report comes one month after its semester ends. -/
-example : art101FsmDeadline 2023 1 = ⟨2023, 7, 31⟩ ∧ art101FsmDeadline 2023 2 = ⟨2024, 1, 31⟩ := by decide
+example : art101FsmDeadline 2023 1 = ⟨2023, 7, 31⟩ ∧ art101FsmDeadline 2023 2 = ⟨2024, 1, 31⟩ := by
+  decide +kernel
 
 /-! ## Art. 102 -/
 
+/-- The day art. 102 n.º 1 names for the institutions: the seventh of the following month. -/
+def art102InstitutionsNamedDay (y m : Nat) : Date := dayOfNextMonth y m 7
+
+/-- The day art. 102 n.º 2 b) names for IGFSS: the eighteenth of the following month. -/
+def art102MonthlyNamedDay (y m : Nat) : Date := dayOfNextMonth y m 18
+
 /-- Source: DL 10/2023 [decreto] art. 102 n.º 1 (vigor 1900-01-01). Institutions → IGFSS: by the seventh day of the
 month after the reported month. -/
-def art102InstitutionsDeadline (y m : Nat) : Date := dayOfNextMonth y m 7
+def art102InstitutionsDeadline (y m : Nat) : Date :=
+  Law.Prazos.passaFim (art102InstitutionsNamedDay y m)
 
 /-- Source: DL 10/2023 [decreto] art. 102 n.º 2 b) (vigor 1900-01-01). IGFSS monthly registration: day 18 of the
 following month. -/
-def art102MonthlyRegistration (y m : Nat) : Date := dayOfNextMonth y m 18
+def art102MonthlyRegistration (y m : Nat) : Date :=
+  Law.Prazos.passaFim (art102MonthlyNamedDay y m)
 
 /-- Source: DL 10/2023 [decreto] art. 102 n.º 2 c), d) (vigor 1900-01-01). Quarterly execution: end of day 18 of the
 month after the quarter. -/
-def art102QuarterlyRegistration (y q : Nat) : Date := dayOfNextMonth y (quarterLastMonth q) 18
+def art102QuarterlyRegistration (y q : Nat) : Date :=
+  Law.Prazos.passaFim (dayOfNextMonth y (quarterLastMonth q) 18)
 
 /-- Source: DL 10/2023 [decreto] art. 102 n.º 2 e), g) (vigor 1900-01-01). Annual forecast and EU 1222/2004 debt data:
 end of the month after the quarter. -/
-def art102EndOfMonthAfterQuarter (y q : Nat) : Date := endOfMonthAfterQuarter y q
+def art102EndOfMonthAfterQuarter (y q : Nat) : Date :=
+  Law.Prazos.passaFim (endOfMonthAfterQuarter y q)
 
 /-- Source: DL 10/2023 [decreto] art. 102 n.º 2 f) (vigor 1900-01-01). EU 479/2009 debt data: 31 January and 31 July
 of year `y`. -/
-def art102DebtDataDeadlines (y : Nat) : List Date := [⟨y, 1, 31⟩, ⟨y, 7, 31⟩]
+def art102DebtDataDeadlines (y : Nat) : List Date :=
+  [Law.Prazos.passaFim ⟨y, 1, 31⟩, Law.Prazos.passaFim ⟨y, 7, 31⟩]
 
-/-- The quarterly registration coincides with the monthly one for the quarter's last month, and IGFSS always has the
-institutions' data 11 days before it must register. -/
-theorem art102_quarterly_equals_monthly (y q : Nat) :
+/-- The quarterly registration coincides with the monthly one for the quarter's last month, and the
+day named for the institutions is 11 days before the one named for IGFSS. -/
+theorem art102_quarterly_equals_monthly_named_gap (y q : Nat) :
     art102QuarterlyRegistration y q = art102MonthlyRegistration y (quarterLastMonth q) ∧
-    (art102InstitutionsDeadline y (quarterLastMonth q)).d + 11 =
-      (art102MonthlyRegistration y (quarterLastMonth q)).d := by
-  simp [art102QuarterlyRegistration, art102MonthlyRegistration, art102InstitutionsDeadline, dayOfNextMonth]
+    (art102InstitutionsNamedDay y (quarterLastMonth q)).d + 11 =
+      (art102MonthlyNamedDay y (quarterLastMonth q)).d :=
+  ⟨rfl, rfl⟩
+
+/-- 7 June 2026 is a Sunday. -/
+example : art102InstitutionsDeadline 2026 5 = ⟨2026, 6, 8⟩ := by decide +kernel
 
 /-! ## Art. 105 -/
 
@@ -232,11 +271,11 @@ def entryIntoForce : Date := Date.addDays ⟨2023, 2, 8⟩ 1
 
 /-- Source: DL 10/2023 [decreto] art. 105 a) (vigor 1900-01-01). Lei 112/2009 art. 80.º-A information on budget lines:
 within 60 days after the entry into force. -/
-def art105BudgetLinesDeadline : Date := entryIntoForce.addDays 60
+def art105BudgetLinesDeadline : Date := Law.Prazos.passaFim (entryIntoForce.addDays 60)
 
 /-- Source: DL 10/2023 [decreto] art. 105 b) (vigor 1900-01-01). Execution and the estimate of victims' exemptions for
 budget year `y`: by 28 February of the following year. -/
-def art105ExecutionDeadline (y : Nat) : Date := ⟨y + 1, 2, 28⟩
+def art105ExecutionDeadline (y : Nat) : Date := Law.Prazos.passaFim ⟨y + 1, 2, 28⟩
 
 example : art105BudgetLinesDeadline = ⟨2023, 4, 10⟩ := by decide +kernel
 
@@ -313,10 +352,10 @@ theorem art107_exactly_half_not_subject (a : Nat) (p s : Date) (t : Cents) :
 
 /-- Source: DL 10/2023 [decreto] art. 108 n.º 1 (vigor 1900-01-01). Services → DGTF information on real-estate
 operations: by 15 February 2024. -/
-def art108ServicesDeadline : Date := ⟨2024, 2, 15⟩
+def art108ServicesDeadline : Date := Law.Prazos.passaFim ⟨2024, 2, 15⟩
 
 /-- Source: DL 10/2023 [decreto] art. 108 n.º 2 (vigor 1900-01-01). DGTF gives DGO access: by 15 March 2024. -/
-def art108DgtfDeadline : Date := ⟨2024, 3, 15⟩
+def art108DgtfDeadline : Date := Law.Prazos.passaFim ⟨2024, 3, 15⟩
 
 /-! ## Art. 110 -/
 

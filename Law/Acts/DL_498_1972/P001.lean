@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # DL 498/1972 (Estatuto da Aposentação), Parte I, capítulos I a V: quotas, contribuições, contagem, condições de aposentação, pensão
@@ -33,6 +34,12 @@ arredondamento), 58 (efeitos de alteração da pensão), 63-A (entrega de encarg
 * Art. 56: "por cada ano de antecipação" has two readings (whole years only, or pro rata by month).
 * Art. 40 n.º 3: the pension can only start once the sentence has been served; the 2-year wait of n.º 2 is then not added.
 * Art. 32 n.º 3: applied per period, by the age of the subscriber during that period.
+* The fixed dates for an act (art. 7 n.º 2, art. 8 n.ºs 1 and 3, art. 63-A) pass from a Sunday or
+  holiday to the next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a
+  Saturday does not move them. The other reading, that the named day is the last one even then, is
+  not followed. The list of art. 7 n.º 3 turns definitive on the passed day. Day 19 of art. 7 n.º 1
+  ("No dia 19") ends no period and is kept. Municipal holidays are not in the calendar, and the
+  periods of the other articles are not moved.
 
 ## Findings
 None firm. Observation only (reading-dependent, not claimed as a defect of the law):
@@ -225,8 +232,12 @@ theorem privateEducation_negative_when_general_rate_higher (g : Int) (h : 23750 
 /-- Source: DL 498/1972 [corpo] art. 7 n.º 1 (vigor 1900-01-01). The Caixa publishes the provisional contribution list of month `(y, m)` on day 19 of that month. -/
 def provisionalPublication (y m : Nat) : Date := ⟨y, m, 19⟩
 
+/-- The day art. 7 n.º 2 names: day 6 of the following month. -/
+def confirmationNamedDay (y m : Nat) : Date := dayOfNextMonth y m 6
+
 /-- Source: DL 498/1972 [corpo] art. 7 n.º 2 (vigor 1900-01-01). Last day for the service to amend and confirm: day 6 of the following month. -/
-def confirmationDeadline (y m : Nat) : Date := dayOfNextMonth y m 6
+def confirmationDeadline (y m : Nat) : Date :=
+  Law.Prazos.passaFim (confirmationNamedDay y m)
 
 /-- Source: DL 498/1972 [corpo] art. 7 n.º 3 (vigor 1900-01-01). The list becomes definitive on the day it is confirmed (if within the deadline) or, failing intervention, on the last day available. -/
 def becomesDefinitive (y m : Nat) (confirmed : Option Date) : Date :=
@@ -234,12 +245,26 @@ def becomesDefinitive (y m : Nat) (confirmed : Option Date) : Date :=
   | some d => if d ≤ confirmationDeadline y m then d else confirmationDeadline y m
   | none => confirmationDeadline y m
 
+/-- The next day 7 on or after the day the list became definitive. -/
+def infoNamedDay (definitive : Date) : Date :=
+  if definitive.d ≤ 7 then ⟨definitive.y, definitive.m, 7⟩
+  else dayOfNextMonth definitive.y definitive.m 7
+
+/-- The day art. 8 n.º 3 names: day 15 of the month of the list (`emission`). -/
+def paymentNamedDay (emission : Date) : Date := ⟨emission.y, emission.m, 15⟩
+
 /-- Source: DL 498/1972 [corpo] art. 8 n.º 1 (vigor 1900-01-01). The Caixa publishes the amount to deliver by day 7 of each month: the next day 7 on or after the date the list became definitive. -/
-def infoDeadline (definitive : Date) : Date :=
-  if definitive.d ≤ 7 then ⟨definitive.y, definitive.m, 7⟩ else dayOfNextMonth definitive.y definitive.m 7
+def infoDeadline (definitive : Date) : Date := Law.Prazos.passaFim (infoNamedDay definitive)
 
 /-- Source: DL 498/1972 [corpo] art. 8 n.º 3 (vigor 1900-01-01). Entities deliver the value of the definitive list by day 15 of the month in which it is issued (`emission`). -/
-def paymentDeadline (emission : Date) : Date := ⟨emission.y, emission.m, 15⟩
+def paymentDeadline (emission : Date) : Date :=
+  Law.Prazos.passaFim (paymentNamedDay emission)
+
+/-- 6 September 2026, 7 June 2026 and 15 November 2026 are Sundays. -/
+example : becomesDefinitive 2026 8 none = ⟨2026, 9, 7⟩ ∧
+    infoDeadline ⟨2026, 6, 3⟩ = ⟨2026, 6, 8⟩ ∧
+    paymentDeadline ⟨2026, 11, 7⟩ = ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 theorem definitive_le_deadline (y m : Nat) (c : Option Date) :
     becomesDefinitive y m c ≤ confirmationDeadline y m := by
@@ -248,16 +273,22 @@ theorem definitive_le_deadline (y m : Nat) (c : Option Date) :
   | none => exact Nat.le_refl _
   | some d => simp only []; split <;> first | assumption | exact Nat.le_refl _
 
-theorem monthlyTimeline (y m : Nat) (hm : 1 ≤ m ∧ m ≤ 12) :
-    provisionalPublication y m < confirmationDeadline y m ∧
-    confirmationDeadline y m < infoDeadline (confirmationDeadline y m) ∧
-    infoDeadline (confirmationDeadline y m) < paymentDeadline (infoDeadline (confirmationDeadline y m)) := by
-  unfold provisionalPublication confirmationDeadline infoDeadline paymentDeadline dayOfNextMonth
+/-- The named days follow each other. The passed ones may meet: with day 6 on a Sunday, the list
+turns definitive on day 7, which is also the last day to publish the amount. -/
+theorem monthlyTimeline_named (y m : Nat) :
+    provisionalPublication y m < confirmationNamedDay y m ∧
+    confirmationNamedDay y m < infoNamedDay (confirmationNamedDay y m) ∧
+    infoNamedDay (confirmationNamedDay y m) <
+      paymentNamedDay (infoNamedDay (confirmationNamedDay y m)) := by
+  unfold provisionalPublication confirmationNamedDay infoNamedDay paymentNamedDay dayOfNextMonth
   simp only [date_lt_iff, Date.key]
   by_cases h : m = 12 <;> simp [h] <;> omegaT
 
-theorem payment_after_emission (e : Date) (h : e.d ≤ 7) : e < paymentDeadline e := by
-  unfold paymentDeadline; simp only [date_lt_iff, Date.key]; omegaT
+example : confirmationDeadline 2026 8 = infoDeadline (confirmationDeadline 2026 8) := by
+  decide +kernel
+
+theorem payment_named_after_emission (e : Date) (h : e.d ≤ 7) : e < paymentNamedDay e := by
+  unfold paymentNamedDay; simp only [date_lt_iff, Date.key]; omegaT
 
 /-! ## Art. 13 -/
 
@@ -792,7 +823,11 @@ theorem prospective_is_after_decision (d p : Date) (h : 1 ≤ d.m ∧ d.m ≤ 12
 /-! ## Art. 63-A -/
 
 /-- Source: DL 498/1972 [corpo] art. 63-A (vigor 2011-03-02). Third parties' pension charges must be delivered to the CGA by day 15 of the month in which the pensions and benefits are paid. -/
-def chargesDeadline (paymentMonthDate : Date) : Date := ⟨paymentMonthDate.y, paymentMonthDate.m, 15⟩
+def chargesDeadline (paymentMonthDate : Date) : Date :=
+  Law.Prazos.passaFim ⟨paymentMonthDate.y, paymentMonthDate.m, 15⟩
+
+/-- 15 November 2026 is a Sunday. -/
+example : chargesDeadline ⟨2026, 11, 1⟩ = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-! ## Art. 68 -/
 

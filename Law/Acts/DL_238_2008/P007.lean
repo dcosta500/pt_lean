@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 238/2008 — bases of the wave-energy pilot-zone concession (batch 007)
@@ -21,14 +22,19 @@ Triaged: Base XV (list of revenue heads, no decidable condition).
 
 ## Modelling choices and readings
 * Day periods are counted as calendar days with `Date.addDays`; the bases do not say how to count them.
-* Year/month periods in Bases XXIII-XXV are counted in whole months elapsed since the trigger (a year = 12 months);
-  "superior a um ano" is read as strictly more than 12 months.
+* Year/month periods in Bases XXIII and XXV are counted in whole months elapsed since the trigger
+  (a year = 12 months); "superior a um ano" is read as strictly more than 12 months.
+* Base XXIV n.º 5 is counted on dates: the sequestration must last «por seis meses» after normal
+  operation was restored, so the option arises once the last day of those months has passed (Código
+  Civil, art. 279 c), `Law.Prazos.addMonths`). The other reading: on the last day itself.
 * "A partir do 5.º ano" (Base XVII) is read on the ordinal contract year (year 1 = first year), i.e. year ≥ 5.
 * Judgment-laden facts ("grave", "reiterada", "significativo", "interesse público", "justificados") are `Bool` inputs.
 * Base XXIII n.º 2 (force majeure / accepted justification) is applied to the n.º 1 grounds only; n.º 3 and 4 carry
   their own exceptions.
 * Base XXX n.º 4 names the minister for energy while n.º 1 names the "concedente"; we read the minister as acting for
   the grantor, so the 60-day tacit approval applies to every n.º 1 deliberation.
+* Base XXX n.º 4: the tacit approval exists only once the sixtieth consecutive day has passed. The
+  other reading: on the sixtieth day itself.
 * Base XXV n.º 1 is ambiguous on whether the notice of intent must itself fall within the last third; both readings
   are encoded and compared (`resgate_readings_differ`).
 
@@ -292,10 +298,16 @@ and repeatedly, for reasons imputable to the concessionaire. -/
 def sequestrationAllowed (cessationWithGraveConsequences graveDeficiencies grave repeated imputable : Bool) : Bool :=
   (cessationWithGraveConsequences || graveDeficiencies) && grave && repeated && imputable
 
-/-- Source: DL 238/2008 [anexo] art. Base XXIV n.º 5 (vigor 1900-01-01). The concessionaire may opt for rescission if the
-sequestration is maintained six months after normal operation was restored. -/
-def concessionaireMayRescind (stillSequestrated : Bool) (monthsSinceRestoration : Nat) : Bool :=
-  stillSequestrated && decide (monthsSinceRestoration ≥ 6)
+/-- Source: DL 238/2008 [anexo] art. Base XXIV n.º 5 (vigor 1900-01-01). The concessionaire may
+opt for rescission if the sequestration is maintained six months after normal operation was
+restored, once the last day of those months has passed. -/
+def concessionaireMayRescind (stillSequestrated : Bool) (normalRestored today : Date) : Bool :=
+  stillSequestrated && decide (Law.Prazos.addMonths normalRestored 6 < today)
+
+/-- Restored on 14 January 2026: no option yet on 14 July. -/
+example : [14, 15].map (fun d => concessionaireMayRescind true ⟨2026, 1, 14⟩ ⟨2026, 7, d⟩) =
+    [false, true] := by
+  decide
 
 /-! ## Base XXV — redemption (resgate) -/
 
@@ -344,12 +356,16 @@ def needsApproval : Deliberation → Bool
 def tacitApprovalDays : Nat := 60
 
 /-- Source: DL 238/2008 [anexo] art. Base XXX n.º 3 (vigor 1900-01-01). Source: DL 238/2008 [anexo] art. Base XXX n.º 4 (vigor 1900-01-01).
-A deliberation is effective iff it needs no approval, or was expressly approved, or 60 days passed since the request with
-no express pronouncement. -/
+A deliberation is effective iff it needs no approval, or was expressly approved, or the sixtieth
+day since the request has passed with no express pronouncement. -/
 def deliberationEffective (d : Deliberation) (expresslyApproved expressPronouncement : Bool)
     (daysSinceRequest : Nat) : Bool :=
   !needsApproval d || expresslyApproved ||
-  (!expressPronouncement && decide (daysSinceRequest ≥ tacitApprovalDays))
+  (!expressPronouncement && decide (tacitApprovalDays < daysSinceRequest))
+
+/-- Silence does not approve on the sixtieth day. -/
+example : [60, 61].map (deliberationEffective .bondIssue false false) = [false, true] := by
+  decide
 
 /-- Assets that a mortgage-backed financing could be for. The concession object (Base I) is the wave-energy pilot zone. -/
 inductive FinancedAsset | pilotZoneWorks | marina

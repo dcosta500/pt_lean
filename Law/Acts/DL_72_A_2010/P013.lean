@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Suspensos
 
 /-!
 # Decreto-Lei n.º 72-A/2010 (execution of the 2010 State Budget), batch 013
@@ -27,6 +28,12 @@ over 90 days), 36 (retention up to 25 %, proportional split), 40 (extension of f
   "30 dias" (art. 6 n.º 6) counted from the day after the entry into force with `Date.addDays`.
 * "Até ao dia N do mês seguinte" = day N of the month after the reference month; "até ao final do mês seguinte ao fim
   do trimestre" = last day of the month after the quarter's last month.
+* The fixed dates for an act that depend on a year (arts. 19, 20 n.º 3, 25, 26, 33 n.º 2, 56 n.os 2
+  to 5, 58 and 65) pass from a Sunday or holiday of the national calendar to the next working day
+  (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a Saturday does not move them. The other
+  reading, that the named day is the last one even then, is not followed. The single dates of arts.
+  6 n.º 7, 11, 56 n.º 6 and 59 are working days or a Saturday, so they stay as written. Municipal
+  holidays are not in the calendar.
 * Art. 4 n.º 2 "antecipação até dois duodécimos por rubrica, com o limite de 30 000 €, por duodécimo": read as at most
   two duodécimos, each anticipated portion at most 30 000 € (so at most 60 000 € per rubric, `antecipacao4_max60000`).
 * Art. 6 n.º 2: the list a)-h) is "designadamente" (open); fitting it is a judgment input, and the exception requires
@@ -60,7 +67,8 @@ over 90 days), 36 (retention up to 25 %, proportional split), 40 (extension of f
   are; this only preserves other rules and changes nothing here.
 * Art. 47 n.º 3 says who processes the pay of teachers in mobility only when the origin service is also a school; the
   other case is left to the general rule (modelled as "origin service").
-* Art. 65 n.º 2 a): the IGFSS registers by day 18 data it receives by day 7 (`prazos65_ordenados`).
+* Art. 65 n.º 2 a): the IGFSS registers by day 18 data it receives by day 7, days named 11 apart
+  (`prazos65_dias_nomeados`).
 
 ## Left out
 * Art. 3 n.º 4 (scope of n.º 3 by reference to Lei 12-A/2008), art. 40 n.º 1 (preference regime by reference),
@@ -317,7 +325,10 @@ theorem prestacoes16_um_mes_minimo100 (base i k : Nat) (hb : 0 < base)
 
 /-- Source: DL 72-A/2010 [decreto] art. 19 (vigor 1900-01-01). Third-party charges for pensions paid by the CGA are
 delivered by day 15 of the month in which the pensions are paid. -/
-def prazo19 (ano mes : Nat) : Date := ⟨ano, mes, 15⟩
+def prazo19 (ano mes : Nat) : Date := Law.Prazos.passaFim ⟨ano, mes, 15⟩
+
+/-- 15 August 2010 is a Sunday. -/
+example : prazo19 2010 8 = ⟨2010, 8, 16⟩ := by decide +kernel
 
 /-! ## Art. 20 — fundos de maneio -/
 
@@ -328,7 +339,10 @@ def fundoManeioPermitido (fundo dotacao : Nat) (autorizacaoFinancasETutela : Boo
 
 /-- Source: DL 72-A/2010 [decreto] art. 20 n.º 3 (vigor 1900-01-01). The fundo is liquidated by 9 January of the year
 after the one it concerns. -/
-def prazoLiquidacao20 (ano : Nat) : Date := ⟨ano + 1, 1, 9⟩
+def prazoLiquidacao20 (ano : Nat) : Date := Law.Prazos.passaFim ⟨ano + 1, 1, 9⟩
+
+/-- 9 January 2011 is a Sunday. -/
+example : prazoLiquidacao20 2010 = ⟨2011, 1, 10⟩ := by decide +kernel
 
 /-! ## Art. 22 — IGCP parecer -/
 
@@ -368,13 +382,17 @@ def ifapPodeNaoConceder (ano montante : Nat) : Bool := ano == 2010 && decide (mo
 
 /-- Source: DL 72-A/2010 [decreto] art. 25 n.º 1 b) (vigor 2010-12-12). Public-law bodies report guaranteed operations to
 the DGTF quarterly, by day 10 of the month after the quarter (prior information on cabimento, a), is a Bool duty). -/
-def prazo25 (ano trimestre : Nat) : Date := diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 10
+def prazo25 (ano trimestre : Nat) : Date :=
+  Law.Prazos.passaFim (diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 10)
 
 /-- Source: DL 72-A/2010 [decreto] art. 26 b) (vigor 1900-01-01). Public-law bodies report loans and active operations to
 the DGO monthly, by day 10 of the following month. -/
-def prazo26 (ano mes : Nat) : Date := diaDoMesSeguinte ano mes 10
+def prazo26 (ano mes : Nat) : Date := Law.Prazos.passaFim (diaDoMesSeguinte ano mes 10)
 
-theorem prazo25_q4 : prazo25 2010 4 = ⟨2011, 1, 10⟩ := by decide
+theorem prazo25_q4 : prazo25 2010 4 = ⟨2011, 1, 10⟩ := by decide +kernel
+
+/-- 10 October 2010 is a Sunday. -/
+example : prazo26 2010 9 = ⟨2010, 10, 11⟩ := by decide +kernel
 
 /-! ## Art. 27 — treasury unity -/
 
@@ -436,7 +454,8 @@ def dividaListada33 (diasVencida : Nat) : Bool := decide (diasVencida > 60)
 
 /-- Source: DL 72-A/2010 [decreto] art. 33 n.º 2 (vigor 1900-01-01). The list is updated quarterly, by the end of the
 month after the quarter. -/
-def prazo33 (ano trimestre : Nat) : Date := fimDoMesSeguinte ano (ultimoMesTrimestre trimestre)
+def prazo33 (ano trimestre : Nat) : Date :=
+  Law.Prazos.passaFim (fimDoMesSeguinte ano (ultimoMesTrimestre trimestre))
 
 /-- Source: DL 72-A/2010 [decreto] art. 33 n.º 3 (vigor 1900-01-01). A service of the direct or indirect administration
 with an average payment period above 90 days at quarter end may not take new commitments unless it has brought the
@@ -555,19 +574,22 @@ def transferenciaFundoArte49 (anoRespeitante : Nat) (montante : Cents) : Cents :
 
 /-- Source: DL 72-A/2010 [decreto] art. 56 n.º 2 (vigor 1900-01-01). SFA register monthly execution accounts and budget
 changes by day 15 of the following month. -/
-def prazo56n2 (ano mes : Nat) : Date := diaDoMesSeguinte ano mes 15
+def prazo56n2 (ano mes : Nat) : Date := Law.Prazos.passaFim (diaDoMesSeguinte ano mes 15)
 
 /-- Source: DL 72-A/2010 [decreto] art. 56 n.º 3 (vigor 1900-01-01). Financing operations: quarterly, by day 15 of the
 month after the quarter. -/
-def prazo56n3 (ano trimestre : Nat) : Date := diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 15
+def prazo56n3 (ano trimestre : Nat) : Date :=
+  Law.Prazos.passaFim (diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 15)
 
 /-- Source: DL 72-A/2010 [decreto] art. 56 n.º 4 (vigor 1900-01-01). Execution report, forecast and debt situation:
 quarterly, by day 30 of the month after the quarter. -/
-def prazo56n4 (ano trimestre : Nat) : Date := diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 30
+def prazo56n4 (ano trimestre : Nat) : Date :=
+  Law.Prazos.passaFim (diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 30)
 
 /-- Source: DL 72-A/2010 [decreto] art. 56 n.º 5 (vigor 1900-01-01). EU-funded revenue, prior balance and expenditure:
 by 15 February and by 15 August. -/
-def prazos56n5 (ano : Nat) : List Date := [⟨ano, 2, 15⟩, ⟨ano, 8, 15⟩]
+def prazos56n5 (ano : Nat) : List Date :=
+  [Law.Prazos.passaFim ⟨ano, 2, 15⟩, Law.Prazos.passaFim ⟨ano, 8, 15⟩]
 
 /-- Source: DL 72-A/2010 [decreto] art. 56 n.º 6 (vigor 1900-01-01). 2009 accounts with the self-financing and
 equilibrium information: by 15 May 2010. -/
@@ -575,15 +597,16 @@ def prazo56n6 : Date := ⟨2010, 5, 15⟩
 
 /-- Source: DL 72-A/2010 [decreto] art. 58 n.º 1 a) and b) (vigor 1900-01-01). Reclassified public entities: monthly trial
 balance (a) and the quarterly forecast balance sheet (b) by day 15 of the month after the reference month. -/
-def prazo58ab (ano mes : Nat) : Date := diaDoMesSeguinte ano mes 15
+def prazo58ab (ano mes : Nat) : Date := Law.Prazos.passaFim (diaDoMesSeguinte ano mes 15)
 
 /-- Source: DL 72-A/2010 [decreto] art. 58 n.º 1 d) (vigor 1900-01-01). Estimated balance sheet and income statement: by
 28 February of the following year. -/
-def prazo58d (ano : Nat) : Date := ⟨ano + 1, 2, 28⟩
+def prazo58d (ano : Nat) : Date := Law.Prazos.passaFim ⟨ano + 1, 2, 28⟩
 
 /-- Source: DL 72-A/2010 [decreto] art. 58 n.º 1 e) (vigor 1900-01-01). Debt and public-debt assets: quarterly, by day 30
 of the month after the quarter. -/
-def prazo58e (ano trimestre : Nat) : Date := diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 30
+def prazo58e (ano trimestre : Nat) : Date :=
+  Law.Prazos.passaFim (diaDoMesSeguinte ano (ultimoMesTrimestre trimestre) 30)
 
 /-- Source: DL 72-A/2010 [decreto] art. 59 (vigor 1900-01-01). 2009 vocational-training data are filed on the DGAEP form
 by 15 June 2010. -/
@@ -591,24 +614,27 @@ def prazo59 : Date := ⟨2010, 6, 15⟩
 
 /-- Source: DL 72-A/2010 [decreto] art. 65 n.º 1 (vigor 1900-01-01). Social-security institutions send monthly execution
 data to the IGFSS by the 7th day of the following month. -/
-def prazo65n1 (ano mes : Nat) : Date := diaDoMesSeguinte ano mes 7
+def prazo65n1 (ano mes : Nat) : Date := Law.Prazos.passaFim (diaDoMesSeguinte ano mes 7)
 
 /-- Source: DL 72-A/2010 [decreto] art. 65 n.º 2 a) (vigor 1900-01-01). The IGFSS registers the monthly execution by day
 18 of the following month. -/
-def prazo65n2a (ano mes : Nat) : Date := diaDoMesSeguinte ano mes 18
+def prazo65n2a (ano mes : Nat) : Date := Law.Prazos.passaFim (diaDoMesSeguinte ano mes 18)
 
 /-- Source: DL 72-A/2010 [decreto] art. 65 n.º 2 b), c) and f) (vigor 1900-01-01). Quarterly execution, annual forecast
 and debt (Reg. 1222/2004): by the end of the month after the quarter. -/
-def prazo65trimestral (ano trimestre : Nat) : Date := fimDoMesSeguinte ano (ultimoMesTrimestre trimestre)
+def prazo65trimestral (ano trimestre : Nat) : Date :=
+  Law.Prazos.passaFim (fimDoMesSeguinte ano (ultimoMesTrimestre trimestre))
 
 /-- Source: DL 72-A/2010 [decreto] art. 65 n.º 2 e) (vigor 1900-01-01). Debt and assets (Reg. 3605/93): by 31 January
 and 31 July. -/
-def prazos65e (ano : Nat) : List Date := [⟨ano, 1, 31⟩, ⟨ano, 7, 31⟩]
+def prazos65e (ano : Nat) : List Date :=
+  [Law.Prazos.passaFim ⟨ano, 1, 31⟩, Law.Prazos.passaFim ⟨ano, 7, 31⟩]
 
-/-- The IGFSS always has eleven days between receiving data (art. 65 n.º 1) and registering it (n.º 2 a)). -/
-theorem prazos65_ordenados (ano mes : Nat) :
-    (prazo65n2a ano mes).toDays = (prazo65n1 ano mes).toDays + 11 := by
-  simp only [prazo65n2a, prazo65n1, diaDoMesSeguinte, Date.toDays]
+/-- The day art. 65 n.º 2 a) names for the IGFSS is eleven days after the one n.º 1 names for the
+institutions. -/
+theorem prazos65_dias_nomeados (ano mes : Nat) :
+    (diaDoMesSeguinte ano mes 18).toDays = (diaDoMesSeguinte ano mes 7).toDays + 11 := by
+  simp only [diaDoMesSeguinte, Date.toDays]
 
 /-! ## Art. 60 — retention for failing to report -/
 
