@@ -46,9 +46,11 @@ Articles 6, 12, 14, 16, 18, 21-A, 23, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37
   RR x 2 % x N` with no minimum. The minimum is applied in `statutoryP2`: artigo 30 is a general
   rule and `P1` has its own minimum (artigo 34 n.º 3), so otherwise it would have no effect. The
   literal reading of artigo 32 has no minimum; `statutoryP2_above_literal_art32` shows that the two
-  differ for fewer than 15 relevant years. From 21 years with a record on, artigo 31 has no minimum:
-  with 5 relevant years the rate is 30 % for 20 years with a record and at most 11,5 % for 21,
-  before the minimum amounts of artigos 33 n.º 5 and 44.
+  differ for fewer than 15 relevant years.
+  A consequence: artigos 31 and 32 n.º 2 have no minimum rate, so with 5 relevant years 20 years
+  with a record give 30 % of the reference pay and 21 give at most 11,5 %. The minimum pension
+  (artigos 44 to 46) narrows the gap, and closes it only when 30 % of the reference pay is not
+  above that minimum. Artigo 33 n.º 5 does not close it: it guarantees the result of artigo 32.
 * 28: the annual pays handed to the functions are already revalued (artigo 27 is `revalRateX4`,
   `revalStep`, `revalue`), each pay for the calculation where it is used.
 * 31: applies only from 21 calendar years with record; `statutoryP2_long_eq_brackets` shows artigo 32 n.º 2 is that
