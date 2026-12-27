@@ -1,4 +1,4 @@
-import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Regime jurídico da caça (DL 202/2004), batch 001
@@ -12,23 +12,51 @@ ZCM, PAE approval, suspensions), 30, 34 (ZCA and ZCT), 36 (agreements), 42 (obli
 concessionaire), 52, 53 (non-hunting land, protection areas), 66 (hunting licence), 68 (examination jury).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; periods in days are nominal (`toDays`), periods in months move the month and clamp the day to
-  the length of the month (`addMonths`, `subMonths`). "Entre um ano e seis meses antes do termo" is inclusive at both ends.
-* "Findo o prazo" (arts. 16, 19 f), 29, 38): the period is over on the day after its last day, so the deemed effect
-  applies when `today > start + n`.
-* Art. 19 f) "considera-se aprovado": silence of the DGRF is tacit approval unless the plan was rejected inside the
-  period (input `indeferido`). Art. 29 n.º 2 says that after 15 days "o procedimento pode prosseguir e vir a ser decidido
-  sem o parecer", which reads like a copy of n.º 3 and does not say what happens to the plan. We follow art. 19 f); the
-  other reading (approval still needed) is not encoded. Not reported as a finding because art. 19 f) settles it.
-* Art. 29 n.º 4: the suspension intervals are inputs; the five days of the DGRF are encoded for sending the plan to the
-  ICN (`remessaAoICNATempo`); receiving the opinion and informing the interested party are not given their own bound.
+* Dates are `Law.Date`; periods in months are `addMonths`, or `mesesAntes` when counted back from
+  a date (`Law.Prazos`). "Entre um ano e seis meses antes do termo" is inclusive at both ends.
+* The diploma has no counting rule and says neither «úteis» nor «seguidos». The periods of the
+  administrative procedure (opinions of the ICN of arts. 16, 29 and 38, approval of the PAE and its
+  sending to the ICN, appeal of art. 68 n.º 4) are in working days (CPA, art. 87 c)). The other
+  reading counts consecutive days.
+* The periods to remove signs or to communicate (arts. 13, 62, 42 n.º 3, 45 n.º 3) are in
+  consecutive days, and the end of these and of the fixed dates of arts. 19 f) and i) and 42 n.º 1
+  e) and n.º 2 passes from a Sunday or holiday to the next working day (CC, art. 279 e)). Other
+  readings: these ends pass also from a Saturday (CPA, art. 87 f)), and the periods count working
+  days.
+* Art. 42 n.º 4: the new POEC is a step of a procedure, so the six months pass also from a
+  Saturday (CPA, art. 87 f)). The text fixes only the end, so a plan filed before the period ends
+  is in time; the other reading asks for a plan filed after it. «Seguintes ao do termo» could also
+  mean the six months after the month of the end, which is not encoded.
+* Advance notices (arts. 19 g), 36 n.º 4, 48 n.º 2), durations and the renewal windows of arts.
+  21 and 48 n.ºs 4 and 5 do not pass from a Sunday or holiday: the windows are counted back from
+  the end of the concession, which is also their last limit. The other reading passes their limits.
+* "Findo o prazo" (arts. 16, 19 f), 29, 38): the period is over on the day after its last day.
+* Art. 19 f) "considera-se aprovado": silence of the DGRF is tacit approval. A decision exists from
+  its date on, and a refusal only counts if made while the period ran: a late one does not undo the
+  approval. Under CPA art. 130 n.º 2, a refusal whose notice is sent on the first working day after
+  the period would still be in time. Art. 29 n.º 2 says that after 15 days "o procedimento pode
+  prosseguir e vir a ser decidido sem o parecer", which reads like a copy of n.º 3 and does not say
+  what happens to the plan. We follow art. 19 f); the other reading (approval still needed) is not
+  encoded. Not reported as a finding because art. 19 f) settles it.
+* Art. 29 n.º 4 (and art. 117 n.º 4): each suspension is an input, with its first day and the day
+  of the answer (`Suspensao`). The days from the first to the eve of the answer are suspended, each
+  once, and a request with no answer keeps the period suspended. The text does not say when the
+  suspension for sending the plan to the ICN ends; under the reading that it ends with the 15 days
+  of n.º 3, the input is the day after them. The content of the opinion of the ICN (art. 117 n.º 3,
+  «parecer favorável») is not an input.
+* Art. 29 n.º 4: the five days of the DGRF are encoded for sending the plan to the ICN
+  (`remessaAoICNATempo`); receiving the opinion and informing the interested party are not given
+  their own bound.
+* Art. 53 n.º 3: the prior authorisation of the DGRF for the signs (`sinalizacaoRegular`) is not
+  made a condition of the ban of n.º 2. Under the other reading unauthorised signs do not count.
 * Art. 66 n.º 1 a) "mais de 16 anos": strictly after the 16th birthday. `idade16_leituras` shows the difference with
   "16 completed years" on the birthday itself.
 * Art. 42 n.º 1 g): "os dois anos precedentes" is read as the two seasons that precede the last two years of the
   concession (one average for both years). The per-year reading is `limiteSedentarias42gAno`;
   `leituras_42g_diferem` gives numbers on which they differ.
-* Art. 48 n.º 5: the late filing without fee is the three months after the end of the n.º 4 window; later, up to the
-  end of the concession, only with the fee.
+* Art. 48 n.º 5: the late filing without fee is the three months after the end of the n.º 4 window;
+  later, up to the end of the concession, only with the fee. The other reading asks the fee for the
+  whole time after the window, the three months included.
 * Art. 48 n.º 4 to 7: the five classes of `EntradaRenovacao`; a request before the 12-month window (`cedo`) is not
   covered by the text and is not treated as one that must be refused (n.º 7 speaks of requests after the periods).
 * Art. 59 "por um período de 6 anos e máximo de 12 anos": read as at least 6 and at most 12 years (the word "mínimo" is missing).
@@ -55,31 +83,20 @@ namespace Law.Acts.DL_202_2004.P001
 
 open Law
 
+open Law.Prazos (addMonths mesesAntes fimDoPrazo fimDiasUteis passaFim calendario roll uteisEntre
+  dentroDeUteis)
+
 /-! ## Helpers -/
 
-/-- Month index of a date (months since year 0). -/
-def monthIndex (d : Date) : Nat := d.y * 12 + (d.m - 1)
+/-- The period of `n` working days after `inicio` is over on day `dia` ("findo o prazo"). -/
+def prazoUtilFindo (inicio : Date) (n : Nat) (dia : Date) : Bool :=
+  decide (fimDiasUteis inicio n < dia)
 
-/-- The date in month index `i` on day `day`, clamped to the length of the month. -/
-def ofMonthIndex (i day : Nat) : Date :=
-  ⟨i / 12, i % 12 + 1, min day (Date.daysInMonth (i / 12) (i % 12 + 1))⟩
-
-/-- `k` months after `d`, the day clamped to the end of the month. -/
-def addMonths (d : Date) (k : Nat) : Date := ofMonthIndex (monthIndex d + k) d.d
-
-/-- `k` months before `d`, the day clamped to the end of the month. -/
-def subMonths (d : Date) (k : Nat) : Date := ofMonthIndex (monthIndex d - k) d.d
-
-/-- `d` is not later than `n` days after `start`. -/
-def withinDays (start : Date) (n : Nat) (d : Date) : Bool := d.toDays ≤ start.toDays + n
-
-/-- The period of `n` days that starts at `start` is over on day `d` ("findo o prazo"). -/
-def prazoFindo (start : Date) (n : Nat) (d : Date) : Bool := start.toDays + n < d.toDays
-
-/-- "Findo o prazo, pode o procedimento prosseguir sem o parecer": the procedure may be decided if no opinion is
-needed, the opinion arrived, or the period for it has ended. -/
-def podeDecidirSemParecer (precisaParecer parecerRecebido : Bool) (pedido : Date) (prazo : Nat) (hoje : Date) : Bool :=
-  !precisaParecer || parecerRecebido || prazoFindo pedido prazo hoje
+/-- "Findo o prazo, pode o procedimento prosseguir sem o parecer": the procedure may be decided if
+no opinion is needed, the opinion arrived, or the working days for it are over. -/
+def podeDecidirSemParecer (precisaParecer parecerRecebido : Bool) (pedido : Date) (prazo : Nat)
+    (hoje : Date) : Bool :=
+  !precisaParecer || parecerRecebido || prazoUtilFindo pedido prazo hoje
 
 /-! ## Art. 2 — definitions with a condition -/
 
@@ -239,18 +256,18 @@ structure Levantamento where
 
 /-- The former holder has 30 days from extinction; after that, if the signs are still there, the DGRF removes them at
 the holder's cost. -/
-def levantamentoSinalizacao (extincao hoje : Nat) (sinalizacaoRetirada : Bool) : Levantamento :=
-  let falta := !sinalizacaoRetirada && extincao + 30 < hoje
+def levantamentoSinalizacao (extincao hoje : Date) (sinalizacaoRetirada : Bool) : Levantamento :=
+  let falta := !sinalizacaoRetirada && decide (fimDoPrazo extincao 30 < hoje)
   ⟨falta, falta⟩
 
 /-- Source: DL 202/2004 [decreto] art. 13 n.ºs 1 e 2 (vigor 1900-01-01). Signs of a hunting zone: the former holder
 removes them within 30 days of extinction; afterwards the DGRF does, at the former holder's cost. -/
-def levantamentoZonaDeCaca (extincao hoje : Nat) (sinalizacaoRetirada : Bool) : Levantamento :=
+def levantamentoZonaDeCaca (extincao hoje : Date) (sinalizacaoRetirada : Bool) : Levantamento :=
   levantamentoSinalizacao extincao hoje sinalizacaoRetirada
 
 /-- Source: DL 202/2004 [decreto] art. 62 n.ºs 2 e 3 (vigor 1900-01-01). Signs of the non-hunting right: the holders
 remove them within 30 days of extinction; afterwards the DGRF does and the persons responsible pay. -/
-def levantamentoDireitoNaoCaca (extincao hoje : Nat) (sinalizacaoRetirada : Bool) : Levantamento :=
+def levantamentoDireitoNaoCaca (extincao hoje : Date) (sinalizacaoRetirada : Bool) : Levantamento :=
   levantamentoSinalizacao extincao hoje sinalizacaoRetirada
 
 /-- Source: DL 202/2004 [decreto] art. 62 n.º 1 (vigor 1900-01-01). Holders of the non-hunting right must put up the
@@ -258,14 +275,21 @@ signs and keep them in good condition. -/
 def obrigacaoSinalizacaoNaoCaca (colocada bomEstado : Bool) : Bool := colocada && bomEstado
 
 /-- The DGRF never acts inside the 30 days, and whenever it acts the former holder pays. -/
-theorem levantamento_so_apos_30 (e h : Nat) (r : Bool) (x : (levantamentoSinalizacao e h r).dgrfLevanta = true) :
-    e + 30 < h ∧ r = false := by
+theorem levantamento_so_apos_30 (e h : Date) (r : Bool)
+    (x : (levantamentoSinalizacao e h r).dgrfLevanta = true) :
+    fimDoPrazo e 30 < h ∧ r = false := by
   unfold levantamentoSinalizacao at x
   simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at x
   exact ⟨x.2, x.1⟩
 
-theorem levantamento_custo (e h : Nat) (r : Bool) :
+theorem levantamento_custo (e h : Date) (r : Bool) :
     (levantamentoSinalizacao e h r).despesasDoAntigoTitular = (levantamentoSinalizacao e h r).dgrfLevanta := rfl
+
+/-- Signs of a zone extinct on 1 May 2026: the 30th day is Sunday, 31 May, so the former holder
+still has Monday, 1 June. -/
+example : [1, 2].map (fun d =>
+    (levantamentoZonaDeCaca ⟨2026, 5, 1⟩ ⟨2026, 6, d⟩ false).dgrfLevanta) = [false, true] := by
+  decide +kernel
 
 /-! ## Arts. 16 and 38 — processes and opinion of the ICN -/
 
@@ -279,22 +303,51 @@ include land in classified areas need an ICN opinion; after 30 days without it t
 def podeDecidirConcessaoZcaZct (terrenosEmAreasClassificadas parecerRecebido : Bool) (pedidoParecer hoje : Date) : Bool :=
   podeDecidirSemParecer terrenosEmAreasClassificadas parecerRecebido pedidoParecer 30 hoje
 
-/-- The opinion can be dispensed with only after the 30th day: not on the 30th itself (request of 1 March 2024: 31 March
-is the 30th day, 1 April the 31st). -/
-theorem parecer_dia_30 :
-    podeDecidirCriacaoZcnZcm true false ⟨2024, 3, 1⟩ ⟨2024, 3, 31⟩ = false ∧
-    podeDecidirCriacaoZcnZcm true false ⟨2024, 3, 1⟩ ⟨2024, 4, 1⟩ = true := by decide
+/-- Request of Monday, 2 March 2026: the 30th working day is 14 April (Good Friday is not one). -/
+theorem parecer_trinta_dias_uteis :
+    podeDecidirCriacaoZcnZcm true false ⟨2026, 3, 2⟩ ⟨2026, 4, 14⟩ = false ∧
+    podeDecidirCriacaoZcnZcm true false ⟨2026, 3, 2⟩ ⟨2026, 4, 15⟩ = true := by decide +kernel
 
 /-! ## Art. 19 — obligations of managing entities -/
 
-/-- Source: DL 202/2004 [decreto] art. 19 al. f) (vigor 2018-04-12). The PAE is delivered to the DGRF until 15 July of
-each year (`ano`). -/
-def paeEntregueATempo (ano : Nat) (entrega : Date) : Bool := entrega ≤ ⟨ano, 7, 15⟩
+/-- Source: DL 202/2004 [decreto] art. 19 al. f) (vigor 2018-04-12). The PAE is delivered to the
+DGRF until 15 July of each year (`ano`), or the next working day. -/
+def paeEntregueATempo (ano : Nat) (entrega : Date) : Bool := entrega ≤ passaFim ⟨ano, 7, 15⟩
 
-/-- Source: DL 202/2004 [decreto] art. 19 al. f) (vigor 2018-04-12). The PAE is approved by the DGRF, or deemed approved
-when 15 days have passed without it (unless it was rejected inside the period). -/
-def paeAprovado (entrega hoje : Date) (aprovadoExpressamente indeferido : Bool) : Bool :=
-  aprovadoExpressamente || (!indeferido && prazoFindo entrega 15 hoje)
+/-- Source: DL 202/2004 [decreto] art. 29 n.º 4 (vigor 2011-01-10). A suspension of the period to
+approve the PAE: the day the plan goes to the ICN or clarification is asked (`inicio`), and the day
+of the answer, if there is one. -/
+structure Suspensao where
+  inicio : Date
+  resposta : Option Date
+
+/-- Day number `dia` falls in one of the suspensions. -/
+def estaSuspenso (suspensoes : List Suspensao) (dia : Nat) : Bool :=
+  suspensoes.any fun s =>
+    decide (s.inicio.toDays ≤ dia) && s.resposta.all fun r => decide (dia < r.toDays)
+
+/-- A working day outside every suspension. -/
+def diaContado (suspensoes : List Suspensao) (dia : Nat) : Bool :=
+  calendario.biz dia && !estaSuspenso suspensoes dia
+
+/-- Source: DL 202/2004 [decreto] art. 29 n.ºs 2 e 4 (vigor 2011-01-10). The 15 days to approve the
+PAE are over on day `dia`: 15 working days outside the suspensions ended before it. -/
+def prazoAprovacaoPaeFindo (entrega dia : Date) (suspensoes : List Suspensao) : Bool :=
+  !dentroDeUteis (diaContado suspensoes) entrega.toDays 15 dia.toDays
+
+/-- A decision of the DGRF on the PAE: its date and whether it approves the plan. -/
+structure DecisaoPae where
+  data : Date
+  aprova : Bool
+
+/-- Source: DL 202/2004 [decreto] art. 19 al. f) (vigor 2018-04-12). The PAE is approved by the
+DGRF, or «findo o qual se considera aprovado»: a decision dated after `hoje` does not count yet, and
+a refusal only if the period was not over on its date. -/
+def paeAprovado (entrega hoje : Date) (suspensoes : List Suspensao)
+    (decisao : Option DecisaoPae) : Bool :=
+  match decisao.filter fun d => decide (d.data ≤ hoje) with
+  | some d => d.aprova || prazoAprovacaoPaeFindo entrega d.data suspensoes
+  | none => prazoAprovacaoPaeFindo entrega hoje suspensoes
 
 /-- Source: DL 202/2004 [decreto] art. 19 al. d) (vigor 2018-04-12). The managing entity may not allow hunting until the
 PAE is approved. -/
@@ -306,24 +359,78 @@ def divulgacaoATempo (aprovacao divulgacao limiteCandidaturas : Date) : Bool :=
   aprovacao ≤ divulgacao && divulgacao.toDays + 10 ≤ limiteCandidaturas.toDays
 
 /-- Source: DL 202/2004 [decreto] art. 19 al. i) (vigor 2018-04-12). The results of the previous season's hunting and
-financial execution go to the DGRF until 15 June of each year (`ano`). -/
-def resultadosEntreguesATempo19 (ano : Nat) (entrega : Date) : Bool := entrega ≤ ⟨ano, 6, 15⟩
+financial execution go to the DGRF until 15 June of each year (`ano`), or the next working day. -/
+def resultadosEntreguesATempo19 (ano : Nat) (entrega : Date) : Bool :=
+  entrega ≤ passaFim ⟨ano, 6, 15⟩
 
-/-- A plan filed on 15 July is deemed approved only from 31 July (the 15 days end on 30 July). -/
+/-- Days that do not count after day `m` add nothing to the count. -/
+theorem uteisEntre_parado (util : Nat → Bool) (a m b : Nat) (h : ∀ t, m < t → util t = false) :
+    uteisEntre util a b ≤ uteisEntre util a m := by
+  induction b with
+  | zero => simp [uteisEntre]
+  | succ b ih =>
+    by_cases hb : b + 1 ≤ m
+    · unfold uteisEntre
+      exact (List.range_sublist.mpr (by omega)).countP_le
+    · have igual : uteisEntre util a (b + 1) = uteisEntre util a b := by
+        unfold uteisEntre
+        by_cases ha : a ≤ b
+        · have fora : util (a + 1 + (b - a)) = false := h _ (by omega)
+          rw [show b + 1 - a = (b - a) + 1 by omega, List.range_succ, List.countP_append]
+          simp [fora]
+        · rw [show b + 1 - a = 0 by omega, show b - a = 0 by omega]
+      omega
+
+theorem uteisEntre_mono (util : Nat → Bool) (a : Nat) {b c : Nat} (h : b ≤ c) :
+    uteisEntre util a b ≤ uteisEntre util a c := by
+  unfold uteisEntre
+  exact (List.range_sublist.mpr (by omega)).countP_le
+
+/-- Once the period to approve the PAE is over, it stays over. -/
+theorem pae_findo_mono (entrega : Date) (suspensoes : List Suspensao) {a b : Date}
+    (h : a.toDays ≤ b.toDays) (ha : prazoAprovacaoPaeFindo entrega a suspensoes = true) :
+    prazoAprovacaoPaeFindo entrega b suspensoes = true := by
+  simp only [prazoAprovacaoPaeFindo, dentroDeUteis, Bool.not_eq_true', decide_eq_false_iff_not,
+    Nat.not_lt] at ha ⊢
+  exact Nat.le_trans ha (uteisEntre_mono _ _ (by omega))
+
+/-- A decision dated after the end of the period, approval or refusal, does not undo the tacit
+approval. -/
+theorem decisao_tardia_nao_desfaz (entrega fim hoje : Date) (suspensoes : List Suspensao)
+    (d : DecisaoPae) (h : prazoAprovacaoPaeFindo entrega fim suspensoes = true)
+    (hf : fim.toDays ≤ d.data.toDays) (hd : d.data ≤ hoje) :
+    paeAprovado entrega hoje suspensoes (some d) = true := by
+  simp [paeAprovado, Option.filter, hd, pae_findo_mono entrega suspensoes hf h]
+
+/-- A plan filed on 15 July 2026 is deemed approved only from 6 August: the 15th working day is 5
+August. -/
 theorem pae_tacito_exemplo :
-    paeAprovado ⟨2024, 7, 15⟩ ⟨2024, 7, 30⟩ false false = false ∧
-    paeAprovado ⟨2024, 7, 15⟩ ⟨2024, 7, 31⟩ false false = true := by decide
+    paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 8, 5⟩ [] none = false ∧
+    paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 8, 6⟩ [] none = true := by decide +kernel
 
-/-- A rejection inside the period prevents deemed approval whatever the date. -/
-theorem pae_indeferido_nao_tacito (e h : Date) : paeAprovado e h false true = false := by
-  simp [paeAprovado]
+/-- A refusal on the last day, 5 August, holds; one of 6 August comes too late; one of 2 November
+does not exist yet on 6 August. -/
+example : paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 8, 6⟩ [] (some ⟨⟨2026, 8, 5⟩, false⟩) = false ∧
+    paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 8, 6⟩ [] (some ⟨⟨2026, 8, 6⟩, false⟩) = true ∧
+    paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 8, 6⟩ [] (some ⟨⟨2026, 11, 2⟩, false⟩) = true := by
+  decide +kernel
+
+/-- Refused in November, the plan was already approved by silence in August. -/
+example : paeAprovado ⟨2026, 7, 15⟩ ⟨2026, 12, 1⟩ [] (some ⟨⟨2026, 11, 2⟩, false⟩) = true :=
+  decisao_tardia_nao_desfaz _ ⟨2026, 8, 6⟩ _ _ _ (by decide +kernel) (by decide +kernel)
+    (by decide)
+
+/-- 15 July 2029 and 15 June 2025 are Sundays: the Monday is still in time. -/
+example : [16, 17].map (fun d => paeEntregueATempo 2029 ⟨2029, 7, d⟩) = [true, false] ∧
+    [16, 17].map (fun d => resultadosEntreguesATempo19 2025 ⟨2025, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Arts. 21 and 48 — renewal of transfers and concessions -/
 
 /-- Source: DL 202/2004 [decreto] art. 21 (vigor 1900-01-01). The request for renewal of a transfer of management is
 filed between one year and six months before the end of the transfer. -/
 def renovacaoTransferenciaATempo (termo requerimento : Date) : Bool :=
-  subMonths termo 12 ≤ requerimento && requerimento ≤ subMonths termo 6
+  mesesAntes termo 12 ≤ requerimento && requerimento ≤ mesesAntes termo 6
 
 /-- When a renewal request reaches the services. -/
 inductive EntradaRenovacao where
@@ -335,9 +442,9 @@ renewal, n.º 6): the request goes in between 12 and 6 months before the end; in
 still be filed; until the end of the concession it may be filed on payment of the fees fixed by despacho. `cedo`: filed
 before the 12-month window opens (the article does not deal with it); `fora`: after the end of the concession. -/
 def classificaEntradaRenovacao (termo requerimento : Date) : EntradaRenovacao :=
-  if requerimento < subMonths termo 12 then .cedo
-  else if requerimento ≤ subMonths termo 6 then .noPrazo
-  else if requerimento ≤ addMonths (subMonths termo 6) 3 then .tardiaSemTaxa
+  if requerimento < mesesAntes termo 12 then .cedo
+  else if requerimento ≤ mesesAntes termo 6 then .noPrazo
+  else if requerimento ≤ addMonths (mesesAntes termo 6) 3 then .tardiaSemTaxa
   else if requerimento ≤ termo then .tardiaComTaxa
   else .fora
 
@@ -354,7 +461,7 @@ def renovacaoAutomaticaPossivel (despachoPrevê condicoesInalteradas passaramARe
 
 /-- Source: DL 202/2004 [decreto] art. 48 n.º 2 (vigor 2018-04-12). At the end of each concession the State may denounce
 the automatic renewal by notifying the concessionaire at least one year before the end. -/
-def denunciaDoEstadoATempo (termo notificacao : Date) : Bool := notificacao ≤ subMonths termo 12
+def denunciaDoEstadoATempo (termo notificacao : Date) : Bool := notificacao ≤ mesesAntes termo 12
 
 /-- Source: DL 202/2004 [decreto] art. 48 n.º 3 (vigor 2018-04-12). Non-renewal gives no right to compensation. -/
 def direitoAIndemnizacaoPorNaoRenovacao : Bool := false
@@ -380,17 +487,17 @@ theorem renovacao_exemplos :
 theorem janela_21_igual_48 (t r : Date) :
     renovacaoTransferenciaATempo t r = true ↔ classificaEntradaRenovacao t r = .noPrazo := by
   unfold renovacaoTransferenciaATempo classificaEntradaRenovacao
-  by_cases h1 : r < subMonths t 12
-  · have : ¬ subMonths t 12 ≤ r := fun h => by
-      have h' : (subMonths t 12).key ≤ r.key := h
-      have h'' : r.key < (subMonths t 12).key := h1
+  by_cases h1 : r < mesesAntes t 12
+  · have : ¬ mesesAntes t 12 ≤ r := fun h => by
+      have h' : (mesesAntes t 12).key ≤ r.key := h
+      have h'' : r.key < (mesesAntes t 12).key := h1
       omega
     simp [h1, this]
-  · have h1' : subMonths t 12 ≤ r := by
-      have h'' : ¬ r.key < (subMonths t 12).key := h1
-      show (subMonths t 12).key ≤ r.key
+  · have h1' : mesesAntes t 12 ≤ r := by
+      have h'' : ¬ r.key < (mesesAntes t 12).key := h1
+      show (mesesAntes t 12).key ≤ r.key
       omega
-    by_cases h2 : r ≤ subMonths t 6
+    by_cases h2 : r ≤ mesesAntes t 6
     · simp [h1, h1', h2]
     · simp only [h1, h2, if_false]
       split <;> (try split) <;> simp
@@ -470,29 +577,16 @@ theorem zcm_seis_anos_no_intervalo : duracaoZcmValida 6 = true ∧ duracaoConces
 
 /-! ## Art. 29 — follow-up of municipal zones -/
 
-/-- Days of suspension (intervals `[início, fim)`) that fall before `hoje`. -/
-def diasSuspensos (hoje : Nat) : List (Nat × Nat) → Nat
-  | [] => 0
-  | (s, e) :: r => (min e hoje - s) + diasSuspensos hoje r
-
-/-- Days elapsed since `inicio` that count for the period, once suspensions are taken out. -/
-def diasContados (inicio hoje : Nat) (suspensoes : List (Nat × Nat)) : Nat :=
-  (hoje - inicio) - diasSuspensos hoje suspensoes
-
-/-- Source: DL 202/2004 [decreto] art. 29 n.ºs 2, 3 e 4 (vigor 2011-01-10). Period for approving the PAE of a ZCM: 15
-days, with the count suspended when the plan is sent to the ICN (if the ZCM includes classified areas) and whenever
-clarification is requested from the interested party; the period is over when more than 15 counted days have elapsed. -/
-def prazoAprovacaoPaeZcmFindo (entrega hoje : Nat) (suspensoes : List (Nat × Nat)) : Bool :=
-  15 < diasContados entrega hoje suspensoes
-
 /-- Source: DL 202/2004 [decreto] art. 29 n.º 3 (vigor 2011-01-10). The ICN gives its opinion on the PAE of a ZCM that
-includes classified areas within 15 days (from receipt), after which the procedure may go on without it. -/
+includes classified areas within 15 working days (from receipt), after which the procedure may go
+on without it. -/
 def podeDecidirPaeZcmSemParecer (areasClassificadas parecerRecebido : Bool) (recebidoPeloICN hoje : Date) : Bool :=
   podeDecidirSemParecer areasClassificadas parecerRecebido recebidoPeloICN 15 hoje
 
-/-- Source: DL 202/2004 [decreto] art. 29 n.º 4 (vigor 2011-01-10). The DGRF has five days to send the plan to the ICN
-(counted from the day the plan is received). -/
-def remessaAoICNATempo (recebidoPelaDGRF enviado : Nat) : Bool := enviado ≤ recebidoPelaDGRF + 5
+/-- Source: DL 202/2004 [decreto] art. 29 n.º 4 (vigor 2011-01-10). The DGRF has five days to send
+the plan to the ICN (working days from the day the plan is received). -/
+def remessaAoICNATempo (recebidoPelaDGRF enviado : Date) : Bool :=
+  enviado ≤ fimDiasUteis recebidoPelaDGRF 5
 
 /-- Source: DL 202/2004 [decreto] art. 29 n.º 5 (vigor 2011-01-10). Hunting is forbidden until the PAE is approved. -/
 def cacaPermitidaZcm (paeEstaAprovado : Bool) : Bool := paeEstaAprovado
@@ -503,18 +597,61 @@ for at most six months. -/
 def cacaSuspensaZcmRenovacaoPendente (termo hoje : Date) (requeridaAtempo : Bool) (despachoPublicadoEm : Option Date) : Bool :=
   cacaSuspensaPorRenovacaoPendente termo hoje requeridaAtempo despachoPublicadoEm
 
-/-- With no limit on the suspensions, the deemed approval of a PAE has no latest date: for any day there are suspensions
-that keep the period running. -/
-theorem suspensao_sem_limite (entrega hoje : Nat) :
-    prazoAprovacaoPaeZcmFindo entrega (hoje + entrega) [(entrega, hoje + entrega)] = false := by
-  unfold prazoAprovacaoPaeZcmFindo diasContados diasSuspensos
-  simp
+/-- A request with no answer, made while the period ran, keeps it from ever ending: the deemed
+approval of a PAE has no latest date. -/
+theorem pedido_sem_resposta_suspende (entrega pedido dia : Date)
+    (h : prazoAprovacaoPaeFindo entrega pedido [] = false) :
+    prazoAprovacaoPaeFindo entrega dia [⟨pedido, none⟩] = false := by
+  have parado : ∀ b, uteisEntre (diaContado [⟨pedido, none⟩]) entrega.toDays b ≤
+      uteisEntre (diaContado [⟨pedido, none⟩]) entrega.toDays (pedido.toDays - 1) := by
+    intro b
+    refine uteisEntre_parado _ _ _ _ fun t ht => ?_
+    have : pedido.toDays ≤ t := by omega
+    simp [diaContado, estaSuspenso, this]
+  have menos : uteisEntre (diaContado [⟨pedido, none⟩]) entrega.toDays (pedido.toDays - 1) ≤
+      uteisEntre (diaContado []) entrega.toDays (pedido.toDays - 1) := by
+    refine List.countP_mono_left fun i _ hi => ?_
+    simp only [diaContado, Bool.and_eq_true] at hi ⊢
+    exact ⟨hi.1, rfl⟩
+  simp only [prazoAprovacaoPaeFindo, dentroDeUteis, Bool.not_eq_false', decide_eq_true_eq] at h ⊢
+  exact Nat.lt_of_le_of_lt (Nat.le_trans (parado _) menos) h
 
-/-- Without suspensions this is the plain 15-day rule. -/
-theorem sem_suspensao (e h : Nat) : prazoAprovacaoPaeZcmFindo e h [] = decide (e + 15 < h) := by
-  unfold prazoAprovacaoPaeZcmFindo diasContados diasSuspensos
-  simp only [Nat.sub_zero]
-  by_cases hh : e + 15 < h <;> simp [hh] <;> omega
+/-- A request made after the period is over suspends nothing. -/
+theorem pedido_tardio_nao_suspende (entrega pedido dia : Date) (resposta : Option Date)
+    (suspensoes : List Suspensao)
+    (h : prazoAprovacaoPaeFindo entrega pedido suspensoes = true)
+    (hd : pedido.toDays ≤ dia.toDays) :
+    prazoAprovacaoPaeFindo entrega dia (⟨pedido, resposta⟩ :: suspensoes) = true := by
+  refine pae_findo_mono entrega _ hd ?_
+  simp only [prazoAprovacaoPaeFindo, dentroDeUteis, Bool.not_eq_true', decide_eq_false_iff_not,
+    Nat.not_lt] at h ⊢
+  refine Nat.le_trans h (List.countP_mono_left fun i hi hc => ?_)
+  have antes : ¬ pedido.toDays ≤ entrega.toDays + 1 + i := by
+    have := List.mem_range.mp hi
+    omega
+  simpa [diaContado, estaSuspenso, antes] using hc
+
+/-- Plan of 1 July 2026 sent to the ICN on 3 July, with no answer: not approved on 1 September. -/
+example : paeAprovado ⟨2026, 7, 1⟩ ⟨2026, 9, 1⟩ [⟨⟨2026, 7, 3⟩, none⟩] none = false := by
+  decide +kernel
+
+/-- Plan of 2 March 2026. With the plan at the ICN and clarification pending on the same days, 9 to
+15 March, those days count once: the period ends on 30 March. If the clarification runs two days
+longer, it ends on 1 April. -/
+example : [30, 31].map (fun d => prazoAprovacaoPaeFindo ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩
+      [⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 16⟩⟩, ⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 16⟩⟩]) =
+      [false, true] ∧
+    [1, 2].map (fun d => prazoAprovacaoPaeFindo ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩
+      [⟨⟨2026, 3, 9⟩, some ⟨2026, 3, 16⟩⟩, ⟨⟨2026, 3, 11⟩, some ⟨2026, 3, 18⟩⟩]) =
+      [false, true] := by
+  decide +kernel
+
+/-- From Monday, 2 March 2026: the plan goes to the ICN until 9 March (5 working days), and the
+opinion of the ICN is dispensed with from 24 March (15). -/
+example : [9, 10].map (fun d => remessaAoICNATempo ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [23, 24].map (fun d => podeDecidirPaeZcmSemParecer true false ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+      [false, true] := by
+  decide +kernel
 
 /-! ## Art. 36 — agreements -/
 
@@ -532,7 +669,7 @@ def renovacaoAutomaticaDoAcordo (temClausulaEspecifica : Bool) : Bool := temClau
 
 /-- Source: DL 202/2004 [decreto] art. 36 n.º 4 (vigor 1900-01-01). An agreement with automatic renewal is denounced up to
 one year before the end of the concession or renewal. -/
-def denunciaDoAcordoATempo (termo denuncia : Date) : Bool := denuncia ≤ subMonths termo 12
+def denunciaDoAcordoATempo (termo denuncia : Date) : Bool := denuncia ≤ mesesAntes termo 12
 
 /-- Source: DL 202/2004 [decreto] art. 36 n.º 6 (vigor 1900-01-01). An applicant that owns the land is exempt from
 presenting an earlier agreement. -/
@@ -556,8 +693,10 @@ theorem acordo_curto_invalido (a b c d : Bool) (x y : Date) (h : x < y) : acordo
 /-! ## Art. 42 — obligations of holders -/
 
 /-- Source: DL 202/2004 [decreto] art. 42 n.º 1 al. e) (vigor 2018-04-12). The holder reports the annual results of the
-previous season (and, for ZCT, the number, nationality and quality of users) to the DGRF until 15 June of each year. -/
-def resultadosEntreguesATempo42 (ano : Nat) (entrega : Date) : Bool := entrega ≤ ⟨ano, 6, 15⟩
+previous season (and, for ZCT, the number, nationality and quality of users) to the DGRF until
+15 June of each year, or the next working day. -/
+def resultadosEntreguesATempo42 (ano : Nat) (entrega : Date) : Bool :=
+  entrega ≤ passaFim ⟨ano, 6, 15⟩
 
 /-- Source: DL 202/2004 [decreto] art. 42 n.º 1 al. f) (vigor 2018-04-12). The holder may not allow hunting until the
 annual results have been delivered. -/
@@ -575,19 +714,23 @@ def limiteSedentarias42gAno (a0 a1 penultimo ultimo : Nat) (autorizadoPelaDGRF :
   autorizadoPelaDGRF || (2 * penultimo ≤ a0 + a1 && 2 * ultimo ≤ penultimo + a0)
 
 /-- Source: DL 202/2004 [decreto] art. 42 n.º 2 (vigor 2018-04-12). Concessionaires of ZCA send the DGRF, when there are
-changes, the update of the associated hunters, as at 31 May, until 15 June. -/
+changes, the update of the associated hunters, as at 31 May, until 15 June, or the next working
+day. -/
 def atualizacaoAssociadosATempo (ano : Nat) (houveAlteracoes : Bool) (envio : Date) : Bool :=
-  !houveAlteracoes || envio ≤ ⟨ano, 6, 15⟩
+  !houveAlteracoes || envio ≤ passaFim ⟨ano, 6, 15⟩
 
 /-- Source: DL 202/2004 [decreto] art. 42 n.º 3 (vigor 2018-04-12). Changes of registered office are communicated to the
-DGRF within 90 days of the change. -/
-def mudancaSedeComunicadaATempo (mudanca comunicacao : Date) : Bool := withinDays mudanca 90 comunicacao
+DGRF within 90 days of the change; an end on a Sunday or holiday passes. -/
+def mudancaSedeComunicadaATempo (mudanca comunicacao : Date) : Bool :=
+  comunicacao ≤ fimDoPrazo mudanca 90
 
-/-- Source: DL 202/2004 [decreto] art. 42 n.º 4 (vigor 2018-04-12). A new POEC is required on significant changes in the
-environment during a concession, and on automatic renewal, in which case it is presented within six months after the end
-of the period that ended. -/
+/-- Source: DL 202/2004 [decreto] art. 42 n.º 4 (vigor 2018-04-12). On automatic renewal the new
+POEC is presented within six months after the end of the period that ended, or the next working
+day; a plan filed earlier is in time. Without automatic renewal there is no deadline: the value is
+`true` also with significant changes, when a plan is due (`exigeNovoPoec`). -/
 def novoPoecATempo (renovacaoAutomatica : Bool) (fimDoPeriodo apresentacao : Date) : Bool :=
-  !renovacaoAutomatica || (fimDoPeriodo < apresentacao && apresentacao ≤ addMonths fimDoPeriodo 6)
+  !renovacaoAutomatica ||
+    apresentacao ≤ Date.ofDays (roll calendario.opn (addMonths fimDoPeriodo 6).toDays)
 
 /-- Whether a new POEC is required at all. -/
 def exigeNovoPoec (alteracaoSignificativa renovacaoAutomatica : Bool) : Bool := alteracaoSignificativa || renovacaoAutomatica
@@ -611,12 +754,33 @@ def mudancaRequeridaValida (requerimentoDoInteressado requerimentoDoConcessionar
   requerimentoDoInteressado && requerimentoDoConcessionario && simultaneos && acordosArt36Apresentados
 
 /-- Source: DL 202/2004 [decreto] art. 45 n.º 3 (vigor 2011-01-10). On the death of a ZCT concessionaire the heirs
-communicate the death and their position on the concession to the DGRF within 120 days. -/
-def herdeirosComunicamATempo (obito comunicacao : Date) : Bool := withinDays obito 120 comunicacao
+communicate the death and their position on the concession to the DGRF within 120 days; an end on
+a Sunday or holiday passes. -/
+def herdeirosComunicamATempo (obito comunicacao : Date) : Bool :=
+  comunicacao ≤ fimDoPrazo obito 120
 
 /-- Source: DL 202/2004 [decreto] art. 45 n.º 4 (vigor 2011-01-10). On a change of concessionaire the rights and duties of
 the previous one and the term of the concession are kept: the term does not move. -/
 def termoAposMudanca (termoAnterior : Date) : Date := termoAnterior
+
+/-- 15 June 2025 is a Sunday: results and update of associates are in time on the 16th. -/
+example : [16, 17].map (fun d => resultadosEntreguesATempo42 2025 ⟨2025, 6, d⟩) = [true, false] ∧
+    [16, 17].map (fun d => atualizacaoAssociadosATempo 2025 true ⟨2025, 6, d⟩) =
+      [true, false] := by
+  decide +kernel
+
+/-- Registered office moved on 2 March 2026 and death on 31 January 2026: both periods end on
+Sunday, 31 May, so 1 June is in time. -/
+example : [1, 2].map (fun d => mudancaSedeComunicadaATempo ⟨2026, 3, 2⟩ ⟨2026, 6, d⟩) =
+      [true, false] ∧
+    [1, 2].map (fun d => herdeirosComunicamATempo ⟨2026, 1, 31⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
+
+/-- Period ended on 30 November 2025: the six months end on Saturday, 30 May 2026, and pass to 1
+June. A plan filed on 20 November 2025 is in time. -/
+example : novoPoecATempo true ⟨2025, 11, 30⟩ ⟨2025, 11, 20⟩ = true ∧
+    [1, 2].map (fun d => novoPoecATempo true ⟨2025, 11, 30⟩ ⟨2026, 6, d⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Arts. 52 and 53 — non-hunting land and protection areas -/
 
@@ -684,8 +848,9 @@ def emAreaDeProtecao (l : LocalProtegido) (distanciaM : Nat) (emPeriodoDeCultura
     | .m_albufeiras => !albufeiraComPOA && !excecaoArt9
     | _ => true
 
-/-- Source: DL 202/2004 [decreto] art. 53 n.ºs 2 e 3 (vigor 2011-01-10). The ban on hunting in places g, h, i, j, l is
-effective only if the land is signed; signing g) and i) needs prior DGRF authorisation. -/
+/-- Source: DL 202/2004 [decreto] art. 53 n.º 2 (vigor 2011-01-10). The ban on hunting in places
+g, h, i, j, l is effective only if the land is signed. The authorisation that n.º 3 asks for the
+signs of g) and i) is in `sinalizacaoRegular` and is not asked here. -/
 def proibicaoEficaz (l : LocalProtegido) (sinalizado : Bool) : Bool :=
   match l with
   | .g_aparcamentosGado | .h_apiariosPombais | .i_zonasMilitaresEnsino | .j_olivaisRegaLocalizada | .l_arvensesFlorestaisJovens =>
@@ -745,8 +910,14 @@ def decisaoDoJuri (votosAFavor votosContra : Nat) (presidenteVotaAFavor : Bool) 
   if votosContra < votosAFavor then true else if votosAFavor < votosContra then false else presidenteVotaAFavor
 
 /-- Source: DL 202/2004 [decreto] art. 68 n.º 4 (vigor 2005-11-29). Appeal to the director-geral dos Recursos Florestais
-within 15 days after the result is communicated to the examinee. -/
-def recursoDoExameATempo (comunicacao recurso : Date) : Bool := withinDays comunicacao 15 recurso
+within 15 working days after the result is communicated to the examinee. -/
+def recursoDoExameATempo (comunicacao recurso : Date) : Bool :=
+  recurso ≤ fimDiasUteis comunicacao 15
+
+/-- Result communicated on Monday, 2 March 2026: the appeal may be filed until 23 March. -/
+example : [23, 24].map (fun d => recursoDoExameATempo ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- A jury of two members never ties on a majority except when split, and then the president decides. -/
 theorem voto_de_qualidade_desempata (a c : Nat) (h : a = c) (p : Bool) : decisaoDoJuri a c p = p := by
