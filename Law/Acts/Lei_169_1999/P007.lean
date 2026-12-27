@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 import Law.Eleicoes.Hondt
 
 /-!
@@ -25,12 +26,17 @@ arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77
   calling the people elected, not for an act before a service; the days on which the elections are
   held (6, 11, 29, 47, 59), usually a Sunday; the six months of the commission (6 n.º 4) and the
   days of suspension or absence (77, 78), which are durations. Art. 77 n.º 4 has its own rule for
-  the day after the 365 days: «no primeiro dia útil seguinte».
-* Electors are `Nat`. Days are `Nat` day numbers; "nos cinco dias subsequentes ao do apuramento" (art. 7 n.º 2,
-  art. 43 n.º 2) is days `a+1 … a+5`; the fallback "nos cinco dias imediatamente seguintes ao esgotamento do prazo"
-  (n.º 3) is `a+6 … a+10`; "até ao 20.º dia posterior" (arts. 8, 44) and "no prazo de 20 dias a contar" (art. 60) are
-  both read as `≤ a+20`. "nos cinco dias imediatos à constituição" (arts. 25, 61) is `c+1 … c+5`; "com, pelo menos,
-  dois dias de antecedência" is `conv + 2 ≤ meeting`.
+  the day after the 365 days: «no primeiro dia útil seguinte» (`limiteRetoma`, a working day of the
+  calendar).
+* Electors are `Nat`. Days are `Nat` day numbers; "nos cinco dias subsequentes ao do apuramento"
+  (art. 7 n.º 2, art. 43 n.º 2) is read as days `a … a+5`: the words fix the last day, and
+  convening on the day of the count harms no one. The literal reading, not taken, starts on `a+1`.
+  The fallback "nos cinco dias imediatamente seguintes ao esgotamento do prazo" (n.º 3) is
+  `a+6 … a+10`, and only if the president did not convene in `a … a+5` («Na falta de convocação no
+  prazo»).
+* "até ao 20.º dia posterior" (arts. 8, 44) and "no prazo de 20 dias a contar" (art. 60) are both
+  read as `≤ a+20`. "nos cinco dias imediatos à constituição" (arts. 25, 61) is `c+1 … c+5`; "com,
+  pelo menos, dois dias de antecedência" is `conv + 2 ≤ meeting`.
 * Art. 5: "por cada 10000 eleitores para além daquele número" counts complete tranches of 10 000 above 30 000.
 * Art. 27: area is in hectares (100 km² = 10 000 ha) so "mais de … 100 km2" is exact. The 12 % budget cap is
   `100·cost ≤ 12·receita` and `100·cost ≤ 12·orçamento` (both limits, "nem"). Art. 27 n.º 3 d) "mais dois vogais" is
@@ -41,7 +47,14 @@ arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77
   parameter, not read); rounding to the cent is not stated, `Int` division is used.
 * Arts. 11, 47, 59 n.º 2 ("desde que não esteja em efectividade de funções a maioria do número legal de membros"):
   trigger is `2·inOffice ≤ legal`. Art. 10/46 n.º 2 destitution "maioria do número legal": `2·votes > legal`.
-  Arts. 10/46 n.º 4: "ausência simultânea de todos ou da maioria dos membros da mesa" = ≥ 2 of 3 absent.
+* Arts. 10/46 n.ºs 3 and 4: the chain of n.º 3 says who presides. "ausência simultânea de todos ou
+  da maioria dos membros da mesa" = ≥ 2 of 3 absent, and then the assembly elects as many members as
+  are missing; an elected one presides only if the three are absent. The text does not say whether a
+  member elected for the meeting may preside ahead of the secretary present; the module reads n.º 3
+  as the rule.
+* Art. 76 n.ºs 5 to 7: an unjustified absence is renúncia only after the 30 days; one justified in
+  time, only once the organ has refused the justification. A paper or a decision dated after `hoje`
+  does not exist yet.
 * Art. 6 n.º 4/5: the six-month limit is computed with a calendar `addMonths` (day clamped to month end); the
   antecedence of marking under the local electoral law is a parameter. `marking_window_nonempty` uses the 80 days of
   LO 1/2001 art. 15 n.º 1 (read this session; that article speaks of *general* elections, so its use for the new
@@ -56,10 +69,27 @@ arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77
   members) while art. 6 n.º 2 gives it the larger commission (5 members, "igual ou superior, a 5000"). Harmless.
 * Arts. 11 n.º 2, 47 n.º 2, 59 n.º 2 say "sem prejuízo do disposto no artigo 99.º"; the DB marks art. 99 (no
   intercalary elections in the six months before/after general elections) as revoked. Not modelled.
+* LO 1/2001, later than this act, rules some of the same cases otherwise. The definitions keep the
+  letter of Lei 169/99:
+  - art. 222 n.º 2: the member of the Government marks intercalary elections (art. 29 n.º 2 here:
+    the câmara);
+  - art. 222 n.º 3: no intercalary elections in the six months before the end of the term for the
+    general elections nor in the six after them (no such limit here);
+  - art. 223 n.º 2: until the commission is designated, the members of the executive in office are
+    automatically a comissão administrativa, with no minimum number;
+  - art. 224 n.º 1, to which art. 37 n.º 4 sends when lists are missing or rejected: three members
+    in a freguesia (art. 6 n.º 2 here: three or five);
+  - art. 37 n.º 2: the new election is held up to the 6th month after the general ones if no list
+    was presented, up to the 3rd if rejected or withdrawn (art. 6 n.ºs 5 and 6 here: 70 days before
+    the end of the commission, or the 30 days that follow);
+  - art. 228: in intercalary elections the periods in days of that law are cut by 25 % (the 80 days
+    of marking are taken here without the cut).
 * `five_member_council_no_auto_commission`: in a 5-member câmara (art. 57 f)), the n.º 2 trigger of art. 59 implies at
   most 2 members in office, so the automatic commission of n.º 6 a) (≥ 3 members) can never arise from n.º 2 there; only
-  n.º 3 (vacancy of the presidency) can reach a). Until the n.º 6 b) commission is appointed, no body is named. A gap in
-  practice, but n.º 6 b) does cover the case, so it is recorded only as a note.
+  n.º 3 (vacancy of the presidency) can reach a). By the letter of n.º 6, with fewer than three in
+  office no body acts until the n.º 6 b) commission is appointed. The later LO 1/2001 art. 223
+  n.º 2 fills this: the members in office, whatever their number. `councilInterim` keeps the letter
+  of this act.
 * Arts. 11, 47 and 59 set no deadline for the president's communication (art. 29 n.º 3 sets 8 days for the
   freguesia executive), and art. 59 n.º 2 sets no deadline for the Government's marking (arts. 11/47: 30 days).
   `parish_executive_chain_bounds` bounds the art. 29 chain; arts. 11/47/59 have no such bound.
@@ -76,13 +106,14 @@ None.
 ## Left out
 Art. 6 n.º 3 (câmara "deve tomar em consideração" past results: judgment), art. 8/44/60 n.ºs 2–3 (documentation of
 the act), art. 57 n.º 3 (designation of the vice-president), art. 59 n.º 6 b) nomination procedure, art. 75 n.º 1,
-art. 76 n.ºs 1–3, 7, art. 77 n.ºs 1–2, 6–7 (procedure), art. 79 substitution order (outside the batch).
+art. 76 n.ºs 1–3 and the meeting of n.º 7, art. 77 n.ºs 1–2, 6–7 (procedure), art. 79
+substitution order (outside the batch).
 -/
 
 namespace Law.Acts.Lei_169_1999.P007
 
 open Law
-open Law.Prazos (Cal roll roll_mono roll_self)
+open Law.Prazos (Cal roll roll_mono roll_self addMonths calendario)
 
 /-- Source: Lei 169/1999 [corpo] art. 99-A (vigor 2002-01-16); DL 4/2015 [anexo] art. 87 b) and f).
 Last day of a period of `dias` consecutive days after `inicio`, moved to the next working day if the
@@ -130,13 +161,6 @@ def commissionSize (e : Nat) : Nat := if e < 5000 then 3 else 5
 theorem boundary_5000_mismatch : assemblySize 5000 = 9 ∧ commissionSize 5000 = 5 ∧ assemblySize 5001 = 13 := by
   decide
 
-/-- Calendar months added to a date (day clamped to the last day of the target month). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Source: Lei 169/1999 [corpo] art. 6 n.º 4 (vigor 1900-01-01). The comissão administrativa may not act beyond six
 months from its start: last day (as a day number) of its functions. -/
 def commissionLimit (start : Date) : Nat := (addMonths start 6).toDays
@@ -148,7 +172,10 @@ def newElectionDeadlines (start : Date) (antecedence : Nat) : Nat × Nat :=
   (commissionLimit start - 70, commissionLimit start - 70 - antecedence)
 
 /-- Source: LO 1/2001 [anexo] art. 15 n.º 1 (vigor 2011-12-01). Antecedence of at least 80 days for marking (general)
-local elections. -/
+local elections.
+
+The 80 days are those of general elections; art. 228 of the same law cuts them by 25 % (to 60) in
+intercalary ones. -/
 def generalMarkingAntecedence : Nat := 80
 
 /-- If six months span at least 181 days, marking with 80 days' antecedence leaves at least 31 days after the
@@ -174,35 +201,62 @@ inductive Installer
   | bestPlacedCitizen
   deriving DecidableEq, Repr
 
-/-- Source: Lei 169/1999 [corpo] art. 7 n.º 2 (vigor 2002-01-16). The president of the cessant assembleia de
-freguesia (n.º 4: of the cessant commission after intercalary elections) convenes within the 5 days after the
-final count `a`; n.º 3: failing that, the best-placed citizen of the winning list convenes in the next 5 days. -/
-def parishConvocationOk (afterIntercalary : Bool) (a day : Nat) (who : Installer) : Bool :=
+/-- Source: Lei 169/1999 [corpo] art. 7 n.º 2 (vigor 2002-01-16) and art. 43 n.º 2 (vigor
+1900-01-01). The president convened, on the day given, within the days `a … a+5` after the final
+count `a`. -/
+def convocadoNoPrazo (a : Nat) (presidentConvoked : Option Nat) : Bool :=
+  presidentConvoked.any fun p => a ≤ p && p ≤ a + 5
+
+/-- Source: Lei 169/1999 [corpo] art. 7 n.ºs 2 a 4 (vigor 2002-01-16). Lawful convocation of the
+assembleia de freguesia on `day`: by the president (of the commission after intercalary elections)
+up to `a+5`; by the best-placed citizen of the winning list in `a+6 … a+10`, if the president
+(`presidentConvoked`, the day he did) failed to. -/
+def parishConvocationOk (afterIntercalary : Bool) (a day : Nat) (who : Installer)
+    (presidentConvoked : Option Nat) : Bool :=
   let first := if afterIntercalary then Installer.commissionPresident else Installer.cessantPresident
-  (who == first && a < day && day ≤ a + 5) ||
-  (who == Installer.bestPlacedCitizen && a + 5 < day && day ≤ a + 10)
+  (who == first && a ≤ day && day ≤ a + 5) ||
+  (who == Installer.bestPlacedCitizen && a + 5 < day && day ≤ a + 10 &&
+    !convocadoNoPrazo a presidentConvoked)
 
-/-- Source: Lei 169/1999 [corpo] art. 8 n.º 1 (vigor 2002-01-16). Installation of the new assembleia de freguesia
-by the 20th day after the final count; installer: cessant president (or commission president), else the best-placed
-present citizen of the winning list. -/
-def parishInstallationOk (presidentAvailable : Bool) (who : Installer) (a day : Nat) : Bool :=
+/-- Source: Lei 169/1999 [corpo] art. 8 n.º 1 (vigor 2002-01-16). Installation of the new assembleia
+de freguesia by the 20th day after the final count, by the cessant president of the assembly or of
+the comissão administrativa, «conforme o caso», or, failing him, the best-placed present citizen of
+the winning list. -/
+def parishInstallationOk (comissaoCessante presidentAvailable : Bool) (who : Installer)
+    (a day : Nat) : Bool :=
+  let competent := if comissaoCessante then Installer.commissionPresident else .cessantPresident
   day ≤ a + 20 &&
-    (if presidentAvailable then who == .cessantPresident || who == .commissionPresident
-     else who == .bestPlacedCitizen)
+    (if presidentAvailable then who == competent else who == .bestPlacedCitizen)
 
-/-- Source: Lei 169/1999 [corpo] art. 43 n.º 2 (vigor 1900-01-01). Convocation for the (joint and successive)
-installation of the municipal organs: cessant assembly president within 5 days, n.º 3 fallback by the best-placed
-citizen of the winning assembly list in the next 5 days. -/
-def municipalConvocationOk (a day : Nat) (who : Installer) : Bool :=
-  (who == .cessantPresident && a < day && day ≤ a + 5) ||
-  (who == .bestPlacedCitizen && a + 5 < day && day ≤ a + 10)
+/-- Source: Lei 169/1999 [corpo] art. 43 n.ºs 2 e 3 (vigor 1900-01-01). Convocation for the (joint
+and successive) installation of the municipal organs: cessant assembly president up to `a+5`; the
+best-placed citizen of the winning assembly list in `a+6 … a+10`, if the president failed to. -/
+def municipalConvocationOk (a day : Nat) (who : Installer)
+    (presidentConvoked : Option Nat) : Bool :=
+  (who == .cessantPresident && a ≤ day && day ≤ a + 5) ||
+  (who == .bestPlacedCitizen && a + 5 < day && day ≤ a + 10 &&
+    !convocadoNoPrazo a presidentConvoked)
 
-/-- Source: Lei 169/1999 [corpo] art. 44 n.º 1 (vigor 2002-01-16). Installation of the new assembleia municipal by
-the 20th day after the final count. -/
-def municipalAssemblyInstallationOk (presidentAvailable : Bool) (who : Installer) (a day : Nat) : Bool :=
-  day ≤ a + 20 &&
-    (if presidentAvailable then who == .cessantPresident || who == .commissionPresident
-     else who == .bestPlacedCitizen)
+/-- Source: Lei 169/1999 [corpo] art. 44 n.º 1 (vigor 2002-01-16). Installation of the new
+assembleia municipal, with the same installers and last day as art. 8 n.º 1. -/
+def municipalAssemblyInstallationOk (comissaoCessante presidentAvailable : Bool) (who : Installer)
+    (a day : Nat) : Bool :=
+  parishInstallationOk comissaoCessante presidentAvailable who a day
+
+/-- The president may convene on the day of the count; the citizen only if he did not convene by
+`a+5`. -/
+example : parishConvocationOk false 100 100 .cessantPresident none = true ∧
+    parishConvocationOk false 100 107 .bestPlacedCitizen (some 103) = false ∧
+    parishConvocationOk false 100 107 .bestPlacedCitizen none = true ∧
+    municipalConvocationOk 100 107 .bestPlacedCitizen (some 100) = false ∧
+    municipalConvocationOk 100 107 .bestPlacedCitizen (some 108) = true := by
+  decide
+
+/-- With a comissão administrativa ceasing, its president installs, and not the assembly's. -/
+example : parishInstallationOk true true .cessantPresident 100 110 = false ∧
+    parishInstallationOk false true .commissionPresident 100 110 = false ∧
+    municipalAssemblyInstallationOk true true .commissionPresident 100 110 = true := by
+  decide
 
 /-- Source: Lei 169/1999 [corpo] art. 60 n.º 1 (vigor 2002-01-16). Installation of the câmara municipal within 20
 days of the final count, by the cessant assembly president or, failing him, the best-placed present citizen of the
@@ -212,9 +266,9 @@ def councilInstallationOk (presidentAvailable : Bool) (who : Installer) (a day :
 
 /-- Even the fallback convocation leaves at least 10 days before the installation deadline. -/
 theorem fallback_convocation_before_installation (b : Bool) (a day : Nat) (w : Installer)
-    (h : parishConvocationOk b a day w = true) : day + 10 ≤ a + 20 := by
-  unfold parishConvocationOk at h
-  cases b <;> simp at h <;> omega
+    (p : Option Nat) (h : parishConvocationOk b a day w p = true) : day + 10 ≤ a + 20 := by
+  simp only [parishConvocationOk, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨_, _⟩, _⟩ | ⟨⟨⟨_, _⟩, _⟩, _⟩ <;> omega
 
 /-! ## Arts. 25.º, 61.º — Primeira reunião -/
 
@@ -243,34 +297,72 @@ inductive Presiding
   | firstSecretary
   | secondSecretary
   | elected
+  /-- The three absent and the regimento provides otherwise: whoever it says. -/
+  | regimento
   deriving DecidableEq, Repr
 
 /-- Source: Lei 169/1999 [corpo] art. 10 n.º 2 (vigor 2002-01-16). Members of the mesa of the assembleia de
 freguesia may be removed at any time by a majority of the legal number of members. -/
 def parishMesaRemoval (votesFor legalMembers : Nat) : Bool := legalMembers < 2 * votesFor
 
-/-- Source: Lei 169/1999 [corpo] art. 10 n.º 4 (vigor 2002-01-16). Substitution chain of n.º 3 (president → 1st →
-2nd secretary); when all or a majority (≥ 2 of 3) of the mesa is absent the assembly elects, by secret vote, the
-missing members, unless the regimento provides otherwise. -/
+/-- Members of the mesa absent, out of the three of n.º 1. -/
+def mesaAbsent (pres first second : Bool) : Nat :=
+  (if pres then 0 else 1) + (if first then 0 else 1) + (if second then 0 else 1)
+
+/-- Source: Lei 169/1999 [corpo] art. 10 n.ºs 3 e 4 (vigor 2002-01-16). Who presides the meeting:
+the president, else the 1st secretary, else the 2nd; with the three absent, a member elected under
+n.º 4, unless the regimento provides otherwise. -/
 def parishPresiding (pres first second regimentoOtherwise : Bool) : Presiding :=
-  let absent := (if pres then 0 else 1) + (if first then 0 else 1) + (if second then 0 else 1)
-  if 2 ≤ absent && !regimentoOtherwise then .elected
-  else if pres then .president else if first then .firstSecretary
-  else if second then .secondSecretary else .elected
+  if pres then .president
+  else if first then .firstSecretary
+  else if second then .secondSecretary
+  else if regimentoOtherwise then .regimento else .elected
+
+/-- Source: Lei 169/1999 [corpo] art. 10 n.º 4 (vigor 2002-01-16). Members the assembly elects by
+secret vote to complete the mesa: the absent ones, when they are at least two and the regimento does
+not provide otherwise. -/
+def parishMesaToElect (pres first second regimentoOtherwise : Bool) : Nat :=
+  if 2 ≤ mesaAbsent pres first second && !regimentoOtherwise then mesaAbsent pres first second
+  else 0
 
 /-- Source: Lei 169/1999 [corpo] art. 46 n.º 2 (vigor 2002-01-16). Removal of members of the mesa of the assembleia
 municipal by a majority of the legal number of members. -/
 def municipalMesaRemoval (votesFor legalMembers : Nat) : Bool := legalMembers < 2 * votesFor
 
-/-- Source: Lei 169/1999 [corpo] art. 46 n.º 4 (vigor 2002-01-16). Same chain and ad hoc election as art. 10
-n.ºs 3–4 for the assembleia municipal (n.º 1 adds that the mesa itself is elected by secret ballot). -/
+/-- Source: Lei 169/1999 [corpo] art. 46 n.ºs 3 e 4 (vigor 2002-01-16). Same chain as art. 10 n.º 3
+for the assembleia municipal (n.º 1 adds that the mesa itself is elected by secret ballot). -/
 def municipalPresiding (pres first second regimentoOtherwise : Bool) : Presiding :=
   parishPresiding pres first second regimentoOtherwise
 
-/-- With a single absence the chain of n.º 3 decides; never an ad hoc election. -/
-theorem one_absence_no_election (p f s r : Bool) (h : (if p then 0 else 1) + (if f then 0 else 1) +
-    (if s then 0 else 1) ≤ 1) : parishPresiding p f s r ≠ .elected := by
-  cases p <;> cases f <;> cases s <;> cases r <;> simp_all [parishPresiding]
+/-- Source: Lei 169/1999 [corpo] art. 46 n.º 4 (vigor 2002-01-16). Same ad hoc election as art. 10
+n.º 4 for the assembleia municipal. -/
+def municipalMesaToElect (pres first second regimentoOtherwise : Bool) : Nat :=
+  parishMesaToElect pres first second regimentoOtherwise
+
+/-- An elected member presides only when the three are absent and the regimento is silent. -/
+theorem elected_presides_iff (p f s r : Bool) :
+    parishPresiding p f s r = .elected ↔ p = false ∧ f = false ∧ s = false ∧ r = false := by
+  revert p f s r
+  decide
+
+/-- With a single absence nobody is elected. -/
+theorem one_absence_no_election (p f s r : Bool) (h : mesaAbsent p f s ≤ 1) :
+    parishMesaToElect p f s r = 0 := by
+  unfold parishMesaToElect
+  have : ¬ 2 ≤ mesaAbsent p f s := by omega
+  simp [this]
+
+/-- President present and both secretaries absent; only the 1st secretary present; the three
+absent; the same with a regimento that provides otherwise. -/
+example : parishPresiding true false false false = .president ∧
+    parishMesaToElect true false false false = 2 ∧
+    municipalPresiding false true false false = .firstSecretary ∧
+    municipalMesaToElect false true false false = 2 ∧
+    parishPresiding false false false false = .elected ∧
+    parishMesaToElect false false false false = 3 ∧
+    parishPresiding false false false true = .regimento ∧
+    parishMesaToElect false false false true = 0 := by
+  decide
 
 /-! ## Arts. 11.º, 29.º, 47.º, 59.º — Alteração da composição, eleições intercalares -/
 
@@ -515,16 +607,52 @@ theorem intercalary_shorter (s y : Nat) (h : s < y) : intercalaryMandateEnd s y 
 
 /-! ## Arts. 76.º–78.º — Renúncia, suspensão, ausência -/
 
-/-- Source: Lei 169/1999 [corpo] art. 76 n.º 5 (vigor 1900-01-01) and art. 99-A (vigor 2002-01-16).
-Absence from the installation act (day `act`) equals renúncia unless justified in writing within 30
-days and accepted (n.º 7: by the organ). A justification given before the act counts too: n.º 5 only
-fixes its last day. n.º 6: same for a convened substitute absent from the act
-of taking office. -/
-def absenceIsRenuncia (C : Cal) (act : Nat) (absent : Bool) (justifiedOnDay : Option Nat)
-    (accepted : Bool) : Bool :=
-  absent && match justifiedOnDay with
-    | none => true
-    | some d => fimPrazo C act 30 < d || !accepted
+/-- Source: Lei 169/1999 [corpo] art. 76 n.ºs 5 a 7 (vigor 1900-01-01) and art. 99-A (vigor
+2002-01-16). On day `hoje`, absence from the installation act (day `act`) is renúncia: if justified
+in writing within the 30 days, only once the organ refused it (`decision`: day, accepted); if not,
+once the 30 days are over.
+
+A justification given before the act counts too: n.º 5 only fixes its last day. One dated after
+`hoje` does not exist yet (`future_justification_ignored`). n.º 6: same for a convened substitute
+absent from the act of taking office. -/
+def absenceIsRenuncia (C : Cal) (act : Nat) (absent : Bool) (hoje : Nat)
+    (justifiedOnDay : Option Nat) (decision : Option (Nat × Bool)) : Bool :=
+  absent && match justifiedOnDay.filter (· ≤ fimPrazo C act 30) with
+    | some d => decision.any fun (dia, aceite) => !aceite && d ≤ dia && dia ≤ hoje
+    | none => fimPrazo C act 30 < hoje
+
+/-- A justification dated after `hoje` changes nothing. -/
+theorem future_justification_ignored (C : Cal) (act hoje d : Nat) (absent : Bool)
+    (decision : Option (Nat × Bool)) (h : hoje < d) :
+    absenceIsRenuncia C act absent hoje (some d) decision =
+      absenceIsRenuncia C act absent hoje none decision := by
+  by_cases hd : d ≤ fimPrazo C act 30
+  · have hf : ¬ fimPrazo C act 30 < hoje := by omega
+    cases decision with
+    | none => simp [absenceIsRenuncia, Option.filter, hd, hf]
+    | some x =>
+      simp [absenceIsRenuncia, Option.filter, hd, hf]
+      intros
+      omega
+  · simp [absenceIsRenuncia, Option.filter, hd]
+
+/-- Act on 5 January 2026, so the 30 days end on 4 February. With nothing handed in: on the day of
+the act, on the last day, on the next one. -/
+example : [Date.toDays ⟨2026, 1, 5⟩, Date.toDays ⟨2026, 2, 4⟩, Date.toDays ⟨2026, 2, 5⟩].map
+    (fun hoje => absenceIsRenuncia calendario (Date.toDays ⟨2026, 1, 5⟩) true hoje none none) =
+      [false, false, true] := by
+  decide +kernel
+
+/-- On 1 March: justified on 20 January and undecided, refused, accepted, refused only on 10 March;
+justified late, on 5 February. -/
+example : [(Date.toDays ⟨2026, 1, 20⟩, none),
+      (Date.toDays ⟨2026, 1, 20⟩, some (Date.toDays ⟨2026, 2, 10⟩, false)),
+      (Date.toDays ⟨2026, 1, 20⟩, some (Date.toDays ⟨2026, 2, 10⟩, true)),
+      (Date.toDays ⟨2026, 1, 20⟩, some (Date.toDays ⟨2026, 3, 10⟩, false)),
+      (Date.toDays ⟨2026, 2, 5⟩, none)].map (fun (d, decision) =>
+        absenceIsRenuncia calendario (Date.toDays ⟨2026, 1, 5⟩) true (Date.toDays ⟨2026, 3, 1⟩)
+          (some d) decision) = [false, true, false, false, true] := by
+  decide +kernel
 
 /-- Source: Lei 169/1999 [corpo] art. 76 n.º 4 (vigor 1900-01-01). The substitute is convened between the
 communication of the renúncia and the next meeting; immediate substitution when the renúncia is handed in at the
@@ -536,11 +664,34 @@ def substitutionImmediate (handedAtActOrMeeting substitutePresent refusedInWriti
 def substituteConvocationOk (communication convocation nextMeeting : Nat) : Bool :=
   communication ≤ convocation && convocation ≤ nextMeeting
 
-/-- Source: Lei 169/1999 [corpo] art. 77 n.º 4 (vigor 1900-01-01). Suspension that, once or cumulatively, exceeds
-365 days in the mandate is renúncia, unless on the first working day after the 365 days the member declares in
-writing the will to resume. -/
-def suspensionIsRenuncia (cumulativeDays : Nat) (declaredOnFirstWorkingDay : Bool) : Bool :=
-  365 < cumulativeDays && !declaredOnFirstWorkingDay
+/-- Source: Lei 169/1999 [corpo] art. 77 n.º 4 (vigor 1900-01-01). Last day to declare the will to
+resume functions: the first working day after the day `termo` on which the 365 days end. -/
+def limiteRetoma (C : Cal) (termo : Nat) : Nat := roll C.biz (termo + 1)
+
+/-- Source: Lei 169/1999 [corpo] art. 77 n.º 4 (vigor 1900-01-01). On day `hoje`, a suspension of
+`cumulativeDays` days so far is renúncia: more than 365, `limiteRetoma` over and no written
+declaration (day `declaredOn`) by it.
+
+A declaration before that day counts too: who acts earlier is never worse off. -/
+def suspensionIsRenuncia (C : Cal) (cumulativeDays termo hoje : Nat)
+    (declaredOn : Option Nat) : Bool :=
+  365 < cumulativeDays && limiteRetoma C termo < hoje &&
+    !(declaredOn.any (· ≤ limiteRetoma C termo))
+
+/-- There is no renúncia while the day to declare is not over. -/
+theorem no_renuncia_before_limite_retoma (C : Cal) (days termo hoje : Nat) (declaredOn : Option Nat)
+    (h : hoje ≤ limiteRetoma C termo) :
+    suspensionIsRenuncia C days termo hoje declaredOn = false := by
+  simp [suspensionIsRenuncia, Nat.not_lt.mpr h]
+
+/-- The 365 days end on Friday, 6 March 2026: nothing on Saturday or Monday; renúncia on Tuesday
+without a declaration, and not with one made on Monday. -/
+example : [(Date.toDays ⟨2026, 3, 7⟩, 366, none), (Date.toDays ⟨2026, 3, 9⟩, 368, none),
+      (Date.toDays ⟨2026, 3, 10⟩, 369, none),
+      (Date.toDays ⟨2026, 3, 10⟩, 369, some (Date.toDays ⟨2026, 3, 9⟩))].map
+    (fun (hoje, days, declared) => suspensionIsRenuncia calendario days
+      (Date.toDays ⟨2026, 3, 6⟩) hoje declared) = [false, false, true, false] := by
+  decide +kernel
 
 /-- Source: Lei 169/1999 [corpo] art. 77 n.º 5 (vigor 1900-01-01). The plenário may alter the suspension period on a
 reasoned request only up to the 365-day limit (cumulative). -/

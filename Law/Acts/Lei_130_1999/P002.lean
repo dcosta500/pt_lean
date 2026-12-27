@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 130/1999 (Estatuto Político-Administrativo da Região Autónoma da Madeira) — batch 002
@@ -8,21 +9,30 @@ import Law.Common
 151 (Banco de Portugal current account).
 
 ## Modelling choices and readings
-* Art. 114: "prazo superior a um ano" is read as maturity strictly after the first anniversary of the contracting
-  date. For a 29 February contracting date the anniversary does not exist; we compare date keys, so 1 March of the
-  next year counts as "after" and 28 February does not.
+* Art. 114: "prazo superior a um ano" is read as maturity strictly after the first anniversary of
+  the contracting date (`Law.Prazos.addMonths`). For 29 February it is 28 February of the next year.
 * Art. 138 n.º 2: "até ao limite de 30%" is read as a reduction of at most 30% of the national rate (relative), not
   30 percentage points. The text does not say; the relative reading is the natural one for a "diminuição das taxas".
   The 30% limit is stated for IRS, IRC and IVA; for special consumption taxes the text only refers to "a legislação em
-  vigor", so that limit is an input (`excisePermitted`). "nos termos da lei" is the Boolean `lawAllows`.
+  vigor", so that limit is an input (`excisePermitted`).
 * Art. 138 n.º 1, 3, 4 are modelled only as a classification of which regional measure the Assembly may adopt itself
-  and which it only authorises the Government to grant (n.º 3); conditions "nos termos da lei"/"temporários e
-  condicionados" are inputs.
+  and which it only authorises the Government to grant (n.º 3).
+* Art. 138: the Boolean `lawAllows` is «nos termos da lei» (n.º 2) and «nos termos do Estatuto dos
+  Benefícios Fiscais e legislação complementar em vigor» (n.º 3), with the benefit «temporários e
+  condicionados». N.ºs 1 and 4 set no such condition, so it does not matter there.
 * Art. 147 n.º 1: "actos graves contrários à Constituição" is a Boolean input (judgment). n.º 2: the
   60 days are counted as calendar days from the dissolution date (the text does not say what starts
-  them beyond "dissolução"), and elections held before it are not those of this number.
+  them beyond "dissolução"), and elections held before it are not those of this number. The last day
+  does not pass from a Sunday or holiday: it is the day of a vote, usually a Sunday, and not of an
+  act before a service (Código Civil, art. 279 e)).
 * Art. 151: "receitas correntes cobradas no penúltimo ano" is the revenue of year − 2, supplied as a function of year.
   "dificuldades de tesouraria" is a Boolean input. Rounding is not specified, so the cap is compared exactly.
+  The amount is all that is owed to the bank, and not one withdrawal: otherwise several of 10% would
+  pass.
+
+## Notes (not findings)
+* The LO 2/2013 is later. Its art. 59 n.º 2 repeats the 30% limit of art. 138 n.º 2, and its arts.
+  40 and following set limits of their own to the regional debt, which are not formalized here.
 
 ## Findings
 None.
@@ -35,11 +45,10 @@ namespace Law.Acts.Lei_130_1999.P002
 
 open Law
 
-/-- First anniversary key of a date (same month and day, next year). -/
-def anniversaryKey (t : Date) : Nat := (t.y + 1) * 10000 + t.m * 100 + t.d
-
-/-- Source: Lei 130/1999 [anexo] art. 114 (vigor 1900-01-01). Loan longer than one year: maturity after the first anniversary. -/
-def longTerm (contracted maturity : Date) : Prop := anniversaryKey contracted < maturity.key
+/-- Source: Lei 130/1999 [anexo] art. 114 (vigor 1900-01-01). Loan longer than one year: maturity
+after the first anniversary. -/
+def longTerm (contracted maturity : Date) : Prop :=
+  (Law.Prazos.addMonths contracted 12).key < maturity.key
 
 instance (c m : Date) : Decidable (longTerm c m) := inferInstanceAs (Decidable (_ < _))
 
@@ -51,9 +60,11 @@ instance (c m : Date) (a : Bool) : Decidable (loanAllowed c m a) := by
   unfold loanAllowed; infer_instance
 
 /-- A loan of exactly one year (maturing on the anniversary) is not long term. -/
-theorem one_year_not_long (t : Date) :
-    ¬ longTerm t ⟨t.y + 1, t.m, t.d⟩ := by
-  simp [longTerm, anniversaryKey, Date.key]
+theorem one_year_not_long (t : Date) : ¬ longTerm t (Law.Prazos.addMonths t 12) :=
+  Nat.lt_irrefl _
+
+example : ¬ longTerm ⟨2024, 2, 29⟩ ⟨2025, 2, 28⟩ ∧ longTerm ⟨2024, 2, 29⟩ ⟨2025, 3, 1⟩ := by
+  decide
 
 /-- A short-term loan is allowed without authorisation. -/
 theorem short_loan_free (c m : Date) (h : ¬ longTerm c m) : loanAllowed c m false :=
@@ -87,14 +98,22 @@ def rateReductionAllowed (national regional : Rate) : Prop :=
 instance (n r : Rate) : Decidable (rateReductionAllowed n r) := by
   unfold rateReductionAllowed; infer_instance
 
-/-- Source: Lei 130/1999 [anexo] art. 138 n.º 2 (vigor 1900-01-01). Reduction of a national rate: income tax and VAT bounded by 30%; excise bounded only by the input `excisePermitted`; always "nos termos da lei". -/
+/-- Source: Lei 130/1999 [anexo] art. 138 n.ºs 1 to 4 (vigor 1900-01-01). `lawAllows` is asked only
+in n.ºs 2 and 3; income tax and VAT are bounded by 30%, excise only by `excisePermitted`. -/
 def measureValid (m : TaxMeasure) (lawAllows : Bool) (national regional : Rate)
     (excisePermitted : Rate → Rate → Prop) : Prop :=
-  lawAllows = true ∧
   match m with
-  | .reduceIncomeOrVatRate => rateReductionAllowed national regional
-  | .reduceExciseRate => excisePermitted national regional
-  | _ => True
+  | .reduceIncomeOrVatRate => lawAllows = true ∧ rateReductionAllowed national regional
+  | .reduceExciseRate => lawAllows = true ∧ excisePermitted national regional
+  | .contractualBenefit => lawAllows = true
+  | .reinvestmentDeduction | .contributionRateLimits | .derramaRelief => True
+
+/-- The deduction for reinvested profits (n.º 1) does not depend on another law; the contractual
+benefit (n.º 3) does. -/
+theorem deduction_needs_no_law_benefit_does (n r : Rate) (e : Rate → Rate → Prop) :
+    measureValid .reinvestmentDeduction false n r e ∧
+      ¬ measureValid .contractualBenefit false n r e :=
+  ⟨trivial, Bool.false_ne_true⟩
 
 /-- Reductions beyond 30% are refused (a 31% cut of a 20000 milli-percent rate). -/
 example : ¬ rateReductionAllowed 20000 13800 := by decide
@@ -124,7 +143,9 @@ def electionValid (dissolution election : Date) (newLegislature : Bool) : Prop :
 /-- Source: Lei 130/1999 [anexo] art. 147 n.º 2 (vigor 1900-01-01). Latest admissible election date: dissolution plus 60 days. -/
 def latestElection (dissolution : Date) : Date := dissolution.addDays 60
 
-/-- Source: Lei 130/1999 [anexo] art. 151 (vigor 1900-01-01). Interest-free advance from Banco de Portugal for treasury difficulties, up to 10% of current revenue collected in the penultimate year. -/
+/-- Source: Lei 130/1999 [anexo] art. 151 (vigor 1900-01-01). Interest-free advance from Banco de
+Portugal for treasury difficulties, up to 10% of current revenue collected in the penultimate year.
+`amount` is the total owed, with the new withdrawal. -/
 def advanceAllowed (treasuryDifficulty : Bool) (currentRevenue : Nat → Cents) (year : Nat)
     (amount : Cents) (interest : Cents) : Prop :=
   treasuryDifficulty = true ∧ 0 ≤ amount ∧ 100 * amount ≤ 10 * currentRevenue (year - 2) ∧ interest = 0

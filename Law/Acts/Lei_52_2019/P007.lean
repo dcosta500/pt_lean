@@ -1,10 +1,11 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 52/2019 (regime do exercício de funções por titulares de cargos políticos e altos cargos públicos)
 # arts. 3, 8, 9, 10, 11, 13, 14, 16, 17, 18, 18-A, 25
 
-Formalized:
+## Articles formalized
 * art. 3 — who is a holder of a high public office (n.º 1 a)-f)) and who is only equated to one for the
   declarative duties (n.º 2 a)-b)).
 * art. 8 — prior-activity impediment: a stake or seat held in the three years before investiture bars the
@@ -29,18 +30,43 @@ Formalized:
 * art. 25 — transitional rules: paper filing at the Tribunal Constitucional, temporal scope, 60 days after
   the platform starts, 120 days for codes of conduct.
 
-Modelling choices:
+## Modelling choices and readings
 * Percentages in milli-percent (`Rate`), money in cents; the minimum wage (`smn`) is a parameter.
-* "três anos" counted with `addYears` (same day and month, k years later; a 29 February start would land on
-  an invalid 29 February, which is ignored here since only key comparisons are used).
+* Periods in days (arts. 13, 14 n.ºs 1-2, 18 n.º 1, 25 n.ºs 3 and 6) are consecutive days, and an
+  end on a Sunday or holiday passes to the next working day (Código Civil arts. 279 b), e) and 296,
+  which apply for lack of a rule in this law): `Law.Prazos.fimDoPrazo`. Other reading: only art. 18
+  n.º 1 says "30 dias consecutivos", so the other periods would be in working days.
+* The final declaration of art. 14 n.º 4 passes too: the law calls the three years a «prazo» (arts.
+  14 n.º 5 and 18-A n.º 3). Other reading: «três anos após o fim» is a date, which does not pass.
+* Not passed: the three years of arts. 8 and 10, which are durations; and the 30 days of art. 14
+  n.º 5, counted back from the end of the three years, before any passing.
+* Three years are 36 months (`Law.Prazos.addMonths`, counted back with `mesesAntes`): from a 29
+  February they end on 28 February. The last day is within them.
+* Art. 8 n.º 1: the tie has a first and a last day (`none`: still held). It counts if it began
+  before the day of investiture and did not end before the day three years earlier.
+* Art. 10 n.º 1: the three situations all concern companies of the directly supervised sector. The
+  other reading, where a direct intervention bars in any sector, is `privateCompanyBarredAnySector`.
+* Art. 16 n.º 2: "várias ofertas de bens materiais" are at least two, and services count only under
+  n.º 1. Once the earlier material goods add up to 150 €, the next one is presented.
+* Art. 17 n.ºs 7, 8 and 10: an opposition under n.º 8 suspends only income and assets; one under
+  n.º 7 suspends the element it is directed at. Other reading: n.º 8 also reaches the memberships
+  of art. 13 n.º 2 f), consulted on the same request (n.º 5).
+* Art. 18 n.º 1 "no prazo de 30 dias consecutivos ao termo do prazo de entrega" is read as: the cure
+  period ends 30 days after the end of the original filing deadline (`cureDeadline`); the
+  alternative reading (30 days from the notification) is `cureDeadlineFromNotice`. With a notice
+  given after the filing deadline the second ends later, unless both ends pass to the same working
+  day (`cure_readings_differ`).
+* Art. 18 n.ºs 2-3: nothing is missing without a notice, nor before the last day of the cure
+  period has passed. Who filed late, but by the day of the notice, is not missing: the duty broken
+  is "após a notificação". A declaration still incomplete or incorrect counts as not filed (n.º 1
+  treats the three alike); other reading: "não apresentar" reaches only who files nothing.
 * Judgment calls ("suscetíveis de gerar dúvidas", "socialmente adequada", "motivo atendível",
-  "intervenção direta") are `Bool` inputs.
-* Art. 18 n.º 1 "no prazo de 30 dias consecutivos ao termo do prazo de entrega" is read as: the cure period
-  ends 30 days after the end of the original filing deadline (`cureDeadline`); the alternative reading
-  (30 days from the notification) is `cureDeadlineFromNotice`; they differ whenever notice is given after the
-  original deadline (`cure_readings_differ`).
+  "intervenção direta") are inputs.
 
-Notes (not findings):
+## Findings
+None.
+
+## Observations that are not findings
 * Art. 9 n.º 2/3 use "superior a 10 %" / "superior a 50 000 €" and n.º 10 uses "inferior a 10 % ou de valor
   inferior a 50 000 €": a stake of exactly 10 % worth exactly 50 000 € falls under neither the impediment nor
   the publicity duty (`boundary_stake_in_neither`), and a small-percentage high-value stake falls under both
@@ -55,18 +81,21 @@ Notes (not findings):
   que superior a 50 salários mínimos, contas bancárias à ordem e direitos de crédito": the threshold can attach
   to the items before or after it; art. 17 n.º 3 e) attaches it to "contas bancárias à ordem e direitos de
   crédito". Both readings are encoded; they differ (`deposit_threshold_readings_differ`). Note only.
-* Art. 16 n.º 1 requires presentation above 150 € ("superior"), but n.º 2 triggers on gifts that "perfaçam"
-  (reach) 150 €: one 150 € gift needs no presentation while two 75 € gifts trigger the communication duty
-  (`gift_single_vs_cumulative_boundary`). Boundary slip, note only.
+* Art. 16 n.º 1 requires presentation above 150 € ("superior"), but n.º 2 triggers on gifts that
+  "perfaçam" (reach) 150 €: one 150 € gift needs no presentation while two 75 € gifts of material
+  goods trigger the communication duty (`gift_single_vs_cumulative_boundary`). Boundary slip, note
+  only.
+* Art. 18 n.º 1: with a notice given after the end of the period of the letter (`cureDeadline`),
+  filing right after the notice does not avoid the loss of mandate (`late_notice_readings_differ`).
+  It depends on that reading.
 * Art. 18-A: non-filing of the final three-year declaration (n.º 2 a), 1-5 years) is punished more severely
   than non-filing of the initial declaration (n.º 1, up to 3 years) (`final_nonfiling_harsher`); a policy
   choice, not a finding.
 * Art. 18-A n.º 4 is a cliff: just above 50 minimum wages the whole increase is taxed at 80 %
   (`special_rate_cliff`). The text applies the rate to the increase as a whole.
 
-Findings: none.
-
-Left out: art. 13 n.ºs 2-3, 5-6 and art. 17 n.ºs 11-13 beyond the field classification (content lists,
+## Left out
+Art. 13 n.ºs 2-3, 5-6 and art. 17 n.ºs 11-13 beyond the field classification (content lists,
 communications, civil/criminal liability by reference); art. 16 n.º 9 (reference to the crime of undue
 advantage); art. 25 n.º 4-5 (notice publication, interim register at the AR).
 -/
@@ -74,9 +103,7 @@ advantage); art. 25 n.º 4-5 (notice publication, interim register at the AR).
 namespace Law.Acts.Lei_52_2019.P007
 
 open Law
-
-/-- `k` years after `t` (same day and month). -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
+open Law.Prazos (addMonths mesesAntes fimDoPrazo emFalta passaFim)
 
 /-! ## Art. 3 — high public offices -/
 
@@ -132,9 +159,17 @@ theorem nonexecutive_not_covered : highOfficeDeclarant (.publicManager false) = 
 
 /-! ## Art. 8 — prior activities -/
 
-/-- Source: Lei 52/2019 [decreto] art. 8 n.º 1 (vigor 1900-01-01). A tie (art. 9 stake, or corporate-body seat in a for-profit legal person) last held on `lastHeld` counts if within the three years before `investiture`. -/
-def priorTieRelevant (investiture lastHeld : Date) : Bool :=
-  decide (lastHeld < investiture) && decide (investiture ≤ addYears lastHeld 3)
+/-- Source: Lei 52/2019 [decreto] art. 8 n.º 1 (vigor 1900-01-01). A tie (art. 9 stake, or seat in a
+for-profit legal person) held from `first` to `last` (`none`: still held) counts if it touches the
+"três anos anteriores à data da investidura". -/
+def priorTieRelevant (investiture first : Date) (last : Option Date) : Bool :=
+  decide (first < investiture) && last.all fun e => decide (mesesAntes investiture 36 ≤ e)
+
+/-- Investiture on 10 March 2026: a stake held until that day, still held, sold the day before, sold
+more than three years before, and acquired on that day. -/
+example : [some ⟨2026, 3, 10⟩, none, some ⟨2026, 3, 9⟩, some ⟨2023, 3, 9⟩].map
+      (priorTieRelevant ⟨2026, 3, 10⟩ ⟨2020, 1, 1⟩) = [true, true, true, false] ∧
+    priorTieRelevant ⟨2026, 3, 10⟩ ⟨2026, 3, 10⟩ none = false := by decide
 
 /-- Source: Lei 52/2019 [decreto] art. 8 n.º 1 (vigor 1900-01-01). Procedures of n.º 1 involving the tied entity. -/
 inductive Art8Procedure
@@ -161,18 +196,20 @@ inductive Art8Subject
   | other
 
 /-- Source: Lei 52/2019 [decreto] art. 8 n.º 1 (vigor 1900-01-01). The holder may not intervene. -/
-def art8Barred (s : Art8Subject) (investiture lastHeld : Date) (p : Art8Procedure) : Bool :=
+def art8Barred (s : Art8Subject) (investiture first : Date) (last : Option Date)
+    (p : Art8Procedure) : Bool :=
   let bound := match s with
     | .politicalOrHighOffice => true
     | .art4or5Holder a => a
     | .other => false
-  bound && priorTieRelevant investiture lastHeld && art8Covered p
+  bound && priorTieRelevant investiture first last && art8Covered p
 
 /-- A tie ended more than three years before investiture never bars. -/
-theorem old_tie_never_bars (s : Art8Subject) (inv last : Date) (p : Art8Procedure)
-    (h : (addYears last 3).key < inv.key) : art8Barred s inv last p = false := by
-  have : ¬ inv ≤ addYears last 3 := by
-    show ¬ inv.key ≤ (addYears last 3).key; omega
+theorem old_tie_never_bars (s : Art8Subject) (inv first last : Date) (p : Art8Procedure)
+    (h : last < mesesAntes inv 36) : art8Barred s inv first (some last) p = false := by
+  have : ¬ mesesAntes inv 36 ≤ last := by
+    show ¬ (mesesAntes inv 36).key ≤ last.key
+    exact Nat.not_le.mpr h
   simp [art8Barred, priorTieRelevant, this]
 
 /-! ## Art. 9 — impediments -/
@@ -226,7 +263,10 @@ def procurerInScope : Scope → Procurer → Bool
 def procurementBarred (sc : Scope) (p : Procurer) (holderSelf holderManages : Bool) (s : Stake) : Bool :=
   procurerInScope sc p && (holderSelf || companyCaught holderManages s)
 
-/-- Source: Lei 52/2019 [decreto] art. 9 n.º 4 (vigor 1900-01-01). Non-separated spouse / unido de facto: barred from procedures launched by the legal person of whose bodies the partner is a member. -/
+/-- Source: Lei 52/2019 [decreto] art. 9 n.º 4 (vigor 1900-01-01). Spouse or unido de facto of a
+member of the bodies of the legal person that launches the procedure. The exception "não se
+encontrem separados de pessoas e bens" is only the spouse's: for a unido de facto, `separated` is
+`false`. -/
 def spouseBarred (separated : Bool) (launchedByPartnersEntity : Bool) : Bool :=
   !separated && launchedByPartnersEntity
 
@@ -257,8 +297,14 @@ def mustPublishContract : Counterparty → Bool
   | .separatedSpouse => true
   | .unidoDeFacto => true
   | .companyControlledByRelative => true
-  | .holderCompany s => smallStake s
+  | .holderCompany s => (decide (0 < s.pct) || decide (0 < s.value)) && smallStake s
   | .other => false
+
+/-- A company with no stake of the holder is not one "em cujo capital" the holder has one. A stake
+of 40 000 euros in a large company, below 0,001 %, is one, though its `pct` is 0. -/
+example : mustPublishContract (.holderCompany ⟨0, 0⟩) = false ∧
+    mustPublishContract (.holderCompany ⟨0, 4000000⟩) = true ∧
+    mustPublishContract (.holderCompany ⟨5000, 100000⟩) = true := by decide
 
 theorem boundary_stake_in_neither :
     significant ⟨10000, 5000000⟩ = false ∧ smallStake ⟨10000, 5000000⟩ = false := by decide
@@ -275,8 +321,14 @@ theorem partial_liquidation_cures_iff (s : Stake) (h : s.pct > pctThreshold) :
 
 /-! ## Art. 10 — after leaving office -/
 
-/-- Source: Lei 52/2019 [decreto] art. 10 n.º 1 (vigor 2024-02-21). Within the three years counted from `start`. -/
-def withinThreeYears (start t : Date) : Bool := decide (start ≤ t) && decide (t < addYears start 3)
+/-- Source: Lei 52/2019 [decreto] art. 10 n.º 1 (vigor 2024-02-21). Within the three years counted
+from `start`, the last day included. -/
+def withinThreeYears (start t : Date) : Bool :=
+  decide (start ≤ t) && decide (t ≤ addMonths start 36)
+
+/-- The three years after a cessation on 10 March 2024 include 10 March 2027, and not the 11th. -/
+example : withinThreeYears ⟨2024, 3, 10⟩ ⟨2027, 3, 10⟩ = true ∧
+    withinThreeYears ⟨2024, 3, 10⟩ ⟨2027, 3, 11⟩ = false := by decide
 
 /-- Source: Lei 52/2019 [decreto] art. 10 n.º 1 (vigor 2024-02-21). Facts about a private company and the former executive political office holder. -/
 structure PrivateCompanyFacts where
@@ -287,11 +339,28 @@ structure PrivateCompanyFacts where
   /-- n.º 2: return to the company/activity held at investiture -/
   returnToPrior : Bool
 
-/-- Source: Lei 52/2019 [decreto] art. 10 n.º 2 (vigor 2024-02-21). Functions in the company (directly or via a participated entity) are barred for three years after cessation, unless it is a return. -/
-def privateCompanyBarred (executivePolitical : Bool) (cessation t : Date) (f : PrivateCompanyFacts) : Bool :=
+/-- Source: Lei 52/2019 [decreto] art. 10 n.º 1 (vigor 2024-02-21). Functions in the company
+(directly or via a participated entity) barred for three years after cessation, unless it is a
+return (n.º 2). The three situations all concern the directly supervised sector. -/
+def privateCompanyBarred (executivePolitical : Bool) (cessation t : Date)
+    (f : PrivateCompanyFacts) : Bool :=
   executivePolitical && withinThreeYears cessation t && !f.returnToPrior &&
-  (f.directIntervention ||
-    (f.inDirectlySupervisedSector && (f.privatizedDuringMandate || f.incentivesDuringMandate)))
+  f.inDirectlySupervisedSector &&
+  (f.privatizedDuringMandate || f.incentivesDuringMandate || f.directIntervention)
+
+/-- Source: Lei 52/2019 [decreto] art. 10 n.º 1 (vigor 2024-02-21). The other reading: a company
+where the holder intervened directly is barred in any sector. -/
+def privateCompanyBarredAnySector (executivePolitical : Bool) (cessation t : Date)
+    (f : PrivateCompanyFacts) : Bool :=
+  privateCompanyBarred executivePolitical cessation t f ||
+  (executivePolitical && withinThreeYears cessation t && !f.returnToPrior && f.directIntervention)
+
+/-- A direct intervention in a company of another sector: the two readings differ. -/
+example :
+    privateCompanyBarred true ⟨2024, 3, 10⟩ ⟨2025, 3, 10⟩ ⟨false, false, false, true, false⟩ =
+      false ∧
+    privateCompanyBarredAnySector true ⟨2024, 3, 10⟩ ⟨2025, 3, 10⟩
+      ⟨false, false, false, true, false⟩ = true := by decide
 
 /-- Source: Lei 52/2019 [decreto] art. 10 n.º 3 (vigor 2024-02-21). Art. 3 n.º 2 b) representatives: barred in acquiring/concessionaire entities for three years after the disposal/concession they intervened in. -/
 def assetRepresentativeBarred (r : Role) (intervened : Bool) (disposal t : Date) : Bool :=
@@ -382,13 +451,20 @@ inductive PoliticalKind
   | localExecutive
   | otherPolitical
 
-/-- Source: Lei 52/2019 [decreto] art. 11 n.º 6 (vigor 2024-02-21). Whether the Tribunal Constitucional applies the sanction (deputies' loss of mandate: their assembly; local executives: excluded). -/
+/-- Source: Lei 52/2019 [decreto] art. 11 n.º 6 (vigor 2024-02-21). Whether the Tribunal
+Constitucional applies the sanction to a political office holder. Not the judicial removal (n.º 2,
+administrative courts), the Ombudsman's removal (n.º 5, the AR) or the incentive exclusion of the
+hiring entities (n.º 4); nor the deputies' loss of mandate, nor anything of local executives. -/
 def tcCompetent (k : PoliticalKind) (s : Sanction) : Bool :=
   match k, s with
+  | _, .judicialRemoval | _, .ombudsmanRemovalByAR | _, .incentiveExclusion _ => false
   | .deputyAR, .lossOfMandate => false
   | .deputyRegional, .lossOfMandate => false
   | .localExecutive, _ => false
   | _, _ => true
+
+example : [Sanction.judicialRemoval, .ombudsmanRemovalByAR, .incentiveExclusion 3].map
+    (tcCompetent .otherPolitical) = [false, false, false] := by decide
 
 /-- Source: Lei 52/2019 [decreto] art. 11 n.º 7 (vigor 2024-02-21). The Ministério Público has standing for the n.º 2 (judicial removal) and n.º 5 (Ombudsman) actions. -/
 def mpHasStanding : Sanction → Bool
@@ -411,7 +487,7 @@ theorem art9_n6_political_only :
 /-! ## Art. 13 — unified declaration -/
 
 /-- Source: Lei 52/2019 [decreto] art. 13 n.º 1 (vigor 1900-01-01). Filing deadline: 60 days from the start of functions. -/
-def initialDeadline (start : Date) : Date := start.addDays 60
+def initialDeadline (start : Date) : Date := fimDoPrazo start 60
 
 /-- Source: Lei 52/2019 [decreto] art. 13 n.º 1 (vigor 1900-01-01). Filed on time. -/
 def initialOnTime (start filed : Date) : Bool := decide (filed ≤ initialDeadline start)
@@ -442,21 +518,28 @@ def interestRegisterMandatory (equated : Bool) : Bool := !equated
 /-! ## Art. 14 — updates -/
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 1 (vigor 1900-01-01). Updated declaration within 60 days of cessation, reappointment or re-election. -/
-def updateDeadline (event : Date) : Date := event.addDays 60
+def updateDeadline (event : Date) : Date := fimDoPrazo event 60
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 2 (vigor 1900-01-01). A new declaration is due within 30 days when an asset item changes by more than 50 monthly minimum wages (a) or a new registrable fact occurs (b). -/
 def midTermUpdateDue (smn change : Cents) (newRegistrableFact : Bool) : Bool :=
   decide (change.natAbs > 50 * smn) || newRegistrableFact
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 2 (vigor 1900-01-01). 30-day deadline from the triggering fact. -/
-def midTermDeadline (fact : Date) : Date := fact.addDays 30
+def midTermDeadline (fact : Date) : Date := fimDoPrazo fact 30
 
-/-- Source: Lei 52/2019 [decreto] art. 14 n.º 4 (vigor 1900-01-01). Final declaration three years after the end of the office. -/
-def finalDeclarationDate (endOfOffice : Date) : Date := addYears endOfOffice 3
+/-- Source: Lei 52/2019 [decreto] art. 14 n.º 4 (vigor 1900-01-01). Last day for the final
+declaration: three years after the end of the office, passed from a Sunday or holiday. -/
+def finalDeclarationDate (endOfOffice : Date) : Date := passaFim (addMonths endOfOffice 36)
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 5 (vigor 1900-01-01). The entity's prior notice must be given at least 30 days before the end of the three-year term. -/
 def noticeTimely (endOfOffice notice : Date) : Bool :=
-  decide (notice.toDays + 30 ≤ (finalDeclarationDate endOfOffice).toDays)
+  decide (notice.toDays + 30 ≤ (addMonths endOfOffice 36).toDays)
+
+/-- From 29 February 2024 the three years end on Sunday, 28 February 2027: the declaration is in
+time on 1 March, and the notice by 29 January. -/
+example : finalDeclarationDate ⟨2024, 2, 29⟩ = ⟨2027, 3, 1⟩ ∧
+    noticeTimely ⟨2024, 2, 29⟩ ⟨2027, 1, 29⟩ = true ∧
+    noticeTimely ⟨2024, 2, 29⟩ ⟨2027, 1, 30⟩ = false := by decide +kernel
 
 /-- Source: Lei 52/2019 [decreto] art. 14 n.º 6 (vigor 1900-01-01). The facts behind an increase must be stated when it exceeds 50 times the minimum wage at the date of the declaration. -/
 def mustExplainIncrease (smnAtDeclaration increase : Cents) : Bool := decide (increase > 50 * smnAtDeclaration)
@@ -469,15 +552,32 @@ def giftThreshold : Cents := 15000
 /-- Source: Lei 52/2019 [decreto] art. 16 n.º 1 (vigor 1900-01-01). A gift worth more than 150 € must be presented. -/
 def singleGiftPresent (v : Cents) : Bool := decide (v > giftThreshold)
 
-/-- Source: Lei 52/2019 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Gifts from one entity in one year that "perfaçam" 150 € must be communicated. -/
-def cumulativeCommunicate (gifts : List Cents) : Bool := decide (gifts.foldl (· + ·) 0 ≥ giftThreshold)
+/-- Source: Lei 52/2019 [decreto] art. 16 n.º 1 (vigor 1900-01-01). A gift: its estimated value, and
+whether it is of "bens materiais" (else of "serviços"). -/
+structure Gift where
+  value : Cents
+  materialGood : Bool
 
-/-- Source: Lei 52/2019 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Gift `g` received after earlier gifts `before` (same entity, same year) must be presented if the threshold had been reached before it, or under n.º 1. -/
-def giftPresent (before : List Cents) (g : Cents) : Bool :=
-  singleGiftPresent g || cumulativeCommunicate before
+/-- Source: Lei 52/2019 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Estimated value of the material
+goods among `gifts`. -/
+def materialTotal (gifts : List Gift) : Cents :=
+  (gifts.filter (·.materialGood)).foldl (fun t g => t + g.value) 0
+
+/-- Source: Lei 52/2019 [decreto] art. 16 n.º 2 (vigor 1900-01-01). "Várias ofertas de bens
+materiais" from one entity in one year that "perfaçam" 150 € must be communicated. -/
+def cumulativeCommunicate (gifts : List Gift) : Bool :=
+  decide (2 ≤ (gifts.filter (·.materialGood)).length) &&
+  decide (giftThreshold ≤ materialTotal gifts)
+
+/-- Source: Lei 52/2019 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Gift `g`, received after the
+gifts `before` (same entity, same year), must be presented under n.º 1, or if it is a material good
+and the earlier material goods had already reached 150 €. -/
+def giftPresent (before : List Gift) (g : Gift) : Bool :=
+  singleGiftPresent g.value || (g.materialGood && decide (giftThreshold ≤ materialTotal before))
 
 /-- Source: Lei 52/2019 [decreto] art. 16 n.º 4 (vigor 1900-01-01). Gifts to a public entity are always registered and delivered; n.º 7: gifts in personal/family relations are not subject to registration; n.º 8: gifts to political parties are outside the law. -/
-def giftRegistered (toPublicEntity personal toParty : Bool) (before : List Cents) (g : Cents) : Bool :=
+def giftRegistered (toPublicEntity personal toParty : Bool) (before : List Gift)
+    (g : Gift) : Bool :=
   !toParty && (toPublicEntity || (!personal && giftPresent before g))
 
 /-- Source: Lei 52/2019 [decreto] art. 16 n.º 6 (vigor 1900-01-01). Invitations: official ones may be accepted (n.º 5); private ones up to 150 € if compatible with the office (a) or socially adequate (b). -/
@@ -485,7 +585,17 @@ def invitationAcceptable (official : Bool) (value : Cents) (compatible sociallyA
   official || (decide (value ≤ giftThreshold) && (compatible || sociallyAdequate))
 
 theorem gift_single_vs_cumulative_boundary :
-    singleGiftPresent 15000 = false ∧ cumulativeCommunicate [7500, 7500] = true := by decide
+    singleGiftPresent 15000 = false ∧
+      cumulativeCommunicate [⟨7500, true⟩, ⟨7500, true⟩] = true := by decide
+
+/-- One gift of 150 € is not "várias ofertas", and a service does not add up with a good. -/
+example : cumulativeCommunicate [⟨15000, true⟩] = false ∧
+    cumulativeCommunicate [⟨7500, true⟩, ⟨7500, false⟩] = false := by decide
+
+/-- After one material gift of 150 € the next good is presented, and a service of 1 € is not. -/
+example : giftPresent [⟨15000, true⟩] ⟨100, true⟩ = true ∧
+    giftPresent [⟨15000, true⟩] ⟨100, false⟩ = false ∧
+    giftPresent [⟨15000, false⟩] ⟨100, true⟩ = false := by decide
 
 /-- Gift and invitation thresholds meet without gap: a private invitation is acceptable only at values for which a gift would not need presentation. -/
 theorem invitation_vs_gift (v : Cents) (c a : Bool) :
@@ -515,36 +625,115 @@ inductive Element
 inductive Access | none | publishedOnline | consultOnRequest
   deriving DecidableEq
 
-/-- Source: Lei 52/2019 [decreto] art. 17 n.º 5 (vigor 1900-01-01). Access to an element; `opposed` = an opposition under n.ºs 7-8 is pending (n.º 10 suspends access) or upheld. -/
-def access (e : Element) (opposed : Bool) : Access :=
-  if opposed then .none else
+/-- Source: Lei 52/2019 [decreto] art. 17 n.º 7 (vigor 1900-01-01). The grounds of an opposition. -/
+inductive Opposition
+  /-- n.º 7: to the "disponibilização dos elementos não divulgáveis" (n.ºs 2 and 3) -/
+  | nonDisclosable
+  /-- n.º 8: a "motivo atendível", against access to the "declaração de rendimento e património" -/
+  | seriousGround
+
+/-- Source: Lei 52/2019 [decreto] art. 17 n.º 8 (vigor 1900-01-01). Whether an opposition directed
+at `e` suspends it (n.º 10). n.º 8 speaks of the "declaração de rendimento e património": the
+memberships of art. 13 n.º 2 f), which n.º 5 lists apart, are not counted in it. -/
+def suspends (o : Opposition) (e : Element) : Bool :=
+  match o with
+  | .nonDisclosable => true
+  | .seriousGround => e == .incomeAndAssets
+
+/-- Source: Lei 52/2019 [decreto] art. 17 n.º 5 (vigor 1900-01-01). Access to an element; `opposed`
+is an opposition directed at it, pending (n.º 10 suspends access) or upheld. -/
+def access (e : Element) (opposed : Option Opposition) : Access :=
+  if opposed.any (suspends · e) then .none else
   match e with
   | .sensitivePersonal | .professionalSecrecyServices | .residenceOrVehicleId => .none
   | .interestRegister => .publishedOnline
   | .incomeAndAssets | .associativeMembership => .consultOnRequest
 
 /-- Only the register of interests is ever published online (n.º 14). -/
-theorem only_interests_published (e : Element) (o : Bool) :
+theorem only_interests_published (e : Element) (o : Option Opposition) :
     access e o = .publishedOnline → e = .interestRegister := by
-  cases e <;> cases o <;> simp [access]
+  unfold access
+  split
+  · simp
+  · cases e <;> simp
+
+example : access .interestRegister (some .seriousGround) = .publishedOnline ∧
+    access .incomeAndAssets (some .seriousGround) = .none ∧
+    access .interestRegister (some .nonDisclosable) = .none := by decide
 
 /-! ## Art. 18 — failure to file -/
 
 /-- Source: Lei 52/2019 [decreto] art. 18 n.º 1 (vigor 1900-01-01). Cure period: 30 consecutive days after the end of the filing deadline (literal reading). -/
-def cureDeadline (filingDeadline : Date) : Date := filingDeadline.addDays 30
+def cureDeadline (filingDeadline : Date) : Date := fimDoPrazo filingDeadline 30
 
 /-- Source: Lei 52/2019 [decreto] art. 18 n.º 1 (vigor 1900-01-01). Alternative reading: 30 days from the notification. -/
-def cureDeadlineFromNotice (notice : Date) : Date := notice.addDays 30
+def cureDeadlineFromNotice (notice : Date) : Date := fimDoPrazo notice 30
 
 theorem cure_readings_differ :
-    cureDeadline ⟨2025, 3, 1⟩ ≠ cureDeadlineFromNotice ⟨2025, 3, 15⟩ := by decide
+    cureDeadline ⟨2025, 3, 1⟩ ≠ cureDeadlineFromNotice ⟨2025, 3, 15⟩ := by decide +kernel
 
-/-- Source: Lei 52/2019 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Office-holder who fails to file after notice: loss of mandate / dismissal / judicial removal, except PR, PAR and PM. -/
-def removalAfterNonFiling (isPR isPAR isPM : Bool) (filedAfterNotice : Bool) : Bool :=
-  !filedAfterNotice && !isPR && !isPAR && !isPM
+/-- The end passes from a Sunday or holiday: 60 days from 14 January 2026 (15 March), 30 from 6
+February (8 March), 60 from 6 August (5 October) and 30 from 6 March (Easter Sunday). -/
+example : initialDeadline ⟨2026, 1, 14⟩ = ⟨2026, 3, 16⟩ ∧
+    midTermDeadline ⟨2026, 2, 6⟩ = ⟨2026, 3, 9⟩ ∧
+    updateDeadline ⟨2026, 8, 6⟩ = ⟨2026, 10, 6⟩ ∧
+    cureDeadline ⟨2026, 3, 6⟩ = ⟨2026, 4, 6⟩ := by decide +kernel
+
+/-- Source: Lei 52/2019 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Missing after notice: a notice
+dated before `hoje` («após a notificação»), the last day `limit` passed, and no complete and correct
+declaration (`filed`) by it or by the day of the notice. -/
+def missingAfterNotice (limit : Date) (notice filed : Option Date) (hoje : Date) : Bool :=
+  notice.any (fun n => decide (n < hoje) && !filed.any fun f => decide (f ≤ n)) &&
+  emFalta limit hoje filed
+
+/-- Source: Lei 52/2019 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Loss of mandate, dismissal or
+judicial removal, except PR, PAR and PM. By the letter the last day is that of `cureDeadline`,
+whenever the notice came. -/
+def removalAfterNonFiling (isPR isPAR isPM : Bool) (filingDeadline : Date)
+    (notice filed : Option Date) (hoje : Date) : Bool :=
+  missingAfterNotice (cureDeadline filingDeadline) notice filed hoje && !isPR && !isPAR && !isPM
+
+/-- Source: Lei 52/2019 [decreto] art. 18 n.º 2 (vigor 1900-01-01). The other reading: the last day
+is 30 days after the notice (`cureDeadlineFromNotice`). -/
+def removalAfterNonFilingFromNotice (isPR isPAR isPM : Bool) (notice filed : Option Date)
+    (hoje : Date) : Bool :=
+  notice.any (fun n => missingAfterNotice (cureDeadlineFromNotice n) notice filed hoje) &&
+  !isPR && !isPAR && !isPM
+
+/-- Filing deadline of 16 March 2026: without a notice nothing is lost; with one, the loss comes
+only after 15 April. -/
+example : removalAfterNonFiling false false false ⟨2026, 3, 16⟩ none none ⟨2026, 12, 1⟩ = false ∧
+    [15, 16].map (fun d => removalAfterNonFiling false false false ⟨2026, 3, 16⟩
+      (some ⟨2026, 3, 20⟩) none ⟨2026, 4, d⟩) = [false, true] := by decide +kernel
+
+/-- Notified on 1 June 2026, after the last day: the loss comes on the 2nd, not on that day. -/
+example : [1, 2].map (fun d => removalAfterNonFiling false false false ⟨2026, 3, 16⟩
+    (some ⟨2026, 6, 1⟩) none ⟨2026, 6, d⟩) = [false, true] := by decide +kernel
+
+/-- Filed late, on 20 April 2026, but before the notice of 1 May: nothing is lost. -/
+example : removalAfterNonFiling false false false ⟨2026, 3, 16⟩ (some ⟨2026, 5, 1⟩)
+    (some ⟨2026, 4, 20⟩) ⟨2026, 7, 2⟩ = false := by decide +kernel
+
+/-- Notice on 1 June 2026, more than 30 days after a filing deadline of 16 March, and a declaration
+filed on 15 June: by the letter the mandate is lost; counted from the notice it is not. -/
+theorem late_notice_readings_differ :
+    removalAfterNonFiling false false false ⟨2026, 3, 16⟩ (some ⟨2026, 6, 1⟩)
+        (some ⟨2026, 6, 15⟩) ⟨2026, 7, 2⟩ = true ∧
+      removalAfterNonFilingFromNotice false false false (some ⟨2026, 6, 1⟩)
+        (some ⟨2026, 6, 15⟩) ⟨2026, 7, 2⟩ = false := by decide +kernel
 
 /-- Source: Lei 52/2019 [decreto] art. 18 n.º 3 (vigor 1900-01-01). Former holder failing to file after notice: inhibition of 1 to 5 years for offices requiring the declaration, not covering career magistrate functions. -/
 def formerHolderInhibitionOk (years : Nat) : Bool := 1 ≤ years && years ≤ 5
+
+/-- Source: Lei 52/2019 [decreto] art. 18 n.º 3 (vigor 1900-01-01). The former holder missing after
+notice incurs an inhibition of `years` years. -/
+def formerHolderInhibited (filingDeadline : Date) (notice filed : Option Date) (hoje : Date)
+    (years : Nat) : Bool :=
+  missingAfterNotice (cureDeadline filingDeadline) notice filed hoje &&
+  formerHolderInhibitionOk years
+
+example : formerHolderInhibited ⟨2026, 3, 16⟩ none none ⟨2026, 12, 1⟩ 3 = false := by
+  decide +kernel
 
 /-- Source: Lei 52/2019 [decreto] art. 18 n.º 3 (vigor 1900-01-01). Whether the inhibition bars a given office. -/
 def inhibitionBars (requiresDeclaration careerMagistrate : Bool) : Bool :=
@@ -570,12 +759,18 @@ inductive Conduct
   /-- n.º 2 c): omission with intent to conceal -/
   | concealment
 
-/-- Source: Lei 52/2019 [decreto] art. 18-A n.º 3 (vigor 1900-01-01). Frame; `taxCompliant` = no tax-filing default during office or the three-year period, which turns the frame into a fine of up to 360 days. -/
+/-- Source: Lei 52/2019 [decreto] art. 18-A n.º 3 (vigor 1900-01-01). Frame; `taxCompliant` = no
+tax-filing default during office or the three-year period, which turns the frame into a fine of up
+to 360 days.
+Source: DL 48/1995 [corpo] art. 41 n.º 1 (vigor 2007-09-15). "A pena de prisão tem, em regra, a
+duração mínima de 1 mês": the minimum of art. 18-A n.º 1, which states none. -/
 def frame (c : Conduct) (taxCompliant : Bool) : Frame :=
   if taxCompliant then ⟨0, 0, 360⟩ else
   match c with
-  | .initialNonFiling => ⟨0, 36, 0⟩
+  | .initialNonFiling => ⟨1, 36, 0⟩
   | _ => ⟨12, 60, 0⟩
+
+example : (frame .initialNonFiling false).prisonMinMonths = 1 := by decide
 
 theorem final_nonfiling_harsher :
     (frame .initialNonFiling false).prisonMaxMonths < (frame .finalNonFiling false).prisonMaxMonths := by decide
@@ -600,9 +795,9 @@ def paperFilingAtTC (platformStart filing : Date) : Bool := decide (filing < pla
 def dutiesApply (entryIntoForce event : Date) : Bool := decide (entryIntoForce ≤ event)
 
 /-- Source: Lei 52/2019 [decreto] art. 25 n.º 3 (vigor 1900-01-01). Re-filing through the platform within 60 days of its start. -/
-def platformRefilingDeadline (platformStart : Date) : Date := platformStart.addDays 60
+def platformRefilingDeadline (platformStart : Date) : Date := fimDoPrazo platformStart 60
 
 /-- Source: Lei 52/2019 [decreto] art. 25 n.º 6 (vigor 1900-01-01). Codes of conduct (gift registers) approved within 120 days of entry into force. -/
-def codeOfConductDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 120
+def codeOfConductDeadline (entryIntoForce : Date) : Date := fimDoPrazo entryIntoForce 120
 
 end Law.Acts.Lei_52_2019.P007
