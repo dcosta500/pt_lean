@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Auxiliares
 
 /-!
 # Decreto-Lei n.º 119/2015 (Regulamento da Caixa de Previdência dos Advogados e Solicitadores, CPAS), batch 014
@@ -31,6 +32,9 @@ import Law.Civil.GeralObrigacoes
   serious illness as decided by the direção) are Bool inputs.
 * Periods in months/years use `Law.Civil.GeralObrigacoes.addMonths`/`addYears`; day periods use `Date.addDays`
   (calendar days; the Regulamento does not say how to count them).
+* Art. 68: an end of the year of prescription on a Sunday or holiday passes to the next working day
+  (Código Civil, arts. 279 e) and 296, `passaFim`). The other reading: a prescription is a
+  duration, and its end does not pass.
 * Art. 62 n.º 1 c) "caso não haja cônjuge sobrevivo" is read literally (a surviving spouse exists), not as "no spouse
   entitled". The two readings differ when a spouse survives but is not or no longer entitled (married less than a
   year, or under 35 after five years): `art62_readings_differ`. Art. 62 n.º 2 "repartidos por igual entre os filhos"
@@ -88,6 +92,7 @@ leaves or appears), art. 75 n.º 6, art. 81-A n.os 8, 9 and 12-14, art. 95 n.os 
 namespace Law.Acts.DL_119_2015.P014
 open Law Date
 open Law.Civil.GeralObrigacoes (addMonths addYears)
+open Law.Prazos (passaFim)
 
 /-- Last day of the month of `t`. -/
 def endOfMonth (y m : Nat) : Date := ⟨y, m, daysInMonth y m⟩
@@ -212,9 +217,14 @@ theorem student_worker_low_income (age : Nat) (h1 : 18 ≤ age) (h2 : age ≤ 25
 beneficiary's death, otherwise the right lapses. -/
 def requestTimely (death request : Date) : Bool := decide (request ≤ addYears death 5)
 
-/-- Source: DL 119/2015 [anexo] art. 68 (vigor 1900-01-01). Each instalment prescribes in favour of the assistance
-fund one year after it falls due. -/
-def instalmentPrescribed (due t : Date) : Bool := decide (addYears due 1 < t)
+/-- Source: DL 119/2015 [anexo] art. 68 (vigor 1900-01-01). Each instalment prescribes in favour of
+the assistance fund one year after it falls due, the end passed from a Sunday or holiday. -/
+def instalmentPrescribed (due t : Date) : Bool := decide (passaFim (addYears due 1) < t)
+
+/-- Due on 8 March 2025: 8 March 2026 is a Sunday, and Monday the 9th is still in time. -/
+example : [9, 10].map (fun d => instalmentPrescribed ⟨2025, 3, 8⟩ ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## Art. 71 — assistance -/
 

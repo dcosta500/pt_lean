@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 119/2015 (Regulamento da Caixa de Previdência dos Advogados e Solicitadores, CPAS), batch 013
@@ -43,6 +44,9 @@ import Law.Prazos.Counting
   of the exact value is used and the exact identity is proved alongside.
 * "no prazo de N dias" is counted in calendar days from the trigger (trigger excluded), no roll-over; "dias úteis"
   use `Law.Prazos` (`addC pt.biz`). "um ano" is `Law.Prazos.addMonths t 12`.
+* Arts. 49 n.º 1 and 57 n.º 3: an end of the year of prescription on a Sunday or holiday passes to
+  the next working day (Código Civil, arts. 279 e) and 296, `passaFim`). The other reading: a
+  prescription is a duration, and its end does not pass.
 * Entry into force: [decreto] art. 5 ("primeiro dia do mês seguinte ao da sua publicação", read in this session);
   publication 2015-06-29 is the DR date in the DB header. Hence entry into force 2015-07-01.
 * Judgment facts (pleno uso dos direitos, zelo, risco de conflito de interesses, justified absence of vote,
@@ -60,6 +64,9 @@ import Law.Prazos.Counting
   (`rmmg_rules_agree_1974`).
 * Art. 14 n.º 1 c) and art. 47: 14 counts "membros em efetividade de funções", 47 "membros do conselho geral";
   with vacancies the art. 47 threshold is never easier (`art47_never_easier`).
+
+## Findings
+None.
 
 ## Notes (not findings)
 * [decreto] 3 n.º 6 cites "a obrigação de contribuir prevista no n.º 3 do artigo 79.º"; the current art. 79 n.º 3
@@ -528,9 +535,10 @@ theorem rmmg_rules_agree_1974 (f : Nat → Nat) (m : Nat) : oldMonthValue f 1974
 
 /-! ## [anexo] arts. 49, 57 n.º 3 — prescription -/
 
-/-- Source: DL 119/2015 [anexo] art. 49 n.º 1 (vigor 1900-01-01). A pension instalment prescribes one year after it
-falls due (value goes to the assistance fund, n.º 2). Also art. 57 n.º 3 for the invalidity subsidy and pension. -/
-def prescribed (due claim : Date) : Bool := decide (oneYearAfter due < claim)
+/-- Source: DL 119/2015 [anexo] art. 49 n.º 1 (vigor 1900-01-01). A pension instalment prescribes
+one year after it falls due, the end passed from a Sunday or holiday (value goes to the assistance
+fund, n.º 2). Also art. 57 n.º 3 for the invalidity subsidy and pension. -/
+def prescribed (due claim : Date) : Bool := decide (passaFim (oneYearAfter due) < claim)
 
 /-- Source: DL 119/2015 [anexo] art. 57 n.º 3 (vigor 1900-01-01). Invalidity subsidy/pension prescribe as in
 art. 49. -/
@@ -538,7 +546,11 @@ def invalidityPrescribed (due claim : Date) : Bool := prescribed due claim
 
 /-- Art. 57 n.º 1 a): suspension does not stop prescription, so an instalment withheld for lack of proof of life
 and claimed after a year is lost. -/
-example : invalidityPrescribed ⟨2024, 3, 31⟩ ⟨2025, 4, 1⟩ = true := by decide
+example : invalidityPrescribed ⟨2024, 3, 31⟩ ⟨2025, 4, 1⟩ = true := by decide +kernel
+
+/-- Due on 8 March 2025: 8 March 2026 is a Sunday, and Monday the 9th is still in time. -/
+example : [9, 10].map (fun d => prescribed ⟨2025, 3, 8⟩ ⟨2026, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## [anexo] arts. 50, 54, 56, 57 — invalidity -/
 

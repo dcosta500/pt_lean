@@ -26,6 +26,9 @@ import Law.Prazos.Auxiliares
 * art. 62 n.º 1: «nunca superior a 6 meses» is read as a period for an act, whose end passes. In the
   other reading it is a limit that does not move.
 * art. 11 n.º 4: the first three months of the newborn are a duration, and do not pass.
+* art. 60: the year of prescription ends on the corresponding day, and an end on a Sunday or holiday
+  passes to the next working day (Código Civil, arts. 279 e) and 296, `passaFim`); a Saturday does
+  not move it. The other reading: a prescription is a duration, and its end does not pass.
 * arts. 7 n.º 2 and 15 n.º 1: a family member covered by another social protection regime cannot
   enrol (`inscricaoFamiliarVedada`, an input of every family condition). For children only their own
   cover counts; art. 9 n.º 3 also looks at the parents of descendants beyond the 1st degree.
@@ -70,7 +73,7 @@ n.º 2.
 namespace Law.Acts.DL_118_1983.P001
 
 open Law
-open Law.Prazos (addMonths calendario emFalta fimDiasUteis fimDoPrazo roll)
+open Law.Prazos (addMonths calendario emFalta fimDiasUteis fimDoPrazo passaFim roll)
 
 /-! ### Calendar helpers -/
 
@@ -426,10 +429,15 @@ theorem art47_monotona (p q : Int) (h : p ≤ q) : pensaoLiquida p ≤ pensaoLiq
 
 /-! ### Art. 60, 62, 63 -/
 
-/-- Source: DL 118/1983 [corpo] art. 60 (vigor 1900-01-01). Reimbursements prescribe one year after the date they were put
-up for payment (prescribed once `hoje` is after the same date a year later). -/
+/-- Source: DL 118/1983 [corpo] art. 60 (vigor 1900-01-01). Reimbursements prescribe one year after
+the date they were put up for payment, the end passed from a Sunday or holiday. -/
 def comparticipacaoPrescrita (postaAPagamento hoje : Date) : Bool :=
-  addMonths postaAPagamento 12 < hoje
+  passaFim (addMonths postaAPagamento 12) < hoje
+
+/-- Put up on 8 March 2025: 8 March 2026 is a Sunday, and Monday the 9th is still in time. -/
+example : [9, 10].map (fun d => comparticipacaoPrescrita ⟨2025, 3, 8⟩ ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: DL 118/1983 [corpo] art. 62 n.os 1 e 2 (vigor 2018-05-16). ADSE only covers expenses
 whose documents reach it within 6 months of the act, or later when the beneficiary could not

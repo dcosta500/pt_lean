@@ -60,6 +60,9 @@ Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spen
   n.º 1 are used, reading «artigo anterior» as a slip for «número anterior».
 * Art. 31 n.º 2 «maior de 18 anos»: who has completed 18 years (DL 47344/1966 art. 122, a minor is
   who has not yet completed them). The other reading asks for 19 completed years.
+* Art. 52: an end of the five years of prescription on a Sunday or holiday passes to the next
+  working day (DL 47344/1966 arts. 279 e) and 296, `passaFim`); a Saturday does not move it. The
+  other reading: a prescription is a duration, and its end does not pass.
 * Arts. 40 n.º 1 and 44 n.º 1: «no mês de Outubro» and «no mês de julho» fix the last day, so an
   earlier proof of the same year is accepted. The other reading takes only that month.
   `suspensionFirstMonth` counts from October even when the end passes into November; the other
@@ -111,7 +114,7 @@ information exchange provisions (art. 29, 40 n.º 6, 42 n.º 4, 44 n.º 4).
 namespace Law.Acts.DL_176_2003.P006
 
 open Law
-open Law.Prazos (addMonths addC calendario emFalta roll)
+open Law.Prazos (addMonths addC calendario emFalta passaFim roll)
 
 /-! ## Calendar helpers -/
 
@@ -598,9 +601,15 @@ def fineFrame (d : Declaration) (omission undueGrant : Bool) : Option (Cents × 
 def countsAsPutToPayment (putToPayment suspendedForHolderDefault : Bool) : Bool :=
   putToPayment || suspendedForHolderDefault
 
-/-- Source: DL 176/2003 [corpo] art. 52 n.º 1, n.º 2 (vigor 1900-01-01). An instalment is prescribed (and reverts to the managing entity) once five years counted from the day after it was put to payment have run. -/
+/-- Source: DL 176/2003 [corpo] art. 52 n.º 1, n.º 2 (vigor 1900-01-01). An instalment is prescribed
+(and reverts to the managing entity) once five years counted from the day after it was put to
+payment have run, the end passed from a Sunday or holiday. -/
 def prescribed (putToPayment today : Date) : Bool :=
-  decide (addMonths putToPayment (12 * 5) < today)
+  decide (passaFim (addMonths putToPayment (12 * 5)) < today)
+
+/-- Put to payment on 8 March 2021: the five years end on Sunday, 8 March 2026. -/
+example : [9, 10].map (fun d => prescribed ⟨2021, 3, 8⟩ ⟨2026, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## Theorems -/
 

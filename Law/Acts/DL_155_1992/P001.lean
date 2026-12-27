@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 155/1992 (Regime da Administração Financeira do Estado): monthly elements, multi-year charges, payments, restitutions, reposições
@@ -17,12 +18,11 @@ instalments), 40 (prescription of reposição), 41 (issue of reposição slips),
   delivery on a non-business day after it is late).
 * Prescription (arts. 34, 35 and 40 n.º 1): the period runs from date to date (`addMonths`, Código
   Civil art. 279 c)), and the claim is prescribed from the day after the last one. An end on a
-  Sunday or a holiday is not moved; this is a chosen reading. The other one moves it, and the
-  letter of CC art. 279 e) («O prazo que termine em domingo ou dia feriado transfere-se para o
-  primeiro dia útil»), which makes no exception for prescription, supports it. "Causas gerais de
-  interrupção ou suspensão" (arts. 34 n.º 4, 35 n.º 4, 40 n.º 2) are not enumerated: the caller
-  supplies the effective starting date (after the last interruption) and the number of days of
-  suspension.
+  Sunday or a holiday passes to the next working day (CC arts. 279 e) and 296, `passaFim`), after
+  the days of suspension are added. The other reading: a prescription is a duration, and its end
+  does not pass. "Causas gerais de interrupção ou suspensão" (arts. 34 n.º 4, 35 n.º 4, 40 n.º 2)
+  are not enumerated: the caller supplies the effective starting date (after the last interruption)
+  and the number of days of suspension.
 * The «outro prazo mais curto» of arts. 34 n.º 3 and 35 n.º 3 is an `Option Nat` of months. Art. 34
   n.º 3 says «salvo se não resultar da lei outro prazo mais curto», with a negation too many: the
   only sense is that of art. 35 n.º 3, «salvo se for legalmente aplicável outro prazo mais curto».
@@ -66,7 +66,7 @@ None.
 namespace Law.Acts.DL_155_1992.P001
 
 open Law
-open Law.Prazos (Cal addMonths ccEnd ccOpen cpaEnd pt roll)
+open Law.Prazos (Cal addMonths ccEnd ccOpen cpaEnd passaFim pt roll)
 
 /-! ## Shared helpers -/
 
@@ -78,11 +78,11 @@ def prazoMaisCurto (meses : Nat) (outro : Option Nat) : Nat :=
   | none => meses
 
 /-- Last day of a prescription period of `meses` months from `start`, extended by `suspendedDays`
-days of suspension.
+days of suspension, and then passed from a Sunday or holiday.
 
-Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). -/
+Source: DL 47344/1966 [anexo] arts. 279 c), e) and 296 (vigor 1900-01-01). -/
 def lastDay (start : Date) (meses : Nat) (suspendedDays : Nat) : Date :=
-  Date.addDays (addMonths start meses) suspendedDays
+  passaFim (Date.addDays (addMonths start meses) suspendedDays)
 
 /-- The right or obligation is prescribed on `today` when the last day has passed. -/
 def prescribedOn (start : Date) (meses : Nat) (suspendedDays : Nat) (today : Date) : Bool :=
@@ -227,7 +227,14 @@ example :
     paymentPrescribed ⟨2026, 1, 10⟩ (some 6) 0 ⟨2026, 7, 10⟩ = false ∧
     paymentPrescribed ⟨2026, 1, 10⟩ (some 6) 0 ⟨2026, 7, 11⟩ = true ∧
     paymentPrescribed ⟨2026, 1, 10⟩ none 0 ⟨2029, 1, 10⟩ = false ∧
-    paymentPrescribed ⟨2026, 1, 10⟩ none 0 ⟨2029, 1, 11⟩ = true := by decide
+    paymentPrescribed ⟨2026, 1, 10⟩ none 0 ⟨2029, 1, 11⟩ = true := by decide +kernel
+
+/-- Sunday, 8 March 2026, is the end of three years from 8 March 2023, and also from 1 March 2023
+with seven days of suspension: Monday the 9th is still in time. -/
+example :
+    [9, 10].map (fun d => paymentPrescribed ⟨2023, 3, 8⟩ none 0 ⟨2026, 3, d⟩) = [false, true] ∧
+    [9, 10].map (fun d => paymentPrescribed ⟨2023, 3, 1⟩ none 7 ⟨2026, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 34-A -/
 

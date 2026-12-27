@@ -38,8 +38,11 @@ arredondamento), 58 (efeitos de alteração da pensão), 63-A (entrega de encarg
   holiday to the next working day (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296); a
   Saturday does not move them. The other reading, that the named day is the last one even then, is
   not followed. The list of art. 7 n.º 3 turns definitive on the passed day. Day 19 of art. 7 n.º 1
-  ("No dia 19") ends no period and is kept. Municipal holidays are not in the calendar, and the
-  periods of the other articles are not moved.
+  ("No dia 19") ends no period and is kept. Municipal holidays are not in the calendar.
+* The limitations of art. 21 n.ºs 3 and 4 and of art. 68 n.ºs 1 and 2 pass from a Sunday or
+  holiday too (`passaFim`; DL 47344/1966 [anexo] arts. 279 e) and 296), because the right is
+  claimed by an act. The other reading: a prescription is a duration, and its end does not pass.
+  The periods of the other articles are not moved.
 
 ## Findings
 None firm. Observation only (reading-dependent, not claimed as a defect of the law):
@@ -447,11 +450,24 @@ def refundInterest (amount : Cents) (start payment : Date) : Int :=
 /-- Source: DL 498/1972 [corpo] art. 21 n.º 2 (vigor 1900-01-01). Amounts below 10$00 (1000 centavos) are neither refundable nor demandable from the subscriber in the retirement process. -/
 def belowThreshold (amount : Cents) : Bool := decide (amount < 1000)
 
-/-- Source: DL 498/1972 [corpo] art. 21 n.º 3 (vigor 1900-01-01). The right to a refund prescribes three years after the interested party learned of it: last day to claim. -/
-def refundClaimDeadline (knew : Date) : Date := addYears knew 3
+/-- Source: DL 498/1972 [corpo] art. 21 n.º 3 (vigor 1900-01-01). Named day of the three years
+after the interested party learned of the right to a refund, before it is passed. -/
+def refundClaimNamedDay (knew : Date) : Date := addYears knew 3
 
-/-- Source: DL 498/1972 [corpo] art. 21 n.º 4 (vigor 1900-01-01). The right to collect an authorised refund prescribes one year after the despacho was communicated: last day to collect. -/
-def refundCollectionDeadline (communicated : Date) : Date := addYears communicated 1
+/-- Source: DL 498/1972 [corpo] art. 21 n.º 3 (vigor 1900-01-01). The right to a refund prescribes
+in three years: last day to claim, passed from a Sunday or holiday. -/
+def refundClaimDeadline (knew : Date) : Date := Law.Prazos.passaFim (refundClaimNamedDay knew)
+
+/-- Source: DL 498/1972 [corpo] art. 21 n.º 4 (vigor 1900-01-01). The right to collect an
+authorised refund prescribes one year after the despacho was communicated: last day to collect,
+passed from a Sunday or holiday. -/
+def refundCollectionDeadline (communicated : Date) : Date :=
+  Law.Prazos.passaFim (addYears communicated 1)
+
+/-- Both periods here end on Sunday, 9 March 2025: the last day is Monday, the 10th. -/
+example : refundClaimDeadline ⟨2022, 3, 9⟩ = ⟨2025, 3, 10⟩ ∧
+    refundCollectionDeadline ⟨2024, 3, 9⟩ = ⟨2025, 3, 10⟩ := by
+  decide +kernel
 
 /-- Source: DL 498/1972 [corpo] art. 21 n.º 5 (vigor 1900-01-01). Quotas of subscribers retiring through the overseas administration stay retained by the Caixa or the service that collected them. -/
 def quotasRetained (retiresViaOverseasAdministration : Bool) : Bool := retiresViaOverseasAdministration
@@ -478,9 +494,10 @@ theorem addMonths_key_mono (t : Date) (j k : Nat) (hjk : j + 24 ≤ k) :
   simp only []
   omega
 
-theorem refund_deadline_after (d : Date) (hm : d.m ≤ 12) (hd : d.d ≤ 31) : d ≤ refundClaimDeadline d := by
-  show d.key ≤ (refundClaimDeadline d).key
-  unfold refundClaimDeadline addYears addMonths Date.key
+theorem refund_named_day_after (d : Date) (hm : d.m ≤ 12) (hd : d.d ≤ 31) :
+    d ≤ refundClaimNamedDay d := by
+  show d.key ≤ (refundClaimNamedDay d).key
+  unfold refundClaimNamedDay addYears addMonths Date.key
   simp only []
   omega
 
@@ -831,21 +848,39 @@ example : chargesDeadline ⟨2026, 11, 1⟩ = ⟨2026, 11, 16⟩ := by decide +k
 
 /-! ## Art. 68 -/
 
-/-- Source: DL 498/1972 [corpo] art. 68 n.º 1 and n.º 3 (vigor 1900-01-01). Each pension instalment prescribes one year after its due date; monthly processing of payments does not interrupt prescription, so no interruption input exists. Prescribed on `today` iff `today` is after the due date plus one year. -/
-def installmentPrescribed (due today : Date) : Bool := decide (addYears due 1 < today)
+/-- Source: DL 498/1972 [corpo] art. 68 n.º 1 (vigor 1900-01-01). Named day of the one year after
+the due date of a pension instalment, before it is passed. -/
+def installmentNamedDay (due : Date) : Date := addYears due 1
 
-/-- Source: DL 498/1972 [corpo] art. 68 n.º 2 and n.º 3 (vigor 1900-01-01). The right to the pension itself prescribes when no pension was received during three consecutive years from the due date of the first one. -/
+/-- Source: DL 498/1972 [corpo] art. 68 n.º 2 (vigor 1900-01-01). Named day of the three
+consecutive years from the due date of the first pension, before it is passed. -/
+def rightNamedDay (firstDue : Date) : Date := addYears firstDue 3
+
+/-- Source: DL 498/1972 [corpo] art. 68 n.º 1 and n.º 3 (vigor 1900-01-01). Each pension instalment
+prescribes one year after its due date, the end passed from a Sunday or holiday. Monthly processing
+of payments does not interrupt prescription, so no interruption input exists. -/
+def installmentPrescribed (due today : Date) : Bool :=
+  decide (Law.Prazos.passaFim (installmentNamedDay due) < today)
+
+/-- Source: DL 498/1972 [corpo] art. 68 n.º 2 and n.º 3 (vigor 1900-01-01). The right to the pension
+itself prescribes when no pension was received during three consecutive years from the due date of
+the first one, the end passed from a Sunday or holiday. -/
 def rightPrescribed (firstDue today : Date) (receivedAny : Bool) : Bool :=
-  !receivedAny && decide (addYears firstDue 3 < today)
+  !receivedAny && decide (Law.Prazos.passaFim (rightNamedDay firstDue) < today)
 
-theorem unreceived_installment_prescribes_before_right (due : Date) (today : Date)
-    (h : rightPrescribed due today false = true) : installmentPrescribed due today = true := by
-  unfold rightPrescribed installmentPrescribed at *
-  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h ⊢
-  have h' : addYears due 3 < today := h.2
+/-- Both periods here end on Sunday, 9 March 2025. -/
+example : [⟨2025, 3, 10⟩, ⟨2025, 3, 11⟩].map (fun today =>
+      (installmentPrescribed ⟨2024, 3, 9⟩ today, rightPrescribed ⟨2022, 3, 9⟩ today false)) =
+    [(false, false), (true, true)] := by
+  decide +kernel
+
+/-- With the named days, before either is passed, the year of the first instalment is over before
+the three years of the right. -/
+theorem installment_named_day_before_right (due today : Date) (h : rightNamedDay due < today) :
+    installmentNamedDay due < today := by
   have hk := addMonths_key_mono due (12 * 1) (12 * 3) (by omega)
   show (addYears due 1).key < today.key
-  have h'' : (addYears due 3).key < today.key := h'
+  have h' : (addYears due 3).key < today.key := h
   unfold addYears at *
   omega
 

@@ -16,7 +16,7 @@ of the right to repurchase), 986, 988, 991, 993, 1013 (civil partnership), 1024,
   time up to that day, and a period "has elapsed" from the next day on (`decorrido`). "Quinze dias" is two weeks and an
   end on a Sunday or holiday moves to the first open day (CC 279 d) and e), `Law.Prazos.ccEnd`, on `Date.toDays` day
   numbers). For periods in months the transfer of CC 279 e) is applied only to the challenge in
-  court of CC 993. Money is in cents.
+  court of CC 993 and to the two periods of CC 730 b). Money is in cents.
 * CC 993 n.º 2: the article does not say where the division is challenged. It is read as an action
   in court, as n.º 1 leaves to the court the division that fails, so the end also passes from the
   judicial holidays (`ateFimEmJuizo`). Two other readings: out of court, it passes only from a
@@ -24,6 +24,9 @@ of the right to repurchase), 986, 988, 991, 993, 1013 (civil partnership), 1024,
   are not equated to Sundays.
 * CC 730 b): suspension and interruption of the prescription are outside the file; the dates given are those from
   which the two periods run without interruption. Prescription must be invoked (CC 303), so this is an input.
+  The end of each period passes from a Sunday or holiday (CC 279 e) and 296, `passaFim`), because
+  the creditor has to act to enforce the mortgage. The other reading: a prescription is a
+  duration, and its end does not pass.
 * CC 829-A n.º 4: interest is simple, on a 365-day year, and nothing runs before a condemnation is final, even for
   stipulated payments, because the text gives no other starting date. Whether n.º 3 (half for the State) also covers
   this interest is not said; both readings are given (`juros4_leituras`).
@@ -59,7 +62,7 @@ shows them.
 
 namespace Law.Acts.DL_47344_1966.P002
 
-open Law.Prazos (addMonths ateFimEmJuizo ccEnd Cal)
+open Law.Prazos (addMonths ateFimEmJuizo ccEnd Cal passaFim)
 
 /-- A period of `meses` months from `inicio` has fully elapsed on the day `hoje` (CC 279 c): it ends at the end of the
 corresponding day. -/
@@ -87,10 +90,17 @@ def maisDeMetade (favor total : Nat) : Bool := decide (total < 2 * favor)
 /-! ## CC 730 — extinction of a mortgage -/
 
 /-- Source: DL 47344/1966 [anexo] art. 730 b) (vigor 1900-01-01). The prescription in favour of a third person who
-acquired the mortgaged property is complete when 20 years have passed since the registration of the acquisition and
-5 years since the obligation fell due. -/
+acquired the mortgaged property is complete when 20 years have passed since the registration of the
+acquisition and 5 years since the obligation fell due; each end is passed from a Sunday or
+holiday. -/
 def prescricaoCompleta (registoAquisicao vencimento hoje : Date) : Bool :=
-  decorrido registoAquisicao 240 hoje && decorrido vencimento 60 hoje
+  decide (passaFim (addMonths registoAquisicao 240) < hoje) &&
+    decide (passaFim (addMonths vencimento 60) < hoje)
+
+/-- The five years from 9 March 2020 end on Sunday, 9 March 2025. -/
+example : prescricaoCompleta ⟨2000, 1, 10⟩ ⟨2020, 3, 9⟩ ⟨2025, 3, 10⟩ = false ∧
+    prescricaoCompleta ⟨2000, 1, 10⟩ ⟨2020, 3, 9⟩ ⟨2025, 3, 11⟩ = true := by
+  decide +kernel
 
 /-- Facts relevant to the extinction of a mortgage. -/
 structure Hipoteca where
@@ -114,19 +124,18 @@ def hipotecaExtinta (h : Hipoteca) (hoje : Date) : Bool :=
         | none => false)
     || h.coisaPereceu || h.renunciaValida
 
-/-- If the debt falls due in a month more than 15 years after that of the registration, the five-year period is the one that decides; the
-twenty years are then always over first. -/
-theorem prescricao_vencimento_tardio (r v hoje : Date) (hr : 1 ≤ r.m ∧ r.m ≤ 12) (hv : 1 ≤ v.m ∧ v.m ≤ 12)
+/-- If the debt falls due in a month more than 15 years after that of the registration, the twenty
+years are over whenever the five are. Both ends are the nominal ones, before either is passed from a
+Sunday or holiday. -/
+theorem prescricao_vencimento_tardio_nominal (r v hoje : Date) (hr : 1 ≤ r.m ∧ r.m ≤ 12)
+    (hv : 1 ≤ v.m ∧ v.m ≤ 12)
     (h : r.y * 12 + r.m + 180 < v.y * 12 + v.m) :
-    prescricaoCompleta r v hoje = decorrido v 60 hoje := by
+    decorrido v 60 hoje = true → decorrido r 240 hoje = true := by
   have := addMonths_lt r v 240 60 hr hv (by omega)
   change (addMonths r 240).key < (addMonths v 60).key at this
   have e : ∀ a b : Date, (a < b) = (a.key < b.key) := fun _ _ => rfl
-  simp only [prescricaoCompleta, decorrido, e]
-  by_cases h1 : (addMonths v 60).key < hoje.key
-  · have : (addMonths r 240).key < hoje.key := by omega
-    simp [h1, this]
-  · simp [h1]
+  simp only [decorrido, e, decide_eq_true_eq]
+  omega
 
 /-! ## CC 829-A — compulsory penalty -/
 

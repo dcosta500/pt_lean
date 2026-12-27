@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
 import Law.Processo.Administrativo
+import Law.Prazos.Auxiliares
 
 /-!
 # RGICSF (DL 298/1992 [corpo]): resolution powers and moratoria, groups, tax regime, Fundo de Resolução
@@ -46,15 +47,14 @@ import Law.Processo.Administrativo
 * 145-AU n.ºs 4-5: the despacho is read as a condition of the loss deduction too, since it fixes its annual limits.
 * 147 n.º 1: the new limitation period starts either on adoption (Código Civil art. 326 n.º 1) or when the measure
   ends ("enquanto ela durar"): `LeituraInterrupcao`. The one-year cap is read as limiting only the stay.
-  The end of a limitation period is the calendar date, even on a Sunday or a holiday. This departs
-  from the letter of the first part of Código Civil art. 279 e), which has no exception and applies
-  through art. 296: «O prazo que termine em domingo ou dia feriado transfere-se para o primeiro dia
-  útil». Limiting it to the periods for an act is an argument of this module, by analogy with the
-  second part, on court holidays, the only one that speaks of «o acto sujeito a prazo». A limitation
-  period («prescrição») is a duration, complete once the time has passed. The argument is weaker for
-  a lapse period («caducidade»), which only an act done «dentro do prazo» prevents (art. 331 n.º 1).
-  In the other reading, the literal one, the end of both moves, and a measure adopted on that day
-  still interrupts the period (three years from 2023-03-01 end on a Sunday).
+  The end of a limitation or lapse period passes from a Sunday or holiday to the next working
+  day (`passaFim`), by the first part of Código Civil art. 279 e), applied through art. 296: «O
+  prazo que termine em domingo ou dia feriado transfere-se para o primeiro dia útil». The period
+  is still running on that day, and a measure adopted on it interrupts it (three years from
+  2023-03-01 end on a Sunday). The other reading: a limitation period («prescrição») is a
+  duration, complete once the time has passed, and its end does not pass; the argument is weaker
+  for a lapse period («caducidade»), which only an act done «dentro do prazo» prevents (art. 331
+  n.º 1).
 * 152-A n.º 8: literally, the Banco de Portugal waits for the three days even if the CMVM answers earlier.
   A declaration that the CMVM made before the communication counts as made in the three days:
   whoever declares earlier is not one who does not declare. To the letter («no prazo de três dias
@@ -88,6 +88,7 @@ import Law.Processo.Administrativo
 namespace Law.Acts.DL_298_1992.P008
 open Law Law.Date
 open Law.Civil.GeralObrigacoes (addYears)
+open Law.Prazos (passaFim)
 
 /-! ## 0. Time -/
 
@@ -881,20 +882,28 @@ inductive LeituraInterrupcao
 period of `anos` years, counted from `inicio`, that the institution could invoke.
 
 If still running when the measure is adopted it is interrupted, so the time elapsed is lost and the
-whole period runs again; if already complete it is not affected. The end is not moved to a working
-day (see the header for the other reading). -/
-def fimPrescricao (l : LeituraInterrupcao) (inicio : Date) (anos : Nat) (adocao fimMedida : Date) : Date :=
-  match l with
-  | .desdeAdocao =>
-    if inicio ≤ adocao ∧ adocao ≤ addYears inicio anos then addYears adocao anos else addYears inicio anos
-  | .desdeFimDaMedida =>
-    if inicio ≤ fimMedida ∧ adocao ≤ addYears inicio anos then addYears fimMedida anos else addYears inicio anos
+whole period runs again; if already complete it is not affected. An end, before or after the
+interruption, is passed from a Sunday or holiday. -/
+def fimPrescricao (l : LeituraInterrupcao) (inicio : Date) (anos : Nat)
+    (adocao fimMedida : Date) : Date :=
+  let fim := addYears inicio anos
+  passaFim (match l with
+    | .desdeAdocao =>
+      if inicio ≤ adocao ∧ adocao ≤ passaFim fim then addYears adocao anos else fim
+    | .desdeFimDaMedida =>
+      if inicio ≤ fimMedida ∧ adocao ≤ passaFim fim then addYears fimMedida anos else fim)
 
 /-- Periods already complete when the measure is adopted are not revived, on either reading. -/
 theorem prescricao_consumada (l : LeituraInterrupcao) (i : Date) (n : Nat) (a f : Date)
-    (h : addYears i n < a) : fimPrescricao l i n a f = addYears i n := by
-  have h' : ¬ a ≤ addYears i n := Nat.not_le.2 h
+    (h : passaFim (addYears i n) < a) : fimPrescricao l i n a f = passaFim (addYears i n) := by
+  have h' : ¬ a ≤ passaFim (addYears i n) := Nat.not_le.2 h
   cases l <;> simp [fimPrescricao, h']
+
+/-- Three years from 1 March 2023 end on Sunday, 1 March 2026: a measure adopted on Monday, the
+2nd, still interrupts them, and one adopted on the 3rd does not. -/
+example : fimPrescricao .desdeAdocao ⟨2023, 3, 1⟩ 3 ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ = ⟨2029, 3, 2⟩ ∧
+    fimPrescricao .desdeAdocao ⟨2023, 3, 1⟩ 3 ⟨2026, 3, 3⟩ ⟨2026, 3, 3⟩ = ⟨2026, 3, 2⟩ := by
+  decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 147 n.º 2 (vigor 1900-01-01). Other court proceedings are not stayed by law: the Banco de
 Portugal may ask for a suspension, for an adequate time, if the institution is a party and it is needed for the

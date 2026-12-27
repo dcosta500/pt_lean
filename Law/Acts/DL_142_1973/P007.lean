@@ -26,7 +26,8 @@ inscription time).
   rule; other reading for the periods that run inside the procedure before the Caixa or the
   Montepio (arts. 24 n.º 7 and 29 n.º 2): working days. The "quinze dias" of arts. 29 n.º 2 and
   30 n.º 9 are counted as 15 days; other reading: two weeks (art. 279 d). The prescriptions of
-  arts. 22 and 35 do not pass.
+  arts. 22 and 35 pass too (arts. 279 e) and 296); other reading: a prescription is a duration, and
+  its end does not pass.
 * Art. 16 n.º 3: the statement becomes definitive on the day of confirmation, or on the 6th of the following month.
   Art. 17 n.º 3: "até ao dia 15 do mês em que aquela seja emitida" is read as the month in which the definitive
   statement is emitted; `art17_early_confirmation_reading` shows that, if "emitida" meant the day of the
@@ -285,11 +286,16 @@ def restitution (undueQuotas : Centavos) (diedBeforeQualifying : Bool) (allQuota
 /-- Source: DL 142/1973 [corpo] art. 22 n.º 3 (vigor 1979-07-01). A shortfall below 25$00 found in the pension procedure is not claimed from the contributor. -/
 def shortfallClaimable (shortfall : Centavos) : Centavos := if shortfall < 2500 then 0 else shortfall
 
-/-- Source: DL 142/1973 [corpo] art. 22 n.ºs 4, 5 (vigor 1979-07-01). The right to restitution lapses 3 years after knowledge; the right to collect an authorised restitution, 1 year after the decision is communicated. -/
-def restitutionRightAlive (knowledge request : Date) : Bool := request ≤ addMonths knowledge 36
+/-- Source: DL 142/1973 [corpo] art. 22 n.ºs 4, 5 (vigor 1979-07-01). The right to restitution
+prescribes 3 years after knowledge, and the right to collect an authorised one 1 year after the
+decision is communicated; both ends are passed from a Sunday or holiday. -/
+def restitutionRightAlive (knowledge request : Date) : Bool :=
+  request ≤ passaFim (addMonths knowledge 36)
 
-/-- Source: DL 142/1973 [corpo] art. 22 n.º 5 (vigor 1979-07-01). Collection of an authorised restitution within 1 year of the communication. -/
-def restitutionCollectable (communication collection : Date) : Bool := collection ≤ addMonths communication 12
+/-- Source: DL 142/1973 [corpo] art. 22 n.º 5 (vigor 1979-07-01). Collection of an authorised
+restitution within 1 year of the communication, the end passed from a Sunday or holiday. -/
+def restitutionCollectable (communication collection : Date) : Bool :=
+  collection ≤ passaFim (addMonths communication 12)
 
 /-- Art. 22 n.º 1 b): the deduction never takes more than 10%. -/
 theorem restitution_keeps_90 (q : Nat) (h : 2500 ≤ q * 90 / 100) :
@@ -411,13 +417,26 @@ example : provisionalOnActiveDeath ⟨2026, 10, 31⟩ ⟨2026, 11, 18⟩ ⟨2026
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 11 (vigor 2019-08-18). Monthly recovery of an overpayment: the rest of the debt, at most 10% of each pension. -/
 def overpaymentDeduction (pension remainingDebt : Centavos) : Centavos := min remainingDebt (pension / 10)
 
-/-- Source: DL 142/1973 [corpo] art. 35 n.º 1 (vigor 1900-01-01). Each monthly pension prescribes one year after it falls due. -/
-def instalmentPrescribed (due now : Date) : Bool := addMonths due 12 < now
+/-- Source: DL 142/1973 [corpo] art. 35 n.º 1 (vigor 1900-01-01). Each monthly pension prescribes
+one year after it falls due, the end passed from a Sunday or holiday. -/
+def instalmentPrescribed (due now : Date) : Bool := passaFim (addMonths due 12) < now
 
-/-- Source: DL 142/1973 [corpo] art. 35 n.ºs 2, 3 (vigor 1900-01-01). The unitary right prescribes after 3 consecutive years without collection, counted from the first uncollected pension; monthly processing does not interrupt it. -/
+/-- Source: DL 142/1973 [corpo] art. 35 n.ºs 2, 3 (vigor 1900-01-01). The unitary right prescribes
+after 3 consecutive years without collection, counted from the first uncollected pension, the end
+passed from a Sunday or holiday; monthly processing does not interrupt it. -/
 def unitaryRightPrescribed (firstUncollectedDue : Date) (collectedSince : Bool) (_processedMonthly : Bool)
     (now : Date) : Bool :=
-  !collectedSince && addMonths firstUncollectedDue 36 < now
+  !collectedSince && passaFim (addMonths firstUncollectedDue 36) < now
+
+/-- Sunday, 8 March 2026, ends the periods of arts. 22 and 35 that start on 8 March 2023 or 2025:
+Monday the 9th is still within them. -/
+example :
+    [9, 10].map (fun d => restitutionRightAlive ⟨2023, 3, 8⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => restitutionCollectable ⟨2025, 3, 8⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    [9, 10].map (fun d => instalmentPrescribed ⟨2025, 3, 8⟩ ⟨2026, 3, d⟩) = [false, true] ∧
+    [9, 10].map (fun d => unitaryRightPrescribed ⟨2023, 3, 8⟩ false true ⟨2026, 3, d⟩) =
+      [false, true] := by
+  decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 41 n.º 1 (vigor 2010-09-04). A divorced or judicially separated person is an heir only with a judicially fixed or approved maintenance right at the death. -/
 def exSpouseHeir (maintenanceJudiciallyFixed : Bool) : Bool := maintenanceJudiciallyFixed

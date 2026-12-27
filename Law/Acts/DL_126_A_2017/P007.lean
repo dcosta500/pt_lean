@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 126-A/2017 (prestação social para a inclusão, PSI), batch 007
@@ -33,6 +34,9 @@ Triaged: none.
   a request made within the 90 days before the expiry date (inclusive).
 * Working days (arts. 32, 35) are counted by the caller; holidays are outside this text.
 * "x meses/anos após" = same day of the month k months later, clamped to the month's last day.
+* Art. 37: the day of the payment is not counted, so the five years end on its fifth anniversary; on
+  a Sunday or holiday that end passes to the next working day (Código Civil, arts. 279 b), c), e)
+  and 296, `passaFim`). The other reading: a prescription is a duration, and its end does not pass.
 * Art. 28 n.º 4 refers to "o prazo previsto no artigo 32.º" = the 10 working days of art. 32 n.º 1 (read).
 * Art. 13 cites "pessoas referidas no artigo 32.º", which in turn refers to the person of art. 31 (read);
   consistent with art. 27 n.º 1 f).
@@ -69,6 +73,7 @@ Art. 36 n.os 1–3 (choice of payee: options, not a deterministic rule); 15 n.º
 namespace Law.Acts.DL_126_A_2017.P007
 
 open Law
+open Law.Prazos (passaFim)
 
 /-! ## Calendar helpers -/
 
@@ -496,11 +501,19 @@ theorem n36_pagamento_5_meses (a1 a2 a3 a4 a5 : Cents) :
 
 /-! ## Art. 37 — prescription -/
 
-/-- Source: DL 126-A/2017 [corpo] art. 37 n.º 1 (vigor 1900-01-01). Instalments due prescribe five years counted from
-the day after they were placed for payment with the creditor's knowledge (n.º 2); suspended instalments for the
-holder's default count as placed (n.º 3). -/
+/-- Source: DL 126-A/2017 [corpo] art. 37 n.º 1 (vigor 1900-01-01). Instalments due prescribe five
+years counted from the day after they were placed for payment with the creditor's knowledge (n.º 2),
+the end passed from a Sunday or holiday; those suspended for the holder's default count as placed
+(n.º 3). -/
 def prescrita (colocacaoPagamento hoje : Date) : Bool :=
-  decide (addYears (colocacaoPagamento.addDays 1) 5 ≤ hoje)
+  decide (passaFim (Law.Prazos.addMonths colocacaoPagamento 60) < hoje)
+
+/-- Placed for payment on 8 March 2021: the five years end on Sunday, 8 March 2026. Placed on 28
+February 2024, the eve of the leap day: they end on 28 February 2029, a Wednesday. -/
+example : [9, 10].map (fun d => prescrita ⟨2021, 3, 8⟩ ⟨2026, 3, d⟩) = [false, true] ∧
+    prescrita ⟨2024, 2, 28⟩ ⟨2029, 2, 28⟩ = false ∧
+    prescrita ⟨2024, 2, 28⟩ ⟨2029, 3, 1⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 47 — coimas -/
 

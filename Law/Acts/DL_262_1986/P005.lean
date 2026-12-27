@@ -20,8 +20,11 @@ Sociedades anónimas: 273 (number of shareholders), 279 to 281 (constitution wit
   the corresponding day (`addMonths`).
 * The end of a period for an act passes from a Sunday or holiday to the next working day (Código
   Civil, art. 279 e); `fimParaActo`, `passaFim`), because the Code has no rule of its own. It does
-  not pass in the limitation of 254 n.º 6, in the durations of 231 n.º 3, 242-E n.º 3, 243, 254
-  n.º 4, 257 n.º 7, 279, 280 n.º 1 and 285 n.º 1, nor in the second month of 285 n.º 4.
+  not pass in the durations of 231 n.º 3, 242-E n.º 3, 243, 254 n.º 4, 257 n.º 7, 279, 280 n.º 1
+  and 285 n.º 1, nor in the second month of 285 n.º 4.
+* Both ends of the limitation of 254 n.º 6, the 90 days and the five years, pass from a Sunday or
+  holiday too (`termo254`; Código Civil arts. 279 e) and 296), because the right is claimed by an
+  act. The other reading: a prescription is a duration, and its end does not pass.
 * A minimum notice of `n` days (248, 268 n.º 5) is met from day `d + n`; for 15 days this is also
   the first day after two full weeks. In the same way the "oito dias depois" of 258 is day `d +
   8`, the first day after one full week.
@@ -72,8 +75,9 @@ Sociedades anónimas: 273 (number of shareholders), 279 to 281 (constitution wit
   the letter, one cent is enough. The DB text of DL 76-A/2006 (art. 279 n.º 2 and art. 533 n.º 6) shows that n.º 3 of 276 then
   held the minimum capital; DL 49/2010 art. 2 rewrote both 276 and 279 and left the old number.
 * `prescrito_antes_de_nascer`: CSC 254 n.º 6 limits the rights of the company "em qualquer caso, no prazo de cinco anos
-  contados do início dessa actividade". If a manager had already been competing for more than five years when appointed, and
-  hid it, the breach starts on the appointment and the rights are already time-barred. It depends on reading "dessa
+  contados do início dessa actividade". If a manager was already competing when appointed, hid it,
+  and the five years, passed from a Sunday or holiday, had ended, the breach starts on the
+  appointment and the rights are already time-barred. It depends on reading "dessa
   actividade" as the activity itself ("actividade exercida pelo gerente"), not its exercise while in office; the general rule
   of Código Civil 306 n.º 1 (no limitation before the right can be exercised) points to the second reading, but n.º 6 fixes its
   own starting point, so which prevails is open.
@@ -810,27 +814,41 @@ def viola254 (concorrente : Bool) (e : Exercicio254) (consentimentoDosSocios pre
 def consequencias254 (violou : Bool) (prejuizos : Cents) : Bool × Cents := (violou, if violou then prejuizos else 0)
 
 /-- Source: DL 262/1986 [anexo] art. 254 n.º 6 (vigor 1900-01-01). Last day (day number) to use those rights: 90 days from the moment when all members
-know of the activity, and in any case five years from its start. -/
+know of the activity, and in any case five years from its start. The end is passed from a Sunday or
+holiday. -/
 def termo254 (conhecimentoDeTodos : Option Date) (inicioDaActividade : Date) : Nat :=
-  match conhecimentoDeTodos with
-  | some k => min (fimDias k 90) (fimMeses inicioDaActividade 60)
-  | none => fimMeses inicioDaActividade 60
+  roll (ccOpen calendario) (match conhecimentoDeTodos with
+    | some k => min (fimDias k 90) (fimMeses inicioDaActividade 60)
+    | none => fimMeses inicioDaActividade 60)
 
 /-- Source: DL 262/1986 [anexo] art. 254 n.º 6 (vigor 1900-01-01). The rights of the company are time-barred on day `hoje`. -/
 def prescrito254 (conhecimentoDeTodos : Option Date) (inicioDaActividade hoje : Date) : Bool :=
   decide (termo254 conhecimentoDeTodos inicioDaActividade < hoje.toDays)
 
-/-- FINDING. A manager who had already competed for more than five years when appointed, unknown to the members, is in breach from the
-first day in office, and the rights of the company are time-barred on that day and on every later one. -/
+/-- The five years from 9 March 2020 end on Sunday, 9 March 2025, and so do the 90 days from 9
+December 2024: the last day is Monday, the 10th. -/
+example : [none, some ⟨2024, 12, 9⟩].map (fun k =>
+      (prescrito254 k ⟨2020, 3, 9⟩ ⟨2025, 3, 10⟩, prescrito254 k ⟨2020, 3, 9⟩ ⟨2025, 3, 11⟩)) =
+    [(false, true), (false, true)] := by
+  decide +kernel
+
+/-- FINDING. A manager who competed unknown to the members, and whose five years, passed from a
+Sunday or holiday, had ended before the appointment, is in breach from the first day in office,
+and the rights of the company are time-barred on that day and on every later one. -/
 theorem prescrito_antes_de_nascer (inicio nomeacao hoje : Date) (k : Option Date) (C : Cents) (hC : 0 ≤ C)
-    (h : fimMeses inicio 60 < nomeacao.toDays) (hh : nomeacao.toDays ≤ hoje.toDays) :
+    (h : roll (ccOpen calendario) (fimMeses inicio 60) < nomeacao.toDays)
+    (hh : nomeacao.toDays ≤ hoje.toDays) :
     viola254 true .contaPropria false (consentimentoPresumido254 ⟨true, 0, C, none, true⟩ hoje) false = true ∧
     prescrito254 k inicio hoje = true := by
   have hC' : ¬ C < 0 := by omegaC
   constructor
   · simp [viola254, abrangido254, consentimentoPresumido254, hC']
-  · simp only [prescrito254, decide_eq_true_eq]
-    cases k <;> simp only [termo254] <;> omegaC
+  · have ht : termo254 k inicio ≤ roll (ccOpen calendario) (fimMeses inicio 60) := by
+      cases k
+      · exact Nat.le_refl _
+      · exact roll_mono _ (Nat.min_le_right _ _)
+    simp only [prescrito254, decide_eq_true_eq]
+    omega
 
 /-! ## CSC 257 — dismissal of managers -/
 
