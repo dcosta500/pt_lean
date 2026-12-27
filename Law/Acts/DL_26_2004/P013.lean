@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Estatuto do Notariado (DL 26/2004): substitution, impediments, fees, traineeship, licences, cessation,
@@ -15,10 +16,23 @@ attenuating and aggravating circumstances), 74 (suspended execution), 75 (public
 dues), 78 (payment of fines), 79 (communication and publicity).
 
 ## Modelling choices and readings
-* Money in cents (`Cents`). Periods stated in days are counted on abstract day numbers (`Nat`), nominally
-  (last day = trigger + n); periods stated in months or years (art. 27, 28-A, 33, 35, 64, 70, 74, 75) are counted
-  in whole months. Ages and the five-year window of art. 71 n.º 3 c) use `Law.Date` (same day n years later; a
-  29 February start is not adjusted).
+* Money in cents (`Cents`).
+* Periods in days to do an act are working days (`Law.Prazos.fimDiasUteis`, CPA art. 87 c)): the
+  Estatuto has no counting rule of its own, the disciplinary procedure takes the LTFP subsidiarily
+  (art. 69 n.º 1), whose periods «contam-se nos termos do Código do Procedimento Administrativo»
+  (Lei 35/2014 [decreto] art. 3), and the rest is administrative procedure. The other reading is
+  consecutive days (`Law.Prazos.fimDoPrazo`, Código Civil art. 279 e)), with «15 dias» read as two
+  weeks (art. 279 d)).
+* The advance notices of arts. 42 and 43 n.º 2 are counted in consecutive days, and do not move
+  from a Sunday or holiday. Art. 9 n.º 3 b) says «30 dias seguidos» itself.
+* «Mais de» or «superior a» some months or years (arts. 13, 28-A n.º 2, 71 n.º 2 a), 75 n.º 4)
+  compares two dates (`addMonths`): the whole last day is not yet «mais». A period that keeps
+  something valid, running or barred (arts. 17 n.º 2, 33 n.º 3, 35 n.º 3, 71 n.º 3 c), 74)
+  includes its last day (Código Civil art. 279 c)). A length fixed or asked for in months (arts.
+  27, 28-A n.º 4, 70 n.º 1 d), 74 n.º 1, 75 n.º 1) is a number, and art. 64 counts whole months.
+* Art. 71 n.º 2 a) «seguidos ou interpolados»: the days of interruption push the end of the five
+  years.
+* Ages use `addMonths`: born on 29 February, a notary is 70 on 28 February of a common year.
 * The alçada of the Relação (art. 70 n.º 1 c), 71 n.º 3 f)) and the RMMG (art. 28 n.º 4) are parameters: their
   values are set outside this act.
 * Facts left to judgment (serious prejudice, "motivo atendível"-style appraisals, "infrações muito graves",
@@ -26,8 +40,9 @@ dues), 78 (payment of fines), 79 (communication and publicity).
 * Art. 9 n.º 1 / n.º 2: "Quando não seja possível a substituição nos termos do número anterior" is the input
   `substitutoProprioPossivel` (a notary designated by the absent one has consented). An unjustified absence of
   30 days or less is still a temporary absence and falls under n.º 1 when it may seriously harm users.
-* Art. 13 n.º 2: "pessoa em situação análoga há mais de dois anos" is counted in whole months (> 24). The notary
-  acting himself as attorney is not among the cases of n.º 2 (only relatives are in c)); it is left to n.º 1.
+* Art. 13 n.º 2: "pessoa em situação análoga há mais de dois anos" is measured from the day the
+  situation began to the day of the act. The notary acting himself as attorney is not among the
+  cases of n.º 2 (only relatives are in c)); it is left to n.º 1.
 * Art. 27 n.º 3 and n.º 4: the halving does not cumulate (`reducao_nao_cumula`). Phase lengths are fixed by
   regulation, so they are an input; halving uses integer division.
 * Art. 27 n.º 1 counts the 12 months "da data de inscrição no estágio", while art. 28-A n.º 2 lets the traineeship
@@ -40,8 +55,9 @@ dues), 78 (payment of fines), 79 (communication and publicity).
 * Art. 64: n.º 9 "prazo normal de prescrição acrescido de metade" is applied to the longer criminal period of
   n.º 2 when there is one; the suspension counted is capped at 18 months (n.º 11).
 * Art. 67 n.º 4 "maioria absoluta" is taken over the votes cast; the base is not stated.
-* Art. 70 n.º 12: "a favor do Estado … ou a favor do fundo de compensação …, nas proporções de 80 % e 20 %,
-  respetivamente" is read as: Conselho fine → all to the State; Ordem fine → 80 % State, 20 % fund.
+* Art. 70 n.º 12: «reverte a favor do Estado, […] ou a favor do fundo de compensação […], nas
+  proporções de 80 % e 20 %, respetivamente» is read as: fine of the Conselho → all to the State;
+  fine of the Ordem → 80 % to the State, 20 % to the fund.
 * Art. 70 n.º 4 cites art. 83 n.º 10 and art. 75 n.º 2 cites art. 83 n.º 11 for the same case; both were read:
   n.º 10 defines the case (duties owed only to the Ordem) and n.º 11 grants the power, so the two citations agree.
 * Art. 75 n.º 4 allows suspension for unpaid dues although art. 70 n.º 8 ties suspension to grave infractions
@@ -63,6 +79,7 @@ the graduation is not stated), art. 51 n.ºs 4 and 5, art. 64 n.º 6, art. 67 n.
 namespace Law.Acts.DL_26_2004.P013
 
 open Law
+open Law.Prazos (addMonths fimDiasUteis)
 
 /-! ## Art. 9 — substitution -/
 
@@ -116,8 +133,8 @@ tested, relative to the notary. -/
 inductive Pessoa
   | proprio
   | conjuge
-  /-- "pessoa em situação análoga", with the months spent in that situation. -/
-  | uniaoFacto (meses : Nat)
+  /-- "pessoa em situação análoga", since the day the situation began. -/
+  | uniaoFacto (desde : Date)
   /-- relative or relative by marriage in the direct line (any degree). -/
   | linhaRecta
   /-- relative or relative by marriage in the collateral line, with its degree. -/
@@ -129,28 +146,29 @@ inductive Papel | interessado | procuradorOuRepresentante
   deriving DecidableEq, Repr
 
 /-- Source: DL 26/2004 [decreto] art. 13 n.º 2 b), c) (vigor 1900-01-01). The circle of close persons. -/
-def proximo : Pessoa → Bool
+def proximo (dataDoAto : Date) : Pessoa → Bool
   | .conjuge => true
-  | .uniaoFacto m => m > 24
+  | .uniaoFacto desde => decide (addMonths desde 24 < dataDoAto)
   | .linhaRecta => true
   | .colateral g => g ≤ 2
   | _ => false
 
 /-- Source: DL 26/2004 [decreto] art. 13 n.º 2 a), b), c) (vigor 1900-01-01). The notary may not perform the act. -/
-def impedido (p : Pessoa) : Papel → Bool
-  | .interessado => p == .proprio || proximo p
-  | .procuradorOuRepresentante => proximo p
+def impedido (dataDoAto : Date) (p : Pessoa) : Papel → Bool
+  | .interessado => p == .proprio || proximo dataDoAto p
+  | .procuradorOuRepresentante => proximo dataDoAto p
 
 /-- First cousins (4th collateral degree) and nephews (3rd) do not impede; siblings (2nd) do. -/
-theorem colateral_limite (r : Papel) :
-    impedido (.colateral 2) r = true ∧ impedido (.colateral 3) r = false ∧
-    impedido (.colateral 4) r = false := by
-  cases r <;> decide
+theorem colateral_limite (dia : Date) (r : Papel) :
+    impedido dia (.colateral 2) r = true ∧ impedido dia (.colateral 3) r = false ∧
+    impedido dia (.colateral 4) r = false := by
+  cases r <;> exact ⟨rfl, rfl, rfl⟩
 
-/-- A partner of exactly two years does not impede; one month more does. -/
+/-- A partner of exactly two years does not impede; one day more does. -/
 theorem uniao_cliff (r : Papel) :
-    impedido (.uniaoFacto 24) r = false ∧ impedido (.uniaoFacto 25) r = true := by
-  cases r <;> decide
+    impedido ⟨2026, 3, 10⟩ (.uniaoFacto ⟨2024, 3, 10⟩) r = false ∧
+    impedido ⟨2026, 3, 11⟩ (.uniaoFacto ⟨2024, 3, 10⟩) r = true := by
+  cases r <;> decide +kernel
 
 /-! ## Art. 17 — fees -/
 
@@ -168,8 +186,13 @@ def honorarioLicito (m : Montante) (x : Cents) (moderacao : Bool) : Bool :=
   | .variavel a b => decide (a ≤ x) && decide (x ≤ b) && moderacao
   | .livre => moderacao
 
-/-- Source: DL 26/2004 [decreto] art. 17 n.º 2 (vigor 1900-01-01). The table is revised at least every two years. -/
-def revisaoEmDia (mesesDesdeUltimaRevisao : Nat) : Bool := mesesDesdeUltimaRevisao ≤ 24
+/-- Source: DL 26/2004 [decreto] art. 17 n.º 2 (vigor 1900-01-01). On `hoje` the table is within
+the two years of its last revision, the last day included. -/
+def revisaoEmDia (ultimaRevisao hoje : Date) : Bool := decide (hoje ≤ addMonths ultimaRevisao 24)
+
+example : [10, 11, 30].map (fun d => revisaoEmDia ⟨2024, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [true, false, false] := by
+  decide +kernel
 
 /-! ## Art. 27, 28, 28-A — traineeship -/
 
@@ -232,9 +255,14 @@ theorem rmmg_nao_basta (rmmg : Int) (h : 0 < rmmg) : remuneracaoSuficiente rmmg 
 inductive Retoma | mesmaFase | reiniciaFase
   deriving DecidableEq, Repr
 
-/-- Source: DL 26/2004 [decreto] art. 28-A n.º 2 (vigor 2015-10-15). After a suspension longer than a year the phase
-starts again. -/
-def retoma (mesesSuspensao : Nat) : Retoma := if mesesSuspensao > 12 then .reiniciaFase else .mesmaFase
+/-- Source: DL 26/2004 [decreto] art. 28-A n.º 2 (vigor 2015-10-15). After a suspension longer
+than a year the phase starts again; `inicio` and `fim` are the days it began and ended. -/
+def retoma (inicio fim : Date) : Retoma :=
+  if addMonths inicio 12 < fim then .reiniciaFase else .mesmaFase
+
+example : [10, 30].map (fun d => retoma ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [.mesmaFase, .reiniciaFase] := by
+  decide +kernel
 
 /-- Source: DL 26/2004 [decreto] art. 28-A n.º 3, n.º 4 (vigor 2015-10-15). An extension may be granted once, for at
 most six months, on a justified request with the patrono's opinion, if the direção grants it. -/
@@ -267,32 +295,53 @@ def juriConforme (j : Juri) : Bool :=
   j.designadoConselhoSupervisor && decide (j.anosExercicioPresidenteNotario ≥ 5) && j.membroDesignadoGoverno &&
     j.personalidadeMeritoDireito && !j.personalidadeMembroOrdem
 
-/-- Source: DL 26/2004 [decreto] art. 33 n.º 1, n.º 3 (vigor 2024-03-01). The title needs a pass in the final exam;
-the graduation is valid for two years unless extended by reasoned decision of the direção. -/
-def graduacaoEficaz (aprovadoExame : Bool) (mesesDesdeGraduacao : Nat) (prorrogada : Bool) : Bool :=
-  aprovadoExame && (decide (mesesDesdeGraduacao < 24) || prorrogada)
+/-- Source: DL 26/2004 [decreto] art. 33 n.º 1, n.º 3 (vigor 2024-03-01). The title needs a pass
+in the final exam; the graduation is valid for two years, to the end of the last day, unless
+extended by reasoned decision of the direção. -/
+def graduacaoEficaz (aprovadoExame : Bool) (graduacao hoje : Date) (prorrogada : Bool) : Bool :=
+  aprovadoExame && (decide (hoje ≤ addMonths graduacao 24) || prorrogada)
+
+example : [10, 11].map (fun d => graduacaoEficaz true ⟨2024, 3, 10⟩ ⟨2026, 3, d⟩ false) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 35, 37 — licences -/
 
-/-- Source: DL 26/2004 [decreto] art. 35 n.º 2, n.º 3 (vigor 2015-10-15). A licence holder may apply for a new
-licence only after two years of practice under it; one licence at most. -/
-def podeCandidatar (titularLicenca : Bool) (mesesExercicioLicenca : Nat) : Bool :=
-  !titularLicenca || decide (mesesExercicioLicenca ≥ 24)
+/-- Source: DL 26/2004 [decreto] art. 35 n.º 3 (vigor 2015-10-15). A licence holder is barred
+from applying for a new one during the first two years of practice under it, the last day
+included; `inicioExercicio` is the day that practice began. -/
+def podeCandidatar (titularLicenca : Bool) (inicioExercicio hoje : Date) : Bool :=
+  !titularLicenca || decide (addMonths inicioExercicio 24 < hoje)
+
+example : [10, 11].map (fun d => podeCandidatar true ⟨2024, 3, 10⟩ ⟨2026, 3, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-- Source: DL 26/2004 [decreto] art. 35 n.º 2 (vigor 2015-10-15). At most one licence per notary. -/
 def numeroLicencasValido (n : Nat) : Bool := n ≤ 1
 
-/-- Source: DL 26/2004 [decreto] art. 37 n.º 1, n.º 2 (vigor 2024-03-01). Last day to install the office: 90 days
-from the award, plus any extension granted by the Conselho. -/
-def limiteInstalacao (atribuicao prorrogacao : Nat) : Nat := atribuicao + 90 + prorrogacao
+/-- Source: DL 26/2004 [decreto] art. 37 n.º 1, n.º 2 (vigor 2024-03-01). Last day to install the
+office: 90 working days from the award; `prorrogacao` is the number of days the Conselho adds,
+counted with them. -/
+def limiteInstalacao (atribuicao : Date) (prorrogacao : Nat) : Date :=
+  fimDiasUteis atribuicao (90 + prorrogacao)
 
-/-- Source: DL 26/2004 [decreto] art. 37 n.º 3 (vigor 2024-03-01). Taking office within 15 days of installation. -/
-def posseTempestiva (instalacao posse : Nat) : Bool := decide (instalacao ≤ posse) && decide (posse ≤ instalacao + 15)
+/-- Source: DL 26/2004 [decreto] art. 37 n.º 3 (vigor 2024-03-01). Taking office within 15 working
+days of the installation. -/
+def posseTempestiva (instalacao posse : Date) : Bool :=
+  decide (instalacao ≤ posse) && decide (posse ≤ fimDiasUteis instalacao 15)
 
-/-- Without extension, office is taken at the latest 105 days after the award. -/
-theorem posse_maxima (a i p : Nat) (hi : i ≤ limiteInstalacao a 0) (hp : posseTempestiva i p = true) :
-    p ≤ a + 105 := by
-  simp [posseTempestiva, limiteInstalacao] at *; omega
+/-- An award of 2 March 2026: install by 10 July; installed that day, office by 31 July, which is
+the 105th working day after the award. -/
+example : limiteInstalacao ⟨2026, 3, 2⟩ 0 = ⟨2026, 7, 10⟩ ∧
+    fimDiasUteis ⟨2026, 7, 10⟩ 15 = fimDiasUteis ⟨2026, 3, 2⟩ 105 ∧
+    [⟨2026, 7, 31⟩, ⟨2026, 8, 3⟩].map (posseTempestiva ⟨2026, 7, 10⟩) = [true, false] := by
+  decide +kernel
+
+/-- Installed on 2 March 2026, office may be taken up to 23 March. -/
+example : [23, 24].map (fun d => posseTempestiva ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## Art. 40-A, 40-E — EU professionals -/
 
@@ -326,7 +375,7 @@ def exoneracaoRegular (requerimento avisoOrdem dataPretendida : Nat) : Bool :=
   decide (requerimento + 90 ≤ dataPretendida) && decide (avisoOrdem + 90 ≤ dataPretendida)
 
 /-- Source: DL 26/2004 [decreto] art. 43 n.º 1 (vigor 2015-10-15). The day the notary reaches 70. -/
-def dataLimiteIdade (nascimento : Date) : Date := ⟨nascimento.y + 70, nascimento.m, nascimento.d⟩
+def dataLimiteIdade (nascimento : Date) : Date := addMonths nascimento (12 * 70)
 
 /-- Source: DL 26/2004 [decreto] art. 43 n.º 1 (vigor 2015-10-15). May still practise on day `hoje`. -/
 def podeExercer (nascimento hoje : Date) : Bool := decide (hoje < dataLimiteIdade nascimento)
@@ -335,8 +384,10 @@ def podeExercer (nascimento hoje : Date) : Bool := decide (hoje < dataLimiteIdad
 def avisoIdadeTempestivo (nascimento aviso : Date) : Bool :=
   decide (aviso.toDays + 90 ≤ (dataLimiteIdade nascimento).toDays)
 
-example : podeExercer ⟨1956, 5, 10⟩ ⟨2026, 5, 9⟩ = true ∧ podeExercer ⟨1956, 5, 10⟩ ⟨2026, 5, 10⟩ = false := by
-  decide
+example : podeExercer ⟨1956, 5, 10⟩ ⟨2026, 5, 9⟩ = true ∧
+    podeExercer ⟨1956, 5, 10⟩ ⟨2026, 5, 10⟩ = false ∧
+    dataLimiteIdade ⟨1956, 2, 29⟩ = ⟨2026, 2, 28⟩ := by
+  decide +kernel
 
 /-! ## Art. 51 — deposit of books -/
 
@@ -364,8 +415,14 @@ def depositario (cands : List NotarioCand) (conselhoDesignaOutro : Bool) : Desti
   | some n => .notario n.id
   | none => if conselhoDesignaOutro then .outroDesignadoConselho else .ordem
 
-/-- Source: DL 26/2004 [decreto] art. 51 n.º 3 (vigor 2015-10-15). Transfer within 10 days of notification. -/
-def transferenciaTempestiva (notificacao transferencia : Nat) : Bool := transferencia ≤ notificacao + 10
+/-- Source: DL 26/2004 [decreto] art. 51 n.º 3 (vigor 2015-10-15). Transfer within 10 working days
+of the notification. -/
+def transferenciaTempestiva (notificacao transferencia : Date) : Bool :=
+  decide (transferencia ≤ fimDiasUteis notificacao 10)
+
+example : [16, 17].map (fun d => transferenciaTempestiva ⟨2026, 3, 2⟩ ⟨2026, 3, d⟩) =
+    [true, false] := by
+  decide +kernel
 
 theorem maisAntiga_spec : ∀ (l : List NotarioCand) (n : NotarioCand),
     maisAntiga l = some n → n ∈ l ∧ ∀ m ∈ l, n.dataLicenca ≤ m.dataLicenca
@@ -538,15 +595,27 @@ theorem destinoMulta_total (o : Orgao) : (destinoMulta o).1 + (destinoMulta o).2
 
 /-! ## Art. 71 — decidable circumstances -/
 
-/-- Source: DL 26/2004 [decreto] art. 71 n.º 2 a) (vigor 1900-01-01). More than five years of practice without
-sanction. -/
-def atenuanteAntiguidade (mesesExercicioSemSancao : Nat) : Bool := mesesExercicioSemSancao > 60
+/-- Source: DL 26/2004 [decreto] art. 71 n.º 2 a) (vigor 1900-01-01). More than five years of
+practice without sanction on `referencia`, from `inicio`, not counting `diasInterrompidos`. -/
+def atenuanteAntiguidade (inicio referencia : Date) (diasInterrompidos : Nat) : Bool :=
+  decide ((addMonths inicio 60).addDays diasInterrompidos < referencia)
 
-/-- Source: DL 26/2004 [decreto] art. 71 n.º 3 c) (vigor 1900-01-01). Recidivism: new infraction within five years
-after the previous conviction became final. -/
+example : [10, 11, 30].map (fun d => atenuanteAntiguidade ⟨2021, 3, 10⟩ ⟨2026, 3, d⟩ 0) =
+    [false, true, true] ∧
+    atenuanteAntiguidade ⟨2021, 3, 10⟩ ⟨2026, 3, 30⟩ 20 = false := by
+  decide +kernel
+
+/-- Source: DL 26/2004 [decreto] art. 71 n.º 3 c) (vigor 1900-01-01). Recidivism: new infraction
+before five years have passed since the previous conviction became final, the last day
+included. -/
 def reincidencia (condenacaoDefinitiva pratica : Date) : Bool :=
   decide (condenacaoDefinitiva ≤ pratica) &&
-    decide (pratica < ⟨condenacaoDefinitiva.y + 5, condenacaoDefinitiva.m, condenacaoDefinitiva.d⟩)
+    decide (pratica ≤ addMonths condenacaoDefinitiva 60)
+
+example : [10, 11].map (fun d => reincidencia ⟨2021, 3, 10⟩ ⟨2026, 3, d⟩) = [true, false] ∧
+    reincidencia ⟨2024, 2, 29⟩ ⟨2029, 2, 28⟩ = true ∧
+    reincidencia ⟨2024, 2, 29⟩ ⟨2029, 3, 1⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 26/2004 [decreto] art. 71 n.º 3 d) (vigor 1900-01-01). Accumulation: the new infraction is committed
 before the previous one was punished. -/
@@ -570,9 +639,15 @@ for any sanction below interdição; the suspension ends on a final conviction i
 def suspensaoExecucaoValida (s : Sancao) (mesesPeriodo : Nat) : Bool :=
   decide (s.grau < 4) && decide (12 ≤ mesesPeriodo) && decide (mesesPeriodo ≤ 60)
 
-/-- Source: DL 26/2004 [decreto] art. 74 n.º 2 (vigor 1900-01-01). Suspended execution still running. -/
-def execucaoSuspensaVigente (mesesDecorridos mesesPeriodo : Nat) (novaCondenacaoFinal : Bool) : Bool :=
-  decide (mesesDecorridos < mesesPeriodo) && !novaCondenacaoFinal
+/-- Source: DL 26/2004 [decreto] art. 74 n.º 1, n.º 2 (vigor 1900-01-01). On `hoje` the suspended
+execution that began on `inicio` is still running, the last day of the period included. -/
+def execucaoSuspensaVigente (inicio hoje : Date) (mesesPeriodo : Nat)
+    (novaCondenacaoFinal : Bool) : Bool :=
+  decide (hoje ≤ addMonths inicio mesesPeriodo) && !novaCondenacaoFinal
+
+example : [10, 11].map (fun d => execucaoSuspensaVigente ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ 12 false) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: DL 26/2004 [decreto] art. 75 n.º 1, n.º 2 (vigor 2024-03-01). Sanctions needing a public hearing and,
 when the Ordem decides, two-thirds of the members of the body. -/
@@ -590,10 +665,15 @@ def decisaoValida (o : Orgao) (s : Sancao) (casoArt83n10 audienciaPublica muitoG
   (!(sancaoAgravada s && o == .ordem) || decide (3 * aFavor ≥ 2 * membros)) &&
   (s != .interdicao || (muitoGrave && !origemQuotas))
 
-/-- Source: DL 26/2004 [decreto] art. 75 n.º 4 (vigor 2024-03-01). Unpaid dues or contributions may lead to suspension
-when culpable and lasting more than 12 months; the sanction ends on voluntary payment. -/
-def suspensaoPorQuotas (culposo : Bool) (mesesIncumprimento : Nat) (pagou : Bool) : Bool :=
-  culposo && decide (mesesIncumprimento > 12) && !pagou
+/-- Source: DL 26/2004 [decreto] art. 75 n.º 4 (vigor 2024-03-01). Dues unpaid since
+`inicioIncumprimento` may lead to suspension on `hoje` when culpable and lasting more than 12
+months; `pagou` is voluntary payment made by `hoje`, which ends the sanction. -/
+def suspensaoPorQuotas (culposo : Bool) (inicioIncumprimento hoje : Date) (pagou : Bool) : Bool :=
+  culposo && decide (addMonths inicioIncumprimento 12 < hoje) && !pagou
+
+example : [10, 30].map (fun d => suspensaoPorQuotas true ⟨2025, 3, 10⟩ ⟨2026, 3, d⟩ false) =
+    [false, true] := by
+  decide +kernel
 
 theorem agravada_cliff : sancaoAgravada (.suspensao 24) = false ∧ sancaoAgravada (.suspensao 25) = true := by
   decide
@@ -605,11 +685,16 @@ theorem quotas_sem_interdicao (o : Orgao) (c a m : Bool) (f n : Nat) :
 
 /-! ## Art. 78 — payment of fines -/
 
-/-- Source: DL 26/2004 [decreto] art. 78 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). Enrolment is suspended (by decision
-of the competent body) when the fine is unpaid 30 days after the sanction takes effect, and stays suspended until
-payment is proven. -/
-def inscricaoSuspensaPorMulta (inicioEfeitos hoje : Nat) (pagamentoComprovado decisaoOrgao : Bool) : Bool :=
-  !pagamentoComprovado && decide (hoje > inicioEfeitos + 30) && decisaoOrgao
+/-- Source: DL 26/2004 [decreto] art. 78 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). Enrolment is
+suspended on `hoje`, by decision of the competent body, when the fine is unpaid 30 working days
+after the sanction takes effect, until payment is proven (`pagamentoComprovado`: by `hoje`). -/
+def inscricaoSuspensaPorMulta (inicioEfeitos hoje : Date)
+    (pagamentoComprovado decisaoOrgao : Bool) : Bool :=
+  !pagamentoComprovado && decide (fimDiasUteis inicioEfeitos 30 < hoje) && decisaoOrgao
+
+example : [14, 15].map (fun d =>
+    inscricaoSuspensaPorMulta ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩ false true) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 79 — communication and publicity -/
 

@@ -1,13 +1,13 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # Varios — batch 1826
 
 ## Articles formalized
 * DL 128/2006 [corpo] arts. 17, 26, 27, 31-B, 32 (vehicle registration: validity of the special matrícula,
-  30-day deadline after tax validation, limits on manufacturer certification, split of coima proceeds,
-  coima frame for missing the art. 26 deadline).
+  30-working-day deadline after tax validation, limits on manufacturer certification, split of
+  coima proceeds, coima frame for missing the art. 26 deadline).
 * DL 101/2006 [corpo] arts. 13, 15, 17, 21, 37, 44 (continuing-care network RNCCI: expected stay of each
   inpatient unit, respite stays, day-unit opening hours, promoters' 30/90-day notice duties, 30-day closure notice).
 * DL 37/2007 [decreto] arts. 5, 16 (centralized public procurement: mandatory centralization, nullity,
@@ -20,9 +20,19 @@ import Law.Prazos.Counting
 
 
 ## Modelling choices and readings
-* "N dias" are calendar days counted with `Date.addDays` (start day excluded); months and years use
-  `Law.Prazos.addMonths` (CC 279 c)). The CC 279 e) shift of an end falling on a Sunday/holiday is not
-  applied (DL 272/2009 art. 44 n.º 4 refers to CC 279 as a whole: noted, not modelled).
+* In periods in days the day of the event is not counted; months use `Law.Prazos.addMonths`
+  (CC 279 c)). The last day counts. A lack exists only once it has passed (`emFalta`, with `hoje`).
+* DL 128/2006 art. 26: the request goes to a public service and the diploma has no counting rule, so
+  the 30 days are working days (CPA art. 87 c), `fimDiasUteis`). The other reading, 30 consecutive
+  days with the end passed from a Sunday or holiday (`fimDoPrazo`), ends earlier.
+* Periods for an act in consecutive days or months pass their end from a Sunday or holiday (CC 279
+  e)): art. 27 b) of DL 128/2006, DL 37/2007 art. 16 and DL 272/2009 art. 44 (its n.º 4 sends to CC
+  279 as a whole). Antecedences, durations, validities and waiting times do not pass.
+* DL 128/2006 art. 27 b) names no start for the three weeks: they are counted from the request.
+* DL 101/2006 art. 44 n.º 3 «se mantém durante 30 dias»: the day of posting is not counted (CC 279
+  b)), so the notice may be removed from the day after the thirtieth. Counting the posting day as
+  the first of the thirty, the other reading, allows it one day earlier.
+* DL 171/2015 art. 19 n.º 6: the 60 days have passed only after the sixtieth day.
 * DL 128/2006 art. 17 n.º 2 "prorrogada por igual período" is read as a single extension of 180 days.
   The tax authorities' ceiling (n.º 3) is a parameter. Art. 27 b) "três semanas" = 21 days.
 * DL 128/2006 art. 31-B: shares kept exact as `amount × percent` (units of 1/100 cent).
@@ -33,10 +43,16 @@ import Law.Prazos.Counting
 * DL 37/2007 art. 5 n.º 4: the exception needs both a prior express authorization and the grounded
   proposal that must precede it. N.º 8 a) "não exceda" is ≤ 100 000 € in every later year.
 * DL 272/2009 arts. 6–8: a result is (escalão, event kind, position, number of participants);
-  "1.º terço" is `3·pos ≤ n`, "1.ª metade" is `2·pos ≤ n`. In art. 8, "campeonatos do mundo, campeonatos da
-  Europa e taças do mundo de boccia" is one event kind (`champ`); the "desde que, uns e outros, correspondam ao
-  1.º terço" clause is applied to every limb of the alínea. Level-C participation (portaria of art. 9) and
+  "1.º terço" is `3·pos ≤ n`, "1.ª metade" is `2·pos ≤ n`: in a table of 10, 4th place is outside
+  the third. Rounding the third (or the half of an odd table) up is the other reading. In art. 8,
+  "campeonatos do mundo, campeonatos da Europa e taças do mundo de boccia" is one event kind
+  (`champ`); the "desde que, uns e outros, correspondam ao 1.º terço" clause is applied to every
+  limb of the alínea. Level-C participation (portaria of art. 9) and
   qualification for the Games are `Bool` inputs. The athlete's level is the best level any limb gives.
+* DL 272/2009 art. 44 n.º 1 «não constem, durante aquele período de tempo, ainda que parcialmente,
+  do registo»: being left out of the register in part of the period is enough, as n.ºs 2 d), 3 and 5
+  speak of the years that are missing. The other reading asks for never having been in it during the
+  period; then every year would always be missing.
 * DL 171/2015 art. 19 n.º 4 "até ao limite máximo de um ano" = 12 months (CC 279 c)).
 
 ## Theorems
@@ -45,7 +61,7 @@ import Law.Prazos.Counting
 * `stay_gap_exactly_90`: exactly 90 days is the only expected length of stay outside the bounds of
   DL 101/2006 arts. 13/15/17. See Findings.
 * `authorization_without_proposal_no_cure` (DL 37/2007 art. 5 n.ºs 4/6).
-* `art6_A_abs_implies_B`, `art7_never_better_than_art6` (a result never earns a higher level in a
+* `half_of_third`, `art7_never_better_than_art6` (a result never earns a higher level in a
   non-Olympic sport than in an Olympic one), `art8_team_games_monotone` (a better Paralympic team position
   never yields a lower level for the same event).
 * `art44_deadline_example`, `electronic_channel_narrower`, `code_outlives_certificate` (DL 171/2015).
@@ -82,6 +98,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.Varios.P1826
 
 open Law Law.Date
+open Law.Prazos (emFalta fimDoPrazo fimDiasUteis passaFim)
 
 /-! ## DL 128/2006 — vehicle registration -/
 
@@ -99,27 +116,41 @@ theorem matricula_le_360 (j : Bool) (c : Nat) : matriculaMaxValidity j c ≤ 360
 theorem matricula_le_taxCap (j : Bool) (c : Nat) : matriculaMaxValidity j c ≤ c := by
   unfold matriculaMaxValidity; exact Nat.min_le_right _ _
 
-/-- Source: DL 128/2006 [corpo] art. 26 (vigor 1900-01-01). When the national matrícula depends on prior tax
-validation, the identification document must be requested within 30 days of the validation. -/
-def art26Deadline (validation : Date) : Date := validation.addDays 30
+/-- Last day to request the identification document after the prior tax validation: 30 working days
+(CPA art. 87 c)). Read as 30 consecutive days it would be `fimDoPrazo validation 30`.
 
-/-- Source: DL 128/2006 [corpo] art. 26 (vigor 1900-01-01). The request is late (only when validation is required). -/
-def art26Late (needsValidation : Bool) (validation request : Date) : Bool :=
-  needsValidation && decide ((art26Deadline validation).toDays < request.toDays)
+Source: DL 128/2006 [corpo] art. 26 (vigor 1900-01-01). -/
+def art26Deadline (validation : Date) : Date := fimDiasUteis validation 30
+
+/-- On `hoje`, the deadline has passed without a request by it: a late one, or none at all. Only
+when the matrícula depends on prior validation.
+
+Source: DL 128/2006 [corpo] art. 26 (vigor 1900-01-01). -/
+def art26Late (needsValidation : Bool) (validation hoje : Date) (request : Option Date) : Bool :=
+  needsValidation && emFalta (art26Deadline validation) hoje request
 
 /-- Source: DL 128/2006 [corpo] art. 27 n.º 1 a)–d) (vigor 2006-07-10). Manufacturer certification practice. -/
 structure CertPractice where
   requiresTechInspection : Bool
   identificationDoubts : Bool
-  issueDays : Nat
+  requested : Date
+  issued : Option Date   -- `none`: not yet issued
   fee : Cents
   requiresInvoiceOrVat : Bool
 
-/-- Source: DL 128/2006 [corpo] art. 27 n.º 1 a)–d) (vigor 2006-07-10). Lawful iff no technical inspection unless
-identity is doubtful, issue within three weeks, fee ≤ 100 €, and no invoice/VAT proof demanded. -/
-def certPracticeLawful (p : CertPractice) : Bool :=
-  (!p.requiresTechInspection || p.identificationDoubts) && decide (p.issueDays ≤ 21) &&
+/-- On `hoje`: no technical inspection unless identity is doubtful, issue not overdue after three
+weeks from the request, fee ≤ 100 €, and no invoice/VAT proof demanded.
+
+Source: DL 128/2006 [corpo] art. 27 n.º 1 a)–d) (vigor 2006-07-10). -/
+def certPracticeLawful (hoje : Date) (p : CertPractice) : Bool :=
+  (!p.requiresTechInspection || p.identificationDoubts) &&
+    !emFalta (fimDoPrazo p.requested 21) hoje p.issued &&
     decide (p.fee ≤ 10000) && !p.requiresInvoiceOrVat
+
+/-- Requested on 20 May 2026, the three weeks end on the holiday of 10 June and pass to the 11th. -/
+example : [11, 12].map (fun d => certPracticeLawful ⟨2026, 6, 30⟩
+    ⟨false, false, ⟨2026, 5, 20⟩, some ⟨2026, 6, d⟩, 10000, false⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: DL 128/2006 [corpo] art. 31-B a)–c) (vigor 2018-01-11). Split of coima proceeds, in units of 1/100 cent:
 60 % State, 20 % IMT, 20 % supervising entity. -/
@@ -137,17 +168,28 @@ theorem split_total (x : Cents) :
 
 /-- Source: DL 128/2006 [corpo] art. 32 n.º 1 (vigor 2018-01-11). Missing the art. 26 deadline is a
 contraordenação punished with a coima from 50 € to 250 € (cents). -/
-def art32Coima (needsValidation : Bool) (validation request : Date) : Option (Cents × Cents) :=
-  if art26Late needsValidation validation request then some (5000, 25000) else none
+def art32Coima (needsValidation : Bool) (validation hoje : Date) (request : Option Date) :
+    Option (Cents × Cents) :=
+  if art26Late needsValidation validation hoje request then some (5000, 25000) else none
 
-theorem coima_only_if_validation (v r : Date) : art32Coima false v r = none := by
+theorem coima_only_if_validation (v hoje : Date) (r : Option Date) :
+    art32Coima false v hoje r = none := by
   simp [art32Coima, art26Late]
 
-theorem coima_only_if_late (b : Bool) (v r : Date) (h : r.toDays ≤ (art26Deadline v).toDays) :
-    art32Coima b v r = none := by
-  simp only [art32Coima, art26Late]
-  have : ¬ ((art26Deadline v).toDays < r.toDays) := by omega
-  simp [this]
+theorem coima_only_if_late (b : Bool) (v hoje r : Date) (h : r ≤ art26Deadline v) :
+    art32Coima b v hoje (some r) = none := by
+  simp [art32Coima, art26Late, emFalta, h]
+
+/-- Validation on Monday 2 March 2026: the thirtieth working day is 14 April, and the thirtieth
+consecutive one 1 April. Never requesting is punishable from 15 April. -/
+example : art26Deadline ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ ∧
+    fimDoPrazo ⟨2026, 3, 2⟩ 30 = ⟨2026, 4, 1⟩ ∧
+    art32Coima true ⟨2026, 3, 2⟩ ⟨2026, 4, 14⟩ none = none ∧
+    art32Coima true ⟨2026, 3, 2⟩ ⟨2026, 4, 15⟩ none = some (5000, 25000) := by
+  decide +kernel
+
+/-- Validation on 6 March 2026: even in consecutive days the end is not Sunday 5 April. -/
+example : fimDoPrazo ⟨2026, 3, 6⟩ 30 = ⟨2026, 4, 6⟩ := by decide +kernel
 
 /-! ## DL 101/2006 — continuing-care network -/
 
@@ -190,10 +232,17 @@ def regulationSentOnTime (sent entryIntoForce : Date) : Bool := sent.toDays + 30
 in advance. -/
 def cessationNoticeOk (notice cessation : Date) : Bool := notice.toDays + 90 ≤ cessation.toDays
 
-/-- Source: DL 101/2006 [corpo] art. 44 n.º 3 (vigor 2015-08-27). On closure of a unit (or end of a team), the
-notice naming the substitute unit stays on the main door for 30 days: it may be removed only from day 30 on. -/
+/-- On closure of a unit (or end of a team), the notice naming the substitute stays on the main door
+for 30 days after the day it is posted: it may be removed from the next day on.
+
+Source: DL 101/2006 [corpo] art. 44 n.º 3 (vigor 2015-08-27). -/
 def closureNoticeRemovable (closure : Bool) (posted today : Date) : Bool :=
-  !closure || decide (posted.toDays + 30 ≤ today.toDays)
+  !closure || decide (posted.toDays + 30 < today.toDays)
+
+/-- Posted on 2 March 2026, the thirtieth day is 1 April. -/
+example : [1, 2].map (fun d => closureNoticeRemovable true ⟨2026, 3, 2⟩ ⟨2026, 4, d⟩) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## DL 37/2007 — centralized procurement -/
 
@@ -230,9 +279,11 @@ ESPAP, registered in the DGO systems and compliant with the despacho of art. 9 n
 def art22Excluded_b (pve multiYear espap dgo despacho : Bool) : Bool :=
   pve && multiYear && espap && dgo && despacho
 
-/-- Source: DL 37/2007 [decreto] art. 16 (vigor 1900-01-01). Portarias and regulation approved within 90 days of
-the decree-law's entry into force (a parameter). -/
-def art16Deadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 90
+/-- Portarias and regulation approved within 90 days of the decree-law's entry into force (a
+parameter); the end passes from a Sunday or holiday.
+
+Source: DL 37/2007 [decreto] art. 16 (vigor 1900-01-01). -/
+def art16Deadline (entryIntoForce : Date) : Date := fimDoPrazo entryIntoForce 90
 
 /-! ## DL 272/2009 — high-performance sport -/
 
@@ -332,7 +383,7 @@ def levelOf (s : Sport) (collective : Bool) (rs : List Result)
   let c : Nat := if nationalRepHighLevel then 1 else 0
   rs.foldl (fun m r => max m (per r)) (max flags c)
 
-theorem art6_A_abs_implies_B (r : Result) (ht : r.third = true) :
+theorem half_of_third (r : Result) (ht : r.third = true) :
     r.half = true := by
   simp [Result.third, Result.half] at *; omega
 
@@ -348,23 +399,35 @@ theorem art8_team_games_monotone (n p q : Nat) (hpq : p ≤ q) (hp : 1 ≤ p) :
   simp [art8Coll, lvl, Result.third, Result.abs, Result.inf]
   split <;> (try split) <;> (try split) <;> (try split) <;> omega
 
-/-- Source: DL 272/2009 [corpo] art. 44 n.º 1 (vigor 1900-01-01). Eligible: at least 12 years as non-professional
-high-competition athlete at the entry into force of DL 10/2009, never (even partially) in the IDP register then. -/
-def art44Eligible (years : Nat) (everRegisteredInPeriod : Bool) : Bool :=
-  decide (12 ≤ years) && !everRegisteredInPeriod
+/-- At least 12 years as non-professional high-competition athlete at the entry into force of DL
+10/2009, and left out of the IDP register in at least part of that period (`omittedInPeriod`).
 
-/-- Source: DL 272/2009 [corpo] art. 44 n.ºs 1, 4 (vigor 1900-01-01). Three months from the decree-law's entry into
-force, counted under CC 279 (end on the corresponding day). -/
-def art44Deadline (entryIntoForce : Date) : Date := Law.Prazos.addMonths entryIntoForce 3
+Source: DL 272/2009 [corpo] art. 44 n.º 1 (vigor 1900-01-01). -/
+def art44Eligible (years : Nat) (omittedInPeriod : Bool) : Bool :=
+  decide (12 ≤ years) && omittedInPeriod
+
+/-- Three months from the decree-law's entry into force, under CC 279: the corresponding day,
+passed from a Sunday or holiday to the next working day.
+
+Source: DL 272/2009 [corpo] art. 44 n.ºs 1, 4 (vigor 1900-01-01). -/
+def art44Deadline (entryIntoForce : Date) : Date :=
+  passaFim (Law.Prazos.addMonths entryIntoForce 3)
 
 /-- Source: DL 272/2009 [corpo] art. 44 n.ºs 1–4 (vigor 1900-01-01). Request admissible: eligible, filed by the
 deadline (otherwise the right lapses), instructed with elements a)–d) confirmed by the federation. -/
-def art44Admissible (years : Nat) (everRegistered : Bool) (entryIntoForce request : Date)
+def art44Admissible (years : Nat) (omittedInPeriod : Bool) (entryIntoForce request : Date)
     (elementsComplete federationConfirms : Bool) : Bool :=
-  art44Eligible years everRegistered && decide (request ≤ art44Deadline entryIntoForce) &&
+  art44Eligible years omittedInPeriod && decide (request ≤ art44Deadline entryIntoForce) &&
     elementsComplete && federationConfirms
 
-theorem art44_deadline_example : art44Deadline ⟨2009, 11, 30⟩ = ⟨2010, 2, 28⟩ := by decide
+/-- Three months from 30 November 2009 end on Sunday 28 February 2010, and pass to 1 March. -/
+theorem art44_deadline_example : art44Deadline ⟨2009, 11, 30⟩ = ⟨2010, 3, 1⟩ := by
+  decide +kernel
+
+/-- Left out of the register in some year only, the athlete may still ask, until 1 March. -/
+example : [1, 2].map (fun d => art44Admissible 12 true ⟨2009, 11, 30⟩ ⟨2010, 3, d⟩ true true) =
+    [true, false] := by
+  decide +kernel
 
 /-! ## DL 49-A/2012 — DGRM revenue -/
 
@@ -407,10 +470,16 @@ requester, ends at most one year after the request. -/
 def codeValidityOk (request chosenEnd : Date) : Bool :=
   decide (chosenEnd ≤ Law.Prazos.addMonths request 12)
 
-/-- Source: DL 171/2015 [corpo] art. 19 n.º 6 (vigor 2022-10-31). A request to a foreign central authority follows a
-code-use certificate only once 60 days have passed since the last certificate received from it (or since the end
-of its legal deadline when none was received). -/
-def foreignRequestDue (anchor today : Date) : Bool := anchor.toDays + 60 ≤ today.toDays
+/-- A request to a foreign central authority follows a code-use certificate only once 60 days have
+passed since the last certificate received from it (or since the end of its legal deadline when none
+was received): from the sixty-first day on.
+
+Source: DL 171/2015 [corpo] art. 19 n.º 6 (vigor 2022-10-31). -/
+def foreignRequestDue (anchor today : Date) : Bool := decide (anchor.toDays + 60 < today.toDays)
+
+/-- Last certificate received on 2 March 2026: the sixtieth day is 1 May. -/
+example : [1, 2].map (fun d => foreignRequestDue ⟨2026, 3, 2⟩ ⟨2026, 5, d⟩) = [false, true] := by
+  decide +kernel
 
 theorem code_outlives_certificate :
     codeValidityOk ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ = true ∧
