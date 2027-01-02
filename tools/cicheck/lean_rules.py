@@ -8,7 +8,7 @@ ATTRIBUTES = {"simp", "inherit_doc"}         # the attributes main uses; adding 
 # only Init is loaded). A word of COMMAND_WORDS may only start an allowed command at column 0; the rest is checked by
 # command_findings. The first words are the same rule as tools/batches.py check; the rest runs code when the module
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
-BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
+BANNED = set("sorry sorryAx admit apply? axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
              " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
              " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure autoParam Lean Syntax OfNat".split())
 # and every word that starts with dbg or include_ (include_str reads any file when the module compiles); System is the

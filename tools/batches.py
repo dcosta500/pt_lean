@@ -80,12 +80,14 @@ def check(i):
     want = {(a["act"], a["ctx"], a["label"]) for a in b["articles"]}
     src = open(b["module"]).read() if os.path.exists(b["module"]) else ""
     if src:
-        if re.search(r"\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+maxHeartbeats\s+0", re.sub(r"/-.*?-/|--.*", "", src, flags=re.S)):
-            bad.append("forbidden construct (sorry/admit/axiom/native_decide/unsafe/unbounded heartbeats)")
+        if re.search(r"\b(sorry|sorryAx|admit|axiom|native_decide|unsafe)\b|\bapply\?|set_option\s+maxHeartbeats\s+0", re.sub(r"/-.*?-/|--.*", "", src, flags=re.S)):
+            bad.append("forbidden construct (sorry/sorryAx/admit/apply?/axiom/native_decide/unsafe/unbounded heartbeats)")
         try:
             r = subprocess.run(["lake", "env", "lean", b["module"]], capture_output=True, text=True, timeout=900)
             if r.returncode:
                 bad.append("does not compile:\n" + (r.stdout + r.stderr)[:4000])
+            elif "declaration uses 'sorry'" in (r.stdout + r.stderr):
+                bad.append("declaration uses 'sorry'")
         except subprocess.TimeoutExpired:
             bad.append("compilation exceeds 15 minutes")
     cites = {k for k, v in C.cited({a["act"] for a in b["articles"]}).items() if b["module"] in v}

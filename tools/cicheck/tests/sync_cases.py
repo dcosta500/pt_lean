@@ -132,7 +132,8 @@ def run_build(pr_head, upstream="up", failures=()):
 
     args = argparse.Namespace(build_all=False, base="base", upstream=upstream, pr_head=pr_head)
     with mock.patch.multiple(builder, sh=fake_git, compile_module=compile_again, base_versions=lambda ref, paths: {},
-                             read_source=lambda p: "", built_failures=lambda p: list(failures)), \
+                             read_source=lambda p: "", built_failures=lambda p: list(failures),
+                             check_axioms=lambda targets: True), \
             mock.patch.object(builder.subprocess, "run", return_value=mock.Mock(returncode=0)), \
             contextlib.redirect_stdout(io.StringIO()), mock.patch.object(builder, "say"):
         return builder.build(args), again

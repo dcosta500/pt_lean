@@ -4,6 +4,7 @@ modules that import a changed one, where only an error fails."""
 import contextlib, functools, json, os, re, subprocess, sys, tarfile, tempfile, time
 from typing import NamedTuple
 
+from .axioms import check_axioms
 from .lean_warnings import is_sorry, new_warnings, read_messages, read_source
 from .pr_rules import is_sync
 from .sources import sh
@@ -264,6 +265,7 @@ def build_changed(args, targets, changed, timed):
     if r.returncode:
         return r.returncode
     ok = check_built(sorted(theirs))
+    ok &= check_axioms(targets)
     results, slow = compile_modules(sorted(timed.union(changed)), timed)
     if changed:
         ref = sh("git", "merge-base", args.base, "HEAD").strip()
